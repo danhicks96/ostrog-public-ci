@@ -3437,10 +3437,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/life.rs:114 | worn |
 | systems/life.rs:162 | starvation |
 | systems/life.rs:220 | thirst |
-| systems/life.rs:351 | of unknown make |
-| systems/life.rs:359 | was given at a pairing |
-| systems/life.rs:489 | old age |
-| systems/life.rs:622 | none of their own people |
+| systems/life.rs:353 | of unknown make |
+| systems/life.rs:361 | was given at a pairing |
+| systems/life.rs:491 | old age |
+| systems/life.rs:624 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
@@ -3600,25 +3600,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:853 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:361 | hunger |
-| systems/strain.rs:362 | thirst |
-| systems/strain.rs:363 | weariness |
-| systems/strain.rs:364 | cold |
-| systems/strain.rs:365 | loneliness |
-| systems/strain.rs:366 | discomfort |
-| systems/strain.rs:576 | hunger |
-| systems/strain.rs:614 | from {} |
-| systems/strain.rs:618 | because they were {} |
-| systems/strain.rs:622 | from {n} |
-| systems/strain.rs:680 | {}'s {} |
-| systems/strain.rs:713 | breaking the {label} |
-| systems/strain.rs:741 | eaten in a binge |
-| systems/strain.rs:784 | set by {name} in a rage |
-| systems/strain.rs:864 | wondered where {who} is |
-| systems/strain.rs:865 | the rest of the party is not here |
-| systems/strain.rs:888 | starting a fight |
-| systems/strain.rs:936 | in a fight |
-| systems/strain.rs:961 | in a fight |
+| systems/strain.rs:363 | hunger |
+| systems/strain.rs:364 | thirst |
+| systems/strain.rs:365 | weariness |
+| systems/strain.rs:366 | cold |
+| systems/strain.rs:367 | loneliness |
+| systems/strain.rs:368 | discomfort |
+| systems/strain.rs:578 | hunger |
+| systems/strain.rs:616 | from {} |
+| systems/strain.rs:620 | because they were {} |
+| systems/strain.rs:624 | from {n} |
+| systems/strain.rs:682 | {}'s {} |
+| systems/strain.rs:715 | breaking the {label} |
+| systems/strain.rs:743 | eaten in a binge |
+| systems/strain.rs:786 | set by {name} in a rage |
+| systems/strain.rs:866 | wondered where {who} is |
+| systems/strain.rs:867 | the rest of the party is not here |
+| systems/strain.rs:890 | starting a fight |
+| systems/strain.rs:938 | in a fight |
+| systems/strain.rs:963 | in a fight |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
