@@ -531,7 +531,7 @@ A birth gives the new thought to the parents only. Let the grandparents, the chi
 
 ### OST-542 · Give the awake out in the night dark a mild thought
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#756](https://github.com/danhicks96/ostrog-public-ci/pull/756)
 
 Only below ground does the dark weigh on anyone; out of doors at night only sight shrinks. Give awake people out of doors at night, with no fire or lit light-giving structure within six tiles, a mild thought of the dark, and a little fear to one who fears it.
 
@@ -560,6 +560,14 @@ Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, 
 Two foragers racing for one bush explained about a third of the bare-bush failures in an earlier fix; the rest were left undiagnosed. Extend `crates/hf-sim/examples/plan_failed.rs` so that at each foraging start it records the forager's knowledge of that plant (the goal that sent them, how old the entry is, whether the plant was already bare when chosen, whether it went bare on the way, whether someone else picked it since they last saw it, and the season seen against the season now) and prints failures by goal and age bucket. Reads only; no simulation change. Tracking issue: [#51](https://github.com/danhicks96/ostrog-public-ci/issues/51).
 
 **Acceptance:** The example prints the table on seeds 3 and 8 for 200 days, and the table is pasted into the tracking issue and a `docs/history/FIXLOG.md` entry.
+
+### OST-539 · A community sets a night watch while strangers or beasts are about
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+Raiders take from the stores at night while everyone sleeps, and nobody is ever awake on purpose. When a camped band is sighted near home, or the stores were raided in the last two days, the community names a watcher from the grown, rested members (the one who has watched least), who sits up beside the stockpile until 02:00, and a second one takes it to 06:00. A watcher who sees a raider or a drawn beast near the stores raises an alarm: the sleepers nearby wake and that raid fails. Colonists decide; the player gives no orders.
+
+**Acceptance:** With a sighted camped band one named member is awake beside the stockpile at 23:00; a raider sent at 00:30 triggers one alarm, nearby sleepers wake and no raid follows that hour; with no band about nobody watches; over six nights at least four different members watch. A FIXLOG entry is added and any enum variant is appended.
 
 ## Waiting on code or measurement
 
