@@ -78,9 +78,10 @@ pub fn nerve(w: &World, i: usize) -> f32 {
     } else {
         0.0
     };
-    (0.45 + 0.35 * a.beliefs.lean(Topic::Violence) + 0.08 * company + armed
-        - 0.6 * battered(w, i).min(1.0)
-        - cautious)
+    // What hurts, not the raw sum of the wounds (OST-908): a splinted break or a tended cut
+    // steadies a person more than the same wound left open.
+    let pain = a.body.pain(w.meta.tick, a.tended_until).min(1.0);
+    (0.45 + 0.35 * a.beliefs.lean(Topic::Violence) + 0.08 * company + armed - 0.6 * pain - cautious)
         .clamp(0.0, 1.0)
 }
 

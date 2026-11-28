@@ -434,3 +434,37 @@ fn under_hask_a_killing_brings_the_beasts_shape_two_full_moons_on() {
         assert_eq!(shifted > 0, curses, "{engine:?}: {shifted}");
     }
 }
+
+/// OST-908: nerve reads how much hurts (`Body::pain`), so the same wound, treated, costs less.
+#[test]
+fn treatment_steadies_the_nerve() {
+    let (mut w, p) = meadow(7511, 2);
+    let (a, b) = (p[0], p[1]);
+    let at = w.grid.surface(30, 30);
+    w.agents[a].pos = at;
+    w.agents[b].pos = w.grid.surface(55, 55);
+    let whole = combat::nerve(&w, a);
+    for &i in &[a, b] {
+        hf_sim::systems::health::wound(
+            &mut w,
+            i,
+            hf_sim::body::Part::TORSO,
+            hf_sim::body::WoundKind::Break,
+            0.5,
+            0.0,
+            "a test",
+            None,
+        );
+    }
+    // Same wound, same place, nobody near either of them: only the treatment differs.
+    w.agents[a].body.wounds[0].treated = Some(hf_sim::body::Treatment::Splinted);
+    let (open, splinted) = (combat::nerve(&w, b), combat::nerve(&w, a));
+    assert!(
+        splinted > open,
+        "a splinted break steadies: {splinted} vs {open}"
+    );
+    assert!(
+        open < whole,
+        "any wound still takes some: {open} vs {whole}"
+    );
+}
