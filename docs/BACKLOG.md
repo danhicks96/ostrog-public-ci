@@ -553,6 +553,14 @@ The feed says a house was marked out and its walls went up, but never who decide
 
 **Acceptance:** `crates/hf-sim/tests/narrate_aims.rs::taking_up_a_suggestion_is_told_with_its_reason` passes. `tools/enum_order.py` passes (the variant is appended).
 
+### OST-908 · Combat nerve reads pain, not raw wound severity
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Systems (OS) · **Public PR:** None
+
+`Body::pain(now, tended_until)` is the one agreed number for how much hurts: each wound weighed by its kind and depth, eased by treatment and tending, plus illness and lasting harm. Combat's `nerve` still sums raw wound severities, so a splinted or tended person loses as much nerve as one left bleeding. Make `nerve` (for people) read `pain` instead of `battered`, keeping `battered` for the felling rule and for creatures.
+
+**Acceptance:** `crates/hf-sim/tests/combat.rs::treatment_steadies_the_nerve` shows two people with the same open wound where the treated one has more nerve, and an unwounded person's nerve is unchanged. `docs/history/FIXLOG.md` has an entry.
+
 ## Waiting on code or measurement
 
 ### OST-1200 · Count a drought as blocking storms as well as rain
