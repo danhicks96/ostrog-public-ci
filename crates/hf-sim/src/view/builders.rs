@@ -49,7 +49,7 @@ pub fn marks(w: &World) -> Vec<Mark> {
 
 /// The mark a piece finished at `at` belongs to, if any: a designation on that tile, else a
 /// site within reach on the same level. `None` is a piece the planner decided by itself.
-pub fn decided_by<'a>(marks: &'a [Mark], at: TilePos) -> Option<&'a Mark> {
+pub fn decided_by(marks: &[Mark], at: TilePos) -> Option<&Mark> {
     marks.iter().find(|m| !m.site && m.at == at).or_else(|| {
         marks.iter().find(|m| {
             m.site
