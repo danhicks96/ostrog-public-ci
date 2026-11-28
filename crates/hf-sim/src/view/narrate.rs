@@ -852,6 +852,10 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *by),
             named_as(w, e.tick, *of)
         ),
+        RaisedAlarm { by, what, .. } => format!(
+            "{} was keeping watch and called out: {what} at the stores.",
+            named_as(w, e.tick, *by)
+        ),
         WidelySuspected { of, because, count } => format!(
             "{} is whispered about: {count} now say {because}.",
             named_as(w, e.tick, *of)
