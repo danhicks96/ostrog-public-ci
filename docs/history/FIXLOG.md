@@ -7,6 +7,13 @@
 - Fix: add a root route map, owner-adjacent guides and fork verification instructions.
 - Guard: the generated save-format line fails its check on a source version change until
   regenerated; unrelated source comments do not make it stale.
+## 2026-11-27: the widowed took a new partner on day 8 (OST-216)
+
+- Symptom: the only bar to a new pairing was the seven-day `LostSomeone` thought, so 17 of 29 widowed people in seeds 5-8 re-paired within ten days of the death.
+- Fix: `mind::bereavement::forbids_pairing` bars pairing while a partner's death (bond 0.5 or more) is younger than `20 * (1.3 - 0.6 * independence)` days (twenty at the midpoint); `Tie::Child` is split from `Tie::Partner` so a lost child does not bar it. The seven-day thought still bars it too. Births may fall slightly.
+- Guard: `tests/mourning.rs::a_widow_does_not_repair_for_weeks` (barred at day 8 and 11, free at day 25).
+- Digests: no new field; seeded runs with a widowing move.
+
 ## 2026-11-27: a loss left a seven-day thought and nothing else (OST-215)
 
 - Symptom: a death left only `LostSomeone` (-0.6 for 7 days) and a grief feeling gone in about 7.7

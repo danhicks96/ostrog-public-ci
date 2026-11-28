@@ -9,8 +9,10 @@ use serde::{Deserialize, Serialize};
 /// How the dead stood to the bereaved; sets how long the loss is carried.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Tie {
-    /// A partner or a child: forty days.
+    /// A partner: forty days.
     Partner,
+    /// A child: forty days.
+    Child,
     /// A parent: twenty days.
     Parent,
 }
@@ -30,7 +32,7 @@ pub const FLOOR: f32 = 0.03;
 impl Tie {
     pub fn span_days(self) -> f32 {
         match self {
-            Tie::Partner => 40.0,
+            Tie::Partner | Tie::Child => 40.0,
             Tie::Parent => 20.0,
         }
     }
@@ -43,6 +45,18 @@ impl Bereavement {
         let half = self.tie.span_days() / 3.0;
         -0.45 * self.bond * 0.5_f32.d_powf(age / half)
     }
+}
+
+/// Whether a person is still too bereaved to take a new partner (OST-216): while a partner's
+/// death is younger than `span / 2 * (1.3 - 0.6 * independence)` days (twenty days at the midpoint
+/// of independence, about fourteen at the most self-reliant), and the bond was close (0.5 or more).
+pub fn forbids_pairing(a: &crate::agents::Agent, now: u64) -> bool {
+    let bar = Tie::Partner.span_days() / 2.0 * (1.3 - 0.6 * a.independence());
+    a.bereaved.iter().any(|b| {
+        b.tie == Tie::Partner
+            && b.bond >= 0.5
+            && (now.saturating_sub(b.since) as f32) < bar * TICKS_PER_DAY as f32
+    })
 }
 
 /// The summed weight of every open loss, clamped to -0.8.
