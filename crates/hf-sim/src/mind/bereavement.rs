@@ -11,10 +11,10 @@ use serde::{Deserialize, Serialize};
 pub enum Tie {
     /// A partner: forty days.
     Partner,
-    /// A child: forty days.
-    Child,
     /// A parent: twenty days.
     Parent,
+    /// Appended (OST-216): a child, forty days. Kept last so the saved order of the others holds.
+    Child,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
