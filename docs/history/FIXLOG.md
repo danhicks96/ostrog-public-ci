@@ -7,6 +7,21 @@
 - Result (200 days): seed 3 had 15,107 such failures and seed 8 had 11,558. Bare when chosen: 14,900 and 11,407 (about 99%); went bare on the way: 35 and 151; fruit again by the time they failed: 172 and 0. Someone else had picked the plant since the forager last saw it in 14,988 and 11,399 (99%). Belief age: under 1 hour 2,196 and 1,534; under 1 day 11,388 and 8,475; under 5 days 1,389 and 1,274; older 134 and 275. So the cause is a stale belief, mostly a day old or less: the forager chooses a plant that someone else already stripped, not one that goes bare while they walk. The older "another reached it first" column stays false for nearly all of them, because the pick happened before the forager set out.
 - Guard: the example is the check; it prints the table and the totals.
 
+## 2026-11-28: out in the night dark feels like the dark (OST-542)
+
+- Symptom: walking alone across the valley at 01:00, far from any fire, felt the same as noon;
+  the `Dark` thought was added only below ground, so outdoors at night only sight shrank.
+- Cause: `underground::step` gave `Dark` where `dark()` holds, and `dark()` is false above ground.
+- Fix: a new appended thought, `NightDark` (-0.1 for 0.2 day, "out in the dark"), goes every ten
+  minutes to awake people out of doors at night with no active light-giving structure or fire
+  within six tiles on their level; one who fears the dark also feels a little fear (0.2), as below
+  ground. No save change (an old save has no such thought); awake people out at night now feel it,
+  so seeded digests move.
+- Guard: `tests/feelings.rs::out_in_the_dark_away_from_the_fire` fails without the fix (the
+  thought did not exist). The thin-place study gate now asks that someone learned the lore at
+  some point, not that the learner is still alive at the end of the run (on this seed the
+  trajectory moved and the learner died before it). The mood and holders-at-01:00 measurement on seeds 1-4 is not run, so
+  #533 stays open.
 ## 2026-11-28: a census of who decided what got built (OST-103)
 
 - Symptom: nothing counted whether a piece was built because a person proposed it or because the planner posted it alone.
