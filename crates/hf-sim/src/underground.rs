@@ -388,12 +388,63 @@ pub fn step(w: &mut World) {
             }
         }
     }
+    night_dark(w);
     stir_bats(w);
     breaches(w);
     rise(w);
     crate::stirring::step(w);
     if tick.is_multiple_of(2 * crate::time::TICKS_PER_HOUR) {
         burrow(w);
+    }
+}
+
+/// How far a light carries across open ground at night, in tiles.
+const NIGHT_LIGHT: i32 = 6;
+
+/// OST-542: awake out of doors at night with no hearth, lit light-giving structure or fire within
+/// six tiles on the same level feels the dark (a mild thought; one who fears the dark also feels
+/// a little fear, as below ground).
+fn night_dark(w: &mut World) {
+    let tick = w.meta.tick;
+    if !crate::time::Calendar::is_night(tick) {
+        return;
+    }
+    let lights: Vec<TilePos> = w
+        .structures
+        .iter()
+        .filter(|s| s.active && s.kind.emits_light())
+        .map(|s| s.pos)
+        .chain(w.fires.iter().map(|f| f.pos))
+        .collect();
+    for i in 0..w.agents.len() {
+        let a = &w.agents[i];
+        if !(a.alive
+            && a.species == crate::agents::Species::Person
+            && !a.activity.is_asleep()
+            && !below(w, a.pos)
+            && !crate::systems::hazards::indoors(w, a.pos))
+        {
+            continue;
+        }
+        let p = a.pos;
+        if lights
+            .iter()
+            .any(|q| q.z == p.z && q.dist(p) <= NIGHT_LIGHT)
+        {
+            continue;
+        }
+        w.agents[i]
+            .thoughts
+            .add(crate::mind::ThoughtKind::NightDark, tick, None);
+        if w.agents[i].traits.has(crate::mind::Trait::FearsTheDark) {
+            w.agents[i].feelings.feel(
+                crate::mind::feelings::FeelingKind::Fear,
+                None,
+                0.2,
+                tick,
+                None,
+            );
+        }
     }
 }
 

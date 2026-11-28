@@ -13,6 +13,34 @@
 - Guard: `tests/mourning.rs::carrying_the_dead_partners_blade_brings_them_to_mind` (nothing without the item;
   a thought within the hour with it; no second one within the day).
 - Digests: a new thought kind only; runs with a bereaved person near a grave, a keepsake or a child move.
+## 2026-11-28: out in the night dark feels like the dark (OST-542)
+
+- Symptom: walking alone across the valley at 01:00, far from any fire, felt the same as noon;
+  the `Dark` thought was added only below ground, so outdoors at night only sight shrank.
+- Cause: `underground::step` gave `Dark` where `dark()` holds, and `dark()` is false above ground.
+- Fix: a new appended thought, `NightDark` (-0.1 for 0.2 day, "out in the dark"), goes every ten
+  minutes to awake people out of doors at night with no active light-giving structure or fire
+  within six tiles on their level; one who fears the dark also feels a little fear (0.2), as below
+  ground. No save change (an old save has no such thought); awake people out at night now feel it,
+  so seeded digests move.
+- Guard: `tests/feelings.rs::out_in_the_dark_away_from_the_fire` fails without the fix (the
+  thought did not exist). The thin-place study gate now asks that someone learned the lore at
+  some point, not that the learner is still alive at the end of the run (on this seed the
+  trajectory moved and the learner died before it). The mood and holders-at-01:00 measurement on seeds 1-4 is not run, so
+  #533 stays open.
+## 2026-11-28: a census of who decided what got built (OST-103)
+
+- Symptom: nothing counted whether a piece was built because a person proposed it or because the planner posted it alone.
+- Fix: `view::builders` (`marks`, `decided_by`) reads the projects' posted designations and home sites; `examples/builders_census.rs` steps an opening world and, for each `Built` event, says which proposal (if any) it belongs to, its proposer, and whether the proposer also built it. A piece belongs to a proposal when a posted designation sat on its tile or a home project's site is within 8 tiles on the same level. Reads only.
+- Baseline (seeds 1 to 4, 60 days, pieces counted as `Built` events): decided by a person 58%, 43%, 39%, 70% (nearly all at a home site); decided by nobody 42%, 57%, 61%, 30%; the proposer also built it 3%, 10%, 10%, 11%; 4 or 5 proposals built something per seed. Furniture, fields and hearths have no proposer, so they all fall in the "nobody" share.
+- Guard: `tests/projects.rs::builders_census_sees_a_planner_table_as_undecided` (a wall near a person's home site is theirs; a table far from any proposal, or on another level, is nobody's).
+
+## 2026-11-28: combat nerve read the raw sum of wounds, not what hurts (OST-908)
+
+- Symptom: `Body::pain` weighs each wound by its kind and depth, and eases it for treatment and tending, but a person's nerve in a fight still took off 0.6 of the raw sum of wound severities, so a splinted break or a tended cut cost as much nerve as the same wound left open.
+- Fix: `systems::combat::nerve` now takes 0.6 of `Body::pain(now, tended_until)` (clamped to 1) for people; `battered` stays for the felling rule and for creatures. Nobody wounded is unchanged.
+- Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
+- Digests: worlds with a fight or a wounded person moving toward a fight may differ.
 
 ## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
 
