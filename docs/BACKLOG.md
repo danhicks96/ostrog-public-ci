@@ -16,6 +16,22 @@ This is the public backlog for developers working on Ostrog. `OST-` IDs are stab
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
 
+### OST-550 · A grief daze is spent at the grave
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#764](https://github.com/danhicks96/ostrog-public-ci/pull/764)
+
+A daze of grief for someone lost stood the mourner in place. It now walks them to the grave and stands them there for the daze, when they know of one.
+
+**Acceptance:** A grief daze with a grave twelve tiles off ends with them at the grave in `Activity::Mourning` within two hours; with no grave it is spent in place.
+
+### OST-217 · Mourners visit the grave
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#763](https://github.com/danhicks96/ostrog-public-ci/pull/763)
+
+Graves were read only by strangers. A bereaved person now walks to the grave of someone they lost, once a day when secure, and stands there an hour; each visit eases the loss a little.
+
+**Acceptance:** A fed, sheltered widow stands at the partner's grave in `Activity::Mourning` within five days; the guard tests and a FIXLOG entry are in the PR.
+
 ### OST-216 · A widow does not take a new partner for weeks
 
 **Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#762](https://github.com/danhicks96/ostrog-public-ci/pull/762)
@@ -507,7 +523,7 @@ The kind of a breakdown ignores what the person feels. Read the cause first and 
 
 ### OST-543 · A birth gladdens the wider family
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#752](https://github.com/danhicks96/ostrog-public-ci/pull/752)
 
 A birth gives the new thought to the parents only. Let the grandparents, the child's brothers and sisters and the parents' close friends be glad too: strongly for kin, a little for friends.
 
@@ -520,6 +536,14 @@ A birth gives the new thought to the parents only. Let the grandparents, the chi
 Only below ground does the dark weigh on anyone; out of doors at night only sight shrinks. Give awake people out of doors at night, with no fire or lit light-giving structure within six tiles, a mild thought of the dark, and a little fear to one who fears it.
 
 **Acceptance:** At 01:00 an awake person 20 tiles from the hearth holds the new thought within ten minutes; one beside a lit hearth does not; at 13:00 neither does. A FIXLOG entry is added and the enum variant is appended.
+
+### OST-103 · Count who decided what got built
+
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** None
+
+Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, for each structure finished (the `Built` and `HouseStage` events), records the project that caused it if any (`w.projects` with `work == Some(d)` or `site`), its proposer, and the hands who did the work. It prints the shares by kind: decided by a person, decided by nobody (the planner), and decider also built. Tracking issue: [#20](https://github.com/danhicks96/ostrog-public-ci/issues/20). Reads only; no simulation change.
+
+**Acceptance:** `crates/hf-sim/tests/projects.rs::builders_census_sees_a_planner_table_as_undecided` passes through the census helper on a planted house, and the census prints today's baseline on seeds 1-4.
 
 ## Waiting on code or measurement
 
@@ -697,7 +721,7 @@ Wild, non-crop plants currently grow at the weather's rate alone. Make them read
 
 ### OST-867 · Find which activities the client draws distinguishably
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#684](https://github.com/danhicks96/ostrog-public-ci/pull/684)
 
 Read the client's pose and emote choice for people and list, per `Activity` name and per work plan kind, what is drawn. Write the result as a `READABLE` table in `crates/hf-sim/src/view/alive.rs`, with a comment naming the client file. Anything the client draws as plain standing counts as standing whatever the sim calls it. Tracking issue: [#417](https://github.com/danhicks96/ostrog-public-ci/issues/417).
 
@@ -745,7 +769,7 @@ Add `crates/hf-sim/examples/biography_census.rs`: for each colonist who lived at
 
 ### OST-162 · Share one scenario party builder and hour-stepping helper that feeds the alive tally
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#760](https://github.com/danhicks96/ostrog-public-ci/pull/760)
 
 Add `crates/hf-sim/tests/support/alive.rs` with `party(n, seed)` (the `feelings.rs` builder, with a community founded and everyone joined so the hourly sample sees them) and `run_hours(w, hours, tally)`, which steps an hour at a time and feeds `AliveTally`. Tracking issue: [#78](https://github.com/danhicks96/ostrog-public-ci/issues/78).
 

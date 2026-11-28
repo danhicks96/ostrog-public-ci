@@ -9,6 +9,78 @@
   of entries that point at chronicle events; a taken arm and a made hand now write one on the
   hand. The list is skipped from saves while empty, so old saves and digests are unchanged.
   Guarded by `tests/partlog.rs` and `tests/limbs.rs`.
+## 2026-11-28: a birth gladdens the wider family (OST-543)
+
+- Symptom: a child was born and only the parents felt anything; grandparents, brothers and
+  sisters and the parents' friends felt nothing.
+- Cause: `feel::observe` had no branch for a birth (the parents' `NewChild` thought is added in
+  `strain`).
+- Fix: a `Born` branch gives Joy about the child to the parents' parents and the child's brothers
+  and sisters in the mother's community (0.6), and to anyone there with an opinion of 0.6 or more
+  of a parent (0.35). Each feels their own amount (the usual jitter), and only a strong joy is
+  carried on as a Glad thought. No save change; births now move moods, so seeded digests move.
+- Guard: `tests/feelings.rs::a_birth_gladdens_the_family` fails without the fix (all joy zero).
+  The Joy-rows-per-birth and `births_per_joiner` measurement on seeds 1-4 is not run, so #534
+  stays open.
+## 2026-11-28: one scene and hour-stepper for the alive tests (OST-162)
+
+- Symptom: each alive test built its own party (`feelings.rs` and others, with small differences) and
+  stepped it its own way, so scene numbers from different files did not compare.
+- Fix: `tests/support/alive.rs` has `party(n, seed)` (the `feelings.rs` builder: a flattened small
+  world, the party founded as one community and joined to it so `observe_hour` samples them) and
+  `run_hours(w, hours, tally)` (steps an hour, feeding `observe_events` each step and
+  `observe_hour` each hour). `AliveTally::mood_samples` reads how many samples were taken. Tests and
+  one accessor; no simulation change.
+- Guard: `tests/alive_scenarios.rs::a_party_is_sampled_every_hour` (6 people over 24 hours give 144
+  mood samples).
+## 2026-11-28: a grief daze stood the mourner wherever they were (OST-550)
+
+- Symptom: after OST-549 grief makes a daze likely, but the daze had no place: the mourner stood where the
+  break found them.
+- Fix: in the `Break::Daze` arm, when the break's cause is Grief about a person they hold a `Bereavement`
+  for, and that person has a grave, the daze is planned as a walk to the grave (`decide::commit`) ending in
+  `Activity::Mourning` for the daze's length. With no grave, or no way there, the daze is spent in place as before.
+- Guard: `tests/breaks.rs::a_grief_daze_is_spent_at_the_grave` (a grave twelve tiles off: within two hours they
+  stand at it in `Activity::Mourning`) and `a_grief_daze_with_no_grave_is_spent_in_place`.
+- Not a rate change: no break counts move. The 12-day opening window has too few graves to count dazes spent at
+  one; that is left to the soak.
+## 2026-11-28: a census of whether a biography fits a page and keeps every life event (OST-863)
+
+- Symptom: nothing checked that `view::biography` is short enough to read or that it holds a person's
+  deaths, pairings and children's births.
+- Fix: `examples/biography_census.rs` runs opening worlds and, for each person who lived 100 or more
+  game-days, counts the biography's lines and checks that it holds the rows for their own death,
+  each pairing, each child's birth and each partner's death. Reads only; exits non-zero if a listed
+  event is missing. A pairing that ended in a parting before the partner died is not told apart, so
+  the partner's-death shortfall is a ceiling.
+- Result (seeds 1 to 3, 120 days, 78 people of 100+ days): 42 to 56% of lives fit in 60 lines
+  (mean 79 to 159, longest 402; target 95%); 92 to 100% keep every listed event (target 100%). The
+  gaps are all a partner's death (rows of Notable severity that name only the one who died, so they
+  are not among the survivor's rows); own deaths, pairings and births were kept in every case.
+  Animals in the world's agent list were left out: their deaths are Minor by design.
+- Guard: the example is the check; it fails on any missing listed event.
+
+
+## 2026-11-28: keep `Tie` append-only (follow-up to OST-216)
+
+- `Tie::Child` had been inserted before `Tie::Parent`. Saves are written by name (`to_vec_named`), so a saved
+  parent still loads, but the convention is append-only enums, so `Child` is now the last variant.
+  Guard: `tests/mourning.rs::every_tie_survives_a_save` (every variant round-trips through a save).
+
+## 2026-11-28: nobody ever stood at the grave of someone they lost (OST-217)
+
+- Symptom: graves were read only by strangers; a mourner never went to one, so grief had no visible act.
+- Fix: a person holding a `Bereavement` whose dead has a grave (`w.graves`) now considers
+  `Goal::VisitGrave(tile, dead)` at base weight `0.6 * mourning weight`, as leisure (behind the same gate as
+  the hearth, so not while hungry, tired or unsheltered), once a day per grave (a `work_cooldowns` key).
+  They walk there and stand for an hour in the appended `Activity::Mourning { at, ticks_left }`; the visit
+  ends by easing the bond by 5% (floor 0.3) and starting the day's cooldown. The client draws it as
+  standing still (no sprite of its own yet); the `VisitedGrave` feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::a_secure_mourner_visits_the_grave` (a fed, sheltered widow with a grave
+  twelve tiles off stands at it in `Activity::Mourning` within five days) and
+  `a_visit_eases_the_loss_a_little`. The hungry-mourner case is the existing leisure gate.
+- Digests: `Activity` gains a variant at the end; only worlds with a grave and a bereaved person move.
+
 ## 2026-11-27: the widowed took a new partner on day 8 (OST-216)
 
 - Symptom: the only bar to a new pairing was the seven-day `LostSomeone` thought, so 17 of 29 widowed people in seeds 5-8 re-paired within ten days of the death.
@@ -36,6 +108,17 @@
   0.9 keeps about -0.28 at day 7, against -0.6 for the old seven-day thought).
 - Guard: `tests/mourning.rs` (a widow of bond 0.9 carries at most -0.1 at day 20 and nothing at day 60;
   the weight eases with age; a partner is mourned longer than a parent).
+## 2026-11-28: the soak table script takes seeds and keeps the alive lines (OST-157)
+
+- Symptom: `tools/soak/run4.sh` ran seeds 1 to 4 only and kept only the `SOAK` lines, so a soak run with
+  `--alive` lost its people report and a review could not use more than four seeds.
+- Fix: the seeds come from `SEEDS` (default `1 2 3 4`) for the soaks and the resume checks; with
+  `--alive` the script writes every seed's `ALIVE key value` lines to `alive.txt` (`key seed value`,
+  sorted by key) and prints one line per key with the seeds side by side. Without `--alive` the
+  output is as before. The soak itself is untouched.
+- Guard: the aggregation was run on two fake seeds' output (two `ALIVE` keys each) and gave
+  `alive.txt` with two lines per key and the side-by-side lines; a build-machine run of
+  `SEEDS="1 2" tools/soak/run4.sh <wt> 2 <out> --alive` is the entry's acceptance.
 
 ## 2026-11-27: a break into a daze stood someone still for a whole day (OST-323)
 
