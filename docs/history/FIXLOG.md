@@ -1,5 +1,25 @@
 # Fix log
 
+## 2026-11-28: keep `Tie` append-only (follow-up to OST-216)
+
+- `Tie::Child` had been inserted before `Tie::Parent`. Saves are written by name (`to_vec_named`), so a saved
+  parent still loads, but the convention is append-only enums, so `Child` is now the last variant.
+  Guard: `tests/mourning.rs::every_tie_survives_a_save` (every variant round-trips through a save).
+
+## 2026-11-28: nobody ever stood at the grave of someone they lost (OST-217)
+
+- Symptom: graves were read only by strangers; a mourner never went to one, so grief had no visible act.
+- Fix: a person holding a `Bereavement` whose dead has a grave (`w.graves`) now considers
+  `Goal::VisitGrave(tile, dead)` at base weight `0.6 * mourning weight`, as leisure (behind the same gate as
+  the hearth, so not while hungry, tired or unsheltered), once a day per grave (a `work_cooldowns` key).
+  They walk there and stand for an hour in the appended `Activity::Mourning { at, ticks_left }`; the visit
+  ends by easing the bond by 5% (floor 0.3) and starting the day's cooldown. The client draws it as
+  standing still (no sprite of its own yet); the `VisitedGrave` feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::a_secure_mourner_visits_the_grave` (a fed, sheltered widow with a grave
+  twelve tiles off stands at it in `Activity::Mourning` within five days) and
+  `a_visit_eases_the_loss_a_little`. The hungry-mourner case is the existing leisure gate.
+- Digests: `Activity` gains a variant at the end; only worlds with a grave and a bereaved person move.
+
 ## 2026-11-27: the widowed took a new partner on day 8 (OST-216)
 
 - Symptom: the only bar to a new pairing was the seven-day `LostSomeone` thought, so 17 of 29 widowed people in seeds 5-8 re-paired within ten days of the death.
