@@ -563,7 +563,7 @@ Two foragers racing for one bush explained about a third of the bare-bush failur
 
 ### OST-539 · A community sets a night watch while strangers or beasts are about
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#778](https://github.com/danhicks96/ostrog-public-ci/pull/778)
 
 **Tracking issue:** #530
 
