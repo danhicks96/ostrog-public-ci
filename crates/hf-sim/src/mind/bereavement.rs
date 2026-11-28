@@ -11,10 +11,10 @@ use serde::{Deserialize, Serialize};
 pub enum Tie {
     /// A partner: forty days.
     Partner,
-    /// A child: forty days.
-    Child,
     /// A parent: twenty days.
     Parent,
+    /// Appended (OST-216): a child, forty days. Kept last so the saved order of the others holds.
+    Child,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -57,6 +57,18 @@ pub fn forbids_pairing(a: &crate::agents::Agent, now: u64) -> bool {
             && b.bond >= 0.5
             && (now.saturating_sub(b.since) as f32) < bar * TICKS_PER_DAY as f32
     })
+}
+
+/// The `work_cooldowns` key that holds a mourner back from the same grave until tomorrow.
+pub fn visit_key(dead: AgentId) -> u32 {
+    0xC000_0000 | (dead.0 & 0x0FFF_FFFF)
+}
+
+/// A visit to the grave eases the weight of the loss: the bond falls by 5%, to a floor of 0.3.
+pub fn eased_by_visit(list: &mut [Bereavement], dead: AgentId) {
+    for b in list.iter_mut().filter(|b| b.who == dead) {
+        b.bond = (b.bond * 0.95).max(0.3_f32.min(b.bond));
+    }
 }
 
 /// The summed weight of every open loss, clamped to -0.8.
