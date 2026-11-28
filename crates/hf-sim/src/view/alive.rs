@@ -139,6 +139,8 @@ fn slot(a: &Activity) -> usize {
         Activity::Wandering { .. } => 7,
         Activity::Working { .. } => WORKING,
         Activity::Drinking { .. } => 9,
+        // Drawn as standing still (OST-217): no sprite of its own yet.
+        Activity::Mourning { .. } => LOITERING,
     }
 }
 
