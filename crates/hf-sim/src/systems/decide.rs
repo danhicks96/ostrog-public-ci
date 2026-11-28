@@ -86,6 +86,8 @@ enum Goal {
     StudyThin(TilePos),
     /// Go to water (a shore, a well) and drink there (#433).
     Drink(TilePos),
+    /// Appended (OST-217): go and stand at the grave of someone they lost.
+    VisitGrave(TilePos, AgentId),
 }
 
 /// The stable cycle name and the words of a goal, for the Why? lens (#567). Read only when
@@ -146,6 +148,10 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
             format!("sit by the portal stone at {at}"),
         ),
         Goal::Drink(at) => ("drink", format!("drink at {at}")),
+        Goal::VisitGrave(at, dead) => (
+            "visit_grave",
+            format!("stand at {}'s grave at {at}", who(*dead)),
+        ),
     }
 }
 
@@ -641,6 +647,13 @@ pub fn step(w: &mut World) {
                     }),
                 }
             }
+            Some(Goal::VisitGrave(to, _)) => Activity::Going {
+                to,
+                then: Box::new(Activity::Mourning {
+                    at: to,
+                    ticks_left: TICKS_PER_HOUR as u32,
+                }),
+            },
             Some(Goal::Gather(to)) => Activity::Going {
                 to,
                 then: Box::new(Activity::Loitering {
@@ -1469,6 +1482,7 @@ fn choose(
             | Goal::Gather(t)
             | Goal::Tend(_, t)
             | Goal::Drink(t)
+            | Goal::VisitGrave(t, _)
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
@@ -1521,6 +1535,7 @@ fn choose(
         | Goal::Wander(_)
         | Goal::Loiter
         | Goal::Gather(_)
+        | Goal::VisitGrave(..)
         | Goal::StudyThin(_)
         | Goal::Study(..) => leisure,
         _ => 1.0,
@@ -2231,6 +2246,23 @@ fn choose(
                 consider(
                     (0.35 + 0.5 * habit) * a.talk_weight() * close * dist_discount(seat),
                     Goal::Gather(seat),
+                );
+            }
+        }
+    }
+    // The bereaved go and stand at the grave of someone they lost, once a day, when nothing
+    // pressing is unsecured (OST-217; the leisure gate keeps it behind food and shelter).
+    if hunger_p < 0.6 && rest_p < 0.85 && !a.bereaved.is_empty() {
+        let weight = -crate::mind::bereavement::total(&a.bereaved, w.meta.tick);
+        for b in &a.bereaved {
+            let key = crate::mind::bereavement::visit_key(b.who);
+            if a.work_cooldowns.get(&key).is_some_and(|u| *u > w.meta.tick) {
+                continue;
+            }
+            if let Some(g) = w.graves.iter().find(|g| g.dead == b.who) {
+                consider(
+                    0.6 * weight * dist_discount(g.pos),
+                    Goal::VisitGrave(g.pos, b.who),
                 );
             }
         }

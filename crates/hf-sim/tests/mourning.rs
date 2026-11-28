@@ -109,3 +109,69 @@ fn a_widow_does_not_repair_for_weeks() {
     assert!(at(11));
     assert!(!at(25));
 }
+
+/// A widow, fed and sheltered, with the partner's grave twelve tiles away. Returns the world,
+/// the widow's id and the grave's tile.
+fn widow_with_a_grave() -> (World, hf_sim::ids::AgentId, TilePos) {
+    let (mut w, wid) = widowed();
+    let dead = w.agents.iter().find(|a| a.id != wid).unwrap().id;
+    let home = w.agents.iter().find(|a| a.id == wid).unwrap().pos;
+    let at = home.offset(12, 0, 0);
+    let ev = w.events.push(
+        w.meta.tick,
+        None,
+        Severity::Major,
+        EventKind::Died {
+            agent: dead,
+            cause: "fever".into(),
+        },
+    );
+    w.graves.push(hf_sim::accounts::Grave {
+        pos: at,
+        dead,
+        death: ev,
+        rite: ev,
+        laid: w.meta.tick,
+        words: None,
+    });
+    for a in w.agents.iter_mut().filter(|a| a.id == dead) {
+        a.alive = false;
+    }
+    w.meta.autoplan = false;
+    (w, wid, at)
+}
+
+fn keep_secure(w: &mut World, who: hf_sim::ids::AgentId) {
+    let a = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+    a.needs.hunger = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.rest = 1.0;
+}
+
+#[test]
+fn a_secure_mourner_visits_the_grave() {
+    let (mut w, wid, at) = widow_with_a_grave();
+    let mut stood = false;
+    for _ in 0..5 * TICKS_PER_DAY {
+        keep_secure(&mut w, wid);
+        w.step();
+        let a = w.agents.iter().find(|a| a.id == wid).unwrap();
+        if matches!(a.activity, hf_sim::mind::Activity::Mourning { .. }) && a.pos == at {
+            stood = true;
+            break;
+        }
+    }
+    assert!(stood, "never stood at the grave in five days");
+}
+
+#[test]
+fn a_visit_eases_the_loss_a_little() {
+    let (mut w, wid, _) = widow_with_a_grave();
+    let before = w.agents.iter().find(|a| a.id == wid).unwrap().bereaved[0].bond;
+    for _ in 0..5 * TICKS_PER_DAY {
+        keep_secure(&mut w, wid);
+        w.step();
+    }
+    let after = w.agents.iter().find(|a| a.id == wid).unwrap().bereaved[0].bond;
+    assert!(after < before, "{before} then {after}");
+}
