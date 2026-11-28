@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-11-28: a grief daze stood the mourner wherever they were (OST-550)
+
+- Symptom: after OST-549 grief makes a daze likely, but the daze had no place: the mourner stood where the
+  break found them.
+- Fix: in the `Break::Daze` arm, when the break's cause is Grief about a person they hold a `Bereavement`
+  for, and that person has a grave, the daze is planned as a walk to the grave (`decide::commit`) ending in
+  `Activity::Mourning` for the daze's length. With no grave, or no way there, the daze is spent in place as before.
+- Guard: `tests/breaks.rs::a_grief_daze_is_spent_at_the_grave` (a grave twelve tiles off: within two hours they
+  stand at it in `Activity::Mourning`) and `a_grief_daze_with_no_grave_is_spent_in_place`.
+- Not a rate change: no break counts move. The 12-day opening window has too few graves to count dazes spent at
+  one; that is left to the soak.
 ## 2026-11-28: a census of whether a biography fits a page and keeps every life event (OST-863)
 
 - Symptom: nothing checked that `view::biography` is short enough to read or that it holds a person's
