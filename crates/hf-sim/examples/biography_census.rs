@@ -152,7 +152,7 @@ fn main() -> anyhow::Result<()> {
                         .agents
                         .iter()
                         .find(|x| x.id == id)
-                        .map(|x| (x.name.clone(), x.species.clone()));
+                        .map(|x| (x.name.clone(), x.species));
                     println!("  seed {seed} person {} {who:?}: missing {lost:?} (row severities {sev:?})", id.0);
                 }
             }
