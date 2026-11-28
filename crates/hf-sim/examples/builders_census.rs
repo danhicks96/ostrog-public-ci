@@ -1,5 +1,5 @@
 //! #20 (OST-103): who decided what got built? Steps an opening world and, for each piece finished
-//! (the `Built` events, and the house stages that name a builder), records the proposal it came
+//! (each `Built` event; house stages are not counted separately), records the proposal it came
 //! from if any, its proposer, and the hands that did the work. Prints the shares: decided by a
 //! person, decided by nobody (the planner's own post), and the decider also building it.
 //! usage: builders_census [first_seed last_seed days]   (default: 1 4 60)
