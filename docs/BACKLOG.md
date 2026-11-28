@@ -497,6 +497,14 @@ A birth gives the new thought to the parents only. Let the grandparents, the chi
 
 **Acceptance:** A staged birth with a living grandmother, an older brother, a friend of the mother at opinion 0.8 and a stranger: the grandmother and brother feel Joy about the child, the friend some, the stranger none. A FIXLOG entry is added.
 
+### OST-542 · Give the awake out in the night dark a mild thought
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+Only below ground does the dark weigh on anyone; out of doors at night only sight shrinks. Give awake people out of doors at night, with no fire or lit light-giving structure within six tiles, a mild thought of the dark, and a little fear to one who fears it.
+
+**Acceptance:** At 01:00 an awake person 20 tiles from the hearth holds the new thought within ten minutes; one beside a lit hearth does not; at 13:00 neither does. A FIXLOG entry is added and the enum variant is appended.
+
 ## Waiting on code or measurement
 
 ### OST-1200 · Count a drought as blocking storms as well as rain
