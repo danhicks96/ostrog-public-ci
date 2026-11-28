@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-11-28: a census of whether a biography fits a page and keeps every life event (OST-863)
+
+- Symptom: nothing checked that `view::biography` is short enough to read or that it holds a person's
+  deaths, pairings and children's births.
+- Fix: `examples/biography_census.rs` runs opening worlds and, for each person who lived 100 or more
+  game-days, counts the biography's lines and checks that it holds the rows for their own death,
+  each pairing, each child's birth and each partner's death. Reads only; exits non-zero if a listed
+  event is missing. A pairing that ended in a parting before the partner died is not told apart, so
+  the partner's-death shortfall is a ceiling.
+- Result (seeds 1 to 3, 120 days, 78 people of 100+ days): 42 to 56% of lives fit in 60 lines
+  (mean 79 to 159, longest 402; target 95%); 92 to 100% keep every listed event (target 100%). The
+  gaps are all a partner's death (rows of Notable severity that name only the one who died, so they
+  are not among the survivor's rows); own deaths, pairings and births were kept in every case.
+  Animals in the world's agent list were left out: their deaths are Minor by design.
+- Guard: the example is the check; it fails on any missing listed event.
+
+
 ## 2026-11-28: keep `Tie` append-only (follow-up to OST-216)
 
 - `Tie::Child` had been inserted before `Tie::Parent`. Saves are written by name (`to_vec_named`), so a saved
