@@ -17,6 +17,19 @@
 - Guard: `tests/threats.rs::a_night_watch_catches_the_raider_at_the_stores` and
   `::the_watch_passes_round` fail without the fix (nobody was named, no alarm existed).
 
+## 2026-11-28: nothing ever brought the dead to mind (OST-218)
+
+- Symptom: a widow carried the dead partner's blade every day and nothing linked it to them; a grave in sight or
+  the dead's child nearby did not stir anything either.
+- Fix: once an hour (`mind::bereavement::reminders`, called from `feel::step`) each awake person with a
+  bereavement not reminded of that dead within a day is checked for: the dead's grave in sight within six tiles,
+  a carried item whose recorded story names the dead as maker or a past owner, or the dead's child within four
+  tiles. A hit sets an appended `ThoughtKind::Reminded` of `-0.2 * bond` (a faint `+0.05` once the loss is older
+  than its span) and starts the day's cooldown (`work_cooldowns`, no new saved field). The `Remembered`
+  feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::carrying_the_dead_partners_blade_brings_them_to_mind` (nothing without the item;
+  a thought within the hour with it; no second one within the day).
+- Digests: a new thought kind only; runs with a bereaved person near a grave, a keepsake or a child move.
 ## 2026-11-28: out in the night dark feels like the dark (OST-542)
 
 - Symptom: walking alone across the valley at 01:00, far from any fire, felt the same as noon;
