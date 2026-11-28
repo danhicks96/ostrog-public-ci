@@ -11,6 +11,11 @@
   stand at it in `Activity::Mourning`) and `a_grief_daze_with_no_grave_is_spent_in_place`.
 - Not a rate change: no break counts move. The 12-day opening window has too few graves to count dazes spent at
   one; that is left to the soak.
+## 2026-11-28: keep `Tie` append-only (follow-up to OST-216)
+
+- `Tie::Child` had been inserted before `Tie::Parent`. Saves are written by name (`to_vec_named`), so a saved
+  parent still loads, but the convention is append-only enums, so `Child` is now the last variant.
+  Guard: `tests/mourning.rs::every_tie_survives_a_save` (every variant round-trips through a save).
 
 ## 2026-11-28: nobody ever stood at the grave of someone they lost (OST-217)
 
