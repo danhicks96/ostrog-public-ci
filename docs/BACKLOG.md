@@ -545,17 +545,17 @@ Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, 
 
 **Acceptance:** `crates/hf-sim/tests/projects.rs::builders_census_sees_a_planner_table_as_undecided` passes through the census helper on a planted house, and the census prints today's baseline on seeds 1-4.
 
+## Waiting on code or measurement
+
 ### OST-104 · Tell who took up building something, and why
 
 **Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** None
 
 The feed says a house was marked out and its walls went up, but never who decided to build it. Append `EventKind::TookUp { agent, what, because }` where a suggestion is adopted (`systems/projects.rs`), Notable for homes and Minor otherwise, with a line in `view/narrate.rs` such as "Rossa took up building a table for the house: tired of eating on the ground." Tracking issue: [#21](https://github.com/danhicks96/ostrog-public-ci/issues/21).
 
+**Dependencies:** planner suggestions that a person can adopt. The existing `Proposed` event already narrates every project at Notable ("X wants <what>: <because>"), so `TookUp` would duplicate it or have nowhere to fire until suggestions with adopters exist.
+
 **Acceptance:** `crates/hf-sim/tests/narrate_aims.rs::taking_up_a_suggestion_is_told_with_its_reason` passes. `tools/enum_order.py` passes (the variant is appended).
-
-## Waiting on code or measurement
-
-**Blocked:** the existing `Proposed` event already narrates every project at Notable ("X wants <what>: <because>"), and no step yet lets a person adopt a planner suggestion, so `TookUp` would duplicate `Proposed` or have no place to fire. Revisit when planner suggestions with adopters exist.
 
 ### OST-1200 · Count a drought as blocking storms as well as rain
 
