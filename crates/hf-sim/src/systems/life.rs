@@ -233,6 +233,8 @@ fn pairing(w: &mut World) {
                 && a.partner.is_none()
                 // Nobody takes a new partner while the grief is fresh.
                 && !a.thoughts.has(crate::mind::ThoughtKind::LostSomeone)
+                // A widow keeps to their grief for weeks, not a week (OST-216).
+                && !crate::mind::bereavement::forbids_pairing(a, tick)
         })
         .map(|a| a.id)
         .collect();
