@@ -555,7 +555,7 @@ Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, 
 
 ### OST-134 · Tally "nothing to gather" failures by goal and how old the forager's knowledge was
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#777](https://github.com/danhicks96/ostrog-public-ci/pull/777)
 
 Two foragers racing for one bush explained about a third of the bare-bush failures in an earlier fix; the rest were left undiagnosed. Extend `crates/hf-sim/examples/plan_failed.rs` so that at each foraging start it records the forager's knowledge of that plant (the goal that sent them, how old the entry is, whether the plant was already bare when chosen, whether it went bare on the way, whether someone else picked it since they last saw it, and the season seen against the season now) and prints failures by goal and age bucket. Reads only; no simulation change. Tracking issue: [#51](https://github.com/danhicks96/ostrog-public-ci/issues/51).
 
