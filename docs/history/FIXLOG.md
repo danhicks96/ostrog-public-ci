@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-11-28: a census of whether a biography fits a page and keeps every life event (OST-863)
+
+- Symptom: nothing checked that `view::biography` is short enough to read or that it holds a person's
+  deaths, pairings and children's births.
+- Fix: `examples/biography_census.rs` runs opening worlds and, for each person who lived 100 or more
+  game-days, counts the biography's lines and checks that it holds the rows for their own death,
+  each pairing, each child's birth and each partner's death. Reads only; exits non-zero if a listed
+  event is missing. A pairing that ended in a parting before the partner died is not told apart, so
+  the partner's-death shortfall is a ceiling.
+- Result (seeds 1 to 3, 120 days, 78 people of 100+ days): 42 to 56% of lives fit in 60 lines
+  (mean 79 to 159, longest 402; target 95%); 92 to 100% keep every listed event (target 100%). The
+  gaps are all a partner's death (rows of Notable severity that name only the one who died, so they
+  are not among the survivor's rows); own deaths, pairings and births were kept in every case.
+  Animals in the world's agent list were left out: their deaths are Minor by design.
+- Guard: the example is the check; it fails on any missing listed event.
+
+
 ## 2026-11-28: keep `Tie` append-only (follow-up to OST-216)
 
 - `Tie::Child` had been inserted before `Tie::Parent`. Saves are written by name (`to_vec_named`), so a saved
@@ -47,33 +64,6 @@
   0.9 keeps about -0.28 at day 7, against -0.6 for the old seven-day thought).
 - Guard: `tests/mourning.rs` (a widow of bond 0.9 carries at most -0.1 at day 20 and nothing at day 60;
   the weight eases with age; a partner is mourned longer than a parent).
-## 2026-11-28: a census of whether a biography fits a page and keeps every life event (OST-863)
-
-- Symptom: nothing checked that `view::biography` is short enough to read or that it holds a person's
-  deaths, pairings and children's births.
-- Fix: `examples/biography_census.rs` runs opening worlds and, for each person who lived 100 or more
-  game-days, counts the biography's lines and checks that it holds the rows for their own death,
-  each pairing, each child's birth and each partner's death. Reads only; exits non-zero if a listed
-  event is missing. A pairing that ended in a parting before the partner died is not told apart, so
-  the partner's-death shortfall is a ceiling.
-- Result (seeds 1 to 3, 120 days, 78 people of 100+ days): 42 to 56% of lives fit in 60 lines
-  (mean 79 to 159, longest 402; target 95%); 92 to 100% keep every listed event (target 100%). The
-  gaps are all a partner's death (rows of Notable severity that name only the one who died, so they
-  are not among the survivor's rows); own deaths, pairings and births were kept in every case.
-  Animals in the world's agent list were left out: their deaths are Minor by design.
-- Guard: the example is the check; it fails on any missing listed event.
-
-## 2026-11-28: the soak table script takes seeds and keeps the alive lines (OST-157)
-
-- Symptom: `tools/soak/run4.sh` ran seeds 1 to 4 only and kept only the `SOAK` lines, so a soak run with
-  `--alive` lost its people report and a review could not use more than four seeds.
-- Fix: the seeds come from `SEEDS` (default `1 2 3 4`) for the soaks and the resume checks; with
-  `--alive` the script writes every seed's `ALIVE key value` lines to `alive.txt` (`key seed value`,
-  sorted by key) and prints one line per key with the seeds side by side. Without `--alive` the
-  output is as before. The soak itself is untouched.
-- Guard: the aggregation was run on two fake seeds' output (two `ALIVE` keys each) and gave
-  `alive.txt` with two lines per key and the side-by-side lines; a build-machine run of
-  `SEEDS="1 2" tools/soak/run4.sh <wt> 2 <out> --alive` is the entry's acceptance.
 
 ## 2026-11-27: a break into a daze stood someone still for a whole day (OST-323)
 
