@@ -116,8 +116,10 @@ pub fn observe(w: &mut World) {
                             // lost a partner or a child, forty.
                             let tie = if d.children.contains(&k) {
                                 crate::mind::bereavement::Tie::Parent
-                            } else {
+                            } else if d.partner == Some(k) {
                                 crate::mind::bereavement::Tie::Partner
+                            } else {
+                                crate::mind::bereavement::Tie::Child
                             };
                             let bond = w.agents[i]
                                 .relationships
