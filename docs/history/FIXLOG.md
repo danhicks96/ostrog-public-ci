@@ -27,6 +27,33 @@
 - Guard: the aggregation was run on two fake seeds' output (two `ALIVE` keys each) and gave
   `alive.txt` with two lines per key and the side-by-side lines; a build-machine run of
   `SEEDS="1 2" tools/soak/run4.sh <wt> 2 <out> --alive` is the entry's acceptance.
+## 2026-11-27: the widowed took a new partner on day 8 (OST-216)
+
+- Symptom: the only bar to a new pairing was the seven-day `LostSomeone` thought, so 17 of 29 widowed people in seeds 5-8 re-paired within ten days of the death.
+- Fix: `mind::bereavement::forbids_pairing` bars pairing while a partner's death (bond 0.5 or more) is younger than `20 * (1.3 - 0.6 * independence)` days (twenty at the midpoint); `Tie::Child` is split from `Tie::Partner` so a lost child does not bar it. The seven-day thought still bars it too. Births may fall slightly.
+- Guard: `tests/mourning.rs::a_widow_does_not_repair_for_weeks` (barred at day 8 and 11, free at day 25).
+- Digests: no new field; seeded runs with a widowing move.
+
+## 2026-11-27: a loss left a seven-day thought and nothing else (OST-215)
+
+- Symptom: a death left only `LostSomeone` (-0.6 for 7 days) and a grief feeling gone in about 7.7
+  days, so a widow's mood was back to normal within a week and nothing marked who had lost whom.
+- Fix: each partner, child or parent who outlives a death now carries a `Bereavement` (who, tie,
+  bond from their opinion of the dead, tick) on the agent (`mind/bereavement.rs`, saved with a serde
+  default so old saves load). Every hour `feel::step` sums the open ones into one appended
+  `ThoughtKind::Mourning`: weight `-0.45 * bond * 0.5^(age / (span / 3))`, span 40 days for a partner or
+  a child and 20 for a parent, total clamped to -0.8; a record whose weight falls under 0.03 is
+  dropped. The thought lasts two hours and is refreshed hourly, so it never lapses between passes.
+  Friends and siblings, per-subject stacking (OST-209) and the pairing bar (OST-216) are left to
+  those issues.
+- Digests: `bereaved` is a new agent field in the digest encoding, so seeded digests move.
+- Measured, seeds 1-4, 12 game days (this branch / main): breaks 21, 10, 18, 22 / 21, 10, 18, 22; mean
+  mood 0.033, 0.030, 0.038, 0.030 on both. The window holds no death of a partner, child or parent, so
+  the new weight is not exercised there; its effect shows only in the long soak. The thought fades
+  between hourly refreshes, so the effective weight is about 0.75 of the stated one (a widow of bond
+  0.9 keeps about -0.28 at day 7, against -0.6 for the old seven-day thought).
+- Guard: `tests/mourning.rs` (a widow of bond 0.9 carries at most -0.1 at day 20 and nothing at day 60;
+  the weight eases with age; a partner is mourned longer than a parent).
 
 ## 2026-11-27: a break into a daze stood someone still for a whole day (OST-323)
 
