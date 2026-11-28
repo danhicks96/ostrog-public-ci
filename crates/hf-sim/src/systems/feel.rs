@@ -278,4 +278,5 @@ pub fn step(w: &mut World) {
             }
         }
     }
+    crate::mind::bereavement::reminders(w);
 }
