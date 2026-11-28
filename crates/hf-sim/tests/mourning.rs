@@ -175,3 +175,13 @@ fn a_visit_eases_the_loss_a_little() {
     let after = w.agents.iter().find(|a| a.id == wid).unwrap().bereaved[0].bond;
     assert!(after < before, "{before} then {after}");
 }
+
+#[test]
+fn every_tie_survives_a_save() {
+    use hf_sim::mind::bereavement::Tie;
+    for t in [Tie::Partner, Tie::Parent, Tie::Child] {
+        let bytes = rmp_serde::to_vec_named(&t).unwrap();
+        let back: Tie = rmp_serde::from_slice(&bytes).unwrap();
+        assert_eq!(back, t);
+    }
+}
