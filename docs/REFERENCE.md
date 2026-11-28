@@ -1096,6 +1096,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Lonely | lonely | -0.15 | 0.5 |
 | SleptBadly | a broken night | -0.15 | 1.0 |
 | Mourning | mourning | -0.45 | 1.0 |
+| NightDark | out in the dark | -0.1 | 0.2 |
 | Reminded | reminded of them | -0.2 | 0.5 |
 
 #### Breaks (`systems/strain.rs`)
@@ -2729,8 +2730,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:146 | snare |
 | underground.rs:234 | under the fallen rock |
 | underground.rs:257 | buried under the fallen rock |
-| underground.rs:559 | since they touched the underworld's rock in {} |
-| underground.rs:608 | deep_caverns |
+| underground.rs:610 | since they touched the underworld's rock in {} |
+| underground.rs:659 | deep_caverns |
 | water.rs:74 | a stand at {stand} does not reach {source} (#608) |
 | water.rs:384 | the flux from foul water |
 | wells.rs:96 | found no place by home to dig it |
@@ -3247,11 +3248,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/arms.rs:250 | worn out |
 | systems/beliefs.rs:230 | starvation |
 | systems/combat.rs:43 | on the hunt |
-| systems/combat.rs:155 | by a spear {why} |
-| systems/combat.rs:207 | fighting off a beast |
-| systems/combat.rs:215 | killed |
-| systems/combat.rs:216 | {how} by {name} |
-| systems/combat.rs:293 | torn by a beast in the night |
+| systems/combat.rs:156 | by a spear {why} |
+| systems/combat.rs:208 | fighting off a beast |
+| systems/combat.rs:216 | killed |
+| systems/combat.rs:217 | {how} by {name} |
+| systems/combat.rs:294 | torn by a beast in the night |
 | systems/conscience.rs:68 | regretted quarrelling with {name} |
 | systems/conscience.rs:69 | {name} was {} all along |
 | systems/conscience.rs:72 | told themselves {name} had it coming |
@@ -4502,10 +4503,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/look.rs:35 | coat |
 | view/look.rs:36 | workshirt |
 | view/look.rs:37 | vest |
-| view/mod.rs:34 | douse |
-| view/mod.rs:35 | by lightning |
-| view/mod.rs:35 | lightning |
-| view/mod.rs:36 | flare |
+| view/mod.rs:35 | douse |
+| view/mod.rs:36 | by lightning |
+| view/mod.rs:36 | lightning |
+| view/mod.rs:37 | flare |
 | view/music.rs:20 | mourn |
 | view/music.rs:22 | welcome |
 | view/narrate.rs:39 | {} and {} |
