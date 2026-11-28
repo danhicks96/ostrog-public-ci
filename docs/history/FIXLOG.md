@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-11-28: one scene and hour-stepper for the alive tests (OST-162)
+
+- Symptom: each alive test built its own party (`feelings.rs` and others, with small differences) and
+  stepped it its own way, so scene numbers from different files did not compare.
+- Fix: `tests/support/alive.rs` has `party(n, seed)` (the `feelings.rs` builder: a flattened small
+  world, the party founded as one community and joined to it so `observe_hour` samples them) and
+  `run_hours(w, hours, tally)` (steps an hour, feeding `observe_events` each step and
+  `observe_hour` each hour). `AliveTally::mood_samples` reads how many samples were taken. Tests and
+  one accessor; no simulation change.
+- Guard: `tests/alive_scenarios.rs::a_party_is_sampled_every_hour` (6 people over 24 hours give 144
+  mood samples).
 ## 2026-11-28: a grief daze stood the mourner wherever they were (OST-550)
 
 - Symptom: after OST-549 grief makes a daze likely, but the daze had no place: the mourner stood where the
