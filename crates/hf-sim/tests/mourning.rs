@@ -97,3 +97,15 @@ fn a_grown_child_mourns_a_parent_more_briefly_than_a_widow_a_partner() {
     };
     assert!(at(Tie::Partner) < at(Tie::Parent));
 }
+
+#[test]
+fn a_widow_does_not_repair_for_weeks() {
+    let (w, wid) = widowed();
+    let a = w.agents.iter().find(|a| a.id == wid).unwrap();
+    let since = a.bereaved[0].since;
+    let at =
+        |days: u64| hf_sim::mind::bereavement::forbids_pairing(a, since + days * TICKS_PER_DAY);
+    assert!(at(8), "the old bar was seven days");
+    assert!(at(11));
+    assert!(!at(25));
+}
