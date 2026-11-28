@@ -563,7 +563,9 @@ Two foragers racing for one bush explained about a third of the bare-bush failur
 
 ### OST-539 · A community sets a night watch while strangers or beasts are about
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+**Tracking issue:** #530
 
 Raiders take from the stores at night while everyone sleeps, and nobody is ever awake on purpose. When a camped band is sighted near home, or the stores were raided in the last two days, the community names a watcher from the grown, rested members (the one who has watched least), who sits up beside the stockpile until 02:00, and a second one takes it to 06:00. A watcher who sees a raider or a drawn beast near the stores raises an alarm: the sleepers nearby wake and that raid fails. Colonists decide; the player gives no orders.
 
