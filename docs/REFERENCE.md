@@ -1094,8 +1094,8 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Broke | broke down | -0.25 | 2.0 |
 | Lonely | lonely | -0.15 | 0.5 |
 | SleptBadly | a broken night | -0.15 | 1.0 |
-| NightDark | out in the dark | -0.1 | 0.2 |
 | Mourning | mourning | -0.45 | 1.0 |
+| NightDark | out in the dark | -0.1 | 0.2 |
 
 #### Breaks (`systems/strain.rs`)
 
