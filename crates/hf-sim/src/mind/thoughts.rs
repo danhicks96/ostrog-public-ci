@@ -102,6 +102,9 @@ pub enum ThoughtKind {
     SleptBadly,
     /// Appended (OST-215): the weight of a loss that stays, set hourly from the bereavements.
     Mourning,
+    /// Appended (OST-218): something brought the dead to mind (their grave, what they made or
+    /// owned, their child).
+    Reminded,
 }
 
 impl ThoughtKind {
@@ -165,6 +168,7 @@ impl ThoughtKind {
             ThoughtKind::Lonely => (-0.15, 0.5),
             ThoughtKind::SleptBadly => (-0.15, 1.0),
             ThoughtKind::Mourning => (-0.45, 1.0 / 12.0),
+            ThoughtKind::Reminded => (-0.2, 0.5),
         }
     }
     pub fn label(self) -> &'static str {
@@ -226,6 +230,7 @@ impl ThoughtKind {
             ThoughtKind::Lonely => "lonely",
             ThoughtKind::SleptBadly => "a broken night",
             ThoughtKind::Mourning => "mourning",
+            ThoughtKind::Reminded => "reminded of them",
         }
     }
 }
