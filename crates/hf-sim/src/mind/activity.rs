@@ -51,6 +51,11 @@ pub enum Activity {
         #[serde(default)]
         back: Option<TilePos>,
     },
+    /// Appended (OST-217): standing at the grave of someone they lost, for an hour.
+    Mourning {
+        at: TilePos,
+        ticks_left: u32,
+    },
 }
 
 impl Activity {
@@ -66,6 +71,7 @@ impl Activity {
             Activity::Wandering { .. } => "wandering",
             Activity::Working { .. } => "working",
             Activity::Drinking { .. } => "drinking",
+            Activity::Mourning { .. } => "mourning",
         }
     }
     pub fn is_asleep(&self) -> bool {
@@ -85,6 +91,7 @@ impl Activity {
             Activity::Wandering { .. } => "wandering".into(),
             Activity::Working { plan } => plan.label.clone(),
             Activity::Drinking { .. } => "drinking".into(),
+            Activity::Mourning { .. } => "mourning at a grave".into(),
         }
     }
 }

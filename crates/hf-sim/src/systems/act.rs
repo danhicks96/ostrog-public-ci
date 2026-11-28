@@ -112,6 +112,23 @@ pub fn step(w: &mut World) {
                     *ticks_left -= 1;
                 }
             }
+            Activity::Mourning { at, ticks_left } => {
+                if ticks_left <= 1 {
+                    // A visit eases the weight a little and is not repeated until tomorrow (OST-217).
+                    let now = w.meta.tick;
+                    if let Some(dead) = w.graves.iter().find(|g| g.pos == at).map(|g| g.dead) {
+                        let a = &mut w.agents[i];
+                        crate::mind::bereavement::eased_by_visit(&mut a.bereaved, dead);
+                        a.work_cooldowns.insert(
+                            crate::mind::bereavement::visit_key(dead),
+                            now + crate::time::TICKS_PER_DAY,
+                        );
+                    }
+                    finish(w, i, 0);
+                } else if let Activity::Mourning { ticks_left, .. } = &mut w.agents[i].activity {
+                    *ticks_left -= 1;
+                }
+            }
             Activity::Loitering { ticks_left } => {
                 if ticks_left <= 1 {
                     finish(w, i, 0);

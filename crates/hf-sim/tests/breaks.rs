@@ -557,12 +557,50 @@ fn without_a_cause_the_trait_bag_still_picks() {
 /// A world where one forced breakdown, at `hour`, is a daze: the first seed whose break is one
 /// (a grieving person at the end of their rope breaks into a daze most of the time).
 fn forced_daze(hour: u64) -> (World, usize) {
+    daze_with(hour, false)
+}
+
+/// As `forced_daze`, with the first person bereaved of the second, whose grave lies twelve
+/// tiles off when `grave` is set (OST-550).
+fn daze_with(hour: u64, grave: bool) -> (World, usize) {
     use hf_sim::mind::feelings::FeelingKind::Grief;
     for seed in 9000..9040 {
         let mut w = pair_at_the_end_of_a_rope(seed);
         w.agents[1].pos = TilePos::new(55, 55, 2);
         w.meta.tick = 3 * TICKS_PER_DAY + hour * TICKS_PER_HOUR + 900;
         let (b, tick) = (w.agents[1].id, w.meta.tick);
+        if grave {
+            w.agents[0]
+                .bereaved
+                .push(hf_sim::mind::bereavement::Bereavement {
+                    who: b,
+                    tie: hf_sim::mind::bereavement::Tie::Partner,
+                    bond: 0.9,
+                    since: tick,
+                });
+            let ev = w.events.push(
+                tick,
+                None,
+                hf_sim::events::Severity::Major,
+                EventKind::Died {
+                    agent: b,
+                    cause: "fever".into(),
+                },
+            );
+            let from = w.agents[0].pos;
+            let at = (-6..=6)
+                .flat_map(|dy| (10..=14).map(move |dx| from.offset(dx, dy, 0)))
+                .find(|p| w.grid.walkable(*p))
+                .expect("a walkable tile near twelve tiles off");
+            w.graves.push(hf_sim::accounts::Grave {
+                pos: at,
+                dead: b,
+                death: ev,
+                rite: ev,
+                laid: tick,
+                words: None,
+            });
+        }
         w.agents[0].feelings.feel(Grief, Some(b), 0.8, tick, None);
         hf_sim::systems::strain::step(&mut w);
         let a = w.agents[0].id;
@@ -610,4 +648,34 @@ fn a_night_daze_ends_into_sleep() {
         "still up at one in the morning: {:?}",
         w.agents[i].activity
     );
+}
+
+/// OST-550: a daze of grief for someone they lost is spent at their grave.
+#[test]
+fn a_grief_daze_is_spent_at_the_grave() {
+    let (mut w, i) = daze_with(10, true);
+    let at = w.graves[0].pos;
+    let mut stood = false;
+    for _ in 0..2 * TICKS_PER_HOUR {
+        w.step();
+        let a = &w.agents[i];
+        if matches!(a.activity, hf_sim::mind::Activity::Mourning { .. }) && a.pos.dist(at) <= 1 {
+            stood = true;
+            break;
+        }
+    }
+    assert!(
+        stood,
+        "not at the grave within two hours: {:?} at {:?}, grave {:?}",
+        w.agents[i].activity, w.agents[i].pos, at
+    );
+}
+
+#[test]
+fn a_grief_daze_with_no_grave_is_spent_in_place() {
+    let (w, i) = daze_with(10, false);
+    assert!(matches!(
+        w.agents[i].activity,
+        hf_sim::mind::Activity::Loitering { .. }
+    ));
 }
