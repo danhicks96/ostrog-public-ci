@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-28: combat nerve read the raw sum of wounds, not what hurts (OST-908)
+
+- Symptom: `Body::pain` weighs each wound by its kind and depth, and eases it for treatment and tending, but a person's nerve in a fight still took off 0.6 of the raw sum of wound severities, so a splinted break or a tended cut cost as much nerve as the same wound left open.
+- Fix: `systems::combat::nerve` now takes 0.6 of `Body::pain(now, tended_until)` (clamped to 1) for people; `battered` stays for the felling rule and for creatures. Nobody wounded is unchanged.
+- Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
+- Digests: worlds with a fight or a wounded person moving toward a fight may differ.
+
 ## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
 
 - Symptom: a lost or replaced limb reached the chronicle, but the person kept no record of it
