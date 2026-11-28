@@ -1094,6 +1094,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Broke | broke down | -0.25 | 2.0 |
 | Lonely | lonely | -0.15 | 0.5 |
 | SleptBadly | a broken night | -0.15 | 1.0 |
+| NightDark | out in the dark | -0.1 | 0.2 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -2708,8 +2709,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:146 | snare |
 | underground.rs:234 | under the fallen rock |
 | underground.rs:257 | buried under the fallen rock |
-| underground.rs:559 | since they touched the underworld's rock in {} |
-| underground.rs:608 | deep_caverns |
+| underground.rs:610 | since they touched the underworld's rock in {} |
+| underground.rs:659 | deep_caverns |
 | water.rs:74 | a stand at {stand} does not reach {source} (#608) |
 | water.rs:384 | the flux from foul water |
 | wells.rs:96 | found no place by home to dig it |
