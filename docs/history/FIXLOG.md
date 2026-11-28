@@ -15,6 +15,54 @@
   some point, not that the learner is still alive at the end of the run (on this seed the
   trajectory moved and the learner died before it). The mood and holders-at-01:00 measurement on seeds 1-4 is not run, so
   #533 stays open.
+## 2026-11-28: a grief daze stood the mourner wherever they were (OST-550)
+
+- Symptom: after OST-549 grief makes a daze likely, but the daze had no place: the mourner stood where the
+  break found them.
+- Fix: in the `Break::Daze` arm, when the break's cause is Grief about a person they hold a `Bereavement`
+  for, and that person has a grave, the daze is planned as a walk to the grave (`decide::commit`) ending in
+  `Activity::Mourning` for the daze's length. With no grave, or no way there, the daze is spent in place as before.
+- Guard: `tests/breaks.rs::a_grief_daze_is_spent_at_the_grave` (a grave twelve tiles off: within two hours they
+  stand at it in `Activity::Mourning`) and `a_grief_daze_with_no_grave_is_spent_in_place`.
+- Not a rate change: no break counts move. The 12-day opening window has too few graves to count dazes spent at
+  one; that is left to the soak.
+## 2026-11-28: a census of whether a biography fits a page and keeps every life event (OST-863)
+
+- Symptom: nothing checked that `view::biography` is short enough to read or that it holds a person's
+  deaths, pairings and children's births.
+- Fix: `examples/biography_census.rs` runs opening worlds and, for each person who lived 100 or more
+  game-days, counts the biography's lines and checks that it holds the rows for their own death,
+  each pairing, each child's birth and each partner's death. Reads only; exits non-zero if a listed
+  event is missing. A pairing that ended in a parting before the partner died is not told apart, so
+  the partner's-death shortfall is a ceiling.
+- Result (seeds 1 to 3, 120 days, 78 people of 100+ days): 42 to 56% of lives fit in 60 lines
+  (mean 79 to 159, longest 402; target 95%); 92 to 100% keep every listed event (target 100%). The
+  gaps are all a partner's death (rows of Notable severity that name only the one who died, so they
+  are not among the survivor's rows); own deaths, pairings and births were kept in every case.
+  Animals in the world's agent list were left out: their deaths are Minor by design.
+- Guard: the example is the check; it fails on any missing listed event.
+
+
+## 2026-11-28: keep `Tie` append-only (follow-up to OST-216)
+
+- `Tie::Child` had been inserted before `Tie::Parent`. Saves are written by name (`to_vec_named`), so a saved
+  parent still loads, but the convention is append-only enums, so `Child` is now the last variant.
+  Guard: `tests/mourning.rs::every_tie_survives_a_save` (every variant round-trips through a save).
+
+## 2026-11-28: nobody ever stood at the grave of someone they lost (OST-217)
+
+- Symptom: graves were read only by strangers; a mourner never went to one, so grief had no visible act.
+- Fix: a person holding a `Bereavement` whose dead has a grave (`w.graves`) now considers
+  `Goal::VisitGrave(tile, dead)` at base weight `0.6 * mourning weight`, as leisure (behind the same gate as
+  the hearth, so not while hungry, tired or unsheltered), once a day per grave (a `work_cooldowns` key).
+  They walk there and stand for an hour in the appended `Activity::Mourning { at, ticks_left }`; the visit
+  ends by easing the bond by 5% (floor 0.3) and starting the day's cooldown. The client draws it as
+  standing still (no sprite of its own yet); the `VisitedGrave` feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::a_secure_mourner_visits_the_grave` (a fed, sheltered widow with a grave
+  twelve tiles off stands at it in `Activity::Mourning` within five days) and
+  `a_visit_eases_the_loss_a_little`. The hungry-mourner case is the existing leisure gate.
+- Digests: `Activity` gains a variant at the end; only worlds with a grave and a bereaved person move.
+
 ## 2026-11-27: the widowed took a new partner on day 8 (OST-216)
 
 - Symptom: the only bar to a new pairing was the seven-day `LostSomeone` thought, so 17 of 29 widowed people in seeds 5-8 re-paired within ten days of the death.
