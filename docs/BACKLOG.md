@@ -547,7 +547,7 @@ Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, 
 
 ### OST-908 · Combat nerve reads pain, not raw wound severity
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Systems (OS) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Systems (OS) · **Public PR:** [#775](https://github.com/danhicks96/ostrog-public-ci/pull/775)
 
 `Body::pain(now, tended_until)` is the one agreed number for how much hurts: each wound weighed by its kind and depth, eased by treatment and tending, plus illness and lasting harm. Combat's `nerve` still sums raw wound severities, so a splinted or tended person loses as much nerve as one left bleeding. Make `nerve` (for people) read `pain` instead of `battered`, keeping `battered` for the felling rule and for creatures.
 
