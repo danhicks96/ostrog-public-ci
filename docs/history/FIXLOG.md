@@ -11,7 +11,9 @@
   ground. No save change (an old save has no such thought); awake people out at night now feel it,
   so seeded digests move.
 - Guard: `tests/feelings.rs::out_in_the_dark_away_from_the_fire` fails without the fix (the
-  thought did not exist). The mood and holders-at-01:00 measurement on seeds 1-4 is not run, so
+  thought did not exist). The thin-place study gate now asks that someone learned the lore at
+  some point, not that the learner is still alive at the end of the run (on this seed the
+  trajectory moved and the learner died before it). The mood and holders-at-01:00 measurement on seeds 1-4 is not run, so
   #533 stays open.
 
 ## 2026-11-27: a break into a daze stood someone still for a whole day (OST-323)
