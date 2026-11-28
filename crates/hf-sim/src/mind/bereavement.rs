@@ -59,6 +59,18 @@ pub fn forbids_pairing(a: &crate::agents::Agent, now: u64) -> bool {
     })
 }
 
+/// The `work_cooldowns` key that holds a mourner back from the same grave until tomorrow.
+pub fn visit_key(dead: AgentId) -> u32 {
+    0xC000_0000 | (dead.0 & 0x0FFF_FFFF)
+}
+
+/// A visit to the grave eases the weight of the loss: the bond falls by 5%, to a floor of 0.3.
+pub fn eased_by_visit(list: &mut [Bereavement], dead: AgentId) {
+    for b in list.iter_mut().filter(|b| b.who == dead) {
+        b.bond = (b.bond * 0.95).max(0.3_f32.min(b.bond));
+    }
+}
+
 /// The summed weight of every open loss, clamped to -0.8.
 pub fn total(list: &[Bereavement], now: u64) -> f32 {
     list.iter().map(|b| b.weight(now)).sum::<f32>().max(-0.8)
