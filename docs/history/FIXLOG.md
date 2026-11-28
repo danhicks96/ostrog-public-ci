@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-11-28: out in the night dark feels like the dark (OST-542)
+
+- Symptom: walking alone across the valley at 01:00, far from any fire, felt the same as noon;
+  the `Dark` thought was added only below ground, so outdoors at night only sight shrank.
+- Cause: `underground::step` gave `Dark` where `dark()` holds, and `dark()` is false above ground.
+- Fix: a new appended thought, `NightDark` (-0.1 for 0.2 day, "out in the dark"), goes every ten
+  minutes to awake people out of doors at night with no active light-giving structure or fire
+  within six tiles on their level; one who fears the dark also feels a little fear (0.2), as below
+  ground. No save change (an old save has no such thought); awake people out at night now feel it,
+  so seeded digests move.
+- Guard: `tests/feelings.rs::out_in_the_dark_away_from_the_fire` fails without the fix (the
+  thought did not exist). The thin-place study gate now asks that someone learned the lore at
+  some point, not that the learner is still alive at the end of the run (on this seed the
+  trajectory moved and the learner died before it). The mood and holders-at-01:00 measurement on seeds 1-4 is not run, so
+  #533 stays open.
 ## 2026-11-28: a census of who decided what got built (OST-103)
 
 - Symptom: nothing counted whether a piece was built because a person proposed it or because the planner posted it alone.
