@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-28: a census of who decided what got built (OST-103)
+
+- Symptom: nothing counted whether a piece was built because a person proposed it or because the planner posted it alone.
+- Fix: `view::builders` (`marks`, `decided_by`) reads the projects' posted designations and home sites; `examples/builders_census.rs` steps an opening world and, for each `Built` event, says which proposal (if any) it belongs to, its proposer, and whether the proposer also built it. A piece belongs to a proposal when a posted designation sat on its tile or a home project's site is within 8 tiles on the same level. Reads only.
+- Baseline (seeds 1 to 4, 60 days, pieces counted as `Built` events): decided by a person 58%, 43%, 39%, 70% (nearly all at a home site); decided by nobody 42%, 57%, 61%, 30%; the proposer also built it 3%, 10%, 10%, 11%; 4 or 5 proposals built something per seed. Furniture, fields and hearths have no proposer, so they all fall in the "nobody" share.
+- Guard: `tests/projects.rs::builders_census_sees_a_planner_table_as_undecided` (a wall near a person's home site is theirs; a table far from any proposal, or on another level, is nobody's).
+
 ## 2026-11-28: combat nerve read the raw sum of wounds, not what hurts (OST-908)
 
 - Symptom: `Body::pain` weighs each wound by its kind and depth, and eases it for treatment and tending, but a person's nerve in a fight still took off 0.6 of the raw sum of wound severities, so a splinted break or a tended cut cost as much nerve as the same wound left open.
