@@ -721,7 +721,7 @@ Add `crates/hf-sim/examples/biography_census.rs`: for each colonist who lived at
 
 ### OST-162 · Share one scenario party builder and hour-stepping helper that feeds the alive tally
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#760](https://github.com/danhicks96/ostrog-public-ci/pull/760)
 
 Add `crates/hf-sim/tests/support/alive.rs` with `party(n, seed)` (the `feelings.rs` builder, with a community founded and everyone joined so the hourly sample sees them) and `run_hours(w, hours, tally)`, which steps an hour at a time and feeds `AliveTally`. Tracking issue: [#78](https://github.com/danhicks96/ostrog-public-ci/issues/78).
 
