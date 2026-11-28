@@ -329,6 +329,14 @@ struct MajorWatch {
     shown: bool,
 }
 
+impl AliveTally {
+    /// How many (person, hour) mood samples `observe_hour` has taken, for a test that checks a
+    /// scene was sampled as often as it was stepped.
+    pub fn mood_samples(&self) -> usize {
+        self.mood.len()
+    }
+}
+
 impl Default for AliveTally {
     fn default() -> Self {
         Self::with_min_hours(ACT_MIN_HOURS)
