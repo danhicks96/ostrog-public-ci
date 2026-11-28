@@ -3247,11 +3247,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/arms.rs:250 | worn out |
 | systems/beliefs.rs:230 | starvation |
 | systems/combat.rs:43 | on the hunt |
-| systems/combat.rs:155 | by a spear {why} |
-| systems/combat.rs:207 | fighting off a beast |
-| systems/combat.rs:215 | killed |
-| systems/combat.rs:216 | {how} by {name} |
-| systems/combat.rs:293 | torn by a beast in the night |
+| systems/combat.rs:156 | by a spear {why} |
+| systems/combat.rs:208 | fighting off a beast |
+| systems/combat.rs:216 | killed |
+| systems/combat.rs:217 | {how} by {name} |
+| systems/combat.rs:294 | torn by a beast in the night |
 | systems/conscience.rs:68 | regretted quarrelling with {name} |
 | systems/conscience.rs:69 | {name} was {} all along |
 | systems/conscience.rs:72 | told themselves {name} had it coming |
@@ -4502,10 +4502,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/look.rs:35 | coat |
 | view/look.rs:36 | workshirt |
 | view/look.rs:37 | vest |
-| view/mod.rs:34 | douse |
-| view/mod.rs:35 | by lightning |
-| view/mod.rs:35 | lightning |
-| view/mod.rs:36 | flare |
+| view/mod.rs:35 | douse |
+| view/mod.rs:36 | by lightning |
+| view/mod.rs:36 | lightning |
+| view/mod.rs:37 | flare |
 | view/music.rs:20 | mourn |
 | view/music.rs:22 | welcome |
 | view/narrate.rs:39 | {} and {} |
