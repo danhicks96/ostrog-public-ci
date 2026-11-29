@@ -473,7 +473,7 @@ fn kin_fade_to_a_floor_not_to_nothing() {
     });
     let o = w.agents[a].opinion_of(w.agents[b].id);
     assert!(
-        o >= 0.3 && o < 0.4,
+        (0.3..0.4).contains(&o),
         "a parent kept apart settles near the floor: {o}"
     );
 }
