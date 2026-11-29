@@ -1,5 +1,37 @@
 # Fix log
 
+## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
+
+- Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
+- Fix: the stone-study offer, the quarrel roll in a talk, and the telling of death accounts now require both people to be old enough (`old_enough_for(Childhood::Older)`).
+- Guards: `thin.rs::a_small_child_does_not_go_to_study_the_stone`, `social.rs::a_small_child_and_a_parent_do_not_quarrel`, `accounts.rs::a_small_child_is_not_told_of_a_death`.
+## 2026-11-29: a siege weighs on the valley, the water and the beast leave fright, and the end is a relief (OST-517, OST-518, OST-519, OST-544)
+
+- Symptom: a valley under siege for days kept its mood at +1.00; people who made for higher
+  ground felt and remembered nothing; nobody was ever relieved when a siege lifted, the water
+  drew back, a beast that had hurt people was brought down or a fire went out.
+- Cause: no mind system read the end of a siege or flood, and nothing weighed on people while
+  they lasted.
+- Fix: three appended thoughts: `UnderSiege` (-0.35, 1.5 days), `FledTheWater` (-0.3, 3 days)
+  and `Relieved` (+0.3, 2 days). While a host is camped, once a day at noon the living members
+  of the community nearest the camp hold `UnderSiege` (`siege::endure`); when it ends
+  (`SiegeLifted`, `HostSated`) each remembers the camp as a Hardship and those who held it are
+  relieved. Fleeing rising water (or failing to get out) leaves `FledTheWater` and a Hardship
+  memory of the place (once per flood); `Receded` relieves those who held it. A named beast
+  brought down clears the Fear of it and relieves those who held one; `FireOut` relieves those
+  who held `SawFire`. The stress rise and a half weight for children are not done. Saves load
+  unchanged; seeded digests move where a siege, flood, slaying or fire happens.
+- Guard: `tests/sieges.rs::a_siege_weighs_on_the_valley_and_its_end_is_a_relief`,
+  `tests/floods.rs::getting_out_of_the_water_is_felt_remembered_and_relieved`,
+  `tests/feelings.rs::a_beast_slain_and_a_fire_out_bring_relief`. The `crisis_census` mood
+  measurements on seeds 1-5 are not run, so the issues stay open.
+## 2026-11-29: the evening watch is named from people who are not yet worn out (OST-1314)
+
+- Symptom: on seed 7, after OST-1313, six nights with strangers camped were watched by only two people and no raider was called out (#788).
+- Cause: `threat::set_watch` names someone who has rest above 0.3 at both 21:00 and 02:00. At 02:00 everyone has slept and clears it; at 21:00 a fed valley has everyone between 0.17 and 0.36, so on that seed 0 to 4 of 8 to 11 adults were eligible and on some nights none, and then no one was named and the previous watcher stayed on the record. A run of seed 7 by night: rest at 21:40 of 0.26 0.29 0.22 0.53 0.23 0.36 0.22 0.23 (two eligible), then 0.22 0.21 0.29 0.18 0.19 0.17 0.27 0.23 0.22 (none).
+- Fix: the 21:00 bar is rest above 0.15; the 02:00 bar stays 0.3. The person named stays up five hours and `decide` still sends them to bed if they run down to exhaustion.
+- Guard: `crates/hf-sim/tests/threats.rs::the_watch_passes_round` now sweeps seeds 1-10 and requires three different watchers whenever four or more nights are watched; `a_night_watch_catches_the_raider_at_the_stores` sweeps seeds 1-10 and stops at the first that raises an alarm. Both pass (the pair takes about 20 minutes together on one core).
+
 ## 2026-11-29: someone leaving the valley now drinks, eats and sleeps when a need turns critical (OST-1313)
 
 - Symptom: on seed 6 (Relentless), six people leaving the valley died of thirst on one tile, the last 38 hours after they set out (#49).
@@ -120,6 +152,13 @@
 - Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
 - Digests: worlds with a fight or a wounded person moving toward a fight may differ.
 
+## 2026-11-25: put the architecture at the root (OST-1501)
+
+- Symptom: the layout listed directories but did not show where the simulation writes data,
+  where it gets saved, or how it reaches the screen.
+- Fix: add a root route map, owner-adjacent guides and fork verification instructions.
+- Guard: the generated save-format line fails its check on a source version change until
+  regenerated; unrelated source comments do not make it stale.
 ## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
 
 - Symptom: a lost or replaced limb reached the chronicle, but the person kept no record of it

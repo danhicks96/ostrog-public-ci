@@ -1011,7 +1011,7 @@ Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving
 
 ### OST-1314 · The night watch can be kept by the same two people while strangers camp
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#790](https://github.com/danhicks96/ostrog-public-ci/pull/790)
 
 Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighbour scenario (`nights_with_strangers` in `crates/hf-sim/tests/threats.rs`) were watched by only two different people and no alarm was raised; on main the same seed gave four watchers and three alarms. Find out from a run of seed 7 who was named each night and why the others were not, decide whether the pass-round rule or the test is at fault, fix that one, and sweep seeds 1-10 in the tests rather than three chosen ones.
 
@@ -1054,6 +1054,46 @@ Nobody has a reputation: the only function that would compute one is never calle
 Thirty years of hearth tales and not one is about the valley's own dead. With the fading record of what people are known for now kept (OST-835), a hearth evening gains a third source: a teller who holds something about a member of their community who has died, told to a listener who does not hold it, scored between a fresh tale and a lived belief. Telling it gives the listener the entry and records a plain hearth tale ("how <name> ..."); the same teller does not tell the same person's tale twice within twenty days. No new event kind. The player gives no orders.
 
 **Acceptance:** In a staged community where one person holds a deed about a dead member and two listeners do not, at the next hearth evening the teller tells it, both listeners hold the entry, and the tale names the dead person; the same teller does not repeat it within twenty days. A FIXLOG entry is added.
+
+### OST-517 · A siege weighs on the valley while it lasts
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #149
+
+A host camped against the valley gives its people an `UnderSiege` thought each day and a Hardship memory of the camp when it ends.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-518 · Escaping the rising water leaves a thought and a memory
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #154
+
+Someone who makes for higher ground (or cannot get out) holds `FledTheWater` and a Hardship memory of the place.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-519 · The end of a siege or a flood is a relief
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #159
+
+A siege lifting or the water receding gives the people who carried it a `Relieved` thought.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-544 · A beast brought down and a fire put out bring relief
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #535
+
+Those a named beast frightened lose the fear and are relieved when it is slain; those who saw a fire are relieved when it goes out.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
 
 ## Waiting on code or measurement
 
@@ -2603,7 +2643,7 @@ Inner life. Collapse should be a person pushed past their limit by something a w
 
 ### OST-509 · A four-month-old sat by the portal stone "a long while" and began to understand it: only an older child or a grown person goes to study the stone
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. Studying an uncanny stone is one of the strangest things an adult in the valley does; done by a baby it reads as a bug, and the "began to understand it" beat, which unlocks choices (`thin.rs:624`: "Someone who does chooses what to do"), is spent on someone who cannot choose. Tracking issue: [#115](https://github.com/danhicks96/ostrog-public-ci/issues/115).
 
@@ -2611,7 +2651,7 @@ Inner life. Studying an uncanny stone is one of the strangest things an adult in
 
 ### OST-510 · Kelowen quarrelled with her mother at eight months, and her child Cordel with her at ten months: a talk with an infant or small child never turns into a quarrel
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. A toddler cries and a parent loses patience; neither is a quarrel between equals, with a lasting grudge on both sides. Each such row also lowers a parent's opinion of their baby by 0.15, which then shapes the child's whole life of ties. Tracking issue: [#117](https://github.com/danhicks96/ostrog-public-ci/issues/117).
 
@@ -2619,7 +2659,7 @@ Inner life. A toddler cries and a parent loses patience; neither is a quarrel be
 
 ### OST-512 · Cordel was told "something took Lirnor" 68 minutes after birth: deaths are told in talk only to an older child or a grown person
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. A baby does not take in news of a death, and a dark account makes the listener uneasy at the place for good. With a related item (children taking up fears) and a related item (people telling their own lives), what a child is told will shape them; it should start when they can understand it. Tracking issue: [#124](https://github.com/danhicks96/ostrog-public-ci/issues/124).
 

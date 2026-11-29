@@ -1099,6 +1099,9 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Mourning | mourning | -0.45 | 1.0 |
 | NightDark | out in the dark | -0.1 | 0.2 |
 | Reminded | reminded of them | -0.2 | 0.5 |
+| UnderSiege | under siege | -0.35 | 1.5 |
+| FledTheWater | fled the rising water | -0.3 | 3.0 |
+| Relieved | relieved it is over | 0.3 | 2.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -1452,18 +1455,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:200 | who carried the load |
 | accounts.rs:201 | who minded the animals |
 | accounts.rs:210 | someone |
-| accounts.rs:355 | {}, {phrase} |
-| accounts.rs:440 | someone |
-| accounts.rs:479 | someone |
-| accounts.rs:481 | saw it |
-| accounts.rs:482 | told by {} |
-| accounts.rs:483 | told |
-| accounts.rs:484 | read from a grave |
-| accounts.rs:486 | {} ({how}) |
-| accounts.rs:503 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:511 | someone |
-| accounts.rs:521 | {} and {} more |
-| accounts.rs:525 |  Said: {words} ({by}). |
+| accounts.rs:359 | {}, {phrase} |
+| accounts.rs:444 | someone |
+| accounts.rs:483 | someone |
+| accounts.rs:485 | saw it |
+| accounts.rs:486 | told by {} |
+| accounts.rs:487 | told |
+| accounts.rs:488 | read from a grave |
+| accounts.rs:490 | {} ({how}) |
+| accounts.rs:507 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:515 | someone |
+| accounts.rs:525 | {} and {} more |
+| accounts.rs:529 |  Said: {words} ({by}). |
 | agents.rs:500 | fur |
 | agents.rs:501 | feathers |
 | agents.rs:502 | scales |
@@ -2431,10 +2434,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:148 | by the besiegers |
 | siege.rs:151 | fighting the besiegers |
 | siege.rs:245 | battered |
-| siege.rs:346 | the wall held |
-| siege.rs:347 | driven off |
-| siege.rs:348 | tired of waiting |
-| siege.rs:421 | a ransom |
+| siege.rs:383 | the wall held |
+| siege.rs:384 | driven off |
+| siege.rs:385 | tired of waiting |
+| siege.rs:458 | a ransom |
 | social.rs:247 | {name}'s family is at feud with theirs |
 | social.rs:249 | they think ill of {name} |
 | social.rs:257 | kept {} to themselves |
@@ -2703,28 +2706,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:794 | very thin |
 | thin.rs:795 | worn almost through |
 | thin.rs:798 |  For {days} days the air about it has been {how}. |
-| threat.rs:318 | a stranger |
-| threat.rs:527 | the last of them went to {} |
-| threat.rs:537 | their family's memory in {} |
-| threat.rs:814 | raided |
-| threat.rs:814 | carried off |
-| threat.rs:960 | raided |
-| threat.rs:1235 | in a fight with a stranger |
-| threat.rs:1255 | in a fight with a stranger |
-| threat.rs:1417 | here |
-| threat.rs:1421 | east |
-| threat.rs:1422 | north-east |
-| threat.rs:1423 | north |
-| threat.rs:1424 | north-west |
-| threat.rs:1425 | west |
-| threat.rs:1426 | south-west |
-| threat.rs:1427 | south |
-| threat.rs:1428 | south-east |
-| threat.rs:1439 | near |
-| threat.rs:1441 | The strangers from {} are leaving. |
-| threat.rs:1444 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1448 | , told they may eat |
-| threat.rs:1450 | , and have taken {} from the stores |
+| threat.rs:323 | a stranger |
+| threat.rs:532 | the last of them went to {} |
+| threat.rs:542 | their family's memory in {} |
+| threat.rs:820 | raided |
+| threat.rs:820 | carried off |
+| threat.rs:966 | raided |
+| threat.rs:1241 | in a fight with a stranger |
+| threat.rs:1261 | in a fight with a stranger |
+| threat.rs:1423 | here |
+| threat.rs:1427 | east |
+| threat.rs:1428 | north-east |
+| threat.rs:1429 | north |
+| threat.rs:1430 | north-west |
+| threat.rs:1431 | west |
+| threat.rs:1432 | south-west |
+| threat.rs:1433 | south |
+| threat.rs:1434 | south-east |
+| threat.rs:1445 | near |
+| threat.rs:1447 | The strangers from {} are leaving. |
+| threat.rs:1450 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1454 | , told they may eat |
+| threat.rs:1456 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traps.rs:26 | took from the store |
 | traps.rs:109 | caught in a snare |
@@ -3181,7 +3184,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:238 | forage |
 | systems/act.rs:301 | the bed was taken |
 | systems/act.rs:393 | they left |
-| systems/act.rs:566 | a poisoning from {} |
+| systems/act.rs:569 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |
@@ -3381,14 +3384,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1659 | someone else is already at it |
 | systems/decide.rs:1662 | off work since they broke down |
 | systems/decide.rs:1664 | weighs nothing now |
-| systems/decide.rs:2659 | hunger |
-| systems/decide.rs:2664 | thirst |
-| systems/decide.rs:2669 | tiredness |
-| systems/decide.rs:2674 | days of food in store |
-| systems/decide.rs:2679 | night near with no bed or roof |
-| systems/decide.rs:2684 | arrival urge |
-| systems/decide.rs:2689 | leisure weight |
-| systems/decide.rs:2698 | nothing |
+| systems/decide.rs:2661 | hunger |
+| systems/decide.rs:2666 | thirst |
+| systems/decide.rs:2671 | tiredness |
+| systems/decide.rs:2676 | days of food in store |
+| systems/decide.rs:2681 | night near with no bed or roof |
+| systems/decide.rs:2686 | arrival urge |
+| systems/decide.rs:2691 | leisure weight |
+| systems/decide.rs:2700 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -3415,20 +3418,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs:718 | robbed |
 | systems/expedition.rs:718 | hurt |
 | systems/expedition.rs:748 | the road to {site_name} |
-| systems/feel.rs:178 | born |
-| systems/feel.rs:178 | joined |
-| systems/feel.rs:178 | recovered |
-| systems/feel.rs:178 | returned |
-| systems/feel.rs:178 | came_back |
-| systems/feel.rs:178 | paired |
-| systems/feel.rs:181 | raided |
-| systems/feel.rs:181 | strangers_sighted |
-| systems/feel.rs:181 | besieged |
-| systems/feel.rs:181 | captured |
-| systems/feel.rs:181 | rose |
-| systems/feel.rs:184 | breached |
-| systems/feel.rs:184 | cavern_found |
-| systems/feel.rs:184 | shifted |
+| systems/feel.rs:250 | born |
+| systems/feel.rs:250 | joined |
+| systems/feel.rs:250 | recovered |
+| systems/feel.rs:250 | returned |
+| systems/feel.rs:250 | came_back |
+| systems/feel.rs:250 | paired |
+| systems/feel.rs:253 | raided |
+| systems/feel.rs:253 | strangers_sighted |
+| systems/feel.rs:253 | besieged |
+| systems/feel.rs:253 | captured |
+| systems/feel.rs:253 | rose |
+| systems/feel.rs:256 | breached |
+| systems/feel.rs:256 | cavern_found |
+| systems/feel.rs:256 | shifted |
 | systems/hazards.rs:207 | spread |
 | systems/hazards.rs:230 | spreading to the houses |
 | systems/hazards.rs:338 | roof |
@@ -3438,20 +3441,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:437 | by lightning |
 | systems/hazards.rs:475 | spread |
 | systems/hazards.rs:505 | in the fire |
-| systems/hazards.rs:711 | made for higher ground |
-| systems/hazards.rs:711 | the water was rising |
-| systems/hazards.rs:713 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:714 | they noticed dangerous water |
-| systems/hazards.rs:831 | drowned in the flood |
-| systems/hazards.rs:833 | drowned in the flooded workings |
-| systems/hazards.rs:1115 | from the cold |
-| systems/hazards.rs:1123 | froze |
-| systems/hazards.rs:1142 | below ground |
-| systems/hazards.rs:1147 | hearth |
-| systems/hazards.rs:1149 | roofed, no hearth |
-| systems/hazards.rs:1153 | roofed, open side |
-| systems/hazards.rs:1159 | tent/nest |
-| systems/hazards.rs:1161 | open |
+| systems/hazards.rs:739 | made for higher ground |
+| systems/hazards.rs:739 | the water was rising |
+| systems/hazards.rs:741 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:742 | they noticed dangerous water |
+| systems/hazards.rs:859 | drowned in the flood |
+| systems/hazards.rs:861 | drowned in the flooded workings |
+| systems/hazards.rs:1143 | from the cold |
+| systems/hazards.rs:1151 | froze |
+| systems/hazards.rs:1170 | below ground |
+| systems/hazards.rs:1175 | hearth |
+| systems/hazards.rs:1177 | roofed, no hearth |
+| systems/hazards.rs:1181 | roofed, open side |
+| systems/hazards.rs:1187 | tent/nest |
+| systems/hazards.rs:1189 | open |
 | systems/health.rs:327 | starving |
 | systems/health.rs:332 | starving |
 | systems/health.rs:336 | starving |
