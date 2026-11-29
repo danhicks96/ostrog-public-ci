@@ -22,14 +22,44 @@ pub const GAME_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Named-field MessagePack: new fields with `#[serde(default)]` load from older saves.
 pub fn encode(snap: &Snapshot) -> Result<Vec<u8>> {
+    validate_research_frame(snap)?;
     let mut out = Vec::new();
     let mut ser = rmp_serde::Serializer::new(&mut out).with_struct_map();
     serde::Serialize::serialize(snap, &mut ser)?;
     Ok(out)
 }
 
+fn validate_research_frame(snap: &Snapshot) -> Result<()> {
+    match (
+        &snap.meta.research_site_frame,
+        &snap.meta.research_stored_realm,
+    ) {
+        (None, None) => Ok(()),
+        (Some(frame), Some(realm)) => {
+            if snap.meta.params.z_min != snap.grid.z_min
+                || snap.meta.params.z_max != snap.grid.z_max
+            {
+                bail!("research site frame grid bounds differ from generation parameters");
+            }
+            frame
+                .validate_for_stored(
+                    snap.meta.seed,
+                    snap.meta.params.place,
+                    snap.grid.z_min,
+                    snap.grid.z_max,
+                    realm,
+                )
+                .map_err(|e| anyhow!("invalid research site frame: {e}"))?;
+            Ok(())
+        }
+        _ => bail!("incomplete research realm and frame"),
+    }
+}
+
 pub fn decode(bytes: &[u8]) -> Result<Snapshot<'static>> {
-    Ok(rmp_serde::from_slice(bytes)?)
+    let snap: Snapshot<'static> = rmp_serde::from_slice(bytes)?;
+    validate_research_frame(&snap)?;
+    Ok(snap)
 }
 
 /// Everything needed to finish a save off the simulation thread. No file is written on
@@ -225,4 +255,90 @@ pub fn newest_valid(ring: &[PathBuf]) -> Option<(PathBuf, Manifest)> {
         }
     }
     best
+}
+
+#[cfg(test)]
+mod research_frame_storage_tests {
+    use super::*;
+    use crate::realm::anchored_research::{RawVerticalFrame, RealmInputs, SiteVerticalFrame};
+    use crate::world::gen::GenParams;
+
+    #[test]
+    fn legacy_and_explicit_frame_roundtrip_and_tampering() {
+        let mut p = GenParams::small();
+        let legacy = World::generate(7, p.clone());
+        let bytes = encode(&Snapshot::capture(&legacy)).unwrap();
+        let restored = decode(&bytes).unwrap().restore();
+        assert!(restored.meta.research_site_frame.is_none());
+        let inputs = RealmInputs {
+            seed: 7,
+            size: 32,
+            sea_fraction: 0.42,
+            ranges: 5,
+            north_temp: -6.,
+            south_temp: 33.,
+        };
+        let frame = SiteVerticalFrame::try_new(
+            inputs,
+            10,
+            RawVerticalFrame {
+                world_origin_mm: 1000,
+                millimeters_per_level: 500,
+                z_min: p.z_min,
+                z_max: p.z_max,
+            },
+        )
+        .unwrap();
+        let SiteVerticalFrame::V1 { place, .. } = &frame;
+        p.place = *place;
+        let rp = crate::realm::RealmParams {
+            size: 32,
+            ..Default::default()
+        };
+        let rm = crate::realm::generate(7, &rp);
+        let stored = crate::realm::anchored_research::research_stored_realm::BoundedRealm::capture(
+            7, &rp, &rm,
+        )
+        .unwrap();
+        assert!(World::try_generate_at_with_research_frame(
+            8,
+            p.clone(),
+            0,
+            frame.clone(),
+            stored.clone()
+        )
+        .is_err());
+        let mut world = World::try_generate_at_with_research_frame(7, p, 0, frame, stored).unwrap();
+        let bytes = encode(&Snapshot::capture(&world)).unwrap();
+        let loaded = decode(&bytes).unwrap().restore();
+        assert!(loaded.meta.research_site_frame.is_some());
+        assert_eq!(loaded.grid.z_min, world.grid.z_min);
+        assert_eq!(loaded.grid.z_max, world.grid.z_max);
+        assert!(loaded.validated_research_frame().unwrap().is_some());
+        let mut incomplete = world.clone();
+        incomplete.meta.research_stored_realm = None;
+        assert!(incomplete.validated_research_frame().is_err());
+        assert!(encode(&Snapshot::capture(&incomplete)).is_err());
+        world.meta.seed = 8;
+        assert!(world.validated_research_frame().is_err());
+        let from_parts = World::from_parts(
+            world.meta.clone(),
+            world.grid.clone(),
+            world.plants.clone(),
+            Vec::new(),
+        );
+        assert!(from_parts.validated_research_frame().is_err());
+        let snap = Snapshot::capture(&world);
+        assert!(encode(&snap).is_err());
+        let mut invalid = Vec::new();
+        serde::Serialize::serialize(
+            &snap,
+            &mut rmp_serde::Serializer::new(&mut invalid).with_struct_map(),
+        )
+        .unwrap();
+        assert!(decode(&invalid).is_err());
+        // Direct restore is infallible; use of the frame must still fail closed.
+        let restored = snap.restore();
+        assert!(restored.validated_research_frame().is_err());
+    }
 }

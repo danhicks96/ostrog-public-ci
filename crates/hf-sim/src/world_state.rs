@@ -61,6 +61,12 @@ pub struct WorldMeta {
     /// The limited wild-flora community (#486); None for saves from before the draw.
     #[serde(default)]
     pub flora_draw: Option<crate::world::gen::flora::FloraDraw>,
+    /// Experimental explicit frame; omitted for legacy worlds. Does not change the grid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) research_site_frame: Option<crate::realm::anchored_research::SiteVerticalFrame>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) research_stored_realm:
+        Option<crate::realm::anchored_research::research_stored_realm::BoundedRealm>,
 }
 
 fn default_one() -> f32 {
@@ -286,6 +292,8 @@ impl World {
             arrived: 0,
             setup: None,
             flora_draw: Some(g.flora_draw),
+            research_site_frame: None,
+            research_stored_realm: None,
         };
         let mut w = World::from_parts(meta, g.grid, g.plants, Vec::new());
         w.events.push(
@@ -295,6 +303,54 @@ impl World {
             EventKind::WorldCreated { seed },
         );
         w
+    }
+
+    /// Validate on every use: public metadata and grid fields can change after loading.
+    pub fn validated_research_frame(
+        &self,
+    ) -> Result<Option<crate::realm::anchored_research::VerticalFrame>, &'static str> {
+        let (frame, realm) = match (
+            &self.meta.research_site_frame,
+            &self.meta.research_stored_realm,
+        ) {
+            (None, None) => return Ok(None),
+            (Some(frame), Some(realm)) => (frame, realm),
+            _ => return Err("incomplete research realm and frame"),
+        };
+        if self.meta.params.z_min != self.grid.z_min || self.meta.params.z_max != self.grid.z_max {
+            return Err("research site frame grid bounds differ from generation parameters");
+        }
+        frame
+            .validate_for_stored(
+                self.meta.seed,
+                self.meta.params.place,
+                self.grid.z_min,
+                self.grid.z_max,
+                realm,
+            )
+            .map(Some)
+    }
+
+    /// Research-only opt-in on newly generated sites. Existing entry points remain legacy.
+    pub fn try_generate_at_with_research_frame(
+        seed: u64,
+        params: GenParams,
+        epoch: u64,
+        frame: crate::realm::anchored_research::SiteVerticalFrame,
+        realm: crate::realm::anchored_research::research_stored_realm::BoundedRealm,
+    ) -> Result<World, &'static str> {
+        frame.validate_for_stored(seed, params.place, params.z_min, params.z_max, &realm)?;
+        let mut world = Self::generate_at(seed, params, epoch);
+        frame.validate_for_stored(
+            seed,
+            world.meta.params.place,
+            world.grid.z_min,
+            world.grid.z_max,
+            &realm,
+        )?;
+        world.meta.research_site_frame = Some(frame);
+        world.meta.research_stored_realm = Some(realm);
+        Ok(world)
     }
 
     pub fn from_parts(
