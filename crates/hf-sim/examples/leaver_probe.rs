@@ -55,10 +55,7 @@ fn main() {
             .unwrap();
             let walk = w.grid.walkable(target);
             let reach = w.nav.as_ref().is_some_and(|n| n.reach(p, target));
-            let failed = w
-                .astar
-                .as_ref()
-                .is_some_and(|s| s.failed_path(p, target));
+            let failed = w.astar.as_ref().is_some_and(|s| s.failed_path(p, target));
             let cause = if !walk {
                 "a: target tile not walkable"
             } else if !reach {
