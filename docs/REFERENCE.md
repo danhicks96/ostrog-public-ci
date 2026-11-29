@@ -1464,9 +1464,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:511 | someone |
 | accounts.rs:521 | {} and {} more |
 | accounts.rs:525 |  Said: {words} ({by}). |
-| agents.rs:496 | fur |
-| agents.rs:497 | feathers |
-| agents.rs:498 | scales |
+| agents.rs:500 | fur |
+| agents.rs:501 | feathers |
+| agents.rs:502 | scales |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | arcs.rs:29 | strangers camped near |
@@ -1908,21 +1908,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:216 | fight |
-| justice.rs:369 | missing food |
-| justice.rs:382 | let the deep's people up |
-| justice.rs:384 | setting a fire |
-| justice.rs:388 | a killing |
-| justice.rs:390 | maiming |
-| justice.rs:642 | fight |
-| justice.rs:647 | exiled |
-| justice.rs:649 | pardoned |
-| justice.rs:651 | to make amends |
-| justice.rs:671 | to make amends |
-| justice.rs:678 | exiled |
-| justice.rs:707 | pardoned |
-| justice.rs:719 | exiled |
-| justice.rs:744 | the wilds |
+| justice.rs:262 | fight |
+| justice.rs:415 | missing food |
+| justice.rs:428 | let the deep's people up |
+| justice.rs:430 | setting a fire |
+| justice.rs:434 | a killing |
+| justice.rs:436 | maiming |
+| justice.rs:689 | fight |
+| justice.rs:694 | exiled |
+| justice.rs:696 | pardoned |
+| justice.rs:698 | to make amends |
+| justice.rs:718 | to make amends |
+| justice.rs:725 | exiled |
+| justice.rs:754 | pardoned |
+| justice.rs:766 | exiled |
+| justice.rs:791 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:262 | their own fear |
@@ -2133,24 +2133,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:581 | {name} is already back with the others |
-| opening.rs:582 | what became of {name} is already known |
-| opening.rs:594 | no sign of {who} here |
-| opening.rs:605 | {who} was alive, and is coming back |
-| opening.rs:612 | something |
-| opening.rs:616 | {who} had died there, of {cause} |
-| opening.rs:795 | coming through the portal |
-| opening.rs:947 | the herb-woman |
-| opening.rs:950 | apprenticed to {master} |
-| opening.rs:959 | the carpenter |
-| opening.rs:960 | apprenticed to {master} |
-| opening.rs:969 | the smith |
-| opening.rs:970 | apprenticed to {master} |
-| opening.rs:986 | the quarry |
-| opening.rs:987 | apprenticed to {master} |
-| opening.rs:991 | the baker |
-| opening.rs:992 | apprenticed to {master} |
-| opening.rs:1104 | brought through the portal |
+| opening.rs:582 | {name} is already back with the others |
+| opening.rs:583 | what became of {name} is already known |
+| opening.rs:595 | no sign of {who} here |
+| opening.rs:606 | {who} was alive, and is coming back |
+| opening.rs:613 | something |
+| opening.rs:617 | {who} had died there, of {cause} |
+| opening.rs:796 | coming through the portal |
+| opening.rs:948 | the herb-woman |
+| opening.rs:951 | apprenticed to {master} |
+| opening.rs:960 | the carpenter |
+| opening.rs:961 | apprenticed to {master} |
+| opening.rs:970 | the smith |
+| opening.rs:971 | apprenticed to {master} |
+| opening.rs:987 | the quarry |
+| opening.rs:988 | apprenticed to {master} |
+| opening.rs:992 | the baker |
+| opening.rs:993 | apprenticed to {master} |
+| opening.rs:1105 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2388,14 +2388,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:454 | scenario |
-| scenario.rs:495 | brought by the founders |
-| scenario.rs:805 | scenario |
-| scenario.rs:812 | scenario |
-| scenario.rs:820 | scenario |
-| scenario.rs:839 | scenario |
-| scenario.rs:859 | scenario |
-| scenario.rs:1029 | scenario |
+| scenario.rs:456 | scenario |
+| scenario.rs:497 | brought by the founders |
+| scenario.rs:807 | scenario |
+| scenario.rs:814 | scenario |
+| scenario.rs:822 | scenario |
+| scenario.rs:841 | scenario |
+| scenario.rs:861 | scenario |
+| scenario.rs:1031 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
