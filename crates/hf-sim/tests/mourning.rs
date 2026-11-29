@@ -240,3 +240,25 @@ fn carrying_the_dead_partners_blade_brings_them_to_mind() {
     hour_pass(&mut w, 40);
     assert_eq!(reminded(&w, wid), Some(first));
 }
+
+#[test]
+fn the_first_anniversary_of_a_death_is_felt() {
+    let (mut w, wid) = widowed();
+    let since = w.agents.iter().find(|a| a.id == wid).unwrap().bereaved[0].since;
+    let at = |year: u64| {
+        let due = since + year * hf_sim::time::TICKS_PER_YEAR;
+        let mut t = due - due % hf_sim::time::TICKS_PER_HOUR + 450;
+        if t < due {
+            t += hf_sim::time::TICKS_PER_HOUR;
+        }
+        t
+    };
+    w.meta.tick = at(1);
+    hf_sim::systems::feel::step(&mut w);
+    assert!(reminded(&w, wid).is_some(), "the first anniversary is felt");
+    // The fourth passes quietly.
+    let (mut w, wid) = widowed();
+    w.meta.tick = at(4);
+    hf_sim::systems::feel::step(&mut w);
+    assert_eq!(reminded(&w, wid), None);
+}
