@@ -1099,6 +1099,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Mourning | mourning | -0.45 | 1.0 |
 | NightDark | out in the dark | -0.1 | 0.2 |
 | Reminded | reminded of them | -0.2 | 0.5 |
+| Longing | missing someone | -0.15 | 1.5 |
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
@@ -1406,7 +1407,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3290 strings (click to open)</summary>
+<details><summary>3294 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1467,9 +1468,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:516 | fur |
-| agents.rs:517 | feathers |
-| agents.rs:518 | scales |
+| agents.rs:520 | fur |
+| agents.rs:521 | feathers |
+| agents.rs:522 | scales |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | arcs.rs:29 | strangers camped near |
@@ -2137,24 +2138,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:584 | {name} is already back with the others |
-| opening.rs:585 | what became of {name} is already known |
-| opening.rs:597 | no sign of {who} here |
-| opening.rs:608 | {who} was alive, and is coming back |
-| opening.rs:615 | something |
-| opening.rs:619 | {who} had died there, of {cause} |
-| opening.rs:798 | coming through the portal |
-| opening.rs:950 | the herb-woman |
-| opening.rs:953 | apprenticed to {master} |
-| opening.rs:962 | the carpenter |
-| opening.rs:963 | apprenticed to {master} |
-| opening.rs:972 | the smith |
-| opening.rs:973 | apprenticed to {master} |
-| opening.rs:989 | the quarry |
-| opening.rs:990 | apprenticed to {master} |
-| opening.rs:994 | the baker |
-| opening.rs:995 | apprenticed to {master} |
-| opening.rs:1107 | brought through the portal |
+| opening.rs:585 | {name} is already back with the others |
+| opening.rs:586 | what became of {name} is already known |
+| opening.rs:598 | no sign of {who} here |
+| opening.rs:609 | {who} was alive, and is coming back |
+| opening.rs:616 | something |
+| opening.rs:620 | {who} had died there, of {cause} |
+| opening.rs:799 | coming through the portal |
+| opening.rs:951 | the herb-woman |
+| opening.rs:954 | apprenticed to {master} |
+| opening.rs:963 | the carpenter |
+| opening.rs:964 | apprenticed to {master} |
+| opening.rs:973 | the smith |
+| opening.rs:974 | apprenticed to {master} |
+| opening.rs:990 | the quarry |
+| opening.rs:991 | apprenticed to {master} |
+| opening.rs:995 | the baker |
+| opening.rs:996 | apprenticed to {master} |
+| opening.rs:1108 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2392,14 +2393,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:460 | scenario |
-| scenario.rs:501 | brought by the founders |
-| scenario.rs:811 | scenario |
-| scenario.rs:818 | scenario |
-| scenario.rs:826 | scenario |
-| scenario.rs:845 | scenario |
-| scenario.rs:865 | scenario |
-| scenario.rs:1035 | scenario |
+| scenario.rs:462 | scenario |
+| scenario.rs:503 | brought by the founders |
+| scenario.rs:813 | scenario |
+| scenario.rs:820 | scenario |
+| scenario.rs:828 | scenario |
+| scenario.rs:847 | scenario |
+| scenario.rs:867 | scenario |
+| scenario.rs:1037 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3624,19 +3625,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:4262 | a need for another room |
 | systems/settlement.rs:4264 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
 | systems/settlement.rs:4329 | We {label}, as our first house was built. |
-| systems/society.rs:265 | carried off |
-| systems/society.rs:390 | they hold that other kinds are best kept apart, and most here are {plural} |
-| systems/society.rs:402 | strangers are not taken in |
-| systems/society.rs:420 | there is not enough food to share |
-| systems/society.rs:581 | hunger and bad blood |
-| systems/society.rs:583 | bad blood between the factions |
-| systems/society.rs:702 | {:?} a{} b{} |
-| systems/society.rs:759 | trade |
-| systems/society.rs:761 | nothing |
-| systems/society.rs:772 | trade |
-| systems/society.rs:774 | {back} {} |
-| systems/society.rs:802 | {moved} {} |
-| systems/society.rs:858 | trade |
+| systems/society.rs:268 | stay in the valley |
+| systems/society.rs:269 | no parent is leaving with them |
+| systems/society.rs:305 | stay in the valley |
+| systems/society.rs:306 | found no way out |
+| systems/society.rs:329 | carried off |
+| systems/society.rs:454 | they hold that other kinds are best kept apart, and most here are {plural} |
+| systems/society.rs:466 | strangers are not taken in |
+| systems/society.rs:484 | there is not enough food to share |
+| systems/society.rs:645 | hunger and bad blood |
+| systems/society.rs:647 | bad blood between the factions |
+| systems/society.rs:766 | {:?} a{} b{} |
+| systems/society.rs:823 | trade |
+| systems/society.rs:825 | nothing |
+| systems/society.rs:836 | trade |
+| systems/society.rs:838 | {back} {} |
+| systems/society.rs:866 | {moved} {} |
+| systems/society.rs:922 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
 | systems/strain.rs:363 | hunger |
