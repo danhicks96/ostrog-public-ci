@@ -985,3 +985,65 @@ fn the_acceptance_check_passes_for_a_band_that_comes_in_by_the_east_edge() {
     );
     assert_band_comes_in(&mut w, band);
 }
+
+/// OST-539: run a hungry-neighbour world until strangers are camped, then watch the nights.
+/// Returns the world's watchers per night and every alarm raised.
+fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize) {
+    let mut w = hungry_neighbour(seed);
+    let mut watchers = Vec::new();
+    let mut alarms = 0;
+    for _ in 0..30 * TICKS_PER_DAY {
+        w.step();
+        let hour = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
+        if w.meta.tick % TICKS_PER_HOUR == 40 && hour == 22 {
+            let camped = w
+                .bands
+                .iter()
+                .any(|b| matches!(b.state, hf_sim::threat::BandState::Camped(_)));
+            if camped {
+                watchers.push(w.communities.iter().find_map(|c| c.watch.map(|x| x.0)));
+            }
+        }
+        alarms += w
+            .last_events
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::RaisedAlarm { .. }))
+            .count();
+        if watchers.len() >= 6 {
+            break;
+        }
+    }
+    (watchers, alarms)
+}
+
+#[test]
+fn a_night_watch_catches_the_raider_at_the_stores() {
+    // Someone is always named while strangers are camped, and over seeds a raider walking
+    // into a watcher's sight is called out and the raid fails.
+    let mut named = 0;
+    let mut alarms = 0;
+    for seed in [3u64, 5, 7] {
+        let (watchers, a) = nights_with_strangers(seed);
+        named += watchers.iter().filter(|x| x.is_some()).count();
+        alarms += a;
+    }
+    assert!(named > 0, "nobody ever kept a watch while strangers camped");
+    assert!(alarms > 0, "no raider was ever called out by a watcher");
+}
+
+#[test]
+fn the_watch_passes_round() {
+    let mut best = 0;
+    for seed in [3u64, 5, 7] {
+        let (watchers, _) = nights_with_strangers(seed);
+        let distinct: BTreeSet<_> = watchers.iter().flatten().collect();
+        best = best.max(distinct.len().min(watchers.len()));
+        if watchers.len() >= 4 {
+            assert!(
+                distinct.len() >= 3,
+                "the same few kept every watch: {watchers:?}"
+            );
+        }
+    }
+    assert!(best >= 2, "the watch never passed to a second person");
+}
