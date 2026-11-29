@@ -2643,7 +2643,7 @@ Inner life. Collapse should be a person pushed past their limit by something a w
 
 ### OST-509 · A four-month-old sat by the portal stone "a long while" and began to understand it: only an older child or a grown person goes to study the stone
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. Studying an uncanny stone is one of the strangest things an adult in the valley does; done by a baby it reads as a bug, and the "began to understand it" beat, which unlocks choices (`thin.rs:624`: "Someone who does chooses what to do"), is spent on someone who cannot choose. Tracking issue: [#115](https://github.com/danhicks96/ostrog-public-ci/issues/115).
 
@@ -2651,7 +2651,7 @@ Inner life. Studying an uncanny stone is one of the strangest things an adult in
 
 ### OST-510 · Kelowen quarrelled with her mother at eight months, and her child Cordel with her at ten months: a talk with an infant or small child never turns into a quarrel
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. A toddler cries and a parent loses patience; neither is a quarrel between equals, with a lasting grudge on both sides. Each such row also lowers a parent's opinion of their baby by 0.15, which then shapes the child's whole life of ties. Tracking issue: [#117](https://github.com/danhicks96/ostrog-public-ci/issues/117).
 
@@ -2659,7 +2659,7 @@ Inner life. A toddler cries and a parent loses patience; neither is a quarrel be
 
 ### OST-512 · Cordel was told "something took Lirnor" 68 minutes after birth: deaths are told in talk only to an older child or a grown person
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. A baby does not take in news of a death, and a dark account makes the listener uneasy at the place for good. With a related item (children taking up fears) and a related item (people telling their own lives), what a child is told will shape them; it should start when they can understand it. Tracking issue: [#124](https://github.com/danhicks96/ostrog-public-ci/issues/124).
 
