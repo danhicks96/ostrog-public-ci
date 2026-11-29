@@ -467,6 +467,26 @@ mod framed_tests {
         _other: serde::de::IgnoredAny,
     }
     #[test]
+    fn malformed_hydrology_is_not_accepted_as_a_stored_realm() {
+        let p = RealmParams {
+            size: 32,
+            ..Default::default()
+        };
+        let mut m = super::super::generate(3, &p);
+        assert!(StoredRealm::capture(3, &p, &m).is_ok());
+        m.filled[0] = m.elevation[0] - 1.0;
+        assert!(
+            StoredRealm::capture(3, &p, &m).is_err(),
+            "filled height below the ground"
+        );
+        m = super::super::generate(3, &p);
+        m.flow[0] = -1.0;
+        assert!(
+            StoredRealm::capture(3, &p, &m).is_err(),
+            "negative accumulated flow"
+        );
+    }
+    #[test]
     fn missing_legacy_field_and_valid_framed_roundtrip() {
         let legacy = Outer::<Binary<'_>> {
             seed: 3,
