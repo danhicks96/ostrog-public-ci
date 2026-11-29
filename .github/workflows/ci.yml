@@ -64,6 +64,7 @@ jobs:
           persist-credentials: false
       - run: python3 -I tools/docs/readme_flags.py
       - run: python3 -I tools/tests/ci_changes_test.py
+      - run: python3 -I tools/tests/changes_job_test.py
 
   export-structure:
     # Structural absence check only; not privacy, rights, build or publication clearance.

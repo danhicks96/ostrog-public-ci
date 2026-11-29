@@ -88,6 +88,17 @@
   (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
   Saves unchanged; seeded digests move where a listener holds such a record.
 - Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
+## 2026-11-29: a rename into docs no longer skips the code jobs
+
+- Symptom: the `changes` job in `.github/workflows/ci.yml` classified a pull request by the
+  new paths of its files only, so a pull request that renamed a source file into `docs/`
+  counted as docs-only and skipped the rust and digest jobs (a skipped job reports as passing).
+- Fix: the classification also reads each file's `previous_filename`, so a rename keeps the
+  code path unless both sides are docs (the filter landed with #853).
+- Guard: `tools/tests/changes_job_test.py` runs the job's shell with a synthetic `gh` CLI and
+  runs in the `docs-flags` job; `test_rename_of_code_into_docs_still_runs_code_jobs` fails
+  against the old filter and passes with the fix.
+
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
