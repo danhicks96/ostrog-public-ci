@@ -2300,7 +2300,9 @@ fn choose(
         let touched = a.traits.has(crate::mind::Trait::Curious)
             || a.techniques.knows(crate::mind::Technique::ThinLore)
             || w.thin.seen.iter().any(|(x, _)| *x == a.id);
-        if let Some(s) = crate::thin::stone(w).filter(|_| touched) {
+        // OST-509: not a child under the older stage.
+        let old_enough = a.old_enough_for(crate::agents::Childhood::Older, now);
+        if let Some(s) = crate::thin::stone(w).filter(|_| touched && old_enough) {
             let seat = [(0, 1), (1, 0), (-1, 0), (0, -1), (1, 1), (-1, 1)]
                 .iter()
                 .map(|(dx, dy)| s.offset(*dx, *dy, 0))

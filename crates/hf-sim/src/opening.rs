@@ -495,6 +495,8 @@ impl Identity {
             mother: None,
             father: None,
             partner: None,
+            former: Vec::new(),
+            exiled: false,
             children: Vec::new(),
             starving_ticks: 0,
             last_birth: 0,

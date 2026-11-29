@@ -373,3 +373,46 @@ fn direct_water_observation_requires_line_of_sight() {
             .is_empty());
     }
 }
+
+#[test]
+fn an_untested_lesson_fades() {
+    use hf_sim::mind::Learning;
+    let day = TICKS_PER_DAY;
+    let mut stale = Learning::default();
+    let mut fresh = Learning::default();
+    for l in [&mut stale, &mut fresh] {
+        for _ in 0..4 {
+            l.learn(
+                ObservationKind::StructuralWeakness,
+                OutcomeKind::NoChange,
+                None,
+                true,
+                0,
+                None,
+            );
+        }
+    }
+    let start = stale.lessons[0].confidence;
+    assert!(start > 0.6, "setup: {start}");
+    for d in 1..=20u64 {
+        if d == 10 {
+            fresh.learn(
+                ObservationKind::StructuralWeakness,
+                OutcomeKind::NoChange,
+                None,
+                true,
+                d * day,
+                None,
+            );
+        }
+        stale.fade(d * day);
+        fresh.fade(d * day);
+    }
+    assert!(stale.lessons[0].confidence < start * 0.7);
+    assert!(fresh.lessons[0].confidence > stale.lessons[0].confidence + 0.1);
+    // Left alone for long enough, the lesson drops out and frees the cap.
+    for d in 21..=200u64 {
+        stale.fade(d * day);
+    }
+    assert!(stale.lessons.is_empty());
+}

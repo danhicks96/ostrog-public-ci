@@ -264,9 +264,13 @@ pub fn take_up(w: &mut World, i: usize, id: ItemId) {
     kin.extend(agent.partner);
     kin.extend(agent.mother);
     kin.extend(agent.father);
+    let mut cherish_news: Option<EventKind> = None;
     if let Some(it) = w.items.iter_mut().find(|it| it.id == id) {
         it.place = ItemPlace::Held(who);
+        let fine = it.quality >= FINE;
+        let noun_of = noun(it.kind, it.material);
         if let Some(s) = it.story.as_mut() {
+            // OST-384: one's own fine work is dear from the day it is taken up.
             if s.owners.last().map(|o| o.0) != Some(who) {
                 let keepsake = s
                     .heirloom
@@ -284,9 +288,56 @@ pub fn take_up(w: &mut World, i: usize, id: ItemId) {
                     s.keepsake_of = None;
                 }
             }
+            // OST-384: one's own fine work is dear from the day it is taken up.
+            if fine && !s.cherished && s.maker == Some(who) {
+                s.cherished = true;
+                cherish_news = Some(EventKind::Cherished {
+                    agent: who,
+                    what: noun_of,
+                    name: s.name.clone(),
+                });
+            }
         }
     }
+    if let Some(k) = cherish_news {
+        let at = w.agents[i].pos;
+        w.events.push(tick, Some(at), Severity::Notable, k);
+    }
     w.agents[i].tool = Some(id);
+}
+
+/// OST-386: losing something dear weighs by whose it was. A keepsake of someone passed on
+/// weighs most (and wakes grief for them if they are dead), then a gift, then one's own
+/// fine work, then any other cherished thing.
+pub fn lost_treasure(w: &mut World, i: usize, s: &Story) {
+    let tick = w.meta.tick;
+    let who = w.agents[i].id;
+    let factor = if s.keepsake_of.is_some() {
+        1.6
+    } else if s.deeds.iter().any(|d| d.1.starts_with("was given")) {
+        1.3
+    } else if s.maker == Some(who) {
+        1.2
+    } else {
+        1.0
+    };
+    w.agents[i].thoughts.add_shaped(
+        crate::mind::ThoughtKind::LostTreasure,
+        -0.35 * factor,
+        4.0 * factor,
+        tick,
+    );
+    if let Some((dead, _)) = &s.keepsake_of {
+        if !w.agents.iter().any(|a| a.id == *dead && a.alive) {
+            w.agents[i].feelings.feel(
+                crate::mind::feelings::FeelingKind::Grief,
+                Some(*dead),
+                0.4,
+                tick,
+                None,
+            );
+        }
+    }
 }
 
 /// One piece of work done by agent `i` with the tool in hand.
@@ -470,9 +521,7 @@ pub fn wear(w: &mut World, i: usize, by: f32) -> bool {
     w.agents[i].tool_quality = 0.0;
     w.agents[i].tool_wear = 0.0;
     if s.cherished || s.name.is_some() {
-        w.agents[i]
-            .thoughts
-            .add(crate::mind::ThoughtKind::LostTreasure, tick, None);
+        lost_treasure(w, i, &s);
     }
     w.events.push(
         tick,

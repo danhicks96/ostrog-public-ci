@@ -90,9 +90,7 @@ fn clothes(w: &mut World) {
             let s = it.story.clone().unwrap_or_default();
             w.consume_item(it.id, 1, "worn out");
             if s.cherished || s.name.is_some() {
-                w.agents[i]
-                    .thoughts
-                    .add(crate::mind::ThoughtKind::LostTreasure, tick, None);
+                crate::legend::lost_treasure(w, i, &s);
             }
             old = Some((crate::legend::worn_through(w, &it, &s), s));
         }
@@ -359,6 +357,8 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
         if let Some(s) = it.story.as_mut() {
             s.owners.push((to, to_name, tick));
             s.deeds.push((tick, "was given at a pairing".into()));
+            // OST-384: a ring given at a pairing is dear at once.
+            s.cherished = true;
             what = match (&s.name, s.origin.is_empty()) {
                 (Some(n), _) => n.clone(),
                 (None, false) => format!("{} {}", crate::view::narrate::a_or_an(&noun), s.origin),
@@ -587,11 +587,12 @@ fn die_at(w: &mut World, id: AgentId, cause: String, body_here: bool) {
             );
             if Some(id) == a.partner {
                 a.partner = None;
+                crate::world_state::note_former(a, id, tick, crate::agents::Parted::Died);
             }
         }
     }
     let _ = partner;
-    w.unpair(id);
+    w.unpair(id, crate::agents::Parted::Died);
     let death = w.events.push(
         tick,
         body_here.then_some(pos),

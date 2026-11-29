@@ -777,6 +777,7 @@ fn exile(w: &mut World, i: usize) {
     let at = w.agents[i].pos;
     w.agents[i].community = None;
     w.agents[i].leaving = true;
+    w.agents[i].exiled = true;
     let to = w
         .overworld
         .sites
