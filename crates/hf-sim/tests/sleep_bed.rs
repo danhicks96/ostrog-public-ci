@@ -283,3 +283,43 @@ fn a_stranger_does_not_know_a_village_bed_without_seeing_it() {
     let i = tired_person(&mut w, TilePos::new(50, 20, 2), &[]);
     assert!(!first_choice_is_bed(&mut w, i, bed_at));
 }
+
+/// OST-372: turned out of a bed someone else reached first, a person thinks a little less of
+/// who was in it, and the feed says who.
+#[test]
+fn turned_out_of_a_bed_one_thinks_a_little_less_of_who_was_in_it() {
+    let mut w = night_world(372);
+    let home = bed(&mut w, 10, 10);
+    let bed_id = w.structures.iter().find(|s| s.pos == home).unwrap().id;
+    let first = tired_person(&mut w, home, &[home]);
+    let second = tired_person(&mut w, home, &[home]);
+    let until = w.meta.tick + 8 * TICKS_PER_HOUR;
+    for (k, i) in [first, second].into_iter().enumerate() {
+        w.agents[i].activity = Activity::Sleeping {
+            bed: Some(bed_id),
+            until,
+        };
+        w.agents[i].activity_ticks = if k == 0 { 40 } else { 0 };
+    }
+    let (holder, loser) = (w.agents[first].id, w.agents[second].id);
+    let before = w.agents[second].opinion_of(holder);
+    hf_sim::systems::act::step(&mut w);
+    assert!(
+        !matches!(w.agents[second].activity, Activity::Sleeping { .. }),
+        "the later sleeper got up"
+    );
+    assert!(
+        matches!(w.agents[first].activity, Activity::Sleeping { .. }),
+        "the first keeps the bed"
+    );
+    assert!(w.agents[second].opinion_of(holder) < before - 0.02);
+    assert_eq!(w.agents[first].opinion_of(loser), 0.0);
+    let name = w.agents[first].name.clone();
+    assert!(
+        w.events
+            .pending
+            .iter()
+            .any(|e| format!("{:?}", e.kind).contains(&format!("{name} was in the bed"))),
+        "the failed plan names who was in the bed"
+    );
+}
