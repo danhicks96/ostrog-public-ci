@@ -615,10 +615,29 @@ impl World {
     /// valley and everyone away on a journey, whether or not they still remember `id` (FIXLOG
     /// 2026-10-20 #175, C62: the partner was cleared only through a relationship entry, which
     /// a full list can evict, and never for the away or on leaving).
-    pub fn unpair(&mut self, id: crate::ids::AgentId) {
+    ///
+    /// OST-425: the pairing is remembered. Each side keeps the other in `former` with when and
+    /// how it ended (at most six, the oldest forgotten first).
+    pub fn unpair(&mut self, id: crate::ids::AgentId, how: crate::agents::Parted) {
+        let tick = self.meta.tick;
+        let mut left_behind = None;
         for a in self.agents.iter_mut().chain(self.overworld.away.iter_mut()) {
             if a.partner == Some(id) {
                 a.partner = None;
+                note_former(a, id, tick, how);
+            }
+            if a.id == id {
+                left_behind = a.partner;
+            }
+        }
+        if let Some(p) = left_behind {
+            if let Some(a) = self
+                .agents
+                .iter_mut()
+                .chain(self.overworld.away.iter_mut())
+                .find(|a| a.id == id)
+            {
+                note_former(a, p, tick, how);
             }
         }
     }
@@ -700,5 +719,18 @@ impl World {
     pub fn step_timed(&mut self, out: &mut [f64]) {
         self.meta.tick += 1;
         crate::systems::run_pipeline_timed(self, out);
+    }
+}
+
+pub(crate) fn note_former(
+    a: &mut crate::agents::Agent,
+    other: crate::ids::AgentId,
+    tick: u64,
+    how: crate::agents::Parted,
+) {
+    a.former.retain(|f| f.0 != other);
+    a.former.push((other, tick, how));
+    if a.former.len() > 6 {
+        a.former.remove(0);
     }
 }
