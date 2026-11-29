@@ -270,6 +270,10 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
     let tick = w.meta.tick;
     for (t, l) in [(i, j), (j, i)] {
         let listener = w.agents[l].id;
+        // OST-512: a small child is not told of a death.
+        if !w.agents[l].old_enough_for(crate::agents::Childhood::Older, tick) {
+            continue;
+        }
         let Some(acc) = w.agents[t]
             .accounts
             .iter()
