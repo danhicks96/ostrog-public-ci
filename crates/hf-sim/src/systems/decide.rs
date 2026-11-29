@@ -88,6 +88,8 @@ enum Goal {
     Drink(TilePos),
     /// Appended (OST-217): go and stand at the grave of someone they lost.
     VisitGrave(TilePos, AgentId),
+    /// Appended (OST-539): keep the night watch beside the stores while strangers are about.
+    Watch(TilePos),
 }
 
 /// The stable cycle name and the words of a goal, for the Why? lens (#567). Read only when
@@ -117,6 +119,7 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
         Goal::Forage(at) => ("go_for_meals", format!("gather food at {at}")),
         Goal::SleepBed(_, at) => ("sleep", format!("sleep in the bed at {at}")),
         Goal::SleepHere => ("sleep", "sleep where they are".to_string()),
+        Goal::Watch(at) => ("keep_watch", format!("keep the night watch at {at}")),
         Goal::Talk(id, _) => ("talk", format!("talk with {}", who(*id))),
         Goal::Wander(at) => ("wander", format!("wander toward {at}")),
         Goal::Seek(at) => ("keep_together", format!("walk with a purpose to {at}")),
@@ -615,6 +618,12 @@ pub fn step(w: &mut World) {
                 then: Box::new(Activity::Sleeping {
                     bed: Some(id),
                     until: tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64,
+                }),
+            },
+            Some(Goal::Watch(at)) => Activity::Going {
+                to: at,
+                then: Box::new(Activity::Loitering {
+                    ticks_left: 20 * TICKS_PER_MINUTE as u32,
                 }),
             },
             Some(Goal::SleepHere) => Activity::Sleeping {
@@ -1430,6 +1439,12 @@ fn choose(
     let rest_p = 1.0 - a.needs.rest;
     let social_p = 1.0 - a.needs.social;
     let night = Calendar::rest_time(w.meta.tick, a.species_def().nocturnal());
+    // Named for the night watch (OST-539): they stay up beside the stores unless worn out.
+    if let Some(at) = crate::threat::watch_post(w, a, now) {
+        if a.needs.rest >= 0.15 && a.needs.thirst > 0.3 && nav.reach(me, at) {
+            return Some(Goal::Watch(at));
+        }
+    }
     // What would a normal person do here? (#415, rule 7, D56, FIXLOG 2026-10-27.) Nobody
     // wanders, loiters, talks or sits about while today's food, tomorrow's food or tonight's
     // shelter is not secured: leisure's weight falls to near nothing until it is, and the
