@@ -4,6 +4,26 @@
 
 A river crossing lost the river, shore and most objects when the experimental batch setting was enabled. Playable views now use the layered scenery even when that older setting is enabled; the explicit frame-prep benchmark can still select batches.
 
+## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
+
+- Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
+  felt anything; only a fight with a stranger moved onlookers.
+- Cause: `feel::observe`'s `Fought` branch acted only when one side was in a band.
+- Fix: when both are of the valley, each onlooker with sight within ten tiles (not the two
+  fighting) is afraid (0.25) if a child or cautious (0.5 or more), else angry at the one who
+  struck (0.3) if they like the other 0.3 more; otherwise nothing. No save change; seeded
+  digests move where fights are seen.
+- Guard: `tests/feelings.rs::a_brawl_frightens_the_timid_and_angers_the_victims_friends`. The
+  feelings-per-head-year and breaks measurements on seeds 1-4 are not run.
+
+## 2026-11-29: a known healer is believed sooner (OST-572)
+
+- Symptom: someone the listener had watched heal was believed no sooner than anyone.
+- Cause: `telling::trust` read opinion, familiarity and independence only.
+- Fix: trust gains `0.2 * r`, `r` being the sum of the listener's own `repute` of the teller
+  (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
+  Saves unchanged; seeded digests move where a listener holds such a record.
+- Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
@@ -156,6 +176,13 @@ A river crossing lost the river, shore and most objects when the experimental ba
 - Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
 - Digests: worlds with a fight or a wounded person moving toward a fight may differ.
 
+## 2026-11-25: put the architecture at the root (OST-1501)
+
+- Symptom: the layout listed directories but did not show where the simulation writes data,
+  where it gets saved, or how it reaches the screen.
+- Fix: add a root route map, owner-adjacent guides and fork verification instructions.
+- Guard: the generated save-format line fails its check on a source version change until
+  regenerated; unrelated source comments do not make it stale.
 ## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
 
 - Symptom: a lost or replaced limb reached the chronicle, but the person kept no record of it
