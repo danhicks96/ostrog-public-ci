@@ -1071,6 +1071,46 @@ Thirty years of hearth tales and not one is about the valley's own dead. With th
 
 **Acceptance:** In a staged community where one person holds a deed about a dead member and two listeners do not, at the next hearth evening the teller tells it, both listeners hold the entry, and the tale names the dead person; the same teller does not repeat it within twenty days. A FIXLOG entry is added.
 
+### OST-517 · A siege weighs on the valley while it lasts
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #149
+
+A host camped against the valley gives its people an `UnderSiege` thought each day and a Hardship memory of the camp when it ends.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-518 · Escaping the rising water leaves a thought and a memory
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #154
+
+Someone who makes for higher ground (or cannot get out) holds `FledTheWater` and a Hardship memory of the place.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-519 · The end of a siege or a flood is a relief
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #159
+
+A siege lifting or the water receding gives the people who carried it a `Relieved` thought.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-544 · A beast brought down and a fire put out bring relief
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #535
+
+Those a named beast frightened lose the fear and are relieved when it is slain; those who saw a fire are relieved when it goes out.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
 ## Waiting on code or measurement
 
 ### OST-104 · Tell who took up building something, and why
