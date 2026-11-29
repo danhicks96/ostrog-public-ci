@@ -209,6 +209,138 @@ pub fn step(w: &mut World) {
     if tick % BAND_STEP == 13 {
         bands_step(w);
     }
+    if tick % TICKS_PER_HOUR == 29 {
+        let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
+        if hour == 21 || hour == 2 {
+            set_watch(w, hour);
+        }
+    }
+}
+
+/// Where the stores lie for a community: its nearest stockpile, else its home.
+fn stores_of(w: &World, home: TilePos) -> TilePos {
+    w.structures
+        .iter()
+        .filter(|s| s.kind == crate::structures::StructureKind::Stockpile && s.pos.dist(home) <= 40)
+        .min_by_key(|s| s.pos.dist(home))
+        .map(|s| s.pos)
+        .unwrap_or(home)
+}
+
+/// OST-539: at nightfall (21:00) and again at 02:00, a community with strangers camped near
+/// names one of its own to watch the stores: a grown, healthy, fed member who has watched
+/// least lately. Nobody is ordered; the one named decides to stay up (decide.rs).
+fn set_watch(w: &mut World, hour: u64) {
+    let tick = w.meta.tick;
+    for c in 0..w.communities.len() {
+        if w.communities[c].dissolved {
+            continue;
+        }
+        let home = w.communities[c].home;
+        let cid = w.communities[c].id;
+        let strangers = w.bands.iter().any(|b| {
+            matches!(b.state, BandState::Camped(_)) && b.camp.dist(home) <= 40 && !b.welcomed
+        });
+        if !strangers {
+            w.communities[c].watch = None;
+            continue;
+        }
+        let until = tick - (tick % TICKS_PER_DAY)
+            + if hour == 21 {
+                (24 + 2) * TICKS_PER_HOUR
+            } else {
+                6 * TICKS_PER_HOUR
+            };
+        let watched = w.communities[c].watched.clone();
+        let last = |id: AgentId| watched.iter().find(|x| x.0 == id).map(|x| x.1);
+        let prev = w.communities[c].watch.map(|x| x.0);
+        let pick = w
+            .agents
+            .iter()
+            .filter(|a| {
+                a.alive
+                    && a.community == Some(cid)
+                    && a.band.is_none()
+                    && !a.is_child(tick)
+                    && !a.body.needs_care()
+                    && a.needs.hunger > 0.4
+                    && a.needs.rest > 0.3
+                    && Some(a.id) != prev
+            })
+            .min_by_key(|a| (last(a.id).unwrap_or(0), a.id.0))
+            .map(|a| a.id);
+        let Some(id) = pick else { continue };
+        let com = &mut w.communities[c];
+        com.watch = Some((id, until));
+        com.watched.retain(|x| x.0 != id);
+        com.watched.push((id, tick));
+    }
+}
+
+/// The post a watcher keeps, if this person is named and the watch is on (OST-539).
+pub fn watch_post(w: &World, a: &crate::agents::Agent, now: u64) -> Option<TilePos> {
+    let c = w.communities.iter().find(|c| Some(c.id) == a.community)?;
+    let (who, until) = c.watch?;
+    (who == a.id && now < until).then(|| stores_of(w, c.home))
+}
+
+/// A watcher near a raider calls out: sleepers wake, the raider drops what they carry and runs.
+fn alarm(w: &mut World, k: usize) {
+    let tick = w.meta.tick;
+    let band_id = w.bands[k].id;
+    let camp = w.bands[k].camp;
+    let raiders: Vec<(AgentId, crate::ids::ItemId)> = w.bands[k].raiders.clone();
+    for (r, item) in raiders {
+        let Some(ri) = idx(w, r) else { continue };
+        let rp = w.agents[ri].pos;
+        let watcher = w
+            .communities
+            .iter()
+            .filter(|c| !c.dissolved)
+            .filter_map(|c| c.watch.filter(|x| tick < x.1).map(|x| x.0))
+            .find(|id| {
+                w.agents.iter().any(|o| {
+                    o.id == *id
+                        && o.alive
+                        && !o.activity.is_asleep()
+                        && o.pos.z == rp.z
+                        && o.pos.dist(rp) <= 8
+                })
+            });
+        let Some(by) = watcher else { continue };
+        w.events.push(
+            tick,
+            Some(rp),
+            Severity::Notable,
+            EventKind::RaisedAlarm {
+                by,
+                at: rp,
+                what: "a stranger".to_string(),
+            },
+        );
+        for o in w.agents.iter_mut() {
+            if o.alive
+                && o.community.is_some()
+                && o.activity.is_asleep()
+                && o.pos.z == rp.z
+                && o.pos.dist(rp) <= 15
+            {
+                o.activity = Activity::Idle;
+                o.activity_ticks = 0;
+                o.idle_ticks = 0;
+            }
+        }
+        // The raid fails: what they held is put down where they stand, and they go back.
+        for it in w.items.iter_mut() {
+            if it.place == ItemPlace::Carried(r) {
+                it.place = ItemPlace::Ground(rp);
+            }
+        }
+        w.bands[k].raiders.retain(|x| x.0 != r);
+        let _ = (item, band_id);
+        go(w, ri, camp);
+        pursue(w, by, r);
+    }
 }
 
 /// What the valley must have done to a place's people before it sends a host (C76, D47).
@@ -930,6 +1062,7 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         }
     }
     w.bands[k].raiders = still_out;
+    alarm(w, k);
     // A raider moving among the houses at night may wake someone.
     let mut rw = stream(
         w.meta.seed,
