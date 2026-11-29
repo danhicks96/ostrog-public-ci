@@ -185,3 +185,58 @@ fn every_tie_survives_a_save() {
         assert_eq!(back, t);
     }
 }
+
+/// OST-218: a widow carrying the dead partner's blade, an hour pass at 450 past the hour.
+fn hour_pass(w: &mut World, hours_after: u64) {
+    // Hours count from the day of the death (the first agent's bereavement).
+    let since = w
+        .agents
+        .iter()
+        .find_map(|a| a.bereaved.first())
+        .unwrap()
+        .since;
+    let day0 = since - since % TICKS_PER_DAY;
+    w.meta.tick = day0 + hours_after * hf_sim::time::TICKS_PER_HOUR + 450;
+    hf_sim::systems::feel::step(w);
+}
+
+fn reminded(w: &World, who: hf_sim::ids::AgentId) -> Option<u64> {
+    w.agents
+        .iter()
+        .find(|a| a.id == who)
+        .unwrap()
+        .thoughts
+        .list
+        .iter()
+        .find(|t| t.kind == ThoughtKind::Reminded)
+        .map(|t| t.since)
+}
+
+#[test]
+fn carrying_the_dead_partners_blade_brings_them_to_mind() {
+    let (mut w, wid) = widowed();
+    let dead = w.agents.iter().find(|a| a.id != wid).unwrap().id;
+    // A nobody-in-particular far from the dead and their grave: nothing reminds them.
+    hour_pass(&mut w, 30);
+    assert_eq!(reminded(&w, wid), None);
+    let id = w.alloc_item_id();
+    w.items.push(hf_sim::items::Item {
+        id,
+        kind: hf_sim::items::ItemKind::Tool,
+        count: 1,
+        place: hf_sim::items::ItemPlace::Carried(wid),
+        quality: 0.5,
+        material: Default::default(),
+        story: Some(Box::new(hf_sim::legend::Story {
+            maker: Some(dead),
+            maker_name: "Gooskge".into(),
+            ..Default::default()
+        })),
+        rot: 0.0,
+    });
+    hour_pass(&mut w, 31);
+    let first = reminded(&w, wid).expect("the blade brings them to mind");
+    // Not again within the day, though the hour passes.
+    hour_pass(&mut w, 40);
+    assert_eq!(reminded(&w, wid), Some(first));
+}
