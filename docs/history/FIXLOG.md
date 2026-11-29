@@ -6,6 +6,11 @@
 - Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
 - Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
 - Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
+## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
+
+- Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
+- Fix: the stone-study offer, the quarrel roll in a talk, and the telling of death accounts now require both people to be old enough (`old_enough_for(Childhood::Older)`).
+- Guards: `thin.rs::a_small_child_does_not_go_to_study_the_stone`, `social.rs::a_small_child_and_a_parent_do_not_quarrel`, `accounts.rs::a_small_child_is_not_told_of_a_death`.
 ## 2026-11-29: a siege weighs on the valley, the water and the beast leave fright, and the end is a relief (OST-517, OST-518, OST-519, OST-544)
 
 - Symptom: a valley under siege for days kept its mood at +1.00; people who made for higher
