@@ -267,6 +267,16 @@ fn strangers_do_not_crowd_the_nursery() {
         let ib = w.agents.iter().position(|x| x.id == b).unwrap();
         w.agents[ia].partner = Some(b);
         w.agents[ib].partner = Some(a);
+        // OST-437: a couple that wants a child badly (a wide window of distinguishing days,
+        // since the chance scales with what the two want).
+        let eager = hf_sim::mind::Dispositions {
+            warmth: 1.0,
+            order: 1.0,
+            independence: 0.0,
+            ..Default::default()
+        };
+        w.agents[ia].dispositions = Some(eager);
+        w.agents[ib].dispositions = Some(eager);
         w.agents[ia].last_birth = 0;
         w.agents[ib].last_birth = 0;
         w.agents[ia].needs.hunger = 1.0;
@@ -303,7 +313,15 @@ fn strangers_do_not_crowd_the_nursery() {
 
     // Find a day whose birth-chance draw falls strictly between the halved and the uncrowded
     // thresholds, so a per-community gate and a valley-wide gate disagree on it.
-    let per_day = w.meta.life_speed / (3.0 * hf_sim::time::DAYS_PER_YEAR as f32);
+    // OST-437: the couple's own chance is the base chance times what the two of them want.
+    let desire: f32 = [a, b]
+        .iter()
+        .map(|id| {
+            let x = w.agents.iter().find(|x| x.id == *id).unwrap();
+            hf_sim::systems::life::wants_children(w.meta.seed, x)
+        })
+        .sum();
+    let per_day = desire * w.meta.life_speed / (3.0 * hf_sim::time::DAYS_PER_YEAR as f32);
     let five_am = hf_sim::time::TICKS_PER_HOUR * 5;
     let mut chosen_tick = None;
     for day in 0u64..500 {
@@ -339,4 +357,37 @@ fn strangers_do_not_crowd_the_nursery() {
         before + 1,
         "a band of raiders at the edge of the valley halved the community's own birth chance"
     );
+}
+
+/// OST-437: nobody wants children exactly as much as anyone else. The wants spread widely (the
+/// top quartile wants at least twice what the bottom does), average about a half, and fall with
+/// each child a person already has.
+#[test]
+fn couples_who_want_children_have_more() {
+    let mut w = World::generate(437, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    let ids = w.found_party(2);
+    let mut wants: Vec<f32> = (0..400)
+        .map(|_| {
+            let id = w.spawn_agent(Species::Person, TilePos::new(30, 30, 2));
+            let i = w.agents.iter().position(|a| a.id == id).unwrap();
+            hf_sim::systems::life::wants_children(w.meta.seed, &w.agents[i])
+        })
+        .collect();
+    wants.sort_by(|a, b| a.total_cmp(b));
+    let mean = |s: &[f32]| s.iter().sum::<f32>() / s.len() as f32;
+    let (bottom, top) = (mean(&wants[..100]), mean(&wants[300..]));
+    assert!(top >= 2.0 * bottom, "top quartile {top} vs bottom {bottom}");
+    let all = mean(&wants);
+    assert!(
+        (0.4..0.6).contains(&all),
+        "the average person wants about a half: {all}"
+    );
+    // Each child already had lowers it.
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let none = hf_sim::systems::life::wants_children(w.meta.seed, &w.agents[i]);
+    w.agents[i].children = vec![hf_sim::ids::AgentId(9001), hf_sim::ids::AgentId(9002)];
+    let two = hf_sim::systems::life::wants_children(w.meta.seed, &w.agents[i]);
+    assert!(two < none * 0.85, "{none} -> {two}");
 }
