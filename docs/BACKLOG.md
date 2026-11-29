@@ -306,7 +306,7 @@ This is the reserved-marking slice of the tracking issue on unused problem and o
 
 ### OST-425 · When a pairing ends, nothing remembers it: a dead or exiled former partner is just another name
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Ending a pairing discards its personal history. Keep a bounded saved list of former partners and whether the parting came from death, leaving, exile or separation; update both partners when unpairing and use that history in later re-pairing rules. Tracking issue: [#89](https://github.com/danhicks96/ostrog-public-ci/issues/89).
 
@@ -771,7 +771,7 @@ The sleep census lacks consecutive rough-night streaks. Track the per-person str
 
 ### OST-372 · Turned out of a bed someone else reached first, a person just gets up: remember who, and mind it a little
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Someone turned out of a taken bed remembers neither the occupant nor the slight. Identify the earlier sleeper, lower opinion of them a little, more when the bed belongs to the rejected sleeper, and name them in the reason without adding to failure counters. Tracking issue: [#247](https://github.com/danhicks96/ostrog-public-ci/issues/247).
 
@@ -1411,7 +1411,7 @@ The new social verbs have no measured rates. Count each interaction and acceptan
 
 ### OST-420 · How fast people pair is not measured anywhere in the repo: add it to the ties section of the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 The repository does not measure the path from first talk to pairing. Track each unordered pair's first talk and talk count until Paired, then report days and talks as medians and quartiles and pairings within ten days after arrival. This is read-only measurement. Tracking issue: [#372](https://github.com/danhicks96/ostrog-public-ci/issues/372).
 
