@@ -20,6 +20,12 @@
   (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
   Saves unchanged; seeded digests move where a listener holds such a record.
 - Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
+## 2026-11-29: the evening watch is named from people who are not yet worn out (OST-1314)
+
+- Symptom: on seed 7, after OST-1313, six nights with strangers camped were watched by only two people and no raider was called out (#788).
+- Cause: `threat::set_watch` names someone who has rest above 0.3 at both 21:00 and 02:00. At 02:00 everyone has slept and clears it; at 21:00 a fed valley has everyone between 0.17 and 0.36, so on that seed 0 to 4 of 8 to 11 adults were eligible and on some nights none, and then no one was named and the previous watcher stayed on the record. A run of seed 7 by night: rest at 21:40 of 0.26 0.29 0.22 0.53 0.23 0.36 0.22 0.23 (two eligible), then 0.22 0.21 0.29 0.18 0.19 0.17 0.27 0.23 0.22 (none).
+- Fix: the 21:00 bar is rest above 0.15; the 02:00 bar stays 0.3. The person named stays up five hours and `decide` still sends them to bed if they run down to exhaustion.
+- Guard: `crates/hf-sim/tests/threats.rs::the_watch_passes_round` now sweeps seeds 1-10 and requires three different watchers whenever four or more nights are watched; `a_night_watch_catches_the_raider_at_the_stores` sweeps seeds 1-10 and stops at the first that raises an alarm. Both pass (the pair takes about 20 minutes together on one core).
 
 ## 2026-11-29: someone leaving the valley now drinks, eats and sleeps when a need turns critical (OST-1313)
 
