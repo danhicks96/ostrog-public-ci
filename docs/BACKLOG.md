@@ -585,6 +585,14 @@ Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving
 
 **Acceptance:** A test in `crates/hf-sim/tests/` stages a leaver with critical thirst and water in reach, and shows that they drink and then still leave the valley; a hurt leaver with no critical need still does not wander inland. `docs/history/FIXLOG.md` has an entry.
 
+### OST-1314 · The night watch can be kept by the same two people while strangers camp
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+
+Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighbour scenario (`nights_with_strangers` in `crates/hf-sim/tests/threats.rs`) were watched by only two different people and no alarm was raised; on main the same seed gave four watchers and three alarms. Find out from a run of seed 7 who was named each night and why the others were not, decide whether the pass-round rule or the test is at fault, fix that one, and sweep seeds 1-10 in the tests rather than three chosen ones.
+
+**Acceptance:** The pass-round test sweeps seeds 1-10 and passes, with the alarm assertion held across the sweep rather than per seed. `docs/history/FIXLOG.md` has an entry.
+
 ### OST-539 · A community sets a night watch while strangers or beasts are about
 
 **Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#778](https://github.com/danhicks96/ostrog-public-ci/pull/778)
