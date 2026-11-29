@@ -4215,7 +4215,7 @@ Wearing a dead partner's coat is a quiet, visible act of grief. Tracking issue: 
 
 ### OST-384 · A thing someone was given or made finely themselves is no dearer than a store tool until used 70 times
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Meaning, not wear, makes a thing dear. Tracking issue: [#278](https://github.com/danhicks96/ostrog-public-ci/issues/278).
 
@@ -4233,7 +4233,7 @@ The maker of a figure of their dead child keeping it by them is the most legible
 
 ### OST-386 · Losing a dead partner's blade hurts exactly as much as losing any well-used tool
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Grief is renewed when the last thing of the dead is lost, and the watcher should see it. Tracking issue: [#283](https://github.com/danhicks96/ostrog-public-ci/issues/283).
 
@@ -4265,7 +4265,7 @@ Inner life and living world. The Sims makes having a baby a want a sim acts on; 
 
 ### OST-439 · Reputation is computed by a function nothing calls, and nobody measures what the valley thinks of anyone
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 A baseline is needed before standing is wired into choices, and dead code should not look like a feature (audit "dead code worth deleting or wiring"). Tracking issue: [#116](https://github.com/danhicks96/ostrog-public-ci/issues/116).
 
@@ -4329,7 +4329,7 @@ This is where a lesson finally changes a choice that a watcher can see. Tracking
 
 ### OST-450 · A lesson keeps its confidence for ever unless the same thing happens again
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 People soften old frights unless the danger shows itself again. That also lets a community drift back to a pond that has cleared, which is a story in itself. Tracking issue: [#166](https://github.com/danhicks96/ostrog-public-ci/issues/166).
 
