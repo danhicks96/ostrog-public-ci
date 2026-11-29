@@ -207,3 +207,75 @@ fn the_afraid_wander_less() {
     let (calm, scared) = (wandering(false), wandering(true));
     assert!(scared < calm, "wandering: calm {calm}, afraid {scared}");
 }
+
+#[test]
+fn a_birth_gladdens_the_family() {
+    // OST-543: a grandmother and an older brother are glad of a newborn, a friend of the mother
+    // feels some joy about the child, a stranger feels nothing.
+    let (mut w, p) = party(6);
+    let (mother, gran, brother, friend, stranger) = (p[0], p[1], p[2], p[3], p[4]);
+    for a in w.agents.iter_mut() {
+        a.community = Some(hf_sim::ids::CommunityId(0));
+    }
+    let (mid, gid, bid) = (w.agents[mother].id, w.agents[gran].id, w.agents[brother].id);
+    w.agents[mother].mother = Some(gid);
+    w.agents[gran].children = vec![mid];
+    w.agents[brother].mother = Some(mid);
+    w.agents[mother].children = vec![bid];
+    let t = w.meta.tick;
+    w.agents[friend].relate(mid, 0.8, 0.5, t);
+    let baby = w.agents[p[5]].id;
+    let at = w.agents[mother].pos;
+    happen(
+        &mut w,
+        at,
+        EventKind::Born {
+            agent: baby,
+            mother: mid,
+            father: None,
+        },
+    );
+    // Each person feels it their own amount (the jitter of `gain`), so the bounds are wide.
+    assert!(w.agents[gran].feelings.of(F::Joy) >= 0.3);
+    assert!(w.agents[brother].feelings.of(F::Joy) >= 0.3);
+    let f = w.agents[friend].feelings.of(F::Joy);
+    assert!(f > 0.1 && f < 0.5, "friend {f}");
+    assert_eq!(w.agents[stranger].feelings.of(F::Joy), 0.0);
+}
+
+#[test]
+fn out_in_the_dark_away_from_the_fire() {
+    // OST-542: at 01:00 an awake person out of doors far from any light feels the dark; one
+    // beside a lit hearth does not; at 13:00 neither does.
+    use hf_sim::mind::thoughts::ThoughtKind::NightDark;
+    let (mut w, p) = party(2);
+    w.structures.clear();
+    w.fires.clear();
+    let (far, near) = (p[0], p[1]);
+    let near_pos = w.agents[near].pos;
+    w.agents[far].pos = w.grid.surface(10, 30);
+    w.place_structure(
+        hf_sim::structures::StructureKind::Hearth,
+        near_pos,
+        Material::GRANITE,
+        true,
+    );
+    let at = |hour: u64| {
+        let day = 3 * hf_sim::time::TICKS_PER_DAY;
+        day + hour * TICKS_PER_HOUR
+    };
+    let mut check = |hour: u64| -> (bool, bool) {
+        for a in w.agents.iter_mut() {
+            a.thoughts.list.clear();
+            a.activity = hf_sim::mind::Activity::Idle;
+        }
+        w.meta.tick = at(hour);
+        hf_sim::underground::step(&mut w);
+        (
+            w.agents[far].thoughts.has(NightDark),
+            w.agents[near].thoughts.has(NightDark),
+        )
+    };
+    assert_eq!(check(1), (true, false));
+    assert_eq!(check(13), (false, false));
+}

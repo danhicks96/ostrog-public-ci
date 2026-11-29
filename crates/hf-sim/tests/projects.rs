@@ -591,3 +591,41 @@ fn trees_out_of_chop_reach_are_no_wood_in_reach() {
         w.projects.iter().map(|p| &p.kind).collect::<Vec<_>>()
     );
 }
+
+/// OST-103: the builders census reads a piece near a person's home project as theirs, and a piece
+/// nobody proposed (the planner's own table) as undecided.
+#[test]
+fn builders_census_sees_a_planner_table_as_undecided() {
+    use hf_sim::project::{HomeForm, Project};
+    let mut w = World::generate(2931, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    w.projects.push(Project {
+        id: 1,
+        by: ids[0],
+        community: w.communities[0].id,
+        kind: ProjectKind::Home(HomeForm::House),
+        because: "sleeps on the ground".into(),
+        source: None,
+        proposed: w.meta.tick,
+        work: None,
+        done: false,
+        site: Some(TilePos::new(36, 24, 2)),
+    });
+    let marks = hf_sim::view::builders::marks(&w);
+    // A wall on the house the person proposed is theirs.
+    let m = hf_sim::view::builders::decided_by(&marks, TilePos::new(38, 26, 2)).unwrap();
+    assert_eq!((m.project, m.by), (1, ids[0]));
+    // A table the planner put by the hearth, far from any proposal, is nobody's.
+    assert_eq!(
+        hf_sim::view::builders::decided_by(&marks, TilePos::new(10, 10, 2)),
+        None
+    );
+    // Another floor of the valley is not the same place.
+    assert_eq!(
+        hf_sim::view::builders::decided_by(&marks, TilePos::new(38, 26, 3)),
+        None
+    );
+}
