@@ -152,6 +152,13 @@
 - Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
 - Digests: worlds with a fight or a wounded person moving toward a fight may differ.
 
+## 2026-11-25: put the architecture at the root (OST-1501)
+
+- Symptom: the layout listed directories but did not show where the simulation writes data,
+  where it gets saved, or how it reaches the screen.
+- Fix: add a root route map, owner-adjacent guides and fork verification instructions.
+- Guard: the generated save-format line fails its check on a source version change until
+  regenerated; unrelated source comments do not make it stale.
 ## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
 
 - Symptom: a lost or replaced limb reached the chronicle, but the person kept no record of it
