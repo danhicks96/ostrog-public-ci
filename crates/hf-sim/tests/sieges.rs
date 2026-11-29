@@ -428,9 +428,20 @@ fn a_siege_weighs_on_the_valley_and_its_end_is_a_relief() {
     let (mut w, _) = aggrieved(3);
     let k = until_host(&mut w, 12).expect("a host");
     let camp = w.bands[k].camp;
+    // The settlers are grown, whatever the fixture world made them.
+    for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {
+        a.born = -30 * hf_sim::time::TICKS_PER_YEAR as i64;
+    }
+    // One of them is a small child.
+    let child = w.agents.iter().position(|a| a.community.is_some()).unwrap();
     // Noon, a few days on.
     w.meta.tick = 20 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    w.agents[child].born = w.meta.tick as i64;
     hf_sim::siege::endure(&mut w, k);
+    assert!(
+        !w.agents[child].thoughts.has(ThoughtKind::UnderSiege),
+        "a small child is not weighed down by the siege"
+    );
     let held = hf_sim::siege::besieged(&w, camp);
     assert!(!held.is_empty(), "someone is besieged");
     for &i in &held {

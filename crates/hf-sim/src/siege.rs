@@ -303,9 +303,10 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
     );
 }
 
-/// The valley's people nearest the camp: the living members of the community whose home is
-/// closest.
+/// The valley's people nearest the camp: the living grown members of the community whose home
+/// is closest.
 pub fn besieged(w: &World, camp: TilePos) -> Vec<usize> {
+    let tick = w.meta.tick;
     let Some(cid) = w
         .communities
         .iter()
@@ -318,7 +319,7 @@ pub fn besieged(w: &World, camp: TilePos) -> Vec<usize> {
     (0..w.agents.len())
         .filter(|&i| {
             let a = &w.agents[i];
-            a.alive && a.community == Some(cid) && a.band.is_none()
+            a.alive && a.community == Some(cid) && a.band.is_none() && !a.is_child(tick)
         })
         .collect()
 }
