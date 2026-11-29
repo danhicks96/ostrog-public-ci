@@ -8,6 +8,28 @@
 - Guard: `crates/hf-sim/tests/thirst.rs::a_parched_leaver_drinks_before_going_on` (a parched leaver by a pond drinks and then still leaves the valley, and a hurt leaver with no critical need is given no goal and also leaves; it fails without the fix).
 - Not done: the other slices of #49 (a reachable edge, turning back after a day, children kept with a parent, counting only arrivals).
 
+## 2026-11-29: the leavers' stall on seed 6 does not reproduce, and neither of the two path causes held (OST-133)
+
+- Symptom: in the report behind #49, six people leaving the valley on seed 6 (Relentless) stood on one tile at z 3 for 38 hours and died of thirst, while six others reached the east edge.
+- Probe: `crates/hf-sim/examples/leaver_probe.rs` steps seed 6 (Relentless) for 110 days. Every 200 ticks, the cadence of `society::leavers`, it checks each person who is leaving with no community and no path, and says whether the straight-line edge target is walkable, joined to them by the nav regions, or already remembered as a failed path.
+- Result: 2 stalled checks in the whole run, both on day 101, both someone one or ten tiles from the south edge on ground level z 2. In both the target was walkable, reachable and not a remembered failure, so neither (a) an unreachable target nor (b) a remembered failed path held. No one stood at z 3, and no group of six stalled.
+- So the 38-hour stall is not reproduced on today's code. The paths that stalled it earlier (the water-over-the-head refusal and the nav-region changes) have moved since the report, and the two stalls seen now clear on the next check. Cause (c), a ledge whose way down was cut, is not ruled out for the original run, and the probe can be rerun on other seeds and deities.
+- What stays open on #49: the leaver still skips `decide` entirely (`decide.rs:296-301`), so a stuck leaver cannot drink, eat or sleep. That is the slice that would stop the deaths whatever blocks the path.
+
+## 2026-11-29: each person keeps a fading record of what others are known for (OST-835)
+
+- Symptom: nobody had a reputation; deeds seen moved only the witness's deference, a number per
+  domain, and there was nothing a teller or a judge could say someone was known for.
+- Cause: no record of deeds seen was kept per observer.
+- Fix: `Agent.repute` (serde default, appended): `(who, justice domain, strength 0-1, tick last
+  seen)`, written wherever a deed is credited (`justice::credit`, so only awake members of the
+  doer's community with line of sight within ten tiles hold it). A repeat builds the entry up to
+  1; it fades 3% a day and is dropped under 0.05; at most 12 entries, the weakest going first.
+  Held per observer, never as world truth. Nothing reads it yet (talk, the judge, the inspect
+  panel and hearth tales are later slices), so behaviour and digests are unchanged. The ties
+  measurement and the unused `social::reputation` are not touched.
+- Guard: `tests/justice.rs::a_deed_seen_is_held_by_the_one_who_saw_it_and_fades` and
+  `::what_a_person_holds_of_others_is_bounded` (the field did not exist before).
 ## 2026-11-28: the widow's pairing bar lapsed as grave visits eased the bond (follow-up to OST-216/217)
 
 - Symptom: `forbids_pairing` required a bond of 0.5 or more, and each daily grave visit eases the bond by 5%, so a
