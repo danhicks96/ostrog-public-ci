@@ -8,6 +8,12 @@
 - So the 38-hour stall is not reproduced on today's code. The paths that stalled it earlier (the water-over-the-head refusal and the nav-region changes) have moved since the report, and the two stalls seen now clear on the next check. Cause (c), a ledge whose way down was cut, is not ruled out for the original run, and the probe can be rerun on other seeds and deities.
 - What stays open on #49: the leaver still skips `decide` entirely (`decide.rs:296-301`), so a stuck leaver cannot drink, eat or sleep. That is the slice that would stop the deaths whatever blocks the path.
 
+## 2026-11-28: the widow's pairing bar lapsed as grave visits eased the bond (follow-up to OST-216/217)
+
+- Symptom: `forbids_pairing` required a bond of 0.5 or more, and each daily grave visit eases the bond by 5%, so a
+  daily visitor at bond 0.9 fell under 0.5 after about twelve visits and the bar lapsed before its twenty days.
+- Fix: the bar no longer reads the bond; any partner's death bars pairing for the span.
+- Guard: `tests/mourning.rs::a_visited_grave_does_not_lift_the_pairing_bar` (a bond eased to its floor still bars at day 11).
 ## 2026-11-28: where "nothing to gather" failures come from (OST-134)
 
 - Symptom: after one fix covered about a third of the bare-bush failures (two foragers racing for one bush), the rest were undiagnosed.
