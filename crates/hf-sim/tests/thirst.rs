@@ -792,17 +792,57 @@ fn a_parched_leaver_drinks_before_going_on() {
     }
     w.agents[idx[0]].needs.thirst = 0.10;
     w.agents[idx[1]].needs.thirst = 1.0;
+    // The second is hurt, which is the case the old skip was made for: a hurt leaver with
+    // no critical need must still just walk out, not wander back inland.
+    w.agents[idx[1]].body.wounds.push(hf_sim::body::Wound {
+        part: hf_sim::body::Part::TORSO,
+        kind: hf_sim::body::WoundKind::Cut,
+        severity: 0.4,
+        bleeding: 0.0,
+        infected: false,
+        since: 0,
+        by: None,
+        tissue: hf_sim::body::Tissue::Skin,
+        treated: None,
+        in_anger: false,
+    });
+    let ids = [w.agents[idx[0]].id, w.agents[idx[1]].id];
     let mut drank = false;
     let mut best: f32 = 0.0;
-    for _ in 0..TICKS_PER_HOUR * 3 {
+    let mut left = [false; 2];
+    // The fed one is never given a goal by `decide`: it only walks to the edge.
+    let mut chose = false;
+    for _ in 0..TICKS_PER_HOUR * 12 {
         w.step();
-        let a = &w.agents[idx[0]];
-        if matches!(a.activity, hf_sim::mind::Activity::Drinking { .. }) {
-            drank = true;
+        for e in &w.last_events {
+            if let EventKind::Left { agent } = &e.kind {
+                for k in 0..2 {
+                    if *agent == ids[k] {
+                        left[k] = true;
+                    }
+                }
+            }
         }
-        best = best.max(a.needs.thirst);
+        if !left[0] {
+            let a = &w.agents[idx[0]];
+            drank |= matches!(a.activity, hf_sim::mind::Activity::Drinking { .. });
+            best = best.max(a.needs.thirst);
+        }
+        if !left[1] {
+            chose |= matches!(
+                w.agents[idx[1]].activity,
+                hf_sim::mind::Activity::Drinking { .. }
+                    | hf_sim::mind::Activity::Eating { .. }
+                    | hf_sim::mind::Activity::Foraging { .. }
+            );
+        }
     }
     assert!(drank, "a parched leaver never went to drink");
-    // Once the thirst is met they go on and walk off the map, so judge by the best they reached.
     assert!(best > 0.5, "still parched: best {best}");
+    assert!(left[0], "the leaver who drank never left the valley");
+    assert!(left[1], "the leaver with no need never left the valley");
+    assert!(
+        !chose,
+        "a leaver with every need met was given a goal by decide"
+    );
 }
