@@ -1578,6 +1578,13 @@ pub enum EventKind {
         because: String,
         count: u32,
     },
+    /// Appended (OST-539): whoever was keeping the night watch saw a stranger at the stores
+    /// and called out; `what` is what they saw.
+    RaisedAlarm {
+        by: AgentId,
+        at: TilePos,
+        what: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1825,6 +1832,7 @@ impl Event {
             Unbound { agent, by, .. } => vec![*agent, *by],
             Suspected { by, of, .. } => vec![*by, *of],
             WidelySuspected { of, .. } => vec![*of],
+            RaisedAlarm { by, .. } => vec![*by],
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -1965,6 +1973,7 @@ impl Event {
             Unbound { .. } => "unbound",
             Suspected { .. } => "suspected",
             WidelySuspected { .. } => "widely_suspected",
+            RaisedAlarm { .. } => "raised_alarm",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",

@@ -204,6 +204,12 @@ pub struct Community {
     /// (delving.rs).
     #[serde(default)]
     pub mine: Option<crate::delving::Mine>,
+    /// Appended (OST-539): who is keeping the night watch and until which tick (threat.rs).
+    #[serde(default)]
+    pub watch: Option<(AgentId, u64)>,
+    /// Appended (OST-539): the ticks each member last started a watch, to pass it round.
+    #[serde(default)]
+    pub watched: Vec<(AgentId, u64)>,
 }
 
 /// A wall round a community's houses and stores (C73), grown round what stood when it was
@@ -290,6 +296,8 @@ impl Community {
             hearth_told: (0, Vec::new()),
             threatened: 0,
             hollows: Vec::new(),
+            watch: None,
+            watched: Vec::new(),
             hardships: Vec::new(),
             last_move_proposal: 0,
             no_site: Vec::new(),
