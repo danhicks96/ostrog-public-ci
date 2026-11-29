@@ -76,6 +76,7 @@ pub mod purpose {
         ACCOUNTS,
         ECOLOGY,
         RESONANCE,
+        AIMS,
     ];
     pub const WORLDGEN_HEIGHT: u64 = 1;
     pub const WORLDGEN_STRATA: u64 = 2;
@@ -137,6 +138,8 @@ pub mod purpose {
     pub const RESONANCE: u64 = 59;
     /// The one bounded fragment woken at the stone (mind/fragment.rs, #508 7.6).
     pub const RESONANCE_FRAGMENT: u64 = 60;
+    /// What a person is reaching for: wants formed from recorded causes (aims.rs, OST-324).
+    pub const AIMS: u64 = 63;
 }
 
 #[cfg(test)]

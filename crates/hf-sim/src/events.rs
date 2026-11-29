@@ -1585,6 +1585,12 @@ pub enum EventKind {
         at: TilePos,
         what: String,
     },
+    /// Appended (OST-324): someone has set their mind on something, and why.
+    AimTaken {
+        agent: AgentId,
+        what: String,
+        because: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1833,6 +1839,7 @@ impl Event {
             Suspected { by, of, .. } => vec![*by, *of],
             WidelySuspected { of, .. } => vec![*of],
             RaisedAlarm { by, .. } => vec![*by],
+            AimTaken { agent, .. } => vec![*agent],
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -1974,6 +1981,7 @@ impl Event {
             Suspected { .. } => "suspected",
             WidelySuspected { .. } => "widely_suspected",
             RaisedAlarm { .. } => "raised_alarm",
+            AimTaken { .. } => "aim_taken",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",

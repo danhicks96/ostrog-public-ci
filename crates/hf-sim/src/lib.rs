@@ -41,6 +41,7 @@ pub mod heresy;
 pub mod houses;
 pub mod ids;
 pub mod items;
+pub mod aims;
 pub mod journeys;
 pub mod justice;
 pub mod keepers;
