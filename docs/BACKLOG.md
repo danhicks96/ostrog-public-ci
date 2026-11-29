@@ -1305,6 +1305,820 @@ Give contributors a linked, text-first architecture map from the README. Start w
 
 **First implementation acceptance:** A contributor can trace a person decision and world change from source to screen and save without knowing the directory layout. The same PR updates maps when ownership, timing, shape, storage or consumers change. Verify links and machine-checkable anchors, reuse existing generated reference tooling where practical, and test that one fixture change to a mapped contract detects stale docs without requiring edits for unrelated refactors. Keep the docs source-only and distinguish measured costs from investigation leads.
 
+### OST-403 · Friendship and enmity are not things a person has, only a number read off at a glance
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Relationships have only a number and an inferred label. Store append-only tie kinds with defaulted state and derive friendship, close friendship, rivalry and enmity daily with the proposed hysteresis and persistence. Add no behavior reader in this slice. Tracking issue: [#328](https://github.com/danhicks96/ostrog-public-ci/issues/328).
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::friend_label_needs_time_and_holds_through_a_bad_day`: opinion held at 0.5 gives Friend on day 5, not day 4; one day at 0.3 does not clear it; a week at 0.2 does. Done when the test passes and the digest is unchanged apart from the stored labels (no behaviour reads them).
+
+### OST-405 · Choosing whom to talk to ignores friendship and rivalry, so best friends and rivals look the same on screen
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Choosing company ignores friendship and rivalry. Apply the proposed close-friend, friend and mentoring factors to talk choice, and avoid rivals or enemies unless anger supplies a reason to approach. Tracking issue: [#333](https://github.com/danhicks96/ostrog-public-ci/issues/333).
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::friends_seek_each_other_and_rivals_keep_apart`: with a CloseFriend, a stranger and a Rival equally near, over 20 decisions the friend is chosen most and the rival never. Done when the test passes and the census's talk partners per person show a top partner share above 25% (measured, not tuned here).
+
+### OST-406 · Grief reaches anyone with opinion above 0.3 anywhere in the valley, friend or not, seen or not
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Grief strength uses opinion alone. Read established tie kinds for close friends, friends and mentoring; reserve weaker opinion-based grief for sufficiently liked people and none for rivals or enemies. Preserve the existing radius and leave news delivery to its own slice. Tracking issue: [#336](https://github.com/danhicks96/ostrog-public-ci/issues/336).
+
+**Acceptance:** Test `crates/hf-sim/tests/feelings.rs::a_friend_grieves_more_than_an_acquaintance`: a CloseFriend and a liked acquaintance (+0.5) of the dead: grief strength 0.7 vs at most 0.15. Done when the test passes.
+
+### OST-408 · What happens in a talk depends only on ill will and foul mood, never on who the person is
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Talk outcomes do not reflect the initiator's personality or feelings about the other. Add deterministic interaction weights from dispositions, ties, feelings and mood, retaining the existing Chat/Quarrel probability while those are the only interactions. Tracking issue: [#341](https://github.com/danhicks96/ostrog-public-ci/issues/341). Intake review: Preserve the existing cap: quarrel probability is min(0.02 + 0.35 times ill will + 0.2 times foul mood, 0.8).
+
+**Acceptance:** Tests in `crates/hf-sim/tests/social.rs`: `weights_reproduce_the_old_quarrel_chance` (for 20 sampled states, P(Quarrel) within 1e-6 of `0.02 + 0.35·ill + 0.2·foul`); `the_angry_choose_harsher_words` (anger about the other raises Quarrel's share). Done when both pass and the digest is unchanged. Intake-review acceptance: `weights_reproduce_the_old_quarrel_chance` includes a sampled state above the 0.8 cap.
+
+### OST-409 · Nobody can turn down a friendly word or a rough one: every talk lands as it was meant
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+An interaction cannot be rebuffed. Add a receiver-side acceptance rule and bounded Rebuffed contribution, and record non-chat interaction outcomes. Existing Chat and Quarrel remain received and keep their current events. Tracking issue: [#344](https://github.com/danhicks96/ostrog-public-ci/issues/344).
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::a_rebuff_stings`: with a test-only variant forced to be refused, the initiator gains a `Rebuffed` bond and one `Interacted { took: false }` event is pushed. Done when the test passes and the digest is unchanged (no live variant can be refused yet).
+
+### OST-410 · Nobody goes over to someone for a reason: company is chosen by fondness and nearness alone
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+People approach others without an intended interaction. Add an optional saved talking intent and an Approach goal using explicit reasons, preserving the leisure gate except for urgent comfort of close kin. Resolve the selected intent at the end of the talk. Tracking issue: [#346](https://github.com/danhicks96/ostrog-public-ci/issues/346).
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::someone_walks_over_with_a_purpose`: a test-only reason makes A walk 10 tiles to B and the talk end resolves A's chosen interaction. Done when the test passes and the digest is unchanged (no live reasons yet).
+
+### OST-412 · When someone's partner dies, no friend comes to sit with them
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Friends and kin never come to comfort the grieving. Add a Comfort reason and resolver, reducing grief and creating a bounded consoling contribution and thought when accepted. Respect withdrawal or dislike and record the interaction outcome. Tracking issue: [#351](https://github.com/danhicks96/ostrog-public-ci/issues/351). Intake review: The initiator needs an account of the loss or must have witnessed the death or burial with the bereaved; read the receiver's grief only at resolution.
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::a_friend_comforts_the_grieving`: A's partner dies; within 2 days B (A's close friend, idle, 12 tiles away) walks to A and comforts; A's grief falls and A's opinion of B gains a `Consoled` bond. Done when the test passes. Intake-review acceptance: `social.rs::a_friend_who_has_not_heard_does_not_come` confirms a friend with no account chooses no Comfort approach within two days.
+
+### OST-413 · Anger at someone never comes out as words: rivals only quarrel by chance at the end of a chat
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Anger at someone cannot become an intentional insult. Add an Insult weight and approach reason, a bounded negative contribution and reaction, with the existing quarrel/fight escalation when the receiver is also angry or a rival. Tracking issue: [#354](https://github.com/danhicks96/ostrog-public-ci/issues/354).
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::anger_at_someone_comes_out_as_an_insult`: A angry at B (0.7) and near B insults B within a day; B holds an `Insulted` bond. Done when the test passes.
+
+### OST-414 · The cheerful and the dour talk exactly alike: nobody jokes, and nobody's joke falls flat
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Cheerful and dour people talk alike. Add a cheerfulness-weighted Joke interaction: a receptive person shares laughter and gladness, while a grieving or cold receiver can rebuff it and the joke falls flat. Tracking issue: [#357](https://github.com/danhicks96/ostrog-public-ci/issues/357).
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::a_joke_lands_with_a_friend_and_falls_flat_with_the_grieving`. Done when the test passes.
+
+### OST-415 · Someone who regrets a quarrel can only make amends by tending the other if they happen to be hurt
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Regret can lead only to tending someone hurt. Add an Apologise reason and acceptance rule; acceptance clears the matching quarrel contributions and regret and uses the existing MadeUp event. Refusal leaves regret and allows a delayed retry. Tracking issue: [#359](https://github.com/danhicks96/ostrog-public-ci/issues/359).
+
+**Acceptance:** Test `crates/hf-sim/tests/conscience.rs::regret_leads_to_an_apology`: after a quarrel A regrets, A walks to B within 2 days and apologises; with B's opinion of A at -0.2 it is accepted and both `Quarrelled` bonds are gone; with B at -0.8 it is refused. Done when the test passes and `made_up` fires at least 20 times on seed 5 over 600 days.
+
+### OST-416 · Nobody hungry ever asks a friend for food, even one who owes them a good turn
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+A hungry person cannot ask a friend for food. Add an AskForHelp reason and resolver that checks food, affection or debt and feud constraints, transfers one real carried food portion, and records repayment, help or refusal without creating food. Tracking issue: [#362](https://github.com/danhicks96/ostrog-public-ci/issues/362). Intake review: At the talk only carried food can change hands, and the asker must have seen it carried. An accepted request without carried food requires the walking fetch-and-deliver GiveFood of OST-379 as a dependency. The existing hunger-transfer fix is not repeated here.
+
+**Acceptance:** Tests in `crates/hf-sim/tests/social.rs`: `asking_for_food_moves_a_real_item` (helper's carried food count falls by one, asker's hunger rises by eating it); `a_feud_refuses_help` (the existing `a_good_turn_is_repaid_when_the_one_owed_goes_hungry` is rewritten to go through the verb). Done when both pass and the ledger drift check in the soak stays 0 days. Intake-review acceptance: Test `asking_for_food_moves_a_real_item` with a carried stack at one tile, and `a_feud_refuses_help`.
+
+### OST-417 · Nobody ever gives anyone anything except a ring from the store on the morning they pair
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+People give no gifts beyond pairing rings. Add disposition- and relationship-based gift reasons and acceptance, preserving item identity, reservations and custody history. Record a bounded contribution and thought, with the proposed special occasions and per-giver cooldown. Tracking issue: [#364](https://github.com/danhicks96/ostrog-public-ci/issues/364). Intake review: Give only a held or carried crafted item at the talk; fetch a stored piece first and exclude food gifts. An accepted gift becomes cherished and records Cherished.
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::a_carving_given_to_a_friend_carries_the_deed`: A holds a carving and has a close friend B nearby; within 5 days the carving is `Held(B)` and its story names the gift. Done when the test passes and the ledger drift check stays 0. Intake-review acceptance: Also test `a_stored_carving_is_fetched_before_it_is_given`: a carving stored twenty tiles away becomes Carried(giver) before Held(receiver), never moving directly from store to receiver.
+
+### OST-418 · The new social verbs are untuned: count them on seeds 1-8 and set their weights
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+The new social verbs have no measured rates. Count each interaction and acceptance outcome with disposition splits on seeds 1-8 under all three deities for 600 days. Tune the weights against the issue targets and record proposed values and measured comparisons. Tracking issue: [#367](https://github.com/danhicks96/ostrog-public-ci/issues/367). Intake review: Require the shared ties report and expose a pure verb tally over recorded events, including the initiator's disposition half.
+
+**Acceptance:** Test: the OST-412 to OST-417 tests pass with the tuned weights. Done when each verb fires 100+ times per seed and under a fifth of Chat's count; warm initiators comfort at least twice as often as cold ones; insults are under a third of all non-chat verbs; breaks per run do not rise by more than 10%. Intake-review acceptance: `social.rs::verb_tally_counts_a_built_log` counts three accepted warm comforts, one refused cold comfort and two chats as 3, 1 and 2 in their respective buckets.
+
+### OST-420 · How fast people pair is not measured anywhere in the repo: add it to the ties section of the alive report
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+The repository does not measure the path from first talk to pairing. Track each unordered pair's first talk and talk count until Paired, then report days and talks as medians and quartiles and pairings within ten days after arrival. This is read-only measurement. Tracking issue: [#372](https://github.com/danhicks96/ostrog-public-ci/issues/372).
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::courtship_stats_from_a_built_log`: a built list of 4 talks then a pairing 9 days after the first gives median 9 days, 4 talks (the counting is a pub fn the example calls, e.g. `hf_sim::social::courtship_stats`). Done when the census run on seed 5 reproduces the probe's median (16 days) within 1 day.
+
+### OST-421 · Liking and love are the same number, so a best friend and a sweetheart cannot be told apart
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Friendship and romantic attraction use the same value. Add defaulted romance and per-person romantic inclination, plus stable pair attraction based on disposition fit and a seeded term. Exclude close kin, children and incompatible kinds; add no behavior consumer yet. Tracking issue: [#375](https://github.com/danhicks96/ostrog-public-ci/issues/375).
+
+**Acceptance:** Test `crates/hf-sim/tests/romance.rs::attraction_is_stable_and_not_universal` (new file): attraction(a, b) == attraction(b, a), unchanged after a save and load; among 30 built adults, fewer than half of pairs exceed 0.6. Done when the test passes and the digest changes only by the new stored fields.
+
+### OST-422 · Two people become partners the morning their opinions cross +0.15, and neither is asked
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+The daily matcher pairs people without a proposal or refusal. Move the existing pairing effects to a shared pair helper and replace matching with a Propose interaction after established courtship. Acceptance uses mutual romance and mourning gates; refusal leaves a bounded rebuff and lowers romance. Tracking issue: [#377](https://github.com/danhicks96/ostrog-public-ci/issues/377). Intake review: Explicitly exclude household siblings arriving together even when their parent identifiers are absent; strong opening ties alone must not bypass kin exclusion.
+
+**Acceptance:** Tests in `crates/hf-sim/tests/romance.rs`: `nobody_pairs_without_courting` (two at +1.0 opinion, familiarity 1.0, no courting, 60 days: not paired); `a_proposal_can_be_refused` (proposer's romance 0.8, receiver's 0.3: refused, `Rebuffed` held). The existing pairing guards in `crates/hf-sim/tests/qa_1020_medium.rs` (widow re-pairing, leaving ends a pairing) are rewritten to court first. Done when the tests pass and the OST-420 census shows median first talk to pairing above 25 days on seed 5.
+
+### OST-423 · Courtship rates are untuned: set them so pairings take weeks to months without emptying the nursery
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+
+Courtship duration is untuned. After the pairing census and courtship rules land, run seeds 1-8 under all three deities for 600 days, tune interaction and romance thresholds against the stated duration and population targets, and record the proposed decision and measurements. Tracking issue: [#380](https://github.com/danhicks96/ostrog-public-ci/issues/380).
+
+**Acceptance:** Test: OST-421 to OST-422 tests pass with tuned constants. Done when, across seeds 1-8: median first talk to pairing 30-90 days; at least 1 refused proposal per 100 days per seed; share of adults paired at day 300 within 15 points of the pre-change census; births per run not lower than before.
+
+### OST-800 · Epic M8: ship
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Epic M8: ship Tracking issue: [#142](https://github.com/danhicks96/ostrog-public-ci/issues/142).
+
+**Acceptance:** See the tracking issue.
+
+### OST-801 · Epic M9: breadth (content lists)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Epic M9: breadth (content lists) Tracking issue: [#146](https://github.com/danhicks96/ostrog-public-ci/issues/146).
+
+**Acceptance:** See the tracking issue.
+
+### OST-802 · rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE) Tracking issue: [#153](https://github.com/danhicks96/ostrog-public-ci/issues/153).
+
+**Acceptance:** See the tracking issue.
+
+### OST-803 · Grief is over in a week: the widowed re-pair on day 8, nobody visits a grave, and nothing lasting changes
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Inner life and story. The Sims plays out mourning at the urn or grave over days and lets a ghost or a keepsake bring it back; RimWorld keeps a dead spouse's or child's thought for many days with its own stacking, and a funeral gives a closing thought; Dwarf Fortress lets a death resurface years later as a long-term memory. In ostrog the loss is noticed for a week and then the person is the same as before, with a new Tracking issue: [#157](https://github.com/danhicks96/ostrog-public-ci/issues/157).
+
+**Depends on:** OST-801, OST-830
+
+**Acceptance:** Done when every slice is closed and, on seeds 1-8 × three deities: share of widowed people who re-pair within 10 days ≤ 10% (now 17 of 29), median gap ≥ 20 days (one year); for each death of a partner or child with a surviving mourner, the mourner's 30-day mean mood afterwards is at least 0.2 below the 30 days before (needs a sibling item); at least one grave visit by a mourner for 80% of such deaths whose grave exists; Remembered events ≤ 1 per mourner per 5 days (no spam). What would a normal person do here? Mourn for weeks, go to the grave, wear the dead one's blade and think of them, not c
+
+### OST-804 · Mourning, grave visits and remembering need words in the feed and a line in the inspect panel
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+A visit to a grave nobody can read about is invisible to a second-monitor Tracking issue: [#163](https://github.com/danhicks96/ostrog-public-ci/issues/163).
+
+**Depends on:** OST-803
+
+**Acceptance:** Test: `tests/why.rs::inspect_names_who_they_mourn` (a built bereavement shows the line); narration covered by a `narrate` unit test for each new event. Done when both pass and a screenshot of the inspect panel is attached.
+
+### OST-805 · Show how someone has changed: "grew wary after Oldtooth", in the inspect panel and the feed
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Change you cannot see does not exist for a Tracking issue: [#201](https://github.com/danhicks96/ostrog-public-ci/issues/201).
+
+**Depends on:** OST-804
+
+**Acceptance:** Test: `tests/why.rs::inspect_says_how_they_have_changed` (a built shift shows one line naming its cause). Done when the test passes and an inspect screenshot is attached.
+
+### OST-806 · The inspect panel lists memories as "Hardship/Place" rows: show a person's episodes in words
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Clicking a person should answer "what has happened to them": the three things they would tell you Tracking issue: [#219](https://github.com/danhicks96/ostrog-public-ci/issues/219).
+
+**Depends on:** OST-805, OST-804
+
+**Acceptance:** Test: `tests/why.rs::inspect_lists_their_episodes` (a built person with two episodes: both lines appear, most vivid first). Done when the test passes and an inspect screenshot is attached.
+
+### OST-807 · An early riser up at 04:30 has only leisure to choose: the small hours must stay quiet
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Inner life and rule 7. An early riser should do the quiet first jobs (water, the fire, cooking), not wander in the Tracking issue: [#234](https://github.com/danhicks96/ostrog-public-ci/issues/234).
+
+**Acceptance:** Test: `tests/night_sleep.rs::nobody_loiters_in_the_small_hours`. An early riser (offset -2) on day 3 between 04:00 and 06:00, with a cook order open: they work, and their wander ticks are 0. Done when it passes and `examples/night_awake.rs` shows awake-and-loitering at 02:00 no higher than today.
+
+### OST-808 · Likes are invisible: no line says someone went to the work they love or their favourite spot
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Watcher. The click-through and the feed are where a watcher learns that this is the one who loves the Tracking issue: [#239](https://github.com/danhicks96/ostrog-public-ci/issues/239).
+
+**Acceptance:** Test: `tests/why_lens.rs::liked_work_is_named`. A liked-work choice yields one `Chose` row a day, and the inspect list carries "loves <family>". Done when it passes.
+
+### OST-809 · A walk with no way through leaves someone 'resting a moment' with no sign they are stuck
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+A watcher cannot tell a stuck person from one resting, so a stranded person who later starves looks idle, not Tracking issue: [#243](https://github.com/danhicks96/ostrog-public-ci/issues/243).
+
+**Acceptance:** `crates/hf-sim/tests/activity_reasons.rs::a_walk_with_no_way_reads_waiting_for_a_way`: a person walled in, with a goal outside the walls, is `Staying { why: NoWayThrough }`, and `describe()` says "waiting for a way through". Done when no path failure produces `Loitering`.
+
+### OST-810 · People in an observance ring, at a shrine, at a meeting or on high ground in a flood read 'resting a moment'
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+These are some of the most story-bearing moments (a rite, a pilgrimage in hard times, a flood), and they look like Tracking issue: [#246](https://github.com/danhicks96/ostrog-public-ci/issues/246).
+
+**Acceptance:** `crates/hf-sim/tests/activity_reasons.rs::an_observance_ring_reads_at_observance`: a community at its observance; each attendee in the ring is `Staying { why: AtObservance }`. Existing observance, heresy, pilgrimage and flood tests pass. Done when `Activity::Loitering {` is set only by `decide.rs` for `Goal::Loiter` and no goal, and in tests.
+
+### OST-811 · People at the hearth, warming at a fire, searching or dazed all stand in the same idle loop on screen
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher. The Sims and RimWorld both make a glance enough: a seated circle round a fire reads as an evening's company, and a hunched, still figure reads as someone in a bad way. Here, the most common sight on screen, half of everyone's waking hours, is one idle loop. The audit's watcher score (3/10) names "a third of them standing still" as the first thing a glance Tracking issue: [#249](https://github.com/danhicks96/ostrog-public-ci/issues/249).
+
+**Depends on:** OST-812, OST-813, OST-814, OST-815, OST-854, OST-816
+
+**Acceptance:** Each slice's named test (`crates/hf-godot/src/lib.rs`: `staying_reasons_have_their_poses_without_changing_priority`, `hearth_sitters_face_the_hearth`, `agent_row_carries_doing`; `tools/gd_test.gd`: `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`, `test_agent_stride_matches_the_bridge`). `tools/shots/shot.sh` at 19:00 on seed 1 day 10 shows the hearth circle seated. A before-and-after pair goes in the PR. Probe (a sibling item) on seeds 1-8: the share of awake person-hours drawn as pose 0 falls from about 50% to under 20%.
+
+### OST-812 · The bridge draws every standing reason with the same idle pose
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher: the first step that lets a glance tell a hearth evening from a daze Tracking issue: [#253](https://github.com/danhicks96/ostrog-public-ci/issues/253).
+
+**Depends on:** OST-811
+
+**Acceptance:** `crates/hf-godot/src/lib.rs` tests: `staying_reasons_have_their_poses_without_changing_priority`, beside `talking_and_eating_have_dedicated_poses_without_changing_priority` (`:3931`). It sets each `Stay` on one person and asserts the pose, then asserts that a path step still gives 1 and a fresh fight still gives 6. Done when the test passes and `cargo test -p hf-godot` is green.
+
+### OST-813 · Nobody is ever drawn sitting, though the people sheet has a seated frame
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher: a seated circle round a fire is the cheapest picture of an evening's company that the art already Tracking issue: [#256](https://github.com/danhicks96/ostrog-public-ci/issues/256).
+
+**Depends on:** OST-812, OST-811
+
+**Acceptance:** `tools/gd_test.gd::test_staying_poses_use_sit_glance_and_still_frames`: asserts `Rules.stay_frame` for 13-16 and −1 for 0. One `tools/shots/shot.sh` image of seed 1 at 19:00 on day 10 with the hearth circle seated, attached to the PR. Done when the shot shows people sitting at the hearth.
+
+### OST-814 · A full hearth evening does not count as a gathering for the music
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher: the evening is the day's social peak and the score should know Tracking issue: [#259](https://github.com/danhicks96/ostrog-public-ci/issues/259).
+
+**Depends on:** OST-812, OST-811
+
+**Acceptance:** `tools/gd_test.gd::test_a_seated_hearth_circle_is_a_gathering`: a row set of three pose-13 people gives `gathering == true`; three pose-0 people give false. Done when the test passes.
+
+### OST-815 · People sitting at the hearth face any which way, often away from the fire
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher: a circle facing inward reads as company; a scatter facing outward reads as Tracking issue: [#262](https://github.com/danhicks96/ostrog-public-ci/issues/262).
+
+**Depends on:** OST-812, OST-811
+
+**Acceptance:** `crates/hf-godot/src/lib.rs` tests: `hearth_sitters_face_the_hearth`, which puts a hearth at (10,10) and a sitter at (11,11) and asserts the facing emitted points toward (10,10). Done when the test passes.
+
+### OST-816 · There is no frame for warming hands at a fire or for a hunched, dazed figure
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher: a hands-to-the-fire pose and a slumped figure are the two most legible states this area Tracking issue: [#266](https://github.com/danhicks96/ostrog-public-ci/issues/266).
+
+**Depends on:** OST-813, OST-811
+
+**Acceptance:** `tools/gd_test.gd::test_warm_and_slump_frames_exist_on_the_people_sheet`: the sheet width covers the new columns. A contact sheet and an in-game shot, reviewed before acceptance. Done when both frames show in game.
+
+### OST-817 · Pastimes have no data: what each is, how long, where, and who leans to it
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Pastimes vary by people and will grow (a sibling item-a sibling item). Keeping them as data lets content grow without code (a sibling Tracking issue: [#269](https://github.com/danhicks96/ostrog-public-ci/issues/269).
+
+**Acceptance:** `crates/hf-sim/tests/leisure.rs::every_pastime_has_a_row`: every `Pastime` variant has a `PastimeDef`, and a missing row fails with its name. Done when the test passes.
+
+### OST-818 · Children have no play: they wander, talk or stand about like adults
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+The first visible sign of childhood (a sibling Tracking issue: [#272](https://github.com/danhicks96/ostrog-public-ci/issues/272).
+
+**Acceptance:** `crates/hf-sim/tests/childhood.rs::children_play_together_near_camp`: three children aged 6-10 in a secure camp at 10:00. Within 2 game-hours at least two are in `Leisure { Play }`, and none is more than 10 tiles from camp. `crates/hf-sim/tests/childhood.rs::a_hungry_child_does_not_play`. Done when both pass.
+
+### OST-819 · There are no toys: a carved figure is a treasure or a store item, never a child's
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+A toy gives a child a possession, a memory and a link to whoever made it. That is the small, personal history D57 wants objects to Tracking issue: [#275](https://github.com/danhicks96/ostrog-public-ci/issues/275).
+
+**Depends on:** OST-818
+
+**Acceptance:** `crates/hf-sim/tests/childhood.rs::a_whittled_figure_becomes_a_childs_toy`: a plain figurine in the store and a child at play. The child carries it, its history has the toy entry, and a named masterwork beside it is left alone. Done when the test passes.
+
+### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+RimWorld's cleaning is the most common small chore, and it gives room quality a lever people Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
+
+**Acceptance:** `crates/hf-sim/tests/chores.rs::a_dirty_floor_is_swept`: a house at dirt 0.7 and an orderly secure resident; dirt falls below 0.3 within a day. Done when the test passes.
+
+### OST-821 · Someone sitting on a stool is drawn standing on it
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher: a meal at a table should look like Tracking issue: [#282](https://github.com/danhicks96/ostrog-public-ci/issues/282).
+
+**Depends on:** OST-812, OST-811
+
+**Acceptance:** `crates/hf-godot/src/lib.rs` tests: `a_person_on_a_stool_is_drawn_sitting`. Done when the test passes and a shot of a table meal is attached.
+
+### OST-822 · The inspect panel never says what someone's room is like
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Watcher: "sleeps in a cramped, dirty room" is a line that makes a house worth Tracking issue: [#285](https://github.com/danhicks96/ostrog-public-ci/issues/285).
+
+**Acceptance:** `tools/gd_test.gd::test_person_inspection_shows_their_room`. `crates/hf-godot/src/lib.rs` tests: `room_phrase_reads_the_room`. Done when both pass.
+
+### OST-824 · Decided: the colony planner posts suggestions that people take up, with a 6-hour survival fallback (amends D29 and D25)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Every later slice of a sibling item changes who decides. That is the maintainer's call, because it touches an accepted Tracking issue: [#292](https://github.com/danhicks96/ostrog-public-ci/issues/292).
+
+**Acceptance:** Done when: a DECISIONS row with Who `the maintainer` and Status `accepted` exists for this, and a sibling item is updated to the chosen option (option 3 closes OST-825-OST-105). No test: this slice is a decision.
+
+### OST-825 · The planner's intentions are invisible until they are orders: write them as suggestions too, in shadow
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+A shadow list lets each later slice switch one kind from posting to adoption, with nothing else Tracking issue: [#295](https://github.com/danhicks96/ostrog-public-ci/issues/295).
+
+**Depends on:** OST-824
+
+**Acceptance:** Test `crates/hf-sim/tests/suggestions.rs::the_planner_writes_a_suggestion_for_each_furniture_post`. Digests are unchanged apart from the saved field (logged). Done when: it passes.
+
+### OST-826 · If nobody takes up the field or first shelter, people could starve or freeze: add a survival fallback
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Before any survival kind moves to adoption (a sibling item, OST-105), rule 7 must hold even if nobody wants the Tracking issue: [#298](https://github.com/danhicks96/ostrog-public-ci/issues/298).
+
+**Depends on:** OST-825
+
+**Acceptance:** Test `crates/hf-sim/tests/suggestions.rs::the_first_shelter_is_built_before_the_first_night_even_unadopted`. Test `suggestions.rs::a_short_store_gets_its_field_within_six_hours`. Done when: both pass.
+
+### OST-827 · A watcher cannot see whose house or bed anything is: show owners on the person and structure panels
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+"Whose house is that?" should be one Tracking issue: [#301](https://github.com/danhicks96/ostrog-public-ci/issues/301).
+
+**Acceptance:** Test `crates/hf-sim/tests/client_view.rs::the_person_panel_names_where_they_sleep` (read-model helper in `hf-sim` `view/`). A GDScript check pass and a `tools/shots/shot.sh` screenshot on the PR. Done when: both panels show it.
+
+### OST-828 · The inspect panel lists a person's things but not which they treasure or why
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+"Gooskge's blade, treasured" at a click tells a Tracking issue: [#305](https://github.com/danhicks96/ostrog-public-ci/issues/305).
+
+**Acceptance:** Test `crates/hf-sim/tests/client_view.rs::an_heirloom_line_names_whose_it_was_and_that_it_is_treasured` (the line builder moved, or mirrored, in `hf-sim` `view/` so it is testable without Godot). A GDScript check pass. Done when: it passes.
+
+### OST-829 · Ties never fade: an exiled partner is still loved at +1.00 three hundred days on, and gossip counts as contact
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Inner life. In The Sims a friendship you stop tending drifts down toward acquaintance; in Dwarf Fortress friends who stop meeting slowly become mere acquaintances. Without fading there is no drifting apart, no reunion that matters, no "they used to be close". A watcher sees a valley where everyone loves everyone they ever met, the dead and the exiled included, for Tracking issue: [#308](https://github.com/danhicks96/ostrog-public-ci/issues/308).
+
+**Acceptance:** All slices merged; on the a sibling item census, seeds 5-8 to day 600, all three deities: share of living colonists' top-5 ties at exactly +1.00 under 40% (now 91-94% at day 600); median opinion toward people exiled or departed more than 100 days under +0.4. Normal-person check: someone who has not seen a friend for a season still likes them, but less keenly; nobody forgets a parent.
+
+### OST-830 · Nobody misses anyone: a partner away on a caravan or in exile is not longed for, and a return is not greeted
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Inner life and story. The Sims shows a sim missing an absent loved one and a burst of joy at reunion; RimWorld gives a "lost my lover" style thought that names who. Longing is what makes an absence visible to a watcher, and it is the motive behind visits, waiting at the edge of the valley, and reunions worth Tracking issue: [#311](https://github.com/danhicks96/ostrog-public-ci/issues/311).
+
+**Depends on:** OST-829, OST-803
+
+**Acceptance:** All slices merged. Probe, seeds 1-8, all three deities: every partner or parent left behind by a caravan of 5+ days, an exile or a departure has a `Longing` thought within a day; at least one `reunited` line per seed per 100 days; at least 3 journeys per seed made "to see" a named person. Normal-person check: when your partner is gone for weeks, you think of them, and you are glad when they come back.
+
+### OST-831 · The inspect panel calls everyone above +0.4 a "friend" and cannot say rival, mentor or enemy
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+A watcher clicking someone should see the people that matter to them, named as what they Tracking issue: [#314](https://github.com/danhicks96/ostrog-public-ci/issues/314).
+
+**Acceptance:** Test `crates/hf-sim/tests/client_view.rs::inspect_names_a_rival_as_a_rival` (or the godot crate's own test module if the view test cannot reach it): a Rival at -0.5 reads "rival", not "dislikes". Done when the test passes and a screenshot of the panel is attached to the PR.
+
+### OST-832 · A watcher cannot ask why someone chose to needle or console another, and new verbs would flood the feed
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+A choice that cannot be explained looks random; a feed full of chatter hides the Tracking issue: [#317](https://github.com/danhicks96/ostrog-public-ci/issues/317).
+
+**Acceptance:** Test `crates/hf-sim/tests/why.rs::a_chosen_interaction_has_a_reason`: a forced comfort gives an `Interacted` event whose `because` names the grief. Done when the test passes.
+
+### OST-833 · Nobody flirts or courts: the only way toward a partner is ordinary chat
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Courting is the visible half of romance: seeking someone out, a warm word, a Tracking issue: [#321](https://github.com/danhicks96/ostrog-public-ci/issues/321).
+
+**Acceptance:** Test `crates/hf-sim/tests/romance.rs::courting_builds_romance_only_when_welcome`: with high mutual attraction, 10 court interactions raise romance above 0.5 both ways; with the receiver's attraction at 0.1, romance stays near 0 and the initiator holds `Rebuffed`. Done when the test passes.
+
+### OST-834 · Clicking someone does not say whom they are courting or who is courting them
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+A watcher following a courtship needs to see it on the Tracking issue: [#324](https://github.com/danhicks96/ostrog-public-ci/issues/324).
+
+**Depends on:** OST-108, OST-831
+
+**Acceptance:** Test in the godot crate's test module (or `crates/hf-sim/tests/client_view.rs` if the panel's text builder is reachable there): `inspect_shows_courting`. Done when the test passes and a screenshot is attached to the PR.
+
+### OST-836 · A watcher cannot see what anyone is known for, in the inspect panel or the feed
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Standing that cannot be seen cannot be Tracking issue: [#330](https://github.com/danhicks96/ostrog-public-ci/issues/330).
+
+**Depends on:** OST-109, OST-835
+
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::a_reputation_forms_once_and_is_told`: five community members hold `Tended` regards of A; one `BecameKnownFor` event is pushed, and not again the next day. Done when the test passes and a screenshot of the panel is in the PR.
+
+### OST-837 · People cannot hear: a scream, a fight or a roof falling in next door goes unheard by everyone
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+- Inner life and the living world. - In Dwarf Fortress, noise and screams carry. In RimWorld, sleep is disturbed by noise. In The Sims, a crash or a crying baby next door draws people. - A watcher should see a house wake at a scream, a parent run towards a cry, and people drift to the hearth where singing is. - Humans being deaf is not a design statement. It is an unbuilt one: the design doc's own reason for hearing Tracking issue: [#334](https://github.com/danhicks96/ostrog-public-ci/issues/334).
+
+**Acceptance:** Soak, seeds 1-8 and all three deities: at least 80% of people within 12 tiles of a death by violence hear it. When a child is wounded at night, a parent within hearing wakes and goes toward the child in at least 70% of cases (scenario-measured). The hearing pass costs under 0.1 ms mean at 500 people, as `docs/design-peoples.md:1282-1283` estimates.
+
+### OST-838 · Decided: every kind with ears hears loud sounds and every kind with a nose smells strong smells; keen senses add range
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+OST-837 and OST-839 need a ruling. Either the stat changes for humans, which reshapes every human's look and the P4 tests, or a second notion, ordinary senses for loud sounds and strong smells, sits beside Tracking issue: [#337](https://github.com/danhicks96/ostrog-public-ci/issues/337).
+
+**Acceptance:** Done when the DECISIONS row and the design-doc change are merged. No code; no test.
+
+### OST-839 · People cannot smell: smoke from a fire over the hill, a body left lying, or supper cooking reaches no one
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+- Living world and rule 8. - In Dwarf Fortress, miasma from rotting matter upsets dwarves nearby. In RimWorld, a corpse in view or nearby brings bad thoughts and people stay away from it. - A watcher should see someone stop, sniff the air, and turn toward smoke. A camp should grumble about a body left lying until someone buries Tracking issue: [#340](https://github.com/danhicks96/ostrog-public-ci/issues/340).
+
+**Depends on:** OST-838, OST-837
+
+**Acceptance:** Soak, seeds 1-8 and all three deities: fire deaths and fire size (`FireOut.burned`) within 10% of master after a sibling item; time from death to burial falls by at least 20% in communities with unburied dead; perceive's mean cost within +3% at 500 people.
+
+### OST-840 · The inspect panel cannot tell a watcher that someone is soaked to the skin
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Rule 10: a visual clue must have a physical cause. Once `wet` exists (a sibling item), the panel and later a sprite tint can show it Tracking issue: [#343](https://github.com/danhicks96/ostrog-public-ci/issues/343).
+
+**Acceptance:** Test: `crates/hf-sim/tests/client_view.rs::the_view_says_who_is_soaked`. The view words for an agent with `wet` 0.9 include "soaked to the skin", and for 0.0 include neither phrase. Done when the test passes and the GDScript check passes.
+
+### OST-841 · Decided: an emptied valley stays empty until a pressed neighbour that knows it is empty sends a party to settle
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Story engine. a sibling item changes an accepted decision. It must be the maintainer's call, not an Tracking issue: [#347](https://github.com/danhicks96/ostrog-public-ci/issues/347).
+
+**Acceptance:** Done when the maintainer has accepted, changed or rejected the row. OST-129 onward wait on it. No code changes in this slice.
+
+### OST-842 · Nothing hurts: a festering break is one -0.3 thought, and pain never sends anyone to bed or puts them down
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Living world and inner life. RimWorld sums pain from every injury (scaled by part and treatment), shows it as a mood penalty in bands (minor, serious, intense, mind-shattering), lowers consciousness with it, and drops a pawn when pain passes the shock threshold; that is why a battle leaves people lying in the snow and a doctor's medicine matters. Dwarf Fortress has pain, and creatures that "pass out from pain". Here Tracking issue: [#350](https://github.com/danhicks96/ostrog-public-ci/issues/350).
+
+**Acceptance:** All slices merged with their guards. In the 600-day soaks of seeds 1-8 on all three deities: at least one `Down` per 100 wounds of 0.5 or worse; people with pain ≥ 0.35 spend at least three times the daytime hours in bed of people with none; no `Down` lasts past the end of the pain that caused it. What would a normal person do here? Someone in agony lies down and is looked after; they do not go and haul logs.
+
+### OST-843 · Warmth ignores walls: make the cold read the room someone stands in
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+This is the slice a watcher sees: people in a half-built house shiver, and the fire's room is where the family Tracking issue: [#353](https://github.com/danhicks96/ostrog-public-ci/issues/353).
+
+**Acceptance:** New tests in `crates/hf-sim/tests/thermal.rs`: `a_hearth_does_not_warm_through_a_stone_wall` (a person outside a stone house with a lit hearth inside, 2 tiles from it, loses warmth at -8 °C; one inside does not) and `a_roof_without_walls_is_no_warmer_than_the_open` (a person under a lone roof loses warmth at -8 °C, at no less than half the rate of one in the open). Done when both pass and `tests/winter_forage.rs` and `tests/shelter.rs` stay green.
+
+### OST-844 · Decided: mud after rain and lying snow slow walkers (+2 mud, +1 or +3 snow, worn paths halve snow); path planning unchanged
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+a sibling item cannot be built without this call, and it changes every path in winter; it should not be decided by the back door (D90's own Tracking issue: [#356](https://github.com/danhicks96/ostrog-public-ci/issues/356).
+
+**Acceptance:** Done when the maintainer's answer is recorded in DECISIONS.md and quoted in a sibling item.
+
+### OST-845 · Check that the mood cues read on screen once mood is honest, and what they cost a frame
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of a sibling item: the cue is only worth having if a viewer can name who is unhappy without a Tracking issue: [#360](https://github.com/danhicks96/ostrog-public-ci/issues/360).
+
+**Acceptance:** Measured: at the crisis hours at least a quarter of people on screen show low or miserable pips; on calm days most show content; added frame cost under 0.3 ms. Done when the review README records both numbers.
+
+### OST-846 · You cannot tell who is who without clicking: sprites are unnamed and no bar of the colonists stays on screen
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Pillar: watcher. RimWorld's colonist bar keeps every colonist's portrait, name and mood state along the top of the screen, shrinking and grouping as the colony grows; a click jumps to them, and a mental break or a downed colonist is flagged right there. The Sims lets you see the household's faces and moods at all times. Here the glance question "what makes them care?" needs names: a viewer cannot follow "Rossa" Tracking issue: [#363](https://github.com/danhicks96/ostrog-public-ci/issues/363).
+
+**Acceptance:** Each slice's named test passes (a sibling item-a sibling item); OST-850 records the frame cost (under 0.5 ms added at 500 people). Overall: at normal zoom on seeds 5 and 7 at day 300, every person on screen can be named without a click with tags set to "everyone"; with the default setting the bar shows the favourites and the flagged; the click-only session (a sibling item method) can follow anyone from the bar. What would a normal person do here: a watcher who looks away for a minute finds Rossa again in under five seconds.
+
+### OST-847 · Nothing decides who a glance should see first when sixty people share the valley
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-846. RimWorld's bar puts the drafted and downed where the eye goes; here favourites and anyone in trouble should come Tracking issue: [#366](https://github.com/danhicks96/ostrog-public-ci/issues/366).
+
+**Depends on:** OST-846
+
+**Acceptance:** Test `tools/gd_test.gd::test_colonist_bar_orders_favourites_then_flagged` (a built row array of six people gives the expected order). Done when the rule is documented in the function comment.
+
+### OST-848 · There is no always-on strip of the colonists: to see who is who you open a panel or hover each sprite
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-846. RimWorld's colonist bar keeps every face and name on screen; a click jumps to Tracking issue: [#369](https://github.com/danhicks96/ostrog-public-ci/issues/369).
+
+**Depends on:** OST-847, OST-846
+
+**Acceptance:** Test `tools/gd_test.gd::test_colonist_bar_click_selects_and_centres` (a built bar of three rows; a simulated click sets `selected_id` and the camera target). Done when a shot at 1x shows the strip with names, and the scripted click-only session (a sibling item method) can follow someone from it.
+
+### OST-849 · A colonist strip would overflow the screen once a valley holds seventy people
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-846. RimWorld's bar shrinks its portraits as the colony grows and groups by map; the strip must stay one Tracking issue: [#373](https://github.com/danhicks96/ostrog-public-ci/issues/373).
+
+**Depends on:** OST-848, OST-846
+
+**Acceptance:** Test `tools/gd_test.gd::test_colonist_bar_shrinks_then_pages` (10 people at 1280 px gives 48 px cells and no "+N"; 80 people gives 24 px cells and a "+N" with the right count). Done when a shot of seed 7 at day 300 shows one line.
+
+### OST-850 · Measure what the colonist strip and name tags cost a frame with 500 people
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-846: a glance aid must not cost the frame Tracking issue: [#376](https://github.com/danhicks96/ostrog-public-ci/issues/376).
+
+**Depends on:** OST-848, OST-846
+
+**Acceptance:** Measured: the strip and "everyone" tags add under 0.5 ms a frame together. Done when the numbers are in the review README.
+
+### OST-851 · Half of what people do awake shows as someone standing still, and only actual work gets an icon over the head
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Pillar: watcher. VISION.md's first line is "glance over from work and see people doing recognisable things for recognisable reasons". The Sims shows an interaction icon and a thought bubble for what a Sim is about to do; RimWorld's colonist tooltip and the job line over a selected pawn answer "what are they doing?" in a word. Here a person warming at the hearth, one keeping watch, one searching for food and one with Tracking issue: [#379](https://github.com/danhicks96/ostrog-public-ci/issues/379).
+
+**Acceptance:** Each slice's named test passes (OST-853-OST-858). Overall: the glance census (OST-852, OST-858) shows awake person-hours with no intent cue (standing about or none) under 15% on seeds 1-8 after a sibling item, against about 52% today; on an evening shot at 1x and 2x on seeds 5 and 8 a reviewer can say what at least 8 of 10 people on screen are doing without a click.
+
+### OST-852 · Nobody measures how much of what people do on screen reads as standing still
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-851: the intent icons and a sibling item need a number in the repo to aim Tracking issue: [#382](https://github.com/danhicks96/ostrog-public-ci/issues/382).
+
+**Depends on:** OST-851
+
+**Acceptance:** Measured: the census reproduces the probe within 2 points on seeds 5-8 (about 52% loitering + idle, about 1-3% with a cue). Done when `ostrog soak --alive` prints `cue_share` and the baseline table is in OST-851.
+
+### OST-853 · Nothing says what a person is about to do: a walk to bed and a walk to nowhere look the same
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-851. The Sims' interaction queue icon says what a Sim is on the way to do; a glance should read "on the way to Tracking issue: [#385](https://github.com/danhicks96/ostrog-public-ci/issues/385).
+
+**Depends on:** OST-852, OST-851
+
+**Acceptance:** Test `crates/hf-sim/tests/client_view.rs::intent_names_where_a_walk_is_going` (built agents going to a bed, to water and to a talk, and one idle, give ToSleep, ToDrink, ToTalk, StandingAbout). Done when `view::intent` is listed in `view/mod.rs` and documented.
+
+### OST-854 · The per-person row the client draws does not say what a person means to do
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-851: the renderer needs the intent in the row it already Tracking issue: [#387](https://github.com/danhicks96/ostrog-public-ci/issues/387).
+
+**Depends on:** OST-853, OST-851, OST-811
+
+**Acceptance:** Test `crates/hf-godot/src/lib.rs::tests::agent_row_carries_intent` (a person going to a bed gives ToSleep in the new field). Done when the GD suite passes with the new stride.
+
+### OST-855 · Hover and People rows call a walk to the hearth "heading off to loitering"
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-851: the panel's words and the icon must say the same Tracking issue: [#389](https://github.com/danhicks96/ostrog-public-ci/issues/389).
+
+**Depends on:** OST-853, OST-851, OST-846
+
+**Acceptance:** Test `crates/hf-godot/src/lib.rs::tests::person_row_activity_uses_intent_words` (a person going to a bed reads "on the way to bed"). Done when a People panel shot shows the new words.
+
+### OST-856 · There is no picture for "on the way to bed", "warming at the fire" or "keeping watch"
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-851: intent icons need art with provenance before the client can draw Tracking issue: [#391](https://github.com/danhicks96/ostrog-public-ci/issues/391).
+
+**Depends on:** OST-853, OST-851
+
+**Acceptance:** Test `tools/gd_test.gd::test_intent_icon_art_exists` (every name in `INTENT_ICON` loads). Done when a contact sheet is in `docs/reviews/` and the provenance check passes.
+
+### OST-857 · Only actual work ever gets an icon over the head; everything else a person does is unmarked
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-851. VISION.md: "see people doing recognisable things for recognisable Tracking issue: [#393](https://github.com/danhicks96/ostrog-public-ci/issues/393).
+
+**Depends on:** OST-854, OST-856, OST-851
+
+**Acceptance:** Test `tools/gd_test.gd::test_intent_icon_priority_and_zoom_gate` (fleeing beats a work tool at 1x; to-bed hides at 1x and shows at 2x; work tool beats to-bed). Done when a `--shot` at 2x of an evening on seed 5 shows intent icons on most standing or walking people.
+
+### OST-858 · When standing about is split into real activities, each must get its own intent and the census must move
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Part of OST-851: the icons are only as distinct as the activities behind Tracking issue: [#395](https://github.com/danhicks96/ostrog-public-ci/issues/395).
+
+**Depends on:** OST-857, OST-851
+
+**Acceptance:** Test `crates/hf-sim/tests/client_view.rs::each_leisure_activity_has_its_own_intent` (one built agent per a sibling item activity; no two share an intent and none is StandingAbout). Measured: awake person-hours with intent StandingAbout or None under 15% on seeds 1-8 (about 52% today). Done when both hold.
+
+### OST-859 · On a second monitor the game is never focused while you watch, so "away" is measured from your last click
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of a sibling item: presence is when the viewer last touched or looked at the game, which input over the window measures far better than OS Tracking issue: [#397](https://github.com/danhicks96/ostrog-public-ci/issues/397).
+
+**Acceptance:** Test `tools/gd_test.gd::test_catch_up_opens_on_return_after_idle_with_news` (idle 400 s with news: due; idle 400 s with no news: not due; idle 30 s with news: not due). Done when a real-monitor check (a sibling item method) with the game on a second screen shows the card on returning the mouse after 5 minutes.
+
+### OST-860 · There is no way to ask "what happened since I last looked?" except by unfocusing and refocusing the window
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of a sibling item. RimWorld's letters stay until read; DF's announcements can be reopened. The catch-up should be one click Tracking issue: [#399](https://github.com/danhicks96/ostrog-public-ci/issues/399).
+
+**Acceptance:** Test `tools/gd_test.gd::test_since_you_looked_button_opens_spans` (pressing the item opens `&"catch_up"`; the "yesterday" span asks for the previous day's tick range). Done when the click-only session can open it.
+
+### OST-861 · A viewer who only ever glances never gets a summary of the day, because nothing opens one by itself
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of a sibling item. RimWorld's letters arrive on their own and wait at the screen edge; a pure watcher should get the day's life changes the same way, never as a Tracking issue: [#401](https://github.com/danhicks96/ostrog-public-ci/issues/401).
+
+**Acceptance:** Test `tools/gd_test.gd::test_dawn_letter_stacks_and_never_pauses` (three dawns with news give three letters, `speed_idx` unchanged; a dawn without news adds none). Done when a 3-day run at 10x leaves three letters.
+
+### OST-865 · A feed line you missed is gone for good: there is no log to scroll back through
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of OST-152. RimWorld's message log and DF's announcements list let you read what you Tracking issue: [#411](https://github.com/danhicks96/ostrog-public-ci/issues/411).
+
+**Acceptance:** Test `tools/gd_test.gd::test_feed_log_scrolls_and_filters` (450 pushed rows keep 400; the "lives and deaths" filter keeps the `died` and `born` rows; a name search keeps rows naming that person). Done when the click-only session can open it and jump to a line's place.
+
+### OST-866 · Nobody can say headlessly what a glance shows: sample the director's frame and count who is visibly busy
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher. The game is a second-monitor aquarium: what matters is the frame the camera is on when someone looks over. RimWorld and The Sims are legible at a glance because nearly everyone on screen has a pose for a purpose. A headless glance number lets a sibling item (activities) and a sibling item/OST-846 (mood and names on sprites) show progress without a footage session, and lets OST-158 catch a Tracking issue: [#414](https://github.com/danhicks96/ostrog-public-ci/issues/414).
+
+**Depends on:** OST-846
+
+**Acceptance:** All slices merged; the OST-154 baseline reports `glance_readable` and `glance_eventful` per seed and deity; a sibling item's WE1 and WE4 are scored from them.
+
+### OST-869 · Epic: the North Star — people who feel alive (3/4/5/3 toward 10/10)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Epic: the North Star — people who feel alive (3/4/5/3 toward 10/10) Tracking issue: [#424](https://github.com/danhicks96/ostrog-public-ci/issues/424).
+
+**Acceptance:** See the tracking issue.
+
+### OST-870 · Childhood is not a stage: an hour-old baby is told of a death, a baby studies the portal stone and quarrels with her mother, a nine-year-old leads the winter observance
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Inner life and living world. In The Sims and RimWorld a baby, a toddler and a child each look and act their age; here a newborn takes part in every adult act from its first hour, so a watcher cannot tell a family from a work crew, and a child's growing up has no beats to show. a sibling item and OST-818 give children their own play; these slices take away what children should not yet do. ### Slices, in order - [ ] Tracking issue: [#427](https://github.com/danhicks96/ostrog-public-ci/issues/427).
+
+**Acceptance:** See the tracking issue.
+
+### OST-871 · Verdicts come at 18:15 by formula, amends are an opinion bump, a siege wall falls by the calendar and a ransom appears at the houses: let people judge, make good, batter and carry
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Story engine and the labour rule (things are carried, made and done by someone). A hearing at the fire with the accused and witnesses there, amends paid in work the watcher can see, a host hacking at the gate while the valley's spears drive them off, and two strangers walking in with sacks to take their kinsman home: each turns a number into a scene. Today all four are invisible because nobody does Tracking issue: [#430](https://github.com/danhicks96/ostrog-public-ci/issues/430).
+
+**Acceptance:** See the tracking issue.
+
+### OST-872 · Things come from nothing: lamps burn on no fuel, firewood is never made or burned, fields are sown with no seed, and snares make meat from game three tiles away
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Living world, and the maintainer's rule that labour is real (docs/design-rules.md rule 2, D36). Dwarf Fortress and RimWorld both make fuel, seed and bait things that have to exist and be carried; that is where a winter's woodpile, a hungry spring that eats the seed corn, and a trapline come from. Here a watcher sees lamps glowing in an empty camp at noon, fields that never needed a harvest kept back, and meat Tracking issue: [#433](https://github.com/danhicks96/ostrog-public-ci/issues/433).
+
+**Acceptance:** See the tracking issue.
+
+### OST-874 · The Why? lens is text only and no random draw is ever logged: show the traced person's target, path, sight and the sources of their feelings on the map, and keep a ledger of every roll
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Watcher and measurement. the maintainer asked for both. Watching one person, a developer needs to see where they are going, what they could see, which cue they missed and where a fear came from, on the map where the bug is. And the organic rule ("never bare rolls") cannot be enforced without a count of how many outcomes each day were set by a probability tied to no fact of the world. Several umbrellas (a sibling Tracking issue: [#437](https://github.com/danhicks96/ostrog-public-ci/issues/437).
+
+**Acceptance:** See the tracking issue.
+
+### OST-875 · Decided: childhood has three stages below grown (infant under 2, small child under 7, older child under 15), and what a child may do at each
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Inner life. The gates in a sibling item to a sibling item need ages, and they are a design choice that changes how the game looks: when a child may first quarrel, hear of a death, or speak at the hearth. D93 says a slice that changes how the game works starts as a decision for the Tracking issue: [#439](https://github.com/danhicks96/ostrog-public-ci/issues/439).
+
+**Acceptance:** the maintainer's choice recorded as a DECISIONS.md row (proposed: "Childhood has three stages below grown: infant under 2, small child under 7, older child under 15, in years of the 20-day year, scaled to each kind's maturity; what each may do is set by stage"). Test: none (a decision); a sibling item carries the test. Measured: not a sim change. Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-877 · A death on the road has no place, so the camera can never show it: let a Major event with no place draw the camera to where the word arrives
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher. When word comes that someone died on the road, the story is at home: the partner told at the hearth, the rite given without a body. A camera that cannot see the news at all hides the loss from the watcher Tracking issue: [#443](https://github.com/danhicks96/ostrog-public-ci/issues/443).
+
+**Depends on:** OST-161
+
+**Acceptance:** Test `crates/hf-sim/tests/director.rs::word_of_a_death_on_the_road_draws_the_camera_home`: a director observes a `Died` with `at: None` whose agent belongs to a community with home H, while the current view is 40 tiles away and its dwell is over; `suggest` returns a target within 12 tiles of H. Measured: `glance_missed_major` (a sibling item) for events with no place, before (100%) and after. the change log entry. Not a sim change. Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-880 · Decided: fires and lamps burn firewood split from logs at the workbench, with a whole log as the fallback
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Living world. One fuel for every fire keeps the woodpile a single thing a watcher can read, and the choice decides whether splitting wood becomes daily work (a visible chore, the "work_share" key) or Tracking issue: [#447](https://github.com/danhicks96/ostrog-public-ci/issues/447).
+
+**Acceptance:** DECISIONS.md row added with the option chosen and the numbers (fuel hours per item, split ratio). a sibling item carries a comment naming the chosen fuel. Measured: not a sim change. Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-883 · Nothing on the map shows what the traced person is doing: draw their target, path, sight radius and noticed and missed cues, behind a toggle that is off by default
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Watcher (debugging). the maintainer asked to see, for one person, "where they are going, what they can see, and what they noticed and missed", on the map. Today that means reading tile numbers off the panel and finding them by Tracking issue: [#450](https://github.com/danhicks96/ostrog-public-ci/issues/450).
+
+**Acceptance:** Test `tools/gd_test.gd::test_why_overlay_off_by_default`: a fresh client with a traced person draws no overlay lines; with the toggle on, the overlay's draw list holds one polyline and one circle. Shot: `tools/shots` run with `--inspect=<id> --why --why-overlay` on seed 1 day 3, attached to the PR. Measured: not a sim change. the change log entry. Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-884 · When the traced person fails to see something a few tiles away, nothing says a wall was in the way: keep their blocked sight lines and draw them
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher (debugging). "Why did she not see the fire?" is answered at a glance by a red line ending at a Tracking issue: [#451](https://github.com/danhicks96/ostrog-public-ci/issues/451).
+
+**Depends on:** OST-883
+
+**Acceptance:** Test `crates/hf-sim/tests/why_lens.rs::a_wall_between_is_kept_as_a_blocked_line`: a traced person and a deer 6 tiles apart with a wall between: one `blocked` entry with the deer's tile; with the wall removed, none, and the deer is perceived. Test `crates/hf-sim/tests/why_lens.rs::tracing_does_not_change_the_simulation` (existing) still passes. the change log entry. Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-885 · The inspect panel says the traced person is afraid of Greyjaw but not where that came from: draw a line from each strong feeling and belief to the event it came from
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher (debugging). A fear whose line ends at the ford where a wolf was seen is a working fear; a fear whose line ends at the valley's far side, at an event this person never saw, is a bug to chase (rule: no omniscient Tracking issue: [#452](https://github.com/danhicks96/ostrog-public-ci/issues/452).
+
+**Depends on:** OST-883
+
+**Acceptance:** Test `tools/gd_test.gd::test_why_sources_draw_one_line_each`: a stub inspect dictionary with two sources draws two lines. Test `crates/hf-godot/src/lib.rs` (its `#[cfg(test)]` module) `why_sources_give_the_source_event_tile`: a traced person with a fear whose source event is at (10, 12, 3) gives one row with those coordinates. Measured: not a sim change. the change log one-line entry. Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-886 · The ledger counts nothing until call sites use it: route the spell, omen, deity, thin-place and newcomer rolls through it and table bare rolls per day for seeds 1-5
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Measurement. These are the rolls a sibling item and the newcomer work (a sibling item) replace; the count before and after is the evidence that they went, and the daily `bare_rolls` is what an alive lint (OST-158) can later Tracking issue: [#453](https://github.com/danhicks96/ostrog-public-ci/issues/453).
+
+**Depends on:** OST-160
+
+**Acceptance:** Test `crates/hf-sim/tests/debuglog.rs::converted_rolls_keep_the_digest`: seeds 1 and 2 at 30 days have the same digest as on master, with the log off and on. Test `crates/hf-sim/tests/debuglog.rs::a_spell_roll_is_logged_as_bare`: a 12-day run with the log on has at least one `roll` line with purpose `spell_begins` and empty facts, counted in `bare_rolls`. Measured: seeds 1-5 at 700 days with `--debug-log`, `tools/rolls.py` table of bare rolls per day by purpose pasted into OST-874 as the baseline. the change log entry. Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-887 · Nobody can say how much of the day the client draws as the plain idle pose: move the activity-to-pose map into the sim and count pose 0
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+Watcher. The share of the screen drawn as pose 0 is the number OST-811 exists to lower. A copy of the map in the sim would drift from the Tracking issue: [#457](https://github.com/danhicks96/ostrog-public-ci/issues/457).
+
+**Depends on:** OST-812
+
+**Acceptance:** `cargo test -p hf-godot`: the existing pose tests, including `talking_and_eating_have_dedicated_poses_without_changing_priority` and OST-812's, pass unchanged. Test `crates/hf-sim/tests/alive_report.rs::pose_zero_share_counts_idle_hours`: three people held `Loitering` and one `Talking` for 24 sampled hours: pose-0 share 0.75. Measured: the pose-0 share on seeds 5, 7 and 8 at 600 days, in OST-811. Not a sim behaviour change (no change log entry). Source: review of the pre-release backlog (seeds 1-8, 600-day runs).
+
+### OST-888 · A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first) Tracking issue: [#463](https://github.com/danhicks96/ostrog-public-ci/issues/463).
+
+**Acceptance:** See the tracking issue.
+
 ### OST-201 · Nobody can see what mood is made of across a colony: add the mood-term keys to the alive report
 
 **Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
@@ -1382,14 +2196,6 @@ Every a sibling item slice is judged by these Tracking issue: [#271](https://git
 **Depends on:** OST-201, OST-250
 
 **Acceptance:** Test: `crates/hf-sim/tests/alive_scenarios.rs::mourning_keys_on_partner_dies`, on a sibling item's shared "partner dies" scene. Done when the section reproduces seeds 5's re-pairing gap (median 8.0 days, 5 of 6 within 10) and the seeds 1-4 table is pasted here as the baseline.
-
-### OST-219 · The village rests on the day Aeloya drowned, but nobody feels the day their own partner died
-
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
-
-An anniversary is a cheap, regular, personal beat: "a year since Gooskge died, Naludel sat apart all Tracking issue: [#287](https://github.com/danhicks96/ostrog-public-ci/issues/287).
-
-**Acceptance:** Test: `tests/mourning.rs::the_first_anniversary_of_a_death_is_felt` (partner died at tick T: at T + 576,000 a Reminded thought and one Remembered event; none at T + 4·576,000). Done when the test passes.
 
 ### OST-221 · Anger at one neighbour makes a person less willing to talk to everyone: lean choices by the feeling's object
 
@@ -2994,6 +3800,22 @@ Measurement. If each inner-life fix writes its own bereavement scene, the scenes
 Inner life: a related item will claim "grief lasts"; they need the same scene and a printed Tracking issue: [#228](https://github.com/danhicks96/ostrog-public-ci/issues/228).
 
 **Acceptance:** `crates/hf-sim/tests/alive_scenarios.rs::a_bereaved_partner_is_measured`: `bereaved(5101)`, `run_hours(.., 20 * 24, ..)`; asserts `grief_n == 1` and that `grief_drop_2d`, `grief_drop_10d`, `grief_days` are finite; prints them (with `--no-capture`) so the first grief fix records its baseline in its PR. Done when the test passes.
+
+## Gated by a published release
+
+No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
+
+## Stretch goals
+
+No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
+
+## Gated by a published release
+
+No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
+
+## Stretch goals
+
+No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
 
 ## Gated by a published release
 
