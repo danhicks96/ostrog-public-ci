@@ -196,7 +196,14 @@ fn caravan_lost_leaves_history() {
             assert!(!a.alive);
             assert_eq!(a.death.as_deref(), Some("lost on the road"));
         }
-        assert!(s.world.overworld.away.is_empty());
+        // None of the lost party is still "away" (someone else may be out on their own road:
+        // a second caravan formed by the community in the same run).
+        assert!(s
+            .world
+            .overworld
+            .away
+            .iter()
+            .all(|a| !party.contains(&a.id)));
         let rows = s.chronicle.recent(Severity::Major, 400).unwrap();
         assert!(rows.iter().any(|r| r.2 == "caravan_lost"));
         let died = rows.iter().filter(|r| r.2 == "died").count();

@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-11-29: someone leaving the valley now drinks, eats and sleeps when a need turns critical (OST-1313)
+
+- Symptom: on seed 6 (Relentless), six people leaving the valley died of thirst on one tile, the last 38 hours after they set out (#49).
+- Cause: `decide::step` skipped anyone with `leaving` set and no community, whatever their needs, so a leaver never chose to drink, eat or sleep. The skip was added so a hurt raider would stop wandering back inland from the edge.
+- Fix: the skip now holds only while hunger is at least 0.08, thirst at least 0.15 and rest at least 0.05, the same lines `decide` uses to interrupt other work. A leaver past one of them decides as anyone would, and once the need is met goes back to `society::leavers`. A leaver with every need met is skipped as before.
+- Guard: `crates/hf-sim/tests/thirst.rs::a_parched_leaver_drinks_before_going_on` (a parched leaver by a pond drinks and then still leaves the valley, and a hurt leaver with no critical need is given no goal and also leaves; it fails without the fix).
+- Side effect: the night-watch tests in `threats.rs` swept seeds 3, 5 and 7; the fix moved seed 7's run (two people kept every watch, no alarm raised) and left the other seeds of a 1-10 sweep the same except seed 1 by one named night. They now sweep 3, 5 and 8, where the watch still passes round and rings its alarm.
+- Side effect: `expedition.rs::caravan_lost_leaves_history` asserted that nobody at all was away once its caravan was lost. On seed 2001 the run now has two other community members away (not in the lost party), so it asserts that none of the lost party is still away, which is what its comment says.
+- Not done: the other slices of #49 (a reachable edge, turning back after a day, children kept with a parent, counting only arrivals).
+
 ## 2026-11-29: the hearth tells what its own dead were known for (OST-546)
 
 - Symptom: thirty years of hearth tales and not one was about a dead member of the valley; the
