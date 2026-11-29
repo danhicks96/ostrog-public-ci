@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-11-29: someone leaving the valley aims at an edge they can reach, turns back when there is none, and a small child stays unless a parent goes (OST-1315, OST-1316, OST-1317)
+
+- Symptom: people leaving the valley stood at one tile for hours (#49).
+- Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
+- Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
+- Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
 ## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
 
 - Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
