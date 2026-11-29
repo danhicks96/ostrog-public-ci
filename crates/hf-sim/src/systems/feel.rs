@@ -13,7 +13,7 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
-/// Those of the valley awake within `d` of `at`.
+/// Those of the colony awake within `d` of `at`.
 fn near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
     (0..w.agents.len())
         .filter(|&k| {
@@ -28,7 +28,7 @@ fn near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
         .collect()
 }
 
-/// Those of the valley awake within `d` of `at` who could actually see it happen (#856: fear
+/// Those of the colony awake within `d` of `at` who could actually see it happen (#856: fear
 /// from a death, an attack or a fight needs sight, not only radius — a frightened neighbour
 /// behind a wall who saw nothing is how fear spreads without a cause the watcher can see).
 fn seen_near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
@@ -165,7 +165,7 @@ pub fn observe(w: &mut World) {
                     feel(w, i, F::Shame, None, 0.5, e.id);
                 }
             }
-            // OST-519: the end of a siege lifts the weight; the valley's people remember the
+            // OST-519: the end of a siege lifts the weight; the colony's people remember the
             // place the host camped (OST-517).
             EventKind::SiegeLifted { captives, .. } | EventKind::HostSated { captives, .. } => {
                 if let Some(camp) = at {

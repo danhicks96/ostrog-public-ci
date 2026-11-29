@@ -107,7 +107,7 @@ pub enum ThoughtKind {
     /// Appended (OST-218): something brought the dead to mind (their grave, what they made or
     /// owned, their child).
     Reminded,
-    /// Appended (OST-517): a host is camped against the valley.
+    /// Appended (OST-517): a host is camped against the colony.
     UnderSiege,
     /// Appended (OST-518): got out of rising water.
     FledTheWater,

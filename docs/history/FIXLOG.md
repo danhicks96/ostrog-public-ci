@@ -1,5 +1,27 @@
 # Fix log
 
+## 2026-11-27 - Egress point names the starting area
+
+Use the chosen term egress point for the local area selected on the world map,
+instead of landing site or a landform-specific name. Call the specific tile
+where the founders emerge the portal exit. Setup, help, narration and current
+documentation now use the same distinction; a command-help test checks the
+chosen term and rejects the retired one. The files guide and current design
+and release-note templates also use the new term where they mean the local area.
+This changes terminology, not the simulation's geography or discovery rules.
+
+## 2026-11-26 - Landing site and egress point
+
+Setup names the selected local area the landing site and identifies the founding portal tile as the egress point. History and the home follow action use the generated place name. Terrain descriptions reserve valley for the landform. The run and soak commands describe the portal arrival at the landing site, and past describes the patterns people noticed. Arrival history now reads the landform used for the selected region instead of drawing it again from the world seed.
+## 2026-11-27: the public frame-time guard required a private plan
+
+- Symptom: local CI in the public snapshot stopped before checking the remaining client guards
+  because `docs/plan/WP-06-renderer-art.md` is not shipped there.
+- Cause: the frame-time harness guard read that private plan unconditionally.
+- Fix: always check the harness; check the plan when present, require it in a private tree with
+  `tools/publish`, and report its absence in a public snapshot.
+- Guard: `tools/tests/frame_time_harness_guard_test.py` covers public and private trees, invalid
+  and valid plans, and a missing harness.
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
