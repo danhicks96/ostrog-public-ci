@@ -251,6 +251,11 @@ fn set_watch(w: &mut World, hour: u64) {
             } else {
                 6 * TICKS_PER_HOUR
             };
+        // At nightfall nearly everyone is already tired (rest 0.17-0.36 at 21:00 in a fed
+        // valley), so the bar a rested person clears at 02:00 named nobody and the old
+        // watcher stayed on (OST-1314). The one named stays up five hours and `decide`
+        // still sends them to bed if they run down to exhaustion.
+        let rest_bar = if hour == 21 { 0.15 } else { 0.3 };
         let watched = w.communities[c].watched.clone();
         let last = |id: AgentId| watched.iter().find(|x| x.0 == id).map(|x| x.1);
         let prev = w.communities[c].watch.map(|x| x.0);
@@ -264,7 +269,7 @@ fn set_watch(w: &mut World, hour: u64) {
                     && !a.is_child(tick)
                     && !a.body.needs_care()
                     && a.needs.hunger > 0.4
-                    && a.needs.rest > 0.3
+                    && a.needs.rest > rest_bar
                     && Some(a.id) != prev
             })
             .min_by_key(|a| (last(a.id).unwrap_or(0), a.id.0))

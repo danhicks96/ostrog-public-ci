@@ -2703,28 +2703,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:794 | very thin |
 | thin.rs:795 | worn almost through |
 | thin.rs:798 |  For {days} days the air about it has been {how}. |
-| threat.rs:318 | a stranger |
-| threat.rs:527 | the last of them went to {} |
-| threat.rs:537 | their family's memory in {} |
-| threat.rs:814 | raided |
-| threat.rs:814 | carried off |
-| threat.rs:960 | raided |
-| threat.rs:1235 | in a fight with a stranger |
-| threat.rs:1255 | in a fight with a stranger |
-| threat.rs:1417 | here |
-| threat.rs:1421 | east |
-| threat.rs:1422 | north-east |
-| threat.rs:1423 | north |
-| threat.rs:1424 | north-west |
-| threat.rs:1425 | west |
-| threat.rs:1426 | south-west |
-| threat.rs:1427 | south |
-| threat.rs:1428 | south-east |
-| threat.rs:1439 | near |
-| threat.rs:1441 | The strangers from {} are leaving. |
-| threat.rs:1444 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1448 | , told they may eat |
-| threat.rs:1450 | , and have taken {} from the stores |
+| threat.rs:323 | a stranger |
+| threat.rs:532 | the last of them went to {} |
+| threat.rs:542 | their family's memory in {} |
+| threat.rs:819 | raided |
+| threat.rs:819 | carried off |
+| threat.rs:965 | raided |
+| threat.rs:1240 | in a fight with a stranger |
+| threat.rs:1260 | in a fight with a stranger |
+| threat.rs:1422 | here |
+| threat.rs:1426 | east |
+| threat.rs:1427 | north-east |
+| threat.rs:1428 | north |
+| threat.rs:1429 | north-west |
+| threat.rs:1430 | west |
+| threat.rs:1431 | south-west |
+| threat.rs:1432 | south |
+| threat.rs:1433 | south-east |
+| threat.rs:1444 | near |
+| threat.rs:1446 | The strangers from {} are leaving. |
+| threat.rs:1449 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1453 | , told they may eat |
+| threat.rs:1455 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traps.rs:26 | took from the store |
 | traps.rs:109 | caught in a snare |

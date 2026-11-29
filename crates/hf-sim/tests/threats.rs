@@ -1018,17 +1018,18 @@ fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize
 
 #[test]
 fn a_night_watch_catches_the_raider_at_the_stores() {
-    // Someone is always named while strangers are camped, and over seeds a raider walking
-    // into a watcher's sight is called out and the raid fails.
+    // Someone is always named while strangers are camped, and over a sweep of seeds a raider
+    // walking into a watcher's sight is called out and the raid fails. Only a few seeds ever
+    // raise an alarm, so the sweep stops at the first that does (OST-1314).
     let mut named = 0;
     let mut alarms = 0;
-    // Seed 7 stood in for 8 until OST-1313: a leaver with a critical need now decides, which
-    // moved that run so a handful of people kept every watch and no alarm was raised. The
-    // other seeds of the sweep (1-10) are unchanged but seed 8, which rings its alarms.
-    for seed in [3u64, 5, 8] {
+    for seed in 1u64..=10 {
         let (watchers, a) = nights_with_strangers(seed);
         named += watchers.iter().filter(|x| x.is_some()).count();
         alarms += a;
+        if named > 0 && alarms > 0 {
+            break;
+        }
     }
     assert!(named > 0, "nobody ever kept a watch while strangers camped");
     assert!(alarms > 0, "no raider was ever called out by a watcher");
@@ -1036,15 +1037,18 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
 
 #[test]
 fn the_watch_passes_round() {
+    // Over seeds 1-10, whenever four or more nights are watched at least three different
+    // people keep them, and some seed passes the watch to a second person (OST-1314: a
+    // 21:00 bar nobody tired at nightfall could clear kept naming the same two).
     let mut best = 0;
-    for seed in [3u64, 5, 8] {
+    for seed in 1u64..=10 {
         let (watchers, _) = nights_with_strangers(seed);
         let distinct: BTreeSet<_> = watchers.iter().flatten().collect();
         best = best.max(distinct.len().min(watchers.len()));
         if watchers.len() >= 4 {
             assert!(
                 distinct.len() >= 3,
-                "the same few kept every watch: {watchers:?}"
+                "seed {seed}: the same few kept every watch: {watchers:?}"
             );
         }
     }
