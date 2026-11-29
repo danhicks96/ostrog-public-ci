@@ -625,7 +625,7 @@ Thirty years of hearth tales and not one is about the valley's own dead. With th
 
 ### OST-548 · A brawl between neighbours is felt by those who saw it
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#793](https://github.com/danhicks96/ostrog-public-ci/pull/793)
 
 **Tracking issue:** #557
 
@@ -635,7 +635,7 @@ Onlookers of a fight between two people of the valley feel nothing today: the ti
 
 ### OST-572 · A known healer is believed sooner
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#793](https://github.com/danhicks96/ostrog-public-ci/pull/793)
 
 **Tracking issue:** #581
 
