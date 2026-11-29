@@ -315,7 +315,13 @@ pub fn step(w: &mut World) {
         // Someone walking out of the valley for good is walked by society::leavers alone; a
         // goal chosen here sent a hurt raider wandering back inland from the edge every time
         // they paused there, so the edge check (every 200 ticks) never caught them.
-        if a.leaving && a.community.is_none() {
+        // Unless a need has turned critical: someone on the road who is parched, starving or
+        // out on their feet drinks, eats or sleeps first, and goes on once it is met (OST-1313,
+        // six leavers died of thirst on one tile).
+        if a.leaving
+            && a.community.is_none()
+            && !(a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05)
+        {
             continue;
         }
         // In a beast's shape under the full moon they go where the hunger takes them
@@ -2294,7 +2300,9 @@ fn choose(
         let touched = a.traits.has(crate::mind::Trait::Curious)
             || a.techniques.knows(crate::mind::Technique::ThinLore)
             || w.thin.seen.iter().any(|(x, _)| *x == a.id);
-        if let Some(s) = crate::thin::stone(w).filter(|_| touched) {
+        // OST-509: not a child under the older stage.
+        let old_enough = a.old_enough_for(crate::agents::Childhood::Older, now);
+        if let Some(s) = crate::thin::stone(w).filter(|_| touched && old_enough) {
             let seat = [(0, 1), (1, 0), (-1, 0), (0, -1), (1, 1), (-1, 1)]
                 .iter()
                 .map(|(dx, dy)| s.offset(*dx, *dy, 0))

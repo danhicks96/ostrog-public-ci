@@ -210,6 +210,9 @@ pub struct Community {
     /// Appended (OST-539): the ticks each member last started a watch, to pass it round.
     #[serde(default)]
     pub watched: Vec<(AgentId, u64)>,
+    /// Appended (OST-546): dead members' tales told at the hearth: (teller, the dead, tick).
+    #[serde(default)]
+    pub told_dead: Vec<(AgentId, AgentId, u64)>,
 }
 
 /// A wall round a community's houses and stores (C73), grown round what stood when it was
@@ -298,6 +301,7 @@ impl Community {
             hollows: Vec::new(),
             watch: None,
             watched: Vec::new(),
+            told_dead: Vec::new(),
             hardships: Vec::new(),
             last_move_proposal: 0,
             no_site: Vec::new(),
