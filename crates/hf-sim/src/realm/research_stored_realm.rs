@@ -463,7 +463,8 @@ mod framed_tests {
         seed: u64,
         #[serde(default)]
         realm: Option<BoundedRealm>,
-        other: serde::de::IgnoredAny,
+        #[serde(rename = "other")]
+        _other: serde::de::IgnoredAny,
     }
     #[test]
     fn missing_legacy_field_and_valid_framed_roundtrip() {
