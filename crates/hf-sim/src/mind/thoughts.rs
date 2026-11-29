@@ -114,6 +114,8 @@ pub enum ThoughtKind {
     /// Appended (OST-519): the fright is over (a siege lifted, the water gone, a beast slain,
     /// a fire out).
     Relieved,
+    /// Appended (OST-399): missing someone dear who is away or gone from the valley.
+    Longing,
 }
 
 impl ThoughtKind {
@@ -179,6 +181,7 @@ impl ThoughtKind {
             ThoughtKind::Mourning => (-0.45, 1.0 / 12.0),
             ThoughtKind::NightDark => (-0.1, 0.2),
             ThoughtKind::Reminded => (-0.2, 0.5),
+            ThoughtKind::Longing => (-0.15, 1.5),
             ThoughtKind::UnderSiege => (-0.35, 1.5),
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
@@ -245,6 +248,7 @@ impl ThoughtKind {
             ThoughtKind::Mourning => "mourning",
             ThoughtKind::NightDark => "out in the dark",
             ThoughtKind::Reminded => "reminded of them",
+            ThoughtKind::Longing => "missing someone",
             ThoughtKind::UnderSiege => "under siege",
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",
