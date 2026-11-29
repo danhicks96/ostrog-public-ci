@@ -12774,17 +12774,6 @@ index. No rng.
 Guard: `tests/e16_phase1.rs::an_untested_lesson_fades` fails without it (an untested lesson held
 its confidence for 200 days); a lesson confirmed on day 10 stays above the untested one.
 
-## 2026-11-29 OST-431: an exile was felt by nobody
-Symptom: after a partner was exiled the one left behind had no thought, feeling or memory of it
-and took up a feud and a new pairing within days.
-Cause: `EventKind::Exiled` was pushed by `justice::exile` and read by no observer.
-Fix: a new `ThoughtKind::LovedOneExiled` (-0.4 for 8 days, appended) and a Hardship memory about
-the exiled for partner, parents, children, siblings and anyone at +0.6 or more toward them
-(scaled by opinion for non-kin), and Grief about the exiled (0.2 + 0.4 x opinion) from the feel
-stage. A stranger feels nothing.
-Guard: `tests/justice.rs::exile_hurts_those_who_loved_them` fails without it (no thought or
-grief for the partner and the friend); a stranger holds neither.
-
 ## 2026-11-29 OST-384: a given or self-made treasure was no dearer than a store tool
 Symptom: a ring given at a pairing, or a fine thing its maker took up, was cherished only after
 70 uses by its keeper.
