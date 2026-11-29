@@ -597,13 +597,23 @@ Raiders take from the stores at night while everyone sleeps, and nobody is ever 
 
 ### OST-835 · Keep a fading record of what each person is known for (first slice of the reputation umbrella)
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#781](https://github.com/danhicks96/ostrog-public-ci/pull/781)
 
 **Tracking issue:** #327
 
 Nobody has a reputation: the only function that would compute one is never called. This slice keeps, for each person, a short record of what they have seen or heard others do ("known for"), fed from deeds already evented, and fading with time. It is held per observer, never as world truth, and no decision reads it yet. Talk, the judge, the inspect panel and the hearth tales (OST-546) build on it as later slices.
 
 **Acceptance:** A person who sees a deed of another in their community holds a "known for" entry about them with a strength and the tick it was last reinforced; entries fade over days and are dropped when faint; the record is small and bounded; old saves load with none; a guard test shows a witnessed deed is held by the witness and not by someone far away, and that it fades. A FIXLOG entry is added.
+
+### OST-546 · A teller at the hearth tells what a dead member of the valley was known for
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+**Tracking issue:** #539
+
+Thirty years of hearth tales and not one is about the valley's own dead. With the fading record of what people are known for now kept (OST-835), a hearth evening gains a third source: a teller who holds something about a member of their community who has died, told to a listener who does not hold it, scored between a fresh tale and a lived belief. Telling it gives the listener the entry and records a plain hearth tale ("how <name> ..."); the same teller does not tell the same person's tale twice within twenty days. No new event kind. The player gives no orders.
+
+**Acceptance:** In a staged community where one person holds a deed about a dead member and two listeners do not, at the next hearth evening the teller tells it, both listeners hold the entry, and the tale names the dead person; the same teller does not repeat it within twenty days. A FIXLOG entry is added.
 
 ## Waiting on code or measurement
 
