@@ -67,6 +67,14 @@ fn fingerprint(seed: u64, p: &RealmParams, m: &RealmMap) -> Result<[u8; 32], &'s
     {
         return Err("nonfinite map");
     }
+    if m.filled
+        .iter()
+        .zip(&m.elevation)
+        .any(|(filled, ground)| filled < ground)
+        || m.flow.iter().any(|flow| *flow < 0.0)
+    {
+        return Err("invalid hydrology");
+    }
     if m.down.iter().any(|&v| v != usize::MAX && v >= n) {
         return Err("invalid downstream");
     }
