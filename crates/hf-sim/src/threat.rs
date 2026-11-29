@@ -766,6 +766,7 @@ fn bands_step(w: &mut World) {
                 if w.bands[k].host {
                     crate::siege::besiege(w, k, since);
                     crate::siege::batter(w, k, since);
+                    crate::siege::endure(w, k);
                 }
                 let band = &w.bands[k];
                 let fed = band.taken >= band.want;
