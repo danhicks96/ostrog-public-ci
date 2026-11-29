@@ -7,6 +7,86 @@
   is 576,000 ticks) within the hour of the death; if so the person gets `Reminded` at `-0.3 * bond * 0.5^(year-1)`.
   Later years pass quietly. The `Remembered` feed event of the issue is left to OST-804.
 - Guard: `tests/mourning.rs::the_first_anniversary_of_a_death_is_felt` (felt at year 1; nothing at year 4).
+## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
+
+- Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
+- Fix: the stone-study offer, the quarrel roll in a talk, and the telling of death accounts now require both people to be old enough (`old_enough_for(Childhood::Older)`).
+- Guards: `thin.rs::a_small_child_does_not_go_to_study_the_stone`, `social.rs::a_small_child_and_a_parent_do_not_quarrel`, `accounts.rs::a_small_child_is_not_told_of_a_death`.
+## 2026-11-29: a siege weighs on the valley, the water and the beast leave fright, and the end is a relief (OST-517, OST-518, OST-519, OST-544)
+
+- Symptom: a valley under siege for days kept its mood at +1.00; people who made for higher
+  ground felt and remembered nothing; nobody was ever relieved when a siege lifted, the water
+  drew back, a beast that had hurt people was brought down or a fire went out.
+- Cause: no mind system read the end of a siege or flood, and nothing weighed on people while
+  they lasted.
+- Fix: three appended thoughts: `UnderSiege` (-0.35, 1.5 days), `FledTheWater` (-0.3, 3 days)
+  and `Relieved` (+0.3, 2 days). While a host is camped, once a day at noon the living members
+  of the community nearest the camp hold `UnderSiege` (`siege::endure`); when it ends
+  (`SiegeLifted`, `HostSated`) each remembers the camp as a Hardship and those who held it are
+  relieved. Fleeing rising water (or failing to get out) leaves `FledTheWater` and a Hardship
+  memory of the place (once per flood); `Receded` relieves those who held it. A named beast
+  brought down clears the Fear of it and relieves those who held one; `FireOut` relieves those
+  who held `SawFire`. The stress rise and a half weight for children are not done. Saves load
+  unchanged; seeded digests move where a siege, flood, slaying or fire happens.
+- Guard: `tests/sieges.rs::a_siege_weighs_on_the_valley_and_its_end_is_a_relief`,
+  `tests/floods.rs::getting_out_of_the_water_is_felt_remembered_and_relieved`,
+  `tests/feelings.rs::a_beast_slain_and_a_fire_out_bring_relief`. The `crisis_census` mood
+  measurements on seeds 1-5 are not run, so the issues stay open.
+## 2026-11-29: the evening watch is named from people who are not yet worn out (OST-1314)
+
+- Symptom: on seed 7, after OST-1313, six nights with strangers camped were watched by only two people and no raider was called out (#788).
+- Cause: `threat::set_watch` names someone who has rest above 0.3 at both 21:00 and 02:00. At 02:00 everyone has slept and clears it; at 21:00 a fed valley has everyone between 0.17 and 0.36, so on that seed 0 to 4 of 8 to 11 adults were eligible and on some nights none, and then no one was named and the previous watcher stayed on the record. A run of seed 7 by night: rest at 21:40 of 0.26 0.29 0.22 0.53 0.23 0.36 0.22 0.23 (two eligible), then 0.22 0.21 0.29 0.18 0.19 0.17 0.27 0.23 0.22 (none).
+- Fix: the 21:00 bar is rest above 0.15; the 02:00 bar stays 0.3. The person named stays up five hours and `decide` still sends them to bed if they run down to exhaustion.
+- Guard: `crates/hf-sim/tests/threats.rs::the_watch_passes_round` now sweeps seeds 1-10 and requires three different watchers whenever four or more nights are watched; `a_night_watch_catches_the_raider_at_the_stores` sweeps seeds 1-10 and stops at the first that raises an alarm. Both pass (the pair takes about 20 minutes together on one core).
+
+## 2026-11-29: someone leaving the valley now drinks, eats and sleeps when a need turns critical (OST-1313)
+
+- Symptom: on seed 6 (Relentless), six people leaving the valley died of thirst on one tile, the last 38 hours after they set out (#49).
+- Cause: `decide::step` skipped anyone with `leaving` set and no community, whatever their needs, so a leaver never chose to drink, eat or sleep. The skip was added so a hurt raider would stop wandering back inland from the edge.
+- Fix: the skip now holds only while hunger is at least 0.08, thirst at least 0.15 and rest at least 0.05, the same lines `decide` uses to interrupt other work. A leaver past one of them decides as anyone would, and once the need is met goes back to `society::leavers`. A leaver with every need met is skipped as before.
+- Guard: `crates/hf-sim/tests/thirst.rs::a_parched_leaver_drinks_before_going_on` (a parched leaver by a pond drinks and then still leaves the valley, and a hurt leaver with no critical need is given no goal and also leaves; it fails without the fix).
+- Side effect: the night-watch tests in `threats.rs` swept seeds 3, 5 and 7; the fix moved seed 7's run (two people kept every watch, no alarm raised) and left the other seeds of a 1-10 sweep the same except seed 1 by one named night. They now sweep 3, 5 and 8, where the watch still passes round and rings its alarm.
+- Side effect: `expedition.rs::caravan_lost_leaves_history` asserted that nobody at all was away once its caravan was lost. On seed 2001 the run now has two other community members away (not in the lost party), so it asserts that none of the lost party is still away, which is what its comment says.
+- Not done: the other slices of #49 (a reachable edge, turning back after a day, children kept with a parent, counting only arrivals).
+
+## 2026-11-29: the hearth tells what its own dead were known for (OST-546)
+
+- Symptom: thirty years of hearth tales and not one was about a dead member of the valley; the
+  record of what people are known for (OST-835) had no way to reach anyone's ears.
+- Cause: `hearth_evening` chose only between a tale someone lacked, a lived belief and the
+  other side of the portal.
+- Fix: a third source, scored 1.5 times the teller's talk weight (between a fresh tale and a
+  lived belief): a grown teller who holds a deed (strength 0.2 or more) of a dead member of
+  their own community, with a listener who does not. The tale reads "how <name> <what they
+  were known for>" in an ordinary `HearthTale` (no new event kind); each listener who lacked
+  it comes to hold it at 0.6 of the teller's strength. `Community.told_dead` (serde default)
+  stops the same teller telling the same person again within twenty days. Saves load
+  unchanged. Evenings where such a tale is told now differ, so seeded digests move.
+- Guard: `tests/culture.rs::the_hearth_remembers_its_own_dead` fails without the fix (no such
+  tale was ever told). The share of hearth tales naming a dead colonist on seeds 1-4 and
+  `repeat7` are not measured here, so the issue stays open.
+## 2026-11-29: the leavers' stall on seed 6 does not reproduce, and neither of the two path causes held (OST-133)
+
+- Symptom: in the report behind #49, six people leaving the valley on seed 6 (Relentless) stood on one tile at z 3 for 38 hours and died of thirst, while six others reached the east edge.
+- Probe: `crates/hf-sim/examples/leaver_probe.rs` steps seed 6 (Relentless) for 110 days. Every 200 ticks, the cadence of `society::leavers`, it checks each person who is leaving with no community and no path, and says whether the straight-line edge target is walkable, joined to them by the nav regions, or already remembered as a failed path.
+- Result: 2 stalled checks in the whole run, both on day 101, both someone one or ten tiles from the south edge on ground level z 2. In both the target was walkable, reachable and not a remembered failure, so neither (a) an unreachable target nor (b) a remembered failed path held. No one stood at z 3, and no group of six stalled.
+- So the 38-hour stall is not reproduced on today's code. The paths that stalled it earlier (the water-over-the-head refusal and the nav-region changes) have moved since the report, and the two stalls seen now clear on the next check. Cause (c), a ledge whose way down was cut, is not ruled out for the original run, and the probe can be rerun on other seeds and deities.
+- What stays open on #49: the leaver still skips `decide` entirely (`decide.rs:296-301`), so a stuck leaver cannot drink, eat or sleep. That is the slice that would stop the deaths whatever blocks the path.
+
+## 2026-11-29: each person keeps a fading record of what others are known for (OST-835)
+
+- Symptom: nobody had a reputation; deeds seen moved only the witness's deference, a number per
+  domain, and there was nothing a teller or a judge could say someone was known for.
+- Cause: no record of deeds seen was kept per observer.
+- Fix: `Agent.repute` (serde default, appended): `(who, justice domain, strength 0-1, tick last
+  seen)`, written wherever a deed is credited (`justice::credit`, so only awake members of the
+  doer's community with line of sight within ten tiles hold it). A repeat builds the entry up to
+  1; it fades 3% a day and is dropped under 0.05; at most 12 entries, the weakest going first.
+  Held per observer, never as world truth. Nothing reads it yet (talk, the judge, the inspect
+  panel and hearth tales are later slices), so behaviour and digests are unchanged. The ties
+  measurement and the unused `social::reputation` are not touched.
+- Guard: `tests/justice.rs::a_deed_seen_is_held_by_the_one_who_saw_it_and_fades` and
+  `::what_a_person_holds_of_others_is_bounded` (the field did not exist before).
 ## 2026-11-28: the widow's pairing bar lapsed as grave visits eased the bond (follow-up to OST-216/217)
 
 - Symptom: `forbids_pairing` required a bond of 0.5 or more, and each daily grave visit eases the bond by 5%, so a
@@ -79,6 +159,13 @@
 - Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
 - Digests: worlds with a fight or a wounded person moving toward a fight may differ.
 
+## 2026-11-25: put the architecture at the root (OST-1501)
+
+- Symptom: the layout listed directories but did not show where the simulation writes data,
+  where it gets saved, or how it reaches the screen.
+- Fix: add a root route map, owner-adjacent guides and fork verification instructions.
+- Guard: the generated save-format line fails its check on a source version change until
+  regenerated; unrelated source comments do not make it stale.
 ## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
 
 - Symptom: a lost or replaced limb reached the chronicle, but the person kept no record of it

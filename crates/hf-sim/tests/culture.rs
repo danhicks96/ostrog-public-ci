@@ -373,3 +373,82 @@ fn an_old_save_loads_without_the_hearth_record() {
     let a: hf_sim::agents::Agent = serde_json::from_value(v).expect("an old agent still loads");
     assert!(a.hearth_heard.is_empty());
 }
+
+/// OST-546: a teller who holds what a dead member of the valley was known for tells it at the
+/// hearth to those who do not, and they come to hold it.
+#[test]
+fn the_hearth_remembers_its_own_dead() {
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::Activity;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
+
+    let mut w = hf_sim::World::opening_world(61);
+    let cid = w.communities[0].id;
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    if hf_sim::systems::culture::hearth_of(&w, cid).is_none() {
+        w.place_structure(
+            hf_sim::structures::StructureKind::Hearth,
+            home,
+            hf_sim::world::Material::STONE_BLOCK,
+            true,
+        );
+    }
+    let h = hf_sim::systems::culture::hearth_of(&w, cid).unwrap();
+    for a in w.agents.iter_mut() {
+        a.pos = hf_sim::ids::TilePos::new(h.x + 30, h.y + 30, h.z);
+    }
+    for k in 0..3 {
+        let a = &mut w.agents[k];
+        a.community = Some(cid);
+        a.band = None;
+        a.pos = h.offset(1, 0, 0);
+        a.activity = Activity::Idle;
+        a.stories.clear();
+        a.tales.clear();
+        a.beliefs = Default::default();
+        a.born = -30 * TICKS_PER_YEAR as i64;
+        a.repute.clear();
+    }
+    // The fourth is dead, of the same community, and far from the fire.
+    let (dead, dead_name) = {
+        let d = &mut w.agents[3];
+        d.community = Some(cid);
+        d.alive = false;
+        (d.id, d.name.clone())
+    };
+    let teller = w.agents[0].id;
+    w.agents[0].repute.push((dead, 0, 0.8, 0));
+    let evening = |day: u64| day * TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    let told = |w: &mut hf_sim::World, tick: u64| -> usize {
+        w.meta.tick = tick;
+        w.events.pending.clear();
+        for k in 0..3 {
+            w.agents[k].activity = Activity::Idle;
+        }
+        hf_sim::systems::culture::step(w);
+        w.events
+            .pending
+            .iter()
+            .filter(|e| {
+                matches!(&e.kind, EventKind::HearthTale { teller: t, what, .. }
+                    if *t == teller && what.starts_with(&format!("how {dead_name} ")))
+            })
+            .count()
+    };
+    assert_eq!(told(&mut w, evening(1)), 1, "the teller tells it");
+    for k in 1..3 {
+        assert!(
+            w.agents[k].repute.iter().any(|x| x.0 == dead && x.1 == 0),
+            "listener {k} comes to hold it"
+        );
+    }
+    // Everyone holds it now: it is not told again.
+    assert_eq!(told(&mut w, evening(2)), 0, "nobody lacks it");
+    // A newcomer who lacks it: the same teller waits out twenty days before telling it again.
+    w.agents[1].repute.clear();
+    assert_eq!(
+        told(&mut w, evening(3)),
+        0,
+        "the same teller does not repeat it within twenty days"
+    );
+}

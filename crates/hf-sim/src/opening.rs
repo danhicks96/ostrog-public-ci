@@ -530,6 +530,7 @@ impl Identity {
             tie: None,
             held: None,
             defers: Vec::new(),
+            repute: Vec::new(),
             journey: None,
             immune: Vec::new(),
             shuns: Vec::new(),
