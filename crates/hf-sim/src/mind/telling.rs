@@ -76,7 +76,17 @@ pub fn trust(listener: &crate::agents::Agent, teller: AgentId) -> f32 {
         .dispositions
         .map(|d| d.independence.clamp(0.0, 1.0))
         .unwrap_or(0.5);
-    ((0.5 + 0.6 * opinion + 0.3 * fam) * (1.2 - 0.6 * independence)).max(0.0)
+    // What the listener has themselves seen or heard of the teller counts for something
+    // (OST-572): a known healer is believed sooner. Only the listener's own record, never what
+    // others think (rule 8).
+    let regard = listener
+        .repute
+        .iter()
+        .filter(|x| x.0 == teller)
+        .map(|x| x.2)
+        .sum::<f32>()
+        .clamp(0.0, 1.0);
+    ((0.5 + 0.6 * opinion + 0.3 * fam) * (1.2 - 0.6 * independence) + 0.2 * regard).max(0.0)
 }
 
 /// Whether `teller` is willing to tell `listener` anything: not one they think ill of, unless
