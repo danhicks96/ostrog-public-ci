@@ -321,6 +321,71 @@ fn talk_stamps_met() {
     );
 }
 
+fn logged(tick: u64, kind: EventKind) -> hf_sim::events::Event {
+    hf_sim::events::Event {
+        id: hf_sim::ids::EventId(0),
+        tick,
+        at: None,
+        severity: Severity::Minor,
+        kind,
+    }
+}
+
+/// OST-420: four talks and then a pairing nine days after the first give 9 days and 4 talks.
+#[test]
+fn courtship_stats_from_a_built_log() {
+    let (a, b, c) = (AgentId(1), AgentId(2), AgentId(3));
+    let talk = |t: u64, x, y| {
+        logged(
+            t,
+            EventKind::Talked {
+                a: x,
+                b: y,
+                warmth: 0.5,
+            },
+        )
+    };
+    let d = TICKS_PER_DAY;
+    let log = vec![
+        talk(2 * d, a, b),
+        talk(4 * d, b, a),
+        talk(5 * d, a, c),
+        talk(7 * d, a, b),
+        talk(9 * d, b, a),
+        logged(11 * d + 5, EventKind::Paired { a, b }),
+        // A pair that never talked on record is left out.
+        logged(
+            12 * d,
+            EventKind::Paired {
+                a: AgentId(8),
+                b: AgentId(9),
+            },
+        ),
+    ];
+    let s = hf_sim::social::courtship_stats(&log);
+    assert_eq!(s, vec![hf_sim::social::Courtship { days: 9, talks: 4 }]);
+    assert_eq!(
+        hf_sim::social::quartiles(vec![9.0, 1.0, 5.0, 3.0, 7.0]),
+        Some((3.0, 5.0, 7.0))
+    );
+    assert_eq!(hf_sim::social::quartiles(vec![]), None);
+}
+
+/// OST-439: the reputation census reads a built case (three observers at +1, +1, -1 give +1/3).
+#[test]
+fn reputation_census_reads_a_built_case() {
+    let (mut w, p) = party(4);
+    let subject = w.agents[p[0]].id;
+    let t = w.meta.tick;
+    w.agents[p[1]].relate(subject, 1.0, 0.5, t);
+    w.agents[p[2]].relate(subject, 1.0, 0.5, t);
+    w.agents[p[3]].relate(subject, -1.0, 0.5, t);
+    let rep = hf_sim::social::reputation(&w, subject);
+    assert!((rep - 1.0 / 3.0).abs() < 0.05, "{rep}");
+    let (q1, med, q3) = hf_sim::social::reputation_quartiles(&w).expect("adults to read");
+    assert!(q1 <= med && med <= q3);
+}
+
 #[test]
 fn a_small_child_and_a_parent_do_not_quarrel() {
     // OST-510: talks that would certainly sour never become a quarrel when one side is a baby;
