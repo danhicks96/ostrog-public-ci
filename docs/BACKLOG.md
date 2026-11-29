@@ -1019,11 +1019,27 @@ Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighb
 
 ### OST-1315 · Someone leaving the valley heads for an edge tile they can reach
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
 
 Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the valley at the nearest of four straight-line edge points on the surface (`crates/hf-sim/src/systems/society.rs`, the `target` in `leavers`). If that tile is water, a ledge or otherwise not joined to where they stand, the walk fails, the failure is remembered, and the same target is tried again 200 ticks later, so they stand still. Aim them instead at the nearest edge tile they can reach, using `expedition::edge_tile` for each of the four sides from where they stand, and keep the straight-line target only when no side has one.
 
 **Acceptance:** A test in `crates/hf-sim/tests/society.rs` stages a leaver whose straight-line edge tile is unreachable (water across the nearest side) and shows they reach a different edge and leave the valley; a leaver whose nearest edge is open still takes that edge. `docs/history/FIXLOG.md` has an entry.
+
+### OST-1316 · Someone leaving the valley with no way out turns back after a day
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+
+Tracking issue: #49 (a slice). A leaver whose every route to an edge fails stood where they were for ever. After a day of failed checks they now stop leaving and settle down, with a line on record.
+
+**Acceptance:** `crates/hf-sim/tests/leavers.rs::a_leaver_with_no_way_out_turns_back_and_stays` rings a leaver in deep water and shows they stop leaving within a day and a half. `docs/history/FIXLOG.md` has an entry.
+
+### OST-1317 · A small child does not walk off the map alone
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+
+Tracking issue: #49 (a slice). A child with no community stood at the edge of the map and left, even when no parent was leaving with them. A child at the edge with no leaving parent now stays.
+
+**Acceptance:** `crates/hf-sim/tests/leavers.rs::a_small_child_does_not_walk_off_alone` shows a child beside a leaving parent goes and one without stays. `docs/history/FIXLOG.md` has an entry.
 
 ### OST-539 · A community sets a night watch while strangers or beasts are about
 
