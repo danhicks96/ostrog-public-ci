@@ -772,3 +772,37 @@ fn one_empty_thirst_or_warmth_is_miserable_on_the_needs_term() {
         );
     }
 }
+
+#[test]
+fn a_parched_leaver_drinks_before_going_on() {
+    // OST-1313: someone leaving the valley with no community was skipped by `decide` whatever
+    // their needs, so six leavers died of thirst on one tile. A parched leaver now drinks (the
+    // pond is a short walk away); one with every need met is still left to `society::leavers`.
+    let (mut w, idx) = by_a_pond(1791, 2);
+    mild(&mut w, 18.0);
+    for &i in &idx {
+        let a = &mut w.agents[i];
+        a.community = None;
+        a.leaving = true;
+        a.needs.hunger = 1.0;
+        a.needs.rest = 1.0;
+        a.needs.social = 1.0;
+        a.needs.comfort = 1.0;
+        a.needs.warmth = 1.0;
+    }
+    w.agents[idx[0]].needs.thirst = 0.10;
+    w.agents[idx[1]].needs.thirst = 1.0;
+    let mut drank = false;
+    let mut best: f32 = 0.0;
+    for _ in 0..TICKS_PER_HOUR * 3 {
+        w.step();
+        let a = &w.agents[idx[0]];
+        if matches!(a.activity, hf_sim::mind::Activity::Drinking { .. }) {
+            drank = true;
+        }
+        best = best.max(a.needs.thirst);
+    }
+    assert!(drank, "a parched leaver never went to drink");
+    // Once the thirst is met they go on and walk off the map, so judge by the best they reached.
+    assert!(best > 0.5, "still parched: best {best}");
+}
