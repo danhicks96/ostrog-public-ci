@@ -12884,3 +12884,15 @@ an event log, `social::quartiles` and `social::reputation_quartiles` give the va
 its adults. Read-only helpers for the census; the alive report is unchanged.
 Guard: `tests/social.rs::courtship_stats_from_a_built_log` and
 `reputation_census_reads_a_built_case`.
+
+## 2026-11-29 OST-399: a partner away or exiled was never missed
+Symptom: the one left behind felt nothing for a partner sent away or away for weeks; the tie
+simply sat at its old value.
+Cause: nothing read the absence of someone dear.
+Fix: a new `ThoughtKind::Longing` (appended). Each day a living person who has not met a partner,
+parent, child or close friend (opinion 0.6 or more) for three days or more, where that one is
+away or gone from the valley but not dead, carries a `Longing` weighing -0.15 x opinion and easing
+as 1 / (1 + ten-day periods apart); for a partner or child it never falls below a third of its
+start. No rng.
+Guard: `tests/social.rs::a_partner_away_is_missed` and
+`an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.

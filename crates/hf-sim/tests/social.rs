@@ -429,3 +429,83 @@ fn a_small_child_and_a_parent_do_not_quarrel() {
     assert!(quarrels[0] >= 1, "grown people at odds do quarrel");
     assert_eq!(quarrels[1], 0, "a baby and a parent never do");
 }
+
+/// A tick on the daily social stripe, `day` days in.
+fn on_the_stripe(day: u64) -> u64 {
+    day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR + 41
+}
+
+/// OST-399: a partner gone from the valley (not dead) is missed once they have been apart three
+/// days, and the ache eases but never goes for a partner.
+#[test]
+fn a_partner_away_is_missed() {
+    use hf_sim::mind::ThoughtKind;
+    let (mut w, p) = party(3);
+    let (me, mate, other) = (p[0], p[1], p[2]);
+    let mate_id = w.agents[mate].id;
+    let me_id = w.agents[me].id;
+    w.meta.tick = on_the_stripe(40);
+    let t = w.meta.tick;
+    w.agents[me].partner = Some(mate_id);
+    w.agents[mate].partner = Some(me_id);
+    w.agents[me].relate(mate_id, 0.9, 0.5, t);
+    w.agents[me].relationships.get_mut(&mate_id).unwrap().met = t - 2 * TICKS_PER_DAY;
+    w.agents[mate].alive = false; // gone from the valley, not dead
+    hf_sim::social::step(&mut w);
+    let longing = |w: &World, i: usize| {
+        w.agents[i]
+            .thoughts
+            .list
+            .iter()
+            .find(|t| t.kind == ThoughtKind::Longing)
+            .map(|t| t.weight)
+    };
+    assert_eq!(longing(&w, me), None, "two days apart is not yet missed");
+    w.meta.tick = on_the_stripe(44);
+    hf_sim::social::step(&mut w);
+    let early = longing(&w, me).expect("missed by day four");
+    assert!(early < -0.05, "{early}");
+    assert_eq!(longing(&w, other), None, "a stranger misses no one");
+    // The dead are not missed this way.
+    w.agents[mate].death = Some("in a test".into());
+    w.agents[me]
+        .thoughts
+        .list
+        .retain(|t| t.kind != ThoughtKind::Longing);
+    w.meta.tick = on_the_stripe(45);
+    hf_sim::social::step(&mut w);
+    assert_eq!(longing(&w, me), None);
+}
+
+#[test]
+fn an_exiled_partner_is_missed_and_the_ache_lessens() {
+    use hf_sim::mind::ThoughtKind;
+    let (mut w, p) = party(2);
+    let (me, mate) = (p[0], p[1]);
+    let mate_id = w.agents[mate].id;
+    let me_id = w.agents[me].id;
+    w.agents[me].partner = Some(mate_id);
+    w.agents[mate].partner = Some(me_id);
+    let start = on_the_stripe(10);
+    w.agents[me].relate(mate_id, 0.9, 0.5, start);
+    w.agents[me].relationships.get_mut(&mate_id).unwrap().met = start;
+    w.agents[mate].alive = false;
+    let weight_at = |w: &mut World, day: u64| {
+        w.meta.tick = on_the_stripe(day);
+        w.agents[0]
+            .thoughts
+            .list
+            .retain(|t| t.kind != ThoughtKind::Longing);
+        hf_sim::social::step(w);
+        w.agents[0]
+            .thoughts
+            .list
+            .iter()
+            .find(|t| t.kind == ThoughtKind::Longing)
+            .map(|t| t.weight)
+    };
+    let early = weight_at(&mut w, 14).expect("missed on day 4");
+    let late = weight_at(&mut w, 70).expect("still missed on day 60");
+    assert!(late.abs() < early.abs() * 0.75, "{early} -> {late}");
+    assert!(late < 0.0, "never zero for a partner");
+}
