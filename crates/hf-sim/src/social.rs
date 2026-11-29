@@ -17,7 +17,8 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
-/// What a community thinks of `of`: the mean opinion of those who know them.
+/// What a community thinks of `of`: the mean opinion of those who know them. Read by the
+/// census only (`reputation_quartiles`) until OST-109 lets it steer anything.
 pub fn reputation(w: &World, of: AgentId) -> f32 {
     let (mut sum, mut n) = (0.0, 0.0);
     for a in w.agents.iter().filter(|a| a.alive && a.id != of) {
@@ -31,6 +32,65 @@ pub fn reputation(w: &World, of: AgentId) -> f32 {
     } else {
         0.0
     }
+}
+
+/// How one pairing came about (OST-420): the days from the pair's first talk to the pairing,
+/// and the talks between them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Courtship {
+    pub days: u64,
+    pub talks: u32,
+}
+
+/// Read the courtships out of an event log (in tick order): for each `Paired`, the first
+/// `Talked` of that pair (either order) before it and the talks since. A pairing whose pair
+/// never talked on record is left out. Read-only; the census prints the median and quartiles.
+pub fn courtship_stats(log: &[crate::events::Event]) -> Vec<Courtship> {
+    use std::collections::BTreeMap;
+    let key = |a: AgentId, b: AgentId| if a < b { (a, b) } else { (b, a) };
+    let mut talks: BTreeMap<(AgentId, AgentId), (u64, u32)> = BTreeMap::new();
+    let mut out = Vec::new();
+    for e in log {
+        match &e.kind {
+            EventKind::Talked { a, b, .. } => {
+                let t = talks.entry(key(*a, *b)).or_insert((e.tick, 0));
+                t.1 += 1;
+            }
+            EventKind::Paired { a, b } => {
+                if let Some((first, n)) = talks.get(&key(*a, *b)) {
+                    out.push(Courtship {
+                        days: e.tick.saturating_sub(*first) / TICKS_PER_DAY,
+                        talks: *n,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The nearest-rank quartiles (first, median, third) of `values`, or `None` when empty.
+pub fn quartiles(mut values: Vec<f64>) -> Option<(f64, f64, f64)> {
+    if values.is_empty() {
+        return None;
+    }
+    values.sort_by(|a, b| a.total_cmp(b));
+    let at = |q: f64| values[((values.len() - 1) as f64 * q) as usize];
+    Some((at(0.25), at(0.5), at(0.75)))
+}
+
+/// OST-439: what the valley thinks of each living adult, by quartile (read by the census only
+/// until reputation steers anything).
+pub fn reputation_quartiles(w: &World) -> Option<(f64, f64, f64)> {
+    let tick = w.meta.tick;
+    quartiles(
+        w.agents
+            .iter()
+            .filter(|a| a.alive && a.stage(tick) == crate::agents::LifeStage::Adult)
+            .map(|a| f64::from(reputation(w, a.id)))
+            .collect(),
+    )
 }
 
 pub fn observe(w: &mut World) {
@@ -349,6 +409,7 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_DAY != 12 * TICKS_PER_HOUR + 41 {
         return;
     }
+    longing(w);
     for i in 0..w.agents.len() {
         if !w.agents[i].alive || w.agents[i].needs.hunger < 0.6 {
             continue;
@@ -413,5 +474,67 @@ pub fn step(w: &mut World) {
             );
             break;
         }
+    }
+}
+
+/// OST-399: a partner, parent, child or close friend who is away (not dead) is missed. Daily,
+/// each living person who has not met such a one for three days or more carries a `Longing`
+/// that weighs -0.15 x opinion, easing as 1 / (1 + ten-day periods apart); for a partner or
+/// child it never falls below a third of its start. No rng.
+fn longing(w: &mut World) {
+    use crate::mind::ThoughtKind;
+    let tick = w.meta.tick;
+    let absent: std::collections::BTreeSet<AgentId> = w
+        .overworld
+        .away
+        .iter()
+        .filter(|a| a.alive)
+        .map(|a| a.id)
+        .chain(
+            w.agents
+                .iter()
+                .filter(|a| !a.alive && a.death.is_none())
+                .map(|a| a.id),
+        )
+        .collect();
+    if absent.is_empty() {
+        return;
+    }
+    let mut set: Vec<(usize, f32)> = Vec::new();
+    for (i, a) in w.agents.iter().enumerate() {
+        if !a.alive {
+            continue;
+        }
+        let mut worst = 0.0_f32;
+        for (other, r) in &a.relationships {
+            if !absent.contains(other) || r.met == 0 {
+                continue;
+            }
+            let apart = tick.saturating_sub(r.met);
+            if apart < 3 * TICKS_PER_DAY {
+                continue;
+            }
+            let near = a.partner == Some(*other)
+                || a.mother == Some(*other)
+                || a.father == Some(*other)
+                || a.children.contains(other);
+            if !near && r.opinion < 0.6 {
+                continue;
+            }
+            let o = r.opinion.clamp(0.0, 1.0);
+            let mut fade = 1.0 / (1.0 + apart as f32 / (10 * TICKS_PER_DAY) as f32);
+            if a.partner == Some(*other) || a.children.contains(other) {
+                fade = fade.max(1.0 / 3.0);
+            }
+            worst = worst.min(-0.15 * o * fade);
+        }
+        if worst < 0.0 {
+            set.push((i, worst));
+        }
+    }
+    for (i, weight) in set {
+        w.agents[i]
+            .thoughts
+            .add_shaped(ThoughtKind::Longing, weight, 1.5, tick);
     }
 }

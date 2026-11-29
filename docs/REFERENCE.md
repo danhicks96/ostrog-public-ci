@@ -1099,6 +1099,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Mourning | mourning | -0.45 | 1.0 |
 | NightDark | out in the dark | -0.1 | 0.2 |
 | Reminded | reminded of them | -0.2 | 0.5 |
+| Longing | missing someone | -0.15 | 1.5 |
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
@@ -1406,7 +1407,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3288 strings (click to open)</summary>
+<details><summary>3294 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1467,9 +1468,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:500 | fur |
-| agents.rs:501 | feathers |
-| agents.rs:502 | scales |
+| agents.rs:520 | fur |
+| agents.rs:521 | feathers |
+| agents.rs:522 | scales |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | arcs.rs:29 | strangers camped near |
@@ -1925,7 +1926,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:725 | exiled |
 | justice.rs:754 | pardoned |
 | justice.rs:766 | exiled |
-| justice.rs:791 | the wilds |
+| justice.rs:792 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:262 | their own fear |
@@ -2015,49 +2016,50 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | legend.rs:189 | {name} the younger |
 | legend.rs:247 | made |
 | legend.rs:258 | of unknown make |
-| legend.rs:325 | raised the walls of a house |
-| legend.rs:326 | raised the walls of three houses |
-| legend.rs:327 | raised half the walls in the valley |
-| legend.rs:337 | roofed a house |
-| legend.rs:338 | roofed three houses |
-| legend.rs:339 | roofed most of the valley |
-| legend.rs:349 | felled the timber for a house |
-| legend.rs:350 | felled a stand of trees |
-| legend.rs:351 | felled a forest's worth |
-| legend.rs:357 | way down |
-| legend.rs:359 | dug the way down |
-| legend.rs:365 | cut a cellar |
-| legend.rs:366 | cut halls in the rock |
-| legend.rs:367 | cut deep into the hill |
-| legend.rs:378 | made a store of goods |
-| legend.rs:379 | made the valley's tools |
-| legend.rs:380 | made more than anyone remembers |
-| legend.rs:411 | has done much |
-| legend.rs:451 | of unknown make |
-| legend.rs:468 | worn out |
-| legend.rs:506 | {} made it in {} |
-| legend.rs:512 | it {} |
-| legend.rs:513 | it {} and {} |
-| legend.rs:517 | : {made} |
-| legend.rs:518 | : {did} |
-| legend.rs:519 | : {made}, and {did} |
-| legend.rs:526 | clothes |
-| legend.rs:529 | made by {}, {} |
-| legend.rs:531 | : {from}; {rest} |
-| legend.rs:532 | : {from} |
-| legend.rs:544 | {n}, {} |
-| legend.rs:550 |  {} made in {} |
-| legend.rs:553 |  made by {}, {} |
-| legend.rs:560 | nearly new |
-| legend.rs:561 | well used |
-| legend.rs:562 | worn |
-| legend.rs:563 | nearly worn through |
-| legend.rs:565 | {head}{maker}; {worn} |
-| legend.rs:571 | ; an heirloom, {}'s |
-| legend.rs:573 | ; an heirloom, once {}'s |
-| legend.rs:577 | ; cherished |
-| legend.rs:581 | ; it {} |
-| legend.rs:594 | Lying here: {d} |
+| legend.rs:317 | was given |
+| legend.rs:376 | raised the walls of a house |
+| legend.rs:377 | raised the walls of three houses |
+| legend.rs:378 | raised half the walls in the valley |
+| legend.rs:388 | roofed a house |
+| legend.rs:389 | roofed three houses |
+| legend.rs:390 | roofed most of the valley |
+| legend.rs:400 | felled the timber for a house |
+| legend.rs:401 | felled a stand of trees |
+| legend.rs:402 | felled a forest's worth |
+| legend.rs:408 | way down |
+| legend.rs:410 | dug the way down |
+| legend.rs:416 | cut a cellar |
+| legend.rs:417 | cut halls in the rock |
+| legend.rs:418 | cut deep into the hill |
+| legend.rs:429 | made a store of goods |
+| legend.rs:430 | made the valley's tools |
+| legend.rs:431 | made more than anyone remembers |
+| legend.rs:462 | has done much |
+| legend.rs:502 | of unknown make |
+| legend.rs:519 | worn out |
+| legend.rs:555 | {} made it in {} |
+| legend.rs:561 | it {} |
+| legend.rs:562 | it {} and {} |
+| legend.rs:566 | : {made} |
+| legend.rs:567 | : {did} |
+| legend.rs:568 | : {made}, and {did} |
+| legend.rs:575 | clothes |
+| legend.rs:578 | made by {}, {} |
+| legend.rs:580 | : {from}; {rest} |
+| legend.rs:581 | : {from} |
+| legend.rs:593 | {n}, {} |
+| legend.rs:599 |  {} made in {} |
+| legend.rs:602 |  made by {}, {} |
+| legend.rs:609 | nearly new |
+| legend.rs:610 | well used |
+| legend.rs:611 | worn |
+| legend.rs:612 | nearly worn through |
+| legend.rs:614 | {head}{maker}; {worn} |
+| legend.rs:620 | ; an heirloom, {}'s |
+| legend.rs:622 | ; an heirloom, once {}'s |
+| legend.rs:626 | ; cherished |
+| legend.rs:630 | ; it {} |
+| legend.rs:643 | Lying here: {d} |
 | lore.rs:50 | {site} emptied in a famine |
 | lore.rs:51 | fever emptied {site} |
 | lore.rs:52 | {site} burned and was not rebuilt |
@@ -2136,24 +2138,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:582 | {name} is already back with the others |
-| opening.rs:583 | what became of {name} is already known |
-| opening.rs:595 | no sign of {who} here |
-| opening.rs:606 | {who} was alive, and is coming back |
-| opening.rs:613 | something |
-| opening.rs:617 | {who} had died there, of {cause} |
-| opening.rs:796 | coming through the portal |
-| opening.rs:948 | the herb-woman |
-| opening.rs:951 | apprenticed to {master} |
-| opening.rs:960 | the carpenter |
-| opening.rs:961 | apprenticed to {master} |
-| opening.rs:970 | the smith |
-| opening.rs:971 | apprenticed to {master} |
-| opening.rs:987 | the quarry |
-| opening.rs:988 | apprenticed to {master} |
-| opening.rs:992 | the baker |
-| opening.rs:993 | apprenticed to {master} |
-| opening.rs:1105 | brought through the portal |
+| opening.rs:585 | {name} is already back with the others |
+| opening.rs:586 | what became of {name} is already known |
+| opening.rs:598 | no sign of {who} here |
+| opening.rs:609 | {who} was alive, and is coming back |
+| opening.rs:616 | something |
+| opening.rs:620 | {who} had died there, of {cause} |
+| opening.rs:799 | coming through the portal |
+| opening.rs:951 | the herb-woman |
+| opening.rs:954 | apprenticed to {master} |
+| opening.rs:963 | the carpenter |
+| opening.rs:964 | apprenticed to {master} |
+| opening.rs:973 | the smith |
+| opening.rs:974 | apprenticed to {master} |
+| opening.rs:990 | the quarry |
+| opening.rs:991 | apprenticed to {master} |
+| opening.rs:995 | the baker |
+| opening.rs:996 | apprenticed to {master} |
+| opening.rs:1108 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2391,14 +2393,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:456 | scenario |
-| scenario.rs:497 | brought by the founders |
-| scenario.rs:807 | scenario |
-| scenario.rs:814 | scenario |
-| scenario.rs:822 | scenario |
-| scenario.rs:841 | scenario |
-| scenario.rs:861 | scenario |
-| scenario.rs:1031 | scenario |
+| scenario.rs:462 | scenario |
+| scenario.rs:503 | brought by the founders |
+| scenario.rs:813 | scenario |
+| scenario.rs:820 | scenario |
+| scenario.rs:828 | scenario |
+| scenario.rs:847 | scenario |
+| scenario.rs:867 | scenario |
+| scenario.rs:1037 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -2438,9 +2440,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:384 | driven off |
 | siege.rs:385 | tired of waiting |
 | siege.rs:458 | a ransom |
-| social.rs:247 | {name}'s family is at feud with theirs |
-| social.rs:249 | they think ill of {name} |
-| social.rs:257 | kept {} to themselves |
+| social.rs:307 | {name}'s family is at feud with theirs |
+| social.rs:309 | they think ill of {name} |
+| social.rs:317 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -2768,7 +2770,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:230 | over {} at {:.2} |
 | why.rs:241 | {}: put off until food and shelter are secure |
 | why.rs:243 | {}: put off while the arrival is fresh |
-| world_state.rs:644 | returned |
+| world_state.rs:663 | returned |
 | mind/attention.rs:42 | the ground |
 | mind/attention.rs:43 | animal sign |
 | mind/attention.rs:44 | a stuck building |
@@ -3182,9 +3184,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:159 | eat |
 | systems/act.rs:203 | nothing to gather |
 | systems/act.rs:238 | forage |
-| systems/act.rs:301 | the bed was taken |
-| systems/act.rs:393 | they left |
-| systems/act.rs:569 | a poisoning from {} |
+| systems/act.rs:315 | {oname} was in the bed |
+| systems/act.rs:317 | the bed was taken |
+| systems/act.rs:410 | they left |
+| systems/act.rs:586 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |
@@ -3469,15 +3472,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:718 | a made limb |
 | systems/health.rs:720 | a wooden leg |
 | systems/health.rs:722 | a wooden hand |
-| systems/learn.rs:192 | from watching {dname} |
+| systems/learn.rs:203 | from watching {dname} |
 | systems/life.rs:91 | worn out |
-| systems/life.rs:114 | worn |
-| systems/life.rs:162 | starvation |
-| systems/life.rs:220 | thirst |
-| systems/life.rs:353 | of unknown make |
-| systems/life.rs:361 | was given at a pairing |
+| systems/life.rs:112 | worn |
+| systems/life.rs:160 | starvation |
+| systems/life.rs:218 | thirst |
+| systems/life.rs:351 | of unknown make |
+| systems/life.rs:359 | was given at a pairing |
 | systems/life.rs:491 | old age |
-| systems/life.rs:624 | none of their own people |
+| systems/life.rs:625 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
@@ -3622,19 +3625,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:4262 | a need for another room |
 | systems/settlement.rs:4264 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
 | systems/settlement.rs:4329 | We {label}, as our first house was built. |
-| systems/society.rs:265 | carried off |
-| systems/society.rs:385 | they hold that other kinds are best kept apart, and most here are {plural} |
-| systems/society.rs:397 | strangers are not taken in |
-| systems/society.rs:415 | there is not enough food to share |
-| systems/society.rs:576 | hunger and bad blood |
-| systems/society.rs:578 | bad blood between the factions |
-| systems/society.rs:697 | {:?} a{} b{} |
-| systems/society.rs:754 | trade |
-| systems/society.rs:756 | nothing |
-| systems/society.rs:767 | trade |
-| systems/society.rs:769 | {back} {} |
-| systems/society.rs:797 | {moved} {} |
-| systems/society.rs:853 | trade |
+| systems/society.rs:268 | stay in the valley |
+| systems/society.rs:269 | no parent is leaving with them |
+| systems/society.rs:305 | stay in the valley |
+| systems/society.rs:306 | found no way out |
+| systems/society.rs:329 | carried off |
+| systems/society.rs:454 | they hold that other kinds are best kept apart, and most here are {plural} |
+| systems/society.rs:466 | strangers are not taken in |
+| systems/society.rs:484 | there is not enough food to share |
+| systems/society.rs:645 | hunger and bad blood |
+| systems/society.rs:647 | bad blood between the factions |
+| systems/society.rs:766 | {:?} a{} b{} |
+| systems/society.rs:823 | trade |
+| systems/society.rs:825 | nothing |
+| systems/society.rs:836 | trade |
+| systems/society.rs:838 | {back} {} |
+| systems/society.rs:866 | {moved} {} |
+| systems/society.rs:922 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
 | systems/strain.rs:363 | hunger |
