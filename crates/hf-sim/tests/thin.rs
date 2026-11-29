@@ -192,16 +192,26 @@ fn they_study_it_and_the_wards_quiet_it() {
     // on the branch before this merge, 2026-11-01). Nothing about the mechanic changed (four wards within reach still
     // quiet it), so the ceiling is 120 days, which costs nothing when it is quiet sooner.
     const CEILING: u64 = 120;
+    // Knowledge lives in the people who learned it and dies with them (OST-542 moved the
+    // trajectory so that the learner is gone by the end of the run), so what the guard asks is
+    // that someone learned it by studying, at some point, not that they are still alive.
+    let mut learned = false;
+    let knows = |w: &World| {
+        w.agents
+            .iter()
+            .any(|a| a.techniques.knows(Technique::ThinLore))
+    };
     let mut day = 0;
     while day < CEILING && !w.thin.quieted {
         run_days(&mut w, 1, &mut log);
+        learned |= knows(&w);
         day += 1;
     }
-    run_days(&mut w, 15.min(CEILING - day), &mut log);
-    assert!(w
-        .agents
-        .iter()
-        .any(|a| a.techniques.knows(Technique::ThinLore)));
+    for _ in 0..15.min(CEILING - day) {
+        run_days(&mut w, 1, &mut log);
+        learned |= knows(&w);
+    }
+    assert!(learned, "nobody learned the ways of the thin place");
     let (who, ward) = w.thin.chosen.expect("someone chose");
     assert!(ward);
     assert!(log.iter().any(|e| matches!(&e.kind,

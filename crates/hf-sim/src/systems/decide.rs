@@ -86,6 +86,10 @@ enum Goal {
     StudyThin(TilePos),
     /// Go to water (a shore, a well) and drink there (#433).
     Drink(TilePos),
+    /// Appended (OST-217): go and stand at the grave of someone they lost.
+    VisitGrave(TilePos, AgentId),
+    /// Appended (OST-539): keep the night watch beside the stores while strangers are about.
+    Watch(TilePos),
 }
 
 /// The stable cycle name and the words of a goal, for the Why? lens (#567). Read only when
@@ -115,6 +119,7 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
         Goal::Forage(at) => ("go_for_meals", format!("gather food at {at}")),
         Goal::SleepBed(_, at) => ("sleep", format!("sleep in the bed at {at}")),
         Goal::SleepHere => ("sleep", "sleep where they are".to_string()),
+        Goal::Watch(at) => ("keep_watch", format!("keep the night watch at {at}")),
         Goal::Talk(id, _) => ("talk", format!("talk with {}", who(*id))),
         Goal::Wander(at) => ("wander", format!("wander toward {at}")),
         Goal::Seek(at) => ("keep_together", format!("walk with a purpose to {at}")),
@@ -146,6 +151,10 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
             format!("sit by the portal stone at {at}"),
         ),
         Goal::Drink(at) => ("drink", format!("drink at {at}")),
+        Goal::VisitGrave(at, dead) => (
+            "visit_grave",
+            format!("stand at {}'s grave at {at}", who(*dead)),
+        ),
     }
 }
 
@@ -306,7 +315,13 @@ pub fn step(w: &mut World) {
         // Someone walking out of the valley for good is walked by society::leavers alone; a
         // goal chosen here sent a hurt raider wandering back inland from the edge every time
         // they paused there, so the edge check (every 200 ticks) never caught them.
-        if a.leaving && a.community.is_none() {
+        // Unless a need has turned critical: someone on the road who is parched, starving or
+        // out on their feet drinks, eats or sleeps first, and goes on once it is met (OST-1313,
+        // six leavers died of thirst on one tile).
+        if a.leaving
+            && a.community.is_none()
+            && !(a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05)
+        {
             continue;
         }
         // In a beast's shape under the full moon they go where the hunger takes them
@@ -611,6 +626,12 @@ pub fn step(w: &mut World) {
                     until: tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64,
                 }),
             },
+            Some(Goal::Watch(at)) => Activity::Going {
+                to: at,
+                then: Box::new(Activity::Loitering {
+                    ticks_left: 20 * TICKS_PER_MINUTE as u32,
+                }),
+            },
             Some(Goal::SleepHere) => Activity::Sleeping {
                 bed: None,
                 until: tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64,
@@ -641,6 +662,13 @@ pub fn step(w: &mut World) {
                     }),
                 }
             }
+            Some(Goal::VisitGrave(to, _)) => Activity::Going {
+                to,
+                then: Box::new(Activity::Mourning {
+                    at: to,
+                    ticks_left: TICKS_PER_HOUR as u32,
+                }),
+            },
             Some(Goal::Gather(to)) => Activity::Going {
                 to,
                 then: Box::new(Activity::Loitering {
@@ -1417,6 +1445,12 @@ fn choose(
     let rest_p = 1.0 - a.needs.rest;
     let social_p = 1.0 - a.needs.social;
     let night = Calendar::rest_time(w.meta.tick, a.species_def().nocturnal());
+    // Named for the night watch (OST-539): they stay up beside the stores unless worn out.
+    if let Some(at) = crate::threat::watch_post(w, a, now) {
+        if a.needs.rest >= 0.15 && a.needs.thirst > 0.3 && nav.reach(me, at) {
+            return Some(Goal::Watch(at));
+        }
+    }
     // What would a normal person do here? (#415, rule 7, D56, FIXLOG 2026-10-27.) Nobody
     // wanders, loiters, talks or sits about while today's food, tomorrow's food or tonight's
     // shelter is not secured: leisure's weight falls to near nothing until it is, and the
@@ -1469,6 +1503,7 @@ fn choose(
             | Goal::Gather(t)
             | Goal::Tend(_, t)
             | Goal::Drink(t)
+            | Goal::VisitGrave(t, _)
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
@@ -1521,6 +1556,7 @@ fn choose(
         | Goal::Wander(_)
         | Goal::Loiter
         | Goal::Gather(_)
+        | Goal::VisitGrave(..)
         | Goal::StudyThin(_)
         | Goal::Study(..) => leisure,
         _ => 1.0,
@@ -2231,6 +2267,23 @@ fn choose(
                 consider(
                     (0.35 + 0.5 * habit) * a.talk_weight() * close * dist_discount(seat),
                     Goal::Gather(seat),
+                );
+            }
+        }
+    }
+    // The bereaved go and stand at the grave of someone they lost, once a day, when nothing
+    // pressing is unsecured (OST-217; the leisure gate keeps it behind food and shelter).
+    if hunger_p < 0.6 && rest_p < 0.85 && !a.bereaved.is_empty() {
+        let weight = -crate::mind::bereavement::total(&a.bereaved, w.meta.tick);
+        for b in &a.bereaved {
+            let key = crate::mind::bereavement::visit_key(b.who);
+            if a.work_cooldowns.get(&key).is_some_and(|u| *u > w.meta.tick) {
+                continue;
+            }
+            if let Some(g) = w.graves.iter().find(|g| g.dead == b.who) {
+                consider(
+                    0.6 * weight * dist_discount(g.pos),
+                    Goal::VisitGrave(g.pos, b.who),
                 );
             }
         }

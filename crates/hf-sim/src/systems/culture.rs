@@ -265,7 +265,19 @@ fn hearth_evening(w: &mut World) {
                 best = Some((score, t, fresh));
             }
         }
-        let Some((_, t, fresh)) = best else { continue };
+        // What a dead member of the valley was known for, told by one who holds it to a
+        // listener who does not (OST-546): between a fresh tale and a lived belief.
+        let dead = dead_tale(w, &sitting, &told, cid, tick);
+        let take_dead = dead
+            .as_ref()
+            .is_some_and(|d| best.as_ref().is_none_or(|b| d.0 > b.0));
+        let (t, fresh, dead) = if take_dead {
+            let d = dead.unwrap();
+            (d.1, None, Some(d))
+        } else {
+            let Some((_, t, fresh)) = best else { continue };
+            (t, fresh, None)
+        };
         let mut r = crate::rng::stream(
             w.meta.seed,
             &[crate::rng::purpose::LORE, 0x4EA7, cid.0 as u64, tick],
@@ -273,50 +285,90 @@ fn hearth_evening(w: &mut World) {
         let listeners: Vec<usize> = sitting.iter().copied().filter(|&l| l != t).collect();
         let teller = w.agents[t].id;
         let tname = w.agents[t].name.clone();
-        let what = match fresh {
-            Some(tale) => {
-                let mut version = None;
-                for &l in &listeners {
-                    if !crate::lore::has_tale(w, l, &tale) {
-                        let (c, _) = crate::lore::tell(
-                            w,
-                            t,
-                            l,
-                            &tale,
-                            format!("told by {tname} at the hearth"),
-                            &mut r,
-                        );
-                        version.get_or_insert(c);
+        let what = if let Some((_, _, dead_id, dom, _)) = dead {
+            let said = dead_words(dom);
+            let dname = w
+                .agents
+                .iter()
+                .find(|o| o.id == dead_id)
+                .map(|o| o.name.clone())
+                .unwrap_or_else(|| "one who is gone".to_string());
+            let lasting = w.agents[t]
+                .repute
+                .iter()
+                .find(|x| x.0 == dead_id && x.1 == dom)
+                .copied();
+            for &l in &listeners {
+                if let Some((_, _, strength, seen)) = lasting {
+                    // What they hear is held a little less firmly than what was seen.
+                    let rep = &mut w.agents[l].repute;
+                    if !rep.iter().any(|x| x.0 == dead_id && x.1 == dom) {
+                        rep.push((dead_id, dom, strength * 0.6, seen));
+                        if rep.len() > crate::justice::REPUTE_CAP {
+                            if let Some(k) = rep
+                                .iter()
+                                .enumerate()
+                                .min_by(|a, b| a.1 .2.total_cmp(&b.1 .2))
+                                .map(|x| x.0)
+                            {
+                                rep.remove(k);
+                            }
+                        }
                     }
                 }
-                let name = crate::lore::site_name_of(w, tale.site);
-                format!(
-                    "the tale that {}",
-                    version.unwrap_or(tale.claim).telling(&name)
-                )
             }
-            None => {
-                let lived = lived_belief(&w.agents[t]);
-                let key = lived.as_ref().map(|b| b.topic);
-                for &l in &listeners {
-                    // Only someone who had not heard it passes it on and has their view
-                    // moved; everyone sitting there now remembers the telling.
-                    if !heard_lately(&w.agents[l], teller, key, tick) {
-                        crate::systems::beliefs::share(w, t, l, tick);
+            if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
+                c.told_dead
+                    .retain(|x| tick.saturating_sub(x.2) < DEAD_TALE_REST);
+                c.told_dead.push((teller, dead_id, tick));
+            }
+            format!("how {dname} {said}")
+        } else {
+            match fresh {
+                Some(tale) => {
+                    let mut version = None;
+                    for &l in &listeners {
+                        if !crate::lore::has_tale(w, l, &tale) {
+                            let (c, _) = crate::lore::tell(
+                                w,
+                                t,
+                                l,
+                                &tale,
+                                format!("told by {tname} at the hearth"),
+                                &mut r,
+                            );
+                            version.get_or_insert(c);
+                        }
                     }
-                    let a = &mut w.agents[l];
-                    a.hearth_heard.retain(|h| !(h.0 == teller && h.1 == key));
-                    a.hearth_heard.push((teller, key, tick));
-                    if a.hearth_heard.len() > HEARTH_HEARD_KEPT {
-                        a.hearth_heard.remove(0);
-                    }
+                    let name = crate::lore::site_name_of(w, tale.site);
+                    format!(
+                        "the tale that {}",
+                        version.unwrap_or(tale.claim).telling(&name)
+                    )
                 }
-                match lived {
-                    Some(b) => format!(
-                        "how they came to hold that {}",
-                        crate::mind::beliefs::phrase(b.topic, b.stance)
-                    ),
-                    None => "what they remember of the other side of the portal".to_string(),
+                None => {
+                    let lived = lived_belief(&w.agents[t]);
+                    let key = lived.as_ref().map(|b| b.topic);
+                    for &l in &listeners {
+                        // Only someone who had not heard it passes it on and has their view
+                        // moved; everyone sitting there now remembers the telling.
+                        if !heard_lately(&w.agents[l], teller, key, tick) {
+                            crate::systems::beliefs::share(w, t, l, tick);
+                        }
+                        let a = &mut w.agents[l];
+                        a.hearth_heard.retain(|h| !(h.0 == teller && h.1 == key));
+                        a.hearth_heard.push((teller, key, tick));
+                        if a.hearth_heard.len() > HEARTH_HEARD_KEPT {
+                            a.hearth_heard.remove(0);
+                        }
+                    }
+                    match lived {
+                        Some(b) => format!(
+                            "how they came to hold that {}",
+                            crate::mind::beliefs::phrase(b.topic, b.stance)
+                        ),
+                        None => "what they remember of the other side of the portal".to_string(),
+                    }
                 }
             }
         };
@@ -937,4 +989,67 @@ fn share_drink(
             what: what.to_string(),
         },
     );
+}
+
+/// How long the same teller leaves a dead person's tale untold (OST-546).
+pub const DEAD_TALE_REST: u64 = 20 * crate::time::TICKS_PER_DAY;
+
+/// The words for what someone was known for, by justice domain.
+fn dead_words(dom: u8) -> &'static str {
+    match dom {
+        0 => "kept the valley fed",
+        1 => "stood against strangers",
+        2 => "saw the dead laid to rest",
+        _ => "stood by the hurt and the lonely",
+    }
+}
+
+/// The best telling of a dead member's deed among those sitting: (score, teller index, the
+/// dead, domain, strength). The teller holds it, was not told today, has not told this one
+/// within twenty days, and some listener does not hold it.
+fn dead_tale(
+    w: &World,
+    sitting: &[usize],
+    told: &[AgentId],
+    cid: CommunityId,
+    tick: u64,
+) -> Option<(f32, usize, AgentId, u8, f32)> {
+    let com = w.communities.iter().find(|c| c.id == cid)?;
+    let mut best: Option<(f32, usize, AgentId, u8, f32)> = None;
+    for &t in sitting {
+        let a = &w.agents[t];
+        if told.contains(&a.id) || !a.of_age(tick) {
+            continue;
+        }
+        for &(who, dom, strength, _) in &a.repute {
+            if strength < 0.2 {
+                continue;
+            }
+            let gone = w
+                .agents
+                .iter()
+                .any(|o| o.id == who && !o.alive && o.community == Some(cid));
+            if !gone {
+                continue;
+            }
+            if com
+                .told_dead
+                .iter()
+                .any(|x| x.0 == a.id && x.1 == who && tick.saturating_sub(x.2) < DEAD_TALE_REST)
+            {
+                continue;
+            }
+            let lacking = sitting
+                .iter()
+                .any(|&l| l != t && !w.agents[l].repute.iter().any(|x| x.0 == who && x.1 == dom));
+            if !lacking {
+                continue;
+            }
+            let score = 1.5 * a.talk_weight();
+            if score > 0.0 && best.as_ref().is_none_or(|b| score > b.0) {
+                best = Some((score, t, who, dom, strength));
+            }
+        }
+    }
+    best
 }

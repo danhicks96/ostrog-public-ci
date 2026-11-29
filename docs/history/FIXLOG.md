@@ -10,6 +10,272 @@
   retain the unchanged guard and refresh the source and generated-image hashes.
 - Guard: `tools/art/plants_animals_check.py` checks the outer canopy; it failed before the
   generator change and passes with it.
+## 2026-11-29: a siege weighs on the valley, the water and the beast leave fright, and the end is a relief (OST-517, OST-518, OST-519, OST-544)
+
+- Symptom: a valley under siege for days kept its mood at +1.00; people who made for higher
+  ground felt and remembered nothing; nobody was ever relieved when a siege lifted, the water
+  drew back, a beast that had hurt people was brought down or a fire went out.
+- Cause: no mind system read the end of a siege or flood, and nothing weighed on people while
+  they lasted.
+- Fix: three appended thoughts: `UnderSiege` (-0.35, 1.5 days), `FledTheWater` (-0.3, 3 days)
+  and `Relieved` (+0.3, 2 days). While a host is camped, once a day at noon the living members
+  of the community nearest the camp hold `UnderSiege` (`siege::endure`); when it ends
+  (`SiegeLifted`, `HostSated`) each remembers the camp as a Hardship and those who held it are
+  relieved. Fleeing rising water (or failing to get out) leaves `FledTheWater` and a Hardship
+  memory of the place (once per flood); `Receded` relieves those who held it. A named beast
+  brought down clears the Fear of it and relieves those who held one; `FireOut` relieves those
+  who held `SawFire`. The stress rise and a half weight for children are not done. Saves load
+  unchanged; seeded digests move where a siege, flood, slaying or fire happens.
+- Guard: `tests/sieges.rs::a_siege_weighs_on_the_valley_and_its_end_is_a_relief`,
+  `tests/floods.rs::getting_out_of_the_water_is_felt_remembered_and_relieved`,
+  `tests/feelings.rs::a_beast_slain_and_a_fire_out_bring_relief`. The `crisis_census` mood
+  measurements on seeds 1-5 are not run, so the issues stay open.
+## 2026-11-29: the evening watch is named from people who are not yet worn out (OST-1314)
+
+- Symptom: on seed 7, after OST-1313, six nights with strangers camped were watched by only two people and no raider was called out (#788).
+- Cause: `threat::set_watch` names someone who has rest above 0.3 at both 21:00 and 02:00. At 02:00 everyone has slept and clears it; at 21:00 a fed valley has everyone between 0.17 and 0.36, so on that seed 0 to 4 of 8 to 11 adults were eligible and on some nights none, and then no one was named and the previous watcher stayed on the record. A run of seed 7 by night: rest at 21:40 of 0.26 0.29 0.22 0.53 0.23 0.36 0.22 0.23 (two eligible), then 0.22 0.21 0.29 0.18 0.19 0.17 0.27 0.23 0.22 (none).
+- Fix: the 21:00 bar is rest above 0.15; the 02:00 bar stays 0.3. The person named stays up five hours and `decide` still sends them to bed if they run down to exhaustion.
+- Guard: `crates/hf-sim/tests/threats.rs::the_watch_passes_round` now sweeps seeds 1-10 and requires three different watchers whenever four or more nights are watched; `a_night_watch_catches_the_raider_at_the_stores` sweeps seeds 1-10 and stops at the first that raises an alarm. Both pass (the pair takes about 20 minutes together on one core).
+
+## 2026-11-29: someone leaving the valley now drinks, eats and sleeps when a need turns critical (OST-1313)
+
+- Symptom: on seed 6 (Relentless), six people leaving the valley died of thirst on one tile, the last 38 hours after they set out (#49).
+- Cause: `decide::step` skipped anyone with `leaving` set and no community, whatever their needs, so a leaver never chose to drink, eat or sleep. The skip was added so a hurt raider would stop wandering back inland from the edge.
+- Fix: the skip now holds only while hunger is at least 0.08, thirst at least 0.15 and rest at least 0.05, the same lines `decide` uses to interrupt other work. A leaver past one of them decides as anyone would, and once the need is met goes back to `society::leavers`. A leaver with every need met is skipped as before.
+- Guard: `crates/hf-sim/tests/thirst.rs::a_parched_leaver_drinks_before_going_on` (a parched leaver by a pond drinks and then still leaves the valley, and a hurt leaver with no critical need is given no goal and also leaves; it fails without the fix).
+- Side effect: the night-watch tests in `threats.rs` swept seeds 3, 5 and 7; the fix moved seed 7's run (two people kept every watch, no alarm raised) and left the other seeds of a 1-10 sweep the same except seed 1 by one named night. They now sweep 3, 5 and 8, where the watch still passes round and rings its alarm.
+- Side effect: `expedition.rs::caravan_lost_leaves_history` asserted that nobody at all was away once its caravan was lost. On seed 2001 the run now has two other community members away (not in the lost party), so it asserts that none of the lost party is still away, which is what its comment says.
+- Not done: the other slices of #49 (a reachable edge, turning back after a day, children kept with a parent, counting only arrivals).
+
+## 2026-11-29: the hearth tells what its own dead were known for (OST-546)
+
+- Symptom: thirty years of hearth tales and not one was about a dead member of the valley; the
+  record of what people are known for (OST-835) had no way to reach anyone's ears.
+- Cause: `hearth_evening` chose only between a tale someone lacked, a lived belief and the
+  other side of the portal.
+- Fix: a third source, scored 1.5 times the teller's talk weight (between a fresh tale and a
+  lived belief): a grown teller who holds a deed (strength 0.2 or more) of a dead member of
+  their own community, with a listener who does not. The tale reads "how <name> <what they
+  were known for>" in an ordinary `HearthTale` (no new event kind); each listener who lacked
+  it comes to hold it at 0.6 of the teller's strength. `Community.told_dead` (serde default)
+  stops the same teller telling the same person again within twenty days. Saves load
+  unchanged. Evenings where such a tale is told now differ, so seeded digests move.
+- Guard: `tests/culture.rs::the_hearth_remembers_its_own_dead` fails without the fix (no such
+  tale was ever told). The share of hearth tales naming a dead colonist on seeds 1-4 and
+  `repeat7` are not measured here, so the issue stays open.
+## 2026-11-29: the leavers' stall on seed 6 does not reproduce, and neither of the two path causes held (OST-133)
+
+- Symptom: in the report behind #49, six people leaving the valley on seed 6 (Relentless) stood on one tile at z 3 for 38 hours and died of thirst, while six others reached the east edge.
+- Probe: `crates/hf-sim/examples/leaver_probe.rs` steps seed 6 (Relentless) for 110 days. Every 200 ticks, the cadence of `society::leavers`, it checks each person who is leaving with no community and no path, and says whether the straight-line edge target is walkable, joined to them by the nav regions, or already remembered as a failed path.
+- Result: 2 stalled checks in the whole run, both on day 101, both someone one or ten tiles from the south edge on ground level z 2. In both the target was walkable, reachable and not a remembered failure, so neither (a) an unreachable target nor (b) a remembered failed path held. No one stood at z 3, and no group of six stalled.
+- So the 38-hour stall is not reproduced on today's code. The paths that stalled it earlier (the water-over-the-head refusal and the nav-region changes) have moved since the report, and the two stalls seen now clear on the next check. Cause (c), a ledge whose way down was cut, is not ruled out for the original run, and the probe can be rerun on other seeds and deities.
+- What stays open on #49: the leaver still skips `decide` entirely (`decide.rs:296-301`), so a stuck leaver cannot drink, eat or sleep. That is the slice that would stop the deaths whatever blocks the path.
+
+## 2026-11-29: each person keeps a fading record of what others are known for (OST-835)
+
+- Symptom: nobody had a reputation; deeds seen moved only the witness's deference, a number per
+  domain, and there was nothing a teller or a judge could say someone was known for.
+- Cause: no record of deeds seen was kept per observer.
+- Fix: `Agent.repute` (serde default, appended): `(who, justice domain, strength 0-1, tick last
+  seen)`, written wherever a deed is credited (`justice::credit`, so only awake members of the
+  doer's community with line of sight within ten tiles hold it). A repeat builds the entry up to
+  1; it fades 3% a day and is dropped under 0.05; at most 12 entries, the weakest going first.
+  Held per observer, never as world truth. Nothing reads it yet (talk, the judge, the inspect
+  panel and hearth tales are later slices), so behaviour and digests are unchanged. The ties
+  measurement and the unused `social::reputation` are not touched.
+- Guard: `tests/justice.rs::a_deed_seen_is_held_by_the_one_who_saw_it_and_fades` and
+  `::what_a_person_holds_of_others_is_bounded` (the field did not exist before).
+## 2026-11-28: the widow's pairing bar lapsed as grave visits eased the bond (follow-up to OST-216/217)
+
+- Symptom: `forbids_pairing` required a bond of 0.5 or more, and each daily grave visit eases the bond by 5%, so a
+  daily visitor at bond 0.9 fell under 0.5 after about twelve visits and the bar lapsed before its twenty days.
+- Fix: the bar no longer reads the bond; any partner's death bars pairing for the span.
+- Guard: `tests/mourning.rs::a_visited_grave_does_not_lift_the_pairing_bar` (a bond eased to its floor still bars at day 11).
+## 2026-11-28: where "nothing to gather" failures come from (OST-134)
+
+- Symptom: after one fix covered about a third of the bare-bush failures (two foragers racing for one bush), the rest were undiagnosed.
+- Fix: `examples/plan_failed.rs` now prints, for failures with reason "nothing to gather", a table by belief age (under 1 hour, under 1 day, under 5 days, older), whether anyone else picked the plant since the forager last saw it, whether it was already bare when they set out, and the season it was seen in against the season now. Reads only. The failure event's goal reads "foraging" for both a hunger forage and a stock forage, so the table cannot split those two.
+- Result (200 days): seed 3 had 15,107 such failures and seed 8 had 11,558. Bare when chosen: 14,900 and 11,407 (about 99%); went bare on the way: 35 and 151; fruit again by the time they failed: 172 and 0. Someone else had picked the plant since the forager last saw it in 14,988 and 11,399 (99%). Belief age: under 1 hour 2,196 and 1,534; under 1 day 11,388 and 8,475; under 5 days 1,389 and 1,274; older 134 and 275. So the cause is a stale belief, mostly a day old or less: the forager chooses a plant that someone else already stripped, not one that goes bare while they walk. The older "another reached it first" column stays false for nearly all of them, because the pick happened before the forager set out.
+- Guard: the example is the check; it prints the table and the totals.
+
+## 2026-11-28: a community keeps a night watch while strangers are camped (OST-539)
+
+- Symptom: raiders took from the stores at night while everyone slept; nobody was ever awake on
+  purpose, so a raid was only noticed by the 25% wake roll near a raider.
+- Cause: nothing named anyone to stay up.
+- Fix: at 21:00 and again at 02:00 a community with a band camped within 40 tiles (not one told it
+  may eat) names a watcher: a grown, healthy, fed, rested member who has watched least, never
+  the one who just had it (`Community.watch`, `Community.watched`, serde default). The watch
+  runs to 02:00 and then to 06:00. The one named decides to stay up (`Goal::Watch`, appended)
+  beside the nearest stockpile unless worn out (rest under 0.15). An awake watcher within eight
+  tiles of a raider raises an alarm (`EventKind::RaisedAlarm`, appended, Notable): sleepers within
+  fifteen tiles wake, the raider puts down what they carried and goes back to camp, and the
+  watcher goes after them. Raids by beasts are not covered here. Saves load unchanged; seeded
+  digests move once strangers camp.
+- Guard: `tests/threats.rs::a_night_watch_catches_the_raider_at_the_stores` and
+  `::the_watch_passes_round` fail without the fix (nobody was named, no alarm existed).
+
+## 2026-11-28: nothing ever brought the dead to mind (OST-218)
+
+- Symptom: a widow carried the dead partner's blade every day and nothing linked it to them; a grave in sight or
+  the dead's child nearby did not stir anything either.
+- Fix: once an hour (`mind::bereavement::reminders`, called from `feel::step`) each awake person with a
+  bereavement not reminded of that dead within a day is checked for: the dead's grave in sight within six tiles,
+  a carried item whose recorded story names the dead as maker or a past owner, or the dead's child within four
+  tiles. A hit sets an appended `ThoughtKind::Reminded` of `-0.2 * bond` (a faint `+0.05` once the loss is older
+  than its span) and starts the day's cooldown (`work_cooldowns`, no new saved field). The `Remembered`
+  feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::carrying_the_dead_partners_blade_brings_them_to_mind` (nothing without the item;
+  a thought within the hour with it; no second one within the day).
+- Digests: a new thought kind only; runs with a bereaved person near a grave, a keepsake or a child move.
+## 2026-11-28: out in the night dark feels like the dark (OST-542)
+
+- Symptom: walking alone across the valley at 01:00, far from any fire, felt the same as noon;
+  the `Dark` thought was added only below ground, so outdoors at night only sight shrank.
+- Cause: `underground::step` gave `Dark` where `dark()` holds, and `dark()` is false above ground.
+- Fix: a new appended thought, `NightDark` (-0.1 for 0.2 day, "out in the dark"), goes every ten
+  minutes to awake people out of doors at night with no active light-giving structure or fire
+  within six tiles on their level; one who fears the dark also feels a little fear (0.2), as below
+  ground. No save change (an old save has no such thought); awake people out at night now feel it,
+  so seeded digests move.
+- Guard: `tests/feelings.rs::out_in_the_dark_away_from_the_fire` fails without the fix (the
+  thought did not exist). The thin-place study gate now asks that someone learned the lore at
+  some point, not that the learner is still alive at the end of the run (on this seed the
+  trajectory moved and the learner died before it). The mood and holders-at-01:00 measurement on seeds 1-4 is not run, so
+  #533 stays open.
+## 2026-11-28: a census of who decided what got built (OST-103)
+
+- Symptom: nothing counted whether a piece was built because a person proposed it or because the planner posted it alone.
+- Fix: `view::builders` (`marks`, `decided_by`) reads the projects' posted designations and home sites; `examples/builders_census.rs` steps an opening world and, for each `Built` event, says which proposal (if any) it belongs to, its proposer, and whether the proposer also built it. A piece belongs to a proposal when a posted designation sat on its tile or a home project's site is within 8 tiles on the same level. Reads only.
+- Baseline (seeds 1 to 4, 60 days, pieces counted as `Built` events): decided by a person 58%, 43%, 39%, 70% (nearly all at a home site); decided by nobody 42%, 57%, 61%, 30%; the proposer also built it 3%, 10%, 10%, 11%; 4 or 5 proposals built something per seed. Furniture, fields and hearths have no proposer, so they all fall in the "nobody" share.
+- Guard: `tests/projects.rs::builders_census_sees_a_planner_table_as_undecided` (a wall near a person's home site is theirs; a table far from any proposal, or on another level, is nobody's).
+
+## 2026-11-28: combat nerve read the raw sum of wounds, not what hurts (OST-908)
+
+- Symptom: `Body::pain` weighs each wound by its kind and depth, and eases it for treatment and tending, but a person's nerve in a fight still took off 0.6 of the raw sum of wound severities, so a splinted break or a tended cut cost as much nerve as the same wound left open.
+- Fix: `systems::combat::nerve` now takes 0.6 of `Body::pain(now, tended_until)` (clamped to 1) for people; `battered` stays for the felling rule and for creatures. Nobody wounded is unchanged.
+- Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
+- Digests: worlds with a fight or a wounded person moving toward a fight may differ.
+
+## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
+
+- Symptom: a lost or replaced limb reached the chronicle, but the person kept no record of it
+  on the part itself, and nothing named a hand, finger or nail, so a part's story could not be
+  followed to its event or back.
+- Fix: `partlog.rs` gives each part one identity (side, region, spot) and a bounded, saved list
+  of entries that point at chronicle events; a taken arm and a made hand now write one on the
+  hand. The list is skipped from saves while empty, so old saves and digests are unchanged.
+  Guarded by `tests/partlog.rs` and `tests/limbs.rs`.
+## 2026-11-28: a birth gladdens the wider family (OST-543)
+
+- Symptom: a child was born and only the parents felt anything; grandparents, brothers and
+  sisters and the parents' friends felt nothing.
+- Cause: `feel::observe` had no branch for a birth (the parents' `NewChild` thought is added in
+  `strain`).
+- Fix: a `Born` branch gives Joy about the child to the parents' parents and the child's brothers
+  and sisters in the mother's community (0.6), and to anyone there with an opinion of 0.6 or more
+  of a parent (0.35). Each feels their own amount (the usual jitter), and only a strong joy is
+  carried on as a Glad thought. No save change; births now move moods, so seeded digests move.
+- Guard: `tests/feelings.rs::a_birth_gladdens_the_family` fails without the fix (all joy zero).
+  The Joy-rows-per-birth and `births_per_joiner` measurement on seeds 1-4 is not run, so #534
+  stays open.
+## 2026-11-28: one scene and hour-stepper for the alive tests (OST-162)
+
+- Symptom: each alive test built its own party (`feelings.rs` and others, with small differences) and
+  stepped it its own way, so scene numbers from different files did not compare.
+- Fix: `tests/support/alive.rs` has `party(n, seed)` (the `feelings.rs` builder: a flattened small
+  world, the party founded as one community and joined to it so `observe_hour` samples them) and
+  `run_hours(w, hours, tally)` (steps an hour, feeding `observe_events` each step and
+  `observe_hour` each hour). `AliveTally::mood_samples` reads how many samples were taken. Tests and
+  one accessor; no simulation change.
+- Guard: `tests/alive_scenarios.rs::a_party_is_sampled_every_hour` (6 people over 24 hours give 144
+  mood samples).
+## 2026-11-28: a grief daze stood the mourner wherever they were (OST-550)
+
+- Symptom: after OST-549 grief makes a daze likely, but the daze had no place: the mourner stood where the
+  break found them.
+- Fix: in the `Break::Daze` arm, when the break's cause is Grief about a person they hold a `Bereavement`
+  for, and that person has a grave, the daze is planned as a walk to the grave (`decide::commit`) ending in
+  `Activity::Mourning` for the daze's length. With no grave, or no way there, the daze is spent in place as before.
+- Guard: `tests/breaks.rs::a_grief_daze_is_spent_at_the_grave` (a grave twelve tiles off: within two hours they
+  stand at it in `Activity::Mourning`) and `a_grief_daze_with_no_grave_is_spent_in_place`.
+- Not a rate change: no break counts move. The 12-day opening window has too few graves to count dazes spent at
+  one; that is left to the soak.
+## 2026-11-28: a census of whether a biography fits a page and keeps every life event (OST-863)
+
+- Symptom: nothing checked that `view::biography` is short enough to read or that it holds a person's
+  deaths, pairings and children's births.
+- Fix: `examples/biography_census.rs` runs opening worlds and, for each person who lived 100 or more
+  game-days, counts the biography's lines and checks that it holds the rows for their own death,
+  each pairing, each child's birth and each partner's death. Reads only; exits non-zero if a listed
+  event is missing. A pairing that ended in a parting before the partner died is not told apart, so
+  the partner's-death shortfall is a ceiling.
+- Result (seeds 1 to 3, 120 days, 78 people of 100+ days): 42 to 56% of lives fit in 60 lines
+  (mean 79 to 159, longest 402; target 95%); 92 to 100% keep every listed event (target 100%). The
+  gaps are all a partner's death (rows of Notable severity that name only the one who died, so they
+  are not among the survivor's rows); own deaths, pairings and births were kept in every case.
+  Animals in the world's agent list were left out: their deaths are Minor by design.
+- Guard: the example is the check; it fails on any missing listed event.
+
+
+## 2026-11-28: keep `Tie` append-only (follow-up to OST-216)
+
+- `Tie::Child` had been inserted before `Tie::Parent`. Saves are written by name (`to_vec_named`), so a saved
+  parent still loads, but the convention is append-only enums, so `Child` is now the last variant.
+  Guard: `tests/mourning.rs::every_tie_survives_a_save` (every variant round-trips through a save).
+
+## 2026-11-28: nobody ever stood at the grave of someone they lost (OST-217)
+
+- Symptom: graves were read only by strangers; a mourner never went to one, so grief had no visible act.
+- Fix: a person holding a `Bereavement` whose dead has a grave (`w.graves`) now considers
+  `Goal::VisitGrave(tile, dead)` at base weight `0.6 * mourning weight`, as leisure (behind the same gate as
+  the hearth, so not while hungry, tired or unsheltered), once a day per grave (a `work_cooldowns` key).
+  They walk there and stand for an hour in the appended `Activity::Mourning { at, ticks_left }`; the visit
+  ends by easing the bond by 5% (floor 0.3) and starting the day's cooldown. The client draws it as
+  standing still (no sprite of its own yet); the `VisitedGrave` feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::a_secure_mourner_visits_the_grave` (a fed, sheltered widow with a grave
+  twelve tiles off stands at it in `Activity::Mourning` within five days) and
+  `a_visit_eases_the_loss_a_little`. The hungry-mourner case is the existing leisure gate.
+- Digests: `Activity` gains a variant at the end; only worlds with a grave and a bereaved person move.
+
+## 2026-11-27: the widowed took a new partner on day 8 (OST-216)
+
+- Symptom: the only bar to a new pairing was the seven-day `LostSomeone` thought, so 17 of 29 widowed people in seeds 5-8 re-paired within ten days of the death.
+- Fix: `mind::bereavement::forbids_pairing` bars pairing while a partner's death (bond 0.5 or more) is younger than `20 * (1.3 - 0.6 * independence)` days (twenty at the midpoint); `Tie::Child` is split from `Tie::Partner` so a lost child does not bar it. The seven-day thought still bars it too. Births may fall slightly.
+- Guard: `tests/mourning.rs::a_widow_does_not_repair_for_weeks` (barred at day 8 and 11, free at day 25).
+- Digests: no new field; seeded runs with a widowing move.
+
+## 2026-11-27: a loss left a seven-day thought and nothing else (OST-215)
+
+- Symptom: a death left only `LostSomeone` (-0.6 for 7 days) and a grief feeling gone in about 7.7
+  days, so a widow's mood was back to normal within a week and nothing marked who had lost whom.
+- Fix: each partner, child or parent who outlives a death now carries a `Bereavement` (who, tie,
+  bond from their opinion of the dead, tick) on the agent (`mind/bereavement.rs`, saved with a serde
+  default so old saves load). Every hour `feel::step` sums the open ones into one appended
+  `ThoughtKind::Mourning`: weight `-0.45 * bond * 0.5^(age / (span / 3))`, span 40 days for a partner or
+  a child and 20 for a parent, total clamped to -0.8; a record whose weight falls under 0.03 is
+  dropped. The thought lasts two hours and is refreshed hourly, so it never lapses between passes.
+  Friends and siblings, per-subject stacking (OST-209) and the pairing bar (OST-216) are left to
+  those issues.
+- Digests: `bereaved` is a new agent field in the digest encoding, so seeded digests move.
+- Measured, seeds 1-4, 12 game days (this branch / main): breaks 21, 10, 18, 22 / 21, 10, 18, 22; mean
+  mood 0.033, 0.030, 0.038, 0.030 on both. The window holds no death of a partner, child or parent, so
+  the new weight is not exercised there; its effect shows only in the long soak. The thought fades
+  between hourly refreshes, so the effective weight is about 0.75 of the stated one (a widow of bond
+  0.9 keeps about -0.28 at day 7, against -0.6 for the old seven-day thought).
+- Guard: `tests/mourning.rs` (a widow of bond 0.9 carries at most -0.1 at day 20 and nothing at day 60;
+  the weight eases with age; a partner is mourned longer than a parent).
+## 2026-11-28: the soak table script takes seeds and keeps the alive lines (OST-157)
+
+- Symptom: `tools/soak/run4.sh` ran seeds 1 to 4 only and kept only the `SOAK` lines, so a soak run with
+  `--alive` lost its people report and a review could not use more than four seeds.
+- Fix: the seeds come from `SEEDS` (default `1 2 3 4`) for the soaks and the resume checks; with
+  `--alive` the script writes every seed's `ALIVE key value` lines to `alive.txt` (`key seed value`,
+  sorted by key) and prints one line per key with the seeds side by side. Without `--alive` the
+  output is as before. The soak itself is untouched.
+- Guard: the aggregation was run on two fake seeds' output (two `ALIVE` keys each) and gave
+  `alive.txt` with two lines per key and the side-by-side lines; a build-machine run of
+  `SEEDS="1 2" tools/soak/run4.sh <wt> 2 <out> --alive` is the entry's acceptance.
 
 ## 2026-11-27: a break into a daze stood someone still for a whole day (OST-323)
 

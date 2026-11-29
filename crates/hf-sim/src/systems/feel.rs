@@ -67,6 +67,49 @@ pub fn observe(w: &mut World) {
                     }
                 }
             }
+            // OST-543: a birth gladdens the wider family (grandparents and the child's brothers
+            // and sisters, strongly) and the parents' close friends (a little), not only the
+            // parents, who get their own thought in `strain`.
+            EventKind::Born {
+                agent,
+                mother,
+                father,
+            } => {
+                let child = *agent;
+                let parents: Vec<AgentId> = std::iter::once(*mother).chain(*father).collect();
+                let mut kin: Vec<AgentId> = Vec::new();
+                for p in &parents {
+                    if let Some(pi) = idx(w, *p) {
+                        kin.extend(w.agents[pi].mother);
+                        kin.extend(w.agents[pi].father);
+                        kin.extend(w.agents[pi].children.iter().copied());
+                    }
+                }
+                let community = idx(w, *mother).and_then(|m| w.agents[m].community);
+                let glad: Vec<(usize, f32)> = (0..w.agents.len())
+                    .filter(|&k| {
+                        let a = &w.agents[k];
+                        a.alive
+                            && a.id != child
+                            && !parents.contains(&a.id)
+                            && a.community.is_some()
+                            && a.community == community
+                    })
+                    .filter_map(|k| {
+                        let a = &w.agents[k];
+                        if kin.contains(&a.id) {
+                            Some((k, 0.6))
+                        } else if parents.iter().any(|p| a.opinion_of(*p) >= 0.6) {
+                            Some((k, 0.35))
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                for (k, s) in glad {
+                    feel(w, k, F::Joy, Some(child), s, e.id);
+                }
+            }
             EventKind::Attacked { animal, agent, .. } => {
                 if let Some(i) = idx(w, *agent) {
                     feel(w, i, F::Fear, Some(*animal), 0.7, e.id);
@@ -120,6 +163,78 @@ pub fn observe(w: &mut World) {
             EventKind::Broke { agent, .. } => {
                 if let Some(i) = idx(w, *agent) {
                     feel(w, i, F::Shame, None, 0.5, e.id);
+                }
+            }
+            // OST-519: the end of a siege lifts the weight; the valley's people remember the
+            // place the host camped (OST-517).
+            EventKind::SiegeLifted { captives, .. } | EventKind::HostSated { captives, .. } => {
+                if let Some(camp) = at {
+                    let tick = w.meta.tick;
+                    let val = -0.4 - 0.05 * (*captives).min(4) as f32;
+                    for i in crate::siege::besieged(w, camp) {
+                        w.agents[i].remember(
+                            tick,
+                            crate::mind::MemKind::Hardship,
+                            crate::mind::Subject::Place(camp),
+                            val,
+                            0.7,
+                            Some(e.id),
+                        );
+                        if w.agents[i].thoughts.has(ThoughtKind::UnderSiege) {
+                            w.agents[i].thoughts.drop_kind(ThoughtKind::UnderSiege);
+                            w.agents[i]
+                                .thoughts
+                                .add(ThoughtKind::Relieved, tick, Some(e.id));
+                        }
+                    }
+                }
+            }
+            // OST-519: the water draws back, and those who fled it breathe out.
+            EventKind::Receded => {
+                let tick = w.meta.tick;
+                for i in 0..w.agents.len() {
+                    if w.agents[i].alive && w.agents[i].thoughts.has(ThoughtKind::FledTheWater) {
+                        w.agents[i]
+                            .thoughts
+                            .add(ThoughtKind::Relieved, tick, Some(e.id));
+                    }
+                }
+            }
+            // OST-544: a fire put out relieves those who saw it.
+            EventKind::FireOut { .. } => {
+                let tick = w.meta.tick;
+                for i in 0..w.agents.len() {
+                    if w.agents[i].alive && w.agents[i].thoughts.has(ThoughtKind::SawFire) {
+                        w.agents[i].thoughts.drop_kind(ThoughtKind::SawFire);
+                        w.agents[i]
+                            .thoughts
+                            .add(ThoughtKind::Relieved, tick, Some(e.id));
+                    }
+                }
+            }
+            // OST-544: a beast brought down relieves those it frightened.
+            EventKind::BeastSlain { beast, .. } => {
+                let tick = w.meta.tick;
+                let dead = w
+                    .agents
+                    .iter()
+                    .find(|o| &o.name == beast && !o.alive)
+                    .map(|o| o.id);
+                if let Some(bid) = dead {
+                    for i in 0..w.agents.len() {
+                        let a = &mut w.agents[i];
+                        if a.alive
+                            && a.feelings
+                                .list
+                                .iter()
+                                .any(|f| f.kind == F::Fear && f.about == Some(bid))
+                        {
+                            a.feelings
+                                .list
+                                .retain(|f| !(f.kind == F::Fear && f.about == Some(bid)));
+                            a.thoughts.add(ThoughtKind::Relieved, tick, Some(e.id));
+                        }
+                    }
                 }
             }
             EventKind::FireStarted { .. } => {
@@ -209,6 +324,17 @@ pub fn step(w: &mut World) {
     contagion(w);
     for a in w.agents.iter_mut().filter(|a| a.alive) {
         a.feelings.fade_hour();
+        // A loss that stays (OST-215): the open bereavements weigh as one Mourning thought,
+        // refreshed hourly; a loss under the floor is dropped.
+        if !a.bereaved.is_empty() {
+            a.bereaved
+                .retain(|b| b.weight(tick).abs() >= crate::mind::bereavement::FLOOR);
+            let m = crate::mind::bereavement::total(&a.bereaved, tick);
+            if m < 0.0 {
+                a.thoughts
+                    .add_shaped(ThoughtKind::Mourning, m, 1.0 / 12.0, tick);
+            }
+        }
         for (k, t) in [
             (F::Fear, ThoughtKind::Afraid),
             (F::Grief, ThoughtKind::Grieving),
@@ -224,4 +350,5 @@ pub fn step(w: &mut World) {
             }
         }
     }
+    crate::mind::bereavement::reminders(w);
 }

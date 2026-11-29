@@ -376,3 +376,45 @@ fn kin_of_the_judged_hold_it_against_the_accuser() {
         "a pardon leaves the mother's opinion unchanged"
     );
 }
+
+#[test]
+fn a_deed_seen_is_held_by_the_one_who_saw_it_and_fades() {
+    let (mut w, p) = meadow(7710, 4);
+    let healer = w.agents[p[0]].id;
+    let near = p[1];
+    let patient = w.agents[p[2]].id;
+    // One of the party is far off, with no line of sight to anything.
+    let far = p[3];
+    w.agents[far].pos = w.grid.surface(55, 55);
+    happen(&mut w, EventKind::Tended { healer, patient });
+    let held = |w: &World, k: usize| {
+        w.agents[k]
+            .repute
+            .iter()
+            .find(|x| x.0 == healer && x.1 == Domain::Social as u8)
+            .map(|x| x.2)
+    };
+    let first = held(&w, near).expect("the one who stood by holds the deed");
+    assert!(first > 0.0);
+    assert!(held(&w, far).is_none(), "one far off holds nothing of it");
+    // Seen again, it builds.
+    happen(&mut w, EventKind::Tended { healer, patient });
+    assert!(held(&w, near).unwrap() > first);
+    // Never renewed, it fades and is let go.
+    for d in 2..200 {
+        w.meta.tick = d * TICKS_PER_DAY;
+        justice::step(&mut w);
+    }
+    assert!(held(&w, near).is_none(), "an old deed is forgotten");
+}
+
+#[test]
+fn what_a_person_holds_of_others_is_bounded() {
+    let (mut w, p) = meadow(7711, 5);
+    let seer = p[0];
+    for n in 0..40u32 {
+        let who = hf_sim::ids::AgentId(1000 + n);
+        justice::credit(&mut w, seer, who, Domain::Provision, 0.1);
+    }
+    assert!(w.agents[seer].repute.len() <= justice::REPUTE_CAP);
+}

@@ -124,6 +124,9 @@ pub struct Agent {
     pub last_meal: Option<u64>,
     #[serde(default)]
     pub last_sleep: u64,
+    /// Losses still weighing on them (OST-215); see `mind::bereavement`.
+    #[serde(default)]
+    pub bereaved: Vec<crate::mind::bereavement::Bereavement>,
     /// Work orders this person gave up on recently: designation id -> tick until retry.
     #[serde(default)]
     pub work_cooldowns: std::collections::BTreeMap<u32, u64>,
@@ -262,6 +265,10 @@ pub struct Agent {
     /// Clothes wear out over a season and a half; new ones come from the loom.
     #[serde(default = "one")]
     pub clothes_wear: f32,
+    /// What happened to each part of their body (partlog.rs); empty until something is
+    /// recorded, and then not written while empty.
+    #[serde(default, skip_serializing_if = "crate::partlog::PartLog::is_empty")]
+    pub part_log: crate::partlog::PartLog,
     /// The clothes they wear are leather or fur (C34): warmer.
     #[serde(default)]
     pub furred: bool,
@@ -316,6 +323,10 @@ pub struct Agent {
     /// spirit, the social), from deeds they saw them do; it fades.
     #[serde(default)]
     pub defers: Vec<(AgentId, [f32; 4])>,
+    /// Appended (OST-835): what this person has seen others do and so holds them to be known
+    /// for: (who, justice domain 0-3, strength 0-1, tick last seen). Fades; at most 12.
+    #[serde(default)]
+    pub repute: Vec<(AgentId, u8, f32, u64)>,
     /// #347: away on their own journey, still of their community: (back by, where, why).
     #[serde(default)]
     pub journey: Option<(u64, String, String)>,

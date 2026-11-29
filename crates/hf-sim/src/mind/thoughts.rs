@@ -100,6 +100,20 @@ pub enum ThoughtKind {
     Lonely,
     /// Appended (OST-242): a night cut short, under six hours after a day awake.
     SleptBadly,
+    /// Appended (OST-215): the weight of a loss that stays, set hourly from the bereavements.
+    Mourning,
+    /// Appended (OST-542): awake out of doors at night, away from any light.
+    NightDark,
+    /// Appended (OST-218): something brought the dead to mind (their grave, what they made or
+    /// owned, their child).
+    Reminded,
+    /// Appended (OST-517): a host is camped against the valley.
+    UnderSiege,
+    /// Appended (OST-518): got out of rising water.
+    FledTheWater,
+    /// Appended (OST-519): the fright is over (a siege lifted, the water gone, a beast slain,
+    /// a fire out).
+    Relieved,
 }
 
 impl ThoughtKind {
@@ -162,6 +176,12 @@ impl ThoughtKind {
             ThoughtKind::Broke => (-0.25, 2.0),
             ThoughtKind::Lonely => (-0.15, 0.5),
             ThoughtKind::SleptBadly => (-0.15, 1.0),
+            ThoughtKind::Mourning => (-0.45, 1.0 / 12.0),
+            ThoughtKind::NightDark => (-0.1, 0.2),
+            ThoughtKind::Reminded => (-0.2, 0.5),
+            ThoughtKind::UnderSiege => (-0.35, 1.5),
+            ThoughtKind::FledTheWater => (-0.3, 3.0),
+            ThoughtKind::Relieved => (0.3, 2.0),
         }
     }
     pub fn label(self) -> &'static str {
@@ -222,6 +242,12 @@ impl ThoughtKind {
             ThoughtKind::Broke => "broke down",
             ThoughtKind::Lonely => "lonely",
             ThoughtKind::SleptBadly => "a broken night",
+            ThoughtKind::Mourning => "mourning",
+            ThoughtKind::NightDark => "out in the dark",
+            ThoughtKind::Reminded => "reminded of them",
+            ThoughtKind::UnderSiege => "under siege",
+            ThoughtKind::FledTheWater => "fled the rising water",
+            ThoughtKind::Relieved => "relieved it is over",
         }
     }
 }
@@ -344,6 +370,11 @@ impl Thoughts {
             .iter()
             .find(|t| t.kind == kind)
             .and_then(|t| t.source)
+    }
+
+    /// Let go of every thought of this kind.
+    pub fn drop_kind(&mut self, kind: ThoughtKind) {
+        self.list.retain(|t| t.kind != kind);
     }
 
     pub fn has(&self, kind: ThoughtKind) -> bool {

@@ -112,6 +112,28 @@ pub fn observe(w: &mut World) {
                             {
                                 t.weight *= g;
                             }
+                            // A grown child mourning a parent carries it twenty days; one who
+                            // lost a partner or a child, forty.
+                            let tie = if d.children.contains(&k) {
+                                crate::mind::bereavement::Tie::Parent
+                            } else if d.partner == Some(k) {
+                                crate::mind::bereavement::Tie::Partner
+                            } else {
+                                crate::mind::bereavement::Tie::Child
+                            };
+                            let bond = w.agents[i]
+                                .relationships
+                                .get(agent)
+                                .map(|r| r.opinion.clamp(0.2, 1.0))
+                                .unwrap_or(0.5);
+                            w.agents[i]
+                                .bereaved
+                                .push(crate::mind::bereavement::Bereavement {
+                                    who: *agent,
+                                    tie,
+                                    bond,
+                                    since: tick,
+                                });
                             w.agents[i].remember(
                                 tick,
                                 MemKind::Hardship,
@@ -741,11 +763,36 @@ pub fn step(w: &mut World) {
                 if crate::time::Calendar::rest_time(tick, nocturnal) {
                     left = left.min(TICKS_PER_HOUR as i64);
                 }
-                w.agents[i].activity = Activity::Loitering {
-                    ticks_left: left.max(TICKS_PER_HOUR as i64) as u32,
+                let left = left.max(TICKS_PER_HOUR as i64) as u32;
+                // OST-550: a daze of grief for someone they have lost is spent at their grave,
+                // if there is one; otherwise it is spent in place.
+                let grave = match &cause {
+                    Cause::Feeling(
+                        crate::mind::feelings::FeelingKind::Grief,
+                        Subject::Person(d),
+                    ) if w.agents[i].bereaved.iter().any(|b| b.who == *d) => {
+                        w.graves.iter().find(|g| g.dead == *d).map(|g| g.pos)
+                    }
+                    _ => None,
                 };
+                w.agents[i].activity = Activity::Loitering { ticks_left: left };
                 w.agents[i].activity_ticks = 0;
                 w.agents[i].path.clear();
+                if let Some(at) = grave {
+                    // `commit` plans the walk; with no way there it leaves a short loiter, and
+                    // the daze is spent in place after all.
+                    let walk = Activity::Going {
+                        to: at,
+                        then: Box::new(Activity::Mourning {
+                            at,
+                            ticks_left: left,
+                        }),
+                    };
+                    crate::systems::decide::commit(w, i, walk);
+                    if matches!(w.agents[i].activity, Activity::Loitering { .. }) {
+                        w.agents[i].activity = Activity::Loitering { ticks_left: left };
+                    }
+                }
             }
             Break::WalkOut => {
                 // Nobody holds them here: out of the valley, for good (society::leavers).
