@@ -605,6 +605,16 @@ Nobody has a reputation: the only function that would compute one is never calle
 
 **Acceptance:** A person who sees a deed of another in their community holds a "known for" entry about them with a strength and the tick it was last reinforced; entries fade over days and are dropped when faint; the record is small and bounded; old saves load with none; a guard test shows a witnessed deed is held by the witness and not by someone far away, and that it fades. A FIXLOG entry is added.
 
+### OST-546 · A teller at the hearth tells what a dead member of the valley was known for
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+**Tracking issue:** #539
+
+Thirty years of hearth tales and not one is about the valley's own dead. With the fading record of what people are known for now kept (OST-835), a hearth evening gains a third source: a teller who holds something about a member of their community who has died, told to a listener who does not hold it, scored between a fresh tale and a lived belief. Telling it gives the listener the entry and records a plain hearth tale ("how <name> ..."); the same teller does not tell the same person's tale twice within twenty days. No new event kind. The player gives no orders.
+
+**Acceptance:** In a staged community where one person holds a deed about a dead member and two listeners do not, at the next hearth evening the teller tells it, both listeners hold the entry, and the tale names the dead person; the same teller does not repeat it within twenty days. A FIXLOG entry is added.
+
 ## Waiting on code or measurement
 
 ### OST-104 · Tell who took up building something, and why
