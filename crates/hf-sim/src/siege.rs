@@ -303,6 +303,43 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
     );
 }
 
+/// The valley's people nearest the camp: the living grown members of the community whose home
+/// is closest.
+pub fn besieged(w: &World, camp: TilePos) -> Vec<usize> {
+    let tick = w.meta.tick;
+    let Some(cid) = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .min_by_key(|c| c.home.dist(camp))
+        .map(|c| c.id)
+    else {
+        return Vec::new();
+    };
+    (0..w.agents.len())
+        .filter(|&i| {
+            let a = &w.agents[i];
+            a.alive && a.community == Some(cid) && a.band.is_none() && !a.is_child(tick)
+        })
+        .collect()
+}
+
+/// OST-517: once a day at noon while a host is camped, being besieged weighs on its people.
+/// The thought is refreshed, so it lasts while the siege does and a day and a half after.
+pub fn endure(w: &mut World, k: usize) {
+    let tick = w.meta.tick;
+    let noon = 12 * TICKS_PER_HOUR / crate::threat::BAND_STEP;
+    if (tick % TICKS_PER_DAY) / crate::threat::BAND_STEP != noon {
+        return;
+    }
+    let camp = w.bands[k].camp;
+    for i in besieged(w, camp) {
+        w.agents[i]
+            .thoughts
+            .add(crate::mind::ThoughtKind::UnderSiege, tick, None);
+    }
+}
+
 /// Whether a camped host gives up: three days camped, the valley walled, and less than half of
 /// what it came for taken.
 pub fn lifts(w: &World, k: usize, since: u64) -> bool {
