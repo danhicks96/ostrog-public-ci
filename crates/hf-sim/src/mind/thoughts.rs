@@ -107,6 +107,8 @@ pub enum ThoughtKind {
     /// Appended (OST-218): something brought the dead to mind (their grave, what they made or
     /// owned, their child).
     Reminded,
+    /// Appended (OST-431): someone dear was sent out of the valley.
+    LovedOneExiled,
 }
 
 impl ThoughtKind {
@@ -172,6 +174,7 @@ impl ThoughtKind {
             ThoughtKind::Mourning => (-0.45, 1.0 / 12.0),
             ThoughtKind::NightDark => (-0.1, 0.2),
             ThoughtKind::Reminded => (-0.2, 0.5),
+            ThoughtKind::LovedOneExiled => (-0.4, 8.0),
         }
     }
     pub fn label(self) -> &'static str {
@@ -235,6 +238,7 @@ impl ThoughtKind {
             ThoughtKind::Mourning => "mourning",
             ThoughtKind::NightDark => "out in the dark",
             ThoughtKind::Reminded => "reminded of them",
+            ThoughtKind::LovedOneExiled => "someone dear was sent away",
         }
     }
 }

@@ -4784,3 +4784,11 @@ No entries yet. Use this section only when work must wait for a named capability
 ## Stretch goals
 
 No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
+
+### OST-431 · An exile is felt by those who loved them
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#805](https://github.com/danhicks96/ostrog-public-ci/pull/805)
+
+See the FIXLOG entry dated 2026-11-29 for the change.
+
+**Acceptance:** The guard test named in that FIXLOG entry passes and fails without the change.
