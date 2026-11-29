@@ -281,7 +281,6 @@ impl SiteVerticalFrame {
 }
 
 /// Validated site-local z frame.
-
 pub struct VerticalFrame {
     origin_mm: i64,
     mm_per_level: i64,

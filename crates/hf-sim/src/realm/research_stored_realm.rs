@@ -3,6 +3,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 // Experimental canonical byte schema. V1 denotes this schema, not a frozen generator.
+#[allow(
+    dead_code,
+    reason = "retained for the unintegrated realm-receipt experiment"
+)]
 #[derive(Debug, Serialize, Deserialize)]
 enum RealmReceipt {
     V1 { sha256: [u8; 32] },
@@ -93,6 +97,10 @@ fn fingerprint(seed: u64, p: &RealmParams, m: &RealmMap) -> Result<[u8; 32], &'s
     }
     Ok(h.finalize().into())
 }
+#[allow(
+    dead_code,
+    reason = "retained for the unintegrated realm-receipt experiment"
+)]
 fn verify(
     receipt: &RealmReceipt,
     seed: u64,
@@ -107,6 +115,10 @@ fn verify(
 }
 // Regeneration checks compatibility with the currently installed generator. This detects
 // drift but does not freeze the generator or authenticate against malicious alteration.
+#[allow(
+    dead_code,
+    reason = "retained for the unintegrated realm-receipt experiment"
+)]
 fn verify_regenerated(
     receipt: &RealmReceipt,
     seed: u64,
@@ -345,11 +357,19 @@ impl StoredRealmV1 {
     }
 }
 // A provisional, explicit scale assumption. Not game-calibrated or seam-aware.
+#[allow(
+    dead_code,
+    reason = "retained for the unintegrated site-origin experiment"
+)]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct OriginModelV1 {
     sea_datum_mm: i64,
     elevation_span_mm: u32,
 }
+#[allow(
+    dead_code,
+    reason = "retained for the unintegrated site-origin experiment"
+)]
 impl OriginModelV1 {
     fn origin(&self, m: &RealmMap, region: usize) -> Result<i64, &'static str> {
         if self.elevation_span_mm == 0 || region >= m.elevation.len() {
