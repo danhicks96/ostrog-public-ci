@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-11-29: each person keeps a fading record of what others are known for (OST-835)
+
+- Symptom: nobody had a reputation; deeds seen moved only the witness's deference, a number per
+  domain, and there was nothing a teller or a judge could say someone was known for.
+- Cause: no record of deeds seen was kept per observer.
+- Fix: `Agent.repute` (serde default, appended): `(who, justice domain, strength 0-1, tick last
+  seen)`, written wherever a deed is credited (`justice::credit`, so only awake members of the
+  doer's community with line of sight within ten tiles hold it). A repeat builds the entry up to
+  1; it fades 3% a day and is dropped under 0.05; at most 12 entries, the weakest going first.
+  Held per observer, never as world truth. Nothing reads it yet (talk, the judge, the inspect
+  panel and hearth tales are later slices), so behaviour and digests are unchanged. The ties
+  measurement and the unused `social::reputation` are not touched.
+- Guard: `tests/justice.rs::a_deed_seen_is_held_by_the_one_who_saw_it_and_fades` and
+  `::what_a_person_holds_of_others_is_bounded` (the field did not exist before).
 ## 2026-11-28: the widow's pairing bar lapsed as grave visits eased the bond (follow-up to OST-216/217)
 
 - Symptom: `forbids_pairing` required a bond of 0.5 or more, and each daily grave visit eases the bond by 5%, so a
