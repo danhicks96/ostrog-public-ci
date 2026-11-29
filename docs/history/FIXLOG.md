@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-11-29: the hearth tells what its own dead were known for (OST-546)
+
+- Symptom: thirty years of hearth tales and not one was about a dead member of the valley; the
+  record of what people are known for (OST-835) had no way to reach anyone's ears.
+- Cause: `hearth_evening` chose only between a tale someone lacked, a lived belief and the
+  other side of the portal.
+- Fix: a third source, scored 1.5 times the teller's talk weight (between a fresh tale and a
+  lived belief): a grown teller who holds a deed (strength 0.2 or more) of a dead member of
+  their own community, with a listener who does not. The tale reads "how <name> <what they
+  were known for>" in an ordinary `HearthTale` (no new event kind); each listener who lacked
+  it comes to hold it at 0.6 of the teller's strength. `Community.told_dead` (serde default)
+  stops the same teller telling the same person again within twenty days. Saves load
+  unchanged. Evenings where such a tale is told now differ, so seeded digests move.
+- Guard: `tests/culture.rs::the_hearth_remembers_its_own_dead` fails without the fix (no such
+  tale was ever told). The share of hearth tales naming a dead colonist on seeds 1-4 and
+  `repeat7` are not measured here, so the issue stays open.
+
 ## 2026-11-29: each person keeps a fading record of what others are known for (OST-835)
 
 - Symptom: nobody had a reputation; deeds seen moved only the witness's deference, a number per
