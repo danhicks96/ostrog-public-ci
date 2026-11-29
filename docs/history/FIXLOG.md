@@ -88,6 +88,17 @@
   (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
   Saves unchanged; seeded digests move where a listener holds such a record.
 - Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
+## 2026-11-29: the reference generator no longer stays green when a mapped source vanishes
+
+- Symptom: deleting or renaming one of the client scripts the string table reads, or the
+  `AGENT_STRIDE` const in `world_view.gd`, still let `tools/docs/readme_tables.py --check`
+  pass: the generated table silently lost rows or printed "?" for the stride.
+- Fix: both cases now append a WARNING, which makes `--check` fail until the generator
+  inputs are repaired.
+- Guards: `tools/tests/readme_tables_guard_test.py::test_missing_client_script_warns` and
+  `::test_missing_agent_stride_const_warns` fail against the old generator and pass on the
+  fixed one.
+
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
