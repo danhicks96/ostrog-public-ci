@@ -6,6 +6,26 @@
 - Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
 - Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
 - Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
+## 2026-11-29: a siege weighs on the valley, the water and the beast leave fright, and the end is a relief (OST-517, OST-518, OST-519, OST-544)
+
+- Symptom: a valley under siege for days kept its mood at +1.00; people who made for higher
+  ground felt and remembered nothing; nobody was ever relieved when a siege lifted, the water
+  drew back, a beast that had hurt people was brought down or a fire went out.
+- Cause: no mind system read the end of a siege or flood, and nothing weighed on people while
+  they lasted.
+- Fix: three appended thoughts: `UnderSiege` (-0.35, 1.5 days), `FledTheWater` (-0.3, 3 days)
+  and `Relieved` (+0.3, 2 days). While a host is camped, once a day at noon the living members
+  of the community nearest the camp hold `UnderSiege` (`siege::endure`); when it ends
+  (`SiegeLifted`, `HostSated`) each remembers the camp as a Hardship and those who held it are
+  relieved. Fleeing rising water (or failing to get out) leaves `FledTheWater` and a Hardship
+  memory of the place (once per flood); `Receded` relieves those who held it. A named beast
+  brought down clears the Fear of it and relieves those who held one; `FireOut` relieves those
+  who held `SawFire`. The stress rise and a half weight for children are not done. Saves load
+  unchanged; seeded digests move where a siege, flood, slaying or fire happens.
+- Guard: `tests/sieges.rs::a_siege_weighs_on_the_valley_and_its_end_is_a_relief`,
+  `tests/floods.rs::getting_out_of_the_water_is_felt_remembered_and_relieved`,
+  `tests/feelings.rs::a_beast_slain_and_a_fire_out_bring_relief`. The `crisis_census` mood
+  measurements on seeds 1-5 are not run, so the issues stay open.
 ## 2026-11-29: the evening watch is named from people who are not yet worn out (OST-1314)
 
 - Symptom: on seed 7, after OST-1313, six nights with strangers camped were watched by only two people and no raider was called out (#788).
