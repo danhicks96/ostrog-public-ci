@@ -83,6 +83,7 @@ pub fn credit(w: &mut World, who: usize, to: AgentId, d: Domain, amount: f32) {
     if w.agents[who].id == to {
         return;
     }
+    note_repute(w, who, to, d, amount);
     let defers = &mut w.agents[who].defers;
     match defers.iter_mut().find(|x| x.0 == to) {
         Some(x) => x.1[d as usize] = (x.1[d as usize] + amount).min(3.0),
@@ -104,6 +105,51 @@ pub fn credit(w: &mut World, who: usize, to: AgentId, d: Domain, amount: f32) {
                 defers.remove(k);
             }
         }
+    }
+}
+
+/// Most entries a person holds of what others are known for (OST-835).
+pub const REPUTE_CAP: usize = 12;
+/// Below this a faded entry is forgotten.
+pub const REPUTE_FAINT: f32 = 0.05;
+
+/// `who` saw `to` do something in domain `d`: they hold it, as observer-specific knowledge
+/// (never world truth). Repeated deeds build the entry up to 1.
+fn note_repute(w: &mut World, who: usize, to: AgentId, d: Domain, amount: f32) {
+    let tick = w.meta.tick;
+    let rep = &mut w.agents[who].repute;
+    let add = (amount * 3.0).clamp(0.05, 0.5);
+    match rep.iter_mut().find(|x| x.0 == to && x.1 == d as u8) {
+        Some(x) => {
+            x.2 = (x.2 + add).min(1.0);
+            x.3 = tick;
+        }
+        None => {
+            rep.push((to, d as u8, add.min(1.0), tick));
+            if rep.len() > REPUTE_CAP {
+                if let Some(k) = rep
+                    .iter()
+                    .enumerate()
+                    .min_by(|a, b| a.1 .2.total_cmp(&b.1 .2))
+                    .map(|x| x.0)
+                {
+                    rep.remove(k);
+                }
+            }
+        }
+    }
+}
+
+/// Each day what people hold of others fades, and the faint is let go.
+fn fade_repute(w: &mut World) {
+    for a in w.agents.iter_mut() {
+        if a.repute.is_empty() {
+            continue;
+        }
+        for x in a.repute.iter_mut() {
+            x.2 *= 0.97;
+        }
+        a.repute.retain(|x| x.2 >= REPUTE_FAINT);
     }
 }
 
@@ -512,6 +558,7 @@ pub fn step(w: &mut World) {
         judge_all(w);
     }
     if tick.is_multiple_of(TICKS_PER_DAY) {
+        fade_repute(w);
         find_missing_food(w);
     }
 }
