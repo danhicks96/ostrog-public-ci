@@ -563,11 +563,19 @@ Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, 
 
 ### OST-134 · Tally "nothing to gather" failures by goal and how old the forager's knowledge was
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#779](https://github.com/danhicks96/ostrog-public-ci/pull/779)
 
 Two foragers racing for one bush explained about a third of the bare-bush failures in an earlier fix; the rest were left undiagnosed. Extend `crates/hf-sim/examples/plan_failed.rs` so that at each foraging start it records the forager's knowledge of that plant (the goal that sent them, how old the entry is, whether the plant was already bare when chosen, whether it went bare on the way, whether someone else picked it since they last saw it, and the season seen against the season now) and prints failures by goal and age bucket. Reads only; no simulation change. Tracking issue: [#51](https://github.com/danhicks96/ostrog-public-ci/issues/51).
 
 **Acceptance:** The example prints the table on seeds 3 and 8 for 200 days, and the table is pasted into the tracking issue and a `docs/history/FIXLOG.md` entry.
+
+### OST-133 · Find out why six leavers stood on one tile for 38 hours and died of thirst
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+
+Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100, six people who had set out to leave the valley stood at one tile for 38 hours and died of thirst, while six others reached the east edge. Reproduce it with a probe example, then record which of three causes held: (a) the straight-line edge target is unreachable and the failed path is remembered, (b) every path crossed water over the head during the flood, or (c) the higher ground they fled to is a ledge whose way down was cut. Reads only; no simulation change.
+
+**Acceptance:** A probe example prints, for each leaver at day 100 to 102, their tile, path state and whether `path_agent_to` fails and why. A `docs/history/FIXLOG.md` entry names the cause. The fixes stay as the later slices of #49.
 
 ### OST-539 · A community sets a night watch while strangers or beasts are about
 
