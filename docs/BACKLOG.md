@@ -607,7 +607,7 @@ Nobody has a reputation: the only function that would compute one is never calle
 
 ### OST-546 · A teller at the hearth tells what a dead member of the valley was known for
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#787](https://github.com/danhicks96/ostrog-public-ci/pull/787)
 
 **Tracking issue:** #539
 
