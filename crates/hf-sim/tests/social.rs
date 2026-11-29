@@ -384,6 +384,7 @@ fn reputation_census_reads_a_built_case() {
     assert!((rep - 1.0 / 3.0).abs() < 0.05, "{rep}");
     let (q1, med, q3) = hf_sim::social::reputation_quartiles(&w).expect("adults to read");
     assert!(q1 <= med && med <= q3);
+}
 
 #[test]
 fn a_small_child_and_a_parent_do_not_quarrel() {
