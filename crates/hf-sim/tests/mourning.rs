@@ -186,6 +186,22 @@ fn every_tie_survives_a_save() {
     }
 }
 
+#[test]
+fn a_visited_grave_does_not_lift_the_pairing_bar() {
+    let (mut w, wid) = widowed();
+    let a = w.agents.iter_mut().find(|a| a.id == wid).unwrap();
+    for _ in 0..40 {
+        let dead = a.bereaved[0].who;
+        hf_sim::mind::bereavement::eased_by_visit(&mut a.bereaved, dead);
+    }
+    assert!(a.bereaved[0].bond < 0.5);
+    let since = a.bereaved[0].since;
+    assert!(hf_sim::mind::bereavement::forbids_pairing(
+        a,
+        since + 11 * TICKS_PER_DAY
+    ));
+}
+
 /// OST-218: a widow carrying the dead partner's blade, an hour pass at 450 past the hour.
 fn hour_pass(w: &mut World, hours_after: u64) {
     // Hours count from the day of the death (the first agent's bereavement).

@@ -49,13 +49,11 @@ impl Bereavement {
 
 /// Whether a person is still too bereaved to take a new partner (OST-216): while a partner's
 /// death is younger than `span / 2 * (1.3 - 0.6 * independence)` days (twenty days at the midpoint
-/// of independence, about fourteen at the most self-reliant), and the bond was close (0.5 or more).
+/// of independence, about fourteen at the most self-reliant), whatever the bond: grave visits ease the bond, and the bar must not lapse with it.
 pub fn forbids_pairing(a: &crate::agents::Agent, now: u64) -> bool {
     let bar = Tie::Partner.span_days() / 2.0 * (1.3 - 0.6 * a.independence());
     a.bereaved.iter().any(|b| {
-        b.tie == Tie::Partner
-            && b.bond >= 0.5
-            && (now.saturating_sub(b.since) as f32) < bar * TICKS_PER_DAY as f32
+        b.tie == Tie::Partner && (now.saturating_sub(b.since) as f32) < bar * TICKS_PER_DAY as f32
     })
 }
 
