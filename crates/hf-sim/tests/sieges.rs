@@ -417,3 +417,70 @@ fn harder_walls_stand_longer_against_a_siege() {
                 && matches!(d.kind, hf_sim::work::DesignationKind::BuildWall(_))));
     }
 }
+
+/// OST-517, OST-519: a host camped against the valley weighs on its people each day, and when
+/// it goes they are relieved and remember the place.
+#[test]
+fn a_siege_weighs_on_the_valley_and_its_end_is_a_relief() {
+    use hf_sim::events::Severity;
+    use hf_sim::mind::{MemKind, Subject, ThoughtKind};
+    use hf_sim::time::TICKS_PER_HOUR;
+    let (mut w, _) = aggrieved(3);
+    let k = until_host(&mut w, 12).expect("a host");
+    let camp = w.bands[k].camp;
+    // The settlers are grown, whatever the fixture world made them.
+    for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {
+        a.born = -30 * hf_sim::time::TICKS_PER_YEAR as i64;
+    }
+    // One of them is a small child.
+    let child = w.agents.iter().position(|a| a.community.is_some()).unwrap();
+    // Noon, a few days on.
+    w.meta.tick = 20 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    w.agents[child].born = w.meta.tick as i64;
+    hf_sim::siege::endure(&mut w, k);
+    assert!(
+        !w.agents[child].thoughts.has(ThoughtKind::UnderSiege),
+        "a small child is not weighed down by the siege"
+    );
+    let held = hf_sim::siege::besieged(&w, camp);
+    assert!(!held.is_empty(), "someone is besieged");
+    for &i in &held {
+        assert!(w.agents[i].thoughts.has(ThoughtKind::UnderSiege));
+    }
+    // At any other hour nothing is refreshed.
+    let before = w.agents[held[0]].thoughts.list.len();
+    w.meta.tick += 3 * TICKS_PER_HOUR;
+    hf_sim::siege::endure(&mut w, k);
+    assert_eq!(w.agents[held[0]].thoughts.list.len(), before);
+    // The host goes.
+    let tick = w.meta.tick;
+    let id = w.events.push(
+        tick,
+        Some(camp),
+        Severity::Major,
+        EventKind::SiegeLifted {
+            site: "somewhere".into(),
+            days: 4,
+            taken: 0,
+            captives: 0,
+            why: "the wall held".into(),
+        },
+    );
+    let e = w
+        .events
+        .pending
+        .iter()
+        .find(|e| e.id == id)
+        .unwrap()
+        .clone();
+    w.last_events = vec![e];
+    hf_sim::systems::feel::observe(&mut w);
+    for &i in &held {
+        let a = &w.agents[i];
+        assert!(!a.thoughts.has(ThoughtKind::UnderSiege));
+        assert!(a.thoughts.has(ThoughtKind::Relieved));
+        assert!(a.memories.short.iter().any(|r| r.kind == MemKind::Hardship
+            && r.subject == Subject::Place(camp)
+            && r.valence < 0.0));
+    }
+}
