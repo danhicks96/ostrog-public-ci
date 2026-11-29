@@ -581,7 +581,7 @@ Raiders take from the stores at night while everyone sleeps, and nobody is ever 
 
 ### OST-835 · Keep a fading record of what each person is known for (first slice of the reputation umbrella)
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#781](https://github.com/danhicks96/ostrog-public-ci/pull/781)
 
 **Tracking issue:** #327
 
