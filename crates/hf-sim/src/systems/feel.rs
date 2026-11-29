@@ -50,23 +50,6 @@ pub fn observe(w: &mut World) {
         let who = e.participants();
         let at = e.at;
         match &e.kind {
-            // OST-431: grief for the exiled in those who held them dear.
-            EventKind::Exiled { agent, .. } => {
-                let gone = *agent;
-                for (id, o, kin) in crate::systems::strain::loved_by(w, gone) {
-                    if let Some(k) = idx(w, id) {
-                        let o = if kin { o.max(0.3) } else { o };
-                        feel(
-                            w,
-                            k,
-                            F::Grief,
-                            Some(gone),
-                            0.2 + 0.4 * o.clamp(0.0, 1.0),
-                            e.id,
-                        );
-                    }
-                }
-            }
             EventKind::Died { agent, .. } => {
                 // Grief in those who held them dear; a little fear in those who saw.
                 let dead = *agent;
