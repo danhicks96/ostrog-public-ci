@@ -579,7 +579,7 @@ Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100,
 
 ### OST-1313 · Someone leaving the valley still drinks, eats and sleeps when a need turns critical
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#785](https://github.com/danhicks96/ostrog-public-ci/pull/785)
 
 Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving with no community, and `decide::step` skips them entirely (`crates/hf-sim/src/systems/decide.rs`, the `a.leaving && a.community.is_none()` check), so they never choose to drink, eat or sleep whatever their needs. In the report behind #49, six people leaving on seed 6 died of thirst on one tile. Let a leaver with a critical need (thirst, hunger, exhaustion) decide for that need and then go on walking, without bringing back the old problem of a hurt raider wandering inland from the edge. Note: an earlier draft of this fix was held because its drinking guard did not establish a successful departure, so the departure itself must be checked as well as the drinking.
 
