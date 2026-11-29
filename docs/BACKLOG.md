@@ -210,7 +210,7 @@ Bond values and stack caps are provisional. Measure seeds 1-8 under all three de
 
 ### OST-399 · A partner away for weeks or sent into exile is never missed by the one left behind
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#PRN](https://github.com/danhicks96/ostrog-public-ci/pull/PRN)
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#815](https://github.com/danhicks96/ostrog-public-ci/pull/815)
 
 Loved people who travel or depart are never missed. Add a Longing thought about an absent living partner, parent, child or close tie after three days; weight it by opinion and time apart, with a lower bound for partners and children. Refresh it daily in stable order without random draws. Tracking issue: [#318](https://github.com/danhicks96/ostrog-public-ci/issues/318). Intake review: Captives held away for at least three days are included; immediate reactions and rescue or ransom are separate slices.
 
