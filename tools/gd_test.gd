@@ -2009,15 +2009,17 @@ func test_playable_world_keeps_layered_art_with_the_batch_setting() -> void:
 	var observer := WorldView.new()
 	root.add_child(observer)
 	observer.setup(sim, assets)
-	check(not observer.rust_renderer_enabled and observer.rust_renderer == null, "playable observer keeps the complete art with the legacy batch setting")
+	var faithful := not observer.rust_renderer_enabled and observer.rust_renderer == null
+	check(faithful, "playable observer keeps the complete art with the legacy batch setting")
 	check(observer.ground_root.visible and observer.faces_root.visible and observer.anim_ground.visible, "playable observer keeps ground, relief and animated tiles visible")
 	observer.free()
 	ProjectSettings.set_setting(key, previous)
-	var benchmark := WorldView.new()
-	root.add_child(benchmark)
-	benchmark.call("setup", sim, assets, true)
-	check(benchmark.rust_renderer_enabled and benchmark.rust_renderer != null, "explicit benchmark can still select batches")
-	benchmark.free()
+	if faithful:
+		var benchmark := WorldView.new()
+		root.add_child(benchmark)
+		benchmark.call("setup", sim, assets, true)
+		check(benchmark.rust_renderer_enabled and benchmark.rust_renderer != null, "explicit benchmark can still select batches")
+		benchmark.free()
 	sim.free()
 
 func test_rust_renderer_rebuilds_only_what_changed() -> void:
