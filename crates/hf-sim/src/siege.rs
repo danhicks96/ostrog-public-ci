@@ -1,7 +1,7 @@
 //! Sieges and prisoners (C76, backlog 9.2).
 //!
 //! A place beyond the valley whose people were hurt, routed or kept by the valley holds a
-//! grudge (`Site::grudge`); at two it sends a host, not a hungry band (threat.rs). The host
+//! grudge (`Site::grudge`); at four (`threat::GRUDGE_HOST`) it sends a host, not a hungry band (threat.rs). The host
 //! camps, raids the stores like any band, and by day goes for anyone of the valley out beyond
 //! the wall, carrying off those it brings down. It lifts its siege when the wall holds and the
 //! stores stay out of reach. Prisoners go both ways: a raider hurt in a fight may be kept, then
