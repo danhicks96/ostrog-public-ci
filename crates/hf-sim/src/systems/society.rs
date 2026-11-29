@@ -208,10 +208,38 @@ pub fn arrival_tile(w: &World, p: TilePos, side: usize, home: TilePos) -> Option
         .find_map(|k| crate::systems::expedition::edge_tile(w, edges[k], home))
 }
 
+/// Checks a leaver may find no way out before they turn back: a day at one every 200 ticks.
+const STUCK_LEAVER_CHECKS: u16 = (TICKS_PER_DAY / 200) as u16;
+
+/// The edge tile someone can walk to from `p`: the nearest reachable one over the four
+/// sides (OST-1315), else the straight-line surface tile of the nearest side.
+pub fn leaver_target(w: &World, p: TilePos) -> TilePos {
+    use crate::expedition::Edge;
+    let reachable = [Edge::North, Edge::East, Edge::South, Edge::West]
+        .into_iter()
+        .filter_map(|e| crate::systems::expedition::edge_tile(w, e, p))
+        .min_by_key(|t| t.dist(p));
+    if let Some(t) = reachable {
+        return t;
+    }
+    let (wd, ht) = (w.grid.width, w.grid.height);
+    [
+        TilePos::new(p.x, 1, p.z),
+        TilePos::new(1, p.y, p.z),
+        TilePos::new(p.x, ht - 2, p.z),
+        TilePos::new(wd - 2, p.y, p.z),
+    ]
+    .into_iter()
+    .map(|t| w.grid.surface(t.x, t.y))
+    .min_by_key(|t| t.dist(p))
+    .unwrap()
+}
+
 fn leavers(w: &mut World) {
     let tick = w.meta.tick;
     let (wd, ht) = (w.grid.width, w.grid.height);
     let n = w.agents.len();
+    w.ensure_nav();
     for i in 0..n {
         let a = &w.agents[i];
         if !a.alive || !a.leaving || a.community.is_some() {
@@ -221,6 +249,29 @@ fn leavers(w: &mut World) {
         let edge_dist = p.x.min(p.y).min(wd - 1 - p.x).min(ht - 1 - p.y);
         if edge_dist <= 2 {
             let id = a.id;
+            // A small child does not walk off the map alone (OST-1317): with no parent
+            // alive and leaving, they stay.
+            if !a.of_age(tick) {
+                let with_parent = w.agents.iter().any(|q| {
+                    q.alive && q.leaving && q.community.is_none() && q.children.contains(&id)
+                });
+                if !with_parent {
+                    w.agents[i].leaving = false;
+                    w.agents[i].stuck_leaving = 0;
+                    w.agents[i].bound_for = None;
+                    w.events.push(
+                        tick,
+                        Some(p),
+                        Severity::Minor,
+                        EventKind::Chose {
+                            agent: id,
+                            what: "stay in the valley".into(),
+                            because: "no parent is leaving with them".into(),
+                        },
+                    );
+                    continue;
+                }
+            }
             leave_valley(w, i);
             w.events.push(
                 tick,
@@ -231,19 +282,32 @@ fn leavers(w: &mut World) {
             continue;
         }
         if a.path.is_empty() && !a.is_moving() {
-            let target = [
-                TilePos::new(p.x, 1, p.z),
-                TilePos::new(1, p.y, p.z),
-                TilePos::new(p.x, ht - 2, p.z),
-                TilePos::new(wd - 2, p.y, p.z),
-            ]
-            .into_iter()
-            .map(|t| w.grid.surface(t.x, t.y))
-            .min_by_key(|t| t.dist(p))
-            .unwrap();
+            let target = leaver_target(w, p);
             w.agents[i].activity = Activity::Wandering { to: target };
             w.agents[i].idle_ticks = 0;
-            let _ = w.path_agent_to(i, target);
+            if w.path_agent_to(i, target) {
+                w.agents[i].stuck_leaving = 0;
+            } else {
+                w.agents[i].stuck_leaving = w.agents[i].stuck_leaving.saturating_add(1);
+                // No way out for a day: they turn back and stay, on record (OST-1316).
+                if w.agents[i].stuck_leaving >= STUCK_LEAVER_CHECKS {
+                    let id = w.agents[i].id;
+                    w.agents[i].leaving = false;
+                    w.agents[i].stuck_leaving = 0;
+                    w.agents[i].bound_for = None;
+                    w.agents[i].activity = Activity::Idle;
+                    w.events.push(
+                        tick,
+                        Some(p),
+                        Severity::Minor,
+                        EventKind::Chose {
+                            agent: id,
+                            what: "stay in the valley".into(),
+                            because: "found no way out".into(),
+                        },
+                    );
+                }
+            }
         }
     }
 }
