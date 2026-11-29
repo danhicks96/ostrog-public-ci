@@ -491,6 +491,7 @@ impl Identity {
             duties: Default::default(),
             leaving: false,
             bound_for: None,
+            stuck_leaving: 0,
             genome: self.genome,
             mother: None,
             father: None,

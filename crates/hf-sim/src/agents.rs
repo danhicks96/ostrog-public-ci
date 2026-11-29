@@ -151,6 +151,10 @@ pub struct Agent {
     /// founded only once the first of its leavers steps off the map.
     #[serde(default)]
     pub bound_for: Option<u32>,
+    /// Checks (every 200 ticks) at which someone leaving found no way to an edge; at a day's
+    /// worth they turn back and stay (society.rs leavers, OST-1316).
+    #[serde(default)]
+    pub stuck_leaving: u16,
     #[serde(default)]
     pub genome: crate::genetics::Genome,
     #[serde(default)]
