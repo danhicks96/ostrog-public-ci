@@ -621,7 +621,7 @@ pub fn line(w: &World, e: &Event) -> String {
             to,
             cause
         ),
-        CommunityEnded { name: n, how, .. } => format!("{n} is no more in the colony: they {how}."),
+        CommunityEnded { name: n, how, .. } => format!("{n} is no longer a community here. They {how}."),
         Traded {
             from,
             to,
@@ -1123,7 +1123,7 @@ pub fn line(w: &World, e: &Event) -> String {
             why,
         } => format!("{community} is {now}: {why}."),
         LastOne { agent, community } => format!(
-            "{} is the last of {community} left in the colony.",
+            "{} is the last member of {community} still here.",
             named_as(w, e.tick, *agent)
         ),
         WentAway { agent, to, why } => {

@@ -633,7 +633,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Split | split | Major | {leader} led {members} people away from {from} to found {to}: {cause}. |
 | MovedCamp | moved_camp | Major | {community} moved camp, led by {leader}: {cause}. |
 | LeftTheValley | left_the_valley | Major | {community} left the area, {people} of them led by {leader}, to settle at {to}: {cause}. |
-| CommunityEnded | community_ended | Major | {n} is no more in the colony: they {how}. |
+| CommunityEnded | community_ended | Major | {n} is no longer a community here. They {how}. |
 | Traded | traded | Major | {carrier} brought {gave} from {from} to {to}. / {carrier} carried {gave} from {from} to {to} and came back with {received}. / nothing |
 | Chose | chose | Minor, Notable, Major | {agent} {what}, {because}. |
 | RoleTaken | role | (computed at the push site) | {agent} took up {role} work. |
@@ -715,7 +715,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | SpellBegan | spell_began | Major | how.clone() |
 | SpellLifted | spell_lifted | Notable | After {days} days, {what} lifted from the area. |
 | Faring | faring | (computed at the push site) | {community} is {now}: {why}. |
-| LastOne | last_one | Major | {agent} is the last of {community} left in the colony. |
+| LastOne | last_one | Major | {agent} is the last member of {community} still here. |
 | WentAway | went_away | Notable | {agent} set out alone for {to}, {why}. |
 | CameBack | came_back | Notable | {agent} came back from {from}. |
 | RiteOutcome | rite_outcome | Notable | The rite {by} gave {agent} was marred: {how}. They do not rest. / {agent} was laid to rest as they should be: {how}. / marred |
@@ -4350,7 +4350,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/legends.rs:55 | a realm |
 | view/legends.rs:86 | [color=#9a9a9a]{}[/color]  {} |
 | view/legends.rs:97 | why: |
-| view/legends.rs:102 | [b]Legends[/b] /  / This world has no recorded history beyond it. |
+| view/legends.rs:102 | [b]Legends[/b] /  / No peoples are recorded in the wider world. |
 | view/legends.rs:107 | people |
 | view/legends.rs:108 | site |
 | view/legends.rs:109 | figure |

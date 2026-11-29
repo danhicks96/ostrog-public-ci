@@ -1604,14 +1604,15 @@ func test_marker_rules() -> void:
 	check(long.ends_with("…") and long.length() <= 33 and not long.contains("  "), "a long line is cut at a word: %s" % long)
 
 func test_people_panel_title_counts_here_and_away() -> void:
-	check(Rules.people_title([]).begins_with("People: 0 at home"), "empty valley")
-	var t := Rules.people_title([{"away": false}, {"away": false}, {"away": true}])
-	check(t.begins_with("People: 2 at home, 1 away"), "two here, one away: %s" % t)
+	check(Rules.people_title([]).begins_with("People: 0 here"), "empty roster")
+	var t := Rules.people_title([{"away": false, "community": 0}, {"away": false, "community": 1}, {"away": true, "community": 1}])
+	check(t.begins_with("People: 2 here, 1 away"), "two here, one away: %s" % t)
 	check(not Rules.people_title([{"away": false}]).contains("away"), "nobody away: no away count")
 	var with_p := 0
 	for b in Rules.BAR_ITEMS:
 		if str(b.get("key", "")) == "P":
 			with_p += 1
+			check(str(b.tip).contains("local communities"), "the roster covers multiple communities")
 	check(with_p == 1, "the People button, and only it, has P: %d" % with_p)
 
 # #797 finding 2 (FIXLOG 2026-11-14): the camera director never moved in a running game. The

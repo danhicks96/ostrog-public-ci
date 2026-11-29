@@ -442,7 +442,7 @@ const BAR_ITEMS := [
 	{"id": "home", "group": "camera", "label": "Home", "key": "Home", "tip": "Centre camera on the settlement [Home]"},
 	{"id": "director", "group": "camera", "label": "Director", "key": "C", "tip": "Camera director: follows notable events automatically [C]"},
 	{"id": "favs", "group": "views", "label": "★ Favs", "key": "J", "tip": "Favourites: people you have marked to watch and follow [J]"},
-	{"id": "people", "group": "views", "label": "People", "key": "P", "tip": "People: everyone sworn to the colony, here or away, what they are doing and why [P]"},
+	{"id": "people", "group": "views", "label": "People", "key": "P", "tip": "People: people from the local communities, here or away, what they are doing and why [P]"},
 	{"id": "history", "group": "views", "label": "History", "key": "H", "tip": "Open local and colony history [H]"},
 	{"id": "timelapse", "group": "views", "label": "Timelapse", "key": "T", "tip": "Record and review bounded daily snapshots of a watched view [T]"},
 	{"id": "legends", "group": "views", "label": "Legends", "key": "L", "tip": "Open the Legends browser and world map [L]"},
@@ -867,7 +867,7 @@ static func people_title(list: Array) -> String:
 			away += 1
 		else:
 			here += 1
-	var t := "People: %d at home" % here
+	var t := "People: %d here" % here
 	if away > 0:
 		t += ", %d away" % away
 	return t + "   (Inspect to look, Follow to keep them in view)"

@@ -52,11 +52,15 @@ fn a_dwindling_community_collapses_and_its_last_one_is_on_record() {
         &e.kind,
         EventKind::Faring { now, .. } if now == "collapsed"
     )));
-    assert!(w
+    let survivor = w
         .events
         .pending
         .iter()
-        .any(|e| matches!(e.kind, EventKind::LastOne { agent, .. } if agent == ids[7])));
+        .find(|e| matches!(e.kind, EventKind::LastOne { agent, .. } if agent == ids[7]))
+        .expect("last local member");
+    let group = w.communities[0].name.clone();
+    assert!(hf_sim::view::narrate::line(&w, survivor)
+        .ends_with(&format!("is the last member of {group} still here.")));
     // And when the last one goes, the ending says why.
     die(&mut w, ids[7], "froze");
     w.events.pending.clear();
@@ -67,7 +71,13 @@ fn a_dwindling_community_collapses_and_its_last_one_is_on_record() {
         .pending
         .iter()
         .find_map(|e| match &e.kind {
-            EventKind::CommunityEnded { how, .. } => Some(how.clone()),
+            EventKind::CommunityEnded { how, .. } => {
+                assert_eq!(
+                    hf_sim::view::narrate::line(&w, e),
+                    format!("{group} is no longer a community here. They {how}.")
+                );
+                Some(how.clone())
+            }
             _ => None,
         })
         .expect("ended");

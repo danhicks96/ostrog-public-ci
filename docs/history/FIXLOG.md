@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-11-29 - Distinguish local communities in the People panel and history
+
+The People panel counts known community members here and away. It previously described people on the local map as being at home and belonging to a single colony, even after communities split. Fate reports now name the affected community and describe what happened here. An empty wider-world Legends page says which records are absent. Roster, fate and Legends checks cover these distinctions.
+
 ## 2026-11-27 - Egress point names the starting area
 
 Use the chosen term egress point for the local area selected on the world map,

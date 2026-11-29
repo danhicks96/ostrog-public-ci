@@ -99,7 +99,7 @@ pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
     }
     let r = &w.realm;
     if r.peoples.is_empty() {
-        return "[b]Legends[/b]\n\nThis world has no recorded history beyond it.".into();
+        return "[b]Legends[/b]\n\nNo peoples are recorded in the wider world.".into();
     }
     let (kind, id) = target.split_once(':').unwrap_or((target, "0"));
     let id: u32 = id.parse().unwrap_or(0);

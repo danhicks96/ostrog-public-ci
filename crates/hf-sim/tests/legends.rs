@@ -19,6 +19,22 @@ fn links(page: &str) -> Vec<(String, u32)> {
 }
 
 #[test]
+fn legends_without_wider_peoples_leaves_local_history_intact() {
+    let mut setup = hf_sim::setup::WorldSetup::new(3);
+    setup.realm_years = 0;
+    setup.history_years = 0;
+    let world = hf_sim::World::from_setup(&setup);
+    assert!(world.realm.peoples.is_empty());
+    assert!(world
+        .events
+        .pending
+        .iter()
+        .any(|event| matches!(event.kind, hf_sim::events::EventKind::SetupChosen { .. })));
+    let page = legends::page(&world, &Chronicle::in_memory().unwrap(), "world");
+    assert!(page.contains("No peoples are recorded in the wider world."));
+}
+
+#[test]
 fn every_page_links_only_to_what_exists_and_tells_its_record() {
     let w = hf_sim::World::from_setup(&hf_sim::setup::WorldSetup::new(3));
     let mut s = Session::new(w, Chronicle::in_memory().unwrap());
