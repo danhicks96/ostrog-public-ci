@@ -7,6 +7,36 @@
 - Result (200 days): seed 3 had 15,107 such failures and seed 8 had 11,558. Bare when chosen: 14,900 and 11,407 (about 99%); went bare on the way: 35 and 151; fruit again by the time they failed: 172 and 0. Someone else had picked the plant since the forager last saw it in 14,988 and 11,399 (99%). Belief age: under 1 hour 2,196 and 1,534; under 1 day 11,388 and 8,475; under 5 days 1,389 and 1,274; older 134 and 275. So the cause is a stale belief, mostly a day old or less: the forager chooses a plant that someone else already stripped, not one that goes bare while they walk. The older "another reached it first" column stays false for nearly all of them, because the pick happened before the forager set out.
 - Guard: the example is the check; it prints the table and the totals.
 
+## 2026-11-28: a community keeps a night watch while strangers are camped (OST-539)
+
+- Symptom: raiders took from the stores at night while everyone slept; nobody was ever awake on
+  purpose, so a raid was only noticed by the 25% wake roll near a raider.
+- Cause: nothing named anyone to stay up.
+- Fix: at 21:00 and again at 02:00 a community with a band camped within 40 tiles (not one told it
+  may eat) names a watcher: a grown, healthy, fed, rested member who has watched least, never
+  the one who just had it (`Community.watch`, `Community.watched`, serde default). The watch
+  runs to 02:00 and then to 06:00. The one named decides to stay up (`Goal::Watch`, appended)
+  beside the nearest stockpile unless worn out (rest under 0.15). An awake watcher within eight
+  tiles of a raider raises an alarm (`EventKind::RaisedAlarm`, appended, Notable): sleepers within
+  fifteen tiles wake, the raider puts down what they carried and goes back to camp, and the
+  watcher goes after them. Raids by beasts are not covered here. Saves load unchanged; seeded
+  digests move once strangers camp.
+- Guard: `tests/threats.rs::a_night_watch_catches_the_raider_at_the_stores` and
+  `::the_watch_passes_round` fail without the fix (nobody was named, no alarm existed).
+
+## 2026-11-28: nothing ever brought the dead to mind (OST-218)
+
+- Symptom: a widow carried the dead partner's blade every day and nothing linked it to them; a grave in sight or
+  the dead's child nearby did not stir anything either.
+- Fix: once an hour (`mind::bereavement::reminders`, called from `feel::step`) each awake person with a
+  bereavement not reminded of that dead within a day is checked for: the dead's grave in sight within six tiles,
+  a carried item whose recorded story names the dead as maker or a past owner, or the dead's child within four
+  tiles. A hit sets an appended `ThoughtKind::Reminded` of `-0.2 * bond` (a faint `+0.05` once the loss is older
+  than its span) and starts the day's cooldown (`work_cooldowns`, no new saved field). The `Remembered`
+  feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::carrying_the_dead_partners_blade_brings_them_to_mind` (nothing without the item;
+  a thought within the hour with it; no second one within the day).
+- Digests: a new thought kind only; runs with a bereaved person near a grave, a keepsake or a child move.
 ## 2026-11-28: out in the night dark feels like the dark (OST-542)
 
 - Symptom: walking alone across the valley at 01:00, far from any fire, felt the same as noon;
