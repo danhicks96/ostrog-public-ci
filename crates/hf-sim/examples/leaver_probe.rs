@@ -30,7 +30,7 @@ fn main() {
     for _ in 0..days * TICKS_PER_DAY {
         w.step();
         let tick = w.meta.tick;
-        if tick % 200 != 0 {
+        if !tick.is_multiple_of(200) {
             continue;
         }
         w.ensure_nav();
