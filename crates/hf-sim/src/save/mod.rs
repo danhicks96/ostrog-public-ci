@@ -315,6 +315,13 @@ mod research_frame_storage_tests {
         assert_eq!(loaded.grid.z_min, world.grid.z_min);
         assert_eq!(loaded.grid.z_max, world.grid.z_max);
         assert!(loaded.validated_research_frame().unwrap().is_some());
+        // Exercise the actual save directory path, not just the raw snapshot codec.
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path().join("research.hfsave");
+        let mut chronicle = Chronicle::in_memory().unwrap();
+        write(&world, &mut chronicle, &dir).unwrap();
+        let (from_disk, _) = read(&dir).unwrap();
+        assert!(from_disk.validated_research_frame().unwrap().is_some());
         let mut incomplete = world.clone();
         incomplete.meta.research_stored_realm = None;
         assert!(incomplete.validated_research_frame().is_err());
@@ -337,6 +344,20 @@ mod research_frame_storage_tests {
         )
         .unwrap();
         assert!(decode(&invalid).is_err());
+        // Keep the manifest internally consistent so rejection tests frame validation,
+        // not the unrelated checksum guard.
+        fs::write(dir.join("world.bin"), &invalid).unwrap();
+        let manifest_path = dir.join("manifest.json");
+        let mut manifest: Manifest =
+            serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+        manifest.world_sha256 = manifest::sha256(&invalid);
+        fs::write(
+            &manifest_path,
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
+        assert!(verify(&dir).is_ok());
+        assert!(read(&dir).is_err());
         // Direct restore is infallible; use of the frame must still fail closed.
         let restored = snap.restore();
         assert!(restored.validated_research_frame().is_err());
