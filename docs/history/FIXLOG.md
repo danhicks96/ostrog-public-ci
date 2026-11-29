@@ -12878,3 +12878,16 @@ an event log, `social::quartiles` and `social::reputation_quartiles` give the va
 its adults. Read-only helpers for the census; the alive report is unchanged.
 Guard: `tests/social.rs::courtship_stats_from_a_built_log` and
 `reputation_census_reads_a_built_case`.
+
+## 2026-11-29 OST-388: opinion of someone not seen for a season stayed where it was
+Symptom: on a probe, a person still held an exiled friend at +1.00 305 days after the exile; the
+top-five ties of most people were saturated.
+Cause: nothing lowered an opinion with time; `Relation.met` was read by nothing.
+Fix: once a day (the social stripe) each living person's opinion of anyone alive whom they have
+not met for more than three days moves toward a baseline: +0.3 for partner, parents, children
+and siblings, 0 for everyone else (a grudge cools the same way), by a factor of
+0.985 + 0.005 x familiarity a day (`FADE_GRACE`, `FADE_PER_DAY`, `FADE_WARMTH`, `KIN_BASE` in
+`social.rs`). Ties to the dead and to ids the world no longer holds are left alone. No rng. The
+rates are guesses until OST-390 measures them on seeds 1-8.
+Guard: `tests/social.rs::ties_fade_without_meeting`, `kin_fade_to_a_floor_not_to_nothing`,
+`a_grudge_cools_untended` and `the_dead_are_not_faded` fail without it.

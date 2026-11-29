@@ -130,7 +130,7 @@ Repaying a good turn moves hunger numbers, not food. Hand over a real meal. Trac
 
 ### OST-388 · Opinion of someone not seen for a season stays exactly where it was: fade it toward a baseline
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#PRN](https://github.com/danhicks96/ostrog-public-ci/pull/PRN)
 
 Opinion never changes with time apart. After three days without in-person contact, fade living ties once a day toward zero, or a +0.3 partner/kin baseline, using the proposed warmth-dependent rate. Leave opinions of the dead unchanged and use stable agent and relationship order without random draws. Tracking issue: [#289](https://github.com/danhicks96/ostrog-public-ci/issues/289).
 
