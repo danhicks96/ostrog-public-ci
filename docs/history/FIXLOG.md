@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-28: where "nothing to gather" failures come from (OST-134)
+
+- Symptom: after one fix covered about a third of the bare-bush failures (two foragers racing for one bush), the rest were undiagnosed.
+- Fix: `examples/plan_failed.rs` now prints, for failures with reason "nothing to gather", a table by belief age (under 1 hour, under 1 day, under 5 days, older), whether anyone else picked the plant since the forager last saw it, whether it was already bare when they set out, and the season it was seen in against the season now. Reads only. The failure event's goal reads "foraging" for both a hunger forage and a stock forage, so the table cannot split those two.
+- Result (200 days): seed 3 had 15,107 such failures and seed 8 had 11,558. Bare when chosen: 14,900 and 11,407 (about 99%); went bare on the way: 35 and 151; fruit again by the time they failed: 172 and 0. Someone else had picked the plant since the forager last saw it in 14,988 and 11,399 (99%). Belief age: under 1 hour 2,196 and 1,534; under 1 day 11,388 and 8,475; under 5 days 1,389 and 1,274; older 134 and 275. So the cause is a stale belief, mostly a day old or less: the forager chooses a plant that someone else already stripped, not one that goes bare while they walk. The older "another reached it first" column stays false for nearly all of them, because the pick happened before the forager set out.
+- Guard: the example is the check; it prints the table and the totals.
+
 ## 2026-11-28: a community keeps a night watch while strangers are camped (OST-539)
 
 - Symptom: raiders took from the stores at night while everyone slept; nobody was ever awake on
