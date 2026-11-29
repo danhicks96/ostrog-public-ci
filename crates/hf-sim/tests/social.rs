@@ -384,4 +384,47 @@ fn reputation_census_reads_a_built_case() {
     assert!((rep - 1.0 / 3.0).abs() < 0.05, "{rep}");
     let (q1, med, q3) = hf_sim::social::reputation_quartiles(&w).expect("adults to read");
     assert!(q1 <= med && med <= q3);
+
+#[test]
+fn a_small_child_and_a_parent_do_not_quarrel() {
+    // OST-510: talks that would certainly sour never become a quarrel when one side is a baby;
+    // between two grown people the same setup does.
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::Activity;
+    let mut quarrels = [0usize; 2];
+    for (case, small) in [false, true].into_iter().enumerate() {
+        for round in 0..40u64 {
+            let (mut w, p) = party(2);
+            let (a, b) = (w.agents[p[0]].id, w.agents[p[1]].id);
+            for &k in &p {
+                w.agents[k].born = -30 * hf_sim::time::TICKS_PER_YEAR as i64;
+                w.agents[k].mood = -0.9;
+            }
+            if small {
+                w.agents[p[1]].born = w.meta.tick as i64;
+            }
+            let t = w.meta.tick + round;
+            w.meta.tick = t;
+            w.agents[p[0]].pos = w.agents[p[1]].pos;
+            w.agents[p[0]].relate(b, -0.9, 0.5, t);
+            w.agents[p[1]].relate(a, -0.9, 0.5, t);
+            w.agents[p[0]].activity = Activity::Talking {
+                with: b,
+                ticks_left: 1,
+            };
+            w.agents[p[1]].activity = Activity::Talking {
+                with: a,
+                ticks_left: 1,
+            };
+            hf_sim::systems::act::step(&mut w);
+            quarrels[case] += w
+                .events
+                .pending
+                .iter()
+                .filter(|e| matches!(e.kind, EventKind::Quarrelled { .. }))
+                .count();
+        }
+    }
+    assert!(quarrels[0] >= 1, "grown people at odds do quarrel");
+    assert_eq!(quarrels[1], 0, "a baby and a parent never do");
 }

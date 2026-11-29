@@ -443,7 +443,10 @@ pub fn step(w: &mut World) {
                         ],
                     );
                     let quarrel_chance = (0.02 + ill_will * 0.35 + foul * 0.2).min(0.8);
-                    if rand::Rng::gen::<f32>(&mut rq) < quarrel_chance {
+                    // OST-510: an infant or small child never quarrels in a talk.
+                    let small = !w.agents[i].old_enough_for(crate::agents::Childhood::Older, tick)
+                        || !w.agents[j].old_enough_for(crate::agents::Childhood::Older, tick);
+                    if !small && rand::Rng::gen::<f32>(&mut rq) < quarrel_chance {
                         for (x, y) in [(i, j), (j, i)] {
                             let other = w.agents[y].id;
                             let a = &mut w.agents[x];

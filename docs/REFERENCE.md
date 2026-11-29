@@ -1455,18 +1455,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:200 | who carried the load |
 | accounts.rs:201 | who minded the animals |
 | accounts.rs:210 | someone |
-| accounts.rs:355 | {}, {phrase} |
-| accounts.rs:440 | someone |
-| accounts.rs:479 | someone |
-| accounts.rs:481 | saw it |
-| accounts.rs:482 | told by {} |
-| accounts.rs:483 | told |
-| accounts.rs:484 | read from a grave |
-| accounts.rs:486 | {} ({how}) |
-| accounts.rs:503 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:511 | someone |
-| accounts.rs:521 | {} and {} more |
-| accounts.rs:525 |  Said: {words} ({by}). |
+| accounts.rs:359 | {}, {phrase} |
+| accounts.rs:444 | someone |
+| accounts.rs:483 | someone |
+| accounts.rs:485 | saw it |
+| accounts.rs:486 | told by {} |
+| accounts.rs:487 | told |
+| accounts.rs:488 | read from a grave |
+| accounts.rs:490 | {} ({how}) |
+| accounts.rs:507 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:515 | someone |
+| accounts.rs:525 | {} and {} more |
+| accounts.rs:529 |  Said: {words} ({by}). |
 | agents.rs:516 | fur |
 | agents.rs:517 | feathers |
 | agents.rs:518 | scales |
@@ -3186,7 +3186,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:315 | {oname} was in the bed |
 | systems/act.rs:317 | the bed was taken |
 | systems/act.rs:410 | they left |
-| systems/act.rs:583 | a poisoning from {} |
+| systems/act.rs:586 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |
@@ -3386,14 +3386,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1659 | someone else is already at it |
 | systems/decide.rs:1662 | off work since they broke down |
 | systems/decide.rs:1664 | weighs nothing now |
-| systems/decide.rs:2659 | hunger |
-| systems/decide.rs:2664 | thirst |
-| systems/decide.rs:2669 | tiredness |
-| systems/decide.rs:2674 | days of food in store |
-| systems/decide.rs:2679 | night near with no bed or roof |
-| systems/decide.rs:2684 | arrival urge |
-| systems/decide.rs:2689 | leisure weight |
-| systems/decide.rs:2698 | nothing |
+| systems/decide.rs:2661 | hunger |
+| systems/decide.rs:2666 | thirst |
+| systems/decide.rs:2671 | tiredness |
+| systems/decide.rs:2676 | days of food in store |
+| systems/decide.rs:2681 | night near with no bed or roof |
+| systems/decide.rs:2686 | arrival urge |
+| systems/decide.rs:2691 | leisure weight |
+| systems/decide.rs:2700 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
