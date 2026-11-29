@@ -52,7 +52,7 @@ func _build_sky() -> void:
 			data[(y * w + x) * 2] = 0 if under else 255
 			data[(y * w + x) * 2 + 1] = 255 if Rules.blocks_light(t) else 0
 	var img := Image.create_from_data(w, h, false, Image.FORMAT_RG8, data)
-	if sky_tex == null:
+	if sky_tex == null or sky_tex.get_width() != w or sky_tex.get_height() != h:
 		sky_tex = ImageTexture.create_from_image(img)
 	else:
 		sky_tex.update(img)
@@ -64,7 +64,7 @@ func _build_sky() -> void:
 func update(d: float) -> void:
 	var presentation_delta := 0.0 if v.animation_frozen else d
 	sky_age += presentation_delta
-	if v.view_z != sky_z or sky_age > 4.0:
+	if v.view_z != sky_z or sky_age > 4.0 or sky_tex == null or sky_tex.get_width() != v.w or sky_tex.get_height() != v.h:
 		_build_sky()
 	var vp: Viewport = v.get_viewport()
 	var inv: Transform2D = vp.get_canvas_transform().affine_inverse()

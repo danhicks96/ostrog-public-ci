@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-29: sky mask after loading a different-sized world
+
+- Symptom: replacing a world with a differently sized save could leave the sky mask at the old size and produce a texture update error.
+- Cause: the light layer reused an image texture without checking whether its dimensions still matched the world.
+- Fix: recreate the sky-mask texture when its dimensions change; continue to update it in place when the size is unchanged.
+- Guard: the client test builds a mask, changes the world dimensions, and checks both resizing and same-size reuse.
+
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.

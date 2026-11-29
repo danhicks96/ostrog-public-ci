@@ -966,6 +966,23 @@ func test_walls_stop_light() -> void:
 	check(not Rules.blocks_light(1 << 16) and not Rules.blocks_light(3 << 16) and not Rules.blocks_light(0), "floor, ramp, open")
 
 
+func test_sky_mask_resizes_when_a_new_world_has_different_dimensions() -> void:
+	var view := UndergroundView.new()
+	view.viewport = get_root()
+	var layer := LightLayer.new()
+	layer.init(view)
+	layer._build_sky()
+	check(layer.sky_tex.get_width() == 1 and layer.sky_tex.get_height() == 1, "initial sky mask dimensions")
+	view.w = 2
+	view.h = 3
+	view.ground = PackedInt32Array([0, 0, 0, 0, 0, 0])
+	layer.update(0.0)
+	check(layer.sky_tex.get_width() == 2 and layer.sky_tex.get_height() == 3, "sky mask follows the new world dimensions")
+	var resized := layer.sky_tex
+	layer._build_sky()
+	check(layer.sky_tex == resized, "a same-size refresh reuses the sky texture")
+	layer.free()
+
 # FIXLOG 2026-10-30 fix-506-underground-context (#506): exercise the real covered-tile path,
 # including both sides of the shader contract rather than a standalone constant range.
 func test_underground_ambient_keeps_caves_readable() -> void:
