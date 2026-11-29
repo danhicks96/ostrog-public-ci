@@ -627,16 +627,26 @@ fn look(
     // (FIXLOG 2026-10-30, PR #476).
     let mut water: Option<TilePos> = None;
     let wr = sight.min(6);
-    // Fouled water seen or smelled, wherever it stands in reach: one foul shore noted
-    // is the pond remembered foul (water.rs `believed_tag` taints the whole body), so
-    // one tile per body is noted, not every fouled tile — a noted field of them churned
-    // the mind's place budget. The nose reaches where the sight window does not.
+    // Only individually sensed foul tiles participate in observation selection.
+    // The bounded component pass below does not consult hidden body provenance.
     let sr = smell.max(wr);
-    let mut tainted: Vec<&crate::floods::Body> = Vec::new();
+    // Refresh already-known foul water beside an intended drink, in addition
+    // to the bounded representatives of locally sensed water components.
+    let drink_stand = match &a.activity {
+        crate::mind::Activity::Going { to, then }
+            if matches!(then.as_ref(), crate::mind::Activity::Drinking { .. }) =>
+        {
+            Some(*to)
+        }
+        crate::mind::Activity::Drinking { .. } => Some(me),
+        _ => None,
+    };
     // Counted per look and committed once: the scan runs on pool threads, where a
     // thread-local would only ever see the calling thread's reads (the cost tests read it
     // from the serial single-looker path, which sees the exact count).
     let mut reads: u64 = 0;
+    // The sight scan is at most 13 by 13; keep it on the stack for clean looks.
+    let mut local_water = [false; 13 * 13];
     // One sr-radius grid read per tile; the wr subsequence keeps first-visible order
     // (#428, FIXLOG 2026-10-31). The underfoot tile overrides an earlier scan hit
     // (PR #476): standing in visible water, the current tile is the danger to note.
@@ -651,8 +661,11 @@ fn look(
             if !tile.flags.has(TileFlags::WATER) {
                 continue;
             }
-            if (water.is_none() || p == me) && dx.abs() <= wr && dy.abs() <= wr && sees(p) {
-                water = Some(p);
+            if dx.abs() <= wr && dy.abs() <= wr {
+                local_water[((dy + 6) * 13 + dx + 6) as usize] = true;
+                if (water.is_none() || p == me) && sees(p) {
+                    water = Some(p);
+                }
             }
             if !w.waters.foul.contains_key(&p) {
                 continue;
@@ -661,14 +674,80 @@ fn look(
             if !smelled && !sees(p) {
                 continue;
             }
-            if let Some(b) = crate::floods::body_at(w, p) {
-                if tainted.iter().any(|t| std::ptr::eq(*t, b)) {
-                    continue;
-                }
-                tainted.push(b);
-            }
             out.foul.push(p);
         }
+    }
+    if out.foul.len() > 1 {
+        // One representative per connected patch made entirely of individually
+        // visible water or independently smelled foul water. No body ids or unsensed
+        // cells participate. Intended known shores remain separately rechecked.
+        const FOUL_NOTES_PER_LOOK: usize = 8;
+        let intended = |p: TilePos| {
+            drink_stand.is_some_and(|at| crate::water::reaches(at, p))
+                && a.knowledge.get(Known::Water(p)).is_some()
+        };
+        // A compact array spans exactly the already-scanned local square. Only
+        // individually seen water and independently smelled foul water are marked.
+        // The four-connected traversal need only begin at foul cells.
+        let side = (2 * sr + 1) as usize;
+        let index = |p: TilePos| (p.y - me.y + sr) as usize * side + (p.x - me.x + sr) as usize;
+        let mut cells = vec![0u8; side * side];
+        for dy in -wr..=wr {
+            for dx in -wr..=wr {
+                if local_water[((dy + 6) * 13 + dx + 6) as usize] {
+                    let p = me.offset(dx, dy, 0);
+                    if sees(p) {
+                        cells[index(p)] = 1;
+                    }
+                }
+            }
+        }
+        for &p in &out.foul {
+            cells[index(p)] = 2;
+        }
+        let mut chosen = Vec::new();
+        for &start in &out.foul {
+            let start_index = index(start);
+            if cells[start_index] == 0 {
+                continue;
+            }
+            let mut pending = vec![start];
+            let mut component = Vec::new();
+            while let Some(p) = pending.pop() {
+                let at = index(p);
+                if cells[at] == 0 {
+                    continue;
+                }
+                if cells[at] == 2 {
+                    component.push(p);
+                }
+                cells[at] = 0;
+                for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+                    let q = p.offset(dx, dy, 0);
+                    if (q.x - me.x).abs() <= sr && (q.y - me.y).abs() <= sr && cells[index(q)] != 0
+                    {
+                        pending.push(q);
+                    }
+                }
+            }
+            component.sort_by_key(|p| (!intended(*p), p.y, p.x));
+            chosen.push(component[0]);
+            chosen.extend(component.into_iter().skip(1).filter(|p| intended(*p)));
+        }
+        chosen.sort_by_key(|p| (!intended(*p), p.y, p.x));
+        // Refresh every already-known intended shore, plus at most eight other
+        // components. This look scans one level, so at most nine positions can
+        // reach the drink stand; component partitioning prevents duplicates.
+        let mut other_count = 0;
+        chosen.retain(|p| {
+            if intended(*p) {
+                true
+            } else {
+                other_count += 1;
+                other_count <= FOUL_NOTES_PER_LOOK
+            }
+        });
+        out.foul = chosen;
     }
     WATER_READS.with(|c| c.set(c.get() + reads));
     out.water_note = water.map(|p| (p, perceived_tag(w, p)));
