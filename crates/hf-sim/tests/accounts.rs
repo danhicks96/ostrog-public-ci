@@ -411,3 +411,41 @@ fn a_grave_is_read_once_even_when_its_account_is_forgotten() {
         "standing there longer gives no second reading"
     );
 }
+
+#[test]
+fn a_small_child_is_not_told_of_a_death() {
+    // OST-512: an adult holding an account talks over and over with a baby and with a ten-year-old
+    // (grown at heart, here a grown stand-in); only the older one is told.
+    let (mut w, ids) = valley(4530, 6);
+    put(&mut w, ids[0], 60, 60);
+    put(&mut w, ids[1], 62, 60);
+    for (k, id) in ids.iter().enumerate().skip(2) {
+        put(&mut w, *id, 100, 20 + k as i32 * 3);
+    }
+    for id in &ids[1..] {
+        let i = idx(&w, *id);
+        w.agents[i].born = -30 * hf_sim::time::TICKS_PER_YEAR as i64;
+    }
+    hf_sim::systems::life::die(&mut w, ids[0], "fell".into());
+    assert!(
+        !w.agents[idx(&w, ids[1])].accounts.is_empty(),
+        "set up: the witness holds it"
+    );
+    // ids[2] is a newborn; ids[3] is grown.
+    let baby = idx(&w, ids[2]);
+    w.agents[baby].born = w.meta.tick as i64;
+    for _ in 0..80 {
+        let (t, b, g) = (idx(&w, ids[1]), idx(&w, ids[2]), idx(&w, ids[3]));
+        hf_sim::accounts::on_talk(&mut w, t, b);
+        hf_sim::accounts::on_talk(&mut w, t, g);
+        w.meta.tick += 1;
+    }
+    assert!(
+        w.agents[idx(&w, ids[2])].accounts.is_empty(),
+        "a baby is not told of a death"
+    );
+    assert!(
+        !w.agents[idx(&w, ids[3])].accounts.is_empty(),
+        "a grown person is"
+    );
+}

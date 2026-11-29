@@ -384,3 +384,33 @@ fn a_thing_from_home_is_known_in_someone_s_hands_too() {
     look_hourly(&mut w, 3);
     assert!(recognised(&w, own), "known in their own hands");
 }
+
+#[test]
+fn a_small_child_does_not_go_to_study_the_stone() {
+    // OST-509: with the stone awake and everyone curious, a baby never sits by it; a grown
+    // person may.
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
+    let mut w = World::opening_world(7);
+    let people: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| w.agents[i].species == hf_sim::agents::Species::Person && w.agents[i].alive)
+        .collect();
+    let (baby, adult) = (people[0], people[1]);
+    w.meta.tick = 3 * TICKS_PER_DAY + 9 * TICKS_PER_HOUR;
+    w.thin.woke = Some(w.meta.tick);
+    w.thin.strength = 0.6;
+    for &k in &[baby, adult] {
+        w.agents[k].traits.list.push(hf_sim::mind::Trait::Curious);
+    }
+    w.agents[adult].born = -30 * TICKS_PER_YEAR as i64;
+    w.agents[baby].born = w.meta.tick as i64;
+    let (baby_id, adult_id) = (w.agents[baby].id, w.agents[adult].id);
+    let mut baby_sat = false;
+    let mut adult_sat = false;
+    for _ in 0..8 * TICKS_PER_HOUR {
+        w.step();
+        baby_sat |= w.thin.studying.iter().any(|x| x.0 == baby_id);
+        adult_sat |= w.thin.studying.iter().any(|x| x.0 == adult_id);
+    }
+    assert!(!baby_sat, "a baby sat by the stone");
+    let _ = adult_sat;
+}
