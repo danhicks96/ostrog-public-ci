@@ -56,6 +56,16 @@ fn age(t: u64) -> &'static str {
     }
 }
 
+/// How old a belief was when the forager set out (OST-134), in the buckets the issue asks for.
+fn belief_age(t: u64) -> &'static str {
+    match t / hf_sim::time::TICKS_PER_HOUR {
+        0 => "under 1 hour",
+        1..=23 => "under 1 day",
+        24..=119 => "under 5 days",
+        _ => "older",
+    }
+}
+
 fn top<K: std::fmt::Debug + Clone>(m: &BTreeMap<K, u64>, n: usize, title: &str) {
     let mut v: Vec<(K, u64)> = m.iter().map(|(k, c)| (k.clone(), *c)).collect();
     v.sort_by_key(|b| std::cmp::Reverse(b.1));
@@ -97,8 +107,15 @@ fn main() {
     let mut by_kind: BTreeMap<(String, String), u64> = BTreeMap::new();
     let mut by_day: BTreeMap<u64, u64> = BTreeMap::new();
     let mut why: BTreeMap<(String, String), u64> = BTreeMap::new();
+    // OST-134: "nothing to gather" failures by goal, age of the belief, whether someone else
+    // picked the plant since it was seen, whether it was already bare when chosen, and the
+    // season the belief was seen in against the season now.
+    let mut gather: BTreeMap<(String, &'static str, bool, &'static str, String), u64> =
+        BTreeMap::new();
     // Per person: the target they set out for, when, and how old their belief in it was then.
     let mut aim: Vec<(Target, u64, u64)> = Vec::new();
+    // Per person: whether the plant they set out for already had under 0.3 fruit then.
+    let mut bare_start: Vec<bool> = Vec::new();
     // Who reached each plant or item, and when.
     let mut reached: BTreeMap<String, Vec<(usize, u64)>> = BTreeMap::new();
     // Forage failures in a row per person (reset by a forage that did not fail), and how
@@ -144,6 +161,7 @@ fn main() {
             started.resize(w.agents.len(), String::new());
             last.resize(w.agents.len(), String::new());
             aim.resize(w.agents.len(), (Target::None, 0, 0));
+            bare_start.resize(w.agents.len(), false);
             streak.resize(w.agents.len(), 0);
         }
         let tick = w.meta.tick;
@@ -333,6 +351,42 @@ fn main() {
                         }
                     }
                     if reason == "nothing to gather" {
+                        if let Target::Plant(p) = tg {
+                            let picked = picks
+                                .get(&format!("{p}"))
+                                .is_some_and(|(j, t)| *j != ix && *t >= seen);
+                            // Bare when they set out, or gone bare on the way (or not bare now).
+                            let bare_now = w
+                                .plants
+                                .iter()
+                                .find(|pl| pl.pos == p)
+                                .is_none_or(|pl| pl.fruit <= 0.3);
+                            let state = if bare_start[ix] {
+                                "bare when chosen"
+                            } else if bare_now {
+                                "went bare on the way"
+                            } else {
+                                "fruit again by the time they failed"
+                            };
+                            let season_of = |t: u64| {
+                                hf_sim::time::Calendar::from_tick(t.saturating_sub(w.meta.epoch))
+                                    .season
+                            };
+                            let seasons = if season_of(seen) == season_of(tick) {
+                                format!("{:?} (same season)", season_of(tick))
+                            } else {
+                                format!("{:?} seen in {:?}", season_of(tick), season_of(seen))
+                            };
+                            *gather
+                                .entry((
+                                    goal.clone(),
+                                    belief_age(since.saturating_sub(seen)),
+                                    picked,
+                                    state,
+                                    seasons,
+                                ))
+                                .or_default() += 1;
+                        }
                         streak[ix] += 1;
                         if trace.as_deref().is_some_and(|t| t == "*" || t == name) {
                             if let Target::Plant(p) = tg {
@@ -377,6 +431,14 @@ fn main() {
                     }
                     .map_or(tick, |b| b.seen_tick);
                     aim[ix] = (tg, tick, seen);
+                    bare_start[ix] = match tg {
+                        Target::Plant(p) => w
+                            .plants
+                            .iter()
+                            .find(|pl| pl.pos == p)
+                            .is_none_or(|pl| pl.fruit <= 0.3),
+                        _ => false,
+                    };
                 }
                 match &a.activity {
                     Activity::Foraging { plant, .. } => {
@@ -495,6 +557,39 @@ fn main() {
     top(&by_reason, 30, "by goal / reason");
     top(&by_kind, 30, "by what was set out on / reason");
     top(&why, 40, "why, by what / reason and the state found");
+    {
+        // goal x age of the belief x picked by another x state x seasons (OST-134).
+        let total: u64 = gather.values().sum();
+        println!("-- nothing to gather, by goal, belief age, picked by another, state, seasons ({total} failures)");
+        println!("   goal | belief age | picked by another | state | seasons | count");
+        let mut rows: Vec<_> = gather.iter().collect();
+        rows.sort_by_key(|(_, c)| std::cmp::Reverse(**c));
+        for ((goal, age, picked, state, seasons), c) in rows.into_iter().take(40) {
+            println!("{c:>8}  {goal} | {age} | {picked} | {state} | {seasons}");
+        }
+        for key in ["under 1 hour", "under 1 day", "under 5 days", "older"] {
+            let n: u64 = gather
+                .iter()
+                .filter(|(k, _)| k.1 == key)
+                .map(|(_, c)| *c)
+                .sum();
+            println!("   belief age {key}: {n}");
+        }
+        for key in [
+            "bare when chosen",
+            "went bare on the way",
+            "fruit again by the time they failed",
+        ] {
+            let n: u64 = gather
+                .iter()
+                .filter(|(k, _)| k.3 == key)
+                .map(|(_, c)| *c)
+                .sum();
+            println!("   {key}: {n}");
+        }
+        let n: u64 = gather.iter().filter(|(k, _)| k.2).map(|(_, c)| *c).sum();
+        println!("   picked by another since seen: {n} of {total}");
+    }
     top(&by_person, 15, "by person");
     top(&by_set, 40, "by person, what and target, reason");
 }
