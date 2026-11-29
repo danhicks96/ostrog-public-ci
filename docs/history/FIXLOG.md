@@ -9,6 +9,22 @@
 - Side effect: the night-watch tests in `threats.rs` swept seeds 3, 5 and 7; the fix moved seed 7's run (two people kept every watch, no alarm raised) and left the other seeds of a 1-10 sweep the same except seed 1 by one named night. They now sweep 3, 5 and 8, where the watch still passes round and rings its alarm.
 - Not done: the other slices of #49 (a reachable edge, turning back after a day, children kept with a parent, counting only arrivals).
 
+## 2026-11-29: the hearth tells what its own dead were known for (OST-546)
+
+- Symptom: thirty years of hearth tales and not one was about a dead member of the valley; the
+  record of what people are known for (OST-835) had no way to reach anyone's ears.
+- Cause: `hearth_evening` chose only between a tale someone lacked, a lived belief and the
+  other side of the portal.
+- Fix: a third source, scored 1.5 times the teller's talk weight (between a fresh tale and a
+  lived belief): a grown teller who holds a deed (strength 0.2 or more) of a dead member of
+  their own community, with a listener who does not. The tale reads "how <name> <what they
+  were known for>" in an ordinary `HearthTale` (no new event kind); each listener who lacked
+  it comes to hold it at 0.6 of the teller's strength. `Community.told_dead` (serde default)
+  stops the same teller telling the same person again within twenty days. Saves load
+  unchanged. Evenings where such a tale is told now differ, so seeded digests move.
+- Guard: `tests/culture.rs::the_hearth_remembers_its_own_dead` fails without the fix (no such
+  tale was ever told). The share of hearth tales naming a dead colonist on seeds 1-4 and
+  `repeat7` are not measured here, so the issue stays open.
 ## 2026-11-29: the leavers' stall on seed 6 does not reproduce, and neither of the two path causes held (OST-133)
 
 - Symptom: in the report behind #49, six people leaving the valley on seed 6 (Relentless) stood on one tile at z 3 for 38 hours and died of thirst, while six others reached the east edge.
