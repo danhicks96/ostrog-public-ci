@@ -3,7 +3,7 @@
 
 use crate::fmath::Det;
 use crate::ids::AgentId;
-use crate::time::TICKS_PER_DAY;
+use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
 use serde::{Deserialize, Serialize};
 
 /// How the dead stood to the bereaved; sets how long the loss is carried.
@@ -128,6 +128,21 @@ pub fn reminders(w: &mut crate::World) {
                 let old =
                     (now.saturating_sub(b.since) as f32) > b.tie.span_days() * TICKS_PER_DAY as f32;
                 let weight = if old { 0.05 } else { -0.2 * b.bond };
+                hits.push((i, b.who, weight));
+                break;
+            }
+        }
+    }
+    // The day itself (OST-219): once a year, in the hour of the death, for the first three years.
+    for (i, a) in w.agents.iter().enumerate() {
+        if !a.alive {
+            continue;
+        }
+        for b in &a.bereaved {
+            let age = now.saturating_sub(b.since);
+            let year = age / TICKS_PER_YEAR;
+            if (1..=3).contains(&year) && age % TICKS_PER_YEAR < TICKS_PER_HOUR {
+                let weight = -0.3 * b.bond * 0.5f32.powi(year as i32 - 1);
                 hits.push((i, b.who, weight));
                 break;
             }
