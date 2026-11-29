@@ -2017,7 +2017,7 @@ func test_playable_world_keeps_layered_art_with_the_batch_setting() -> void:
 	ProjectSettings.set_setting(key, previous)
 	var benchmark := WorldView.new()
 	root.add_child(benchmark)
-	benchmark.setup(sim, assets, true)
+	benchmark.call("setup", sim, assets, true)
 	check(benchmark.rust_renderer_enabled and benchmark.rust_renderer != null, "explicit benchmark can still select batches")
 	benchmark.free()
 	sim.free()
