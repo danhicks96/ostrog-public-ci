@@ -1135,10 +1135,10 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:608 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:629 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:648 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:693 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:660 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:681 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:700 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:745 | We do not eat {k}, because {who} fell ill of it and went hungry. |
 
 #### The Engine (`engine.rs`)
 
@@ -1403,7 +1403,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3282 strings (click to open)</summary>
+<details><summary>3288 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2441,9 +2441,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
-| society.rs:262 | close |
-| society.rs:264 | divided |
-| society.rs:266 | uneasy |
+| society.rs:265 | close |
+| society.rs:267 | divided |
+| society.rs:269 | uneasy |
 | species.rs:40 | diurnal |
 | species.rs:145 | deep |
 | species.rs:146 | dark |
@@ -3271,22 +3271,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/crafts.rs:337 | refused to learn {} from {} |
 | systems/crafts.rs:345 | taught by {} |
 | systems/culture.rs:206 | how their people tell it: {telling} |
-| systems/culture.rs:286 | told by {tname} at the hearth |
-| systems/culture.rs:294 | the tale that {} |
-| systems/culture.rs:316 | how they came to hold that {} |
-| systems/culture.rs:319 | what they remember of the other side of the portal |
-| systems/culture.rs:364 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
-| systems/culture.rs:395 | hold that {} |
-| systems/culture.rs:601 | first |
-| systems/culture.rs:602 | second |
-| systems/culture.rs:603 | third |
-| systems/culture.rs:604 | fourth |
-| systems/culture.rs:605 | fifth |
-| systems/culture.rs:606 | {n}th |
-| systems/culture.rs:624 | starvation |
-| systems/culture.rs:904 | ale |
-| systems/culture.rs:906 | berry wine |
-| systems/culture.rs:909 | drunk |
+| systems/culture.rs:295 | one who is gone |
+| systems/culture.rs:325 | how {dname} {said} |
+| systems/culture.rs:337 | told by {tname} at the hearth |
+| systems/culture.rs:345 | the tale that {} |
+| systems/culture.rs:367 | how they came to hold that {} |
+| systems/culture.rs:370 | what they remember of the other side of the portal |
+| systems/culture.rs:416 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
+| systems/culture.rs:447 | hold that {} |
+| systems/culture.rs:653 | first |
+| systems/culture.rs:654 | second |
+| systems/culture.rs:655 | third |
+| systems/culture.rs:656 | fourth |
+| systems/culture.rs:657 | fifth |
+| systems/culture.rs:658 | {n}th |
+| systems/culture.rs:676 | starvation |
+| systems/culture.rs:956 | ale |
+| systems/culture.rs:958 | berry wine |
+| systems/culture.rs:961 | drunk |
+| systems/culture.rs:1000 | kept the valley fed |
+| systems/culture.rs:1001 | stood against strangers |
+| systems/culture.rs:1002 | saw the dead laid to rest |
+| systems/culture.rs:1003 | stood by the hurt and the lonely |
 | systems/decide.rs:103 | someone |
 | systems/decide.rs:107 | search_for_the_lost |
 | systems/decide.rs:108 | go looking for one of the lost near {at} |
