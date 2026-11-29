@@ -312,3 +312,39 @@ fn a_brawl_frightens_the_timid_and_angers_the_victims_friends() {
     assert_eq!(w.agents[walled].feelings.of(F::Fear), 0.0);
     assert_eq!(w.agents[walled].feelings.of(F::Anger), 0.0);
 }
+
+#[test]
+fn a_beast_slain_and_a_fire_out_bring_relief() {
+    // OST-544: the beast's victims lose the fear of it and are relieved; one who never met it
+    // holds nothing. Those who saw a fire are relieved when it goes out.
+    use hf_sim::mind::thoughts::ThoughtKind::{Relieved, SawFire};
+    let (mut w, p) = party(4);
+    let (frightened, other, saw) = (p[0], p[1], p[2]);
+    let beast = &mut w.agents[p[3]];
+    beast.alive = false;
+    beast.name = "Scarfang".into();
+    let bid = beast.id;
+    let t = w.meta.tick;
+    w.agents[frightened]
+        .feelings
+        .feel(F::Fear, Some(bid), 0.7, t, None);
+    let at = w.agents[frightened].pos;
+    let hunter = w.agents[other].id;
+    happen(
+        &mut w,
+        at,
+        EventKind::BeastSlain {
+            agent: hunter,
+            beast: "Scarfang".into(),
+            hurt: 3,
+        },
+    );
+    assert!(w.agents[frightened].thoughts.has(Relieved));
+    assert_eq!(w.agents[frightened].feelings.of(F::Fear), 0.0);
+    assert!(!w.agents[other].thoughts.has(Relieved));
+    // A fire put out.
+    w.agents[saw].thoughts.add(SawFire, t, None);
+    happen(&mut w, at, EventKind::FireOut { at, burned: 4 });
+    assert!(w.agents[saw].thoughts.has(Relieved));
+    assert!(!w.agents[saw].thoughts.has(SawFire));
+}
