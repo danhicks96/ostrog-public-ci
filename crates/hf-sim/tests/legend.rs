@@ -647,3 +647,89 @@ fn clothing_replacement_prefers_best_usable_set() {
         EventKind::NewClothes { agent, .. } if *agent == a
     )));
 }
+
+/// OST-384: a thing made finely by its own keeper is cherished the day they take it up, and a
+/// ring given at a pairing is dear at once; an ordinary store tool starts fresh.
+#[test]
+fn ones_own_fine_work_is_cherished_when_taken_up() {
+    let mut w = small(384);
+    let p = w.meta.founding_site;
+    let a = w.spawn_agent(Species::Person, p);
+    let b = w.spawn_agent(Species::Person, p);
+    let ia = w.agents.iter().position(|x| x.id == a).unwrap();
+    let ib = w.agents.iter().position(|x| x.id == b).unwrap();
+    let own = held_tool(&mut w, ia, ia, 0.9);
+    let theirs = held_tool(&mut w, ib, ia, 0.9);
+    let plain = held_tool(&mut w, ia, ia, 0.4);
+    let cherished = |w: &World, id| {
+        w.items
+            .iter()
+            .find(|it| it.id == id)
+            .unwrap()
+            .story
+            .as_ref()
+            .unwrap()
+            .cherished
+    };
+    assert!(cherished(&w, own), "own fine work is dear at once");
+    assert!(!cherished(&w, theirs), "someone else's is not");
+    assert!(!cherished(&w, plain), "ordinary work is not");
+}
+
+#[test]
+fn a_ring_given_at_a_pairing_is_cherished_at_once() {
+    let mut w = small(385);
+    let p = w.meta.founding_site;
+    let a = w.spawn_agent(Species::Person, p);
+    let b = w.spawn_agent(Species::Person, p);
+    let ring = w.create_item(ItemKind::Jewel, 1, ItemPlace::Ground(p), 0.6, "test");
+    hf_sim::systems::life::give_ring(&mut w, a, b);
+    let it = w.items.iter().find(|it| it.id == ring).unwrap();
+    assert!(matches!(it.place, ItemPlace::Held(_)), "the ring was given");
+    assert!(it.story.as_ref().unwrap().cherished);
+}
+
+/// OST-386: losing a dead partner's blade weighs more than losing any well-used tool, and
+/// wakes grief for them.
+#[test]
+fn an_heirloom_breaking_weighs_more_and_renews_grief() {
+    use hf_sim::legend::Story;
+    use hf_sim::mind::feelings::FeelingKind;
+    use hf_sim::mind::ThoughtKind;
+    let mut w = small(386);
+    let p = w.meta.founding_site;
+    let a = w.spawn_agent(Species::Person, p);
+    let dead = w.spawn_agent(Species::Person, p);
+    let ia = w.agents.iter().position(|x| x.id == a).unwrap();
+    let idd = w.agents.iter().position(|x| x.id == dead).unwrap();
+    w.agents[idd].alive = false;
+    let plain = Story {
+        cherished: true,
+        ..Default::default()
+    };
+    hf_sim::legend::lost_treasure(&mut w, ia, &plain);
+    let weight = |w: &World| {
+        w.agents[ia]
+            .thoughts
+            .list
+            .iter()
+            .find(|t| t.kind == ThoughtKind::LostTreasure)
+            .unwrap()
+            .weight
+    };
+    let w_plain = weight(&w);
+    assert_eq!(w.agents[ia].feelings.of(FeelingKind::Grief), 0.0);
+    let keepsake = Story {
+        cherished: true,
+        keepsake_of: Some((dead, "Them".into())),
+        ..Default::default()
+    };
+    hf_sim::legend::lost_treasure(&mut w, ia, &keepsake);
+    assert!(
+        weight(&w) < w_plain * 1.5,
+        "weighs about 1.6 times as much: {} vs {}",
+        weight(&w),
+        w_plain
+    );
+    assert!(w.agents[ia].feelings.of(FeelingKind::Grief) > 0.3);
+}

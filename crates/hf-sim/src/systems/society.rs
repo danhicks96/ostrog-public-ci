@@ -264,7 +264,12 @@ pub fn leave_valley(w: &mut World, i: usize) {
     for (item, n) in carried {
         w.consume_item(item, n, "carried off");
     }
-    w.unpair(id);
+    let how = if w.agents[i].exiled {
+        crate::agents::Parted::Exiled
+    } else {
+        crate::agents::Parted::Left
+    };
+    w.unpair(id, how);
     let a = &mut w.agents[i];
     a.tool = None;
     a.tool_quality = 0.0;

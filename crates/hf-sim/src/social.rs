@@ -17,7 +17,8 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
-/// What a community thinks of `of`: the mean opinion of those who know them.
+/// What a community thinks of `of`: the mean opinion of those who know them. Read by the
+/// census only (`reputation_quartiles`) until OST-109 lets it steer anything.
 pub fn reputation(w: &World, of: AgentId) -> f32 {
     let (mut sum, mut n) = (0.0, 0.0);
     for a in w.agents.iter().filter(|a| a.alive && a.id != of) {
@@ -31,6 +32,65 @@ pub fn reputation(w: &World, of: AgentId) -> f32 {
     } else {
         0.0
     }
+}
+
+/// How one pairing came about (OST-420): the days from the pair's first talk to the pairing,
+/// and the talks between them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Courtship {
+    pub days: u64,
+    pub talks: u32,
+}
+
+/// Read the courtships out of an event log (in tick order): for each `Paired`, the first
+/// `Talked` of that pair (either order) before it and the talks since. A pairing whose pair
+/// never talked on record is left out. Read-only; the census prints the median and quartiles.
+pub fn courtship_stats(log: &[crate::events::Event]) -> Vec<Courtship> {
+    use std::collections::BTreeMap;
+    let key = |a: AgentId, b: AgentId| if a < b { (a, b) } else { (b, a) };
+    let mut talks: BTreeMap<(AgentId, AgentId), (u64, u32)> = BTreeMap::new();
+    let mut out = Vec::new();
+    for e in log {
+        match &e.kind {
+            EventKind::Talked { a, b, .. } => {
+                let t = talks.entry(key(*a, *b)).or_insert((e.tick, 0));
+                t.1 += 1;
+            }
+            EventKind::Paired { a, b } => {
+                if let Some((first, n)) = talks.get(&key(*a, *b)) {
+                    out.push(Courtship {
+                        days: e.tick.saturating_sub(*first) / TICKS_PER_DAY,
+                        talks: *n,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The nearest-rank quartiles (first, median, third) of `values`, or `None` when empty.
+pub fn quartiles(mut values: Vec<f64>) -> Option<(f64, f64, f64)> {
+    if values.is_empty() {
+        return None;
+    }
+    values.sort_by(|a, b| a.total_cmp(b));
+    let at = |q: f64| values[((values.len() - 1) as f64 * q) as usize];
+    Some((at(0.25), at(0.5), at(0.75)))
+}
+
+/// OST-439: what the valley thinks of each living adult, by quartile (read by the census only
+/// until reputation steers anything).
+pub fn reputation_quartiles(w: &World) -> Option<(f64, f64, f64)> {
+    let tick = w.meta.tick;
+    quartiles(
+        w.agents
+            .iter()
+            .filter(|a| a.alive && a.stage(tick) == crate::agents::LifeStage::Adult)
+            .map(|a| f64::from(reputation(w, a.id)))
+            .collect(),
+    )
 }
 
 pub fn observe(w: &mut World) {
