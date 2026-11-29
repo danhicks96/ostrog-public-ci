@@ -1345,6 +1345,14 @@ Give contributors a linked, text-first architecture map from the README. Start w
 
 **First implementation acceptance:** A contributor can trace a person decision and world change from source to screen and save without knowing the directory layout. The same PR updates maps when ownership, timing, shape, storage or consumers change. Verify links and machine-checkable anchors, reuse existing generated reference tooling where practical, and test that one fixture change to a mapped contract detects stale docs without requiring edits for unrelated refactors. Keep the docs source-only and distinguish measured costs from investigation leads.
 
+### OST-1505 · Make the soak table script fail when a worker or replay check fails
+
+**Priority:** High · **Milestone:** Make the repo easier to navigate and profile · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
+
+`tools/soak/run4.sh` starts each seed's soak, and each resume comparison, in the background and waits without collecting exit statuses, so a crashed worker or a failed resume check is reported as success. A seed with fewer than two ring saves prints "skipped" and still exits 0, so a soak that produced no saves passes. An output directory reused with a different `SEEDS` list keeps stale per-seed files from the earlier run, and those enter the summary as if current. Verified on main: a failing background job followed by `wait` leaves the script's exit status 0, and a missing ring save reaches the "skipped" branch with overall exit 0.
+
+**Acceptance:** `tools/soak/run4.sh` exits non-zero when any seed's soak or any resume comparison fails, and when a seed ends with fewer than two ring saves; a reused output directory cannot mix stale per-seed files into the summary (clean them or refuse the directory); the existing four-seed happy path still prints the same `SOAK` and `RESUME` lines. Simulation state is unchanged.
+
 ### OST-403 · Friendship and enmity are not things a person has, only a number read off at a glance
 
 **Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
