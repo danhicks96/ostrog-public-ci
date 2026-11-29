@@ -57,10 +57,10 @@ pub fn observe(w: &mut World) {
 
     // OST-450: once a day each person's untested lessons fade, striped over twenty hours so
     // the cost is spread out.
-    if tick % crate::time::TICKS_PER_HOUR == 0 {
+    if tick.is_multiple_of(crate::time::TICKS_PER_HOUR) {
         let hour = tick / crate::time::TICKS_PER_HOUR;
         for (i, a) in w.agents.iter_mut().enumerate() {
-            if a.alive && (i as u64 + hour) % 24 == 0 {
+            if a.alive && (i as u64 + hour).is_multiple_of(24) {
                 a.learning.fade(tick);
             }
         }
