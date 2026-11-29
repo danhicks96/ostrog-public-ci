@@ -1057,7 +1057,7 @@ Thirty years of hearth tales and not one is about the valley's own dead. With th
 
 ### OST-517 · A siege weighs on the valley while it lasts
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
 
 **Tracking issue:** #149
 
@@ -1067,7 +1067,7 @@ A host camped against the valley gives its people an `UnderSiege` thought each d
 
 ### OST-518 · Escaping the rising water leaves a thought and a memory
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
 
 **Tracking issue:** #154
 
@@ -1077,7 +1077,7 @@ Someone who makes for higher ground (or cannot get out) holds `FledTheWater` and
 
 ### OST-519 · The end of a siege or a flood is a relief
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
 
 **Tracking issue:** #159
 
@@ -1087,7 +1087,7 @@ A siege lifting or the water receding gives the people who carried it a `Relieve
 
 ### OST-544 · A beast brought down and a fire put out bring relief
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
 
 **Tracking issue:** #535
 
