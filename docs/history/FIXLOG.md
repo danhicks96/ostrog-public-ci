@@ -7,6 +7,26 @@
   is 576,000 ticks) within the hour of the death; if so the person gets `Reminded` at `-0.3 * bond * 0.5^(year-1)`.
   Later years pass quietly. The `Remembered` feed event of the issue is left to OST-804.
 - Guard: `tests/mourning.rs::the_first_anniversary_of_a_death_is_felt` (felt at year 1; nothing at year 4).
+## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
+
+- Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
+  felt anything; only a fight with a stranger moved onlookers.
+- Cause: `feel::observe`'s `Fought` branch acted only when one side was in a band.
+- Fix: when both are of the valley, each onlooker with sight within ten tiles (not the two
+  fighting) is afraid (0.25) if a child or cautious (0.5 or more), else angry at the one who
+  struck (0.3) if they like the other 0.3 more; otherwise nothing. No save change; seeded
+  digests move where fights are seen.
+- Guard: `tests/feelings.rs::a_brawl_frightens_the_timid_and_angers_the_victims_friends`. The
+  feelings-per-head-year and breaks measurements on seeds 1-4 are not run.
+
+## 2026-11-29: a known healer is believed sooner (OST-572)
+
+- Symptom: someone the listener had watched heal was believed no sooner than anyone.
+- Cause: `telling::trust` read opinion, familiarity and independence only.
+- Fix: trust gains `0.2 * r`, `r` being the sum of the listener's own `repute` of the teller
+  (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
+  Saves unchanged; seeded digests move where a listener holds such a record.
+- Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
@@ -12808,3 +12828,60 @@ the simulation changes only for people who sleep rough more than one night runni
 Guard: `tests/slept.rs::a_week_on_the_ground_weighs_more_than_one_night` fails without the extra
 weight (seven nights weighed the same as one); `a_night_in_a_bed_resets_the_rough_count` covers
 the reset.
+
+## 2026-11-29 OST-450: a lesson kept its confidence for ever
+Symptom: a lesson learned in year 2 steered a person in year 25 exactly as hard as one learned
+yesterday.
+Cause: `Lesson.confidence` moved only when the same thing happened again; `last_tested` was kept
+and never read.
+Fix: `Learning::fade` takes a fiftieth off every lesson untested for a day (floor 0.05) and drops
+those under 0.06, freeing the cap. Each person is faded once a day, striped over the day by
+index. No rng.
+Guard: `tests/e16_phase1.rs::an_untested_lesson_fades` fails without it (an untested lesson held
+its confidence for 200 days); a lesson confirmed on day 10 stays above the untested one.
+
+## 2026-11-29 OST-384: a given or self-made treasure was no dearer than a store tool
+Symptom: a ring given at a pairing, or a fine thing its maker took up, was cherished only after
+70 uses by its keeper.
+Cause: cherishing came only from `keeper_uses >= CHERISH_USES`.
+Fix: a ring given at a pairing is cherished at once, and a piece of fine quality (0.85 or more)
+is cherished the day its own maker takes it up (with the `Cherished` event). Another's work and
+ordinary work start fresh as before.
+Guard: `tests/legend.rs::ones_own_fine_work_is_cherished_when_taken_up` and
+`a_ring_given_at_a_pairing_is_cherished_at_once` fail without it.
+
+## 2026-11-29 OST-386: losing a dead partner's blade hurt as much as losing any tool
+Symptom: a cherished thing breaking was a flat -0.35 for four days whoever it had been.
+Cause: `LostTreasure` was added unshaped in `legend::wear` and the clothes system.
+Fix: `legend::lost_treasure` shapes the thought by whose it was: 1.6 times for a keepsake of
+someone (and Grief 0.4 about them if they are dead), 1.3 for a gift, 1.2 for one's own making,
+else as before; the length scales the same way. Both call sites use it.
+Guard: `tests/legend.rs::an_heirloom_breaking_weighs_more_and_renews_grief` fails without it.
+
+## 2026-11-29 OST-425: a pairing that ended left no record
+Symptom: a dead or exiled former partner was just another name; nothing said they had been
+paired.
+Cause: `World::unpair` and `die_at` cleared `partner` and recorded nothing.
+Fix: `Agent.former` (at most six: who, when, how) with `Parted` (Died, Left, Exiled, Separated,
+appended; old saves load empty). `World::unpair` takes how it ended; `justice::exile` marks the
+agent `exiled` so a leaver who was exiled is told apart from one who walked out. Nothing reads
+`former` yet, so no behaviour changes.
+Guard: `tests/qa_1020_medium.rs::an_exiled_partner_is_remembered_as_former` fails without it.
+
+## 2026-11-29 OST-372: turned out of a bed, a person forgot who was in it
+Symptom: the later of two sleepers to a bed got up with "the bed was taken" and no feeling about
+the other.
+Cause: the plan failure did not look up who held the bed.
+Fix: the later sleeper thinks a little less of the one in the bed (-0.03, familiarity +0.01) and
+the failed plan reads "{name} was in the bed".
+Guard: `tests/sleep_bed.rs::turned_out_of_a_bed_one_thinks_a_little_less_of_who_was_in_it`
+fails without it.
+
+## 2026-11-29 OST-420 and OST-439: pairing speed and reputation were not measured
+Symptom: nothing in the repo said how fast people pair or what the valley thinks of anyone;
+`social::reputation` had no caller.
+Fix: `social::courtship_stats` reads days from first talk to pairing and the talks between from
+an event log, `social::quartiles` and `social::reputation_quartiles` give the valley's opinion of
+its adults. Read-only helpers for the census; the alive report is unchanged.
+Guard: `tests/social.rs::courtship_stats_from_a_built_log` and
+`reputation_census_reads_a_built_case`.
