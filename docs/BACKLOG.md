@@ -2501,7 +2501,7 @@ Part of OST-147: the client half of a related item's "the world continues". Trac
 
 ### OST-153 · `ostrog soak` prints PASS with no word about the people: add `--alive` lines and an alive CSV
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
 
 Every soak table in `docs/soak/` is made from these lines (OST-156, `tools/soak/run4.sh`); if aliveness is not printed there, it is not reviewed. Tracking issue: [#70](https://github.com/danhicks96/ostrog-public-ci/issues/70).
 
