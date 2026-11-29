@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-11-29: someone leaving the valley aims at an edge they can reach, turns back when there is none, and a small child stays unless a parent goes (OST-1315, OST-1316, OST-1317)
+
+- Symptom: people leaving the valley stood at one tile for hours (#49).
+- Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
+- Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
+- Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
 ## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
 
 - Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
@@ -12891,3 +12897,14 @@ and the seed, so old saves need nothing stored. The per-child fall is a guess (t
 for a fifth); OST-438 can tune the level.
 Guard: `tests/generations.rs::couples_who_want_children_have_more` fails without it (the wants
 did not exist, and a person with two children wanted as much as one with none).
+## 2026-11-29 OST-399: a partner away or exiled was never missed
+Symptom: the one left behind felt nothing for a partner sent away or away for weeks; the tie
+simply sat at its old value.
+Cause: nothing read the absence of someone dear.
+Fix: a new `ThoughtKind::Longing` (appended). Each day a living person who has not met a partner,
+parent, child or close friend (opinion 0.6 or more) for three days or more, where that one is
+away or gone from the valley but not dead, carries a `Longing` weighing -0.15 x opinion and easing
+as 1 / (1 + ten-day periods apart); for a partner or child it never falls below a third of its
+start. No rng.
+Guard: `tests/social.rs::a_partner_away_is_missed` and
+`an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.
