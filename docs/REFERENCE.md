@@ -1099,6 +1099,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Mourning | mourning | -0.45 | 1.0 |
 | NightDark | out in the dark | -0.1 | 0.2 |
 | Reminded | reminded of them | -0.2 | 0.5 |
+| Longing | missing someone | -0.15 | 1.5 |
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
