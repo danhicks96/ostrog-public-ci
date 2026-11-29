@@ -22,6 +22,26 @@ Setup names the selected local area the landing site and identifies the founding
   `tools/publish`, and report its absence in a public snapshot.
 - Guard: `tools/tests/frame_time_harness_guard_test.py` covers public and private trees, invalid
   and valid plans, and a missing harness.
+## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
+
+- Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
+  felt anything; only a fight with a stranger moved onlookers.
+- Cause: `feel::observe`'s `Fought` branch acted only when one side was in a band.
+- Fix: when both are of the valley, each onlooker with sight within ten tiles (not the two
+  fighting) is afraid (0.25) if a child or cautious (0.5 or more), else angry at the one who
+  struck (0.3) if they like the other 0.3 more; otherwise nothing. No save change; seeded
+  digests move where fights are seen.
+- Guard: `tests/feelings.rs::a_brawl_frightens_the_timid_and_angers_the_victims_friends`. The
+  feelings-per-head-year and breaks measurements on seeds 1-4 are not run.
+
+## 2026-11-29: a known healer is believed sooner (OST-572)
+
+- Symptom: someone the listener had watched heal was believed no sooner than anyone.
+- Cause: `telling::trust` read opinion, familiarity and independence only.
+- Fix: trust gains `0.2 * r`, `r` being the sum of the listener's own `repute` of the teller
+  (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
+  Saves unchanged; seeded digests move where a listener holds such a record.
+- Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
