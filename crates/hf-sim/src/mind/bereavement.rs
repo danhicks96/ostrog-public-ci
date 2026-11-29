@@ -11,10 +11,10 @@ use serde::{Deserialize, Serialize};
 pub enum Tie {
     /// A partner: forty days.
     Partner,
-    /// A child: forty days.
-    Child,
     /// A parent: twenty days.
     Parent,
+    /// Appended (OST-216): a child, forty days. Kept last so the saved order of the others holds.
+    Child,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -59,7 +59,85 @@ pub fn forbids_pairing(a: &crate::agents::Agent, now: u64) -> bool {
     })
 }
 
+/// The `work_cooldowns` key that holds a mourner back from the same grave until tomorrow.
+pub fn visit_key(dead: AgentId) -> u32 {
+    0xC000_0000 | (dead.0 & 0x0FFF_FFFF)
+}
+
+/// A visit to the grave eases the weight of the loss: the bond falls by 5%, to a floor of 0.3.
+pub fn eased_by_visit(list: &mut [Bereavement], dead: AgentId) {
+    for b in list.iter_mut().filter(|b| b.who == dead) {
+        b.bond = (b.bond * 0.95).max(0.3_f32.min(b.bond));
+    }
+}
+
 /// The summed weight of every open loss, clamped to -0.8.
 pub fn total(list: &[Bereavement], now: u64) -> f32 {
     list.iter().map(|b| b.weight(now)).sum::<f32>().max(-0.8)
+}
+
+/// The `work_cooldowns` key that holds a reminder back from the same dead until tomorrow.
+fn reminded_key(dead: AgentId) -> u32 {
+    0xD000_0000 | (dead.0 & 0x0FFF_FFFF)
+}
+
+/// What brings someone back (OST-218): once an hour, for each awake person who holds a
+/// bereavement not reminded of that dead within a day, a hit on the dead's grave in sight within
+/// six tiles, an item they carry whose recorded story names the dead as its maker or a past
+/// owner, or the dead's child within four tiles. A hit sets a `Reminded` thought of
+/// `-0.2 * bond` (a faint `+0.05` once the loss is older than its span) and starts the day's
+/// cooldown.
+pub fn reminders(w: &mut crate::World) {
+    use crate::items::ItemPlace;
+    let now = w.meta.tick;
+    let mut hits: Vec<(usize, AgentId, f32)> = Vec::new();
+    for (i, a) in w.agents.iter().enumerate() {
+        if !a.alive || a.bereaved.is_empty() || a.activity.is_asleep() {
+            continue;
+        }
+        for b in &a.bereaved {
+            if a.work_cooldowns
+                .get(&reminded_key(b.who))
+                .is_some_and(|u| *u > now)
+            {
+                continue;
+            }
+            let grave = w.graves.iter().any(|g| {
+                g.dead == b.who
+                    && g.pos.z == a.pos.z
+                    && g.pos.dist(a.pos) <= 6
+                    && crate::mind::perception::can_see(&w.grid, a.pos, g.pos)
+            });
+            let keepsake = w.items.iter().any(|it| {
+                it.place == ItemPlace::Carried(a.id)
+                    && it.story.as_ref().is_some_and(|s| {
+                        s.maker == Some(b.who) || s.owners.iter().any(|(o, _, _)| *o == b.who)
+                    })
+            });
+            let child = !grave
+                && !keepsake
+                && w.agents.iter().find(|d| d.id == b.who).is_some_and(|dead| {
+                    w.agents.iter().any(|c| {
+                        c.alive
+                            && dead.children.contains(&c.id)
+                            && c.pos.z == a.pos.z
+                            && c.pos.dist(a.pos) <= 4
+                    })
+                });
+            if grave || keepsake || child {
+                let old =
+                    (now.saturating_sub(b.since) as f32) > b.tie.span_days() * TICKS_PER_DAY as f32;
+                let weight = if old { 0.05 } else { -0.2 * b.bond };
+                hits.push((i, b.who, weight));
+                break;
+            }
+        }
+    }
+    for (i, dead, weight) in hits {
+        let a = &mut w.agents[i];
+        a.thoughts
+            .add_shaped(crate::mind::ThoughtKind::Reminded, weight, 0.5, now);
+        a.work_cooldowns
+            .insert(reminded_key(dead), now + TICKS_PER_DAY);
+    }
 }

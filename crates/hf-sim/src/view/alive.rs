@@ -139,6 +139,8 @@ fn slot(a: &Activity) -> usize {
         Activity::Wandering { .. } => 7,
         Activity::Working { .. } => WORKING,
         Activity::Drinking { .. } => 9,
+        // Drawn as standing still (OST-217): no sprite of its own yet.
+        Activity::Mourning { .. } => LOITERING,
     }
 }
 
@@ -325,6 +327,14 @@ struct MajorWatch {
     /// The event's place; with `None` the event always settles as missed.
     at: Option<TilePos>,
     shown: bool,
+}
+
+impl AliveTally {
+    /// How many (person, hour) mood samples `observe_hour` has taken, for a test that checks a
+    /// scene was sampled as often as it was stepped.
+    pub fn mood_samples(&self) -> usize {
+        self.mood.len()
+    }
 }
 
 impl Default for AliveTally {
