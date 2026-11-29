@@ -12889,5 +12889,5 @@ and siblings, 0 for everyone else (a grudge cools the same way), by a factor of
 0.985 + 0.005 x familiarity a day (`FADE_GRACE`, `FADE_PER_DAY`, `FADE_WARMTH`, `KIN_BASE` in
 `social.rs`). Ties to the dead and to ids the world no longer holds are left alone. No rng. The
 rates are guesses until OST-390 measures them on seeds 1-8.
-Guard: `tests/social.rs::ties_fade_without_meeting`, `kin_fade_to_a_floor_not_to_nothing`,
+Guard: `tests/tie_fade.rs::ties_fade_without_meeting`, `kin_fade_to_a_floor_not_to_nothing`,
 `a_grudge_cools_untended` and `the_dead_are_not_faded` fail without it.
