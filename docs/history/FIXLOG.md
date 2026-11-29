@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-11-29: the leavers' stall on seed 6 does not reproduce, and neither of the two path causes held (OST-133)
+
+- Symptom: in the report behind #49, six people leaving the valley on seed 6 (Relentless) stood on one tile at z 3 for 38 hours and died of thirst, while six others reached the east edge.
+- Probe: `crates/hf-sim/examples/leaver_probe.rs` steps seed 6 (Relentless) for 110 days. Every 200 ticks, the cadence of `society::leavers`, it checks each person who is leaving with no community and no path, and says whether the straight-line edge target is walkable, joined to them by the nav regions, or already remembered as a failed path.
+- Result: 2 stalled checks in the whole run, both on day 101, both someone one or ten tiles from the south edge on ground level z 2. In both the target was walkable, reachable and not a remembered failure, so neither (a) an unreachable target nor (b) a remembered failed path held. No one stood at z 3, and no group of six stalled.
+- So the 38-hour stall is not reproduced on today's code. The paths that stalled it earlier (the water-over-the-head refusal and the nav-region changes) have moved since the report, and the two stalls seen now clear on the next check. Cause (c), a ledge whose way down was cut, is not ruled out for the original run, and the probe can be rerun on other seeds and deities.
+- What stays open on #49: the leaver still skips `decide` entirely (`decide.rs:296-301`), so a stuck leaver cannot drink, eat or sleep. That is the slice that would stop the deaths whatever blocks the path.
+
 ## 2026-11-28: where "nothing to gather" failures come from (OST-134)
 
 - Symptom: after one fix covered about a third of the bare-bush failures (two foragers racing for one bush), the rest were undiagnosed.
