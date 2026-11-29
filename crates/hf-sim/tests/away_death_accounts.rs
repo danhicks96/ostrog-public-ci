@@ -1,4 +1,4 @@
-//! Staged research controls; uncompiled and not evidence of natural prevalence.
+//! Staged controls; these do not establish how often away deaths occur naturally.
 use hf_sim::{
     accounts::{self, How},
     agents::Species,
