@@ -623,6 +623,26 @@ Thirty years of hearth tales and not one is about the valley's own dead. With th
 
 **Acceptance:** In a staged community where one person holds a deed about a dead member and two listeners do not, at the next hearth evening the teller tells it, both listeners hold the entry, and the tale names the dead person; the same teller does not repeat it within twenty days. A FIXLOG entry is added.
 
+### OST-548 · A brawl between neighbours is felt by those who saw it
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+**Tracking issue:** #557
+
+Onlookers of a fight between two people of the valley feel nothing today: the timid and the young are afraid, a friend of the one struck is angry at the one who struck, and everyone else, or out of sight, feels nothing.
+
+**Acceptance:** A staged brawl leaves the cautious onlooker afraid and the victim's friend angry; the striker's friend and an onlooker out of sight feel nothing.
+
+### OST-572 · A known healer is believed sooner
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+**Tracking issue:** #581
+
+Trust in a teller's word gains a term from what the listener has themselves seen or heard of the teller (the known-for record), so someone watched healing is believed a little sooner.
+
+**Acceptance:** Two listeners alike in opinion and familiarity, base trust under the belief bar: the one holding a known-for record of the teller trusts them over the bar and the other does not.
+
 ## Waiting on code or measurement
 
 ### OST-104 · Tell who took up building something, and why
