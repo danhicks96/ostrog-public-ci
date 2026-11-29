@@ -571,11 +571,23 @@ Two foragers racing for one bush explained about a third of the bare-bush failur
 
 ### OST-539 · A community sets a night watch while strangers or beasts are about
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#778](https://github.com/danhicks96/ostrog-public-ci/pull/778)
+
+**Tracking issue:** #530
 
 Raiders take from the stores at night while everyone sleeps, and nobody is ever awake on purpose. When a camped band is sighted near home, or the stores were raided in the last two days, the community names a watcher from the grown, rested members (the one who has watched least), who sits up beside the stockpile until 02:00, and a second one takes it to 06:00. A watcher who sees a raider or a drawn beast near the stores raises an alarm: the sleepers nearby wake and that raid fails. Colonists decide; the player gives no orders.
 
 **Acceptance:** With a sighted camped band one named member is awake beside the stockpile at 23:00; a raider sent at 00:30 triggers one alarm, nearby sleepers wake and no raid follows that hour; with no band about nobody watches; over six nights at least four different members watch. A FIXLOG entry is added and any enum variant is appended.
+
+### OST-835 · Keep a fading record of what each person is known for (first slice of the reputation umbrella)
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+
+**Tracking issue:** #327
+
+Nobody has a reputation: the only function that would compute one is never called. This slice keeps, for each person, a short record of what they have seen or heard others do ("known for"), fed from deeds already evented, and fading with time. It is held per observer, never as world truth, and no decision reads it yet. Talk, the judge, the inspect panel and the hearth tales (OST-546) build on it as later slices.
+
+**Acceptance:** A person who sees a deed of another in their community holds a "known for" entry about them with a strength and the tick it was last reinforced; entries fade over days and are dropped when faint; the record is small and bounded; old saves load with none; a guard test shows a witnessed deed is held by the witness and not by someone far away, and that it fades. A FIXLOG entry is added.
 
 ## Waiting on code or measurement
 

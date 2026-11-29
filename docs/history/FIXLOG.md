@@ -6,6 +6,23 @@
   daily visitor at bond 0.9 fell under 0.5 after about twelve visits and the bar lapsed before its twenty days.
 - Fix: the bar no longer reads the bond; any partner's death bars pairing for the span.
 - Guard: `tests/mourning.rs::a_visited_grave_does_not_lift_the_pairing_bar` (a bond eased to its floor still bars at day 11).
+## 2026-11-28: a community keeps a night watch while strangers are camped (OST-539)
+
+- Symptom: raiders took from the stores at night while everyone slept; nobody was ever awake on
+  purpose, so a raid was only noticed by the 25% wake roll near a raider.
+- Cause: nothing named anyone to stay up.
+- Fix: at 21:00 and again at 02:00 a community with a band camped within 40 tiles (not one told it
+  may eat) names a watcher: a grown, healthy, fed, rested member who has watched least, never
+  the one who just had it (`Community.watch`, `Community.watched`, serde default). The watch
+  runs to 02:00 and then to 06:00. The one named decides to stay up (`Goal::Watch`, appended)
+  beside the nearest stockpile unless worn out (rest under 0.15). An awake watcher within eight
+  tiles of a raider raises an alarm (`EventKind::RaisedAlarm`, appended, Notable): sleepers within
+  fifteen tiles wake, the raider puts down what they carried and goes back to camp, and the
+  watcher goes after them. Raids by beasts are not covered here. Saves load unchanged; seeded
+  digests move once strangers camp.
+- Guard: `tests/threats.rs::a_night_watch_catches_the_raider_at_the_stores` and
+  `::the_watch_passes_round` fail without the fix (nobody was named, no alarm existed).
+
 ## 2026-11-28: nothing ever brought the dead to mind (OST-218)
 
 - Symptom: a widow carried the dead partner's blade every day and nothing linked it to them; a grave in sight or
