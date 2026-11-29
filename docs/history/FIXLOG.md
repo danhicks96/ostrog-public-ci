@@ -12762,3 +12762,71 @@ the simulation changes only for people who sleep rough more than one night runni
 Guard: `tests/slept.rs::a_week_on_the_ground_weighs_more_than_one_night` fails without the extra
 weight (seven nights weighed the same as one); `a_night_in_a_bed_resets_the_rough_count` covers
 the reset.
+
+## 2026-11-29 OST-450: a lesson kept its confidence for ever
+Symptom: a lesson learned in year 2 steered a person in year 25 exactly as hard as one learned
+yesterday.
+Cause: `Lesson.confidence` moved only when the same thing happened again; `last_tested` was kept
+and never read.
+Fix: `Learning::fade` takes a fiftieth off every lesson untested for a day (floor 0.05) and drops
+those under 0.06, freeing the cap. Each person is faded once a day, striped over the day by
+index. No rng.
+Guard: `tests/e16_phase1.rs::an_untested_lesson_fades` fails without it (an untested lesson held
+its confidence for 200 days); a lesson confirmed on day 10 stays above the untested one.
+
+## 2026-11-29 OST-431: an exile was felt by nobody
+Symptom: after a partner was exiled the one left behind had no thought, feeling or memory of it
+and took up a feud and a new pairing within days.
+Cause: `EventKind::Exiled` was pushed by `justice::exile` and read by no observer.
+Fix: a new `ThoughtKind::LovedOneExiled` (-0.4 for 8 days, appended) and a Hardship memory about
+the exiled for partner, parents, children, siblings and anyone at +0.6 or more toward them
+(scaled by opinion for non-kin), and Grief about the exiled (0.2 + 0.4 x opinion) from the feel
+stage. A stranger feels nothing.
+Guard: `tests/justice.rs::exile_hurts_those_who_loved_them` fails without it (no thought or
+grief for the partner and the friend); a stranger holds neither.
+
+## 2026-11-29 OST-384: a given or self-made treasure was no dearer than a store tool
+Symptom: a ring given at a pairing, or a fine thing its maker took up, was cherished only after
+70 uses by its keeper.
+Cause: cherishing came only from `keeper_uses >= CHERISH_USES`.
+Fix: a ring given at a pairing is cherished at once, and a piece of fine quality (0.85 or more)
+is cherished the day its own maker takes it up (with the `Cherished` event). Another's work and
+ordinary work start fresh as before.
+Guard: `tests/legend.rs::ones_own_fine_work_is_cherished_when_taken_up` and
+`a_ring_given_at_a_pairing_is_cherished_at_once` fail without it.
+
+## 2026-11-29 OST-386: losing a dead partner's blade hurt as much as losing any tool
+Symptom: a cherished thing breaking was a flat -0.35 for four days whoever it had been.
+Cause: `LostTreasure` was added unshaped in `legend::wear` and the clothes system.
+Fix: `legend::lost_treasure` shapes the thought by whose it was: 1.6 times for a keepsake of
+someone (and Grief 0.4 about them if they are dead), 1.3 for a gift, 1.2 for one's own making,
+else as before; the length scales the same way. Both call sites use it.
+Guard: `tests/legend.rs::an_heirloom_breaking_weighs_more_and_renews_grief` fails without it.
+
+## 2026-11-29 OST-425: a pairing that ended left no record
+Symptom: a dead or exiled former partner was just another name; nothing said they had been
+paired.
+Cause: `World::unpair` and `die_at` cleared `partner` and recorded nothing.
+Fix: `Agent.former` (at most six: who, when, how) with `Parted` (Died, Left, Exiled, Separated,
+appended; old saves load empty). `World::unpair` takes how it ended; `justice::exile` marks the
+agent `exiled` so a leaver who was exiled is told apart from one who walked out. Nothing reads
+`former` yet, so no behaviour changes.
+Guard: `tests/qa_1020_medium.rs::an_exiled_partner_is_remembered_as_former` fails without it.
+
+## 2026-11-29 OST-372: turned out of a bed, a person forgot who was in it
+Symptom: the later of two sleepers to a bed got up with "the bed was taken" and no feeling about
+the other.
+Cause: the plan failure did not look up who held the bed.
+Fix: the later sleeper thinks a little less of the one in the bed (-0.03, familiarity +0.01) and
+the failed plan reads "{name} was in the bed".
+Guard: `tests/sleep_bed.rs::turned_out_of_a_bed_one_thinks_a_little_less_of_who_was_in_it`
+fails without it.
+
+## 2026-11-29 OST-420 and OST-439: pairing speed and reputation were not measured
+Symptom: nothing in the repo said how fast people pair or what the valley thinks of anyone;
+`social::reputation` had no caller.
+Fix: `social::courtship_stats` reads days from first talk to pairing and the talks between from
+an event log, `social::quartiles` and `social::reputation_quartiles` give the valley's opinion of
+its adults. Read-only helpers for the census; the alive report is unchanged.
+Guard: `tests/social.rs::courtship_stats_from_a_built_log` and
+`reputation_census_reads_a_built_case`.
