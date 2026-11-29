@@ -134,6 +134,25 @@ pub fn observe(w: &mut World) {
                 } else {
                     None
                 };
+                // OST-548: a fight between two of the valley is seen too. The timid and the
+                // young are afraid; a friend of the one struck is angry at the one who struck.
+                if let (None, Some(p)) = (foe, at) {
+                    let tick = w.meta.tick;
+                    for k in crate::mind::perception::witnesses(w, p, 10, false) {
+                        let o = &w.agents[k];
+                        if o.id == *a || o.id == *b {
+                            continue;
+                        }
+                        let timid =
+                            o.is_child(tick) || o.dispositions.is_some_and(|d| d.caution >= 0.5);
+                        let (op_a, op_b) = (o.opinion_of(*a), o.opinion_of(*b));
+                        if timid {
+                            feel(w, k, F::Fear, None, 0.25, e.id);
+                        } else if op_b >= op_a + 0.3 {
+                            feel(w, k, F::Anger, Some(*a), 0.3, e.id);
+                        }
+                    }
+                }
                 if let (Some(f), Some(p)) = (foe, at) {
                     for k in seen_near(w, p, 10) {
                         // The bold are angered, the rest afraid.

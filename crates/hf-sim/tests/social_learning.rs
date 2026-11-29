@@ -222,3 +222,26 @@ fn a_poultice_taught_in_talk_makes_tending_a_choice_later() {
     );
     assert!(run(true), "taught, they weigh tending the sick");
 }
+
+#[test]
+fn a_known_healer_is_believed_sooner() {
+    // OST-572: two listeners with the same opinion and familiarity of a teller, base trust under
+    // BELIEVE; the one who has watched the teller tend holds a little more regard and takes it.
+    let (mut w, ids) = camp(4891, 3);
+    let (t, l1, l2) = (ids[0], ids[1], ids[2]);
+    teacher(&mut w, t, Technique::ForageFar);
+    for l in [l1, l2] {
+        set_opinion(&mut w, l, t, -0.1, 0.1);
+    }
+    let base = hf_sim::mind::telling::trust(&w.agents[idx(&w, l1)], t);
+    assert!(
+        base < hf_sim::mind::telling::BELIEVE,
+        "set up under BELIEVE: {base}"
+    );
+    let tick = w.meta.tick;
+    let i1 = idx(&w, l1);
+    w.agents[i1].repute.push((t, 3, 0.8, tick));
+    let seen = hf_sim::mind::telling::trust(&w.agents[i1], t);
+    assert!(seen >= hf_sim::mind::telling::BELIEVE, "{seen}");
+    assert!(seen > hf_sim::mind::telling::trust(&w.agents[idx(&w, l2)], t));
+}
