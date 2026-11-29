@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-11-29 - Keep watched worlds on the complete terrain and entity artwork
+
+A river crossing lost the river, shore and most objects when the experimental batch setting was enabled. Playable views now use the layered scenery even when that older setting is enabled; the explicit frame-prep benchmark can still select batches.
+
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
