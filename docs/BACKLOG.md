@@ -4787,7 +4787,7 @@ No entries yet. Stretch ideas are not available to claim until promoted to `Read
 
 ### OST-450 · A lesson fades when it is not tested again
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
@@ -4795,7 +4795,7 @@ See the FIXLOG entry dated 2026-11-29 for the change.
 
 ### OST-431 · An exile is felt by those who loved them
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
@@ -4803,7 +4803,7 @@ See the FIXLOG entry dated 2026-11-29 for the change.
 
 ### OST-384 · A given ring or one's own fine work is cherished at once
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
@@ -4811,7 +4811,7 @@ See the FIXLOG entry dated 2026-11-29 for the change.
 
 ### OST-386 · Losing an heirloom weighs more and renews grief
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
@@ -4819,7 +4819,7 @@ See the FIXLOG entry dated 2026-11-29 for the change.
 
 ### OST-425 · A pairing that ended is remembered as former
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
@@ -4827,7 +4827,7 @@ See the FIXLOG entry dated 2026-11-29 for the change.
 
 ### OST-372 · Turned out of a bed, a person minds who was in it
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
@@ -4835,7 +4835,7 @@ See the FIXLOG entry dated 2026-11-29 for the change.
 
 ### OST-420 · Pairing speed is measured from the event log
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
@@ -4843,7 +4843,7 @@ See the FIXLOG entry dated 2026-11-29 for the change.
 
 ### OST-439 · The valley's opinion of its adults is measured
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** PRLINK
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
