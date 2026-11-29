@@ -88,6 +88,10 @@
   (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
   Saves unchanged; seeded digests move where a listener holds such a record.
 - Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
+## 2026-11-29 - Keep watched worlds on the complete terrain and entity artwork
+
+A river crossing lost the river, shore and most objects when the experimental batch setting was enabled. Playable views now use the layered scenery even when that older setting is enabled; the explicit frame-prep benchmark can still select batches.
+
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
