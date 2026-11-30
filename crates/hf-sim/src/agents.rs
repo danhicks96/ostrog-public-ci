@@ -56,6 +56,15 @@ pub struct Appearance {
     pub clothing_colour: u8,
 }
 
+/// How a pairing ended (OST-425). Append-only: the numbers are saved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Parted {
+    Died,
+    Left,
+    Exiled,
+    Separated,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Agent {
     pub id: AgentId,
@@ -151,6 +160,10 @@ pub struct Agent {
     /// founded only once the first of its leavers steps off the map.
     #[serde(default)]
     pub bound_for: Option<u32>,
+    /// Checks (every 200 ticks) at which someone leaving found no way to an edge; at a day's
+    /// worth they turn back and stay (society.rs leavers, OST-1316).
+    #[serde(default)]
+    pub stuck_leaving: u16,
     #[serde(default)]
     pub genome: crate::genetics::Genome,
     #[serde(default)]
@@ -159,6 +172,13 @@ pub struct Agent {
     pub father: Option<AgentId>,
     #[serde(default)]
     pub partner: Option<AgentId>,
+    /// Appended (OST-425): who they were paired with before, newest last (at most six), with
+    /// when it ended and how.
+    #[serde(default)]
+    pub former: Vec<(AgentId, u64, Parted)>,
+    /// Appended (OST-425): sent out of the valley by justice, not walked out on their own.
+    #[serde(default)]
+    pub exiled: bool,
     #[serde(default)]
     pub children: Vec<AgentId>,
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
