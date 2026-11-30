@@ -4871,7 +4871,7 @@ No entries yet. Stretch ideas are not available to claim until promoted to `Read
 
 ### OST-431 · An exile is felt by those who loved them
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#805](https://github.com/danhicks96/ostrog-public-ci/pull/805)
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#826](https://github.com/danhicks96/ostrog-public-ci/pull/826)
 
 See the FIXLOG entry dated 2026-11-29 for the change.
 
