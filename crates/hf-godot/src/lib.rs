@@ -1446,7 +1446,13 @@ impl SimHost {
             return d;
         };
         let to = s.world.tick();
-        match summary::catch_up_card(&s.world, &s.chronicle, from_tick.max(0) as u64, to, 12) {
+        match summary::catch_up_card(
+            &s.world,
+            &s.chronicle,
+            from_tick.max(0) as u64,
+            to,
+            summary::CATCH_UP_DETAIL_LIMIT,
+        ) {
             Ok(card) => {
                 d.set("text", &GString::from(card.bbcode().as_str()));
                 d.set("has_news", card.has_news);
@@ -1472,7 +1478,12 @@ impl SimHost {
             return d;
         };
         let now = s.world.tick();
-        match summary::catch_up_card_span(&s.world, &s.chronicle, which, 12) {
+        match summary::catch_up_card_span(
+            &s.world,
+            &s.chronicle,
+            which,
+            summary::CATCH_UP_DETAIL_LIMIT,
+        ) {
             Ok(Some(card)) => {
                 let (from, to) =
                     summary::catch_up_span_bounds(s.world.meta.epoch, now, which).unwrap_or((0, 0));
