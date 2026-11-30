@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-11-30: a lesson died with the one who learned it (OST-452)
+
+- Symptom: after someone drowned through the ice, nobody else kept the lesson and nobody told it, so the next fisher walked onto the same ice.
+- Fix: people of the same community within 12 tiles of a drowning through the ice keep a WaterDepth/Death lesson at that spot (confidence at least 0.55), and the existing talk (`beliefs::share`) passes a hard lesson on at a tenth under the teller's, weighed by trust. A rival tells it a tile off; one who resents the listener keeps quiet. No rng, no extra talk.
+- Guard: `crates/hf-sim/tests/lessons_told.rs`.
+
 ## 2026-11-30: verify all incoming commit identities
 
 - Symptom: invalid attribution could pass the older merge-commit checks.

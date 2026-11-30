@@ -1407,7 +1407,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3294 strings (click to open)</summary>
+<details><summary>3295 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3254,7 +3254,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/arms.rs:195 | took five blows and held |
 | systems/arms.rs:196 | took ten blows and held |
 | systems/arms.rs:250 | worn out |
-| systems/beliefs.rs:230 | starvation |
+| systems/beliefs.rs:270 | starvation |
 | systems/combat.rs:43 | on the hunt |
 | systems/combat.rs:156 | by a spear {why} |
 | systems/combat.rs:208 | fighting off a beast |
@@ -3472,7 +3472,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:718 | a made limb |
 | systems/health.rs:720 | a wooden leg |
 | systems/health.rs:722 | a wooden hand |
-| systems/learn.rs:203 | from watching {dname} |
+| systems/learn.rs:79 | through the ice |
+| systems/learn.rs:254 | from watching {dname} |
 | systems/life.rs:91 | worn out |
 | systems/life.rs:112 | worn |
 | systems/life.rs:160 | starvation |

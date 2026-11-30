@@ -250,8 +250,43 @@ impl Learning {
         self.lessons.push(lesson);
     }
 
+    /// OST-452: a lesson heard from someone else. It lands under the teller's own confidence,
+    /// weighed by how far the listener trusts them, and never lowers one the listener already
+    /// holds. It carries no origin event: the listener did not live it.
+    pub fn hear(&mut self, from: &Lesson, trust: f32, pos: Option<TilePos>, tick: u64) {
+        let told = (from.confidence * 0.9 * (0.5 + 0.5 * trust.clamp(0.0, 1.0))).min(0.7);
+        if told < 0.1 {
+            return;
+        }
+        if let Some(l) = self
+            .lessons
+            .iter_mut()
+            .find(|x| x.cue == from.cue && x.outcome == from.outcome && x.pos == pos)
+        {
+            if told > l.confidence {
+                l.confidence = told;
+            }
+            return;
+        }
+        if self.lessons.len() >= LESSON_CAP {
+            return;
+        }
+        self.lessons.push(Lesson {
+            cue: from.cue,
+            outcome: from.outcome,
+            pos,
+            confidence: told,
+            formed: tick,
+            last_tested: tick,
+            confirmations: 0,
+            contradictions: 0,
+            origins: Vec::new(),
+        });
+    }
+
     pub fn lesson(
         &self,
+
         cue: ObservationKind,
         outcome: OutcomeKind,
         pos: Option<TilePos>,

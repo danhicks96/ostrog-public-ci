@@ -4431,7 +4431,7 @@ People soften old frights unless the danger shows itself again. That also lets a
 
 ### OST-452 · A lesson dies with the one who learned it: nobody warns a neighbour about the ice or the foul pond
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In progress · **Developer:** Ostrog CI Social (SF) · **Public PR:** Pending
 
 - Inner life and the living world. In Dwarf Fortress, knowledge and rumour move person to person and place to place, so what one person lived through reaches others changed. - Ostrog already does this for techniques, plants and deaths. It skips the one kind of knowledge that keeps people alive. - What a watcher should see: a survivor tells friends "don't go on the north pond", a rival tells it wrong, and someone heeds it or does not. Tracking issue: [#232](https://github.com/danhicks96/ostrog-public-ci/issues/232).
 

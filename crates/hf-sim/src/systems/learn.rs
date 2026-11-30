@@ -66,6 +66,57 @@ pub fn observe(w: &mut World) {
         }
     }
 
+    // OST-452: those near a drowning through the ice see it, and keep the lesson of that water.
+    let drowned: Vec<(
+        crate::ids::TilePos,
+        crate::ids::EventId,
+        u64,
+        crate::ids::AgentId,
+    )> = w
+        .last_events
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Died { agent, cause } if cause.contains("through the ice") => {
+                e.at.or_else(|| w.agents.iter().find(|a| a.id == *agent).map(|a| a.pos))
+                    .map(|at| (at, e.id, e.tick, *agent))
+            }
+            _ => None,
+        })
+        .collect();
+    for (at, event, etick, who) in drowned {
+        let community = w
+            .agents
+            .iter()
+            .find(|a| a.id == who)
+            .and_then(|a| a.community);
+        for a in w.agents.iter_mut() {
+            if !a.alive
+                || a.id == who
+                || a.species != crate::agents::Species::Person
+                || a.community != community
+                || a.pos.z != at.z
+                || a.pos.dist(at) > 12
+            {
+                continue;
+            }
+            a.learning.learn(
+                crate::mind::ObservationKind::WaterDepth,
+                crate::mind::OutcomeKind::Death,
+                Some(at),
+                true,
+                etick,
+                Some(event),
+            );
+            if let Some(l) = a.learning.lessons.iter_mut().find(|x| {
+                x.cue == crate::mind::ObservationKind::WaterDepth
+                    && x.outcome == crate::mind::OutcomeKind::Death
+                    && x.pos == Some(at)
+            }) {
+                l.confidence = l.confidence.max(0.55);
+            }
+        }
+    }
+
     // E16's first outcome hooks stay event-driven and personal: the person who caused a breach
     // or cave-in gets evidence of the real consequence, while nobody else receives a global
     // lesson merely because the world knows the event occurred.

@@ -62,6 +62,46 @@ pub fn share(w: &mut World, i: usize, j: usize, tick: u64) {
             trigger: problem.trigger,
         });
     }
+    // OST-452: a hard lesson (a death, a harm) is told in the same talk. A friend tells it as
+    // it is, a rival tells it a tile off, and one who resents the listener keeps it to themselves.
+    // No rng and no extra talk.
+    for (t, l) in [(i, j), (j, i)] {
+        let teller = w.agents[t].id;
+        let listener = w.agents[l].id;
+        let Some(lesson) = w.agents[t]
+            .learning
+            .lessons
+            .iter()
+            .filter(|x| {
+                x.confidence >= 0.4
+                    && matches!(
+                        x.outcome,
+                        crate::mind::OutcomeKind::Death | crate::mind::OutcomeKind::Harm
+                    )
+            })
+            .max_by(|a, b| a.confidence.total_cmp(&b.confidence))
+            .cloned()
+        else {
+            continue;
+        };
+        let opinion = w.agents[t].opinion_of(listener);
+        if (-0.65..-0.2).contains(&opinion) {
+            continue;
+        }
+        let trust = (0.5 + w.agents[l].opinion_of(teller)).clamp(0.0, 1.0);
+        let pos = match lesson.pos {
+            Some(p) if opinion < -0.65 => {
+                let x = if p.x + 1 < w.grid.width - 1 {
+                    p.x + 1
+                } else {
+                    p.x - 1
+                };
+                Some(crate::ids::TilePos::new(x, p.y, p.z))
+            }
+            other => other,
+        };
+        w.agents[l].learning.hear(&lesson, trust, pos, tick);
+    }
     // Word of the lost passes on too, a little less exact each time it is told.
     for (t, l) in [(i, j), (j, i)] {
         let teller = w.agents[t].id;
