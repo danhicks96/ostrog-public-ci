@@ -36,9 +36,9 @@ fn main() -> anyhow::Result<()> {
         for _ in 0..days * TICKS_PER_DAY {
             s.step()?;
             for e in s.world.last_events.iter() {
-                match e.kind {
+                match &e.kind {
                     EventKind::Paired { .. } => pair_days.push((e.tick - start) / TICKS_PER_DAY),
-                    other => count_courting(&other, &mut courting, &mut ended),
+                    other => count_courting(other, &mut courting, &mut ended),
                 }
             }
         }
