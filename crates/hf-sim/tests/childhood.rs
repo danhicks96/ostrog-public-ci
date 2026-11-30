@@ -111,3 +111,44 @@ fn childhood_has_three_stages_scaled_to_each_kind() {
     at(&mut w, 20.0);
     assert!(w.agents[c].old_enough_for(Older, t));
 }
+
+#[test]
+fn a_child_comes_of_age_with_the_family_friends() {
+    use hf_sim::mind::bonds::BondKind;
+    let (mut w, mother, child) = party();
+    let friend = w.found_party(3);
+    let (a, b) = (friend[1], friend[2]);
+    let (mid, cid) = (w.agents[mother].id, w.agents[child].id);
+    w.agents[child].mother = Some(mid);
+    w.agents[mother].children.push(cid);
+    let t = w.meta.tick - w.meta.tick % TICKS_PER_DAY + 9 * TICKS_PER_HOUR + 222;
+    w.meta.tick = t;
+    let com = w.agents[mother].community;
+    w.agents[child].community = com;
+    for id in [a, b] {
+        let k = w.agents.iter().position(|x| x.id == id).unwrap();
+        w.agents[k].community = com;
+        w.agents[k].born = t as i64 - 30 * TICKS_PER_YEAR as i64;
+        w.agents[k].age_scale = 1.0;
+    }
+    w.agents[mother].relate(a, 0.9, 0.5, t);
+    w.agents[mother].relate(b, -0.8, 0.5, t);
+    w.agents[child].age_scale = 1.0;
+    w.agents[child].born = t as i64 - 15 * TICKS_PER_YEAR as i64 + 1000;
+    w.meta.tick = t + TICKS_PER_DAY;
+    hf_sim::systems::childhood::step(&mut w);
+    let bonds = &w.agents[child].bonds;
+    assert!(bonds.of(BondKind::Inherited, a) > 0.0, "{:?}", bonds);
+    assert!(bonds.of(BondKind::Inherited, b) < 0.0);
+    assert!(bonds.of(BondKind::Inherited, a) <= 0.3 + 1e-4);
+    // Untended, both are gone 130 days later.
+    for d in 1..=130u64 {
+        w.meta.tick = t + (1 + d) * TICKS_PER_DAY;
+        hf_sim::systems::childhood::step(&mut w);
+    }
+    assert!(
+        w.agents[child].bonds.list.is_empty(),
+        "{:?}",
+        w.agents[child].bonds
+    );
+}

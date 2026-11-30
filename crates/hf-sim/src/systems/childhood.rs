@@ -87,6 +87,9 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_DAY != 9 * TICKS_PER_HOUR + 222 {
         return;
     }
+    for a in w.agents.iter_mut().filter(|a| a.alive) {
+        a.bonds.fade_day();
+    }
     for i in 0..n {
         let a = &w.agents[i];
         if !a.alive || a.species != crate::agents::Species::Person {
@@ -107,6 +110,7 @@ pub fn step(w: &mut World) {
             .map(|s| format!("{s:?}").to_lowercase())
             .unwrap_or_default();
         let (who, at) = (a.id, a.pos);
+        crate::mind::bonds::inherit(w, i);
         w.events.push(
             tick,
             Some(at),

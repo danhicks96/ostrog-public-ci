@@ -12922,3 +12922,16 @@ as 1 / (1 + ten-day periods apart); for a partner or child it never falls below 
 start. No rng.
 Guard: `tests/social.rs::a_partner_away_is_missed` and
 `an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.
+
+## 2026-11-30 OST-444: children grew up with none of their family's friends or enemies
+Symptom: a child's opinions started blank; only a formal feud carried a family's side.
+Cause: nothing passed a parent's ordinary friends and enemies on, and there was no place to hold
+a lean that is not an opinion.
+Fix: a new `mind::bonds` (`Bond`, `BondKind::{Inherited, Wronged}` appended in that order,
+`Agent.bonds` with `#[serde(default)]`). Bonds stack to a cap of 0.5, fade daily (Inherited keeps
+0.97 a day, Wronged 0.99), drop below 0.02, and give way weakest first past twelve. At coming of
+age a child takes, from each parent, a third of their opinion (0.4 or more either way) of living
+adults in the child's community, the three strongest. Nothing reads a bond yet, so no seed moves;
+Wronged has no producer until a later item.
+Guard: `tests/childhood.rs::a_child_comes_of_age_with_the_family_friends` (a positive and a negative
+Inherited bond, both gone 130 days on) and `tests/bonds.rs`.

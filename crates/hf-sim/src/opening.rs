@@ -498,6 +498,7 @@ impl Identity {
             partner: None,
             former: Vec::new(),
             exiled: false,
+            bonds: Default::default(),
             children: Vec::new(),
             starving_ticks: 0,
             last_birth: 0,

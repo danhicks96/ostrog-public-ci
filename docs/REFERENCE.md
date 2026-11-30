@@ -1468,9 +1468,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:520 | fur |
-| agents.rs:521 | feathers |
-| agents.rs:522 | scales |
+| agents.rs:523 | fur |
+| agents.rs:524 | feathers |
+| agents.rs:525 | scales |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | arcs.rs:29 | strangers camped near |
@@ -2138,24 +2138,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:585 | {name} is already back with the others |
-| opening.rs:586 | what became of {name} is already known |
-| opening.rs:598 | no sign of {who} here |
-| opening.rs:609 | {who} was alive, and is coming back |
-| opening.rs:616 | something |
-| opening.rs:620 | {who} had died there, of {cause} |
-| opening.rs:799 | coming through the portal |
-| opening.rs:951 | the herb-woman |
-| opening.rs:954 | apprenticed to {master} |
-| opening.rs:963 | the carpenter |
-| opening.rs:964 | apprenticed to {master} |
-| opening.rs:973 | the smith |
-| opening.rs:974 | apprenticed to {master} |
-| opening.rs:990 | the quarry |
-| opening.rs:991 | apprenticed to {master} |
-| opening.rs:995 | the baker |
-| opening.rs:996 | apprenticed to {master} |
-| opening.rs:1108 | brought through the portal |
+| opening.rs:586 | {name} is already back with the others |
+| opening.rs:587 | what became of {name} is already known |
+| opening.rs:599 | no sign of {who} here |
+| opening.rs:610 | {who} was alive, and is coming back |
+| opening.rs:617 | something |
+| opening.rs:621 | {who} had died there, of {cause} |
+| opening.rs:800 | coming through the portal |
+| opening.rs:952 | the herb-woman |
+| opening.rs:955 | apprenticed to {master} |
+| opening.rs:964 | the carpenter |
+| opening.rs:965 | apprenticed to {master} |
+| opening.rs:974 | the smith |
+| opening.rs:975 | apprenticed to {master} |
+| opening.rs:991 | the quarry |
+| opening.rs:992 | apprenticed to {master} |
+| opening.rs:996 | the baker |
+| opening.rs:997 | apprenticed to {master} |
+| opening.rs:1109 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2393,14 +2393,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:462 | scenario |
-| scenario.rs:503 | brought by the founders |
-| scenario.rs:813 | scenario |
-| scenario.rs:820 | scenario |
-| scenario.rs:828 | scenario |
-| scenario.rs:847 | scenario |
-| scenario.rs:867 | scenario |
-| scenario.rs:1037 | scenario |
+| scenario.rs:464 | scenario |
+| scenario.rs:505 | brought by the founders |
+| scenario.rs:815 | scenario |
+| scenario.rs:822 | scenario |
+| scenario.rs:830 | scenario |
+| scenario.rs:849 | scenario |
+| scenario.rs:869 | scenario |
+| scenario.rs:1039 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
