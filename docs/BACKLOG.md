@@ -1813,7 +1813,7 @@ A choice that cannot be explained looks random; a feed full of chatter hides the
 
 ### OST-833 · Nobody flirts or courts: the only way toward a partner is ordinary chat
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** Pending
 
 Courting is the visible half of romance: seeking someone out, a warm word, a refusal. Tracking issue: [#321](https://github.com/danhicks96/ostrog-public-ci/issues/321).
 
@@ -2245,7 +2245,7 @@ A watcher learns who matters to whom from the feed. Tracking issue: [#24](https:
 
 ### OST-108 · Nobody is ever "courting": there is no stage between strangers and partners for a watcher to follow
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** Pending
 
 A stage the feed can name ("Rossa and Halgar are courting") turns a pairing into a story with a beginning. Tracking issue: [#25](https://github.com/danhicks96/ostrog-public-ci/issues/25).
 

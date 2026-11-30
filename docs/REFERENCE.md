@@ -637,6 +637,8 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Chose | chose | Minor, Notable, Major | {agent} {what}, {because}. |
 | RoleTaken | role | (computed at the push site) | {agent} took up {role} work. |
 | Left | left | Notable | {agent} left the valley. |
+| Courting | courting | Notable | {a} and {b} are courting. |
+| CourtshipEnded | courtship_ended | Minor | {a} and {b} have drifted apart. |
 | Paired | paired | Major | {a} and {b} became partners. |
 | CustomFormed | custom_formed | Major | {community} now hold that we {label}: "{narrative}" |
 | CustomAdopted | custom_adopted | Trace | {agent} learned the way of {community}: "{narrative}" |
@@ -1100,6 +1102,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | NightDark | out in the dark | -0.1 | 0.2 |
 | Reminded | reminded of them | -0.2 | 0.5 |
 | Longing | missing someone | -0.15 | 1.5 |
+| Rebuffed | turned away | -0.2 | 2.0 |
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
@@ -3477,10 +3480,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/life.rs:112 | worn |
 | systems/life.rs:160 | starvation |
 | systems/life.rs:218 | thirst |
-| systems/life.rs:351 | of unknown make |
-| systems/life.rs:359 | was given at a pairing |
-| systems/life.rs:491 | old age |
-| systems/life.rs:625 | none of their own people |
+| systems/life.rs:354 | of unknown make |
+| systems/life.rs:362 | was given at a pairing |
+| systems/life.rs:494 | old age |
+| systems/life.rs:628 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
@@ -4534,23 +4537,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1843 | It was over {}. |
-| view/narrate.rs:1846 | They broke down {cause}. |
-| view/narrate.rs:1848 | No one could name the cause. |
-| view/narrate.rs:1880 | some {} |
-| view/narrate.rs:1881 | a torch |
-| view/narrate.rs:1882 | a sheaf of grain |
-| view/narrate.rs:1883 | a stone block |
-| view/narrate.rs:1902 | aeiouAEIOU |
-| view/narrate.rs:1903 | {} {what} |
-| view/narrate.rs:1903 | an |
-| view/narrate.rs:1903 | a |
-| view/narrate.rs:1909 | first |
-| view/narrate.rs:1910 | second |
-| view/narrate.rs:1911 | third |
-| view/narrate.rs:1912 | fourth |
-| view/narrate.rs:1913 | fifth |
-| view/narrate.rs:1914 | {n}th |
+| view/narrate.rs:1845 | It was over {}. |
+| view/narrate.rs:1848 | They broke down {cause}. |
+| view/narrate.rs:1850 | No one could name the cause. |
+| view/narrate.rs:1882 | some {} |
+| view/narrate.rs:1883 | a torch |
+| view/narrate.rs:1884 | a sheaf of grain |
+| view/narrate.rs:1885 | a stone block |
+| view/narrate.rs:1904 | aeiouAEIOU |
+| view/narrate.rs:1905 | {} {what} |
+| view/narrate.rs:1905 | an |
+| view/narrate.rs:1905 | a |
+| view/narrate.rs:1911 | first |
+| view/narrate.rs:1912 | second |
+| view/narrate.rs:1913 | third |
+| view/narrate.rs:1914 | fourth |
+| view/narrate.rs:1915 | fifth |
+| view/narrate.rs:1916 | {n}th |
 | view/summary.rs:81 | died |
 | view/summary.rs:82 | born |
 | view/summary.rs:83 | paired |

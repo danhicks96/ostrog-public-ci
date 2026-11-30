@@ -197,7 +197,8 @@ pub fn step(w: &mut World) {
             {
                 continue;
             }
-            let score = attraction(w, x, y) * rx.opinion;
+            // Keep to the one already being courted: warmth so far outweighs a passing liking.
+            let score = attraction(w, x, y) * rx.opinion + rx.romance;
             if best.map(|b| score > b.1).unwrap_or(true) {
                 best = Some((y, score));
             }

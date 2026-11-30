@@ -12922,3 +12922,19 @@ as 1 / (1 + ten-day periods apart); for a partner or child it never falls below 
 start. No rng.
 Guard: `tests/social.rs::a_partner_away_is_missed` and
 `an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.
+
+## 2026-11-30 OST-108 and OST-833: nobody courted; pairing needed only a threshold of liking
+Symptom: strangers became partners the day two opinions crossed 0.15, with no stage a watcher
+could follow and no way to be turned down.
+Cause: `systems::life::pairing` read opinion and familiarity only.
+Fix: a daily courting step (`courting.rs`, from `social::step`). An unpartnered adult courts the
+neighbour they like and are drawn to most (opinion and familiarity as pairing asked, same
+community, not kin); a court the other is drawn to (attraction 0.25 or more; seeded 0.2 to 1.0,
+`Relation.attraction` overrides) adds 0.1 romance both ways, a court they are not drawn to is a
+`Rebuffed` thought on the one who asked and is not repeated. At 0.5 both ways they are courting
+(`Relation.lover`, one `Courting` event); romance untended for 3 days fades 0.02 a day, and 30 days
+untended ends it (`CourtshipEnded`). Pairing now asks for a tended courtship from both sides, so
+this is the path to a partner, not a second one. Appended: `EventKind::Courting`, `CourtshipEnded`,
+`ThoughtKind::Rebuffed`, `Relation.romance`, `lover`, `attraction` (all serde default).
+Guard: `tests/romance.rs::courting_is_announced_and_lapses_untended` and
+`courting_builds_romance_only_when_welcome`.
