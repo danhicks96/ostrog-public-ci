@@ -1101,6 +1101,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | NightDark | out in the dark | -0.1 | 0.2 |
 | Reminded | reminded of them | -0.2 | 0.5 |
 | Longing | missing someone | -0.15 | 1.5 |
+| Inspired | inspired by a run of good days | 0.35 | 1.0 |
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
@@ -1469,9 +1470,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:520 | fur |
-| agents.rs:521 | feathers |
-| agents.rs:522 | scales |
+| agents.rs:523 | fur |
+| agents.rs:524 | feathers |
+| agents.rs:525 | scales |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | arcs.rs:29 | strangers camped near |
@@ -2139,24 +2140,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:585 | {name} is already back with the others |
-| opening.rs:586 | what became of {name} is already known |
-| opening.rs:598 | no sign of {who} here |
-| opening.rs:609 | {who} was alive, and is coming back |
-| opening.rs:616 | something |
-| opening.rs:620 | {who} had died there, of {cause} |
-| opening.rs:799 | coming through the portal |
-| opening.rs:951 | the herb-woman |
-| opening.rs:954 | apprenticed to {master} |
-| opening.rs:963 | the carpenter |
-| opening.rs:964 | apprenticed to {master} |
-| opening.rs:973 | the smith |
-| opening.rs:974 | apprenticed to {master} |
-| opening.rs:990 | the quarry |
-| opening.rs:991 | apprenticed to {master} |
-| opening.rs:995 | the baker |
-| opening.rs:996 | apprenticed to {master} |
-| opening.rs:1108 | brought through the portal |
+| opening.rs:586 | {name} is already back with the others |
+| opening.rs:587 | what became of {name} is already known |
+| opening.rs:599 | no sign of {who} here |
+| opening.rs:610 | {who} was alive, and is coming back |
+| opening.rs:617 | something |
+| opening.rs:621 | {who} had died there, of {cause} |
+| opening.rs:800 | coming through the portal |
+| opening.rs:952 | the herb-woman |
+| opening.rs:955 | apprenticed to {master} |
+| opening.rs:964 | the carpenter |
+| opening.rs:965 | apprenticed to {master} |
+| opening.rs:974 | the smith |
+| opening.rs:975 | apprenticed to {master} |
+| opening.rs:991 | the quarry |
+| opening.rs:992 | apprenticed to {master} |
+| opening.rs:996 | the baker |
+| opening.rs:997 | apprenticed to {master} |
+| opening.rs:1109 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2394,14 +2395,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:462 | scenario |
-| scenario.rs:503 | brought by the founders |
-| scenario.rs:813 | scenario |
-| scenario.rs:820 | scenario |
-| scenario.rs:828 | scenario |
-| scenario.rs:847 | scenario |
-| scenario.rs:867 | scenario |
-| scenario.rs:1037 | scenario |
+| scenario.rs:464 | scenario |
+| scenario.rs:505 | brought by the founders |
+| scenario.rs:815 | scenario |
+| scenario.rs:822 | scenario |
+| scenario.rs:830 | scenario |
+| scenario.rs:849 | scenario |
+| scenario.rs:869 | scenario |
+| scenario.rs:1039 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3488,8 +3489,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:62 | remembering {sibling}, who died of {cause} |
 | systems/moods.rs:68 | remembering {parent}, who died of {cause} |
 | systems/moods.rs:95 | remembering {name}, who died of {cause} |
-| systems/moods.rs:285 | made in a fey mood, {} |
-| systems/moods.rs:287 | a figure of {}, made in a fey mood, {} |
+| systems/moods.rs:333 | made in a fey mood, {} |
+| systems/moods.rs:335 | a figure of {}, made in a fey mood, {} |
 | systems/movement.rs:93 | fell through the floor |
 | systems/movement.rs:170 | slipped going down and fell |
 | systems/movement.rs:218 | fell |
@@ -3699,46 +3700,46 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:418 | from a slipped axe |
 | systems/work.rs:423 | from falling stone |
 | systems/work.rs:428 | at the building site |
-| systems/work.rs:484 | building |
-| systems/work.rs:484 | digging |
-| systems/work.rs:560 | the old valley |
-| systems/work.rs:586 | studying the {what} left at {site} |
-| systems/work.rs:1085 | chop |
-| systems/work.rs:1167 | mine |
-| systems/work.rs:1169 | iron ore |
-| systems/work.rs:1178 | mine |
-| systems/work.rs:1180 | copper ore |
-| systems/work.rs:1183 | mine |
-| systems/work.rs:1193 | mine |
-| systems/work.rs:1195 | coal |
-| systems/work.rs:1215 | mine |
-| systems/work.rs:1223 | mine |
-| systems/work.rs:1225 | rough gems |
-| systems/work.rs:1236 | mine |
-| systems/work.rs:1265 | {f} here |
-| systems/work.rs:1284 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1286 |  around a still pool |
-| systems/work.rs:1289 | a cave |
-| systems/work.rs:1364 | dig |
-| systems/work.rs:1380 | a way down |
-| systems/work.rs:1416 | dig |
-| systems/work.rs:1473 | harvest |
-| systems/work.rs:1575 | beating at a fire |
-| systems/work.rs:1587 | poultice |
-| systems/work.rs:1691 | {n} {} |
-| systems/work.rs:1693 |  and  |
-| systems/work.rs:1763 | craft |
-| systems/work.rs:1772 | craft |
-| systems/work.rs:1799 | set with a {gem_name} |
-| systems/work.rs:1853 | cook |
-| systems/work.rs:1866 | cook |
-| systems/work.rs:1929 | from a boar's tusk |
-| systems/work.rs:1931 | from a wolf's bite |
-| systems/work.rs:1947 | hunted |
-| systems/work.rs:1971 | hunt |
-| systems/work.rs:1979 | hunt |
-| systems/work.rs:2112 | set about putting a lamp where they work below |
-| systems/work.rs:2113 | because it is too dark down there to see the rock |
+| systems/work.rs:487 | building |
+| systems/work.rs:487 | digging |
+| systems/work.rs:563 | the old valley |
+| systems/work.rs:589 | studying the {what} left at {site} |
+| systems/work.rs:1088 | chop |
+| systems/work.rs:1170 | mine |
+| systems/work.rs:1172 | iron ore |
+| systems/work.rs:1181 | mine |
+| systems/work.rs:1183 | copper ore |
+| systems/work.rs:1186 | mine |
+| systems/work.rs:1196 | mine |
+| systems/work.rs:1198 | coal |
+| systems/work.rs:1218 | mine |
+| systems/work.rs:1226 | mine |
+| systems/work.rs:1228 | rough gems |
+| systems/work.rs:1239 | mine |
+| systems/work.rs:1268 | {f} here |
+| systems/work.rs:1287 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1289 |  around a still pool |
+| systems/work.rs:1292 | a cave |
+| systems/work.rs:1367 | dig |
+| systems/work.rs:1383 | a way down |
+| systems/work.rs:1419 | dig |
+| systems/work.rs:1476 | harvest |
+| systems/work.rs:1578 | beating at a fire |
+| systems/work.rs:1590 | poultice |
+| systems/work.rs:1694 | {n} {} |
+| systems/work.rs:1696 |  and  |
+| systems/work.rs:1766 | craft |
+| systems/work.rs:1775 | craft |
+| systems/work.rs:1802 | set with a {gem_name} |
+| systems/work.rs:1856 | cook |
+| systems/work.rs:1869 | cook |
+| systems/work.rs:1932 | from a boar's tusk |
+| systems/work.rs:1934 | from a wolf's bite |
+| systems/work.rs:1950 | hunted |
+| systems/work.rs:1974 | hunt |
+| systems/work.rs:1982 | hunt |
+| systems/work.rs:2115 | set about putting a lamp where they work below |
+| systems/work.rs:2116 | because it is too dark down there to see the rock |
 | view/alive.rs:46 | died |
 | view/alive.rs:46 | captured |
 | view/alive.rs:46 | broke |

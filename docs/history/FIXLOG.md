@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-30: five good days in a row inspire a skilled maker (OST-545)
+
+- Symptom: a skilled maker content for a week never had a good spell; a good mood changed nothing about their work.
+- Fix: each dawn (`moods::inspire`) a grown person with mood 0.6 or better and strain 0.2 or less adds a good day (`Agent.good_days`, saved with `serde(default)`); any other dawn starts the count again. On the fifth, a person with crafting or construction at level 8 or more holds a new `Inspired` thought for a day, and their making and building work runs 1.3 times as fast (`moods::inspired_factor`, used in `work.rs`). `ThoughtKind::Inspired` is appended.
+- Guard: `crates/hf-sim/tests/moods.rs::a_week_of_good_days_inspires_a_skilled_maker` (skill 10 inspired on the fifth dawn, skill 3 never, a dip on day 4 restarts the count, the speed factor).
+- Not done: the `Inspired` rows per 100 person-days measurement over seeds 1-4, and a soak check that `mood_hi` is unchanged.
+
 ## 2026-11-30: an emptied valley starts a fallow clock (OST-129)
 
 - Symptom: when the last community ended, nothing in the world recorded that the valley as a whole lay empty, or for how long, so nothing could later draw new people to it.

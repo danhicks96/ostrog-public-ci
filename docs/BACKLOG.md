@@ -2929,7 +2929,7 @@ Inner life. Relief that the beast is dead is the end of a story the watcher has 
 
 ### OST-545 · A skilled maker content for a week never has a good spell: let five good days in a row bring a day of inspired work
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** None
 
 Inner life and story. RimWorld's inspirations are what a good mood is for: a watcher sees a contented smith turn out fine work for a day. Here it would come from a cause, a week of good days, and only to someone with the skill to use it. Tracking issue: [#537](https://github.com/danhicks96/ostrog-public-ci/issues/537).
 
