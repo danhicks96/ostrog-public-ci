@@ -1103,6 +1103,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Reminded | reminded of them | -0.2 | 0.5 |
 | Longing | missing someone | -0.15 | 1.5 |
 | Rebuffed | turned away | -0.2 | 2.0 |
+| Jealous | jealous | -0.3 | 5.0 |
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
@@ -1471,9 +1472,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:523 | fur |
-| agents.rs:524 | feathers |
-| agents.rs:525 | scales |
+| agents.rs:527 | fur |
+| agents.rs:528 | feathers |
+| agents.rs:529 | scales |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | arcs.rs:29 | strangers camped near |
@@ -2141,24 +2142,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:586 | {name} is already back with the others |
-| opening.rs:587 | what became of {name} is already known |
-| opening.rs:599 | no sign of {who} here |
-| opening.rs:610 | {who} was alive, and is coming back |
-| opening.rs:617 | something |
-| opening.rs:621 | {who} had died there, of {cause} |
-| opening.rs:800 | coming through the portal |
-| opening.rs:952 | the herb-woman |
-| opening.rs:955 | apprenticed to {master} |
-| opening.rs:964 | the carpenter |
-| opening.rs:965 | apprenticed to {master} |
-| opening.rs:974 | the smith |
-| opening.rs:975 | apprenticed to {master} |
-| opening.rs:991 | the quarry |
-| opening.rs:992 | apprenticed to {master} |
-| opening.rs:996 | the baker |
-| opening.rs:997 | apprenticed to {master} |
-| opening.rs:1109 | brought through the portal |
+| opening.rs:587 | {name} is already back with the others |
+| opening.rs:588 | what became of {name} is already known |
+| opening.rs:600 | no sign of {who} here |
+| opening.rs:611 | {who} was alive, and is coming back |
+| opening.rs:618 | something |
+| opening.rs:622 | {who} had died there, of {cause} |
+| opening.rs:801 | coming through the portal |
+| opening.rs:953 | the herb-woman |
+| opening.rs:956 | apprenticed to {master} |
+| opening.rs:965 | the carpenter |
+| opening.rs:966 | apprenticed to {master} |
+| opening.rs:975 | the smith |
+| opening.rs:976 | apprenticed to {master} |
+| opening.rs:992 | the quarry |
+| opening.rs:993 | apprenticed to {master} |
+| opening.rs:997 | the baker |
+| opening.rs:998 | apprenticed to {master} |
+| opening.rs:1110 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2396,14 +2397,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:464 | scenario |
-| scenario.rs:505 | brought by the founders |
-| scenario.rs:815 | scenario |
-| scenario.rs:822 | scenario |
-| scenario.rs:830 | scenario |
-| scenario.rs:849 | scenario |
-| scenario.rs:869 | scenario |
-| scenario.rs:1039 | scenario |
+| scenario.rs:466 | scenario |
+| scenario.rs:507 | brought by the founders |
+| scenario.rs:817 | scenario |
+| scenario.rs:824 | scenario |
+| scenario.rs:832 | scenario |
+| scenario.rs:851 | scenario |
+| scenario.rs:871 | scenario |
+| scenario.rs:1041 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3190,7 +3191,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:315 | {oname} was in the bed |
 | systems/act.rs:317 | the bed was taken |
 | systems/act.rs:410 | they left |
-| systems/act.rs:586 | a poisoning from {} |
+| systems/act.rs:587 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |

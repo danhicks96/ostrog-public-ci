@@ -118,6 +118,8 @@ pub enum ThoughtKind {
     Longing,
     /// Appended (OST-833): courted someone who did not welcome it.
     Rebuffed,
+    /// Appended (OST-571): their partner was courted by someone else.
+    Jealous,
 }
 
 impl ThoughtKind {
@@ -185,6 +187,7 @@ impl ThoughtKind {
             ThoughtKind::Reminded => (-0.2, 0.5),
             ThoughtKind::Longing => (-0.15, 1.5),
             ThoughtKind::Rebuffed => (-0.2, 2.0),
+            ThoughtKind::Jealous => (-0.3, 5.0),
             ThoughtKind::UnderSiege => (-0.35, 1.5),
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
@@ -253,6 +256,7 @@ impl ThoughtKind {
             ThoughtKind::Reminded => "reminded of them",
             ThoughtKind::Longing => "missing someone",
             ThoughtKind::Rebuffed => "turned away",
+            ThoughtKind::Jealous => "jealous",
             ThoughtKind::UnderSiege => "under siege",
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",

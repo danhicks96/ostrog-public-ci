@@ -64,6 +64,7 @@ pub fn court(w: &mut World, x: AgentId, y: AgentId) -> bool {
         w.agents[xi].thoughts.add(ThoughtKind::Rebuffed, tick, None);
         return false;
     }
+    witness(w, x, y);
     for (p, q, k) in [(x, y, xi), (y, x, yi)] {
         let a = &mut w.agents[k];
         a.met(q, tick);
@@ -72,6 +73,94 @@ pub fn court(w: &mut World, x: AgentId, y: AgentId) -> bool {
         let _ = p;
     }
     true
+}
+
+/// Who sees a partnered person courted (OST-571): within five tiles, awake. Their partner,
+/// awake there, is hurt at once (a full `Jealous` thought and a `Wronged` bond of -0.4 toward the
+/// courter); any other adult who saw it keeps the record to tell. A partner asleep or away
+/// hears of it only by being told (`on_talk`).
+pub const SEEN_WITHIN: i32 = 5;
+pub const JEALOUS_DAYS: f32 = 5.0;
+pub const TOLD_SHARE: f32 = 0.5;
+const KEPT: usize = 4;
+
+fn witness(w: &mut World, x: AgentId, y: AgentId) {
+    let tick = w.meta.tick;
+    let Some(yi) = index(w, y) else { return };
+    let Some(partner) = w.agents[yi].partner else {
+        return;
+    };
+    if partner == x {
+        return;
+    }
+    let at = w.agents[yi].pos;
+    let near: Vec<usize> = (0..w.agents.len())
+        .filter(|&k| {
+            let a = &w.agents[k];
+            a.alive
+                && a.species == crate::agents::Species::Person
+                && a.id != x
+                && a.id != y
+                && !a.activity.is_asleep()
+                && a.pos.z == at.z
+                && a.pos.dist(at) <= SEEN_WITHIN
+                && a.stage(tick) == crate::agents::LifeStage::Adult
+        })
+        .collect();
+    for k in near {
+        if w.agents[k].id == partner {
+            hurt(w, k, x, 1.0);
+        } else {
+            let a = &mut w.agents[k];
+            a.seen_courting.retain(|s| !(s.0 == x && s.1 == y));
+            a.seen_courting.push((x, y, tick));
+            if a.seen_courting.len() > KEPT {
+                a.seen_courting.remove(0);
+            }
+        }
+    }
+}
+
+/// A partner learns of a courting: jealous, and wronged by the courter, by `share` of full.
+fn hurt(w: &mut World, k: usize, courter: AgentId, share: f32) {
+    use crate::mind::bonds::BondKind;
+    let tick = w.meta.tick;
+    let (weight, days) = ThoughtKind::Jealous.shape();
+    w.agents[k]
+        .thoughts
+        .add_shaped(ThoughtKind::Jealous, weight * share, days, tick);
+    w.agents[k]
+        .bonds
+        .add(BondKind::Wronged, courter, -0.4 * share, tick);
+}
+
+/// Called after two talk: whoever saw a partnered person courted tells the partner, who is
+/// jealous at half the weight of having seen it, and the teller's record is gone.
+pub fn on_talk(w: &mut World, i: usize, j: usize) {
+    let tick = w.meta.tick;
+    for (t, l) in [(i, j), (j, i)] {
+        let listener = w.agents[l].id;
+        let told: Vec<(AgentId, AgentId, u64)> = w.agents[t]
+            .seen_courting
+            .iter()
+            .copied()
+            .filter(|s| {
+                s.0 != listener
+                    && w.agents
+                        .iter()
+                        .find(|a| a.id == s.1)
+                        .and_then(|a| a.partner)
+                        == Some(listener)
+            })
+            .collect();
+        for s in &told {
+            hurt(w, l, s.0, TOLD_SHARE);
+        }
+        // Stale records are dropped too.
+        w.agents[t]
+            .seen_courting
+            .retain(|s| !told.contains(s) && tick.saturating_sub(s.2) < LAPSE_DAYS * TICKS_PER_DAY);
+    }
 }
 
 /// Both sides warm enough and not yet courting: announce it once.

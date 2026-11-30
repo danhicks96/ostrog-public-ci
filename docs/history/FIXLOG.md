@@ -12950,3 +12950,17 @@ adults in the child's community, the three strongest. Nothing reads a bond yet, 
 Wronged has no producer until a later item.
 Guard: `tests/childhood.rs::a_child_comes_of_age_with_the_family_friends` (a positive and a negative
 Inherited bond, both gone 130 days on) and `tests/bonds.rs`.
+
+## 2026-11-30 OST-571: a partner who was not there never heard of a courtship under their nose
+Symptom: if someone courted a partnered person while the partner was asleep or away, nobody
+carried it to the partner, and it moved nothing in them.
+Fix: `courting::court` on a partnered person is seen by every awake adult within five tiles. The
+partner, if awake there, takes a full `Jealous` thought (-0.3, five days) and a `Wronged` bond of
+-0.4 toward the courter (`mind::bonds`); any other witness keeps a record (`Agent.seen_courting`,
+four at most, thirty days). When a witness and the partner talk (`courting::on_talk`, from
+`systems::act`), the partner takes half of that (Jealous -0.15, Wronged -0.2) and the record is
+dropped, so a second talk adds nothing. Appended: `ThoughtKind::Jealous`, `Agent.seen_courting`.
+The daily courting step courts only the unpartnered, so nothing in a seeded run triggers this yet;
+the path is for later straying and rivalry items.
+Guard: `tests/romance.rs::a_partner_told_of_a_courtship_is_jealous_at_half` and
+`a_partner_who_sees_it_is_hurt_in_full`.

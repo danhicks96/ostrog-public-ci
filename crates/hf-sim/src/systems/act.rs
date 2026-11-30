@@ -517,6 +517,7 @@ pub fn step(w: &mut World) {
                     };
                     crate::systems::beliefs::share(w, i, j, tick);
                     crate::lore::on_talk(w, i, j);
+                    crate::courting::on_talk(w, i, j);
                     crate::accounts::on_talk(w, i, j);
                     w.agents[i].remember(
                         tick,

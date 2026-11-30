@@ -182,6 +182,10 @@ pub struct Agent {
     /// Appended (OST-444): leans toward or against people not earned by meeting them.
     #[serde(default)]
     pub bonds: crate::mind::bonds::Bonds,
+    /// Appended (OST-571): a partnered person someone was seen courting, not yet told to their
+    /// partner: (the courter, the courted, when). Newest last, at most four.
+    #[serde(default)]
+    pub seen_courting: Vec<(AgentId, AgentId, u64)>,
     #[serde(default)]
     pub children: Vec<AgentId>,
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
