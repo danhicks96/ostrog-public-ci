@@ -60,8 +60,9 @@ fn living(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
     w.agents.iter().find(|a| a.id == id && a.alive)
 }
 
-/// `id` and their living kin: partner, parents, children, brothers and sisters. The dead have
-/// kin too (a killing sets the dead's family against the killer's, #404).
+/// `id` and their living kin: partner, parents, grandparents, children, grandchildren, brothers
+/// and sisters (OST-443 added the grandparents and grandchildren). The dead have kin too (a
+/// killing sets the dead's family against the killer's, #404).
 pub fn kin(w: &World, id: AgentId) -> Vec<AgentId> {
     let mut out = vec![id];
     let Some(a) = w.agents.iter().find(|a| a.id == id) else {
@@ -72,6 +73,18 @@ pub fn kin(w: &World, id: AgentId) -> Vec<AgentId> {
     near.extend(a.mother);
     near.extend(a.father);
     near.extend(a.children.iter().copied());
+    // Grandparents: the parents of the parents. Grandchildren: the children of the children.
+    for p in [a.mother, a.father].into_iter().flatten() {
+        if let Some(pa) = w.agents.iter().find(|x| x.id == p) {
+            near.extend(pa.mother);
+            near.extend(pa.father);
+        }
+    }
+    for c in a.children.iter() {
+        if let Some(ca) = w.agents.iter().find(|x| x.id == *c) {
+            near.extend(ca.children.iter().copied());
+        }
+    }
     for o in w.agents.iter().filter(|o| o.alive && o.id != id) {
         let sibling = (a.mother.is_some() && o.mother == a.mother)
             || (a.father.is_some() && o.father == a.father);

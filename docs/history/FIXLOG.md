@@ -12922,3 +12922,15 @@ as 1 / (1 + ten-day periods apart); for a partner or child it never falls below 
 start. No rng.
 Guard: `tests/social.rs::a_partner_away_is_missed` and
 `an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.
+
+## 2026-11-30 OST-443 (slice): a feud and a quarrel did not reach grandparents or grandchildren
+Symptom: `feuds::kin` stopped at parents, children and siblings, so a grandmother was on no side of
+a feud and did not stand by a grandchild in a quarrel; you did not know her family from a
+stranger's.
+Fix: `feuds::kin` also returns the parents of the parents and the children of the children (living
+ones). Everything that reads it follows: a feud's sides, the family of a victim in justice, and
+the taking of sides in a quarrel (#1806). Taking sides in quarrels already existed (social.rs
+`kin_take_sides`), so no new mechanism was added; inherited friends and enemies at coming of age are
+OST-444. The tracker OST-443 stays open for the remaining slices.
+Guard: `tests/feuds.rs::grandparents_and_grandchildren_are_kin` and
+`a_grandmother_stands_by_her_grandchild_in_a_quarrel` (fails without the grandparents).

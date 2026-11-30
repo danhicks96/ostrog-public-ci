@@ -545,3 +545,38 @@ fn a_feud_survives_a_journey() {
     assert_eq!(w.feuds.len(), 1);
     assert_eq!(w.feuds[0].heads[w.feuds[0].side_of(a).unwrap()], a);
 }
+
+#[test]
+fn grandparents_and_grandchildren_are_kin() {
+    // OST-443: you know your grandmother; a feud's sides count her and her grandchildren.
+    let (mut w, p) = meadow(4431, 4);
+    // p[0] is the grandmother of p[2]; p[1] is the mother; p[3] is no relation.
+    parent_of(&mut w, p[0], p[1]);
+    parent_of(&mut w, p[1], p[2]);
+    let (g, m, c, s) = (
+        w.agents[p[0]].id,
+        w.agents[p[1]].id,
+        w.agents[p[2]].id,
+        w.agents[p[3]].id,
+    );
+    let of_child = hf_sim::feuds::kin(&w, c);
+    assert!(of_child.contains(&g) && of_child.contains(&m));
+    assert!(!of_child.contains(&s));
+    assert!(hf_sim::feuds::kin(&w, g).contains(&c));
+}
+
+#[test]
+fn a_grandmother_stands_by_her_grandchild_in_a_quarrel() {
+    // OST-443: the grandparent is kin, so the existing taking of sides (#1806) reaches her.
+    let (mut w, p) = meadow(4432, 4);
+    parent_of(&mut w, p[2], p[3]);
+    parent_of(&mut w, p[3], p[0]); // p[2] is the grandmother of p[0]
+    let (a, b) = (w.agents[p[0]].id, w.agents[p[1]].id);
+    w.agents[p[2]].pos = w.grid.surface(34, 30);
+    let before = w.agents[p[2]].opinion_of(b);
+    happen_social(&mut w, EventKind::Quarrelled { a, b });
+    assert!(
+        w.agents[p[2]].opinion_of(b) < before - 0.05,
+        "she thinks the worse of the one who quarrelled with her grandchild"
+    );
+}
