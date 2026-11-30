@@ -1409,7 +1409,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3294 strings (click to open)</summary>
+<details><summary>3305 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4367,142 +4367,153 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/legends.rs:112 | species |
 | view/legends.rs:113 | culture |
 | view/legends.rs:114 | beast |
-| view/legends.rs:116 | known |
-| view/legends.rs:137 | [b]{}[/b] / A huge thing of {}, of {} parts ({plan}). It woke {} {}. /  |
-| view/legends.rs:143 | underworld |
-| view/legends.rs:144 | in the underworld |
-| view/legends.rs:146 | in the deep caverns |
-| view/legends.rs:152 | It left {} empty. /  |
-| view/legends.rs:154 | beast |
-| view/legends.rs:156 |  / [b]The record[/b] /  |
-| view/legends.rs:157 |  /  |
+| view/legends.rs:115 | community |
+| view/legends.rs:117 | known |
+| view/legends.rs:138 | [b]{}[/b] / A huge thing of {}, of {} parts ({plan}). It woke {} {}. /  |
+| view/legends.rs:144 | underworld |
+| view/legends.rs:145 | in the underworld |
+| view/legends.rs:147 | in the deep caverns |
+| view/legends.rs:153 | It left {} empty. /  |
+| view/legends.rs:155 | beast |
+| view/legends.rs:157 |  / [b]The record[/b] /  |
 | view/legends.rs:158 |  /  |
-| view/legends.rs:160 |  / [url=world:0]The world[/url] |
-| view/legends.rs:171 | [b]{}[/b], a culture of {}. /  |
-| view/legends.rs:178 | It grew at {}, far from the homeland, {} (from {}). /  |
-| view/legends.rs:181 | culture |
-| view/legends.rs:184 | The culture of their homeland. /  |
-| view/legends.rs:186 | They {}. /  / [b]What they hold[/b] /  |
-| view/legends.rs:190 | Nothing more firmly than their neighbours. /  |
-| view/legends.rs:193 | That {}. /  |
-| view/legends.rs:200 |  / Held in {sites} settlements now. /  |
-| view/legends.rs:203 | They name {} for {}. /  |
-| view/legends.rs:207 | They hold a grudge against {}. /  |
-| view/legends.rs:219 |  / [b]Who they deal with[/b] /  |
-| view/legends.rs:224 | , and one marriage |
-| view/legends.rs:225 | , and {n} marriages |
-| view/legends.rs:228 | {}: {} caravans{married}, the last {}. /  |
-| view/legends.rs:229 | culture |
-| view/legends.rs:243 |  / [b]What they tell[/b] /  |
-| view/legends.rs:246 |  (a later telling) |
-| view/legends.rs:251 | {}{later}, {}. /  |
-| view/legends.rs:272 | [b]{}[/b] / {}. /  / A body of {} parts ({}), {:.0} to {:.0} cm tall and {:.0} to {:.0} kg; comfortable from {:.0} to {:.0} degrees, {}. They live in {}, build {}, and pair {}. /  |
-| view/legends.rs:289 | bare |
-| view/legends.rs:289 | bare-skinned |
-| view/legends.rs:290 | in {c} |
-| view/legends.rs:293 | household |
-| view/legends.rs:293 | households |
-| view/legends.rs:294 | {o}s |
-| view/legends.rs:298 | pair |
-| view/legends.rs:298 | for life |
-| view/legends.rs:299 | group |
-| view/legends.rs:299 | in groups |
-| view/legends.rs:300 | rarely |
-| view/legends.rs:310 |  / [b]Peoples of this kind[/b] /  |
-| view/legends.rs:312 | None in this world. /  |
-| view/legends.rs:314 |  /  |
-| view/legends.rs:323 | {} /  / [b]The world[/b] / {} years remembered before the portal. {} peoples, {} settlements ({} still lived in), {} named figures, {} realms. /  / [b]Peoples[/b] /  |
-| view/legends.rs:325 | known |
-| view/legends.rs:325 | What the valley knows (not the world as it is) |
-| view/legends.rs:340 | {}, {} {}: {n} settlements /  |
-| view/legends.rs:346 |  / [b]Realms[/b] /  |
-| view/legends.rs:349 | ended {} ({cause}) |
-| view/legends.rs:350 | since {} |
-| view/legends.rs:353 | {} of the {}, seat {}: {state} /  |
-| view/legends.rs:360 |  / [b]Wars[/b] (the latest) /  |
-| view/legends.rs:363 | ended {} ({cause}) |
-| view/legends.rs:364 | still fought |
-| view/legends.rs:367 | {}: {state} /  |
-| view/legends.rs:369 | war |
-| view/legends.rs:372 | {} against {} |
-| view/legends.rs:380 |  / [b]Beasts of the deep[/b] /  |
-| view/legends.rs:383 | {}, woke {} /  |
-| view/legends.rs:384 | beast |
-| view/legends.rs:391 |  / The valley lies among the {}. /  |
-| view/legends.rs:408 | They live in the caverns under the land. Their first home was {}. |
-| view/legends.rs:411 | Their first home was {}. |
-| view/legends.rs:422 | They have no land of their own. |
-| view/legends.rs:425 | They have no land of their own; households of them live in {}. |
-| view/legends.rs:432 | [b]The {}[/b], {} {}. {home} /  / [b]What they hold[/b] /  |
-| view/legends.rs:444 | That {}. /  |
-| view/legends.rs:451 | culture |
-| view/legends.rs:454 |  / [b]Cultures[/b] {} /  |
-| view/legends.rs:457 |  / [b]Settlements[/b] {} founded, {alive} still lived in. The largest: /  |
-| view/legends.rs:468 | {}, a {} of {:.0} /  |
-| view/legends.rs:476 |  / [b]Their realms[/b] /  |
-| view/legends.rs:478 | {} /  |
-| view/legends.rs:481 |  / [b]Remembered among them[/b] /  |
-| view/legends.rs:495 | {}, {} /  |
-| view/legends.rs:497 |  / [url=world:0]The world[/url] |
-| view/legends.rs:507 | [b]{}[/b], a {} of the {}. / Founded {} |
-| view/legends.rs:510 | mine |
-| view/legends.rs:514 | ruin |
-| view/legends.rs:520 |  by settlers from {} |
-| view/legends.rs:522 | . /  |
-| view/legends.rs:526 | Left empty {}: {cause}. At its height {:.0} lived there. /  |
-| view/legends.rs:531 | {:.0} live there (at most {:.0}). /  |
-| view/legends.rs:548 | They hold for trade: {}. /  |
-| view/legends.rs:553 | {n} {} |
-| view/legends.rs:558 | A caravan from the valley traded {} for {} ({}). /  |
-| view/legends.rs:561 | nothing |
-| view/legends.rs:576 | a neighbour |
-| view/legends.rs:578 | Traded {} {} to {with} for {} {} ({}). /  |
-| view/legends.rs:593 | the seat of |
-| view/legends.rs:595 | part of |
-| view/legends.rs:597 | It is {role} the realm of {}. /  |
-| view/legends.rs:602 |  / [b]What is told of it[/b] /  |
-| view/legends.rs:612 | culture |
-| view/legends.rs:615 |  (a later telling) |
-| view/legends.rs:620 | {who} say: {}{later}, {}. /  |
-| view/legends.rs:634 |  / [b]Born here[/b] ({}) /  |
-| view/legends.rs:636 | {}, {} /  |
-| view/legends.rs:639 | site |
-| view/legends.rs:641 |  / [b]The record[/b] /  |
-| view/legends.rs:642 |  /  |
-| view/legends.rs:643 |  /  |
-| view/legends.rs:646 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:658 | [b]{}[/b], {} of the {}. / Born {} at {} |
-| view/legends.rs:666 | , child of {} |
-| view/legends.rs:668 | . /  |
-| view/legends.rs:670 | Died {} ({cause}), aged {}. /  |
-| view/legends.rs:673 | Lives at {}, aged {}. /  |
-| view/legends.rs:681 |  / [b]Children[/b] /  |
-| view/legends.rs:683 | {} /  |
-| view/legends.rs:686 | figure |
-| view/legends.rs:688 |  / [b]The record[/b] /  |
-| view/legends.rs:689 |  /  |
-| view/legends.rs:690 |  /  |
-| view/legends.rs:693 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:705 | [b]The realm of {}[/b], of the {}. / Its seat is {}, since {}. /  |
-| view/legends.rs:712 | It came to an end {}: {cause}. /  |
-| view/legends.rs:713 | Ruled now by {}. /  |
-| view/legends.rs:714 | Nobody rules it now. /  |
-| view/legends.rs:716 | {} settlements belong to it. /  |
-| view/legends.rs:721 | , until {} ({why}) |
-| view/legends.rs:725 | Allied with {} against {}, {}{ended}. /  |
-| view/legends.rs:731 | polity |
-| view/legends.rs:733 |  / [b]The record[/b] /  |
-| view/legends.rs:734 |  /  |
-| view/legends.rs:735 |  /  |
-| view/legends.rs:738 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:818 | [b]The war between {} and {}[/b] / Begun {}: {}. /  |
-| view/legends.rs:827 | Ended {}: {cause}. {} battles were fought. /  |
-| view/legends.rs:832 | Still fought; {} battles so far. /  |
-| view/legends.rs:834 | war |
-| view/legends.rs:836 |  / [b]The record[/b] /  |
-| view/legends.rs:837 |  /  |
-| view/legends.rs:838 |  /  |
-| view/legends.rs:840 |  / [url=world:0]The world[/url] |
+| view/legends.rs:159 |  /  |
+| view/legends.rs:161 |  / [url=world:0]The world[/url] |
+| view/legends.rs:172 | [b]{}[/b], a culture of {}. /  |
+| view/legends.rs:179 | It grew at {}, far from the homeland, {} (from {}). /  |
+| view/legends.rs:182 | culture |
+| view/legends.rs:185 | The culture of their homeland. /  |
+| view/legends.rs:187 | They {}. /  / [b]What they hold[/b] /  |
+| view/legends.rs:191 | Nothing more firmly than their neighbours. /  |
+| view/legends.rs:194 | That {}. /  |
+| view/legends.rs:201 |  / Held in {sites} settlements now. /  |
+| view/legends.rs:204 | They name {} for {}. /  |
+| view/legends.rs:208 | They hold a grudge against {}. /  |
+| view/legends.rs:220 |  / [b]Who they deal with[/b] /  |
+| view/legends.rs:225 | , and one marriage |
+| view/legends.rs:226 | , and {n} marriages |
+| view/legends.rs:229 | {}: {} caravans{married}, the last {}. /  |
+| view/legends.rs:230 | culture |
+| view/legends.rs:244 |  / [b]What they tell[/b] /  |
+| view/legends.rs:247 |  (a later telling) |
+| view/legends.rs:252 | {}{later}, {}. /  |
+| view/legends.rs:273 | [b]{}[/b] / {}. /  / A body of {} parts ({}), {:.0} to {:.0} cm tall and {:.0} to {:.0} kg; comfortable from {:.0} to {:.0} degrees, {}. They live in {}, build {}, and pair {}. /  |
+| view/legends.rs:290 | bare |
+| view/legends.rs:290 | bare-skinned |
+| view/legends.rs:291 | in {c} |
+| view/legends.rs:294 | household |
+| view/legends.rs:294 | households |
+| view/legends.rs:295 | {o}s |
+| view/legends.rs:299 | pair |
+| view/legends.rs:299 | for life |
+| view/legends.rs:300 | group |
+| view/legends.rs:300 | in groups |
+| view/legends.rs:301 | rarely |
+| view/legends.rs:311 |  / [b]Peoples of this kind[/b] /  |
+| view/legends.rs:313 | None in this world. /  |
+| view/legends.rs:315 |  /  |
+| view/legends.rs:336 | [b]The valley[/b] /  |
+| view/legends.rs:340 | it {how} |
+| view/legends.rs:341 | {} living |
+| view/legends.rs:344 | {}, {years} years: {state} /  |
+| view/legends.rs:345 | community |
+| view/legends.rs:348 |  /  |
+| view/legends.rs:358 | [b]{}[/b] / Founded {years} years ago, at {}. /  |
+| view/legends.rs:362 | It {how}. /  |
+| view/legends.rs:363 | {} live in it now. /  |
+| view/legends.rs:365 |  / [url=world:0]The world[/url] |
+| view/legends.rs:372 | {} /  / {}[b]The world[/b] / {} years remembered before the portal. {} peoples, {} settlements ({} still lived in), {} named figures, {} realms. /  / [b]Peoples[/b] /  |
+| view/legends.rs:374 | known |
+| view/legends.rs:374 | What the valley knows (not the world as it is) |
+| view/legends.rs:390 | {}, {} {}: {n} settlements /  |
+| view/legends.rs:396 |  / [b]Realms[/b] /  |
+| view/legends.rs:399 | ended {} ({cause}) |
+| view/legends.rs:400 | since {} |
+| view/legends.rs:403 | {} of the {}, seat {}: {state} /  |
+| view/legends.rs:410 |  / [b]Wars[/b] (the latest) /  |
+| view/legends.rs:413 | ended {} ({cause}) |
+| view/legends.rs:414 | still fought |
+| view/legends.rs:417 | {}: {state} /  |
+| view/legends.rs:419 | war |
+| view/legends.rs:422 | {} against {} |
+| view/legends.rs:430 |  / [b]Beasts of the deep[/b] /  |
+| view/legends.rs:433 | {}, woke {} /  |
+| view/legends.rs:434 | beast |
+| view/legends.rs:441 |  / The valley lies among the {}. /  |
+| view/legends.rs:458 | They live in the caverns under the land. Their first home was {}. |
+| view/legends.rs:461 | Their first home was {}. |
+| view/legends.rs:472 | They have no land of their own. |
+| view/legends.rs:475 | They have no land of their own; households of them live in {}. |
+| view/legends.rs:482 | [b]The {}[/b], {} {}. {home} /  / [b]What they hold[/b] /  |
+| view/legends.rs:494 | That {}. /  |
+| view/legends.rs:501 | culture |
+| view/legends.rs:504 |  / [b]Cultures[/b] {} /  |
+| view/legends.rs:507 |  / [b]Settlements[/b] {} founded, {alive} still lived in. The largest: /  |
+| view/legends.rs:518 | {}, a {} of {:.0} /  |
+| view/legends.rs:526 |  / [b]Their realms[/b] /  |
+| view/legends.rs:528 | {} /  |
+| view/legends.rs:531 |  / [b]Remembered among them[/b] /  |
+| view/legends.rs:545 | {}, {} /  |
+| view/legends.rs:547 |  / [url=world:0]The world[/url] |
+| view/legends.rs:557 | [b]{}[/b], a {} of the {}. / Founded {} |
+| view/legends.rs:560 | mine |
+| view/legends.rs:564 | ruin |
+| view/legends.rs:570 |  by settlers from {} |
+| view/legends.rs:572 | . /  |
+| view/legends.rs:576 | Left empty {}: {cause}. At its height {:.0} lived there. /  |
+| view/legends.rs:581 | {:.0} live there (at most {:.0}). /  |
+| view/legends.rs:598 | They hold for trade: {}. /  |
+| view/legends.rs:603 | {n} {} |
+| view/legends.rs:608 | A caravan from the valley traded {} for {} ({}). /  |
+| view/legends.rs:611 | nothing |
+| view/legends.rs:626 | a neighbour |
+| view/legends.rs:628 | Traded {} {} to {with} for {} {} ({}). /  |
+| view/legends.rs:643 | the seat of |
+| view/legends.rs:645 | part of |
+| view/legends.rs:647 | It is {role} the realm of {}. /  |
+| view/legends.rs:652 |  / [b]What is told of it[/b] /  |
+| view/legends.rs:662 | culture |
+| view/legends.rs:665 |  (a later telling) |
+| view/legends.rs:670 | {who} say: {}{later}, {}. /  |
+| view/legends.rs:684 |  / [b]Born here[/b] ({}) /  |
+| view/legends.rs:686 | {}, {} /  |
+| view/legends.rs:689 | site |
+| view/legends.rs:691 |  / [b]The record[/b] /  |
+| view/legends.rs:692 |  /  |
+| view/legends.rs:693 |  /  |
+| view/legends.rs:696 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:708 | [b]{}[/b], {} of the {}. / Born {} at {} |
+| view/legends.rs:716 | , child of {} |
+| view/legends.rs:718 | . /  |
+| view/legends.rs:720 | Died {} ({cause}), aged {}. /  |
+| view/legends.rs:723 | Lives at {}, aged {}. /  |
+| view/legends.rs:731 |  / [b]Children[/b] /  |
+| view/legends.rs:733 | {} /  |
+| view/legends.rs:736 | figure |
+| view/legends.rs:738 |  / [b]The record[/b] /  |
+| view/legends.rs:739 |  /  |
+| view/legends.rs:740 |  /  |
+| view/legends.rs:743 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:755 | [b]The realm of {}[/b], of the {}. / Its seat is {}, since {}. /  |
+| view/legends.rs:762 | It came to an end {}: {cause}. /  |
+| view/legends.rs:763 | Ruled now by {}. /  |
+| view/legends.rs:764 | Nobody rules it now. /  |
+| view/legends.rs:766 | {} settlements belong to it. /  |
+| view/legends.rs:771 | , until {} ({why}) |
+| view/legends.rs:775 | Allied with {} against {}, {}{ended}. /  |
+| view/legends.rs:781 | polity |
+| view/legends.rs:783 |  / [b]The record[/b] /  |
+| view/legends.rs:784 |  /  |
+| view/legends.rs:785 |  /  |
+| view/legends.rs:788 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:868 | [b]The war between {} and {}[/b] / Begun {}: {}. /  |
+| view/legends.rs:877 | Ended {}: {cause}. {} battles were fought. /  |
+| view/legends.rs:882 | Still fought; {} battles so far. /  |
+| view/legends.rs:884 | war |
+| view/legends.rs:886 |  / [b]The record[/b] /  |
+| view/legends.rs:887 |  /  |
+| view/legends.rs:888 |  /  |
+| view/legends.rs:890 |  / [url=world:0]The world[/url] |
 | view/look.rs:12 | tunic |
 | view/look.rs:13 | dress |
 | view/look.rs:14 | apron |

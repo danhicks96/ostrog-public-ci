@@ -112,6 +112,7 @@ pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
         "species" => species_page(w, id),
         "culture" => culture_page(w, id),
         "beast" => beast_page(w, c, id),
+        "community" => community_page(w, id),
         // What the valley knows now, not the world's history (#351, WP-08 8.5).
         "known" => crate::view::known_world::page(w),
         _ => world_page(w),
@@ -316,13 +317,62 @@ fn species_page(w: &World, id: u32) -> String {
     s
 }
 
+/// Living people of one of the valley's communities.
+fn living_of(w: &World, cid: crate::ids::CommunityId) -> usize {
+    w.agents
+        .iter()
+        .filter(|a| {
+            a.alive && a.community == Some(cid) && a.species == crate::agents::Species::Person
+        })
+        .count()
+}
+
+/// OST-144: the valley the game is about, one link for each of its communities, with its years
+/// and its living.
+fn valley_section(w: &World) -> String {
+    if w.communities.is_empty() {
+        return String::new();
+    }
+    let mut s = String::from("[b]The valley[/b]\n");
+    for c in &w.communities {
+        let years = w.meta.tick.saturating_sub(c.founded) / crate::time::TICKS_PER_YEAR;
+        let state = match &c.ended {
+            Some((_, how)) => format!("it {how}"),
+            None => format!("{} living", living_of(w, c.id)),
+        };
+        s += &format!(
+            "{}, {years} years: {state}\n",
+            link("community", c.id.0, &c.name)
+        );
+    }
+    s + "\n"
+}
+
+/// A community of the valley: its home, its years, how many live in it, how it ended.
+fn community_page(w: &World, id: u32) -> String {
+    let Some(c) = w.communities.iter().find(|c| c.id.0 == id) else {
+        return world_page(w);
+    };
+    let years = w.meta.tick.saturating_sub(c.founded) / crate::time::TICKS_PER_YEAR;
+    let mut s = format!(
+        "[b]{}[/b]\nFounded {years} years ago, at {}.\n",
+        c.name, c.home
+    );
+    match &c.ended {
+        Some((_, how)) => s += &format!("It {how}.\n"),
+        None => s += &format!("{} live in it now.\n", living_of(w, c.id)),
+    }
+    s + "\n[url=world:0]The world[/url]"
+}
+
 fn world_page(w: &World) -> String {
     let r = &w.realm;
     let alive = r.sites.iter().filter(|s| s.alive()).count();
     let mut s = format!(
-        "{}\n\n[b]The world[/b]\n{} years remembered before the portal. {} peoples, {} settlements \
+        "{}\n\n{}[b]The world[/b]\n{} years remembered before the portal. {} peoples, {} settlements \
          ({} still lived in), {} named figures, {} realms.\n\n[b]Peoples[/b]\n",
         link("known", 0, "What the valley knows (not the world as it is)"),
+        valley_section(w),
         r.year + 1,
         r.peoples.len(),
         r.sites.len(),

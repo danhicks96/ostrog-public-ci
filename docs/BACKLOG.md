@@ -2485,7 +2485,7 @@ Part of OST-141. DF's legends filter events by type; the commonest question is "
 
 ### OST-144 · The Legends world page does not mention the valley the game is about
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#824](https://github.com/danhicks96/ostrog-public-ci/pull/824)
 
 Part of OST-141. Tracking issue: [#61](https://github.com/danhicks96/ostrog-public-ci/issues/61).
 

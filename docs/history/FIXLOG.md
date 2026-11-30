@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-11-30: the Legends world page lists the valley's communities (OST-144)
+
+- Symptom: the Legends world page told of peoples, realms and wars but never of the valley the game is about.
+- Fix: `world_page` opens with a "The valley" section, one `community:` link for each community with its years and living, and a small community page (home, years, living, how it ended) answers each link.
+- Guard: `crates/hf-sim/tests/legends.rs::world_page_links_the_valley_communities` (two communities give two links above "The world", and the page opens); the link check in `every_page_links_only_to_what_exists_and_tells_its_record` knows the new kind.
+
 ## 2026-11-30: five good days in a row inspire a skilled maker (OST-545)
 
 - Symptom: a skilled maker content for a week never had a good spell; a good mood changed nothing about their work.
