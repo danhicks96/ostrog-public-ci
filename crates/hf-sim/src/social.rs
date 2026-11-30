@@ -410,6 +410,7 @@ pub fn step(w: &mut World) {
         return;
     }
     longing(w);
+    crate::courting::step(w);
     for i in 0..w.agents.len() {
         if !w.agents[i].alive || w.agents[i].needs.hunger < 0.6 {
             continue;

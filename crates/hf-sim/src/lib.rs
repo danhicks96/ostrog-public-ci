@@ -74,6 +74,7 @@ pub mod setup;
 pub mod shrines;
 pub mod siege;
 pub mod size;
+pub mod courting;
 pub mod social;
 pub mod societies;
 pub mod society;

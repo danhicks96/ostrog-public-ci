@@ -656,6 +656,8 @@ pub fn line(w: &World, e: &Event) -> String {
         } => format!("{} {}, {}.", named_as(w, e.tick, *agent), what, because),
         RoleTaken { agent, role } => format!("{} took up {} work.", named_as(w, e.tick, *agent), role),
         Left { agent } => format!("{} left the valley.", named_as(w, e.tick, *agent)),
+        Courting { a, b } => format!("{} and {} are courting.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
+        CourtshipEnded { a, b } => format!("{} and {} have drifted apart.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
         Paired { a, b } => format!("{} and {} became partners.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
         CustomFormed {
             community,

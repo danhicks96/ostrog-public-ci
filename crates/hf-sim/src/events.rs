@@ -1585,6 +1585,16 @@ pub enum EventKind {
         at: TilePos,
         what: String,
     },
+    /// Appended (OST-108): two who have warmed to each other are courting.
+    Courting {
+        a: AgentId,
+        b: AgentId,
+    },
+    /// Appended (OST-108): a courtship lapsed untended (the pair is not partners).
+    CourtshipEnded {
+        a: AgentId,
+        b: AgentId,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1805,7 +1815,11 @@ impl Event {
                 }
                 v
             }
-            Talked { a, b, .. } | Quarrelled { a, b } | Paired { a, b } => vec![*a, *b],
+            Talked { a, b, .. }
+            | Quarrelled { a, b }
+            | Paired { a, b }
+            | Courting { a, b }
+            | CourtshipEnded { a, b } => vec![*a, *b],
             Split { leader, .. } | Answered { leader, .. } => vec![*leader],
             MovedCamp { leader, .. } | LeftTheValley { leader, .. } => vec![*leader],
             CommunityEnded { .. } => vec![],
@@ -1974,6 +1988,8 @@ impl Event {
             Suspected { .. } => "suspected",
             WidelySuspected { .. } => "widely_suspected",
             RaisedAlarm { .. } => "raised_alarm",
+            Courting { .. } => "courting",
+            CourtshipEnded { .. } => "courtship_ended",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",

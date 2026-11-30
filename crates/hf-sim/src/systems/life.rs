@@ -268,6 +268,9 @@ fn pairing(w: &mut World) {
                     && !(ax.mother.is_some() && ax.mother == ay.mother)
                     && ax.opinion_of(y) > 0.15
                     && ay.opinion_of(x) > 0.15
+                    // Only after the courting (OST-108): both sides tend a courtship.
+                    && ax.relationships.get(&y).map(|r| r.lover).unwrap_or(false)
+                    && ay.relationships.get(&x).map(|r| r.lover).unwrap_or(false)
                     // Across kinds only when neither holds other kinds in dread (P9).
                     && (ax.people == ay.people
                         || (ax.beliefs.lean(crate::mind::beliefs::Topic::OtherRaces) > -0.2
