@@ -66,6 +66,7 @@ pub mod plants;
 pub mod project;
 pub mod realm;
 pub mod relics;
+pub mod resettle;
 pub mod resonance;
 pub mod rng;
 pub mod save;

@@ -60,6 +60,8 @@ pub struct Snapshot<'a> {
     #[serde(default)]
     pub thin: Cow<'a, crate::thin::ThinState>,
     #[serde(default)]
+    pub fallow: Option<crate::resettle::Fallow>,
+    #[serde(default)]
     pub decide_cursor: usize,
     #[serde(default)]
     pub deity_watch: Cow<'a, crate::deity::Watch>,
@@ -188,6 +190,7 @@ impl<'a> Snapshot<'a> {
             next_band_id: w.next_band_id,
             deity_answers: Cow::Borrowed(&w.deity_answers),
             thin: Cow::Borrowed(&w.thin),
+            fallow: w.fallow.clone(),
             decide_cursor: w.decide_cursor,
             deity_watch: Cow::Borrowed(&w.deity_watch),
             realm: Cow::Borrowed(&w.realm),
@@ -266,6 +269,7 @@ impl<'a> Snapshot<'a> {
         w.next_band_id = self.next_band_id;
         w.deity_answers = self.deity_answers.into_owned();
         w.thin = self.thin.into_owned();
+        w.fallow = self.fallow;
         w.decide_cursor = self.decide_cursor;
         w.deity_watch = self.deity_watch.into_owned();
         w.realm = self.realm.into_owned();

@@ -852,6 +852,7 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *by),
             named_as(w, e.tick, *of)
         ),
+        ValleyFallow { .. } => "The valley lies empty.".to_string(),
         RaisedAlarm { by, what, .. } => format!(
             "{} was keeping watch and called out: {what} at the stores.",
             named_as(w, e.tick, *by)

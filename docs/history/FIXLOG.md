@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-11-30: an emptied valley starts a fallow clock (OST-129)
+
+- Symptom: when the last community ended, nothing in the world recorded that the valley as a whole lay empty, or for how long, so nothing could later draw new people to it.
+- Fix: `resettle::step` runs at midnight; once every community has ended it sets `w.fallow` (`since`, `due`), a span drawn from the deity's temper (Steady 40-60 days, Relentless 60-100, Whimsical 20-120), and pushes one `ValleyFallow` event, "The valley lies empty." New `rng::purpose::RESETTLE`; `fallow` is saved with `serde(default)`.
+- Guard: `crates/hf-sim/tests/resettle.rs::an_empty_valley_starts_its_fallow_clock` (the clock starts once, in range, with one feed line) and `a_valley_with_people_keeps_no_fallow_clock`.
+
 ## 2026-11-30: verify all incoming commit identities
 
 - Symptom: invalid attribution could pass the older merge-commit checks.
