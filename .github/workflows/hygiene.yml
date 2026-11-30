@@ -54,3 +54,30 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
         run: printf '%s\n%s\n' "$TITLE" "$BODY" | python3 -I tools/hygiene/scan_identifiers.py --text -
+      - name: Landed commit attribution
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [[ "$BEFORE" =~ ^0+$ ]]; then exit 0; fi
+          if ! git cat-file -e "$BEFORE^{commit}"; then
+            echo "Prior tip unavailable; audit landed commits before resuming merges."
+            exit 1
+          fi
+          python3 -I tools/hygiene/scan_identifiers.py --landed "$BEFORE..$AFTER"
+
+  commit-attribution:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Commit messages, authors and committers
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I tools/hygiene/scan_identifiers.py --commits "$BASE..$HEAD"

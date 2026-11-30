@@ -10,6 +10,13 @@
   retain the unchanged guard and refresh the source and generated-image hashes.
 - Guard: `tools/art/plants_animals_check.py` checks the outer canopy; it failed before the
   generator change and passes with it.
+## 2026-11-30: verify all incoming commit identities
+
+- Symptom: invalid attribution could pass the older merge-commit checks.
+- Fix: check both identities on every incoming commit, retain a separate required
+  check name for rollout, and audit actual landing commits on push.
+- Guard: `tools/tests/hygiene_rules_guard_test.py`.
+
 ## 2026-11-28: nobody felt the day their own partner died (OST-219)
 
 - Symptom: the village rested on the day Aeloya drowned, yet a widow felt nothing on the day their own partner died.
