@@ -554,3 +554,55 @@ fn the_tired_sleep_on_high_ground_when_the_flood_covers_their_beds() {
         );
     }
 }
+
+#[test]
+fn getting_out_of_the_water_is_felt_remembered_and_relieved() {
+    // OST-518, OST-519: someone who made for higher ground holds the thought and a memory of
+    // the place; when the water draws back they are relieved.
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::{MemKind, ThoughtKind};
+    let mut w = with_floodplain(3938);
+    w.meta.autoplan = false;
+    w.grid.set(
+        TilePos::new(40, 38, 1),
+        Tile {
+            material: Material::SOIL,
+            shape: Shape::RampUp,
+            flags: TileFlags::NONE,
+        },
+    );
+    let ids = w.found_party(4);
+    for (k, id) in ids.iter().enumerate() {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        let p = TilePos::new(21 + k as i32, 33, 1);
+        w.agents[i].pos = p;
+        w.agents[i].from = p;
+        w.agents[i].path.clear();
+        w.agents[i].activity = hf_sim::mind::Activity::Loitering {
+            ticks_left: 20 * TICKS_PER_HOUR as u32,
+        };
+    }
+    w.rebuild_caches();
+    weather(&mut w, Sky::Storm, 20.0);
+    let mut fled = false;
+    for _ in 0..14 * TICKS_PER_HOUR {
+        w.step();
+        for e in &w.last_events {
+            fled |= matches!(&e.kind, EventKind::Chose { what, .. } if what == "made for higher ground");
+        }
+    }
+    assert!(fled);
+    let felt = ids
+        .iter()
+        .filter(|id| {
+            let a = w.agents.iter().find(|a| a.id == **id).unwrap();
+            a.thoughts.has(ThoughtKind::FledTheWater)
+                && a.memories
+                    .short
+                    .iter()
+                    .chain(std::iter::empty())
+                    .any(|r| r.kind == MemKind::Hardship)
+        })
+        .count();
+    assert!(felt >= 1, "someone who fled holds the thought and a memory");
+}

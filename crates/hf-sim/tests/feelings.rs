@@ -279,3 +279,72 @@ fn out_in_the_dark_away_from_the_fire() {
     assert_eq!(check(1), (true, false));
     assert_eq!(check(13), (false, false));
 }
+
+#[test]
+fn a_brawl_frightens_the_timid_and_angers_the_victims_friends() {
+    // OST-548: A strikes B. A cautious onlooker is afraid, B's friend is angry at A, A's friend
+    // and an onlooker behind a wall feel nothing.
+    use hf_sim::mind::dispositions::Dispositions;
+    let (mut w, p) = party(6);
+    let (a, b, timid, bfriend, afriend, walled) = (p[0], p[1], p[2], p[3], p[4], p[5]);
+    let (aid, bid) = (w.agents[a].id, w.agents[b].id);
+    let t = w.meta.tick;
+    for &k in &p {
+        w.agents[k].dispositions = Some(Dispositions {
+            caution: 0.1,
+            ..Dispositions::default()
+        });
+    }
+    w.agents[timid].dispositions = Some(Dispositions {
+        caution: 0.9,
+        ..Dispositions::default()
+    });
+    w.agents[bfriend].relate(bid, 0.8, 0.5, t);
+    w.agents[afriend].relate(aid, 0.8, 0.5, t);
+    // Out of sight: far off.
+    w.agents[walled].pos = w.grid.surface(58, 58);
+    let at = w.agents[a].pos;
+    happen(&mut w, at, EventKind::Fought { a: aid, b: bid });
+    assert!(w.agents[timid].feelings.of(F::Fear) >= 0.1);
+    assert!(w.agents[bfriend].feelings.of(F::Anger) >= 0.1);
+    assert_eq!(w.agents[afriend].feelings.of(F::Anger), 0.0);
+    assert_eq!(w.agents[afriend].feelings.of(F::Fear), 0.0);
+    assert_eq!(w.agents[walled].feelings.of(F::Fear), 0.0);
+    assert_eq!(w.agents[walled].feelings.of(F::Anger), 0.0);
+}
+
+#[test]
+fn a_beast_slain_and_a_fire_out_bring_relief() {
+    // OST-544: the beast's victims lose the fear of it and are relieved; one who never met it
+    // holds nothing. Those who saw a fire are relieved when it goes out.
+    use hf_sim::mind::thoughts::ThoughtKind::{Relieved, SawFire};
+    let (mut w, p) = party(4);
+    let (frightened, other, saw) = (p[0], p[1], p[2]);
+    let beast = &mut w.agents[p[3]];
+    beast.alive = false;
+    beast.name = "Scarfang".into();
+    let bid = beast.id;
+    let t = w.meta.tick;
+    w.agents[frightened]
+        .feelings
+        .feel(F::Fear, Some(bid), 0.7, t, None);
+    let at = w.agents[frightened].pos;
+    let hunter = w.agents[other].id;
+    happen(
+        &mut w,
+        at,
+        EventKind::BeastSlain {
+            agent: hunter,
+            beast: "Scarfang".into(),
+            hurt: 3,
+        },
+    );
+    assert!(w.agents[frightened].thoughts.has(Relieved));
+    assert_eq!(w.agents[frightened].feelings.of(F::Fear), 0.0);
+    assert!(!w.agents[other].thoughts.has(Relieved));
+    // A fire put out.
+    w.agents[saw].thoughts.add(SawFire, t, None);
+    happen(&mut w, at, EventKind::FireOut { at, burned: 4 });
+    assert!(w.agents[saw].thoughts.has(Relieved));
+    assert!(!w.agents[saw].thoughts.has(SawFire));
+}

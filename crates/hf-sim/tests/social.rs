@@ -320,3 +320,192 @@ fn talk_stamps_met() {
         "b should have met a after a finished talk"
     );
 }
+
+fn logged(tick: u64, kind: EventKind) -> hf_sim::events::Event {
+    hf_sim::events::Event {
+        id: hf_sim::ids::EventId(0),
+        tick,
+        at: None,
+        severity: Severity::Minor,
+        kind,
+    }
+}
+
+/// OST-420: four talks and then a pairing nine days after the first give 9 days and 4 talks.
+#[test]
+fn courtship_stats_from_a_built_log() {
+    let (a, b, c) = (AgentId(1), AgentId(2), AgentId(3));
+    let talk = |t: u64, x, y| {
+        logged(
+            t,
+            EventKind::Talked {
+                a: x,
+                b: y,
+                warmth: 0.5,
+            },
+        )
+    };
+    let d = TICKS_PER_DAY;
+    let log = vec![
+        talk(2 * d, a, b),
+        talk(4 * d, b, a),
+        talk(5 * d, a, c),
+        talk(7 * d, a, b),
+        talk(9 * d, b, a),
+        logged(11 * d + 5, EventKind::Paired { a, b }),
+        // A pair that never talked on record is left out.
+        logged(
+            12 * d,
+            EventKind::Paired {
+                a: AgentId(8),
+                b: AgentId(9),
+            },
+        ),
+    ];
+    let s = hf_sim::social::courtship_stats(&log);
+    assert_eq!(s, vec![hf_sim::social::Courtship { days: 9, talks: 4 }]);
+    assert_eq!(
+        hf_sim::social::quartiles(vec![9.0, 1.0, 5.0, 3.0, 7.0]),
+        Some((3.0, 5.0, 7.0))
+    );
+    assert_eq!(hf_sim::social::quartiles(vec![]), None);
+}
+
+/// OST-439: the reputation census reads a built case (three observers at +1, +1, -1 give +1/3).
+#[test]
+fn reputation_census_reads_a_built_case() {
+    let (mut w, p) = party(4);
+    let subject = w.agents[p[0]].id;
+    let t = w.meta.tick;
+    w.agents[p[1]].relate(subject, 1.0, 0.5, t);
+    w.agents[p[2]].relate(subject, 1.0, 0.5, t);
+    w.agents[p[3]].relate(subject, -1.0, 0.5, t);
+    let rep = hf_sim::social::reputation(&w, subject);
+    assert!((rep - 1.0 / 3.0).abs() < 0.05, "{rep}");
+    let (q1, med, q3) = hf_sim::social::reputation_quartiles(&w).expect("adults to read");
+    assert!(q1 <= med && med <= q3);
+}
+
+#[test]
+fn a_small_child_and_a_parent_do_not_quarrel() {
+    // OST-510: talks that would certainly sour never become a quarrel when one side is a baby;
+    // between two grown people the same setup does.
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::Activity;
+    let mut quarrels = [0usize; 2];
+    for (case, small) in [false, true].into_iter().enumerate() {
+        for round in 0..40u64 {
+            let (mut w, p) = party(2);
+            let (a, b) = (w.agents[p[0]].id, w.agents[p[1]].id);
+            for &k in &p {
+                w.agents[k].born = -30 * hf_sim::time::TICKS_PER_YEAR as i64;
+                w.agents[k].mood = -0.9;
+            }
+            if small {
+                w.agents[p[1]].born = w.meta.tick as i64;
+            }
+            let t = w.meta.tick + round;
+            w.meta.tick = t;
+            w.agents[p[0]].pos = w.agents[p[1]].pos;
+            w.agents[p[0]].relate(b, -0.9, 0.5, t);
+            w.agents[p[1]].relate(a, -0.9, 0.5, t);
+            w.agents[p[0]].activity = Activity::Talking {
+                with: b,
+                ticks_left: 1,
+            };
+            w.agents[p[1]].activity = Activity::Talking {
+                with: a,
+                ticks_left: 1,
+            };
+            hf_sim::systems::act::step(&mut w);
+            quarrels[case] += w
+                .events
+                .pending
+                .iter()
+                .filter(|e| matches!(e.kind, EventKind::Quarrelled { .. }))
+                .count();
+        }
+    }
+    assert!(quarrels[0] >= 1, "grown people at odds do quarrel");
+    assert_eq!(quarrels[1], 0, "a baby and a parent never do");
+}
+
+/// A tick on the daily social stripe, `day` days in.
+fn on_the_stripe(day: u64) -> u64 {
+    day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR + 41
+}
+
+/// OST-399: a partner gone from the valley (not dead) is missed once they have been apart three
+/// days, and the ache eases but never goes for a partner.
+#[test]
+fn a_partner_away_is_missed() {
+    use hf_sim::mind::ThoughtKind;
+    let (mut w, p) = party(3);
+    let (me, mate, other) = (p[0], p[1], p[2]);
+    let mate_id = w.agents[mate].id;
+    let me_id = w.agents[me].id;
+    w.meta.tick = on_the_stripe(40);
+    let t = w.meta.tick;
+    w.agents[me].partner = Some(mate_id);
+    w.agents[mate].partner = Some(me_id);
+    w.agents[me].relate(mate_id, 0.9, 0.5, t);
+    w.agents[me].relationships.get_mut(&mate_id).unwrap().met = t - 2 * TICKS_PER_DAY;
+    w.agents[mate].alive = false; // gone from the valley, not dead
+    hf_sim::social::step(&mut w);
+    let longing = |w: &World, i: usize| {
+        w.agents[i]
+            .thoughts
+            .list
+            .iter()
+            .find(|t| t.kind == ThoughtKind::Longing)
+            .map(|t| t.weight)
+    };
+    assert_eq!(longing(&w, me), None, "two days apart is not yet missed");
+    w.meta.tick = on_the_stripe(44);
+    hf_sim::social::step(&mut w);
+    let early = longing(&w, me).expect("missed by day four");
+    assert!(early < -0.05, "{early}");
+    assert_eq!(longing(&w, other), None, "a stranger misses no one");
+    // The dead are not missed this way.
+    w.agents[mate].death = Some("in a test".into());
+    w.agents[me]
+        .thoughts
+        .list
+        .retain(|t| t.kind != ThoughtKind::Longing);
+    w.meta.tick = on_the_stripe(45);
+    hf_sim::social::step(&mut w);
+    assert_eq!(longing(&w, me), None);
+}
+
+#[test]
+fn an_exiled_partner_is_missed_and_the_ache_lessens() {
+    use hf_sim::mind::ThoughtKind;
+    let (mut w, p) = party(2);
+    let (me, mate) = (p[0], p[1]);
+    let mate_id = w.agents[mate].id;
+    let me_id = w.agents[me].id;
+    w.agents[me].partner = Some(mate_id);
+    w.agents[mate].partner = Some(me_id);
+    let start = on_the_stripe(10);
+    w.agents[me].relate(mate_id, 0.9, 0.5, start);
+    w.agents[me].relationships.get_mut(&mate_id).unwrap().met = start;
+    w.agents[mate].alive = false;
+    let weight_at = |w: &mut World, day: u64| {
+        w.meta.tick = on_the_stripe(day);
+        w.agents[0]
+            .thoughts
+            .list
+            .retain(|t| t.kind != ThoughtKind::Longing);
+        hf_sim::social::step(w);
+        w.agents[0]
+            .thoughts
+            .list
+            .iter()
+            .find(|t| t.kind == ThoughtKind::Longing)
+            .map(|t| t.weight)
+    };
+    let early = weight_at(&mut w, 14).expect("missed on day 4");
+    let late = weight_at(&mut w, 70).expect("still missed on day 60");
+    assert!(late.abs() < early.abs() * 0.75, "{early} -> {late}");
+    assert!(late < 0.0, "never zero for a partner");
+}

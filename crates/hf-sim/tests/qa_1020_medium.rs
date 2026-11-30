@@ -958,3 +958,27 @@ fn leaving_the_valley_ends_a_pairing() {
     hf_sim::systems::society::leave_valley(&mut w, 1);
     assert_eq!(w.agents[0].partner, None);
 }
+
+/// OST-425: when a pairing ends the one left behind remembers who it was and how it ended.
+#[test]
+fn an_exiled_partner_is_remembered_as_former() {
+    use hf_sim::agents::Parted;
+    let mut w = meadow(42503, 3);
+    let (a, b, c) = (w.agents[0].id, w.agents[1].id, w.agents[2].id);
+    w.agents[0].partner = Some(b);
+    w.agents[1].partner = Some(a);
+    w.agents[1].exiled = true;
+    let tick = w.meta.tick;
+    hf_sim::systems::society::leave_valley(&mut w, 1);
+    assert_eq!(w.agents[0].partner, None);
+    assert_eq!(w.agents[0].former, vec![(b, tick, Parted::Exiled)]);
+    // One who walks out on their own is a different parting.
+    w.agents[0].partner = Some(c);
+    w.agents[2].partner = Some(a);
+    hf_sim::systems::society::leave_valley(&mut w, 2);
+    assert_eq!(
+        w.agents[0].former.last().map(|f| (f.0, f.2)),
+        Some((c, Parted::Left))
+    );
+    assert_eq!(w.agents[0].former.len(), 2);
+}

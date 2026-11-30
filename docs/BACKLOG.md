@@ -16,6 +16,14 @@ This is the public backlog for developers working on Ostrog. `OST-` IDs are stab
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
 
+### OST-219 · The day a partner died is felt
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#792](https://github.com/danhicks96/ostrog-public-ci/pull/792)
+
+Nobody felt the day their own partner died. In the hour of the death on each of the first three years, a bereaved person now gets a Reminded thought, weaker each year.
+
+**Acceptance:** A widow feels the first anniversary of the death and not the fourth; a FIXLOG entry is in the PR.
+
 ### OST-218 · The dead are brought to mind by their grave, their things and their child
 
 **Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#768](https://github.com/danhicks96/ostrog-public-ci/pull/768)
@@ -130,7 +138,7 @@ Repaying a good turn moves hunger numbers, not food. Hand over a real meal. Trac
 
 ### OST-388 · Opinion of someone not seen for a season stays exactly where it was: fade it toward a baseline
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#816](https://github.com/danhicks96/ostrog-public-ci/pull/816)
 
 Opinion never changes with time apart. After three days without in-person contact, fade living ties once a day toward zero, or a +0.3 partner/kin baseline, using the proposed warmth-dependent rate. Leave opinions of the dead unchanged and use stable agent and relationship order without random draws. Tracking issue: [#289](https://github.com/danhicks96/ostrog-public-ci/issues/289).
 
@@ -210,7 +218,7 @@ Bond values and stack caps are provisional. Measure seeds 1-8 under all three de
 
 ### OST-399 · A partner away for weeks or sent into exile is never missed by the one left behind
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#815](https://github.com/danhicks96/ostrog-public-ci/pull/815)
 
 Loved people who travel or depart are never missed. Add a Longing thought about an absent living partner, parent, child or close tie after three days; weight it by opinion and time apart, with a lower bound for partners and children. Refresh it daily in stable order without random draws. Tracking issue: [#318](https://github.com/danhicks96/ostrog-public-ci/issues/318). Intake review: Captives held away for at least three days are included; immediate reactions and rescue or ransom are separate slices.
 
@@ -306,7 +314,7 @@ This is the reserved-marking slice of the tracking issue on unused problem and o
 
 ### OST-425 · When a pairing ends, nothing remembers it: a dead or exiled former partner is just another name
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Ending a pairing discards its personal history. Keep a bounded saved list of former partners and whether the parting came from death, leaving, exile or separation; update both partners when unpairing and use that history in later re-pairing rules. Tracking issue: [#89](https://github.com/danhicks96/ostrog-public-ci/issues/89).
 
@@ -771,7 +779,7 @@ The sleep census lacks consecutive rough-night streaks. Track the per-person str
 
 ### OST-372 · Turned out of a bed someone else reached first, a person just gets up: remember who, and mind it a little
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Someone turned out of a taken bed remembers neither the occupant nor the slight. Identify the earlier sleeper, lower opinion of them a little, more when the bed belongs to the rejected sleeper, and name them in the reason without adding to failure counters. Tracking issue: [#247](https://github.com/danhicks96/ostrog-public-ci/issues/247).
 
@@ -1011,7 +1019,7 @@ Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving
 
 ### OST-1314 · The night watch can be kept by the same two people while strangers camp
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#790](https://github.com/danhicks96/ostrog-public-ci/pull/790)
 
 Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighbour scenario (`nights_with_strangers` in `crates/hf-sim/tests/threats.rs`) were watched by only two different people and no alarm was raised; on main the same seed gave four watchers and three alarms. Find out from a run of seed 7 who was named each night and why the others were not, decide whether the pass-round rule or the test is at fault, fix that one, and sweep seeds 1-10 in the tests rather than three chosen ones.
 
@@ -1019,11 +1027,27 @@ Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighb
 
 ### OST-1315 · Someone leaving the valley heads for an edge tile they can reach
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
 
 Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the valley at the nearest of four straight-line edge points on the surface (`crates/hf-sim/src/systems/society.rs`, the `target` in `leavers`). If that tile is water, a ledge or otherwise not joined to where they stand, the walk fails, the failure is remembered, and the same target is tried again 200 ticks later, so they stand still. Aim them instead at the nearest edge tile they can reach, using `expedition::edge_tile` for each of the four sides from where they stand, and keep the straight-line target only when no side has one.
 
 **Acceptance:** A test in `crates/hf-sim/tests/society.rs` stages a leaver whose straight-line edge tile is unreachable (water across the nearest side) and shows they reach a different edge and leave the valley; a leaver whose nearest edge is open still takes that edge. `docs/history/FIXLOG.md` has an entry.
+
+### OST-1316 · Someone leaving the valley with no way out turns back after a day
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+
+Tracking issue: #49 (a slice). A leaver whose every route to an edge fails stood where they were for ever. After a day of failed checks they now stop leaving and settle down, with a line on record.
+
+**Acceptance:** `crates/hf-sim/tests/leavers.rs::a_leaver_with_no_way_out_turns_back_and_stays` rings a leaver in deep water and shows they stop leaving within a day and a half. `docs/history/FIXLOG.md` has an entry.
+
+### OST-1317 · A small child does not walk off the map alone
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+
+Tracking issue: #49 (a slice). A child with no community stood at the edge of the map and left, even when no parent was leaving with them. A child at the edge with no leaving parent now stays.
+
+**Acceptance:** `crates/hf-sim/tests/leavers.rs::a_small_child_does_not_walk_off_alone` shows a child beside a leaving parent goes and one without stays. `docs/history/FIXLOG.md` has an entry.
 
 ### OST-539 · A community sets a night watch while strangers or beasts are about
 
@@ -1054,6 +1078,66 @@ Nobody has a reputation: the only function that would compute one is never calle
 Thirty years of hearth tales and not one is about the valley's own dead. With the fading record of what people are known for now kept (OST-835), a hearth evening gains a third source: a teller who holds something about a member of their community who has died, told to a listener who does not hold it, scored between a fresh tale and a lived belief. Telling it gives the listener the entry and records a plain hearth tale ("how <name> ..."); the same teller does not tell the same person's tale twice within twenty days. No new event kind. The player gives no orders.
 
 **Acceptance:** In a staged community where one person holds a deed about a dead member and two listeners do not, at the next hearth evening the teller tells it, both listeners hold the entry, and the tale names the dead person; the same teller does not repeat it within twenty days. A FIXLOG entry is added.
+
+### OST-548 · A brawl between neighbours is felt by those who saw it
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#793](https://github.com/danhicks96/ostrog-public-ci/pull/793)
+
+**Tracking issue:** #557
+
+Onlookers of a fight between two people of the valley feel nothing today: the timid and the young are afraid, a friend of the one struck is angry at the one who struck, and everyone else, or out of sight, feels nothing.
+
+**Acceptance:** A staged brawl leaves the cautious onlooker afraid and the victim's friend angry; the striker's friend and an onlooker out of sight feel nothing.
+
+### OST-572 · A known healer is believed sooner
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#793](https://github.com/danhicks96/ostrog-public-ci/pull/793)
+
+**Tracking issue:** #581
+
+Trust in a teller's word gains a term from what the listener has themselves seen or heard of the teller (the known-for record), so someone watched healing is believed a little sooner.
+
+**Acceptance:** Two listeners alike in opinion and familiarity, base trust under the belief bar: the one holding a known-for record of the teller trusts them over the bar and the other does not.
+
+### OST-517 · A siege weighs on the valley while it lasts
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #149
+
+A host camped against the valley gives its people an `UnderSiege` thought each day and a Hardship memory of the camp when it ends.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-518 · Escaping the rising water leaves a thought and a memory
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #154
+
+Someone who makes for higher ground (or cannot get out) holds `FledTheWater` and a Hardship memory of the place.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-519 · The end of a siege or a flood is a relief
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #159
+
+A siege lifting or the water receding gives the people who carried it a `Relieved` thought.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
+
+### OST-544 · A beast brought down and a fire put out bring relief
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+
+**Tracking issue:** #535
+
+Those a named beast frightened lose the fear and are relieved when it is slain; those who saw a fire are relieved when it goes out.
+
+**Acceptance:** See the guard tests named in the FIXLOG entry for 2026-11-29.
 
 ## Waiting on code or measurement
 
@@ -1411,7 +1495,7 @@ The new social verbs have no measured rates. Count each interaction and acceptan
 
 ### OST-420 · How fast people pair is not measured anywhere in the repo: add it to the ties section of the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 The repository does not measure the path from first talk to pairing. Track each unordered pair's first talk and talk count until Paired, then report days and talks as medians and quartiles and pairings within ten days after arrival. This is read-only measurement. Tracking issue: [#372](https://github.com/danhicks96/ostrog-public-ci/issues/372).
 
@@ -2603,7 +2687,7 @@ Inner life. Collapse should be a person pushed past their limit by something a w
 
 ### OST-509 · A four-month-old sat by the portal stone "a long while" and began to understand it: only an older child or a grown person goes to study the stone
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. Studying an uncanny stone is one of the strangest things an adult in the valley does; done by a baby it reads as a bug, and the "began to understand it" beat, which unlocks choices (`thin.rs:624`: "Someone who does chooses what to do"), is spent on someone who cannot choose. Tracking issue: [#115](https://github.com/danhicks96/ostrog-public-ci/issues/115).
 
@@ -2611,7 +2695,7 @@ Inner life. Studying an uncanny stone is one of the strangest things an adult in
 
 ### OST-510 · Kelowen quarrelled with her mother at eight months, and her child Cordel with her at ten months: a talk with an infant or small child never turns into a quarrel
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. A toddler cries and a parent loses patience; neither is a quarrel between equals, with a lasting grudge on both sides. Each such row also lowers a parent's opinion of their baby by 0.15, which then shapes the child's whole life of ties. Tracking issue: [#117](https://github.com/danhicks96/ostrog-public-ci/issues/117).
 
@@ -2619,7 +2703,7 @@ Inner life. A toddler cries and a parent loses patience; neither is a quarrel be
 
 ### OST-512 · Cordel was told "something took Lirnor" 68 minutes after birth: deaths are told in talk only to an older child or a grown person
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
 Inner life. A baby does not take in news of a death, and a dark account makes the listener uneasy at the place for good. With a related item (children taking up fears) and a related item (people telling their own lives), what a child is told will shape them; it should start when they can understand it. Tracking issue: [#124](https://github.com/danhicks96/ostrog-public-ci/issues/124).
 
@@ -4215,7 +4299,7 @@ Wearing a dead partner's coat is a quiet, visible act of grief. Tracking issue: 
 
 ### OST-384 · A thing someone was given or made finely themselves is no dearer than a store tool until used 70 times
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Meaning, not wear, makes a thing dear. Tracking issue: [#278](https://github.com/danhicks96/ostrog-public-ci/issues/278).
 
@@ -4233,7 +4317,7 @@ The maker of a figure of their dead child keeping it by them is the most legible
 
 ### OST-386 · Losing a dead partner's blade hurts exactly as much as losing any well-used tool
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 Grief is renewed when the last thing of the dead is lost, and the watcher should see it. Tracking issue: [#283](https://github.com/danhicks96/ostrog-public-ci/issues/283).
 
@@ -4265,7 +4349,7 @@ Inner life and living world. The Sims makes having a baby a want a sim acts on; 
 
 ### OST-439 · Reputation is computed by a function nothing calls, and nobody measures what the valley thinks of anyone
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 A baseline is needed before standing is wired into choices, and dead code should not look like a feature (audit "dead code worth deleting or wiring"). Tracking issue: [#116](https://github.com/danhicks96/ostrog-public-ci/issues/116).
 
@@ -4329,7 +4413,7 @@ This is where a lesson finally changes a choice that a watcher can see. Tracking
 
 ### OST-450 · A lesson keeps its confidence for ever unless the same thing happens again
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#802](https://github.com/danhicks96/ostrog-public-ci/pull/802)
 
 People soften old frights unless the danger shows itself again. That also lets a community drift back to a pond that has cleared, which is a story in itself. Tracking issue: [#166](https://github.com/danhicks96/ostrog-public-ci/issues/166).
 

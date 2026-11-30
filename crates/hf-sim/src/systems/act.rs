@@ -298,7 +298,24 @@ pub fn step(w: &mut World) {
                         // Get up and re-decide (their next known free bed), not sleep on the
                         // spot beside the taken bed (#469, FIXLOG 2026-10-29).
                         remove_sleeping_bed(&mut sleeping_beds, bid);
-                        fail(w, i, "the bed was taken");
+                        // OST-372: turned out of a bed, one remembers who was in it and
+                        // thinks a little less of them.
+                        let holder = (0..w.agents.len())
+                            .filter(|&j| {
+                                j != i
+                                    && matches!(
+                                        w.agents[j].activity,
+                                        Activity::Sleeping { bed: Some(b), .. } if b == bid
+                                    )
+                            })
+                            .max_by_key(|&j| (w.agents[j].activity_ticks, std::cmp::Reverse(j)));
+                        if let Some(j) = holder {
+                            let (oid, oname) = (w.agents[j].id, w.agents[j].name.clone());
+                            w.agents[i].relate(oid, -0.03, 0.01, tick);
+                            fail(w, i, &format!("{oname} was in the bed"));
+                        } else {
+                            fail(w, i, "the bed was taken");
+                        }
                         continue;
                     }
                 }
@@ -426,7 +443,10 @@ pub fn step(w: &mut World) {
                         ],
                     );
                     let quarrel_chance = (0.02 + ill_will * 0.35 + foul * 0.2).min(0.8);
-                    if rand::Rng::gen::<f32>(&mut rq) < quarrel_chance {
+                    // OST-510: an infant or small child never quarrels in a talk.
+                    let small = !w.agents[i].old_enough_for(crate::agents::Childhood::Older, tick)
+                        || !w.agents[j].old_enough_for(crate::agents::Childhood::Older, tick);
+                    if !small && rand::Rng::gen::<f32>(&mut rq) < quarrel_chance {
                         for (x, y) in [(i, j), (j, i)] {
                             let other = w.agents[y].id;
                             let a = &mut w.agents[x];

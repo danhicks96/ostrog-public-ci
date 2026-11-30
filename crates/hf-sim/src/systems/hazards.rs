@@ -630,7 +630,13 @@ fn finish_reaction(
     let Some((id, _)) = w.agents[i].problems.pending_any() else {
         return;
     };
-    let Some((cue, at)) = w.agents[i].problems.get(id).map(|p| (p.kind.cue(), p.pos)) else {
+    let Some((cue, at, flooding)) = w.agents[i].problems.get(id).map(|p| {
+        (
+            p.kind.cue(),
+            p.pos,
+            matches!(p.kind, crate::mind::ProblemKind::Flooding),
+        )
+    }) else {
         return;
     };
     let Some(attempt) = w.agents[i]
@@ -641,6 +647,28 @@ fn finish_reaction(
     };
     if abandoned {
         w.agents[i].problems.abandon(id, tick);
+    }
+    // OST-518: escaping the water, or failing to, leaves a thought and a memory of the place.
+    if flooding
+        && w.agents[i].alive
+        && matches!(
+            outcome,
+            crate::mind::OutcomeKind::Safety | crate::mind::OutcomeKind::NoChange
+        )
+        && !w.agents[i].thoughts.has(ThoughtKind::FledTheWater)
+    {
+        let (weight, days) = if success { (-0.3, 3.0) } else { (-0.45, 3.0) };
+        w.agents[i]
+            .thoughts
+            .add_shaped(ThoughtKind::FledTheWater, weight, days, tick);
+        w.agents[i].remember(
+            tick,
+            crate::mind::MemKind::Hardship,
+            crate::mind::Subject::Place(at),
+            -0.5,
+            if success { 0.7 } else { 0.9 },
+            None,
+        );
     }
     // The lesson comes from the actual outcome, including a blocked or abandoned escape; it is
     // never inferred from having emitted a choice event (FIXLOG 2026-10-30, PR #476).

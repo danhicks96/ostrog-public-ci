@@ -151,6 +151,25 @@ pub fn observe(w: &mut World) {
                 } else {
                     None
                 };
+                // OST-548: a fight between two of the valley is seen too. The timid and the
+                // young are afraid; a friend of the one struck is angry at the one who struck.
+                if let (None, Some(p)) = (foe, at) {
+                    let tick = w.meta.tick;
+                    for k in crate::mind::perception::witnesses(w, p, 10, false) {
+                        let o = &w.agents[k];
+                        if o.id == *a || o.id == *b {
+                            continue;
+                        }
+                        let timid =
+                            o.is_child(tick) || o.dispositions.is_some_and(|d| d.caution >= 0.5);
+                        let (op_a, op_b) = (o.opinion_of(*a), o.opinion_of(*b));
+                        if timid {
+                            feel(w, k, F::Fear, None, 0.25, e.id);
+                        } else if op_b >= op_a + 0.3 {
+                            feel(w, k, F::Anger, Some(*a), 0.3, e.id);
+                        }
+                    }
+                }
                 if let (Some(f), Some(p)) = (foe, at) {
                     for k in seen_near(w, p, 10) {
                         // The bold are angered, the rest afraid.
@@ -180,6 +199,78 @@ pub fn observe(w: &mut World) {
             EventKind::Broke { agent, .. } => {
                 if let Some(i) = idx(w, *agent) {
                     feel(w, i, F::Shame, None, 0.5, e.id);
+                }
+            }
+            // OST-519: the end of a siege lifts the weight; the valley's people remember the
+            // place the host camped (OST-517).
+            EventKind::SiegeLifted { captives, .. } | EventKind::HostSated { captives, .. } => {
+                if let Some(camp) = at {
+                    let tick = w.meta.tick;
+                    let val = -0.4 - 0.05 * (*captives).min(4) as f32;
+                    for i in crate::siege::besieged(w, camp) {
+                        w.agents[i].remember(
+                            tick,
+                            crate::mind::MemKind::Hardship,
+                            crate::mind::Subject::Place(camp),
+                            val,
+                            0.7,
+                            Some(e.id),
+                        );
+                        if w.agents[i].thoughts.has(ThoughtKind::UnderSiege) {
+                            w.agents[i].thoughts.drop_kind(ThoughtKind::UnderSiege);
+                            w.agents[i]
+                                .thoughts
+                                .add(ThoughtKind::Relieved, tick, Some(e.id));
+                        }
+                    }
+                }
+            }
+            // OST-519: the water draws back, and those who fled it breathe out.
+            EventKind::Receded => {
+                let tick = w.meta.tick;
+                for i in 0..w.agents.len() {
+                    if w.agents[i].alive && w.agents[i].thoughts.has(ThoughtKind::FledTheWater) {
+                        w.agents[i]
+                            .thoughts
+                            .add(ThoughtKind::Relieved, tick, Some(e.id));
+                    }
+                }
+            }
+            // OST-544: a fire put out relieves those who saw it.
+            EventKind::FireOut { .. } => {
+                let tick = w.meta.tick;
+                for i in 0..w.agents.len() {
+                    if w.agents[i].alive && w.agents[i].thoughts.has(ThoughtKind::SawFire) {
+                        w.agents[i].thoughts.drop_kind(ThoughtKind::SawFire);
+                        w.agents[i]
+                            .thoughts
+                            .add(ThoughtKind::Relieved, tick, Some(e.id));
+                    }
+                }
+            }
+            // OST-544: a beast brought down relieves those it frightened.
+            EventKind::BeastSlain { beast, .. } => {
+                let tick = w.meta.tick;
+                let dead = w
+                    .agents
+                    .iter()
+                    .find(|o| &o.name == beast && !o.alive)
+                    .map(|o| o.id);
+                if let Some(bid) = dead {
+                    for i in 0..w.agents.len() {
+                        let a = &mut w.agents[i];
+                        if a.alive
+                            && a.feelings
+                                .list
+                                .iter()
+                                .any(|f| f.kind == F::Fear && f.about == Some(bid))
+                        {
+                            a.feelings
+                                .list
+                                .retain(|f| !(f.kind == F::Fear && f.about == Some(bid)));
+                            a.thoughts.add(ThoughtKind::Relieved, tick, Some(e.id));
+                        }
+                    }
                 }
             }
             EventKind::FireStarted { .. } => {
