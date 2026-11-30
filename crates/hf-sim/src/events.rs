@@ -1585,6 +1585,10 @@ pub enum EventKind {
         at: TilePos,
         what: String,
     },
+    /// Appended (OST-129): every community of the valley has ended; it begins to lie fallow.
+    ValleyFallow {
+        since: u64,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1833,6 +1837,7 @@ impl Event {
             Suspected { by, of, .. } => vec![*by, *of],
             WidelySuspected { of, .. } => vec![*of],
             RaisedAlarm { by, .. } => vec![*by],
+            ValleyFallow { .. } => vec![],
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -1974,6 +1979,7 @@ impl Event {
             Suspected { .. } => "suspected",
             WidelySuspected { .. } => "widely_suspected",
             RaisedAlarm { .. } => "raised_alarm",
+            ValleyFallow { .. } => "valley_fallow",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",

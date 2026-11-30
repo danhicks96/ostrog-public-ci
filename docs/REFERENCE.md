@@ -668,6 +668,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | TurnedToStone | turned_to_stone | Major | {agent} died standing, turned to stone, since they touched the underworld's rock in {cavern}. |
 | Unbound | unbound | Major | {by} lifted {condition} from {agent}. |
 | Suspected | suspected | Notable | {by} has come to suspect {of}: {because}. |
+| ValleyFallow | valley_fallow | Notable | The valley lies empty. |
 | RaisedAlarm | raised_alarm | Notable | {by} was keeping watch and called out: {what} at the stores. |
 | WidelySuspected | widely_suspected | Notable | {of} is whispered about: {count} now say {because}. |
 | Breached | breached | Major | {agent} broke through into {cavern}, a cavern of the deep. |
@@ -2770,7 +2771,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:230 | over {} at {:.2} |
 | why.rs:241 | {}: put off until food and shelter are secure |
 | why.rs:243 | {}: put off while the arrival is fresh |
-| world_state.rs:663 | returned |
+| world_state.rs:666 | returned |
 | mind/attention.rs:42 | the ground |
 | mind/attention.rs:43 | animal sign |
 | mind/attention.rs:44 | a stuck building |
@@ -4534,23 +4535,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1843 | It was over {}. |
-| view/narrate.rs:1846 | They broke down {cause}. |
-| view/narrate.rs:1848 | No one could name the cause. |
-| view/narrate.rs:1880 | some {} |
-| view/narrate.rs:1881 | a torch |
-| view/narrate.rs:1882 | a sheaf of grain |
-| view/narrate.rs:1883 | a stone block |
-| view/narrate.rs:1902 | aeiouAEIOU |
-| view/narrate.rs:1903 | {} {what} |
-| view/narrate.rs:1903 | an |
-| view/narrate.rs:1903 | a |
-| view/narrate.rs:1909 | first |
-| view/narrate.rs:1910 | second |
-| view/narrate.rs:1911 | third |
-| view/narrate.rs:1912 | fourth |
-| view/narrate.rs:1913 | fifth |
-| view/narrate.rs:1914 | {n}th |
+| view/narrate.rs:1844 | It was over {}. |
+| view/narrate.rs:1847 | They broke down {cause}. |
+| view/narrate.rs:1849 | No one could name the cause. |
+| view/narrate.rs:1881 | some {} |
+| view/narrate.rs:1882 | a torch |
+| view/narrate.rs:1883 | a sheaf of grain |
+| view/narrate.rs:1884 | a stone block |
+| view/narrate.rs:1903 | aeiouAEIOU |
+| view/narrate.rs:1904 | {} {what} |
+| view/narrate.rs:1904 | an |
+| view/narrate.rs:1904 | a |
+| view/narrate.rs:1910 | first |
+| view/narrate.rs:1911 | second |
+| view/narrate.rs:1912 | third |
+| view/narrate.rs:1913 | fourth |
+| view/narrate.rs:1914 | fifth |
+| view/narrate.rs:1915 | {n}th |
 | view/summary.rs:81 | died |
 | view/summary.rs:82 | born |
 | view/summary.rs:83 | paired |
@@ -8379,27 +8380,28 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 62 | spoil | `spoil::step` | food left lying goes off |
 | 63 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
 | 64 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
-| 65 | fate | `crate::fate::step` | how each community is faring (#353) |
-| 66 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
-| 67 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
-| 68 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
-| 69 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
-| 70 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
-| 71 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
-| 72 | feel_observe | `feel::observe` | events felt by those they touch |
-| 73 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 74 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 75 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 76 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 77 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 78 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 79 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 80 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 81 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 82 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 83 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 84 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 85 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 65 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
+| 66 | fate | `crate::fate::step` | how each community is faring (#353) |
+| 67 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
+| 68 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
+| 69 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
+| 70 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
+| 71 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
+| 72 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
+| 73 | feel_observe | `feel::observe` | events felt by those they touch |
+| 74 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 75 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 76 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 77 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 78 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 79 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 80 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 81 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 82 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 83 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 84 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 85 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 86 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 
