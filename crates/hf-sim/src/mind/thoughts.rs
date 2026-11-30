@@ -107,10 +107,6 @@ pub enum ThoughtKind {
     /// Appended (OST-218): something brought the dead to mind (their grave, what they made or
     /// owned, their child).
     Reminded,
-<<<<<<< HEAD
-    /// Appended (OST-431): someone dear was sent out of the valley.
-    LovedOneExiled,
-=======
     /// Appended (OST-517): a host is camped against the valley.
     UnderSiege,
     /// Appended (OST-518): got out of rising water.
@@ -120,7 +116,8 @@ pub enum ThoughtKind {
     Relieved,
     /// Appended (OST-399): missing someone dear who is away or gone from the valley.
     Longing,
->>>>>>> origin/main
+    /// Appended (OST-431): someone dear was sent out of the valley.
+    LovedOneExiled,
 }
 
 impl ThoughtKind {
@@ -186,14 +183,11 @@ impl ThoughtKind {
             ThoughtKind::Mourning => (-0.45, 1.0 / 12.0),
             ThoughtKind::NightDark => (-0.1, 0.2),
             ThoughtKind::Reminded => (-0.2, 0.5),
-<<<<<<< HEAD
-            ThoughtKind::LovedOneExiled => (-0.4, 8.0),
-=======
             ThoughtKind::Longing => (-0.15, 1.5),
             ThoughtKind::UnderSiege => (-0.35, 1.5),
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
->>>>>>> origin/main
+            ThoughtKind::LovedOneExiled => (-0.4, 8.0),
         }
     }
     pub fn label(self) -> &'static str {
@@ -257,14 +251,11 @@ impl ThoughtKind {
             ThoughtKind::Mourning => "mourning",
             ThoughtKind::NightDark => "out in the dark",
             ThoughtKind::Reminded => "reminded of them",
-<<<<<<< HEAD
-            ThoughtKind::LovedOneExiled => "someone dear was sent away",
-=======
             ThoughtKind::Longing => "missing someone",
             ThoughtKind::UnderSiege => "under siege",
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",
->>>>>>> origin/main
+            ThoughtKind::LovedOneExiled => "someone dear was sent away",
         }
     }
 }
