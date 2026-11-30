@@ -2415,7 +2415,7 @@ Story engine. In RimWorld, wanderers and refugees after a disaster are a classic
 
 ### OST-129 · An emptied valley keeps no clock of how long it has lain empty
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#822](https://github.com/danhicks96/ostrog-public-ci/pull/822)
 
 Story engine. Every later slice of a related item keys off this. Tracking issue: [#46](https://github.com/danhicks96/ostrog-public-ci/issues/46).
 
