@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-11-30: a year's record can be read by group (OST-143)
+
+- Symptom: a year's record mixed deaths with buildings and customs, with no way to read only the lives.
+- Fix: `history::RecordGroup` (All, Lives, Troubles, Customs, Building, World) with a kind list for each, and `year_record_in` takes a group; `year_record` is the same call for All. The five filter links in the History panel are the client's part and are not done here.
+- Guard: `crates/hf-sim/tests/history.rs::year_record_filters_by_group` (a death, a raid, a custom and a house: each group keeps its own one, World keeps none).
+
 ## 2026-11-30: the Legends world page lists the valley's communities (OST-144)
 
 - Symptom: the Legends world page told of peoples, realms and wars but never of the valley the game is about.

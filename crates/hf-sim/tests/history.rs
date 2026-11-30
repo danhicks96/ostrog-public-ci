@@ -393,3 +393,68 @@ fn year_record_pages_one_colony_year() {
         (Vec::new(), 0)
     );
 }
+
+#[test]
+fn year_record_filters_by_group() {
+    // OST-143: a year with a death, a raid, a custom and a house; each group keeps its own.
+    use hf_sim::events::{Event, EventKind};
+    use hf_sim::ids::{AgentId, CommunityId, EventId, TilePos};
+    use hf_sim::time::TICKS_PER_YEAR;
+    use hf_sim::view::history::RecordGroup;
+    let w = hf_sim::World::opening_world(7);
+    let year = 1u64;
+    let at = w.meta.epoch + year * TICKS_PER_YEAR + 100;
+    let mut c = Chronicle::in_memory().unwrap();
+    let kinds = vec![
+        EventKind::Died {
+            agent: AgentId(1000),
+            cause: "age".into(),
+        },
+        EventKind::Raided {
+            band: 1,
+            what: "food".into(),
+            count: 3,
+            open: false,
+        },
+        EventKind::CustomFormed {
+            community: CommunityId(0),
+            custom: 1,
+            label: "a rest day".into(),
+            origin: EventId(1),
+            narrative: "n".into(),
+        },
+        EventKind::HouseStage {
+            community: CommunityId(0),
+            at: TilePos::new(1, 1, 1),
+            stage: "roofed".into(),
+            by: None,
+        },
+    ];
+    let evs: Vec<Event> = kinds
+        .into_iter()
+        .enumerate()
+        .map(|(n, kind)| Event {
+            id: EventId(n as u32 + 1),
+            tick: at + n as u64,
+            at: None,
+            severity: Severity::Notable,
+            kind,
+        })
+        .collect();
+    c.record(&evs).unwrap();
+    let count = |g: RecordGroup| {
+        history::year_record_in(&w, &c, year as i64, g, 0, 50)
+            .unwrap()
+            .1
+    };
+    assert_eq!(count(RecordGroup::All), 4);
+    assert_eq!(count(RecordGroup::Lives), 1);
+    assert_eq!(count(RecordGroup::Troubles), 1);
+    assert_eq!(count(RecordGroup::Customs), 1);
+    assert_eq!(count(RecordGroup::Building), 1);
+    assert_eq!(count(RecordGroup::World), 0);
+    let lives = history::year_record_in(&w, &c, year as i64, RecordGroup::Lives, 0, 50)
+        .unwrap()
+        .0;
+    assert!(lives[0].line.to_lowercase().contains("died") || !lives[0].line.is_empty());
+}

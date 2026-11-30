@@ -1409,7 +1409,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3305 strings (click to open)</summary>
+<details><summary>3358 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4233,67 +4233,120 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/fold.rs:94 | s |
 | view/history.rs:36 | Y{} day {} {:02}:{:02} |
 | view/history.rs:82 | Year {} |
-| view/history.rs:267 | realm_ |
-| view/history.rs:283 | Up to 99 years before the portal |
-| view/history.rs:285 | {} to {} years before the portal |
-| view/history.rs:352 | born |
-| view/history.rs:352 | born |
-| view/history.rs:353 | died |
-| view/history.rs:353 | old_died |
-| view/history.rs:353 | died |
-| view/history.rs:354 | arrived |
-| view/history.rs:354 | arrived |
-| view/history.rs:355 | left |
-| view/history.rs:355 | left |
-| view/history.rs:356 | joined |
-| view/history.rs:356 | joined |
-| view/history.rs:357 | turned_away |
-| view/history.rs:357 | turned away |
-| view/history.rs:358 | built |
-| view/history.rs:358 | built |
-| view/history.rs:359 | split |
-| view/history.rs:359 | split |
-| view/history.rs:360 | trade |
-| view/history.rs:360 | trade |
-| view/history.rs:361 | custom_formed |
-| view/history.rs:361 | custom formed |
-| view/history.rs:362 | caravan_returned |
-| view/history.rs:362 | caravan returned |
-| view/history.rs:363 | caravan_lost |
-| view/history.rs:363 | caravan lost |
-| view/history.rs:364 | hunted |
-| view/history.rs:364 | hunted |
-| view/history.rs:365 | cave_in |
-| view/history.rs:365 | cave in |
-| view/history.rs:366 | collapse |
-| view/history.rs:366 | collapse |
-| view/history.rs:367 | paired |
-| view/history.rs:367 | paired |
-| view/history.rs:368 | old_founded |
-| view/history.rs:368 | founded |
-| view/history.rs:369 | old_trouble |
-| view/history.rs:369 | trouble |
-| view/history.rs:370 | old_ended |
-| view/history.rs:370 | left empty |
-| view/history.rs:371 | old_answered |
-| view/history.rs:371 | answered |
-| view/history.rs:372 | lived |
-| view/history.rs:372 | lives lived |
-| view/history.rs:375 | realm_founded |
-| view/history.rs:375 | settlements founded |
-| view/history.rs:376 | realm_ended |
-| view/history.rs:376 | settlements emptied |
-| view/history.rs:377 | realm_polity_founded |
-| view/history.rs:377 | realms rose |
-| view/history.rs:378 | realm_polity_ended |
-| view/history.rs:378 | realms fell |
-| view/history.rs:379 | realm_succeeded |
-| view/history.rs:379 | new rulers |
-| view/history.rs:380 | realm_plague |
-| view/history.rs:380 | plague |
-| view/history.rs:381 | realm_famine |
-| view/history.rs:381 | famine |
-| view/history.rs:389 | {w} {n} |
+| view/history.rs:184 | All |
+| view/history.rs:185 | Lives |
+| view/history.rs:186 | Troubles |
+| view/history.rs:187 | Customs |
+| view/history.rs:188 | Building |
+| view/history.rs:189 | World |
+| view/history.rs:196 | born |
+| view/history.rs:196 | died |
+| view/history.rs:196 | arrived |
+| view/history.rs:196 | joined |
+| view/history.rs:196 | paired |
+| view/history.rs:196 | left |
+| view/history.rs:196 | cherished |
+| view/history.rs:197 | inherited |
+| view/history.rs:197 | at_rest |
+| view/history.rs:198 | raided |
+| view/history.rs:198 | attacked |
+| view/history.rs:198 | band_set_out |
+| view/history.rs:198 | strangers_sighted |
+| view/history.rs:198 | starving |
+| view/history.rs:199 | parched |
+| view/history.rs:199 | cave_in |
+| view/history.rs:199 | collapse |
+| view/history.rs:199 | roof_fell |
+| view/history.rs:199 | upper_floor_fell |
+| view/history.rs:200 | refugees |
+| view/history.rs:200 | festered |
+| view/history.rs:200 | vermin_bite |
+| view/history.rs:200 | exhausted |
+| view/history.rs:200 | cursed |
+| view/history.rs:200 | bitten |
+| view/history.rs:201 | raised_alarm |
+| view/history.rs:201 | caravan_lost |
+| view/history.rs:201 | community_ended |
+| view/history.rs:201 | plan_failed |
+| view/history.rs:201 | breached |
+| view/history.rs:202 | restless |
+| view/history.rs:202 | suspected |
+| view/history.rs:202 | widely_suspected |
+| view/history.rs:202 | turned_away |
+| view/history.rs:202 | would_not_stay |
+| view/history.rs:205 | custom_formed |
+| view/history.rs:205 | custom_adopted |
+| view/history.rs:205 | custom_lapsed |
+| view/history.rs:205 | identity_formed |
+| view/history.rs:206 | identity_lapsed |
+| view/history.rs:206 | rest_day |
+| view/history.rs:206 | hearth_tale |
+| view/history.rs:207 | built |
+| view/history.rs:207 | house_stage |
+| view/history.rs:207 | walled |
+| view/history.rs:207 | moved_camp |
+| view/history.rs:207 | propped |
+| view/history.rs:341 | realm_ |
+| view/history.rs:357 | Up to 99 years before the portal |
+| view/history.rs:359 | {} to {} years before the portal |
+| view/history.rs:426 | born |
+| view/history.rs:426 | born |
+| view/history.rs:427 | died |
+| view/history.rs:427 | old_died |
+| view/history.rs:427 | died |
+| view/history.rs:428 | arrived |
+| view/history.rs:428 | arrived |
+| view/history.rs:429 | left |
+| view/history.rs:429 | left |
+| view/history.rs:430 | joined |
+| view/history.rs:430 | joined |
+| view/history.rs:431 | turned_away |
+| view/history.rs:431 | turned away |
+| view/history.rs:432 | built |
+| view/history.rs:432 | built |
+| view/history.rs:433 | split |
+| view/history.rs:433 | split |
+| view/history.rs:434 | trade |
+| view/history.rs:434 | trade |
+| view/history.rs:435 | custom_formed |
+| view/history.rs:435 | custom formed |
+| view/history.rs:436 | caravan_returned |
+| view/history.rs:436 | caravan returned |
+| view/history.rs:437 | caravan_lost |
+| view/history.rs:437 | caravan lost |
+| view/history.rs:438 | hunted |
+| view/history.rs:438 | hunted |
+| view/history.rs:439 | cave_in |
+| view/history.rs:439 | cave in |
+| view/history.rs:440 | collapse |
+| view/history.rs:440 | collapse |
+| view/history.rs:441 | paired |
+| view/history.rs:441 | paired |
+| view/history.rs:442 | old_founded |
+| view/history.rs:442 | founded |
+| view/history.rs:443 | old_trouble |
+| view/history.rs:443 | trouble |
+| view/history.rs:444 | old_ended |
+| view/history.rs:444 | left empty |
+| view/history.rs:445 | old_answered |
+| view/history.rs:445 | answered |
+| view/history.rs:446 | lived |
+| view/history.rs:446 | lives lived |
+| view/history.rs:449 | realm_founded |
+| view/history.rs:449 | settlements founded |
+| view/history.rs:450 | realm_ended |
+| view/history.rs:450 | settlements emptied |
+| view/history.rs:451 | realm_polity_founded |
+| view/history.rs:451 | realms rose |
+| view/history.rs:452 | realm_polity_ended |
+| view/history.rs:452 | realms fell |
+| view/history.rs:453 | realm_succeeded |
+| view/history.rs:453 | new rulers |
+| view/history.rs:454 | realm_plague |
+| view/history.rs:454 | plague |
+| view/history.rs:455 | realm_famine |
+| view/history.rs:455 | famine |
+| view/history.rs:463 | {w} {n} |
 | view/knowing.rs:28 | talk |
 | view/knowing.rs:29 | tend |
 | view/knowing.rs:30 | forage |

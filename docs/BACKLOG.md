@@ -2477,7 +2477,7 @@ Part of OST-141. DF's legends let you open any year; a watcher should be able to
 
 ### OST-143 · A year's record mixes deaths with buildings and dreams: there is no way to read only the lives
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#824](https://github.com/danhicks96/ostrog-public-ci/pull/824)
 
 Part of OST-141. DF's legends filter events by type; the commonest question is "who died, who was born". Tracking issue: [#60](https://github.com/danhicks96/ostrog-public-ci/issues/60).
 
