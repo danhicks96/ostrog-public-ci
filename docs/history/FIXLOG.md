@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-28: nobody felt the day their own partner died (OST-219)
+
+- Symptom: the village rested on the day Aeloya drowned, yet a widow felt nothing on the day their own partner died.
+- Fix: `mind::bereavement::reminders` also checks, hourly, whether the loss is exactly 1, 2 or 3 years old (a year
+  is 576,000 ticks) within the hour of the death; if so the person gets `Reminded` at `-0.3 * bond * 0.5^(year-1)`.
+  Later years pass quietly. The `Remembered` feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::the_first_anniversary_of_a_death_is_felt` (felt at year 1; nothing at year 4).
 ## 2026-11-29: someone leaving the valley aims at an edge they can reach, turns back when there is none, and a small child stays unless a parent goes (OST-1315, OST-1316, OST-1317)
 
 - Symptom: people leaving the valley stood at one tile for hours (#49).

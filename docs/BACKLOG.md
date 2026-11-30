@@ -16,6 +16,14 @@ This is the public backlog for developers working on Ostrog. `OST-` IDs are stab
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
 
+### OST-219 · The day a partner died is felt
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#792](https://github.com/danhicks96/ostrog-public-ci/pull/792)
+
+Nobody felt the day their own partner died. In the hour of the death on each of the first three years, a bereaved person now gets a Reminded thought, weaker each year.
+
+**Acceptance:** A widow feels the first anniversary of the death and not the fourth; a FIXLOG entry is in the PR.
+
 ### OST-218 · The dead are brought to mind by their grave, their things and their child
 
 **Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#768](https://github.com/danhicks96/ostrog-public-ci/pull/768)
