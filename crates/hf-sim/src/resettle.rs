@@ -29,7 +29,7 @@ pub fn span_days(engine: Engine, seed: u64, since: u64) -> u64 {
 /// Daily at midnight: once every community has ended (and one existed), start the clock.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
-    if tick % TICKS_PER_DAY != 0 || w.fallow.is_some() {
+    if !tick.is_multiple_of(TICKS_PER_DAY) || w.fallow.is_some() {
         return;
     }
     if w.communities.is_empty() || w.communities.iter().any(|c| c.ended.is_none()) {

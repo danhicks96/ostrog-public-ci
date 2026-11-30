@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-11-30: a life story tells a repeated thing once, with its count and span (OST-137)
+
+- Symptom: the same thing told over and over (thirty nightly suspicions of one sleeper) would drown a life story.
+- Fix: `biography::biography` folds the rows it keeps with `view::fold::fold`, the rule the feed and History already use: one line, "(x 30, over N days)", keeping the first row's history id and tick.
+- Guard: `crates/hf-sim/tests/biography.rs::biography_folds_repeats_with_count_and_span`.
+
 ## 2026-11-30: a year's record can be read by group (OST-143)
 
 - Symptom: a year's record mixed deaths with buildings and customs, with no way to read only the lives.
