@@ -2319,7 +2319,7 @@ Story engine. The model only matters once it runs by default. Tracking issue: [#
 
 ### OST-117 · The code says a grudge of two sends a host while the rule is four, and no tool counts hosts per town
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending (comment fix only; the per-site census table is not done)
 
 Story engine. The escalation slices of a related item need a per-town count of hosts, sizes and how each one ended. Tracking issue: [#34](https://github.com/danhicks96/ostrog-public-ci/issues/34).
 

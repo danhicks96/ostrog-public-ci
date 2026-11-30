@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-30: the grudge comments name the rule of four (OST-117, part)
+
+- Symptom: `Site.grudge` and the siege module header said a host is sent at a grudge of two, while `threat::GRUDGE_HOST` is four.
+- Fix: both comments now say four and name the constant.
+- Guard: `crates/hf-sim/tests/grudge_rule.rs::the_grudge_docs_name_the_host_rule` (fails on the old wording).
+- Not done: the per-site table of hosts, sizes and endings in `examples/threat_census.rs`; OST-117 stays open for it.
+
 ## 2026-11-30: verify all incoming commit identities
 
 - Symptom: invalid attribution could pass the older merge-commit checks.
