@@ -410,7 +410,7 @@ Wanting a child causes no preparation. Once aims exist, let a secure couple who 
 
 ### OST-444 · Children grow up with none of their family's friends or enemies, except through a formal feud
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** Pending
 
 Children acquire none of their parents' ordinary friends and enemies. At coming of age, inherit faint bounded contributions from the strongest parental and foster ties to living community adults. Let those contributions fade unless personal experience confirms them, and record the strongest in the coming-of-age event. Tracking issue: [#135](https://github.com/danhicks96/ostrog-public-ci/issues/135).
 

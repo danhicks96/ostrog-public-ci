@@ -6,6 +6,7 @@ pub mod acts;
 pub mod attention;
 pub mod beliefs;
 pub mod bereavement;
+pub mod bonds;
 pub mod conscience;
 pub mod dispositions;
 pub mod feelings;

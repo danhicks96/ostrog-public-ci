@@ -179,6 +179,9 @@ pub struct Agent {
     /// Appended (OST-425): sent out of the valley by justice, not walked out on their own.
     #[serde(default)]
     pub exiled: bool,
+    /// Appended (OST-444): leans toward or against people not earned by meeting them.
+    #[serde(default)]
+    pub bonds: crate::mind::bonds::Bonds,
     #[serde(default)]
     pub children: Vec<AgentId>,
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
