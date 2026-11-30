@@ -3,6 +3,12 @@
 ## 2026-11-29 - Keep watched worlds on the complete terrain and entity artwork
 
 A river crossing lost the river, shore and most objects when the experimental batch setting was enabled. Playable views now use the layered scenery even when that older setting is enabled; the explicit frame-prep benchmark can still select batches.
+## 2026-11-30: verify all incoming commit identities
+
+- Symptom: invalid attribution could pass the older merge-commit checks.
+- Fix: check both identities on every incoming commit, retain a separate required
+  check name for rollout, and audit actual landing commits on push.
+- Guard: `tools/tests/hygiene_rules_guard_test.py`.
 
 ## 2026-11-28: nobody felt the day their own partner died (OST-219)
 
