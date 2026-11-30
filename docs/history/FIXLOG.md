@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-11-28: nobody felt the day their own partner died (OST-219)
+
+- Symptom: the village rested on the day Aeloya drowned, yet a widow felt nothing on the day their own partner died.
+- Fix: `mind::bereavement::reminders` also checks, hourly, whether the loss is exactly 1, 2 or 3 years old (a year
+  is 576,000 ticks) within the hour of the death; if so the person gets `Reminded` at `-0.3 * bond * 0.5^(year-1)`.
+  Later years pass quietly. The `Remembered` feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::the_first_anniversary_of_a_death_is_felt` (felt at year 1; nothing at year 4).
 ## 2026-11-29: someone leaving the valley aims at an edge they can reach, turns back when there is none, and a small child stays unless a parent goes (OST-1315, OST-1316, OST-1317)
 
 - Symptom: people leaving the valley stood at one tile for hours (#49).
@@ -12897,6 +12904,18 @@ and the seed, so old saves need nothing stored. The per-child fall is a guess (t
 for a fifth); OST-438 can tune the level.
 Guard: `tests/generations.rs::couples_who_want_children_have_more` fails without it (the wants
 did not exist, and a person with two children wanted as much as one with none).
+## 2026-11-29 OST-388: opinion of someone not seen for a season stayed where it was
+Symptom: on a probe, a person still held an exiled friend at +1.00 305 days after the exile; the
+top-five ties of most people were saturated.
+Cause: nothing lowered an opinion with time; `Relation.met` was read by nothing.
+Fix: once a day (the social stripe) each living person's opinion of anyone alive whom they have
+not met for more than three days moves toward a baseline: +0.3 for partner, parents, children
+and siblings, 0 for everyone else (a grudge cools the same way), by a factor of
+0.985 + 0.005 x familiarity a day (`FADE_GRACE`, `FADE_PER_DAY`, `FADE_WARMTH`, `KIN_BASE` in
+`social.rs`). Ties to the dead and to ids the world no longer holds are left alone. No rng. The
+rates are guesses until OST-390 measures them on seeds 1-8.
+Guard: `tests/tie_fade.rs::ties_fade_without_meeting`, `kin_fade_to_a_floor_not_to_nothing`,
+`a_grudge_cools_untended` and `the_dead_are_not_faded` fail without it.
 ## 2026-11-29 OST-399: a partner away or exiled was never missed
 Symptom: the one left behind felt nothing for a partner sent away or away for weeks; the tie
 simply sat at its old value.
