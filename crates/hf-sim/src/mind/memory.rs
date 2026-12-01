@@ -363,6 +363,105 @@ pub struct Relation {
     /// not `last_contact`.
     #[serde(default)]
     pub met: u64,
+    /// OST-392: the reasons behind `opinion`. Their sum is the opinion (see `settle`); an old
+    /// save with an opinion and no reasons reads as one `Other`.
+    #[serde(default)]
+    pub reasons: [Reason; REASON_SLOTS],
+}
+
+/// Why an opinion is what it is. Append-only: saved order must hold.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ReasonKind {
+    /// An empty slot.
+    #[default]
+    None,
+    /// Everything not yet given a name of its own (and old saves).
+    Other,
+    /// Ordinary talk.
+    Talk,
+    /// A quarrel or a fight.
+    Quarrel,
+    /// Being cared for or caring: nursing, a rescue.
+    Care,
+    /// Blood and marriage.
+    Kinship,
+    /// Courting and pairing.
+    Courtship,
+    /// Working or drinking side by side.
+    Shared,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Reason {
+    pub kind: ReasonKind,
+    pub weight: f32,
+}
+
+/// Reasons kept per relation; when none is free a new kind folds into `Other`.
+pub const REASON_SLOTS: usize = 6;
+
+impl Relation {
+    /// Add `delta` under `kind`, then settle so the reasons still sum to the opinion.
+    pub(crate) fn note_reason(&mut self, kind: ReasonKind, delta: f32) {
+        if self.reasons.iter().all(|r| r.kind == ReasonKind::None) && self.opinion != 0.0 {
+            // An old save, or an opinion that predates its reasons.
+            self.reasons[0] = Reason {
+                kind: ReasonKind::Other,
+                weight: self.opinion,
+            };
+        }
+        let slot = self
+            .reasons
+            .iter()
+            .position(|r| r.kind == kind)
+            .or_else(|| self.reasons.iter().position(|r| r.kind == ReasonKind::None))
+            .or_else(|| {
+                self.reasons
+                    .iter()
+                    .position(|r| r.kind == ReasonKind::Other)
+            });
+        if let Some(i) = slot {
+            if self.reasons[i].kind == ReasonKind::None {
+                self.reasons[i].kind = kind;
+            }
+            self.reasons[i].weight += delta;
+        }
+    }
+
+    /// Make the reasons add up to `opinion`: `Other` takes up what the clamp or a fade took
+    /// away, and empties when it is nothing. The opinion itself is never changed here.
+    pub(crate) fn settle(&mut self) {
+        let named: f32 = self
+            .reasons
+            .iter()
+            .filter(|r| r.kind != ReasonKind::Other && r.kind != ReasonKind::None)
+            .map(|r| r.weight)
+            .sum();
+        let rest = self.opinion - named;
+        match self
+            .reasons
+            .iter()
+            .position(|r| r.kind == ReasonKind::Other)
+        {
+            Some(i) if rest.abs() < 1e-6 => self.reasons[i] = Reason::default(),
+            Some(i) => self.reasons[i].weight = rest,
+            None if rest.abs() >= 1e-6 => {
+                if let Some(i) = self.reasons.iter().position(|r| r.kind == ReasonKind::None) {
+                    self.reasons[i] = Reason {
+                        kind: ReasonKind::Other,
+                        weight: rest,
+                    };
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// The opinion the reasons add up to, clamped as an opinion is.
+    pub fn recompute(&self) -> f32 {
+        let sum: f32 = self.reasons.iter().map(|r| r.weight).sum();
+        sum.clamp(-1.0, 1.0)
+    }
 }
 
 pub const RELATION_CAP: usize = 32;

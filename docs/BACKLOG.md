@@ -162,7 +162,7 @@ Fade rates and familiarity floors are provisional. Measure the existing ties cen
 
 ### OST-392 · Opinion is one number with no memory of why: keep a list of the reasons behind it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In progress · **Developer:** Ostrog CI Social (SF) · **Public PR:** Pending
 
 Opinion is a clamped running sum with no record of its causes. Add an append-only bond-kind enum, a bounded per-relation bond list, a relate_as wrapper and a recompute helper while reproducing existing opinion updates bit for bit. Old nonzero opinions load as one Other bond; expiry and behavior changes belong to later slices. Tracking issue: [#299](https://github.com/danhicks96/ostrog-public-ci/issues/299).
 

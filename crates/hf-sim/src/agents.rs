@@ -658,6 +658,19 @@ impl Agent {
     }
 
     pub fn relate(&mut self, other: AgentId, delta: f32, fam: f32, tick: u64) {
+        self.relate_as(crate::mind::ReasonKind::Other, other, delta, fam, tick);
+    }
+
+    /// `relate`, naming the reason (OST-392). The opinion moves exactly as `relate` moves it;
+    /// the reason is recorded beside it.
+    pub fn relate_as(
+        &mut self,
+        kind: crate::mind::ReasonKind,
+        other: AgentId,
+        delta: f32,
+        fam: f32,
+        tick: u64,
+    ) {
         if !self.relationships.contains_key(&other)
             && self.relationships.len() >= crate::mind::memory::RELATION_CAP
         {
@@ -671,7 +684,9 @@ impl Agent {
             }
         }
         let r = self.relationships.entry(other).or_default();
+        r.note_reason(kind, delta);
         r.opinion = (r.opinion + delta).clamp(-1.0, 1.0);
+        r.settle();
         r.familiarity = (r.familiarity + fam).min(1.0);
         r.last_contact = tick;
     }

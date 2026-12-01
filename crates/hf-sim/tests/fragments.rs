@@ -150,6 +150,7 @@ fn a_close_listener_hears_it_exactly() {
             familiarity: 1.0,
             last_contact: 0,
             met: 0,
+            ..Default::default()
         },
     );
     let tick = w.tick();

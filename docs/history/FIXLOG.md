@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-12-01: opinion kept no record of why (OST-392)
+
+- Symptom: opinion was one clamped running sum, so nothing could say what it was made of, and later fixes to routine talk, quarrels and years together had nothing to read.
+- Fix: each relation keeps up to six reasons (an append-only `ReasonKind`) that add up to the opinion; `relate` is `relate_as(Other, ...)`, the fade settles the reasons, and an old save's opinion reads as one `Other`. The opinion moves exactly as before (bit for bit). No callers are renamed to specific reasons yet, and nothing expires yet.
+- Guard: `bonds_reproduce_old_opinion_exactly` and `old_saves_load_with_opinion_as_one_bond` in `crates/hf-sim/tests/social.rs`.
+
 ## 2026-11-30: verify all incoming commit identities
 
 - Symptom: invalid attribution could pass the older merge-commit checks.

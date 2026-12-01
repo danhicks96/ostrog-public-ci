@@ -534,6 +534,7 @@ fn fade_ties(w: &mut World) {
             };
             let k = FADE_PER_DAY + FADE_WARMTH * r.familiarity.clamp(0.0, 1.0);
             r.opinion = base + (r.opinion - base) * k;
+            r.settle();
         }
     }
 }

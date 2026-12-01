@@ -509,3 +509,62 @@ fn an_exiled_partner_is_missed_and_the_ache_lessens() {
     assert!(late.abs() < early.abs() * 0.75, "{early} -> {late}");
     assert!(late < 0.0, "never zero for a partner");
 }
+
+/// OST-392: opinion still moves exactly as the old running clamp moved it, whatever the reason.
+#[test]
+fn bonds_reproduce_old_opinion_exactly() {
+    use hf_sim::mind::ReasonKind::*;
+    let mut w = World::generate(2953, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    let a = w.agents.iter().position(|x| x.id == ids[0]).unwrap();
+    let other = ids[1];
+    let kinds = [Other, Talk, Quarrel, Care, Kinship, Courtship, Shared];
+    let mut old = 0.0f32;
+    for n in 0..200usize {
+        let delta = ((n * 37 % 23) as f32 - 11.0) * 0.045;
+        old = (old + delta).clamp(-1.0, 1.0);
+        w.agents[a].relate_as(kinds[n % kinds.len()], other, delta, 0.01, n as u64);
+        let r = w.agents[a].relationships[&other];
+        assert_eq!(r.opinion.to_bits(), old.to_bits(), "step {n}");
+        assert!(
+            (r.recompute() - r.opinion).abs() < 1e-3,
+            "step {n}: reasons {} vs opinion {}",
+            r.recompute(),
+            r.opinion
+        );
+    }
+}
+
+#[test]
+fn old_saves_load_with_opinion_as_one_bond() {
+    use hf_sim::mind::{memory::Relation, ReasonKind};
+    let mut v = serde_json::to_value(Relation {
+        opinion: 0.4,
+        ..Default::default()
+    })
+    .unwrap();
+    v.as_object_mut().unwrap().remove("reasons");
+    let mut r: Relation = serde_json::from_value(v).unwrap();
+    assert_eq!(r.opinion, 0.4);
+    assert!(r.reasons.iter().all(|x| x.kind == ReasonKind::None));
+    let mut w = World::generate(2953, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    let a = w.agents.iter().position(|x| x.id == ids[0]).unwrap();
+    r.familiarity = 0.2;
+    w.agents[a].relationships.insert(ids[1], r);
+    w.agents[a].relate_as(ReasonKind::Care, ids[1], 0.1, 0.0, 5);
+    let r = w.agents[a].relationships[&ids[1]];
+    let other = r
+        .reasons
+        .iter()
+        .find(|x| x.kind == ReasonKind::Other)
+        .unwrap();
+    assert!((other.weight - 0.4).abs() < 1e-6);
+    assert!((r.recompute() - 0.5).abs() < 1e-5);
+}

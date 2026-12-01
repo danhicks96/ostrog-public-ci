@@ -31,7 +31,7 @@ pub use knowledge::{Knowledge, Known};
 pub use learning::{
     Evidence, Learning, Lesson, Observation, ObservationKind, OutcomeKind, Reading,
 };
-pub use memory::{MemKind, Memories, Memory, Record, Relation, Subject};
+pub use memory::{MemKind, Memories, Memory, Reason, ReasonKind, Record, Relation, Subject};
 pub use needs::Needs;
 pub use problems::{
     HeardProblem, Problem, ProblemId, ProblemKind, ProblemStatus, Problems, ReactionAttempt,
