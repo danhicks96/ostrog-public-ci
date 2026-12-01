@@ -12927,3 +12927,14 @@ as 1 / (1 + ten-day periods apart); for a partner or child it never falls below 
 start. No rng.
 Guard: `tests/social.rs::a_partner_away_is_missed` and
 `an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.
+
+## 2026-11-29 OST-211: grief for a friend weighed the same as a good meal
+Symptom: a strong grief reached mood as the same flat -0.15 as the weight of a good meal was
++0.15, and named no one.
+Cause: every carried feeling became a fixed-weight thought with no object.
+Fix: a grief of 0.5 or more is carried as a Grieving thought weighing -(0.1 + 0.4 x strength), so
+-0.3 to -0.5, refreshed hourly while it lasts. Every carried feeling's thought now names who it is
+about (`Thought.about`, `#[serde(default)]`, read with `Thoughts::about_of`). Other feelings keep
+their old weights.
+Guard: `tests/feelings.rs::grief_for_a_friend_outweighs_a_good_meal` fails without the heavier
+weight; `a_feeling_thought_names_its_object` fails without `about`.

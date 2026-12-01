@@ -263,6 +263,9 @@ pub struct Thought {
     pub since: u64,
     pub until: u64,
     pub source: Option<EventId>,
+    /// Who the thought is about, when it is about a person (a feeling's object, OST-211).
+    #[serde(default)]
+    pub about: Option<crate::ids::AgentId>,
 }
 
 pub const THOUGHT_CAP: usize = 24;
@@ -307,6 +310,7 @@ impl Thoughts {
             since: now,
             until,
             source,
+            about: None,
         });
     }
     /// Add a thought whose weight and life are the person's own rather than the kind's
@@ -329,7 +333,22 @@ impl Thoughts {
             since: now,
             until: now + (days * TICKS_PER_DAY as f32) as u64,
             source: None,
+            about: None,
         });
+    }
+    /// Name who a held thought is about.
+    pub fn set_about(&mut self, kind: ThoughtKind, about: Option<crate::ids::AgentId>) {
+        if let Some(t) = self.list.iter_mut().rev().find(|t| t.kind == kind) {
+            t.about = about;
+        }
+    }
+    /// Who a held thought is about, if it names someone.
+    pub fn about_of(&self, kind: ThoughtKind) -> Option<crate::ids::AgentId> {
+        self.list
+            .iter()
+            .rev()
+            .find(|t| t.kind == kind)
+            .and_then(|t| t.about)
     }
     /// How much of a held thought's life is left, 0..1 (0 when not held).
     pub fn left(&self, kind: ThoughtKind, now: u64) -> f32 {
