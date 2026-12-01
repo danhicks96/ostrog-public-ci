@@ -46,6 +46,11 @@
 - Fix: the stone-study offer, the quarrel roll in a talk, and the telling of death accounts now require both people to be old enough (`old_enough_for(Childhood::Older)`).
 - Guards: `thin.rs::a_small_child_does_not_go_to_study_the_stone`, `social.rs::a_small_child_and_a_parent_do_not_quarrel`, `accounts.rs::a_small_child_is_not_told_of_a_death`.
 ## 2026-11-29: a siege weighs on the valley, the water and the beast leave fright, and the end is a relief (OST-517, OST-518, OST-519, OST-544)
+## 2026-11-29 - Keep away deaths from becoming local eyewitness accounts
+
+A death away from the local map no longer creates eyewitness accounts from the person's last local position. Local deaths continue to use the normal witness check. News of an away death still needs to reach people through the simulation; this change does not establish that reporting path.
+
+## 2026-11-29 - Show biped feet entering visible shallow fords
 
 - Symptom: a valley under siege for days kept its mood at +1.00; people who made for higher
   ground felt and remembered nothing; nobody was ever relieved when a siege lifted, the water
