@@ -10,6 +10,9 @@
   retain the unchanged guard and refresh the source and generated-image hashes.
 - Guard: `tools/art/plants_animals_check.py` checks the outer canopy; it failed before the
   generator change and passes with it.
+## 2026-11-29 - Keep watched worlds on the complete terrain and entity artwork
+
+A river crossing lost the river, shore and most objects when the experimental batch setting was enabled. Playable views now use the layered scenery even when that older setting is enabled; the explicit frame-prep benchmark can still select batches.
 ## 2026-11-30: verify all incoming commit identities
 
 - Symptom: invalid attribution could pass the older merge-commit checks.
