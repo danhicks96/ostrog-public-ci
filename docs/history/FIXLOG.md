@@ -12936,6 +12936,18 @@ its adults. Read-only helpers for the census; the alive report is unchanged.
 Guard: `tests/social.rs::courtship_stats_from_a_built_log` and
 `reputation_census_reads_a_built_case`.
 
+## 2026-11-29 OST-437: every couple was equally likely to have a child
+Symptom: 40-74% of pairings never had a child, by the dice alone; nobody wanted children more or
+less than anyone else.
+Cause: the daily birth chance (`life_speed / 60` days) was the same for every eligible couple.
+Fix: `systems::life::wants_children` gives each person a want (0.05 to 1.0, about 0.5 for the
+average person) from warmth and order (up), independence (down), a seeded term of their own and
+each child they already have (a tenth less each). A couple's chance is the old chance times the
+sum of the two wants, which is 1.0 for the average couple. It is a pure function of the person
+and the seed, so old saves need nothing stored. The per-child fall is a guess (the issue asked
+for a fifth); OST-438 can tune the level.
+Guard: `tests/generations.rs::couples_who_want_children_have_more` fails without it (the wants
+did not exist, and a person with two children wanted as much as one with none).
 ## 2026-11-29 OST-388: opinion of someone not seen for a season stayed where it was
 Symptom: on a probe, a person still held an exiled friend at +1.00 305 days after the exile; the
 top-five ties of most people were saturated.

@@ -394,7 +394,7 @@ Exile reactions have no census. Measure re-pairing delay, following, grudges aga
 
 ### OST-437 · Every couple is equally likely to have a child: nobody wants children more or less than anyone else
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
 
 Every eligible couple has the same chance of a child. Give each person a saved desire for children drawn from dispositions and a seeded term, modified by family events, existing children and food security. Combine the two desires while retaining the current mean chance before tuning. Tracking issue: [#111](https://github.com/danhicks96/ostrog-public-ci/issues/111).
 
