@@ -270,6 +270,9 @@ impl CatchUpCard {
     }
 }
 
+/// Number of folded notable-detail lines shown on the player's Catch Up card.
+pub const CATCH_UP_DETAIL_LIMIT: usize = 12;
+
 /// Build the Catch Up card for `(from, to]`: the counts in words, the life events by name, and
 /// at most `detail_limit` folded details. Only rows the viewer may be told of are read.
 pub fn catch_up_card(
@@ -291,30 +294,47 @@ pub fn catch_up_card_between(
     to: i64,
     detail_limit: usize,
 ) -> Result<CatchUpCard> {
+    catch_up_card_with_details(w, c, from, to, detail_limit).map(|(card, _)| card)
+}
+
+/// Build the Catch Up card for `(from, to]` alongside the exact folded `CatchUpDetail` rows
+/// that back `card.details` (1-to-1, in the same order, after removing rows already told in
+/// `card.changes` and applying `detail_limit`).
+pub fn catch_up_card_with_details(
+    w: &World,
+    c: &Chronicle,
+    from: i64,
+    to: i64,
+    detail_limit: usize,
+) -> Result<(CatchUpCard, Vec<CatchUpDetail>)> {
     let sum = since_i64(w, c, from, to, 0)?;
     let named = changes_i64(w, c, from, to)?;
     let named_ids: Vec<i64> = named.iter().map(|ch| ch.history_id).collect();
     let changes: Vec<String> = named.into_iter().map(|ch| ch.line).collect();
     // A row already told by name is not told again below it.
-    let details: Vec<String> =
-        catch_up_details_i64(w, c, from, to, detail_limit + named_ids.len())?
+    let detail_rows: Vec<CatchUpDetail> =
+        catch_up_details_i64(w, c, from, to, detail_limit.saturating_add(named_ids.len()))?
             .into_iter()
             .filter(|d| !named_ids.contains(&d.history_id))
             .take(detail_limit)
-            .map(|d| {
-                if d.count > 1 {
-                    format!("{} (x{})", d.line, d.count)
-                } else {
-                    d.line
-                }
-            })
             .collect();
-    Ok(CatchUpCard {
+    let details: Vec<String> = detail_rows
+        .iter()
+        .map(|d| {
+            if d.count > 1 {
+                format!("{} (x{})", d.line, d.count)
+            } else {
+                d.line.clone()
+            }
+        })
+        .collect();
+    let card = CatchUpCard {
         has_news: !changes.is_empty() || !details.is_empty(),
         headline: sum.counts_in_words(),
         changes,
         details,
-    })
+    };
+    Ok((card, detail_rows))
 }
 
 /// The spans the viewer can ask Catch Up for.

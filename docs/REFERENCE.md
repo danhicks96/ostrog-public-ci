@@ -1410,7 +1410,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3358 strings (click to open)</summary>
+<details><summary>3379 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4009,6 +4009,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:723 | Body of {} ({how}) |
 | view/built.rs:22 | someone no longer remembered |
 | view/built.rs:24 | Built by {name}, {} |
+| view/catch_up_census.rs:24 | died |
+| view/catch_up_census.rs:24 | born |
+| view/catch_up_census.rs:24 | paired |
+| view/catch_up_census.rs:24 | arrived |
+| view/catch_up_census.rs:24 | left |
+| view/catch_up_census.rs:140 | '{k}' |
+| view/catch_up_census.rs:209 | died |
+| view/catch_up_census.rs:209 | died: |
+| view/catch_up_census.rs:210 | born |
+| view/catch_up_census.rs:210 | was born |
+| view/catch_up_census.rs:211 | paired |
+| view/catch_up_census.rs:211 | became partners |
+| view/catch_up_census.rs:212 | arrived |
+| view/catch_up_census.rs:212 | arrived. |
+| view/catch_up_census.rs:213 | left |
+| view/catch_up_census.rs:213 | left the valley |
+| view/catch_up_census.rs:297 | unresolved_participant |
+| view/catch_up_census.rs:309 | unparsed_event |
+| view/catch_up_census.rs:347 | missing_from_bbcode |
+| view/catch_up_census.rs:349 | missing_name |
+| view/catch_up_census.rs:368 | missing_line |
 | view/causes.rs:98 | [b]Why it happened[/b] / Nothing is recorded here. |
 | view/causes.rs:101 | [b]Why it happened[/b] / {}: {first} /  |
 | view/causes.rs:106 |   because, {}: {line} /  |
@@ -4590,10 +4611,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/look.rs:35 | coat |
 | view/look.rs:36 | workshirt |
 | view/look.rs:37 | vest |
-| view/mod.rs:35 | douse |
-| view/mod.rs:36 | by lightning |
-| view/mod.rs:36 | lightning |
-| view/mod.rs:37 | flare |
+| view/mod.rs:36 | douse |
+| view/mod.rs:37 | by lightning |
+| view/mod.rs:37 | lightning |
+| view/mod.rs:38 | flare |
 | view/music.rs:20 | mourn |
 | view/music.rs:22 | welcome |
 | view/narrate.rs:39 | {} and {} |
@@ -4634,11 +4655,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/summary.rs:252 |  /  /  |
 | view/summary.rs:255 | [b]What changed[/b] /  |
 | view/summary.rs:263 | [b]Also noted[/b] /  |
-| view/summary.rs:306 | {} (x{}) |
-| view/summary.rs:332 | previous_day |
-| view/summary.rs:333 | current_day |
-| view/summary.rs:334 | previous_season |
-| view/summary.rs:335 | current_season |
+| view/summary.rs:325 | {} (x{}) |
+| view/summary.rs:352 | previous_day |
+| view/summary.rs:353 | current_day |
+| view/summary.rs:354 | previous_season |
+| view/summary.rs:355 | current_season |
 | view/waiting.rs:20 | Planned: {} ({}) |
 | view/waiting.rs:30 | {n} has taken it |
 | view/waiting.rs:33 | set aside after {} failed tries |

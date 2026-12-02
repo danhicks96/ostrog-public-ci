@@ -510,3 +510,591 @@ fn catch_up_has_news_only_for_a_named_change_or_a_notable_line() {
     let busy = summary::catch_up_card_between(&w, &c, t0 as i64 - 1, t0 as i64 + 50, 10).unwrap();
     assert!(busy.has_news, "a birth is");
 }
+
+/// OST-013: clean window with all five qualifying kinds, folded repeats, and <= 3 notable
+/// details per kind passes with zero missing events and zero crowding violations.
+#[test]
+fn census_clean_window_passes() {
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let w = World::opening_world(1);
+    let people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| a.id)
+        .collect();
+    let &[a, b, d, ..] = people.as_slice() else {
+        panic!("expected three known people");
+    };
+    let t0 = w.meta.tick;
+    let mut rows = vec![
+        (
+            t0 + 5,
+            Severity::Major,
+            EventKind::Died {
+                agent: d,
+                cause: "a fever".into(),
+            },
+        ),
+        (
+            t0 + 10,
+            Severity::Major,
+            EventKind::Born {
+                agent: d,
+                mother: a,
+                father: Some(b),
+            },
+        ),
+        (t0 + 15, Severity::Notable, EventKind::Paired { a, b }),
+        (
+            t0 + 20,
+            Severity::Notable,
+            EventKind::Arrived {
+                agent: a,
+                community: None,
+            },
+        ),
+        (t0 + 25, Severity::Notable, EventKind::Left { agent: b }),
+    ];
+    for i in 0..20 {
+        rows.push((
+            t0 + 30 + i,
+            Severity::Notable,
+            EventKind::Suspected {
+                by: a,
+                of: b,
+                because: "the sickness".into(),
+            },
+        ));
+    }
+    for band in 1..=3 {
+        rows.push((
+            t0 + 60 + band as u64,
+            Severity::Major,
+            EventKind::Raided {
+                band,
+                what: "grain".into(),
+                count: 2,
+                open: false,
+            },
+        ));
+    }
+    let (c, _) = chronicle_fixture(rows);
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+
+    let audit = catch_up_census::audit_window(
+        &w,
+        &c,
+        t0 as i64,
+        (t0 + 100) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &known_names,
+    )
+    .unwrap();
+    assert_eq!(audit.qualifying_events, 5);
+    assert!(
+        audit.missing_events.is_empty(),
+        "{:?}",
+        audit.missing_events
+    );
+    assert!(
+        audit.displayed_kind_violations.is_empty(),
+        "{:?}",
+        audit.displayed_kind_violations
+    );
+    assert!(
+        audit.pre_cap_kind_violations.is_empty(),
+        "{:?}",
+        audit.pre_cap_kind_violations
+    );
+}
+
+/// OST-013: window bounds are half-open `(from, to]`: rows at `from` and `to + 1` are excluded,
+/// while rows at `from + 1` and `to` are included.
+#[test]
+fn census_window_boundaries_exclude_from_and_include_to() {
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let w = World::opening_world(1);
+    let people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| a.id)
+        .collect();
+    let &[a, b, d, ..] = people.as_slice() else {
+        panic!("expected three known people");
+    };
+    let from = w.meta.tick + 100;
+    let to = from + 200;
+    let (c, _) = chronicle_fixture(vec![
+        (from, Severity::Notable, EventKind::Left { agent: a }),
+        (from + 1, Severity::Notable, EventKind::Left { agent: b }),
+        (
+            to,
+            Severity::Major,
+            EventKind::Died {
+                agent: d,
+                cause: "cold".into(),
+            },
+        ),
+        (
+            to + 1,
+            Severity::Notable,
+            EventKind::Arrived {
+                agent: a,
+                community: None,
+            },
+        ),
+    ]);
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+
+    let audit = catch_up_census::audit_window(
+        &w,
+        &c,
+        from as i64,
+        to as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &known_names,
+    )
+    .unwrap();
+    assert_eq!(audit.qualifying_events, 2);
+    assert!(
+        audit.missing_events.is_empty(),
+        "{:?}",
+        audit.missing_events
+    );
+}
+
+/// OST-013: viewer-knowledge filtering excludes qualifying rows about unfound lost survivors
+/// from both the independent expected set and the Catch Up card.
+#[test]
+fn census_respects_viewer_knowledge_filtering() {
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let w = World::opening_world(1);
+    let lost = hf_sim::view::known::unfound(&w)[0];
+    let people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| a.id)
+        .collect();
+    let &[a, b, ..] = people.as_slice() else {
+        panic!("expected two known people");
+    };
+    let t0 = w.meta.tick;
+    let (c, _) = chronicle_fixture(vec![
+        (
+            t0 + 5,
+            Severity::Major,
+            EventKind::Died {
+                agent: lost,
+                cause: "a fever".into(),
+            },
+        ),
+        (t0 + 10, Severity::Notable, EventKind::Left { agent: lost }),
+        (t0 + 15, Severity::Notable, EventKind::Paired { a, b: lost }),
+        (t0 + 20, Severity::Notable, EventKind::Left { agent: a }),
+        (
+            t0 + 25,
+            Severity::Notable,
+            EventKind::Arrived {
+                agent: b,
+                community: None,
+            },
+        ),
+    ]);
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+
+    let audit = catch_up_census::audit_window(
+        &w,
+        &c,
+        t0 as i64,
+        (t0 + 50) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &known_names,
+    )
+    .unwrap();
+    assert_eq!(
+        audit.qualifying_events, 2,
+        "only viewer-known events qualify"
+    );
+    assert!(
+        audit.missing_events.is_empty(),
+        "{:?}",
+        audit.missing_events
+    );
+}
+
+/// OST-013: detects a qualifying event missing by name, including a missing line, a pairing
+/// missing the second partner's name, and a departed person with an independent expected name
+/// who is no longer in the live or away rosters (never silently treating absent rosters as named).
+#[test]
+fn census_detects_qualifying_event_missing_by_name_and_absent_roster() {
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let mut w = World::opening_world(1);
+    let known_people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| (a.id, a.name.clone()))
+        .collect();
+    assert!(known_people.len() >= 3);
+    let (a, ref name_a) = known_people[0];
+    let (b, ref name_b) = known_people[1];
+    let (departed_id, ref departed_name) = known_people[2];
+
+    let t0 = w.meta.tick;
+
+    // 1. Tampered card omitting a death and dropping the second partner's name in a pairing.
+    let (c_pair, _) = chronicle_fixture(vec![
+        (
+            t0 + 5,
+            Severity::Major,
+            EventKind::Died {
+                agent: a,
+                cause: "a fever".into(),
+            },
+        ),
+        (t0 + 10, Severity::Notable, EventKind::Paired { a, b }),
+    ]);
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+    let expected =
+        catch_up_census::expected_events(&w, &c_pair, t0 as i64, (t0 + 50) as i64, &known_names)
+            .unwrap();
+    let tampered_card = summary::CatchUpCard {
+        has_news: true,
+        headline: "died 1, paired 1".into(),
+        changes: vec![format!("{name_a} and #999 became partners.")],
+        details: Vec::new(),
+    };
+    let audit = catch_up_census::audit_card(
+        t0 as i64,
+        (t0 + 50) as i64,
+        &expected,
+        &tampered_card,
+        &[],
+        &[],
+        catch_up_census::MAX_DETAILS_PER_KIND,
+    );
+    assert_eq!(audit.missing_events.len(), 2, "{:?}", audit.missing_events);
+    assert_eq!(audit.missing_events[0].kind, "died");
+    assert_eq!(audit.missing_events[0].reason, "missing_line");
+    assert_eq!(audit.missing_events[0].missing_names, vec![name_a.clone()]);
+    assert_eq!(audit.missing_events[1].kind, "paired");
+    assert_eq!(audit.missing_events[1].reason, "missing_name");
+    assert_eq!(audit.missing_events[1].missing_names, vec![name_b.clone()]);
+
+    // 2. Qualifying departed person who is no longer in live or away rosters.
+    w.agents.retain(|ag| ag.id != departed_id);
+    w.overworld.away.retain(|ag| ag.id != departed_id);
+    assert!(!w.agents.iter().any(|ag| ag.id == departed_id));
+    assert!(!w.overworld.away.iter().any(|ag| ag.id == departed_id));
+
+    let (c_left, _) = chronicle_fixture(vec![(
+        t0 + 20,
+        Severity::Notable,
+        EventKind::Left { agent: departed_id },
+    )]);
+
+    // With independent expected name supplied: card renders `#id left the valley.`, missing name.
+    let mut independent_names = BTreeMap::new();
+    independent_names.insert(departed_id, departed_name.clone());
+    let audit_known = catch_up_census::audit_window(
+        &w,
+        &c_left,
+        t0 as i64,
+        (t0 + 50) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &independent_names,
+    )
+    .unwrap();
+    assert_eq!(audit_known.qualifying_events, 1);
+    assert_eq!(
+        audit_known.missing_events.len(),
+        1,
+        "must detect departed person missing by expected name"
+    );
+    assert_eq!(audit_known.missing_events[0].kind, "left");
+    assert_eq!(audit_known.missing_events[0].reason, "missing_name");
+    assert_eq!(
+        audit_known.missing_events[0].missing_names,
+        vec![departed_name.clone()]
+    );
+
+    // Without independent expected name: absent roster record is still NOT silently treated as named.
+    let empty_names = BTreeMap::new();
+    let audit_absent = catch_up_census::audit_window(
+        &w,
+        &c_left,
+        t0 as i64,
+        (t0 + 50) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &empty_names,
+    )
+    .unwrap();
+    assert_eq!(audit_absent.qualifying_events, 1);
+    assert_eq!(
+        audit_absent.missing_events.len(),
+        1,
+        "absent roster must never silently pass as named"
+    );
+    assert_eq!(
+        audit_absent.missing_events[0].reason,
+        "unresolved_participant"
+    );
+}
+
+/// OST-013: a qualifying departure is a `left` event, not a caravan setting out (`caravan_left`).
+#[test]
+fn census_distinguishes_left_from_caravan_set_out() {
+    use hf_sim::ids::CommunityId;
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let w = World::opening_world(1);
+    let people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| a.id)
+        .collect();
+    let &[leader, leaver, ..] = people.as_slice() else {
+        panic!("expected two known people");
+    };
+    let community = w
+        .communities
+        .first()
+        .map(|c| c.id)
+        .unwrap_or(CommunityId(1));
+    let t0 = w.meta.tick;
+
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+
+    // Caravan setting out alone is not a qualifying departure.
+    let (c_caravan, _) = chronicle_fixture(vec![
+        (
+            t0 + 5,
+            Severity::Notable,
+            EventKind::CaravanFormed {
+                caravan: 1,
+                community,
+                leader,
+                members: 3,
+                purpose: "trade".into(),
+            },
+        ),
+        (
+            t0 + 10,
+            Severity::Notable,
+            EventKind::CaravanLeft {
+                caravan: 1,
+                community,
+                leader,
+                members: 3,
+            },
+        ),
+    ]);
+    let audit_caravan = catch_up_census::audit_window(
+        &w,
+        &c_caravan,
+        t0 as i64,
+        (t0 + 50) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &known_names,
+    )
+    .unwrap();
+    assert_eq!(audit_caravan.qualifying_events, 0);
+    assert!(audit_caravan.missing_events.is_empty());
+
+    // Caravan setting out alongside a true `left` event: only `left` qualifies.
+    let (c_both, _) = chronicle_fixture(vec![
+        (
+            t0 + 10,
+            Severity::Notable,
+            EventKind::CaravanLeft {
+                caravan: 1,
+                community,
+                leader,
+                members: 3,
+            },
+        ),
+        (
+            t0 + 15,
+            Severity::Notable,
+            EventKind::Left { agent: leaver },
+        ),
+    ]);
+    let audit_both = catch_up_census::audit_window(
+        &w,
+        &c_both,
+        t0 as i64,
+        (t0 + 50) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &known_names,
+    )
+    .unwrap();
+    assert_eq!(audit_both.qualifying_events, 1);
+    assert!(audit_both.missing_events.is_empty());
+}
+
+/// OST-013: detects > 3 folded notable-detail lines of one kind, reporting displayed crowding
+/// (at the 12-detail cap) and pre-cap crowding separately without hiding named changes.
+#[test]
+fn census_reports_displayed_and_pre_cap_crowding_separately() {
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let w = World::opening_world(1);
+    let people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| a.id)
+        .collect();
+    let &[a, b, d, ..] = people.as_slice() else {
+        panic!("expected three known people");
+    };
+    let t0 = w.meta.tick;
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+
+    // Case A: 4 unfolded raids fit inside the 12-detail cap -> both displayed and pre-cap violate.
+    let mut rows_a = vec![(
+        t0 + 2,
+        Severity::Major,
+        EventKind::Died {
+            agent: d,
+            cause: "a fever".into(),
+        },
+    )];
+    for band in 1..=4 {
+        rows_a.push((
+            t0 + 10 + band as u64,
+            Severity::Major,
+            EventKind::Raided {
+                band,
+                what: "berries".into(),
+                count: 2,
+                open: false,
+            },
+        ));
+    }
+    let (c_a, _) = chronicle_fixture(rows_a);
+    let audit_a = catch_up_census::audit_window(
+        &w,
+        &c_a,
+        t0 as i64,
+        (t0 + 100) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &known_names,
+    )
+    .unwrap();
+    assert_eq!(audit_a.qualifying_events, 1);
+    assert!(
+        audit_a.missing_events.is_empty(),
+        "named change stays visible"
+    );
+    assert_eq!(audit_a.displayed_kind_violations.len(), 1);
+    assert_eq!(audit_a.displayed_kind_violations[0].kind, "raided");
+    assert_eq!(audit_a.displayed_kind_violations[0].count, 4);
+    assert_eq!(audit_a.pre_cap_kind_violations.len(), 1);
+    assert_eq!(audit_a.pre_cap_kind_violations[0].kind, "raided");
+    assert_eq!(audit_a.pre_cap_kind_violations[0].count, 4);
+
+    // Case B: 4 older raids pushed below the 12-detail cap by 12 newer rows (4 kinds x 3 each) ->
+    // displayed card has 0 crowding violations, while pre-cap crowding still reports `raided` = 4.
+    let mut rows_b = vec![(
+        t0 + 2,
+        Severity::Major,
+        EventKind::Died {
+            agent: d,
+            cause: "a fever".into(),
+        },
+    )];
+    for band in 1..=4 {
+        rows_b.push((
+            t0 + 10 + band as u64,
+            Severity::Major,
+            EventKind::Raided {
+                band,
+                what: "grain".into(),
+                count: 2,
+                open: false,
+            },
+        ));
+    }
+    for i in 0..3u64 {
+        rows_b.push((
+            t0 + 30 + i,
+            Severity::Notable,
+            EventKind::Wounded {
+                agent: a,
+                part: "arm".into(),
+                kind: "cut".into(),
+                cause: format!("wolf {i}"),
+            },
+        ));
+    }
+    for i in 0..3u64 {
+        rows_b.push((
+            t0 + 40 + i,
+            Severity::Notable,
+            EventKind::Quarrelled { a, b },
+        ));
+    }
+    for i in 0..3u64 {
+        rows_b.push((
+            t0 + 50 + i,
+            Severity::Notable,
+            EventKind::Rotted {
+                what: format!("{} berries", i + 1),
+            },
+        ));
+    }
+    for i in 0..3u64 {
+        rows_b.push((
+            t0 + 60 + i,
+            Severity::Notable,
+            EventKind::BandLeft {
+                band: 100 + i as u32,
+                site: "north".into(),
+                took: 1,
+                lost: 0,
+                peaceful: false,
+            },
+        ));
+    }
+    let (c_b, _) = chronicle_fixture(rows_b);
+    let audit_b = catch_up_census::audit_window(
+        &w,
+        &c_b,
+        t0 as i64,
+        (t0 + 100) as i64,
+        summary::CATCH_UP_DETAIL_LIMIT,
+        &known_names,
+    )
+    .unwrap();
+    assert_eq!(audit_b.qualifying_events, 1);
+    assert!(audit_b.missing_events.is_empty());
+    assert!(
+        audit_b.displayed_kind_violations.is_empty(),
+        "displayed card has 4 kinds x 3 lines: {:?}",
+        audit_b.displayed_kind_violations
+    );
+    assert_eq!(audit_b.pre_cap_kind_violations.len(), 1);
+    assert_eq!(audit_b.pre_cap_kind_violations[0].kind, "raided");
+    assert_eq!(audit_b.pre_cap_kind_violations[0].count, 4);
+}

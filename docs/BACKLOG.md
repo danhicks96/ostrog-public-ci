@@ -1277,7 +1277,7 @@ Hearths are cooked at but never get a pot. Post one from a stored vessel. Tracki
 
 ### OST-013 · Check that Catch Up preserves important events
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
 
 **Dependencies:** Met. The folded details landed in OST-014 ([#7](https://github.com/danhicks96/ostrog-public-ci/pull/7)) and the card that shows them in OST-011 ([#650](https://github.com/danhicks96/ostrog-public-ci/pull/650)); the census uses that same card. Fixture design may inform the eventual implementation, but it is not a separate claim: the acceptance fixture must exercise the same folded summary used by the census.
 
@@ -1388,6 +1388,14 @@ Add `crates/hf-sim/tests/support/alive.rs` with `party(n, seed)` (the `feelings.
 Give contributors a linked, text-first architecture map from the README. Start with world generation and the tick loop, person decisions and feedback, and the boundaries for Godot, the chronicle, saves and debug output. Add a registry of the remaining domains so missing maps are visible. For each map, document the source of truth, writers, readers, cadence, cross-thread and save boundaries, what is retained or rebuilt, and where to test and measure expensive copies, updates or writes.
 
 **First implementation acceptance:** A contributor can trace a person decision and world change from source to screen and save without knowing the directory layout. The same PR updates maps when ownership, timing, shape, storage or consumers change. Verify links and machine-checkable anchors, reuse existing generated reference tooling where practical, and test that one fixture change to a mapped contract detects stale docs without requiring edits for unrelated refactors. Keep the docs source-only and distinguish measured costs from investigation leads.
+
+### OST-1505 · Make the soak table script fail when a worker or replay check fails
+
+**Priority:** High · **Milestone:** Make the repo easier to navigate and profile · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
+
+`tools/soak/run4.sh` starts each seed's soak, and each resume comparison, in the background and waits without collecting exit statuses, so a crashed worker or a failed resume check is reported as success. A seed with fewer than two ring saves prints "skipped" and still exits 0, so a soak that produced no saves passes. An output directory reused with a different `SEEDS` list keeps stale per-seed files from the earlier run, and those enter the summary as if current. Verified on main: a failing background job followed by `wait` leaves the script's exit status 0, and a missing ring save reaches the "skipped" branch with overall exit 0.
+
+**Acceptance:** `tools/soak/run4.sh` exits non-zero when any seed's soak or any resume comparison fails, and when a seed ends with fewer than two ring saves; a reused output directory cannot mix stale per-seed files into the summary (clean them or refuse the directory); the existing four-seed happy path still prints the same `SOAK` and `RESUME` lines. Simulation state is unchanged.
 
 ### OST-403 · Friendship and enmity are not things a person has, only a number read off at a glance
 
@@ -2545,7 +2553,7 @@ Part of OST-147: the client half of a related item's "the world continues". Trac
 
 ### OST-153 · `ostrog soak` prints PASS with no word about the people: add `--alive` lines and an alive CSV
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
 
 Every soak table in `docs/soak/` is made from these lines (OST-156, `tools/soak/run4.sh`); if aliveness is not printed there, it is not reviewed. Tracking issue: [#70](https://github.com/danhicks96/ostrog-public-ci/issues/70).
 
