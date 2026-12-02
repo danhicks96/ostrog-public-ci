@@ -1103,6 +1103,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
+| LovedOneExiled | someone dear was sent away | -0.4 | 8.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -3421,20 +3422,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs:718 | robbed |
 | systems/expedition.rs:718 | hurt |
 | systems/expedition.rs:748 | the road to {site_name} |
-| systems/feel.rs:269 | born |
-| systems/feel.rs:269 | joined |
-| systems/feel.rs:269 | recovered |
-| systems/feel.rs:269 | returned |
-| systems/feel.rs:269 | came_back |
-| systems/feel.rs:269 | paired |
-| systems/feel.rs:272 | raided |
-| systems/feel.rs:272 | strangers_sighted |
-| systems/feel.rs:272 | besieged |
-| systems/feel.rs:272 | captured |
-| systems/feel.rs:272 | rose |
-| systems/feel.rs:275 | breached |
-| systems/feel.rs:275 | cavern_found |
-| systems/feel.rs:275 | shifted |
+| systems/feel.rs:286 | born |
+| systems/feel.rs:286 | joined |
+| systems/feel.rs:286 | recovered |
+| systems/feel.rs:286 | returned |
+| systems/feel.rs:286 | came_back |
+| systems/feel.rs:286 | paired |
+| systems/feel.rs:289 | raided |
+| systems/feel.rs:289 | strangers_sighted |
+| systems/feel.rs:289 | besieged |
+| systems/feel.rs:289 | captured |
+| systems/feel.rs:289 | rose |
+| systems/feel.rs:292 | breached |
+| systems/feel.rs:292 | cavern_found |
+| systems/feel.rs:292 | shifted |
 | systems/hazards.rs:207 | spread |
 | systems/hazards.rs:230 | spreading to the houses |
 | systems/hazards.rs:338 | roof |
@@ -3644,25 +3645,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:922 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:363 | hunger |
-| systems/strain.rs:364 | thirst |
-| systems/strain.rs:365 | weariness |
-| systems/strain.rs:366 | cold |
-| systems/strain.rs:367 | loneliness |
-| systems/strain.rs:368 | discomfort |
-| systems/strain.rs:578 | hunger |
-| systems/strain.rs:616 | from {} |
-| systems/strain.rs:620 | because they were {} |
-| systems/strain.rs:624 | from {n} |
-| systems/strain.rs:682 | {}'s {} |
-| systems/strain.rs:715 | breaking the {label} |
-| systems/strain.rs:743 | eaten in a binge |
-| systems/strain.rs:811 | set by {name} in a rage |
-| systems/strain.rs:891 | wondered where {who} is |
-| systems/strain.rs:892 | the rest of the party is not here |
-| systems/strain.rs:915 | starting a fight |
-| systems/strain.rs:963 | in a fight |
-| systems/strain.rs:988 | in a fight |
+| systems/strain.rs:404 | hunger |
+| systems/strain.rs:405 | thirst |
+| systems/strain.rs:406 | weariness |
+| systems/strain.rs:407 | cold |
+| systems/strain.rs:408 | loneliness |
+| systems/strain.rs:409 | discomfort |
+| systems/strain.rs:619 | hunger |
+| systems/strain.rs:657 | from {} |
+| systems/strain.rs:661 | because they were {} |
+| systems/strain.rs:665 | from {n} |
+| systems/strain.rs:723 | {}'s {} |
+| systems/strain.rs:756 | breaking the {label} |
+| systems/strain.rs:784 | eaten in a binge |
+| systems/strain.rs:852 | set by {name} in a rage |
+| systems/strain.rs:932 | wondered where {who} is |
+| systems/strain.rs:933 | the rest of the party is not here |
+| systems/strain.rs:956 | starting a fight |
+| systems/strain.rs:1004 | in a fight |
+| systems/strain.rs:1029 | in a fight |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |

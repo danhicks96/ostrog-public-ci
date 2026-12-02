@@ -12852,6 +12852,16 @@ Guard: `tests/slept.rs::a_week_on_the_ground_weighs_more_than_one_night` fails w
 weight (seven nights weighed the same as one); `a_night_in_a_bed_resets_the_rough_count` covers
 the reset.
 
+## 2026-11-29 OST-431: an exile was felt by nobody
+Symptom: after a partner was exiled the one left behind had no thought, feeling or memory of it
+and took up a feud and a new pairing within days.
+Cause: `EventKind::Exiled` was pushed by `justice::exile` and read by no observer.
+Fix: a new `ThoughtKind::LovedOneExiled` (-0.4 for 8 days, appended) and a Hardship memory about
+the exiled for partner, parents, children, siblings and anyone at +0.6 or more toward them
+(scaled by opinion for non-kin), and Grief about the exiled (0.2 + 0.4 x opinion) from the feel
+stage. A stranger feels nothing.
+Guard: `tests/justice.rs::exile_hurts_those_who_loved_them` fails without it (no thought or
+grief for the partner and the friend); a stranger holds neither.
 ## 2026-11-29 OST-450: a lesson kept its confidence for ever
 Symptom: a lesson learned in year 2 steered a person in year 25 exactly as hard as one learned
 yesterday.
