@@ -175,6 +175,18 @@ impl Learning {
         self.observations.push(observation);
     }
 
+    /// OST-450: a lesson that is not tested again loses a fiftieth of its confidence a day,
+    /// so what was learned long ago steers a person less than what happened lately. Lessons
+    /// that fall under 0.06 drop out and free the cap. No rng.
+    pub fn fade(&mut self, now: u64) {
+        for l in self.lessons.iter_mut() {
+            if now.saturating_sub(l.last_tested) >= crate::time::TICKS_PER_DAY {
+                l.confidence = (l.confidence * 0.98).max(0.05);
+            }
+        }
+        self.lessons.retain(|l| l.confidence >= 0.06);
+    }
+
     /// Record a consequence associated with a cue. `confirmed` describes the evidence, not
     /// whether the outcome was desirable: an observed harm confirms that lesson just as an
     /// observed benefit does. Contradiction never silently rewrites the person's history.

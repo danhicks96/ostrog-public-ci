@@ -55,6 +55,17 @@ pub fn observe(w: &mut World) {
         }
     }
 
+    // OST-450: once a day each person's untested lessons fade, striped over twenty hours so
+    // the cost is spread out.
+    if tick.is_multiple_of(crate::time::TICKS_PER_HOUR) {
+        let hour = tick / crate::time::TICKS_PER_HOUR;
+        for (i, a) in w.agents.iter_mut().enumerate() {
+            if a.alive && (i as u64 + hour).is_multiple_of(24) {
+                a.learning.fade(tick);
+            }
+        }
+    }
+
     // E16's first outcome hooks stay event-driven and personal: the person who caused a breach
     // or cave-in gets evidence of the real consequence, while nobody else receives a global
     // lesson merely because the world knows the event occurred.

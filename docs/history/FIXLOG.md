@@ -1,5 +1,55 @@
 # Fix log
 
+## 2026-11-27: the mature birch lost its outer-canopy leaf catches
+
+- Symptom: the source-generated mature summer birch had no brightest foliage pixels in the
+  outer right canopy, and `tools/art/plants_animals_check.py` failed on the pinned asset.
+- Cause: the sparse seeded catches in overlapping canopy blobs did not leave a surviving
+  highlight in that region for this tree's seed.
+- Fix: add two sunlit catches on existing opaque leaves after the mature summer crown is drawn;
+  retain the unchanged guard and refresh the source and generated-image hashes.
+- Guard: `tools/art/plants_animals_check.py` checks the outer canopy; it failed before the
+  generator change and passes with it.
+## 2026-11-30: verify all incoming commit identities
+
+- Symptom: invalid attribution could pass the older merge-commit checks.
+- Fix: check both identities on every incoming commit, retain a separate required
+  check name for rollout, and audit actual landing commits on push.
+- Guard: `tools/tests/hygiene_rules_guard_test.py`.
+
+## 2026-11-28: nobody felt the day their own partner died (OST-219)
+
+- Symptom: the village rested on the day Aeloya drowned, yet a widow felt nothing on the day their own partner died.
+- Fix: `mind::bereavement::reminders` also checks, hourly, whether the loss is exactly 1, 2 or 3 years old (a year
+  is 576,000 ticks) within the hour of the death; if so the person gets `Reminded` at `-0.3 * bond * 0.5^(year-1)`.
+  Later years pass quietly. The `Remembered` feed event of the issue is left to OST-804.
+- Guard: `tests/mourning.rs::the_first_anniversary_of_a_death_is_felt` (felt at year 1; nothing at year 4).
+## 2026-11-29: someone leaving the valley aims at an edge they can reach, turns back when there is none, and a small child stays unless a parent goes (OST-1315, OST-1316, OST-1317)
+
+- Symptom: people leaving the valley stood at one tile for hours (#49).
+- Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
+- Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
+- Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
+## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
+
+- Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
+  felt anything; only a fight with a stranger moved onlookers.
+- Cause: `feel::observe`'s `Fought` branch acted only when one side was in a band.
+- Fix: when both are of the valley, each onlooker with sight within ten tiles (not the two
+  fighting) is afraid (0.25) if a child or cautious (0.5 or more), else angry at the one who
+  struck (0.3) if they like the other 0.3 more; otherwise nothing. No save change; seeded
+  digests move where fights are seen.
+- Guard: `tests/feelings.rs::a_brawl_frightens_the_timid_and_angers_the_victims_friends`. The
+  feelings-per-head-year and breaks measurements on seeds 1-4 are not run.
+
+## 2026-11-29: a known healer is believed sooner (OST-572)
+
+- Symptom: someone the listener had watched heal was believed no sooner than anyone.
+- Cause: `telling::trust` read opinion, familiarity and independence only.
+- Fix: trust gains `0.2 * r`, `r` being the sum of the listener's own `repute` of the teller
+  (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
+  Saves unchanged; seeded digests move where a listener holds such a record.
+- Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
@@ -152,6 +202,13 @@
 - Guard: `tests/combat.rs::treatment_steadies_the_nerve` (two people with the same break, only one splinted: the splinted one has more nerve, and any wound still takes some). The existing `nerve_comes_from_company_and_goes_with_pain` still passes.
 - Digests: worlds with a fight or a wounded person moving toward a fight may differ.
 
+## 2026-11-25: put the architecture at the root (OST-1501)
+
+- Symptom: the layout listed directories but did not show where the simulation writes data,
+  where it gets saved, or how it reaches the screen.
+- Fix: add a root route map, owner-adjacent guides and fork verification instructions.
+- Guard: the generated save-format line fails its check on a source version change until
+  regenerated; unrelated source comments do not make it stale.
 ## 2026-11-25: every part of a body can carry a history (Body & Gear slice 0a)
 
 - Symptom: a lost or replaced limb reached the chronicle, but the person kept no record of it
@@ -12794,3 +12851,117 @@ the simulation changes only for people who sleep rough more than one night runni
 Guard: `tests/slept.rs::a_week_on_the_ground_weighs_more_than_one_night` fails without the extra
 weight (seven nights weighed the same as one); `a_night_in_a_bed_resets_the_rough_count` covers
 the reset.
+
+## 2026-11-29 OST-431: an exile was felt by nobody
+Symptom: after a partner was exiled the one left behind had no thought, feeling or memory of it
+and took up a feud and a new pairing within days.
+Cause: `EventKind::Exiled` was pushed by `justice::exile` and read by no observer.
+Fix: a new `ThoughtKind::LovedOneExiled` (-0.4 for 8 days, appended) and a Hardship memory about
+the exiled for partner, parents, children, siblings and anyone at +0.6 or more toward them
+(scaled by opinion for non-kin), and Grief about the exiled (0.2 + 0.4 x opinion) from the feel
+stage. A stranger feels nothing.
+Guard: `tests/justice.rs::exile_hurts_those_who_loved_them` fails without it (no thought or
+grief for the partner and the friend); a stranger holds neither.
+## 2026-11-29 OST-450: a lesson kept its confidence for ever
+Symptom: a lesson learned in year 2 steered a person in year 25 exactly as hard as one learned
+yesterday.
+Cause: `Lesson.confidence` moved only when the same thing happened again; `last_tested` was kept
+and never read.
+Fix: `Learning::fade` takes a fiftieth off every lesson untested for a day (floor 0.05) and drops
+those under 0.06, freeing the cap. Each person is faded once a day, striped over the day by
+index. No rng.
+Guard: `tests/e16_phase1.rs::an_untested_lesson_fades` fails without it (an untested lesson held
+its confidence for 200 days); a lesson confirmed on day 10 stays above the untested one.
+
+## 2026-11-29 OST-384: a given or self-made treasure was no dearer than a store tool
+Symptom: a ring given at a pairing, or a fine thing its maker took up, was cherished only after
+70 uses by its keeper.
+Cause: cherishing came only from `keeper_uses >= CHERISH_USES`.
+Fix: a ring given at a pairing is cherished at once, and a piece of fine quality (0.85 or more)
+is cherished the day its own maker takes it up (with the `Cherished` event). Another's work and
+ordinary work start fresh as before.
+Guard: `tests/legend.rs::ones_own_fine_work_is_cherished_when_taken_up` and
+`a_ring_given_at_a_pairing_is_cherished_at_once` fail without it.
+
+## 2026-11-29 OST-386: losing a dead partner's blade hurt as much as losing any tool
+Symptom: a cherished thing breaking was a flat -0.35 for four days whoever it had been.
+Cause: `LostTreasure` was added unshaped in `legend::wear` and the clothes system.
+Fix: `legend::lost_treasure` shapes the thought by whose it was: 1.6 times for a keepsake of
+someone (and Grief 0.4 about them if they are dead), 1.3 for a gift, 1.2 for one's own making,
+else as before; the length scales the same way. Both call sites use it.
+Guard: `tests/legend.rs::an_heirloom_breaking_weighs_more_and_renews_grief` fails without it.
+
+## 2026-11-29 OST-425: a pairing that ended left no record
+Symptom: a dead or exiled former partner was just another name; nothing said they had been
+paired.
+Cause: `World::unpair` and `die_at` cleared `partner` and recorded nothing.
+Fix: `Agent.former` (at most six: who, when, how) with `Parted` (Died, Left, Exiled, Separated,
+appended; old saves load empty). `World::unpair` takes how it ended; `justice::exile` marks the
+agent `exiled` so a leaver who was exiled is told apart from one who walked out. Nothing reads
+`former` yet, so no behaviour changes.
+Guard: `tests/qa_1020_medium.rs::an_exiled_partner_is_remembered_as_former` fails without it.
+
+## 2026-11-29 OST-372: turned out of a bed, a person forgot who was in it
+Symptom: the later of two sleepers to a bed got up with "the bed was taken" and no feeling about
+the other.
+Cause: the plan failure did not look up who held the bed.
+Fix: the later sleeper thinks a little less of the one in the bed (-0.03, familiarity +0.01) and
+the failed plan reads "{name} was in the bed".
+Guard: `tests/sleep_bed.rs::turned_out_of_a_bed_one_thinks_a_little_less_of_who_was_in_it`
+fails without it.
+
+## 2026-11-29 OST-420 and OST-439: pairing speed and reputation were not measured
+Symptom: nothing in the repo said how fast people pair or what the valley thinks of anyone;
+`social::reputation` had no caller.
+Fix: `social::courtship_stats` reads days from first talk to pairing and the talks between from
+an event log, `social::quartiles` and `social::reputation_quartiles` give the valley's opinion of
+its adults. Read-only helpers for the census; the alive report is unchanged.
+Guard: `tests/social.rs::courtship_stats_from_a_built_log` and
+`reputation_census_reads_a_built_case`.
+
+## 2026-11-29 OST-437: every couple was equally likely to have a child
+Symptom: 40-74% of pairings never had a child, by the dice alone; nobody wanted children more or
+less than anyone else.
+Cause: the daily birth chance (`life_speed / 60` days) was the same for every eligible couple.
+Fix: `systems::life::wants_children` gives each person a want (0.05 to 1.0, about 0.5 for the
+average person) from warmth and order (up), independence (down), a seeded term of their own and
+each child they already have (a tenth less each). A couple's chance is the old chance times the
+sum of the two wants, which is 1.0 for the average couple. It is a pure function of the person
+and the seed, so old saves need nothing stored. The per-child fall is a guess (the issue asked
+for a fifth); OST-438 can tune the level.
+Guard: `tests/generations.rs::couples_who_want_children_have_more` fails without it (the wants
+did not exist, and a person with two children wanted as much as one with none).
+## 2026-11-29 OST-388: opinion of someone not seen for a season stayed where it was
+Symptom: on a probe, a person still held an exiled friend at +1.00 305 days after the exile; the
+top-five ties of most people were saturated.
+Cause: nothing lowered an opinion with time; `Relation.met` was read by nothing.
+Fix: once a day (the social stripe) each living person's opinion of anyone alive whom they have
+not met for more than three days moves toward a baseline: +0.3 for partner, parents, children
+and siblings, 0 for everyone else (a grudge cools the same way), by a factor of
+0.985 + 0.005 x familiarity a day (`FADE_GRACE`, `FADE_PER_DAY`, `FADE_WARMTH`, `KIN_BASE` in
+`social.rs`). Ties to the dead and to ids the world no longer holds are left alone. No rng. The
+rates are guesses until OST-390 measures them on seeds 1-8.
+Guard: `tests/tie_fade.rs::ties_fade_without_meeting`, `kin_fade_to_a_floor_not_to_nothing`,
+`a_grudge_cools_untended` and `the_dead_are_not_faded` fail without it.
+## 2026-11-29 OST-399: a partner away or exiled was never missed
+Symptom: the one left behind felt nothing for a partner sent away or away for weeks; the tie
+simply sat at its old value.
+Cause: nothing read the absence of someone dear.
+Fix: a new `ThoughtKind::Longing` (appended). Each day a living person who has not met a partner,
+parent, child or close friend (opinion 0.6 or more) for three days or more, where that one is
+away or gone from the valley but not dead, carries a `Longing` weighing -0.15 x opinion and easing
+as 1 / (1 + ten-day periods apart); for a partner or child it never falls below a third of its
+start. No rng.
+Guard: `tests/social.rs::a_partner_away_is_missed` and
+`an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.
+
+## 2026-11-29 OST-211: grief for a friend weighed the same as a good meal
+Symptom: a strong grief reached mood as the same flat -0.15 as the weight of a good meal was
++0.15, and named no one.
+Cause: every carried feeling became a fixed-weight thought with no object.
+Fix: a grief of 0.5 or more is carried as a Grieving thought weighing -(0.1 + 0.4 x strength), so
+-0.3 to -0.5, refreshed hourly while it lasts. Every carried feeling's thought now names who it is
+about (`Thought.about`, `#[serde(default)]`, read with `Thoughts::about_of`). Other feelings keep
+their old weights.
+Guard: `tests/feelings.rs::grief_for_a_friend_outweighs_a_good_meal` fails without the heavier
+weight; `a_feeling_thought_names_its_object` fails without `about`.
