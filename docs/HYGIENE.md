@@ -20,3 +20,19 @@ and `tools/tests/public_boundary_guard_test.py`.
 To require it: Settings, Rules (or Branch protection), `main`, require status check **`hygiene`**
 (see REPO-SETTINGS.md). Turn that on only after open pull requests' titles and descriptions are clean,
 or it blocks them.
+
+## Commit attribution
+
+Use an account-bound GitHub noreply address verified in account settings, or a
+designated neutral lane address under the reserved .invalid domain. A fabricated
+username at the GitHub noreply domain can credit a different account. The known
+colliding address and tool names are blocked in author and committer metadata,
+including on merge commits. Both author and committer email are checked on every incoming commit, including merges; diagnostics never print the address. The landed check is an alert, not a substitute for a pre-merge check. Verify the effective identity before committing with
+git var GIT_AUTHOR_IDENT and git var GIT_COMMITTER_IDENT. Do not post the output.
+
+Require the separate `commit-attribution` check alongside `hygiene` during rollout.
+A previously green hygiene run alone is not sufficient.
+
+The push audit flags the known address, tool identities, and attribution
+trailers in landed commits. It does not stop a push or change history. Inspect
+the squash message before merging and use the private noreply setting for web merges.

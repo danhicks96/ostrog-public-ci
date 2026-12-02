@@ -409,6 +409,7 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_DAY != 12 * TICKS_PER_HOUR + 41 {
         return;
     }
+    longing(w);
     for i in 0..w.agents.len() {
         if !w.agents[i].alive || w.agents[i].needs.hunger < 0.6 {
             continue;
@@ -473,5 +474,128 @@ pub fn step(w: &mut World) {
             );
             break;
         }
+    }
+    fade_ties(w);
+}
+
+/// Days without meeting before an opinion starts to fade (OST-388).
+pub const FADE_GRACE: u64 = 3 * TICKS_PER_DAY;
+/// The daily fade factor is `FADE_PER_DAY + FADE_WARMTH * familiarity` (half-life about 46 to
+/// 70 days); a guess until OST-390 measures it.
+pub const FADE_PER_DAY: f32 = 0.985;
+pub const FADE_WARMTH: f32 = 0.005;
+/// What a tie to kin (partner, parents, children, siblings) fades toward; others fade to 0.
+pub const KIN_BASE: f32 = 0.3;
+
+/// OST-388: opinion of someone not met for three days or more fades toward a baseline, once a
+/// day: kin toward +0.3, everyone else toward 0 (a grudge cools the same way). Ties to the dead
+/// and to ids the world no longer holds are left alone. No rng.
+fn fade_ties(w: &mut World) {
+    let tick = w.meta.tick;
+    let alive: std::collections::BTreeSet<AgentId> = w
+        .agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .filter(|a| a.alive)
+        .map(|a| a.id)
+        .collect();
+    let sib = |a: &crate::agents::Agent, o: &crate::agents::Agent| {
+        (a.mother.is_some() && a.mother == o.mother) || (a.father.is_some() && a.father == o.father)
+    };
+    let kin_of: Vec<Vec<AgentId>> = w
+        .agents
+        .iter()
+        .map(|a| {
+            let mut k: Vec<AgentId> = a.children.clone();
+            k.extend(a.partner);
+            k.extend(a.mother);
+            k.extend(a.father);
+            k.extend(
+                w.agents
+                    .iter()
+                    .filter(|o| o.id != a.id && sib(a, o))
+                    .map(|o| o.id),
+            );
+            k
+        })
+        .collect();
+    for (i, a) in w.agents.iter_mut().enumerate() {
+        if !a.alive {
+            continue;
+        }
+        for (other, r) in a.relationships.iter_mut() {
+            if !alive.contains(other) || r.met == 0 || tick.saturating_sub(r.met) <= FADE_GRACE {
+                continue;
+            }
+            let base = if kin_of[i].contains(other) {
+                KIN_BASE
+            } else {
+                0.0
+            };
+            let k = FADE_PER_DAY + FADE_WARMTH * r.familiarity.clamp(0.0, 1.0);
+            r.opinion = base + (r.opinion - base) * k;
+        }
+    }
+}
+
+/// OST-399: a partner, parent, child or close friend who is away (not dead) is missed. Daily,
+/// each living person who has not met such a one for three days or more carries a `Longing`
+/// that weighs -0.15 x opinion, easing as 1 / (1 + ten-day periods apart); for a partner or
+/// child it never falls below a third of its start. No rng.
+fn longing(w: &mut World) {
+    use crate::mind::ThoughtKind;
+    let tick = w.meta.tick;
+    let absent: std::collections::BTreeSet<AgentId> = w
+        .overworld
+        .away
+        .iter()
+        .filter(|a| a.alive)
+        .map(|a| a.id)
+        .chain(
+            w.agents
+                .iter()
+                .filter(|a| !a.alive && a.death.is_none())
+                .map(|a| a.id),
+        )
+        .collect();
+    if absent.is_empty() {
+        return;
+    }
+    let mut set: Vec<(usize, f32)> = Vec::new();
+    for (i, a) in w.agents.iter().enumerate() {
+        if !a.alive {
+            continue;
+        }
+        let mut worst = 0.0_f32;
+        for (other, r) in &a.relationships {
+            if !absent.contains(other) || r.met == 0 {
+                continue;
+            }
+            let apart = tick.saturating_sub(r.met);
+            if apart < 3 * TICKS_PER_DAY {
+                continue;
+            }
+            let near = a.partner == Some(*other)
+                || a.mother == Some(*other)
+                || a.father == Some(*other)
+                || a.children.contains(other);
+            if !near && r.opinion < 0.6 {
+                continue;
+            }
+            let o = r.opinion.clamp(0.0, 1.0);
+            let mut fade = 1.0 / (1.0 + apart as f32 / (10 * TICKS_PER_DAY) as f32);
+            if a.partner == Some(*other) || a.children.contains(other) {
+                fade = fade.max(1.0 / 3.0);
+            }
+            worst = worst.min(-0.15 * o * fade);
+        }
+        if worst < 0.0 {
+            set.push((i, worst));
+        }
+    }
+    for (i, weight) in set {
+        w.agents[i]
+            .thoughts
+            .add_shaped(ThoughtKind::Longing, weight, 1.5, tick);
     }
 }
