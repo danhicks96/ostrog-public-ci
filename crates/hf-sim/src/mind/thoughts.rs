@@ -116,6 +116,8 @@ pub enum ThoughtKind {
     Relieved,
     /// Appended (OST-399): missing someone dear who is away or gone from the valley.
     Longing,
+    /// Appended (OST-545): five good days in a row, and the skill to use them.
+    Inspired,
     /// Appended (OST-431): someone dear was sent out of the valley.
     LovedOneExiled,
 }
@@ -184,6 +186,7 @@ impl ThoughtKind {
             ThoughtKind::NightDark => (-0.1, 0.2),
             ThoughtKind::Reminded => (-0.2, 0.5),
             ThoughtKind::Longing => (-0.15, 1.5),
+            ThoughtKind::Inspired => (0.35, 1.0),
             ThoughtKind::UnderSiege => (-0.35, 1.5),
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
@@ -252,6 +255,7 @@ impl ThoughtKind {
             ThoughtKind::NightDark => "out in the dark",
             ThoughtKind::Reminded => "reminded of them",
             ThoughtKind::Longing => "missing someone",
+            ThoughtKind::Inspired => "inspired by a run of good days",
             ThoughtKind::UnderSiege => "under siege",
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",

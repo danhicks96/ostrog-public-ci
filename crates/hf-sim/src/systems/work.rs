@@ -463,7 +463,10 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 * if dark { 0.6 } else { 1.0 }
                 * crate::conditions::work_factor(w, i)
                 * spirit(w.agents[i].mood, w.agents[i].stress);
-            let speed = w.agents[i].skills.speed(skill) * tool_factor * body_factor;
+            let speed = w.agents[i].skills.speed(skill)
+                * tool_factor
+                * body_factor
+                * crate::systems::moods::inspired_factor(&w.agents[i], skill);
             let done_now = {
                 let d = &mut w.designations[dix];
                 let dec = (speed * 1.0).max(0.2);

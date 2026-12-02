@@ -150,6 +150,79 @@ pub fn year_record(
     offset: usize,
     limit: usize,
 ) -> Result<(Vec<crate::view::fold::Folded>, usize)> {
+    year_record_in(w, c, year, RecordGroup::All, offset, limit)
+}
+
+/// OST-143: which kind of thing a year's record is read for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordGroup {
+    All,
+    /// Births, deaths, arrivals, pairings, departures.
+    Lives,
+    /// Raids, hunger and thirst, collapses, curses, deaths of whole communities.
+    Troubles,
+    /// Customs and the rest days and identities they make.
+    Customs,
+    /// What was built, and houses coming up.
+    Building,
+    /// The rest: weather, seasons, the deity, trade, the world beyond.
+    World,
+}
+
+impl RecordGroup {
+    pub const ALL: [RecordGroup; 6] = [
+        RecordGroup::All,
+        RecordGroup::Lives,
+        RecordGroup::Troubles,
+        RecordGroup::Customs,
+        RecordGroup::Building,
+        RecordGroup::World,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            RecordGroup::All => "All",
+            RecordGroup::Lives => "Lives",
+            RecordGroup::Troubles => "Troubles",
+            RecordGroup::Customs => "Customs",
+            RecordGroup::Building => "Building",
+            RecordGroup::World => "World",
+        }
+    }
+
+    /// The group an event kind (`EventKind::kind_name`) belongs to; `All` is never one.
+    fn of(kind: &str) -> RecordGroup {
+        match kind {
+            "born" | "died" | "arrived" | "joined" | "paired" | "left" | "cherished"
+            | "inherited" | "at_rest" => RecordGroup::Lives,
+            "raided" | "attacked" | "band_set_out" | "strangers_sighted" | "starving"
+            | "parched" | "cave_in" | "collapse" | "roof_fell" | "upper_floor_fell"
+            | "refugees" | "festered" | "vermin_bite" | "exhausted" | "cursed" | "bitten"
+            | "raised_alarm" | "caravan_lost" | "community_ended" | "plan_failed" | "breached"
+            | "restless" | "suspected" | "widely_suspected" | "turned_away" | "would_not_stay" => {
+                RecordGroup::Troubles
+            }
+            "custom_formed" | "custom_adopted" | "custom_lapsed" | "identity_formed"
+            | "identity_lapsed" | "rest_day" | "hearth_tale" => RecordGroup::Customs,
+            "built" | "house_stage" | "walled" | "moved_camp" | "propped" => RecordGroup::Building,
+            _ => RecordGroup::World,
+        }
+    }
+
+    pub fn keeps(self, kind: &str) -> bool {
+        self == RecordGroup::All || RecordGroup::of(kind) == self
+    }
+}
+
+/// `year_record`, read for one group of the year's events.
+pub fn year_record_in(
+    w: &World,
+    c: &Chronicle,
+    year: i64,
+    group: RecordGroup,
+    offset: usize,
+    limit: usize,
+) -> Result<(Vec<crate::view::fold::Folded>, usize)> {
     if year < 0 {
         return Ok((Vec::new(), 0));
     }
@@ -173,6 +246,7 @@ pub fn year_record(
     let events: Vec<(i64, u64, Event)> = rows
         .into_iter()
         .filter_map(|(id, tick, detail)| Some((id, tick, event_from_row(id, tick, &detail)?)))
+        .filter(|(_, _, e)| group.keeps(e.kind_name()))
         .collect();
     let folded = crate::view::fold::fold(&events, w);
     let total = folded.len();

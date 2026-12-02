@@ -63,3 +63,43 @@ fn grace_counts_from_the_latest_party() {
         "years still count from the first portal"
     );
 }
+
+#[test]
+fn an_empty_valley_starts_its_fallow_clock() {
+    // OST-129: when the last community dies out, the next midnight starts a fallow clock of
+    // forty to sixty days under Steady, with one line in the feed.
+    let mut w = World::opening_world(11);
+    assert!(w.fallow.is_none());
+    for a in w.agents.iter_mut() {
+        a.alive = false;
+    }
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 3) * TICKS_PER_DAY;
+    hf_sim::systems::moving::endings(&mut w);
+    assert!(w.communities.iter().all(|c| c.ended.is_some()));
+    w.events.drain();
+    hf_sim::resettle::step(&mut w);
+    let f = w.fallow.clone().expect("the clock has started");
+    let days = (f.due - f.since) / TICKS_PER_DAY;
+    assert!((40..=60).contains(&days), "{days} days");
+    assert_eq!(f.since, w.meta.tick);
+    let told = w
+        .events
+        .drain()
+        .into_iter()
+        .filter(|e| matches!(e.kind, EventKind::ValleyFallow { .. }))
+        .count();
+    assert_eq!(told, 1);
+    // It is started once, not again each midnight.
+    w.meta.tick += TICKS_PER_DAY;
+    hf_sim::resettle::step(&mut w);
+    assert_eq!(w.fallow.as_ref().unwrap().since, f.since);
+    assert!(w.events.drain().is_empty());
+}
+
+#[test]
+fn a_valley_with_people_keeps_no_fallow_clock() {
+    let mut w = World::opening_world(11);
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 3) * TICKS_PER_DAY;
+    hf_sim::resettle::step(&mut w);
+    assert!(w.fallow.is_none());
+}

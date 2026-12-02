@@ -2423,7 +2423,7 @@ Story engine. In RimWorld, wanderers and refugees after a disaster are a classic
 
 ### OST-129 · An emptied valley keeps no clock of how long it has lain empty
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#824](https://github.com/danhicks96/ostrog-public-ci/pull/824)
 
 Story engine. Every later slice of a related item keys off this. Tracking issue: [#46](https://github.com/danhicks96/ostrog-public-ci/issues/46).
 
@@ -2439,7 +2439,7 @@ Story engine. A new chapter that is quiet for ever would be the same dead valley
 
 ### OST-137 · The same thing told 445 times would drown a life story: repeats need one line with a count
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#824](https://github.com/danhicks96/ostrog-public-ci/pull/824)
 
 Part of OST-135. A storyteller compresses: "suspected by nine neighbours of crying out in sleep, 445 nights in years 1-3". Tracking issue: [#54](https://github.com/danhicks96/ostrog-public-ci/issues/54).
 
@@ -2485,7 +2485,7 @@ Part of OST-141. DF's legends let you open any year; a watcher should be able to
 
 ### OST-143 · A year's record mixes deaths with buildings and dreams: there is no way to read only the lives
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#824](https://github.com/danhicks96/ostrog-public-ci/pull/824)
 
 Part of OST-141. DF's legends filter events by type; the commonest question is "who died, who was born". Tracking issue: [#60](https://github.com/danhicks96/ostrog-public-ci/issues/60).
 
@@ -2493,7 +2493,7 @@ Part of OST-141. DF's legends filter events by type; the commonest question is "
 
 ### OST-144 · The Legends world page does not mention the valley the game is about
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#824](https://github.com/danhicks96/ostrog-public-ci/pull/824)
 
 Part of OST-141. Tracking issue: [#61](https://github.com/danhicks96/ostrog-public-ci/issues/61).
 
@@ -2937,7 +2937,7 @@ Inner life. Relief that the beast is dead is the end of a story the watcher has 
 
 ### OST-545 · A skilled maker content for a week never has a good spell: let five good days in a row bring a day of inspired work
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#824](https://github.com/danhicks96/ostrog-public-ci/pull/824)
 
 Inner life and story. RimWorld's inspirations are what a good mood is for: a watcher sees a contented smith turn out fine work for a day. Here it would come from a cause, a week of good days, and only to someone with the skill to use it. Tracking issue: [#537](https://github.com/danhicks96/ostrog-public-ci/issues/537).
 

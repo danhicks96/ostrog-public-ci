@@ -347,6 +347,9 @@ pub struct Agent {
     /// for: (who, justice domain 0-3, strength 0-1, tick last seen). Fades; at most 12.
     #[serde(default)]
     pub repute: Vec<(AgentId, u8, f32, u64)>,
+    /// Dawns running with a good mood and no strain (moods.rs `inspire`, OST-545).
+    #[serde(default)]
+    pub good_days: u8,
     /// #347: away on their own journey, still of their community: (back by, where, why).
     #[serde(default)]
     pub journey: Option<(u64, String, String)>,

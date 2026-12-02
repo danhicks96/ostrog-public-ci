@@ -534,6 +534,7 @@ impl Identity {
             held: None,
             defers: Vec::new(),
             repute: Vec::new(),
+            good_days: 0,
             journey: None,
             immune: Vec::new(),
             shuns: Vec::new(),

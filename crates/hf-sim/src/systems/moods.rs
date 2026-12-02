@@ -168,12 +168,60 @@ fn materials(w: &World, i: usize, home: TilePos, blade: bool) -> Option<(u8, Mat
     None
 }
 
+/// Dawns of good mood and no strain needed in a row, and the craft skill that can use them.
+pub const GOOD_DAYS: u8 = 5;
+pub const INSPIRED_SKILL: f32 = 8.0;
+/// How much faster an inspired maker's hands work.
+pub const INSPIRED_SPEED: f32 = 1.3;
+
+/// OST-545: each dawn a person whose mood holds at 0.6 or better, free of strain, adds a good
+/// day; any other dawn starts the count again. On the fifth, one with the skill to use it
+/// (making or building at level 8) is inspired for a day.
+fn inspire(w: &mut World) {
+    let tick = w.meta.tick;
+    for a in w.agents.iter_mut() {
+        if !a.alive || a.species != crate::agents::Species::Person || !a.of_age(tick) {
+            continue;
+        }
+        if a.mood >= 0.6 && a.stress <= 0.2 {
+            a.good_days = a.good_days.saturating_add(1);
+        } else {
+            a.good_days = 0;
+        }
+        if a.good_days >= GOOD_DAYS {
+            a.good_days = 0;
+            let skill = a
+                .skills
+                .level(crate::mind::Skill::Crafting)
+                .max(a.skills.level(crate::mind::Skill::Construction));
+            if skill >= INSPIRED_SKILL {
+                a.thoughts
+                    .add(crate::mind::ThoughtKind::Inspired, tick, None);
+            }
+        }
+    }
+}
+
+/// Work speed an inspired maker gets on making or building work.
+pub fn inspired_factor(a: &crate::agents::Agent, skill: crate::mind::Skill) -> f32 {
+    if matches!(
+        skill,
+        crate::mind::Skill::Crafting | crate::mind::Skill::Construction
+    ) && a.thoughts.has(crate::mind::ThoughtKind::Inspired)
+    {
+        INSPIRED_SPEED
+    } else {
+        1.0
+    }
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 5 * crate::time::TICKS_PER_HOUR + 13 {
         return;
     }
     let day = tick / TICKS_PER_DAY;
+    inspire(w);
     for i in 0..w.agents.len() {
         // A mood in progress. A finished work clears it in the craft (`fulfilled`), so a mood
         // still here whose work is gone, or that has run its days, has passed undone.
