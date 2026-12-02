@@ -55,6 +55,7 @@ fn every_page_links_only_to_what_exists_and_tells_its_record() {
                 "war" => (id as usize) < r.wars.len(),
                 "culture" => (id as usize) < r.cultures.len(),
                 "beast" => (id as usize) < r.beasts.len(),
+                "community" => w.communities.iter().any(|c| c.id.0 == id),
                 "species" => w.kinds().iter().any(|(k, _)| k.0 as u32 == id),
                 _ => false,
             };
@@ -95,4 +96,27 @@ fn the_map_shows_the_world_as_it_was_in_a_year() {
         marked(&early),
         marked(&late)
     );
+}
+
+#[test]
+fn world_page_links_the_valley_communities() {
+    // OST-144: the valley the game is about is listed above the world, one link each.
+    let mut w = hf_sim::World::opening_world(3);
+    let c = Chronicle::in_memory().unwrap();
+    let mut second = w.communities[0].clone();
+    second.id = hf_sim::ids::CommunityId(w.communities.iter().map(|c| c.id.0).max().unwrap() + 1);
+    second.name = "Northhold".into();
+    w.communities.push(second);
+    let page = legends::page(&w, &c, "world:0");
+    let found: Vec<(String, u32)> = links(&page)
+        .into_iter()
+        .filter(|(k, _)| k == "community")
+        .collect();
+    assert_eq!(found.len(), 2, "{page}");
+    let valley = page.find("The valley").expect("a valley section");
+    let world = page.find("The world").expect("the world section");
+    assert!(valley < world, "the valley comes first");
+    let first = legends::page(&w, &c, &format!("community:{}", found[0].1));
+    assert!(first.contains(&w.communities[0].name), "{first}");
+    assert!(first.contains("[url=world:0]"), "{first}");
 }

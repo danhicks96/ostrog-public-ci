@@ -137,6 +137,8 @@ pub mod purpose {
     pub const RESONANCE: u64 = 59;
     /// The one bounded fragment woken at the stone (mind/fragment.rs, #508 7.6).
     pub const RESONANCE_FRAGMENT: u64 = 60;
+    /// How long an emptied valley lies fallow (resettle.rs, OST-129).
+    pub const RESETTLE: u64 = 66;
 }
 
 #[cfg(test)]

@@ -107,6 +107,7 @@ pub const PIPELINE: &[Stage] = &[
     ("spoil", spoil::step),                  // food left lying goes off
     ("cascade", crate::cascade::step),       // flood -> rot -> vermin -> bite -> fester (#319)
     ("realm", crate::realm::live::step),     // the world goes on beyond the valley, once a year
+    ("resettle", crate::resettle::step),     // an emptied valley starts its fallow clock (OST-129)
     ("fate", crate::fate::step),             // how each community is faring (#353)
     ("arcs", crate::arcs::step),             // the troubles going on at once, told as one story
     ("flush", flush::step),

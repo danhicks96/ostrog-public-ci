@@ -1,5 +1,36 @@
 # Fix log
 
+## 2026-11-30: a life story tells a repeated thing once, with its count and span (OST-137)
+
+- Symptom: the same thing told over and over (thirty nightly suspicions of one sleeper) would drown a life story.
+- Fix: `biography::biography` folds the rows it keeps with `view::fold::fold`, the rule the feed and History already use: one line, "(x 30, over N days)", keeping the first row's history id and tick.
+- Guard: `crates/hf-sim/tests/biography.rs::biography_folds_repeats_with_count_and_span`.
+
+## 2026-11-30: a year's record can be read by group (OST-143)
+
+- Symptom: a year's record mixed deaths with buildings and customs, with no way to read only the lives.
+- Fix: `history::RecordGroup` (All, Lives, Troubles, Customs, Building, World) with a kind list for each, and `year_record_in` takes a group; `year_record` is the same call for All. The five filter links in the History panel are the client's part and are not done here.
+- Guard: `crates/hf-sim/tests/history.rs::year_record_filters_by_group` (a death, a raid, a custom and a house: each group keeps its own one, World keeps none).
+
+## 2026-11-30: the Legends world page lists the valley's communities (OST-144)
+
+- Symptom: the Legends world page told of peoples, realms and wars but never of the valley the game is about.
+- Fix: `world_page` opens with a "The valley" section, one `community:` link for each community with its years and living, and a small community page (home, years, living, how it ended) answers each link.
+- Guard: `crates/hf-sim/tests/legends.rs::world_page_links_the_valley_communities` (two communities give two links above "The world", and the page opens); the link check in `every_page_links_only_to_what_exists_and_tells_its_record` knows the new kind.
+
+## 2026-11-30: five good days in a row inspire a skilled maker (OST-545)
+
+- Symptom: a skilled maker content for a week never had a good spell; a good mood changed nothing about their work.
+- Fix: each dawn (`moods::inspire`) a grown person with mood 0.6 or better and strain 0.2 or less adds a good day (`Agent.good_days`, saved with `serde(default)`); any other dawn starts the count again. On the fifth, a person with crafting or construction at level 8 or more holds a new `Inspired` thought for a day, and their making and building work runs 1.3 times as fast (`moods::inspired_factor`, used in `work.rs`). `ThoughtKind::Inspired` is appended.
+- Guard: `crates/hf-sim/tests/moods.rs::a_week_of_good_days_inspires_a_skilled_maker` (skill 10 inspired on the fifth dawn, skill 3 never, a dip on day 4 restarts the count, the speed factor).
+- Not done: the `Inspired` rows per 100 person-days measurement over seeds 1-4, and a soak check that `mood_hi` is unchanged.
+
+## 2026-11-30: an emptied valley starts a fallow clock (OST-129)
+
+- Symptom: when the last community ended, nothing in the world recorded that the valley as a whole lay empty, or for how long, so nothing could later draw new people to it.
+- Fix: `resettle::step` runs at midnight; once every community has ended it sets `w.fallow` (`since`, `due`), a span drawn from the deity's temper (Steady 40-60 days, Relentless 60-100, Whimsical 20-120), and pushes one `ValleyFallow` event, "The valley lies empty." New `rng::purpose::RESETTLE`; `fallow` is saved with `serde(default)`.
+- Guard: `crates/hf-sim/tests/resettle.rs::an_empty_valley_starts_its_fallow_clock` (the clock starts once, in range, with one feed line) and `a_valley_with_people_keeps_no_fallow_clock`.
+
 ## 2026-11-27: the mature birch lost its outer-canopy leaf catches
 
 - Symptom: the source-generated mature summer birch had no brightest foliage pixels in the

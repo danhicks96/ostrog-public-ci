@@ -38,7 +38,7 @@ pub fn biography(w: &World, c: &Chronicle, agent: AgentId) -> Result<Vec<BioLine
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
     let mut roles: Vec<String> = Vec::new();
-    let mut out = Vec::new();
+    let mut kept = Vec::new();
     for (id, tick, severity, detail) in rows {
         let Some(e) = crate::view::history::event_from_row(id, tick, &detail) else {
             continue;
@@ -58,12 +58,17 @@ pub fn biography(w: &World, c: &Chronicle, agent: AgentId) -> Result<Vec<BioLine
             _ => false,
         };
         if severity >= Severity::Notable as i64 || marks_a_life {
-            out.push(BioLine {
-                history_id: id,
-                tick,
-                line: crate::view::narrate::line(w, &e),
-            });
+            kept.push((id, tick, e));
         }
     }
-    Ok(out)
+    // OST-137: a thing told over and over is one line with a count and its span, keeping the
+    // first row's history id (`view::fold`, the same rule the feed and History use).
+    Ok(crate::view::fold::fold(&kept, w)
+        .into_iter()
+        .map(|f| BioLine {
+            history_id: f.first_id,
+            tick: f.first_tick,
+            line: f.line,
+        })
+        .collect())
 }

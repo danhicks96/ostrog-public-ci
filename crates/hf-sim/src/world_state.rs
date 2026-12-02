@@ -147,6 +147,8 @@ pub struct World {
     pub deity_answers: Vec<crate::deity::Answer>,
     /// The thin place at the portal stone (thin.rs).
     pub thin: crate::thin::ThinState,
+    /// When the valley was seen empty, and when new people may come (resettle.rs).
+    pub fallow: Option<crate::resettle::Fallow>,
     /// Where the next tick's decisions begin (decide.rs round robin).
     pub decide_cursor: usize,
     pub deity_watch: crate::deity::Watch,
@@ -348,6 +350,7 @@ impl World {
             next_band_id: 0,
             deity_answers: Vec::new(),
             thin: Default::default(),
+            fallow: None,
             decide_cursor: 0,
             deity_watch: Default::default(),
             faith: Default::default(),
