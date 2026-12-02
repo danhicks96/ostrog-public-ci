@@ -10,6 +10,7 @@ C:\\Users\\<user>, host.example. Inline suppression markers do not bypass these 
   scan_identifiers.py --text FILE|-           a PR/issue title and body or any text
   scan_identifiers.py --tree                  every line of every tracked file (audit; not run in CI)
   scan_identifiers.py --commits BASE..HEAD    commit messages, authors and committers of a range
+  scan_identifiers.py --landed BASE..HEAD     landed commit attribution and trailers
   scan_identifiers.py --branch NAME           a pull request's head branch name
 What is enforced is listed in docs/HYGIENE.md.
 Public CI uses generic rules only, with no confidential inputs or inline exemptions.
@@ -94,7 +95,7 @@ def check(label, lineno, line, hits, extra=()):
     for name in extra:
         hits.append(f"{label}:{lineno}: {name}")
 
-def check_commits(rng, hits):
+def check_commits(rng, hits, landed=False):
     fmt = "%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e"
     raw = subprocess.run(["git", "log", "--no-color", "--format=" + fmt, rng],
                          capture_output=True, text=True, errors="replace", check=True).stdout
@@ -102,15 +103,19 @@ def check_commits(rng, hits):
         sha, an, ae, cn, ce, parents, body = (rec.strip("\n").split("\x1f") + [""] * 7)[:7]
         c = sha[:9]
         merge = len(parents.split()) > 1  # merge commits (incl. the web "Update branch"/merge button) carry the clicker's identity
-        for who, name, mail in (() if merge else (("author", an, ae), ("committer", cn, ce))):
+        for who, name, mail in (("author", an, ae), ("committer", cn, ce)):
+            if mail.casefold() == "ci" + "@users.noreply.github.com":
+                hits.append(f"commit {c}: {who} email credits an unrelated account")
+            if AI_BRAND.search(name) or AI_BRAND.search(mail):
+                hits.append(f"commit {c}: {who} identity includes a tool or vendor name")
             if not re.search(r"@users\.noreply\.github\.com$|^noreply@github\.com$|@example\.(com|org|net)$|@[\w.-]*\.(example|invalid|test)$", mail, re.I):
                 hits.append(f"commit {c}: {who} email is not a noreply address (use the neutral identity)")
-            if has_owner_name(name) or AI_BRAND.search(name):
+            if not (landed or merge) and has_owner_name(name):
                 hits.append(f"commit {c}: {who} name is not neutral (use the neutral identity)")
         for i, line in enumerate(body.splitlines(), 1):
             if AI_TRAILER.search(line):
                 hits.append(f"commit {c} message line {i}: AI or co-author trailer (remove it)")
-            else:
+            elif not landed:
                 check(f"commit {c} message", i, line, hits, text_rules(line))
 
 def added_lines(diff):
@@ -146,8 +151,8 @@ def main():
                 continue
             for n, line in enumerate(lines, 1):
                 check(path, n, line, hits, content_rules(path, line))
-    elif a[:1] == ["--commits"]:
-        check_commits(a[1], hits)
+    elif a[:1] in (["--commits"], ["--landed"]):
+        check_commits(a[1], hits, landed=a[0] == "--landed")
     elif a[:1] == ["--branch"]:
         if BAD_BRANCH.search(a[1]):
             hits.append("branch name: starts with a tool prefix (rename the branch, e.g. fix/<topic>)")
