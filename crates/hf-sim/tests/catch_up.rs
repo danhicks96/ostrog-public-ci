@@ -877,7 +877,11 @@ fn census_same_named_partners_rendered_as_id_is_missing_name() {
     let (b, _) = known_people[1];
 
     let t0 = w.meta.tick;
-    let (c, _) = chronicle_fixture(vec![(t0 + 15, Severity::Notable, EventKind::Paired { a, b })]);
+    let (c, _) = chronicle_fixture(vec![(
+        t0 + 15,
+        Severity::Notable,
+        EventKind::Paired { a, b },
+    )]);
 
     // Both partners share one name in the independent expected set: the second
     // partner's roster name is overridden to the first partner's name.
@@ -912,10 +916,7 @@ fn census_same_named_partners_rendered_as_id_is_missing_name() {
     assert_eq!(audit.missing_events.len(), 1, "{:?}", audit.missing_events);
     assert_eq!(audit.missing_events[0].kind, "paired");
     assert_eq!(audit.missing_events[0].reason, "missing_name");
-    assert_eq!(
-        audit.missing_events[0].missing_names,
-        vec![name_a.clone()]
-    );
+    assert_eq!(audit.missing_events[0].missing_names, vec![name_a.clone()]);
 }
 
 /// OST-013 (CU-01 fix): a birth line naming a person only as the mother must not
