@@ -50,6 +50,23 @@ pub fn observe(w: &mut World) {
         let who = e.participants();
         let at = e.at;
         match &e.kind {
+            // OST-431: grief for the exiled in those who held them dear.
+            EventKind::Exiled { agent, .. } => {
+                let gone = *agent;
+                for (id, o, kin) in crate::systems::strain::loved_by(w, gone) {
+                    if let Some(k) = idx(w, id) {
+                        let o = if kin { o.max(0.3) } else { o };
+                        feel(
+                            w,
+                            k,
+                            F::Grief,
+                            Some(gone),
+                            0.2 + 0.4 * o.clamp(0.0, 1.0),
+                            e.id,
+                        );
+                    }
+                }
+            }
             EventKind::Died { agent, .. } => {
                 // Grief in those who held them dear; a little fear in those who saw.
                 let dead = *agent;
@@ -134,6 +151,25 @@ pub fn observe(w: &mut World) {
                 } else {
                     None
                 };
+                // OST-548: a fight between two of the valley is seen too. The timid and the
+                // young are afraid; a friend of the one struck is angry at the one who struck.
+                if let (None, Some(p)) = (foe, at) {
+                    let tick = w.meta.tick;
+                    for k in crate::mind::perception::witnesses(w, p, 10, false) {
+                        let o = &w.agents[k];
+                        if o.id == *a || o.id == *b {
+                            continue;
+                        }
+                        let timid =
+                            o.is_child(tick) || o.dispositions.is_some_and(|d| d.caution >= 0.5);
+                        let (op_a, op_b) = (o.opinion_of(*a), o.opinion_of(*b));
+                        if timid {
+                            feel(w, k, F::Fear, None, 0.25, e.id);
+                        } else if op_b >= op_a + 0.3 {
+                            feel(w, k, F::Anger, Some(*a), 0.3, e.id);
+                        }
+                    }
+                }
                 if let (Some(f), Some(p)) = (foe, at) {
                     for k in seen_near(w, p, 10) {
                         // The bold are angered, the rest afraid.
@@ -345,8 +381,18 @@ pub fn step(w: &mut World) {
         ] {
             // Only a strong feeling is carried as a thought (round 7 soaks: from 0.3, with fear
             // passing between friends, breakdowns rose twentyfold).
-            if a.feelings.of(k) >= 0.5 {
-                a.thoughts.add(t, tick, None);
+            let strength = a.feelings.of(k);
+            if strength >= 0.5 {
+                if k == F::Grief {
+                    // Grief for someone is the heaviest ordinary thing a person carries
+                    // (OST-211): from -0.3 at the strength it is first carried up to -0.5,
+                    // so it outweighs a good meal while it lasts.
+                    a.thoughts.add_shaped(t, -(0.1 + 0.4 * strength), 0.2, tick);
+                } else {
+                    a.thoughts.add(t, tick, None);
+                }
+                let about = a.feelings.about_of(k);
+                a.thoughts.set_about(t, about);
             }
         }
     }

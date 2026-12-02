@@ -281,6 +281,39 @@ fn out_in_the_dark_away_from_the_fire() {
 }
 
 #[test]
+fn a_brawl_frightens_the_timid_and_angers_the_victims_friends() {
+    // OST-548: A strikes B. A cautious onlooker is afraid, B's friend is angry at A, A's friend
+    // and an onlooker behind a wall feel nothing.
+    use hf_sim::mind::dispositions::Dispositions;
+    let (mut w, p) = party(6);
+    let (a, b, timid, bfriend, afriend, walled) = (p[0], p[1], p[2], p[3], p[4], p[5]);
+    let (aid, bid) = (w.agents[a].id, w.agents[b].id);
+    let t = w.meta.tick;
+    for &k in &p {
+        w.agents[k].dispositions = Some(Dispositions {
+            caution: 0.1,
+            ..Dispositions::default()
+        });
+    }
+    w.agents[timid].dispositions = Some(Dispositions {
+        caution: 0.9,
+        ..Dispositions::default()
+    });
+    w.agents[bfriend].relate(bid, 0.8, 0.5, t);
+    w.agents[afriend].relate(aid, 0.8, 0.5, t);
+    // Out of sight: far off.
+    w.agents[walled].pos = w.grid.surface(58, 58);
+    let at = w.agents[a].pos;
+    happen(&mut w, at, EventKind::Fought { a: aid, b: bid });
+    assert!(w.agents[timid].feelings.of(F::Fear) >= 0.1);
+    assert!(w.agents[bfriend].feelings.of(F::Anger) >= 0.1);
+    assert_eq!(w.agents[afriend].feelings.of(F::Anger), 0.0);
+    assert_eq!(w.agents[afriend].feelings.of(F::Fear), 0.0);
+    assert_eq!(w.agents[walled].feelings.of(F::Fear), 0.0);
+    assert_eq!(w.agents[walled].feelings.of(F::Anger), 0.0);
+}
+
+#[test]
 fn a_beast_slain_and_a_fire_out_bring_relief() {
     // OST-544: the beast's victims lose the fear of it and are relieved; one who never met it
     // holds nothing. Those who saw a fire are relieved when it goes out.
@@ -314,4 +347,43 @@ fn a_beast_slain_and_a_fire_out_bring_relief() {
     happen(&mut w, at, EventKind::FireOut { at, burned: 4 });
     assert!(w.agents[saw].thoughts.has(Relieved));
     assert!(!w.agents[saw].thoughts.has(SawFire));
+}
+
+#[test]
+fn grief_for_a_friend_outweighs_a_good_meal() {
+    // OST-211: a strong grief is carried as a thought heavier than a good meal, and still
+    // there a day on.
+    use hf_sim::mind::ThoughtKind as K;
+    let (mut w, p) = party(2);
+    let friend = w.agents[w.agents.len() - 1].id;
+    let t = w.meta.tick;
+    w.agents[p[0]]
+        .feelings
+        .feel(F::Grief, Some(friend), 0.9, t, None);
+    let meal = hf_sim::mind::ThoughtKind::AteWell.shape().0.abs();
+    for h in 0..24 {
+        w.meta.tick = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR + 450;
+        hf_sim::systems::feel::step(&mut w);
+        let g = w.agents[p[0]].thoughts.sum_of(K::Grieving, w.meta.tick);
+        assert!(
+            g.abs() > meal,
+            "hour {h}: grief {g} should outweigh a meal {meal}"
+        );
+    }
+}
+
+#[test]
+fn a_feeling_thought_names_its_object() {
+    use hf_sim::mind::ThoughtKind as K;
+    let (mut w, p) = party(2);
+    let other = w.agents[p[1]].id;
+    let t = w.meta.tick;
+    w.agents[p[0]]
+        .feelings
+        .feel(F::Anger, Some(other), 0.9, t, None);
+    w.agents[p[0]].feelings.feel(F::Fear, None, 0.9, t, None);
+    w.meta.tick = (t / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR + 450;
+    hf_sim::systems::feel::step(&mut w);
+    assert_eq!(w.agents[p[0]].thoughts.about_of(K::Angry), Some(other));
+    assert_eq!(w.agents[p[0]].thoughts.about_of(K::Afraid), None);
 }

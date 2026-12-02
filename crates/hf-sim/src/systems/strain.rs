@@ -85,6 +85,24 @@ pub fn observe(w: &mut World) {
                     add(w, m, ThoughtKind::PartyHome, src);
                 }
             }
+            // OST-431: an exile is felt by those who loved the one sent away.
+            EventKind::Exiled { agent, .. } => {
+                for (k, o, kin) in loved_by(w, *agent) {
+                    let scale = if kin { 1.0 } else { o.clamp(0.0, 1.0) };
+                    if let Some(a) = w.agents.iter_mut().find(|a| a.id == k && a.alive) {
+                        a.thoughts
+                            .add_shaped(ThoughtKind::LovedOneExiled, -0.4 * scale, 8.0, tick);
+                        a.remember(
+                            tick,
+                            MemKind::Hardship,
+                            Subject::Person(*agent),
+                            -0.6 * scale,
+                            1.0,
+                            src,
+                        );
+                    }
+                }
+            }
             EventKind::Died { agent, .. } => {
                 // Kin grieve; those who saw it carry it a while.
                 let dead = w.agents.iter().find(|a| a.id == *agent).cloned();
@@ -227,6 +245,29 @@ fn slept_rough(w: &mut World, who: AgentId, src: Option<crate::ids::EventId>) {
     {
         t.source = src;
     }
+}
+
+/// Those who hold `who` dear: partner, parents, children and siblings, and anyone whose
+/// opinion of them is at least +0.6. Returns (person, their opinion, is kin), by id.
+pub(crate) fn loved_by(w: &World, who: AgentId) -> Vec<(AgentId, f32, bool)> {
+    let Some(me) = w.agents.iter().find(|a| a.id == who) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for a in w.agents.iter().filter(|a| a.alive && a.id != who) {
+        let kin = me.partner == Some(a.id)
+            || me.mother == Some(a.id)
+            || me.father == Some(a.id)
+            || me.children.contains(&a.id)
+            || (me.mother.is_some() && a.mother == me.mother)
+            || (me.father.is_some() && a.father == me.father);
+        let o = a.opinion_of(who);
+        if kin || o >= 0.6 {
+            out.push((a.id, o, kin));
+        }
+    }
+    out.sort_by_key(|x| x.0);
+    out
 }
 
 fn add(w: &mut World, who: AgentId, kind: ThoughtKind, src: Option<crate::ids::EventId>) {
