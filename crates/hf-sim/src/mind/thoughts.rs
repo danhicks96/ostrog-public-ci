@@ -118,6 +118,8 @@ pub enum ThoughtKind {
     Longing,
     /// Appended (OST-545): five good days in a row, and the skill to use them.
     Inspired,
+    /// Appended (OST-431): someone dear was sent out of the valley.
+    LovedOneExiled,
 }
 
 impl ThoughtKind {
@@ -188,6 +190,7 @@ impl ThoughtKind {
             ThoughtKind::UnderSiege => (-0.35, 1.5),
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
+            ThoughtKind::LovedOneExiled => (-0.4, 8.0),
         }
     }
     pub fn label(self) -> &'static str {
@@ -256,6 +259,7 @@ impl ThoughtKind {
             ThoughtKind::UnderSiege => "under siege",
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",
+            ThoughtKind::LovedOneExiled => "someone dear was sent away",
         }
     }
 }
