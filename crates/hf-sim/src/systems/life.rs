@@ -396,6 +396,19 @@ pub fn fed_for_birth(w: &World, pa: &crate::agents::Agent, pb: &crate::agents::A
     pa.starving_ticks == 0 && pb.starving_ticks == 0 && days.is_none_or(|d| d >= 2.0)
 }
 
+/// OST-437: how much a person wants a child, 0.05 to 1.0 (about 0.5 for the average person):
+/// warmth and order raise it, independence lowers it, a seeded term of their own spreads it, and
+/// each child they already have lowers it a tenth. Pure: a function of the person and the seed,
+/// so old saves need nothing stored.
+pub fn wants_children(seed: u64, a: &crate::agents::Agent) -> f32 {
+    let d = a.dispositions.unwrap_or_default();
+    let mut r = stream(seed, &[purpose::AGENT_BIRTH, 0xE11D, a.id.0 as u64]);
+    let own = r.gen::<f32>() - 0.5; // -0.5..0.5
+    let x = 0.5 + 0.6 * (d.warmth - 0.5) + 0.4 * (d.order - 0.5) - 0.4 * (d.independence - 0.5)
+        + 0.5 * own;
+    x.clamp(0.05, 1.0) * 0.9_f32.powi(a.children.len() as i32)
+}
+
 fn births(w: &mut World) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
@@ -447,6 +460,24 @@ fn births(w: &mut World) {
             ],
         );
         let per_day = w.meta.life_speed / (3.0 * crate::time::DAYS_PER_YEAR as f32);
+        // OST-437: couples differ in how much they want a child. The two wants sum to 1.0 for
+        // the mean couple, so the average chance is what it was.
+        let desire = {
+            let wa = w
+                .agents
+                .iter()
+                .find(|x| x.id == a)
+                .map(|x| wants_children(seed, x));
+            let wb = w
+                .agents
+                .iter()
+                .find(|x| x.id == b)
+                .map(|x| wants_children(seed, x));
+            match (wa, wb) {
+                (Some(x), Some(y)) => x + y,
+                _ => 1.0,
+            }
+        };
         // OST-901: crowding is a per-community effect, not a valley-wide census. A band of
         // raiders camped at the edge (spawned as Species::Person with community == None,
         // see threat.rs) must not halve the births of a community they are not part of.
@@ -456,7 +487,7 @@ fn births(w: &mut World) {
             .filter(|x| x.alive && x.species == Species::Person && x.community == community)
             .count();
         let crowd = if community_people >= 40 { 0.5 } else { 1.0 };
-        if r.gen::<f32>() < per_day * crowd {
+        if r.gen::<f32>() < per_day * crowd * desire {
             let _ = w.give_birth(a, b);
         }
     }

@@ -364,8 +364,18 @@ pub fn step(w: &mut World) {
         ] {
             // Only a strong feeling is carried as a thought (round 7 soaks: from 0.3, with fear
             // passing between friends, breakdowns rose twentyfold).
-            if a.feelings.of(k) >= 0.5 {
-                a.thoughts.add(t, tick, None);
+            let strength = a.feelings.of(k);
+            if strength >= 0.5 {
+                if k == F::Grief {
+                    // Grief for someone is the heaviest ordinary thing a person carries
+                    // (OST-211): from -0.3 at the strength it is first carried up to -0.5,
+                    // so it outweighs a good meal while it lasts.
+                    a.thoughts.add_shaped(t, -(0.1 + 0.4 * strength), 0.2, tick);
+                } else {
+                    a.thoughts.add(t, tick, None);
+                }
+                let about = a.feelings.about_of(k);
+                a.thoughts.set_about(t, about);
             }
         }
     }

@@ -118,6 +118,14 @@ impl Feelings {
             .iter()
             .max_by(|a, b| a.strength.total_cmp(&b.strength))
     }
+    /// Who the strongest feeling of this kind is about, if a person.
+    pub fn about_of(&self, kind: FeelingKind) -> Option<AgentId> {
+        self.list
+            .iter()
+            .filter(|f| f.kind == kind)
+            .max_by(|a, b| a.strength.total_cmp(&b.strength))
+            .and_then(|f| f.about)
+    }
     pub fn of(&self, kind: FeelingKind) -> f32 {
         self.list
             .iter()

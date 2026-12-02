@@ -394,7 +394,7 @@ Exile reactions have no census. Measure re-pairing delay, following, grudges aga
 
 ### OST-437 · Every couple is equally likely to have a child: nobody wants children more or less than anyone else
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
 
 Every eligible couple has the same chance of a child. Give each person a saved desire for children drawn from dispositions and a seeded term, modified by family events, existing children and food security. Combine the two desires while retaining the current mean chance before tuning. Tracking issue: [#111](https://github.com/danhicks96/ostrog-public-ci/issues/111).
 
@@ -3183,7 +3183,7 @@ The Sims and RimWorld both treat the ordinary as ordinary: RimWorld subtracts an
 
 ### OST-211 · Grief for a friend weighs the same as a good meal and is gone from mood in a day and a quarter
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI · **Public PR:** [#818](https://github.com/danhicks96/ostrog-public-ci/pull/818)
 
 A feeling is the most specific thing a person carries; at present it reaches mood as a flat ±0.1-0.15 blip with no object. Tracking issue: [#261](https://github.com/danhicks96/ostrog-public-ci/issues/261).
 
