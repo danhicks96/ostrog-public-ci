@@ -87,37 +87,78 @@ class CommitRules(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="hyg-")
         g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True,
                                       env={**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null"})
-        g("init", "-q"); g("config", "user.name", "Ostrog CI"); g("config", "user.email", "ci@users.noreply.github.com")
+        g("init", "-q"); g("config", "user.name", "Ostrog CI"); g("config", "user.email", "ci@ostrog.invalid")
         (Path(d) / "a").write_text("base\n"); g("add", "a"); g("commit", "-qm", "base")
         (Path(d) / "a").write_text(content); g("add", "a")
         g("-c", f"user.name={name}", "-c", f"user.email={email}", "commit", "-qm", msg)
         return d
 
     def test_neutral_commit_passes(self):
-        d = self.repo("Ostrog CI", "ci@users.noreply.github.com", "Fix a thing")
+        d = self.repo("Ostrog CI", "ci@ostrog.invalid", "Fix a thing")
         self.assertEqual(run(["--commits", "HEAD~1..HEAD"], cwd=d).returncode, 0)
 
     def test_lane_identity_passes(self):
         d = self.repo("Ostrog CI", "ci@ostrog.invalid", "Fix a thing")
         self.assertEqual(run(["--commits", "HEAD~1..HEAD"], cwd=d).returncode, 0)
 
-    def test_web_merge_commit_identity_is_not_checked(self):
-        d = self.repo("Ostrog CI", "ci@users.noreply.github.com", "Fix")
+    def test_merge_checks_for_personal_and_unrelated_identity(self):
+        d = self.repo("Ostrog CI", "ci@ostrog.invalid", "Fix")
         g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True,
                                       env={**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null"})
         g("checkout", "-q", "-b", "side", "HEAD~1"); (Path(d) / "b").write_text("b\n"); g("add", "b")
         g("commit", "-qm", "side")
-        g("-c", f"user.name={NAME} Smith", "-c", "user.email=p@mail.org", "merge", "--no-ff", "-q", "master", "-m", "Merge branch")
-        self.assertEqual(run(["--commits", "HEAD~2..HEAD"], cwd=d).returncode, 0)
+        g("-c", f"user.name={NAME} Smith", "-c", "user.email=p@mail.org", "merge", "--no-ff", "-q", "-", "-m", "Merge branch")
+        for mode in ("--commits", "--landed"):
+            r = run([mode, "HEAD~2..HEAD"], cwd=d)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("email is not a noreply address", r.stdout)
+            self.assertNotIn("p@mail.org", r.stdout + r.stderr)
+        g("-c", "user.name=Maintainer", "-c", "user.email=maintainer@users.noreply.github.com",
+          "commit", "--amend", "-q", "--no-edit", "--reset-author")
+        for mode in ("--commits", "--landed"):
+            self.assertEqual(run([mode, "HEAD~2..HEAD"], cwd=d).returncode, 0)
+        g("-c", "user.name=GitHub", "-c", "user.email=ci" + "@users.noreply.github.com",
+          "commit", "--amend", "-q", "--no-edit", "--reset-author")
+        for mode in ("--commits", "--landed"):
+            r = run([mode, "HEAD~2..HEAD"], cwd=d)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("unrelated account", r.stdout)
+
+
+    def test_colliding_email_and_tool_email_rejected(self):
+        for addr in ("CI" + "@users.noreply.github.com", "noreply@" + "anthro" + "pic.com"):
+            d = self.repo("Ostrog CI", addr, "Fix a thing")
+            for mode in ("--commits", "--landed"):
+                r = run([mode, "HEAD~1..HEAD"], cwd=d)
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertNotIn(addr, r.stdout + r.stderr)
+
+    def test_clean_head_does_not_hide_earlier_bad_identity(self):
+        d = self.repo("Ostrog CI", "someone@mail.org", "Earlier change")
+        subprocess.run(["git", "commit", "--allow-empty", "-qm", "Clean tip"],
+                       cwd=d, check=True, capture_output=True)
+        for mode in ("--commits", "--landed"):
+            r = run([mode, "HEAD~2..HEAD"], cwd=d)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("email is not a noreply address", r.stdout)
+            self.assertNotIn("someone@mail.org", r.stdout + r.stderr)
+            self.assertEqual(run([mode, "HEAD~1..HEAD"], cwd=d).returncode, 0)
+
+    def test_landed_trailer_rejected(self):
+        text = "Merge result\n\nCo-Authored-By: " + BRAND + " <x@example.com>"
+        d = self.repo("GitHub", "noreply@github.com", text)
+        r = run(["--landed", "HEAD~1..HEAD"], cwd=d)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("trailer", r.stdout)
 
     def test_ai_trailer(self):
-        d = self.repo("Ostrog CI", "ci@users.noreply.github.com", f"Fix\n\nCo-Authored-By: {BRAND} <x@example.com>")
+        d = self.repo("Ostrog CI", "ci@ostrog.invalid", f"Fix\n\nCo-Authored-By: {BRAND} <x@example.com>")
         self.assertEqual(run(["--commits", "HEAD~1..HEAD"], cwd=d).returncode, 1)
 
     def test_personal_email_and_name(self):
         d = self.repo("Ostrog CI", "someone@mail.org", "Fix")
         self.assertEqual(run(["--commits", "HEAD~1..HEAD"], cwd=d).returncode, 1)
-        d = self.repo(NAME + " Smith", "ci@users.noreply.github.com", "Fix")
+        d = self.repo(NAME + " Smith", "ci@ostrog.invalid", "Fix")
         self.assertEqual(run(["--commits", "HEAD~1..HEAD"], cwd=d).returncode, 1)
 
 

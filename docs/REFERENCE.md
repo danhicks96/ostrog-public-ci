@@ -1103,6 +1103,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | UnderSiege | under siege | -0.35 | 1.5 |
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
+| LovedOneExiled | someone dear was sent away | -0.4 | 8.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -1407,7 +1408,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3294 strings (click to open)</summary>
+<details><summary>3315 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3421,20 +3422,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs:718 | robbed |
 | systems/expedition.rs:718 | hurt |
 | systems/expedition.rs:748 | the road to {site_name} |
-| systems/feel.rs:269 | born |
-| systems/feel.rs:269 | joined |
-| systems/feel.rs:269 | recovered |
-| systems/feel.rs:269 | returned |
-| systems/feel.rs:269 | came_back |
-| systems/feel.rs:269 | paired |
-| systems/feel.rs:272 | raided |
-| systems/feel.rs:272 | strangers_sighted |
-| systems/feel.rs:272 | besieged |
-| systems/feel.rs:272 | captured |
-| systems/feel.rs:272 | rose |
-| systems/feel.rs:275 | breached |
-| systems/feel.rs:275 | cavern_found |
-| systems/feel.rs:275 | shifted |
+| systems/feel.rs:286 | born |
+| systems/feel.rs:286 | joined |
+| systems/feel.rs:286 | recovered |
+| systems/feel.rs:286 | returned |
+| systems/feel.rs:286 | came_back |
+| systems/feel.rs:286 | paired |
+| systems/feel.rs:289 | raided |
+| systems/feel.rs:289 | strangers_sighted |
+| systems/feel.rs:289 | besieged |
+| systems/feel.rs:289 | captured |
+| systems/feel.rs:289 | rose |
+| systems/feel.rs:292 | breached |
+| systems/feel.rs:292 | cavern_found |
+| systems/feel.rs:292 | shifted |
 | systems/hazards.rs:207 | spread |
 | systems/hazards.rs:230 | spreading to the houses |
 | systems/hazards.rs:338 | roof |
@@ -3479,8 +3480,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/life.rs:218 | thirst |
 | systems/life.rs:351 | of unknown make |
 | systems/life.rs:359 | was given at a pairing |
-| systems/life.rs:491 | old age |
-| systems/life.rs:625 | none of their own people |
+| systems/life.rs:522 | old age |
+| systems/life.rs:656 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
@@ -3644,25 +3645,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:922 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:363 | hunger |
-| systems/strain.rs:364 | thirst |
-| systems/strain.rs:365 | weariness |
-| systems/strain.rs:366 | cold |
-| systems/strain.rs:367 | loneliness |
-| systems/strain.rs:368 | discomfort |
-| systems/strain.rs:578 | hunger |
-| systems/strain.rs:616 | from {} |
-| systems/strain.rs:620 | because they were {} |
-| systems/strain.rs:624 | from {n} |
-| systems/strain.rs:682 | {}'s {} |
-| systems/strain.rs:715 | breaking the {label} |
-| systems/strain.rs:743 | eaten in a binge |
-| systems/strain.rs:811 | set by {name} in a rage |
-| systems/strain.rs:891 | wondered where {who} is |
-| systems/strain.rs:892 | the rest of the party is not here |
-| systems/strain.rs:915 | starting a fight |
-| systems/strain.rs:963 | in a fight |
-| systems/strain.rs:988 | in a fight |
+| systems/strain.rs:404 | hunger |
+| systems/strain.rs:405 | thirst |
+| systems/strain.rs:406 | weariness |
+| systems/strain.rs:407 | cold |
+| systems/strain.rs:408 | loneliness |
+| systems/strain.rs:409 | discomfort |
+| systems/strain.rs:619 | hunger |
+| systems/strain.rs:657 | from {} |
+| systems/strain.rs:661 | because they were {} |
+| systems/strain.rs:665 | from {n} |
+| systems/strain.rs:723 | {}'s {} |
+| systems/strain.rs:756 | breaking the {label} |
+| systems/strain.rs:784 | eaten in a binge |
+| systems/strain.rs:852 | set by {name} in a rage |
+| systems/strain.rs:932 | wondered where {who} is |
+| systems/strain.rs:933 | the rest of the party is not here |
+| systems/strain.rs:956 | starting a fight |
+| systems/strain.rs:1004 | in a fight |
+| systems/strain.rs:1029 | in a fight |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -4006,6 +4007,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:723 | Body of {} ({how}) |
 | view/built.rs:22 | someone no longer remembered |
 | view/built.rs:24 | Built by {name}, {} |
+| view/catch_up_census.rs:24 | died |
+| view/catch_up_census.rs:24 | born |
+| view/catch_up_census.rs:24 | paired |
+| view/catch_up_census.rs:24 | arrived |
+| view/catch_up_census.rs:24 | left |
+| view/catch_up_census.rs:140 | '{k}' |
+| view/catch_up_census.rs:209 | died |
+| view/catch_up_census.rs:209 | died: |
+| view/catch_up_census.rs:210 | born |
+| view/catch_up_census.rs:210 | was born |
+| view/catch_up_census.rs:211 | paired |
+| view/catch_up_census.rs:211 | became partners |
+| view/catch_up_census.rs:212 | arrived |
+| view/catch_up_census.rs:212 | arrived. |
+| view/catch_up_census.rs:213 | left |
+| view/catch_up_census.rs:213 | left the valley |
+| view/catch_up_census.rs:297 | unresolved_participant |
+| view/catch_up_census.rs:309 | unparsed_event |
+| view/catch_up_census.rs:347 | missing_from_bbcode |
+| view/catch_up_census.rs:349 | missing_name |
+| view/catch_up_census.rs:368 | missing_line |
 | view/causes.rs:98 | [b]Why it happened[/b] / Nothing is recorded here. |
 | view/causes.rs:101 | [b]Why it happened[/b] / {}: {first} /  |
 | view/causes.rs:106 |   because, {}: {line} /  |
@@ -4523,10 +4545,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/look.rs:35 | coat |
 | view/look.rs:36 | workshirt |
 | view/look.rs:37 | vest |
-| view/mod.rs:35 | douse |
-| view/mod.rs:36 | by lightning |
-| view/mod.rs:36 | lightning |
-| view/mod.rs:37 | flare |
+| view/mod.rs:36 | douse |
+| view/mod.rs:37 | by lightning |
+| view/mod.rs:37 | lightning |
+| view/mod.rs:38 | flare |
 | view/music.rs:20 | mourn |
 | view/music.rs:22 | welcome |
 | view/narrate.rs:39 | {} and {} |
@@ -4567,11 +4589,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/summary.rs:252 |  /  /  |
 | view/summary.rs:255 | [b]What changed[/b] /  |
 | view/summary.rs:263 | [b]Also noted[/b] /  |
-| view/summary.rs:306 | {} (x{}) |
-| view/summary.rs:332 | previous_day |
-| view/summary.rs:333 | current_day |
-| view/summary.rs:334 | previous_season |
-| view/summary.rs:335 | current_season |
+| view/summary.rs:325 | {} (x{}) |
+| view/summary.rs:352 | previous_day |
+| view/summary.rs:353 | current_day |
+| view/summary.rs:354 | previous_season |
+| view/summary.rs:355 | current_season |
 | view/waiting.rs:20 | Planned: {} ({}) |
 | view/waiting.rs:30 | {n} has taken it |
 | view/waiting.rs:33 | set aside after {} failed tries |

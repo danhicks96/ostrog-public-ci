@@ -116,6 +116,8 @@ pub enum ThoughtKind {
     Relieved,
     /// Appended (OST-399): missing someone dear who is away or gone from the valley.
     Longing,
+    /// Appended (OST-431): someone dear was sent out of the valley.
+    LovedOneExiled,
 }
 
 impl ThoughtKind {
@@ -185,6 +187,7 @@ impl ThoughtKind {
             ThoughtKind::UnderSiege => (-0.35, 1.5),
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
+            ThoughtKind::LovedOneExiled => (-0.4, 8.0),
         }
     }
     pub fn label(self) -> &'static str {
@@ -252,6 +255,7 @@ impl ThoughtKind {
             ThoughtKind::UnderSiege => "under siege",
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",
+            ThoughtKind::LovedOneExiled => "someone dear was sent away",
         }
     }
 }
@@ -263,6 +267,9 @@ pub struct Thought {
     pub since: u64,
     pub until: u64,
     pub source: Option<EventId>,
+    /// Who the thought is about, when it is about a person (a feeling's object, OST-211).
+    #[serde(default)]
+    pub about: Option<crate::ids::AgentId>,
 }
 
 pub const THOUGHT_CAP: usize = 24;
@@ -307,6 +314,7 @@ impl Thoughts {
             since: now,
             until,
             source,
+            about: None,
         });
     }
     /// Add a thought whose weight and life are the person's own rather than the kind's
@@ -329,7 +337,22 @@ impl Thoughts {
             since: now,
             until: now + (days * TICKS_PER_DAY as f32) as u64,
             source: None,
+            about: None,
         });
+    }
+    /// Name who a held thought is about.
+    pub fn set_about(&mut self, kind: ThoughtKind, about: Option<crate::ids::AgentId>) {
+        if let Some(t) = self.list.iter_mut().rev().find(|t| t.kind == kind) {
+            t.about = about;
+        }
+    }
+    /// Who a held thought is about, if it names someone.
+    pub fn about_of(&self, kind: ThoughtKind) -> Option<crate::ids::AgentId> {
+        self.list
+            .iter()
+            .rev()
+            .find(|t| t.kind == kind)
+            .and_then(|t| t.about)
     }
     /// How much of a held thought's life is left, 0..1 (0 when not held).
     pub fn left(&self, kind: ThoughtKind, now: u64) -> f32 {

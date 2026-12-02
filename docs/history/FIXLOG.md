@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-11-27: the mature birch lost its outer-canopy leaf catches
+
+- Symptom: the source-generated mature summer birch had no brightest foliage pixels in the
+  outer right canopy, and `tools/art/plants_animals_check.py` failed on the pinned asset.
+- Cause: the sparse seeded catches in overlapping canopy blobs did not leave a surviving
+  highlight in that region for this tree's seed.
+- Fix: add two sunlit catches on existing opaque leaves after the mature summer crown is drawn;
+  retain the unchanged guard and refresh the source and generated-image hashes.
+- Guard: `tools/art/plants_animals_check.py` checks the outer canopy; it failed before the
+  generator change and passes with it.
+## 2026-11-30: verify all incoming commit identities
+
+- Symptom: invalid attribution could pass the older merge-commit checks.
+- Fix: check both identities on every incoming commit, retain a separate required
+  check name for rollout, and audit actual landing commits on push.
+- Guard: `tools/tests/hygiene_rules_guard_test.py`.
+
 ## 2026-11-28: nobody felt the day their own partner died (OST-219)
 
 - Symptom: the village rested on the day Aeloya drowned, yet a widow felt nothing on the day their own partner died.
@@ -12835,6 +12852,16 @@ Guard: `tests/slept.rs::a_week_on_the_ground_weighs_more_than_one_night` fails w
 weight (seven nights weighed the same as one); `a_night_in_a_bed_resets_the_rough_count` covers
 the reset.
 
+## 2026-11-29 OST-431: an exile was felt by nobody
+Symptom: after a partner was exiled the one left behind had no thought, feeling or memory of it
+and took up a feud and a new pairing within days.
+Cause: `EventKind::Exiled` was pushed by `justice::exile` and read by no observer.
+Fix: a new `ThoughtKind::LovedOneExiled` (-0.4 for 8 days, appended) and a Hardship memory about
+the exiled for partner, parents, children, siblings and anyone at +0.6 or more toward them
+(scaled by opinion for non-kin), and Grief about the exiled (0.2 + 0.4 x opinion) from the feel
+stage. A stranger feels nothing.
+Guard: `tests/justice.rs::exile_hurts_those_who_loved_them` fails without it (no thought or
+grief for the partner and the friend); a stranger holds neither.
 ## 2026-11-29 OST-450: a lesson kept its confidence for ever
 Symptom: a lesson learned in year 2 steered a person in year 25 exactly as hard as one learned
 yesterday.
@@ -12892,6 +12919,18 @@ its adults. Read-only helpers for the census; the alive report is unchanged.
 Guard: `tests/social.rs::courtship_stats_from_a_built_log` and
 `reputation_census_reads_a_built_case`.
 
+## 2026-11-29 OST-437: every couple was equally likely to have a child
+Symptom: 40-74% of pairings never had a child, by the dice alone; nobody wanted children more or
+less than anyone else.
+Cause: the daily birth chance (`life_speed / 60` days) was the same for every eligible couple.
+Fix: `systems::life::wants_children` gives each person a want (0.05 to 1.0, about 0.5 for the
+average person) from warmth and order (up), independence (down), a seeded term of their own and
+each child they already have (a tenth less each). A couple's chance is the old chance times the
+sum of the two wants, which is 1.0 for the average couple. It is a pure function of the person
+and the seed, so old saves need nothing stored. The per-child fall is a guess (the issue asked
+for a fifth); OST-438 can tune the level.
+Guard: `tests/generations.rs::couples_who_want_children_have_more` fails without it (the wants
+did not exist, and a person with two children wanted as much as one with none).
 ## 2026-11-29 OST-388: opinion of someone not seen for a season stayed where it was
 Symptom: on a probe, a person still held an exiled friend at +1.00 305 days after the exile; the
 top-five ties of most people were saturated.
@@ -12915,3 +12954,14 @@ as 1 / (1 + ten-day periods apart); for a partner or child it never falls below 
 start. No rng.
 Guard: `tests/social.rs::a_partner_away_is_missed` and
 `an_exiled_partner_is_missed_and_the_ache_lessens` fail without it.
+
+## 2026-11-29 OST-211: grief for a friend weighed the same as a good meal
+Symptom: a strong grief reached mood as the same flat -0.15 as the weight of a good meal was
++0.15, and named no one.
+Cause: every carried feeling became a fixed-weight thought with no object.
+Fix: a grief of 0.5 or more is carried as a Grieving thought weighing -(0.1 + 0.4 x strength), so
+-0.3 to -0.5, refreshed hourly while it lasts. Every carried feeling's thought now names who it is
+about (`Thought.about`, `#[serde(default)]`, read with `Thoughts::about_of`). Other feelings keep
+their old weights.
+Guard: `tests/feelings.rs::grief_for_a_friend_outweighs_a_good_meal` fails without the heavier
+weight; `a_feeling_thought_names_its_object` fails without `about`.
