@@ -943,7 +943,11 @@ fn finish_walks(w: &mut World, walks: Vec<Walk>) {
                         w,
                         w.agents[walk.agent].id.0,
                         w.agents[walk.agent].activity.name(),
-                        if was_found { "wet_route_rejected" } else { "no path" },
+                        if was_found {
+                            "wet_route_rejected"
+                        } else {
+                            "no path"
+                        },
                     );
                 }
                 let a = &mut w.agents[walk.agent];

@@ -3382,25 +3382,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:850 | found no way to ({x},{y},{z}); not trying it again for {when} |
 | systems/decide.rs:855 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
 | systems/decide.rs:860 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:946 | wet_route_rejected |
-| systems/decide.rs:946 | no path |
-| systems/decide.rs:1004 | the stores are ours |
-| systems/decide.rs:1241 | no path |
-| systems/decide.rs:1513 | no way there they know of |
-| systems/decide.rs:1515 | in the flood's way |
-| systems/decide.rs:1521 | found no way there lately |
-| systems/decide.rs:1662 | the ground there is under water |
-| systems/decide.rs:1663 | someone else is already at it |
-| systems/decide.rs:1666 | off work since they broke down |
-| systems/decide.rs:1668 | weighs nothing now |
-| systems/decide.rs:2665 | hunger |
-| systems/decide.rs:2670 | thirst |
-| systems/decide.rs:2675 | tiredness |
-| systems/decide.rs:2680 | days of food in store |
-| systems/decide.rs:2685 | night near with no bed or roof |
-| systems/decide.rs:2690 | arrival urge |
-| systems/decide.rs:2695 | leisure weight |
-| systems/decide.rs:2704 | nothing |
+| systems/decide.rs:947 | wet_route_rejected |
+| systems/decide.rs:949 | no path |
+| systems/decide.rs:1008 | the stores are ours |
+| systems/decide.rs:1245 | no path |
+| systems/decide.rs:1517 | no way there they know of |
+| systems/decide.rs:1519 | in the flood's way |
+| systems/decide.rs:1525 | found no way there lately |
+| systems/decide.rs:1666 | the ground there is under water |
+| systems/decide.rs:1667 | someone else is already at it |
+| systems/decide.rs:1670 | off work since they broke down |
+| systems/decide.rs:1672 | weighs nothing now |
+| systems/decide.rs:2669 | hunger |
+| systems/decide.rs:2674 | thirst |
+| systems/decide.rs:2679 | tiredness |
+| systems/decide.rs:2684 | days of food in store |
+| systems/decide.rs:2689 | night near with no bed or roof |
+| systems/decide.rs:2694 | arrival urge |
+| systems/decide.rs:2699 | leisure weight |
+| systems/decide.rs:2708 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
