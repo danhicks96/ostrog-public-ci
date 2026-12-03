@@ -88,6 +88,57 @@ fn save_manifest_mismatch_rejected() {
 }
 
 #[test]
+fn save_manifest_seed_edit_rejected_on_load() {
+    // Soak seed 13 (feceb79): a manifest-only seed edit was accepted by both verify
+    // and resume, and resume printed the false seed. The load path now cross-checks
+    // the manifest seed against the decoded world, beside the existing tick check.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("t.hfsave");
+    let mut s = Session::new(small_world(9), Chronicle::in_memory().unwrap());
+    s.run(100).unwrap();
+    save::write(&s.world, &mut s.chronicle, &path).unwrap();
+    // Healthy control: the untouched save still loads exactly as before.
+    assert!(save::read(&path).is_ok());
+    let mp = path.join("manifest.json");
+    let txt = std::fs::read_to_string(&mp).unwrap();
+    let edited = txt.replace("\"seed\": 9,", "\"seed\": 10,");
+    assert_ne!(edited, txt, "the edit must change the manifest seed line");
+    std::fs::write(&mp, edited).unwrap();
+    // verify() stays hash-only by design: the files still match the manifest hashes,
+    // so it accepts; its printed seed/tick are manifest claims, not verified facts.
+    assert!(save::verify(&path).is_ok());
+    let err = match save::read(&path) {
+        Ok(_) => panic!("a seed-edited manifest must be refused on load"),
+        Err(e) => e.to_string(),
+    };
+    assert!(err.contains("seed"), "{err}");
+}
+
+#[test]
+fn save_manifest_tick_edit_rejected_on_load() {
+    // Soak seeds 13 and 17 (feceb79): a manifest-only tick edit was accepted by
+    // verify (and misordered ring-slot selection, which trusts verify's tick);
+    // read() already refused it. Pin that refusal beside the seed check.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("t.hfsave");
+    let mut s = Session::new(small_world(9), Chronicle::in_memory().unwrap());
+    s.run(100).unwrap();
+    save::write(&s.world, &mut s.chronicle, &path).unwrap();
+    assert!(save::read(&path).is_ok());
+    let mp = path.join("manifest.json");
+    let txt = std::fs::read_to_string(&mp).unwrap();
+    let edited = txt.replace("\"tick\": 100,", "\"tick\": 101,");
+    assert_ne!(edited, txt, "the edit must change the manifest tick line");
+    std::fs::write(&mp, edited).unwrap();
+    assert!(save::verify(&path).is_ok());
+    let err = match save::read(&path) {
+        Ok(_) => panic!("a tick-edited manifest must be refused on load"),
+        Err(e) => e.to_string(),
+    };
+    assert!(err.contains("tick"), "{err}");
+}
+
+#[test]
 fn save_newer_format_refused() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("t.hfsave");

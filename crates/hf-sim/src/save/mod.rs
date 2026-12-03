@@ -158,6 +158,13 @@ pub fn read(dir: &Path) -> Result<(World, Chronicle)> {
     let world_bytes = migrate::migrate(m.format_version, FORMAT_VERSION, world_bytes)?;
     let snap: Snapshot = decode(&world_bytes)?;
     let world = snap.restore();
+    if world.seed() != m.seed {
+        return Err(anyhow!(
+            "manifest seed {} disagrees with world seed {}",
+            m.seed,
+            world.seed()
+        ));
+    }
     if world.tick() != m.tick {
         return Err(anyhow!(
             "manifest tick {} disagrees with world tick {}",
