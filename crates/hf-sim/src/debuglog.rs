@@ -6,8 +6,9 @@
 //! The first line is the header (`"t":"header"`): seed, git commit, game version, region,
 //! history years, the settings the run started with and the command line. Then, by `t`:
 //! `decide` (agent, chosen goal, every scored option best first), `plan_failed` (from the
-//! `PlanFailed` events, with the reason), `abandoned` (a plan dropped for a need or because no
-//! way was found), and one `day` line per game day with counters. The file is capped at
+//! `PlanFailed` events, with the reason), `abandoned` (a plan dropped for a need, because no
+//! way was found, or because the way found crossed wet ground), and one `day` line per game
+//! day with counters. The file is capped at
 //! `MAX_BYTES`: past it, it moves to `<path>.1` (replacing the older one) and a new file begins
 //! with the same header.
 
@@ -53,6 +54,7 @@ struct Counters {
     parched: u64,
     exhausted: u64,
     failed_by_reason: BTreeMap<String, u64>,
+    abandoned_by_reason: BTreeMap<String, u64>,
 }
 
 /// Whether the log is on. Callers build their records only when this is true.
@@ -205,6 +207,10 @@ pub fn abandoned(w: &World, agent: u32, activity: &str, reason: &str) {
     let mut g = SINK.lock().unwrap_or_else(|e| e.into_inner());
     let Some(s) = g.as_mut() else { return };
     s.day.abandoned += 1;
+    *s.day
+        .abandoned_by_reason
+        .entry(reason.to_string())
+        .or_default() += 1;
     write_line(w, s, &v.to_string());
 }
 
@@ -242,6 +248,7 @@ pub fn after_tick(w: &World) {
             "plans_made": d.made, "plans_failed": d.failed, "plans_abandoned": d.abandoned,
             "need_crossings": {"starving": d.starving, "parched": d.parched, "exhausted": d.exhausted},
             "failed_by_reason": d.failed_by_reason,
+            "abandoned_by_reason": d.abandoned_by_reason,
         });
         write_line(w, s, &v.to_string());
     }

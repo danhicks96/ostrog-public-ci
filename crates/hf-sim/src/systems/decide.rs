@@ -926,6 +926,7 @@ fn finish_walks(w: &mut World, walks: Vec<Walk>) {
         // camp, under a roof or out to gather for the store is not made across water or flooding
         // ground; they stay where they are instead (seed 1: walking back to camp, eight drowned
         // crossing a spate between them and it).
+        let was_found = path.is_some();
         let path = path.filter(|p| !(walk.gate && p.iter().any(|t| wet(w, *t))));
         let a = &mut w.agents[walk.agent];
         match path {
@@ -935,11 +936,14 @@ fn finish_walks(w: &mut World, walks: Vec<Walk>) {
             }
             None => {
                 if crate::debuglog::enabled() {
+                    // The record says which failure it was: no way exists, or a way was
+                    // found and the gate vetoed it for wet ground (`wet_route_rejected`,
+                    // the flight recorder's word for the same event).
                     crate::debuglog::abandoned(
                         w,
                         w.agents[walk.agent].id.0,
                         w.agents[walk.agent].activity.name(),
-                        "no path",
+                        if was_found { "wet_route_rejected" } else { "no path" },
                     );
                 }
                 let a = &mut w.agents[walk.agent];
