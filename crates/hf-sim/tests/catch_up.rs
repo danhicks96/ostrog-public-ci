@@ -856,6 +856,135 @@ fn census_detects_qualifying_event_missing_by_name_and_absent_roster() {
     );
 }
 
+/// OST-013 (CU-01 fix): a pairing of two same-named partners where the card renders
+/// one as `#id` must be flagged `missing_name`. The checker used to match name
+/// strings, not identities, so one occurrence of the shared name satisfied both
+/// partners and the omission slipped past.
+#[test]
+fn census_same_named_partners_rendered_as_id_is_missing_name() {
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let w = World::opening_world(1);
+    let known_people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| (a.id, a.name.clone()))
+        .collect();
+    assert!(known_people.len() >= 2);
+    let (a, ref name_a) = known_people[0];
+    let (b, _) = known_people[1];
+
+    let t0 = w.meta.tick;
+    let (c, _) = chronicle_fixture(vec![(
+        t0 + 15,
+        Severity::Notable,
+        EventKind::Paired { a, b },
+    )]);
+
+    // Both partners share one name in the independent expected set: the second
+    // partner's roster name is overridden to the first partner's name.
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+    known_names.insert(b, name_a.clone());
+    let expected =
+        catch_up_census::expected_events(&w, &c, t0 as i64, (t0 + 50) as i64, &known_names)
+            .unwrap();
+    assert_eq!(expected.len(), 1);
+    assert_eq!(
+        expected[0].expected_names,
+        vec![name_a.clone(), name_a.clone()]
+    );
+
+    // The card renders only one partner by name; the other is `#id`.
+    let card = summary::CatchUpCard {
+        has_news: true,
+        headline: "paired 1".into(),
+        changes: vec![format!("{name_a} and #999 became partners.")],
+        details: Vec::new(),
+    };
+    let audit = catch_up_census::audit_card(
+        t0 as i64,
+        (t0 + 50) as i64,
+        &expected,
+        &card,
+        &[],
+        &[],
+        catch_up_census::MAX_DETAILS_PER_KIND,
+    );
+    assert_eq!(audit.missing_events.len(), 1, "{:?}", audit.missing_events);
+    assert_eq!(audit.missing_events[0].kind, "paired");
+    assert_eq!(audit.missing_events[0].reason, "missing_name");
+    assert_eq!(audit.missing_events[0].missing_names, vec![name_a.clone()]);
+}
+
+/// OST-013 (CU-01 fix): a birth line naming a person only as the mother must not
+/// credit that person's own birth. The checker used to search the whole line, so
+/// "{baby} was born to {mother}." satisfied the mother's own expected Born event;
+/// for `born` lines only the subject before "was born" counts.
+#[test]
+fn census_born_line_naming_mother_does_not_credit_her_own_birth() {
+    use hf_sim::view::catch_up_census;
+    use std::collections::BTreeMap;
+
+    let w = World::opening_world(1);
+    let known_people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .map(|a| (a.id, a.name.clone()))
+        .collect();
+    assert!(known_people.len() >= 3);
+    let (_, ref baby_name) = known_people[0];
+    let (mother, ref mother_name) = known_people[1];
+    let (grandmother, _) = known_people[2];
+
+    // The expected event is the mother's own birth; neither the baby nor the
+    // grandmother is a qualifying participant in it.
+    let t0 = w.meta.tick;
+    let (c, _) = chronicle_fixture(vec![(
+        t0 + 10,
+        Severity::Major,
+        EventKind::Born {
+            agent: mother,
+            mother: grandmother,
+            father: None,
+        },
+    )]);
+    let mut known_names = BTreeMap::new();
+    catch_up_census::record_roster_names(&w, &mut known_names);
+    let expected =
+        catch_up_census::expected_events(&w, &c, t0 as i64, (t0 + 50) as i64, &known_names)
+            .unwrap();
+    assert_eq!(expected.len(), 1);
+    assert_eq!(expected[0].expected_names, vec![mother_name.clone()]);
+
+    // The card's only birth line is the baby's, naming the mother as mother.
+    let card = summary::CatchUpCard {
+        has_news: true,
+        headline: "born 1".into(),
+        changes: vec![format!("{baby_name} was born to {mother_name}.")],
+        details: Vec::new(),
+    };
+    let audit = catch_up_census::audit_card(
+        t0 as i64,
+        (t0 + 50) as i64,
+        &expected,
+        &card,
+        &[],
+        &[],
+        catch_up_census::MAX_DETAILS_PER_KIND,
+    );
+    assert_eq!(audit.missing_events.len(), 1, "{:?}", audit.missing_events);
+    assert_eq!(audit.missing_events[0].kind, "born");
+    assert_eq!(audit.missing_events[0].reason, "missing_name");
+    assert_eq!(
+        audit.missing_events[0].missing_names,
+        vec![mother_name.clone()]
+    );
+}
+
 /// OST-013: a qualifying departure is a `left` event, not a caravan setting out (`caravan_left`).
 #[test]
 fn census_distinguishes_left_from_caravan_set_out() {

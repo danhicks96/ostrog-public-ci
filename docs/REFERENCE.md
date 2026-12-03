@@ -1410,7 +1410,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3379 strings (click to open)</summary>
+<details><summary>3381 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4025,11 +4025,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/catch_up_census.rs:212 | arrived. |
 | view/catch_up_census.rs:213 | left |
 | view/catch_up_census.rs:213 | left the valley |
-| view/catch_up_census.rs:297 | unresolved_participant |
-| view/catch_up_census.rs:309 | unparsed_event |
-| view/catch_up_census.rs:347 | missing_from_bbcode |
-| view/catch_up_census.rs:349 | missing_name |
-| view/catch_up_census.rs:368 | missing_line |
+| view/catch_up_census.rs:257 | born |
+| view/catch_up_census.rs:258 | was born |
+| view/catch_up_census.rs:336 | unresolved_participant |
+| view/catch_up_census.rs:348 | unparsed_event |
+| view/catch_up_census.rs:383 | missing_from_bbcode |
+| view/catch_up_census.rs:385 | missing_name |
+| view/catch_up_census.rs:404 | missing_line |
 | view/causes.rs:98 | [b]Why it happened[/b] / Nothing is recorded here. |
 | view/causes.rs:101 | [b]Why it happened[/b] / {}: {first} /  |
 | view/causes.rs:106 |   because, {}: {line} /  |
