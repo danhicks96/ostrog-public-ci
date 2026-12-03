@@ -217,9 +217,16 @@ fn line_matches_kind(line: &str, kind: &str) -> bool {
 
 /// Word-boundary-aware name check so a short name cannot falsely match a prefix of a longer name.
 fn line_names(line: &str, name: &str) -> bool {
+    line_name_count(line, name) > 0
+}
+
+/// Count word-boundary occurrences of `name` in `line`. Counting (not just presence)
+/// matters: one occurrence of a shared name must not satisfy two same-named partners.
+fn line_name_count(line: &str, name: &str) -> usize {
     if name.is_empty() {
-        return false;
+        return 0;
     }
+    let mut count = 0;
     let mut start = 0;
     while let Some(rel) = line[start..].find(name) {
         let idx = start + rel;
@@ -235,11 +242,43 @@ fn line_names(line: &str, name: &str) -> bool {
                 .next()
                 .is_some_and(char::is_alphanumeric);
         if before_ok && after_ok {
-            return true;
+            count += 1;
         }
         start = idx + name.chars().next().map_or(1, char::len_utf8);
     }
-    false
+    count
+}
+
+/// The text of a line in which a qualifying name must appear. For `born` lines only
+/// the subject (before "was born") counts, so a mother named later in the line
+/// ("{baby} was born to {mother}.") cannot stand in for the baby; every other kind
+/// uses the whole line.
+fn name_search_text<'a>(line: &'a str, kind: &str) -> &'a str {
+    if kind == "born" {
+        match line.find("was born") {
+            Some(idx) => &line[..idx],
+            None => line,
+        }
+    } else {
+        line
+    }
+}
+
+/// Expected names (with multiplicity) that are not credited often enough in `line`.
+fn missing_names_in(line: &str, kind: &str, expected_names: &[String]) -> Vec<String> {
+    let text = name_search_text(line, kind);
+    let mut needed: BTreeMap<&str, usize> = BTreeMap::new();
+    for name in expected_names {
+        *needed.entry(name.as_str()).or_default() += 1;
+    }
+    let mut missing = Vec::new();
+    for (name, count) in needed {
+        let present = line_name_count(text, name);
+        for _ in present..count {
+            missing.push(name.to_string());
+        }
+    }
+    missing
 }
 
 fn kind_violations_from(
@@ -312,11 +351,13 @@ pub fn audit_card(
         }
 
         // First look for an unused line in `card.changes` (also present in `card.bbcode()`)
-        // that matches the event kind and contains every expected participant name.
+        // that matches the event kind and credits every expected participant name as
+        // often as it occurs (one occurrence of a shared name cannot satisfy two
+        // same-named partners).
         let matched = card.changes.iter().enumerate().find(|(idx, line)| {
             !used[*idx]
                 && line_matches_kind(line, &ev.kind)
-                && ev.expected_names.iter().all(|name| line_names(line, name))
+                && missing_names_in(line, &ev.kind, &ev.expected_names).is_empty()
                 && bbcode.contains(line.as_str())
         });
 
@@ -337,12 +378,7 @@ pub fn audit_card(
 
         if let Some((idx, line)) = partial {
             used[idx] = true;
-            let missing_names: Vec<String> = ev
-                .expected_names
-                .iter()
-                .filter(|name| !line_names(line, name))
-                .cloned()
-                .collect();
+            let missing_names = missing_names_in(line, &ev.kind, &ev.expected_names);
             let reason = if missing_names.is_empty() {
                 "missing_from_bbcode"
             } else {
