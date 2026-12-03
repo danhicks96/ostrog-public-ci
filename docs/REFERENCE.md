@@ -1410,7 +1410,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3381 strings (click to open)</summary>
+<details><summary>3382 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3175,10 +3175,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:145 | world.bin does not match manifest (corrupt or interrupted write) |
 | save/mod.rs:148 | chronicle.sqlite does not match manifest (corrupt or interrupted write) |
 | save/mod.rs:157 | world.bin |
-| save/mod.rs:163 | manifest tick {} disagrees with world tick {} |
-| save/mod.rs:173 | chronicle.sqlite |
-| save/mod.rs:185 | chronicle is ahead of the world ({} > {}) |
-| save/mod.rs:197 | {}.{i}.hfsave |
+| save/mod.rs:163 | manifest seed {} disagrees with world seed {} |
+| save/mod.rs:170 | manifest tick {} disagrees with world tick {} |
+| save/mod.rs:180 | chronicle.sqlite |
+| save/mod.rs:192 | chronicle is ahead of the world ({} > {}) |
+| save/mod.rs:204 | {}.{i}.hfsave |
 | systems/act.rs:50 | path blocked |
 | systems/act.rs:58 | did not arrive |
 | systems/act.rs:109 | no water here |
