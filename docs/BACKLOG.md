@@ -5427,6 +5427,10 @@ Bound and measure optional memory separately from the live world and retained hi
 
 **Acceptance:** Repeat comparable workloads, let them settle, and compare live or private memory against a measured bound. Test replacement of a busy world with a small world, and safe bounded pressure with no paging storm, dropped ticks or world digest differences. Record the measured baseline and name any retained memory that remains intentional.
 
+## Future epic and planned ideas
+
+The [deferred Ostrog epic and idea backlog](MAVERICK-BACKLOG.md) holds the next epic after the currently queued commitments, plus the parked candidate pool. None of those items are Ready to claim. Promote each scope deliberately after checking current code and claims; do not preempt queued work or duplicate an existing implementation.
+
 ## Gated by a published release
 
 No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
