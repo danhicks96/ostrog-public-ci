@@ -98,6 +98,16 @@
 ## 2026-11-29 - Keep watched worlds on the complete terrain and entity artwork
 
 A river crossing lost the river, shore and most objects when the experimental batch setting was enabled. Playable views now use the layered scenery even when that older setting is enabled; the explicit frame-prep benchmark can still select batches.
+## 2026-11-29: a rename into docs no longer skips the code jobs
+
+- Symptom: the `changes` job in `.github/workflows/ci.yml` classified a pull request by the
+  new paths of its files only, so a pull request that renamed a source file into `docs/`
+  counted as docs-only and skipped the rust and digest jobs (a skipped job reports as passing).
+- Fix: the classification also reads each file's `previous_filename`, so a rename keeps the
+  code path unless both sides are docs (the filter landed with #853).
+- Guard: `tools/tests/changes_job_test.py` runs the job's shell with a synthetic `gh` CLI and
+  runs in the `docs-flags` job; `test_rename_of_code_into_docs_still_runs_code_jobs` fails
+  against the old filter and passes with the fix.
 ## 2026-11-29: the reference generator no longer stays green when a mapped source vanishes
 
 - Symptom: deleting or renaming one of the client scripts the string table reads, or the
