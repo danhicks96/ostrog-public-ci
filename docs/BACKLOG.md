@@ -1113,6 +1113,26 @@ Trust in a teller's word gains a term from what the listener has themselves seen
 
 **Acceptance:** Two listeners alike in opinion and familiarity, base trust under the belief bar: the one holding a known-for record of the teller trusts them over the bar and the other does not.
 
+### OST-878 · Decided: a verdict is given at a hearing at the hearth, and amends are work owed (amends D48)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #445
+
+Under D48 a verdict is one call at 18:15 with nobody gathered, and amends are only an opinion change: all 325 verdicts in five 700-day runs came at 18:15, and none of the 164 "to make amends" was followed by anything done. Recommended for the maintainer, as one DECISIONS row amending D48: the verdict is given at an evening hearing at the hearth once the judge and the accused are there, with the accuser and witnesses called, and amends are work owed (three loads carried for the wronged, or one thing of one's own given, within three days) before the grudge eases. Part of OST-871.
+
+**Acceptance:** The maintainer's answers recorded as a DECISIONS.md row and in the tracking issue. No code in this slice; not a sim change.
+
+### OST-879 · Decided: host members strike a siege wall until it falls, and a ransom is carried in by the paying place's people (amends D47)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #446
+
+Under D47 a siege wall is knocked down by the calendar at noon once the host has camped `batter_days`, and a ransom appears as meals at the community's home: seed 5 had 62 sieges, the five 700-day runs had no `wall_broken` row, and 88 ransoms all came at 05:00 with nobody carrying the food. Recommended for the maintainer, as one DECISIONS row amending D47: host members walk to the wall and strike it until the stretch is worn through, exposed to the defenders while they do, and the paying place sends two of its people to carry the food in and leave with the kept one. Part of OST-871.
+
+**Acceptance:** The maintainer's answers recorded as a DECISIONS.md row and in the tracking issue. No code in this slice; not a sim change.
+
 ## Waiting on code or measurement
 
 ### OST-104 · Tell who took up building something, and why
@@ -1352,6 +1372,558 @@ Add `crates/hf-sim/examples/biography_census.rs`: for each colonist who lived at
 Add `crates/hf-sim/tests/support/alive.rs` with `party(n, seed)` (the `feelings.rs` builder, with a community founded and everyone joined so the hourly sample sees them) and `run_hours(w, hours, tally)`, which steps an hour at a time and feeds `AliveTally`. Tracking issue: [#78](https://github.com/danhicks96/ostrog-public-ci/issues/78).
 
 **Acceptance:** `crates/hf-sim/tests/alive_scenarios.rs::a_party_is_sampled_every_hour` builds `party(6, 5101)`, runs 24 hours, and asserts the tally saw 6 x 24 mood samples. Simulation state is unchanged.
+
+### OST-105 · The rest of the planner still decides for everyone: write the follow-up slices for each remaining section
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #22
+
+Once furniture and houses move to adoption, the planner still posts with no proposer for the stockpile, logs and quarry, hearth, floor and lamps, cellar, field, hunting, fishing, snares and the herd, cooking, workshop recipes, the mine and upper storeys. File one slice per section in the same shape (suggest instead of post, name the adopting disposition or want, say whether the survival fallback applies, give one named test), ordered by risk with lamps and cellar first and hearth, field and food last, and bring the upper-storey rows D79/D81 to the maintainer with them. Part of OST-353.
+
+**Depends on:** OST-354 and OST-355 (furniture and houses by adoption), with the survival fallback of OST-826.
+
+**Acceptance:** Done when the follow-up slices are filed and linked from the planner umbrella, each with a named test. No code.
+
+### OST-110 · Threats ignore how big, rich or battered the colony is: seed 5 tripled and still met a band of five a month
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #27
+
+Bands and hosts set out on per-site rolls with only an 8-day spacing per site and are sized by the sender's population alone, so seed 5 tripled and kept meeting bands of five while seed 8 had a siege every 9-16 days and a collapsed Relentless colony was still raided. Add a storyteller tension and threat-point budget that gates and sizes the existing generators without inventing a cause, with Aun, Hask and Mirre as three accrual personalities and a withheld band on record for History and *Why?*. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+
+**Depends on:** its slices OST-111 to OST-116, and a Hask "lets the broken be" slice not yet opened publicly. The threat pacing census (OST-1401) has landed.
+
+**Acceptance:** Scenario test `storyteller_scales_with_the_colony`: two worlds identical but for 10 vs 40 grown people and 5x the stores; over 100 days the larger one is spent at least 2x the threat points. Scenario test `hask_lets_the_broken_be`: a community at fate 2 or 3 (failing or collapsed) under Hask receives no new band for as long as it stays there. Soak, seeds 1-8 × Aun/Hask/Mirre, 600 days: the Spearman correlation between threat points spent per 100-day block and mean grown population is at least 0.5 for Aun and Hask; no 100-day block in any seed has more than 12 bands or hosts (today: 54 in seed 7); seed 5's last 200 days see raids whose mean size is at least 1.5x its first 100 days.
+
+### OST-122 · After a crisis the next one comes as soon as the dice allow: no quiet to bury the dead, no season of relief
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #39
+
+The only spacing between threats is per site, and the deity treats a long quiet as something to end, so a valley that has just buried its dead can be raided again at once. Mark the end of a crisis and open a recovery window (Aun 10 days, Hask 5 and none while failing, Mirre drawn from 0 to 15) in which no band or host comes from any site, Mirre's long quiet is not counted, and the deity answers with relief such as herds, a trader or newcomers, all on record.
+
+**Depends on:** its slices OST-123 to OST-128, built on the storyteller of OST-110.
+
+**Acceptance:** Measured across seeds 1-8 × 3 deities with `examples/threat_census.rs`: median days from a crisis end to the next band is ≥ 8 (Aun), ≥ 4 (Hask) and > 0 with wide spread (Mirre); in no seed does a band arrive within 3 days of a siege ending under Aun; every run has at least one relief answer per 100 days of crisis.
+
+### OST-128 · Tune the recovery windows and relief answers over eight seeds and three deities
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #45
+
+Run `examples/threat_census.rs` for seeds 1-8 × 3 deities at 600 days with `WorldMeta.storyteller` on, adjust the recovery window lengths (OST-124), the relief strengths (OST-126) and the peddler roll, and record the final numbers in OST-122 and an ITERATION_LOG entry.
+
+**Depends on:** OST-124, OST-125, OST-126, OST-127 and OST-116, and the peddler slice, not yet opened publicly.
+
+**Acceptance:** Measured: median days from crisis end to the next band ≥ 8 (Aun), ≥ 4 (Hask); none within 3 days of a siege ending under Aun; at least one relief answer or peddler visit per 100 days that contained a crisis; `SOAK PASS` on opening seeds 1-4. Done when those numbers are pasted into OST-122.
+
+### OST-132 · Six of Fenaethi's party died of thirst on one tile 38 hours after setting out; their small children walked off
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #49
+
+In seed 6 (Relentless) on day 100, after a flood, six of those who set out to leave the valley reached the edge while six others stood on one tile until they died of thirst, and their small children walked off alone. Find which cause held, then let leavers drink, eat and sleep when a need turns critical, aim at a reachable edge, turn back if they cannot get out within a day, keep small children beside a parent, and count only those who arrive in the realm hamlet.
+
+**Depends on:** its slices OST-133 and five not yet opened publicly.
+
+**Acceptance:** Measured: a probe run of seed 6 Relentless to day 110 has zero thirst deaths among those with `leaving: true`. Across seeds 1-8 × 3 deities, at 600 days, no agent dies with `leaving: true` of thirst, hunger or exhaustion.
+
+### OST-135 · The dead vanish from every list, and the life story the code can write for a person is never shown
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #52
+
+Once someone dies they leave every list except Favourites, though the simulation keeps the dead and can already query a person's story. Add a read-model biography (the rows that make a life, repeats folded, chapters in life order), a "Remembered" tab in the People panel, a paged "Life" section in the inspect panel and graves that link to the life of who lies there, with no sim state or save change. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+
+**Depends on:** its slices OST-136 to OST-140, and the bridge read of the dead and a biography census, not yet opened publicly.
+
+**Acceptance:** Each slice's named test passes. By the biography census on seeds 1-8: 95% of colonists who lived at least 5 game-years (100 days, 2,880,000 ticks) have a biography of 60 lines or fewer, and 100% keep every birth of a child, pairing, partner's death and their own death. Review: the three lives from an earlier run (seed 5 Ulounor, seed 7 Naludel, seed 8 Mordric and Coraelin) read from the game's own Life section match that run's account in substance.
+
+### OST-141 · History keeps only the newest 14 lines, and Legends has pages for distant kings but none for the colonists
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #58
+
+The History panel shows the 14 newest notable rows of the whole game with no paging or filter, each colony year is only a row of counts, and Legends has no page for a valley community or a colonist. Let each colony year expand to its own folded, paged and filterable record, and add Legends pages for each valley community and each colonist, linked from the record; view and client only. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+
+**Depends on:** its slices OST-142 to OST-146, and the year-record read and a Legends page per valley community, not yet opened publicly.
+
+**Acceptance:** Review: on a seed 5 save at day 600, the siege, the curse and Galn's exile (run-days 100-200) can be found from History in three clicks, and Ulounor's page in Legends links to Galn, Naln and Daelenor.
+
+### OST-147 · When the valley's last community is gone, one paragraph shows, then the empty valley reopens at every launch
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #64
+
+When every community has ended a one-paragraph card shows, and at launch the client loads the newest autosave whatever its state, so an ended valley reopens at every start. Add an epilogue read model per community and an ending screen of its own (the epilogue, the roll of the dead, links, and the choices keep watching, begin a new valley with the old saves kept, or wait for the next people), and open an ended save on that screen, paused; client and view only. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+
+**Depends on:** its slices OST-148 to OST-151, and the epilogue read and the ending screen, not yet opened publicly.
+
+**Acceptance:** Review: a seed 6 save at run-day 200 opens on the ending screen, which tells Stonewick's and Mereford's stories in under a screen and offers the three choices; "Begin a new valley" reaches the wizard without touching the old saves' files (moved, not deleted).
+
+### OST-152 · The feed repeats the same line dozens of times a night, then forgets everything after 45 seconds
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #69
+
+Notable and major feed lines are never folded, every shown line is dropped 45 real seconds after it arrives whatever the game speed, and nothing keeps the lines to scroll back. Add one fold rule per event kind in `view/fold.rs`, shared by the feed, the catch-up card, biographies and History; send the fold key with each feed row so the client folds repeats; keep lines for a span of game time by severity; and add a feed log panel of the last 400 folded lines. View and client only.
+
+**Depends on:** its slices, including OST-153, and the feed census, fold keys on feed rows, client folding, game-time lifetimes, the feed log panel and "again" toasts, not yet opened publicly.
+
+**Acceptance:** With the feed keys in the alive report on seeds 1-8 and all three deities, after folding no fold key yields more than 2 feed lines in one game-day, and the number of notable-or-worse feed lines per day falls by at least half on seed 5 against today.
+
+### OST-156 · Make the earlier alive probe a repo tool instead of an out-of-workspace crate that dumps 229 MB a seed
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #72
+
+The probe that found the mood pin is a separate crate that CI never builds, writes each person's whole state as a Debug dump (229 MB for seed 7), logs events without severity, and the soak cannot choose a deity. Upstream it as `crates/hf-sim/examples/alive_probe.rs`, using `view::alive` for its summary and writing compact CSVs, add `--engine` to the soak, and let `run4.sh` take seeds and print the `ALIVE` lines; the probe stays read-only. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+
+**Depends on:** its slices, including OST-157, and others not yet opened publicly.
+
+**Acceptance:** All slices merged; `cargo run --release -p hf-sim --example alive_probe -- 5 600 out steady` writes under 60 MB in total for seed 5 and its summary equals `ostrog soak --opening --seed 5 --days 600 --alive`'s `ALIVE` lines (same tally, same world).
+
+### OST-158 · A change that pins everyone at +1.00 again or brings back standing about would pass CI: add a short alive lint
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #74
+
+No test reads mood distribution, activity mix, ties or repetition over a run. Add `crates/hf-sim/tests/alive_lint.rs`, which steps three 30-day openings in parallel threads (seed 1 Steady, seed 2 Relentless, seed 3 Whimsical), feeds a `view::alive::AliveTally` and asserts a ratchet table of bounds set at today's worst plus a margin; it prints CPU time but asserts none.
+
+**Depends on:** its slices OST-159 and OST-160, and others not yet opened publicly.
+
+**Acceptance:** All slices merged; `tools/ci.sh` green on master with the lint; a deliberate regression (multiplying `Loiter`'s score by 3 in `systems/decide.rs`, not committed) makes `alive_lint` fail on `standing_share`.
+
+### OST-160 · Write the alive lint's ratchet rule: an improvement tightens its bound in the same PR; loosening needs numbers
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #76
+
+The project's rules say when a target may be relaxed but never when a gate gets tighter. Write the rule in `docs/reviews/alive-rubric.md`, the header of `crates/hf-sim/tests/alive_lint.rs` and the project rules: a PR that moves a gated key past its bound by more than the margin sets the new bound with the date and PR; a loosening is argued in the PR and FIXLOG with the three runs' numbers before and after; and changes to `ALIVE_GATES` are reviewed like digest changes. Part of OST-158.
+
+**Depends on:** the alive lint test and the alive rubric from OST-158's earlier slices, not yet opened publicly.
+
+**Acceptance:** Done when the rule is merged in the rubric, the test header and the project rules, and the first inner-life fix's PR follows it.
+
+### OST-163 · The camera stays on people hauling while someone dies a few cells away
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #79
+
+The director holds its shot until the dwell is over whatever happens, every Minor event in a cell adds its full weight so busywork outscores a death, a death with nobody beside it scores low, an event with no place is never shown, and feelings never draw the camera. Measure the Major events the camera never showed (`glance_missed_major`), then let a Major event end the dwell early, let repeats in a cell count for less, let deaths draw the camera alone, show placeless news where it lands, and let strong feelings and quarrels pull the camera; all in `view/director.rs`, which stays a read model. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+
+**Depends on:** its slices, including OST-877, and others not yet opened publicly; uses `glance_eventful` from OST-161.
+
+**Acceptance:** `glance_missed_major` on seeds 1-5 at 700 days is under 20% (the share of Major person events the camera did not show within one game hour). `glance_eventful` (OST-161) does not fall, and `glance_readable` is stated before and after. A replay finds no death outscored by Minor events alone.
+
+### OST-164 · The deity never hears of the valley's faith, and its reader always knows the deity's true mind
+
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #80
+
+The deity notices only six things and nothing of faith (no shrine, observance, offering, reader or grave), and the reader announces its true motive in the same tick it answers. First decide what each deity notices and leans, then let a devout person carry real goods to the shrine, make kept and lapsed observances, offerings and untended graves things the deity notices, let the reader guess from what people saw and be wrong, let a community call its observances when it has reason, and let shrines be mended by labour and fall to rubble. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+
+**Depends on:** its slices OST-169 and OST-170, and others not yet opened publicly, starting with the decision on deity domains.
+
+**Acceptance:** Probe seeds 1-5 at 700 days: at least one `DeityAnswered` per seed with a faith trigger (devotion, neglect or an untended grave); at least 20% of readings name a cause other than the true trigger; no observance is held on a day chosen only by the calendar (each `Observance` row names its occasion); no shrine's condition rises without a `Mend` worked; every lost shrine leaves rubble. `faith.rs` reads no `DeityAnswered` row and no `Answer.trigger`.
+
+### OST-166 · Measure the road with causes: rerun the road census on five seeds and set each site kind's roughness from it
+
+**Milestone:** Measure the simulation · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #81
+
+Once the earlier road slices land, `site.danger` means only the roughness of the road, but its values were chosen when it also stood for robbers, fog and losses (baseline: 28 road deaths across seeds 1-5 at 700 days, all "lost on the road"). Rerun `road_census` on seeds 1-5 at 700 days and seeds 6-8 × three deities at 600 days, compare road deaths by cause, robberies, falls, turn-backs, captives and stranded parties against the baseline, and if road deaths across seeds 1-5 are above 14 or below 5, tune `site.danger` per kind in one constant table and record the values in a proposed DECISIONS.md row.
+
+**Depends on:** the road slices before it in its umbrella, not yet opened publicly.
+
+**Acceptance:** Test `crates/hf-sim/tests/expedition.rs::road_roughness_is_one_table`: `Site::new` for each `SiteKind` gives the danger the table names. Measured: the census tables before and after, in the PR. A docs/history/FIXLOG.md entry and a DECISIONS.md row (proposed) for the tuned roughness.
+
+### OST-200 · Mood sits at +1.00 for two thirds of colonists because every long memory is added up, so nobody looks unhappy
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #179
+
+Mood adds a plain sum of up to 48 long memories and 10 recent records, and routine memories never fade while the routine goes on, so 59-72% of colonist snapshots sit at the clamp. Make the long-memory term bounded and weighted by recency and habituation (with a `last` field on `Memory`), changing only the mood block in `systems/needs.rs`, and retune against mood's consumers with an eight-seed census.
+
+**Depends on:** its slices OST-201 to OST-207 and one not yet opened publicly.
+
+**Acceptance:** By the OST-201 census, seeds 1-8, all three deities, colonist snapshots days 60-600: median mood between +0.2 and +0.4 (now +1.00 on every seed); share at the clamp (≥ 0.995) ≤ 2% (now 59-72%); share ≥ 0.9 ≤ 10% (now 64-85%); share below 0 between 10% and 25%, and below −0.3 between 3% and 10% (now 0-7.4% and 0-3.7%); in any 10-day window in which a community loses two or more members, or a quarter of it has hunger below 0.2, that community's 10th-percentile mood is ≤ −0.2; median mood of cheerfulness > 0.75 minus cheerfulness < 0.25 ≥ +0.15 (now 0.00); no snapshot with hunger or thirst below 0.1 shows mood ≥ 0.5. Guard rails: breaks and quarrels per head-year within ±30% of the current soak unless OST-222 has landed, and no seed's population at day 600 drops by more than 15%. Scenario tests, one per slice, in `crates/hf-sim/tests/mood.rs`; digest changes get an ITERATION_LOG entry, and a FIXLOG entry records the before and after numbers.
+
+### OST-208 · Thoughts do not drive mood: good meals never wear off, grief weighs what a meal does, quarrels stack in full
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #251
+
+A repeat of a non-stacking thought refreshes it to full weight, so a settled person holds the routine good thoughts at full weight all the time, and nothing tells two thoughts of one kind about different people apart. Give a thought an optional subject, add a per-kind stacking rule with falloff, habituation for routine positives, feeling thoughts weighted by the feeling's strength, one retune with mood's thought coefficient raised to 1.0, and show in the Why panel whom a thought is about.
+
+**Depends on:** OST-200, and its slices OST-209 to OST-213 and one not yet opened publicly.
+
+**Acceptance:** On seeds 1-8 × three deities, the thoughts term is the largest of the four mood terms in day-to-day change: in at least 60% of person-days where mood moves by more than 0.2, the thoughts term moved most (OST-201 census). Breaks and quarrels per head-year within ±30% of the pre-change soak.
+
+### OST-220 · A feeling can only be about a person, and choices ignore whom it is about
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #290
+
+A feeling can name only a person or creature, many producers leave it empty, and choices read the strongest feeling of each kind whoever it is about. Reuse the memory module's `Subject` (appending Item and Community) as a feeling's object, fill it in the producers, pass it through contagion, and let `decide` lean by object, so anger at one person changes choices about that person only and fear of a place keeps people from that place.
+
+**Depends on:** its slices, including OST-221, and others not yet opened publicly.
+
+**Acceptance:** On seeds 1-8 × three deities, at least 80% of feelings with strength ≥ 0.3 carry an object (sampled daily by the OST-201 census), with feelings and breaks per head-year within 10% and 30% of before.
+
+### OST-222 · Breakdowns hit nothing in particular: Ulounor quarrels with Huflio seven times, then smashes a lamp
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #297
+
+A break fires on stress alone, its threshold never reads mood, and its kind comes from a trait bag rather than from what the person feels or whom they resent. Log each breaker's mood and strongest feeling, find the cause (the strongest negative feeling with an object, else a thought with a subject, else the lowest need), let the threshold follow mood, and let the cause pick and aim the break: a fight, a sulk or an aimed tantrum at the one resented, flight from a feared place, a daze at a grave, withdrawal, or a binge.
+
+**Depends on:** OST-200 and OST-220, and its slices OST-223 to OST-226 and others not yet opened publicly.
+
+**Acceptance:** On seeds 1-8 × three deities: at least 60% of breaks name a cause and at least 30% name a person or place; at most 15% of breaks are by people whose own mood is ≥ 0.5; tantrums that break nothing ≤ 25% (now about half); breaks per head-year within ±30% of before.
+
+### OST-227 · People grieve a death the instant it happens anywhere, sleepers see deaths through walls, the away never do
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #313
+
+A death is "seen" by everyone within 10 tiles on the same level, asleep or awake, with no line of sight, and feelings from events skip line of sight too, while kin away from the valley never grieve. Add one witnesses helper (alive, awake, same level, in range and in line of sight) for deaths, breaks and sight-based feelings, and give grief on knowing: witnesses and those in the same building at once, everyone else when told or on their return, kin first.
+
+**Depends on:** its slices, including OST-228, and others not yet opened publicly.
+
+**Acceptance:** On seeds 1-4: no SawDeath or SawBreak thought on a sleeper or behind a wall; every partner or child of the dead who survives 10 days holds a LostSomeone or bereavement, including those who were away; the median delay from a death to a distant friend's grief is above zero.
+
+### OST-229 · Thirty years of captivity, grief and masterworks leave every colonist's personality as it was on arrival
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #319
+
+The eight core dispositions and calm are set at creation and never written again. Keep the born core and a list of recorded shifts, each bounded per event (≤ 0.08), per year (≤ 0.1 per axis) and for life (±0.25 from birth), always with a cause and a Notable `Changed` event, triggered by loss, trauma and triumph and shown on inspect.
+
+**Depends on:** OST-200, and its slices OST-230 to OST-234 and others not yet opened publicly.
+
+**Acceptance:** On seeds 1-8 × three deities, at 10 game-years (200 days) 20-50% of surviving colonists have at least one axis moved by ≥ 0.1, every shift has a cause event, and no axis has moved more than 0.25 from birth.
+
+### OST-235 · 'The night the wolf bit me' is kept by nobody: hardships blur together and nobody retells their own past
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #339
+
+Long memories merge into one running average per kind and subject, every break and a child taken are one hardship memory, and a wound records no event or attacker. Fix those inputs and keep up to 8 episodes per person, formed from vivid records with an event id, fading slowly, recalled in sight of the place, the person or the kind of beast or on the anniversary, and retold in talk.
+
+**Depends on:** OST-200, and its slices OST-236 to OST-239 and others not yet opened publicly.
+
+**Acceptance:** On seeds 1-8 × three deities: at least 60% of colonists alive at day 300 hold one or more episodes; at least 30% of episodes have been recalled in the last 20 days; episodes told in talk ≥ 1 per 10 people per day.
+
+### OST-240 · Six people died of thirst in one night while their colony's mood read 0.98: thirst and cold never reach mood
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #355
+
+Mood's needs term leaves out thirst and warmth, there is no thought for thirst, and cold reaches mood only as a half-day thought; in seed 6 six people died of thirst in one night while their community's mood read 0.98. Four independent slices: let thirst and cold weigh on mood and stress, keep the mood cost of a break or quarrel, decay memories by time rather than by the number of naps, and give a broken or short night its own thought.
+
+**Depends on:** its slices OST-241 and OST-242, and two not yet opened publicly.
+
+**Acceptance:** On seeds 1-4, no person with thirst or warmth below 0.15 shows mood ≥ 0.3 (OST-201 census), a break or quarrel's mood cost is still visible an hour later, and memory decay per game-day is the same for one 8-hour sleep and four 2-hour sleeps.
+
+### OST-243 · A miserable colony works, talks and loiters exactly like a happy one: mood never enters the decision
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #365
+
+`choose` never reads mood, and the one indirect path (mood folded into cheerfulness) reaches no weight it uses. Once OST-200 makes mood honest, add a bounded `spirits` factor (0.6-1.5) in `consider`, traced in the *Why?* lens, so low mood works, talks and gathers less and may withdraw, while survival goals are never touched.
+
+**Depends on:** OST-200, and its slices OST-244 to OST-248 and one not yet opened publicly.
+
+**Acceptance:** Scenario test `low_mood_works_less_and_withdraws`: two identical adults with the same open order and full needs, one with mood forced to −0.8 and one to +0.8 for a day; the low one's work hours are ≤ 0.7× the high one's and it chooses `Withdraw` at least once; a third, low-mood but warm, with a friend near, talks with the friend more than the neutral control does. Scenario test `low_mood_still_eats_and_sleeps`: at mood −1, hungry and with night falling, they eat and go to a bed exactly as at mood 0. Probe, seeds 1-8 over 600 days, all three deities, after OST-200: between the lowest and highest fifths of colony mean mood, the working share differs by ≥ 25% (relative) and talking by ≥ 15%, in the expected direction; deaths from hunger, thirst and cold stay within 10% of the OST-200-only baseline.
+
+### OST-249 · Naludel's partner bled out at 23:30 and at dawn Naludel went for berries: grief and anger never pick a who
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #384
+
+Every feeling records who it is about, but `choose` reads only the strongest feeling of each kind and leans whole goal families. Add subject-directed options whose weight fades with the feeling: a griever seeks out others who grieve the same person or a close friend and visits the grave (OST-217), and an angry person keeps away from, or has it out with, the one they are angry at.
+
+**Depends on:** OST-220, and its slices OST-250 to OST-254.
+
+**Acceptance:** Scenario test `griever_visits_the_grave`: a pair with opinion 0.9, one killed and buried (`Rite::Bury`), the survivor at full needs; within 2 days (57,600 ticks) the survivor walks to the grave at least once, with a `Chose` row "went to <name>'s grave, grieving"; a control with opinion 0.1 does not. Scenario test `angry_one_avoids_or_confronts`: after a forced quarrel, a cautious person (caution 0.8) does not choose Talk with the other for a day, and a bold one (caution 0.1, Violence lean 0.3) chooses `HaveItOut` at least once. Probe, seeds 1-8, 600 days, all three deities: of colonists who lose someone with opinion > 0.5, ≥ 60% visit the grave within 5 days; the share of talks with someone the talker is angry at falls by ≥ 50% from baseline; quarrels and feuds stay within a fifth of baseline.
+
+### OST-255 · On raid days people wander off almost as much as on calm days: fear and awe never pull them anywhere
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #396
+
+Fear and awe mostly carry no subject, and fear only trims wandering a little. Once OST-220 lets a feeling hold a place, pass the event's place as its subject, keep the afraid away from the feared place and near home and company, and let awe about a place draw the curious back through a leisure-gated Revisit goal.
+
+**Depends on:** OST-220, and its slices OST-256, OST-257 and others not yet opened publicly.
+
+**Acceptance:** Scenario test `fear_keeps_them_near_home`: a raid 20 tiles from home, a cautious (0.9) and a bold (0.1) adult with full needs; over the next 12 hours the cautious one's wander targets never fall within 12 tiles of the raid place and their mean distance from home is under half the control's; the bold one visits the place at least once. Scenario test `awe_draws_them_back`: after a `cavern_found` event, a finder with curiosity > 0.6 returns there within 3 days and one with curiosity < 0.2 does not. Probe, seeds 1-8, 600 days, all three deities: on raid or siege days the wandering share falls to ≤ 60% of its calm-day value (today 88%, seeds 7 and 8), the mean distance of awake colonists from home falls by ≥ 20%, and deaths of people out alone on raid days fall.
+
+### OST-258 · Industrious and lazy people work the same hours: personality explains 8% of who works and 4% of who sleeps
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #402
+
+Personality enters only a few options in `choose`, and eating, drinking, warming, stocking, sleeping and loitering have no disposition term at all. Give it real reach within rule 7: personal thresholds for when to eat, how many days of stores feel secure, when to come in from the cold and when to sleep by day, and wider disposition multipliers on discretionary goals, retuned over eight seeds.
+
+**Depends on:** its slices, including OST-259, and eight not yet opened publicly.
+
+**Acceptance:** Scenario test `two_people_same_evening_differ`: one fixed dusk scene, two adults differing only in industry and order (0.9 vs 0.1); over 4 hours the first takes the stock and haul work and the second goes to the hearth; with both at 0.5 their choices match the control. Scenario test `temperament_never_starves_anyone`: the same two at hunger 0.07 and thirst 0.1 both drink and eat first, identically. Probe, seeds 1-8, 600 days, all three deities, people with ≥ 2,400 sampled hours: R² of the working share on the eight dispositions ≥ 0.35 (today 0.08), of talking ≥ 0.3 (0.08), of eating ≥ 0.15 (0.04); top-vs-bottom industry quartile working-share ratio ≥ 2.0 (today 1.4); hunger, thirst and cold deaths within 10% of baseline; the `examples/normal_person.rs` census of leisure while unsecured does not rise.
+
+### OST-260 · Six in ten of seed 5's wakings fall between 06:00 and 06:04: no early risers, night owls or light sleepers
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #406
+
+Everyone has the same rest rates and the same 22:00-06:00 night, and the wake rule keeps a rested sleeper abed until 06:00. Add a personal rhythm derived from the genome (an offset of −2 to +1.5 hours, a sleep need of 6.5-9 hours, and how lightly they sleep), threaded through the rest window and the wake rule, with a new proposed DECISIONS row superseding D73's 06:00 for people with a rhythm.
+
+**Depends on:** its slices OST-261 to OST-266 and others not yet opened publicly.
+
+**Acceptance:** Scenario test `early_riser_is_up_before_the_rest`: two adults with offsets −2 and 0, same beds and full stores; on day 3 the early one is awake and doing a chore at 04:30 while the other sleeps, and neither is loitering or wandering between 01:00 and 04:00. Scenario test `light_sleeper_wakes_for_a_raider`: a raider passes 3 tiles from sleepers with light 0.9 and 0.1; over 200 seeded trials the light sleeper wakes ≥ 3× as often. Probe, seeds 1-8, 600 days, all three deities: the share of wakings within any single 5-minute window is ≤ 15% (today 42-60%); the standard deviation of colonists' sleeping share is ≥ 3 points (today 1.4); awake at 02:00 on a quiet night stays ≤ 5% of colonists, and nobody awake 01:00-04:00 is loitering or wandering.
+
+### OST-267 · People spend 1% of their hours working and 1% talking, and nobody knows which of four causes it is
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #429
+
+Over 263 colonists on seeds 5-8, working is 0.9% of sampled hours and talking 1.0%, while loitering is 23.8%. Investigate one cause at a time (is there work to take, which gate or goal beats it, how much daylight goes to failed starts and walks, why talks end early), write each answer in the tracking issue and docs/FIXLOG.md, then file the fixes; the one behaviour slice lets talks last as long as the two people make them.
+
+**Depends on:** its slices OST-268 to OST-271 and others not yet opened publicly.
+
+**Acceptance:** Each investigation slice ends with a table on seeds 1-4 over 200 days and a one-paragraph answer in the tracking issue. Done when the dominant cause of the 1% work share is named with numbers, and follow-up issues exist for it.
+
+### OST-272 · A lightning fire burned four and a half hours while the camp slept, and they rose at 06:00 to fight it
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #440
+
+Only an idle person decides freely, and a busy one re-decides only for a critical need, so nothing outside needs interrupts a choice. Add opportunity interrupts (a fire, a fight, a threat, a loved one's return, a better option) computed from what the person can perceive, with hysteresis and at most one per person per hour.
+
+**Depends on:** its slices OST-273, OST-274 and others not yet opened publicly.
+
+**Acceptance:** Scenario tests, one per slice. Probe on seeds 1-8, all three deities: a fire within 18 tiles of an awake adult in sight is responded to (Respond, Flee or confront) within 10 minutes in at least 80% of cases; activity switches per person per day rise by at most 20% (`Agent.switches`).
+
+### OST-353 · The colony planner decides what gets built and a figurehead's name goes on it; nobody builds for themselves
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #128
+
+The hourly planner posts every stockpile, hearth, field, house and piece of furniture as orders with no owner, and the record puts a figurehead's name on them. This is a decision for the maintainer, because it touches D29's pacing clause, D25, D55 and D79/D81: the recommended option has the planner post suggestions that a person adopts when one serves their aims or a strong disposition, with a survival fallback, so the adopter is named as builder and owner.
+
+**Depends on:** the maintainer's decision (OST-824), then OST-103, OST-825, OST-354, OST-826, OST-355, OST-104 and OST-105.
+
+**Acceptance:** A written answer from the maintainer on options 1-3, recorded as a DECISIONS row that amends D29's pacing clause if option 1 or 2 is taken. For option 1, scenario tests in `crates/hf-sim/tests/suggestions.rs`: `a_table_is_built_only_when_someone_takes_it_up`; `the_first_shelter_is_built_before_the_first_night_even_unadopted`, which pins rule 7; `the_one_who_took_up_the_house_sleeps_in_it`. Probe over seeds 1-8 × three deities, 300 days: ≥ 70% of finished structures have a named adopter; survival orders posted by the fallback are ≤ 20% of food and shelter orders; deaths by cold, thirst and starvation are no higher than today's soak baselines.
+
+### OST-356 · Someone sleeping on the ground for a week never puts up a shelter of their own, though tents already exist
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #137
+
+Every sleeping place is posted by the community planner, and the one-person tent exists only for other kinds. Add a human `LeanTo` (2 logs and either 2 hides or 2 thatch bundles), raised at dusk or after a second rough night by a person with no bed of their own and no free bed known who is secured for food, and kept as that person's bed.
+
+**Depends on:** OST-360, and its slices OST-357, OST-358, OST-359, OST-106 and others not yet opened publicly.
+
+**Acceptance:** Scenario tests in `crates/hf-sim/tests/lean_to.rs`: `three_nights_on_the_ground_with_logs_and_hides_at_hand_raise_a_lean_to`; `nobody_raises_a_lean_to_beside_a_free_bed_they_know`, which pins D72; `a_hungry_camp_gathers_food_before_poles`, which pins D56; `a_lean_to_is_its_builders_bed_and_others_do_not_take_it`. Probe over seeds 1-8 × three deities, 300 days: the share of person-nights slept rough falls by ≥ 50% against today; seed 8's day-600 "slept on the ground" count falls from 29/60 to ≤ 10/60; logs and hides used on lean-tos are ≤ 10% of the run's logs.
+
+### OST-360 · No one has a bed or a house of their own: everyone sleeps in whichever free bed is nearest that night
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #152
+
+A structure has no owner, a house is only the community's, and each night a person takes the best free bed, first come first served. Add an owner to structures, a household per house and a cached bed per person, a daily claim step at dawn (a bed slept in two nights of three, partners sharing, children in the parents' house, builders owning what they build), a preference for one's own bed in the sleep choice, and release and inheritance rules.
+
+**Depends on:** its slices OST-361, OST-362, OST-363 and others not yet opened publicly.
+
+**Acceptance:** Scenario tests in `crates/hf-sim/tests/ownership.rs`: `a_bed_slept_in_two_nights_of_three_becomes_theirs`, `partners_share_a_house_and_its_beds`, `ones_own_bed_is_chosen_over_a_nearer_free_one`, `a_dead_householders_house_passes_to_the_partner`, `a_bed_left_ten_days_is_let_go`, `ownership_is_the_same_at_1_and_6_threads`. Probe over seeds 1-8 × three deities, 300 days: ≥ 85% of nights in a bed are in the sleeper's own bed; "the bed was taken" failures fall to ≤ 1 per 100 bed-nights; rough nights beside a free bed one knows stay 0.
+
+### OST-364 · A family in a marble house and a lone sleeper on bare grass feel the same: no pride, no envy
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #167
+
+The only input to mood from the quality of a home is a one-day FineHouse thought, and the tables and stools the planner builds are never read. Add a pure `houses::home_worth` and appended thoughts for a proud or a poor home and for eating on the ground beside one's own empty table, a daily envy pass toward a neighbour's better home, and a pull to eat at the table.
+
+**Depends on:** OST-360, and its slices OST-365 to OST-369.
+
+**Acceptance:** Scenario tests in `crates/hf-sim/tests/home_worth.rs`: `a_roofed_house_with_table_and_lamps_is_worth_more_than_a_lean_to`, `eating_on_the_ground_beside_ones_own_empty_table_is_felt`, `a_poor_sleeper_beside_a_fine_house_comes_to_envy_its_owner_and_wants_better`, `envy_stops_when_the_gap_closes`. Probe over seeds 1-8 × three deities, 600 days: ≥ 10% of adults hold HomeProud and ≥ 10% HomePoor on a typical day after day 100; envy affects 2-15% of adults at any time; opinion pairs falling below −0.3 with envy as a recorded contributing cause ≥ 1 per seed; ≥ 50% of meals eaten at home are at a table when one stands.
+
+### OST-370 · Sleeping rough has one answer, a colony house: nobody asks to share, takes a bed, sulks, resents or leaves
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #242
+
+A rough night is a −0.2 thought that does not stack, the one scripted answer is a community home, and a second sleeper is simply turned out of a taken bed. Add a chooser `rough::answer`, called once a night after two rough nights, that picks by disposition and circumstance between Build, AskToShare, TakeBed, Sulk, Leave and Endure, each with its ripple: gratitude toward a host, a grievance for a taken bed, resentment of those with beds, or a recorded reason for leaving.
+
+**Depends on:** OST-356 and OST-360, and its slices OST-371 to OST-376 and one not yet opened publicly.
+
+**Acceptance:** Scenario tests in `crates/hf-sim/tests/rough.rs`, one per branch. Probe over seeds 1-8 × three deities, 300 days: the person-nights slept rough at least halve; each non-Endure answer occurs ≥ 1× per seed; two people of opposite dispositions in the same scenario choose differently ≥ 70% of the time.
+
+### OST-377 · Colonists never give, share, hoard or steal; 31 starve in seed 7 and nobody hands anyone a meal
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #260
+
+No food is anyone's, and the only food passing between colonists is a repayment that moves hunger numbers, not food. Give food and things an optional keeper (a person or a household) and add three verbs, give, set aside and take what is another's, each with its ripple: gratitude and a debt for a gift, souring in those who see a hoard while the store is short, and a grievance and an accusation under D48's justice for a theft.
+
+**Depends on:** an item not yet opened publicly, and its slices OST-378 to OST-381 and one more.
+
+**Acceptance:** Scenario tests in `crates/hf-sim/tests/sharing.rs`, one per slice. Probe over seeds 1-8 × three deities, 600 days: ≥ 1 food gift per 100 adult-days in a community with a starving member and food carried by others; thefts ≥ 1 per seed in famine seeds (6, 7) and ≤ 1 per 100 days in fed ones; starvation deaths not higher than today.
+
+### OST-382 · Treasured things barely matter: an heirloom from a dead partner is loved no more than a store tool
+
+**Milestone:** Make people's possessions matter · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #273
+
+Tools and other things carry a story, and losing a cherished one is felt, but attachment comes only from use. Let attachment come from meaning (an heirloom, a gift, one's own masterwork), let an heir keep and wear what they inherit and a maker keep the figure of one they lost, weigh a loss by what it meant, fetch a treasured thing left behind, and mark in inspect what is treasured and why.
+
+**Depends on:** its slices OST-383 to OST-387 and others not yet opened publicly.
+
+**Acceptance:** Scenario tests in `crates/hf-sim/tests/legend.rs`, one per slice. Probe over seeds 1-8, 600 days: ≥ 60% of heirlooms are still held by an heir 50 days after the death, and LostTreasure from heirlooms ≥ 1 per seed.
+
+### OST-391 · Almost every close tie sits at exactly +1.00, because every ordinary talk adds opinion and nothing removes it
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #296
+
+Every talk that does not sour raises both sides' opinion, opinion is a running sum clamped at ±1, and whom to talk to is weighted by opinion, so it feeds itself. Make opinion the cached result of a few bounded, decaying bonds per relation (each kind with a value, a duration and a stack cap with diminishing returns), keeping `Relation::opinion` as the cache so its readers do not change.
+
+**Depends on:** an item not yet opened publicly, and its slices OST-392 to OST-398.
+
+**Acceptance:** On the tie census, seeds 1-8 to day 600, all three deities: share of top-5 ties at >= 0.995 under 15% (now 77-88%); median living colonist holds at most 3 ties above +0.8; `made_up` fires at least 20 times per seed (now 0-4).
+
+### OST-402 · Nobody is anyone's friend, rival, mentor or enemy: a tie is one opinion number and a word picked from it
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #325
+
+A relation is an opinion, a familiarity and a last contact, and the words a watcher sees are picked from opinion at view time. Store tie kinds on the relation (Friend, CloseFriend, Rival, Enemy, Mentor, Apprentice, Lover, Ex), derived daily from the de-saturated opinion and from history with hysteresis, announced when they form or end, and read by a few decisions.
+
+**Depends on:** OST-391, and its slices OST-403, OST-107, OST-404, OST-405, OST-406 and one not yet opened publicly.
+
+**Acceptance:** Probe on seeds 1-8, all three deities, at day 600: median living adult with 1 to 4 Friends, at most 2 CloseFriends; at least 1 Rival or Enemy in a third of adults; no tie label flips more than twice in 20 days.
+
+### OST-407 · People have one thing to do with each other, talk, and the only twist is that a talk may turn into a quarrel
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #338
+
+The one chosen social act is a talk, and a single roll at its end decides quarrel or chat. Move the end of a talk into an `Interaction` resolver in `mind/interactions.rs`: the initiator chooses from personality, the tie, feelings about the other and need, the other accepts or rebuffs, and each interaction leaves a bond, a thought, a memory and an event.
+
+**Depends on:** OST-391, and its slices OST-408, OST-409, OST-410 and two not yet opened publicly.
+
+**Acceptance:** With OST-411 merged, on seeds 1-8 and all three deities, at least 6 interaction kinds each fire 100+ times per 600 days, and two people of opposite temperament (cheerful/warm vs cold/irritable) show measurably different mixes (census of `Interacted` by initiator disposition).
+
+### OST-411 · Nobody comforts the grieving, insults a rival, jokes, apologises, gives a gift or asks a friend for help
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #349
+
+The social acts are talk, tend, teach at the bench and repay a debt, and repaying "with food" moves hunger points with no food. Add six verbs as variants of OST-407's `Interaction`, each with a reason, an acceptance rule, a bond and a thought: comfort, insult, joke, apologise, ask for help (real food changes hands) and gift.
+
+**Depends on:** OST-407, and its slices OST-412 to OST-418.
+
+**Acceptance:** On seeds 1-8 and all three deities, each of the six verbs fires at least 100 times per 600 days and none more than a fifth as often as Chat; `made_up` plus accepted apologies at least 30 per seed.
+
+### OST-419 · Partners are matched by a daily threshold after two weeks and six chats; nobody courts or is turned down
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #370
+
+Once a day each single adult is paired on the spot with the best mutual match, a median of 12-24.5 days after the two first talked; nobody chooses, proposes or refuses. Add a separate romance track built by courting, with stages (interested, courting, partners) and hysteresis and a stable attraction per pair, and make pairing a proposal the other may accept or refuse, replacing the daily matcher.
+
+**Depends on:** OST-391 and OST-407, and its slices OST-420, OST-421, OST-108, OST-422, OST-423 and two not yet opened publicly.
+
+**Acceptance:** On seeds 1-8 and all three deities: median days from first talk to pairing between 30 and 90 (now 12-24.5); at least one refused proposal per seed per 100 days; share of adults paired at day 300 within 15 points of today's.
+
+### OST-424 · Nobody ever breaks up, envies another's partner or strays: a pairing ends only by death or leaving the valley
+
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #383
+
+A partner is cleared only by a death or leaving the valley, and nothing remembers a former partner. Let partners' romance need tending, let either side end a pairing with heartbreak for the one left, remember former partners, make a partner jealous when someone courts the one they are with, and let a partnered person stray and be found out, shown only as social events.
+
+**Depends on:** OST-419, and six slices not yet opened publicly.
+
+**Acceptance:** On seeds 1-8 and all three deities: partings are 5-20% of pairings per seed; at least one jealousy episode per seed per 200 days; every parting leaves both with an `Ex` tie and the one left with a heartbreak thought.
+
+### OST-876 · Decided: kin of someone carried off may carry a ransom of food to the place that holds them (amends D47)
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #441
+
+Under D47 someone carried off can only hope to be let go after eight days, and the valley has no way to ransom its own. Recommended for the maintainer, as a DECISIONS row amending D47: the captive's kin or a close friend carry food from the stores to the place that holds them, which frees the captive if that place is hungry or holds a grudge of one or less, and otherwise keeps the food with its grudge eased; the let-go rule stays as the fallback.
+
+**Depends on:** an item not yet opened publicly.
+
+**Acceptance:** The maintainer's answer recorded as a DECISIONS.md row (accepted, or the option they pick) and in the tracking issue. No test in this slice (no code); a later slice carries the test. Not a sim change.
+
+### OST-881 · Decided: each neighbour sends newcomers from its own pressures, at today's overall pace
+
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #448
+
+Newcomers come from one valley-wide daily roll at 07:00 (436 of 442 arrivals from day 3 on across seeds 1-5), and a settlement is picked afterwards only to give them a species and culture. Recommended for the maintainer: each linked neighbour sends people for its own reasons, such as hunger, crowding, war or plague, tuned so that across seeds 1-8 the mean arrivals per 100 days stay within 25% of today's.
+
+**Depends on:** an item not yet opened publicly.
+
+**Acceptance:** The maintainer's answer recorded as a DECISIONS.md row (next free D-number), naming the option and the rate band, and a change log entry noting the decision.
+
+### OST-882 · Decided: the weather keeps a small saved state, and the sky is drawn from it
+
+**Milestone:** Fill in the living world · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+
+**Tracking issue:** #449
+
+The weather is a pure function of seed and tick, which loads, the forecast command and several tests rely on, while spells are already saved state. Recommended for the maintainer: `World` keeps a small `WeatherState` (a regime such as settled, unsettled, a wet, dry, cold or warm spell, when it began, and a temperature anomaly) that may change each 6-hour period by season-dependent odds on a seeded stream, saved with serde defaults, with `Weather::at` kept for tests.
+
+**Depends on:** an item not yet opened publicly.
+
+**Acceptance:** The maintainer's answer recorded as a DECISIONS.md row, naming the option and that weather is saved state (or not), and a change log entry noting the decision.
 
 ## Repository usability and diagnostics
 
