@@ -204,6 +204,25 @@ A death away from the local map no longer creates eyewitness accounts from the p
   measurement and the unused `social::reputation` are not touched.
 - Guard: `tests/justice.rs::a_deed_seen_is_held_by_the_one_who_saw_it_and_fades` and
   `::what_a_person_holds_of_others_is_bounded` (the field did not exist before).
+## 2026-11-28: foul-water observations depended on unseen water bodies
+
+- Symptom: foul-water notes could change when unseen water-body grouping changed, even when the
+  water the person could see or smell did not.
+- Fix: group observations using only individually sensed water, bound other patches, and refresh
+  already-known foul water within reach of an intended drinking place.
+- Guard: `tests/sensed_foul_main.rs` covers bounds, intended shores, map edges and smell through
+  an obstruction. The separate planner's use of live body identity remains open.
+
+## 2026-11-28: a direct salt memory kept its warning
+
+- Symptom: a remembered salt source could be reclassified as foul through a different shore's
+  unseen body association, making it eligible for a desperate drink.
+- Fix: keep the direct source's salt tag before considering inferred body associations; a later
+  direct observation can replace that memory.
+- Guard: `tests/water_direct_salt.rs` exercises a reachable direct-salt source, paired hidden
+  mapping, insertion order and actual fresh/foul reinspection. Other live-body and hidden-source
+  planner information leaks remain open.
+
 ## 2026-11-28: the widow's pairing bar lapsed as grave visits eased the bond (follow-up to OST-216/217)
 
 - Symptom: `forbids_pairing` required a bond of 0.5 or more, and each daily grave visit eases the bond by 5%, so a
