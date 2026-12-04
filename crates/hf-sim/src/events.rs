@@ -1589,6 +1589,12 @@ pub enum EventKind {
     ValleyFallow {
         since: u64,
     },
+    /// Appended (OST-324): someone has set their mind on something, and why.
+    AimTaken {
+        agent: AgentId,
+        what: String,
+        because: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1838,6 +1844,7 @@ impl Event {
             WidelySuspected { of, .. } => vec![*of],
             RaisedAlarm { by, .. } => vec![*by],
             ValleyFallow { .. } => vec![],
+            AimTaken { agent, .. } => vec![*agent],
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -1980,6 +1987,7 @@ impl Event {
             WidelySuspected { .. } => "widely_suspected",
             RaisedAlarm { .. } => "raised_alarm",
             ValleyFallow { .. } => "valley_fallow",
+            AimTaken { .. } => "aim_taken",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",
