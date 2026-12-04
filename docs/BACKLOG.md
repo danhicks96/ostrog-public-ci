@@ -3696,7 +3696,7 @@ Two rules for the same ice would contradict each other on screen: a fisher on th
 
 ### OST-609 · Find out why the same people take the flux from foul water up to ten times
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** None
 
 The fix in a related item and a related item should target the real cause. If (a) is the main one, the lesson alone fixes it. If (b), the desperation rule needs care. If (c), the eye's scan needs a level below. Tracking issue: [#203](https://github.com/danhicks96/ostrog-public-ci/issues/203).
 
