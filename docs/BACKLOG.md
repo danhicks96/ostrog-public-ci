@@ -3523,9 +3523,9 @@ Living world and rule 3 (knowledge belongs to people and moves by telling). "The
 
 ### OST-552 · The idle and the industrious gather for a short store alike: scale the Stock option by industry
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** None · **Public PR:** None
 
-Inner life. When the stores run short, the hard workers should be the first out with a basket. Tracking issue: [#561](https://github.com/danhicks96/ostrog-public-ci/issues/561).
+Inner life. When the stores run short, the hard workers should be the first out with a basket. Tracking issue: [#561](https://github.com/danhicks96/ostrog-public-ci/issues/561). Already implemented on main. The exact dispositions guard passes and the change is recorded in FIXLOG.
 
 **Acceptance:** Test `crates/hf-sim/tests/dispositions.rs::industrious_weigh_stocking_more`: stores at 1.5 days, one known fruiting bush 8 tiles off, two traced adults with industry 0.9 and 0.1 (other dispositions 0.5). The `Stock` option's `temperament` in the Why? trace is 1.32 and 0.68 (±0.01). Measured: not a separate measure; a related item's tuning table covers it. development-history entry.
 
