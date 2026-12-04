@@ -3193,7 +3193,7 @@ Story engine and rule 3 (knowledge belongs to people). A custom begins when some
 
 ### OST-172 · Ulounor was out of every community for about 90 days on seed 5 with no walk-out, exile or split line: find which code cleared it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** None
 
 A person silently outside every community loses feuds, roles and the welcome rules without any line a watcher could read. If it is not by design it is a separate bug. Tracking issue: [#87](https://github.com/danhicks96/ostrog-public-ci/issues/87).
 
