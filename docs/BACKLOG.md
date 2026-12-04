@@ -2645,7 +2645,7 @@ Epic: the North Star — people who feel alive (3/4/5/3 toward 10/10). Tracking 
 
 ### OST-870 · Childhood is not a stage: an hour-old baby is told of a death, a baby studies the portal stone and quarrels with her mother, a nine-year-old leads the winter observance
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#859](https://github.com/danhicks96/ostrog-public-ci/pull/859)
 
 Inner life and living world. In The Sims and RimWorld a baby, a toddler and a child each look and act their age; here a newborn takes part in every adult act from its first hour, so a watcher cannot tell a family from a work crew, and a child's growing up has no beats to show. a related item and OST-818 give children their own play; these slices take away what children should not yet do. Tracking issue: [#427](https://github.com/danhicks96/ostrog-public-ci/issues/427).
 
@@ -2677,7 +2677,7 @@ Watcher and measurement. the maintainer asked for both. Watching one person, a d
 
 ### OST-875 · Decided: childhood has three stages below grown (infant under 2, small child under 7, older child under 15), and what a child may do at each
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#859](https://github.com/danhicks96/ostrog-public-ci/pull/859)
 
 Inner life. The gates in a related item to a related item need ages, and they are a design choice that changes how the game looks: when a child may first quarrel, hear of a death, or speak at the hearth. D93 says a slice that changes how the game works starts as a decision for the maintainer. Tracking issue: [#439](https://github.com/danhicks96/ostrog-public-ci/issues/439).
 

@@ -1,5 +1,24 @@
 # Fix log
 
+## 2026-12-04: a small child hears a tale in talk but does not tell one (OST-870)
+
+- Symptom: a three-month-old told a neighbour that "fever emptied Kaur". On seeds 1-4 over 150
+  days, 8 of 531 tales told in talk had an infant or small child as the teller, all valley-born.
+- Cause: OST-511 kept small children from telling at the hearth, but a tale also passes in an
+  ordinary talk (`lore::on_talk`), and that path read no age. D101 lets only an older child or a
+  grown person tell a realm or old-valley tale.
+- Fix: in `lore::on_talk` a teller below `Childhood::Older` tells nothing; they still hear and
+  keep a tale told to them. The roll is keyed per pair and tick, so skipping it draws nothing.
+- Guard: `tests/lore.rs::a_small_child_hears_a_tale_in_talk_but_does_not_tell_one` (a small child
+  who alone holds a tale never tells it over 60 talks with a grown person; an older child with
+  the same tale does; fails without the fix). Worlds where a small child holds a tale tell fewer
+  tales in talk, so their digest changes.
+- Measured: new read-only example `crates/hf-sim/examples/childhood_census.rs` counts each act
+  of D101 done below its stage, and fosterings while a parent is only away. On seeds 1-4 at 150
+  days, before the fix tales told in talk were the only act below its stage (4/0/3/1 by seed;
+  stone, quarrel, hearth, death told, observance, role and fostered-away were all 0); after it,
+  every count below stage is 0. The umbrella's 700-day run takes about 90 minutes a seed and was
+  not run.
 ## 2026-12-04: nobody carried an aim past the morning (OST-324, 326, 327, 328)
 
 - Symptom: wants existed only as the community's one-day proposals and a dice-drawn reason for a lone trip; no

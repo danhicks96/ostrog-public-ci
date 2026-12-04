@@ -320,6 +320,10 @@ pub fn sensed(w: &World) -> Vec<(u32, Claim)> {
 pub fn on_talk(w: &mut World, i: usize, j: usize) {
     let tick = w.meta.tick;
     for (t, l) in [(i, j), (j, i)] {
+        // An infant or small child hears a tale but does not tell one (D101, OST-870).
+        if !w.agents[t].old_enough_for(crate::agents::Childhood::Older, tick) {
+            continue;
+        }
         let teller = w.agents[t].id;
         let Some(tale) = w.agents[t]
             .tales
