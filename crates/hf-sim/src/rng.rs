@@ -76,6 +76,7 @@ pub mod purpose {
         ACCOUNTS,
         ECOLOGY,
         RESONANCE,
+        AIMS,
     ];
     pub const WORLDGEN_HEIGHT: u64 = 1;
     pub const WORLDGEN_STRATA: u64 = 2;
@@ -139,6 +140,8 @@ pub mod purpose {
     pub const RESONANCE_FRAGMENT: u64 = 60;
     /// How long an emptied valley lies fallow (resettle.rs, OST-129).
     pub const RESETTLE: u64 = 66;
+    /// What a person is reaching for: wants formed from recorded causes (aims.rs, OST-324).
+    pub const AIMS: u64 = 63;
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 
 pub mod accounts;
 pub mod agents;
+pub mod aims;
 pub mod aquifer;
 pub mod arcs;
 pub mod body;

@@ -467,6 +467,7 @@ impl Identity {
             last_meal: None,
             last_sleep: tick,
             bereaved: Vec::new(),
+            aims: Default::default(),
             work_cooldowns: Default::default(),
             tool: None,
             weapon: None,

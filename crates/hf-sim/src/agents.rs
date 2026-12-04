@@ -136,6 +136,9 @@ pub struct Agent {
     /// Losses still weighing on them (OST-215); see `mind::bereavement`.
     #[serde(default)]
     pub bereaved: Vec<crate::mind::bereavement::Bereavement>,
+    /// What they are reaching for (OST-324); see `aims`.
+    #[serde(default)]
+    pub aims: crate::aims::Aims,
     /// Work orders this person gave up on recently: designation id -> tick until retry.
     #[serde(default)]
     pub work_cooldowns: std::collections::BTreeMap<u32, u64>,
