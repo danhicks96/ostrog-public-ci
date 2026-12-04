@@ -1999,6 +1999,29 @@ class _RendererView extends Node:
 # WP-06 6.4 (FIXLOG 2026-11-13): the Rust renderer rebuilds only what changed. It runs every frame
 # from world_view._process and again in refresh(), and rebuilding everything each time (the whole
 # level's ground included) cost about 15 ms of every frame on the main thread at 500 people.
+func test_playable_world_keeps_layered_art_with_the_batch_setting() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var assets = preload("res://scripts/assets.gd").new()
+	var key := "ostrog/render/world_renderer"
+	var previous = ProjectSettings.get_setting(key, false)
+	ProjectSettings.set_setting(key, true)
+	var observer := WorldView.new()
+	root.add_child(observer)
+	observer.setup(sim, assets)
+	var faithful := not observer.rust_renderer_enabled and observer.rust_renderer == null
+	check(faithful, "playable observer keeps the complete art with the legacy batch setting")
+	check(observer.ground_root.visible and observer.faces_root.visible and observer.anim_ground.visible, "playable observer keeps ground, relief and animated tiles visible")
+	observer.free()
+	ProjectSettings.set_setting(key, previous)
+	if faithful:
+		var benchmark := WorldView.new()
+		root.add_child(benchmark)
+		benchmark.call("setup", sim, assets, true)
+		check(benchmark.rust_renderer_enabled and benchmark.rust_renderer != null, "explicit benchmark can still select batches")
+		benchmark.free()
+	sim.free()
+
 func test_rust_renderer_rebuilds_only_what_changed() -> void:
 	var sim := SimHost.new()
 	sim.stage_demo(1)
@@ -2076,6 +2099,48 @@ func test_save_worker_reports_a_failed_write_once() -> void:
 		check(st.begins_with("save failed"), "report the worker failure, not success")
 		check(sim.save_status() == "", "consume a terminal status only once")
 		DirAccess.remove_absolute(path + ".tmp")
+	sim.free()
+
+# A recovery must follow the same capture boundary as a manual load.
+func test_autosave_recovery_seals_only_when_replacing_a_world() -> void:
+	var prefix := ProjectSettings.globalize_path("user://recorder-recovery-%s" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(prefix)
+	var base := prefix.path_join("auto")
+	var first := base + ".0.hfsave"
+	var backup := first + ".old"
+	var capture := prefix.path_join("capture")
+	var saver := SimHost.new()
+	saver.stage_demo(41)
+	check(saver.save_to(first), "queue a synthetic autosave")
+	var status := saver.save_status()
+	var deadline := Time.get_ticks_msec() + 5000
+	while status == "saving" and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(10)
+		status = saver.save_status()
+	check(status == "ok", "the synthetic autosave was written")
+	saver.free()
+	check(DirAccess.rename_absolute(first, backup) == OK, "stage only the interrupted overwrite backup")
+
+	var sim := SimHost.new()
+	check(sim.flight_recorder_start(capture) == "", "start capture before a world exists")
+	check(sim.load_newest_save(base, 2) == backup, "first startup recovers its older copy")
+	check(sim.world_seed() == 41 and sim.debug_log_path() == capture, "startup keeps capturing the recovered world")
+	check(sim.load_from(prefix.path_join("missing.hfsave")) != "", "reject a missing manual save")
+	check(sim.load_newest_save(prefix.path_join("missing"), 2) == "", "reject an empty ring")
+	check(sim.debug_log_path() == capture, "neither failed load seals the running capture")
+	var saved_tick: int = sim.tick()
+	sim.step(240)
+	sim.sync()
+	check(sim.tick() > saved_tick, "advance observable time before the rewind")
+	check(sim.load_newest_save(base, 2) == backup, "recover the same seed during an existing session")
+	check(sim.tick() == saved_tick and sim.debug_log_path() == "", "the rewind closes the old capture")
+	var survey := capture.path_join("survey.jsonl")
+	var closed := FileAccess.get_file_as_string(survey)
+	check(closed.contains('"t":"closed"'), "the capture leaves a close receipt")
+	sim.step(120)
+	sim.sync()
+	check(FileAccess.get_file_as_string(survey) == closed, "no events from the replacement leak into the old capture")
+	sim.debug_log_stop()
 	sim.free()
 
 # OST-011: Catch Up has its own panel at the left edge under the HUD, as tall as its text, clear of

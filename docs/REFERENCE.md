@@ -5123,7 +5123,7 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/setup.gd:738 | _summary_page | nothing beyond what each has lived |
 | godot/scripts/setup.gd:739 | _summary_page | Making the world runs the valley's past first; it takes a moment. |
 | godot/scripts/setup.gd:770 | refused | Could not begin: %s. |
-| godot/scripts/world_view.gd:186 | setup | ostrog/render/world_renderer |
+| godot/scripts/world_view.gd:188 | setup | ostrog/render/world_renderer |
 | godot/scripts/audio/sound.gd:96 | _buses | Master |
 | godot/scripts/audio/sound.gd:173 | ui | %.2f %s ui ui |
 
@@ -5157,6 +5157,7 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:2674 | _do_shot | SHOT_SAVED %s |
 | godot/scripts/main.gd:2702 | _do_footage | FOOTAGE_FRAME %d %s |
 | godot/scripts/main.gd:2704 | _do_footage | FOOTAGE_DONE |
+| godot/scripts/world_view.gd:189 | setup | Using layered world art; experimental batches are available in the frame-prep benchmark. |
 
 <!-- END GENERATED: strings-client -->
 

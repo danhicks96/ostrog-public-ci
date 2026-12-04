@@ -71,6 +71,13 @@
   retain the unchanged guard and refresh the source and generated-image hashes.
 - Guard: `tools/art/plants_animals_check.py` checks the outer canopy; it failed before the
   generator change and passes with it.
+## 2026-11-30: the grudge comments name the rule of four (OST-117, part)
+
+- Symptom: `Site.grudge` and the siege module header said a host is sent at a grudge of two, while `threat::GRUDGE_HOST` is four.
+- Fix: both comments now say four and name the constant.
+- Guard: `crates/hf-sim/tests/grudge_rule.rs::the_grudge_docs_name_the_host_rule` (fails on the old wording).
+- Not done: the per-site table of hosts, sizes and endings in `examples/threat_census.rs`; OST-117 stays open for it.
+
 ## 2026-11-30: verify all incoming commit identities
 
 - Symptom: invalid attribution could pass the older merge-commit checks.
@@ -111,6 +118,30 @@
   (0 to 1). Only their own record counts, seen or heard; nothing is read of what others think.
   Saves unchanged; seeded digests move where a listener holds such a record.
 - Guard: `tests/social_learning.rs::a_known_healer_is_believed_sooner`.
+## 2026-11-29 - Keep watched worlds on the complete terrain and entity artwork
+
+A river crossing lost the river, shore and most objects when the experimental batch setting was enabled. Playable views now use the layered scenery even when that older setting is enabled; the explicit frame-prep benchmark can still select batches.
+## 2026-11-29: a rename into docs no longer skips the code jobs
+
+- Symptom: the `changes` job in `.github/workflows/ci.yml` classified a pull request by the
+  new paths of its files only, so a pull request that renamed a source file into `docs/`
+  counted as docs-only and skipped the rust and digest jobs (a skipped job reports as passing).
+- Fix: the classification also reads each file's `previous_filename`, so a rename keeps the
+  code path unless both sides are docs (the filter landed with #853).
+- Guard: `tools/tests/changes_job_test.py` runs the job's shell with a synthetic `gh` CLI and
+  runs in the `docs-flags` job; `test_rename_of_code_into_docs_still_runs_code_jobs` fails
+  against the old filter and passes with the fix.
+## 2026-11-29: the reference generator no longer stays green when a mapped source vanishes
+
+- Symptom: deleting or renaming one of the client scripts the string table reads, or the
+  `AGENT_STRIDE` const in `world_view.gd`, still let `tools/docs/readme_tables.py --check`
+  pass: the generated table silently lost rows or printed "?" for the stride.
+- Fix: both cases now append a WARNING, which makes `--check` fail until the generator
+  inputs are repaired.
+- Guards: `tools/tests/readme_tables_guard_test.py::test_missing_client_script_warns` and
+  `::test_missing_agent_stride_const_warns` fail against the old generator and pass on the
+  fixed one.
+
 ## 2026-11-29: a small child is not told of a death, does not quarrel with a parent and does not study the stone (OST-509, 510, 512)
 
 - Symptom: a four-month-old sat by the portal stone and began to understand it, an infant quarrelled with its mother, and a baby was told of a death an hour after birth.
