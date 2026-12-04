@@ -45,13 +45,9 @@ func _measure() -> void:
 	var cam := Camera2D.new()
 	get_root().add_child(cam)
 	cam.make_current()
-	# --rust-renderer: the Rust world renderer on (WP-06 6.4), as the 6.4 gate measures it. The
-	# view reads the setting in setup(), so it is set before.
-	if args.has("--rust-renderer"):
-		ProjectSettings.set_setting("ostrog/render/world_renderer", true)
 	var view = load("res://scripts/world_view.gd").new()
 	get_root().add_child(view)
-	view.setup(sim, assets)
+	view.setup(sim, assets, args.has("--rust-renderer"))
 	print("FRAME_PREP rust renderer %s" % ("on" if view.rust_renderer_enabled else "off"))
 	view.view_z = fs.z
 	# A 1920x1080 window at zoom 1 shows 60 x 34 tiles round the settlement; with

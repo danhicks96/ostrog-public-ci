@@ -155,7 +155,7 @@ var _bg_y0 := 0
 var _bg_w := 0
 var _bg_key := Vector3i(-1, -1, -1)
 
-func setup(s: SimHost, a) -> void:
+func setup(s: SimHost, a, benchmark_batches := false) -> void:
 	sim = s
 	assets = a
 	for i in BLEND_ORDER.size():
@@ -183,7 +183,10 @@ func setup(s: SimHost, a) -> void:
 	entities = preload("res://scripts/render/entity_layer.gd").new()
 	entities.z_index = 2
 	add_child(entities)
-	rust_renderer_enabled = bool(ProjectSettings.get_setting("ostrog/render/world_renderer", false))
+	# The experimental batches use generic art; keep complete scenery in watched worlds.
+	rust_renderer_enabled = benchmark_batches
+	if not benchmark_batches and ProjectSettings.get_setting("ostrog/render/world_renderer", false):
+		print("Using layered world art; experimental batches are available in the frame-prep benchmark.")
 	if rust_renderer_enabled:
 		ground_root.visible = false
 		faces_root.visible = false

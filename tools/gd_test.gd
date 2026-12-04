@@ -1999,6 +1999,29 @@ class _RendererView extends Node:
 # WP-06 6.4 (FIXLOG 2026-11-13): the Rust renderer rebuilds only what changed. It runs every frame
 # from world_view._process and again in refresh(), and rebuilding everything each time (the whole
 # level's ground included) cost about 15 ms of every frame on the main thread at 500 people.
+func test_playable_world_keeps_layered_art_with_the_batch_setting() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var assets = preload("res://scripts/assets.gd").new()
+	var key := "ostrog/render/world_renderer"
+	var previous = ProjectSettings.get_setting(key, false)
+	ProjectSettings.set_setting(key, true)
+	var observer := WorldView.new()
+	root.add_child(observer)
+	observer.setup(sim, assets)
+	var faithful := not observer.rust_renderer_enabled and observer.rust_renderer == null
+	check(faithful, "playable observer keeps the complete art with the legacy batch setting")
+	check(observer.ground_root.visible and observer.faces_root.visible and observer.anim_ground.visible, "playable observer keeps ground, relief and animated tiles visible")
+	observer.free()
+	ProjectSettings.set_setting(key, previous)
+	if faithful:
+		var benchmark := WorldView.new()
+		root.add_child(benchmark)
+		benchmark.call("setup", sim, assets, true)
+		check(benchmark.rust_renderer_enabled and benchmark.rust_renderer != null, "explicit benchmark can still select batches")
+		benchmark.free()
+	sim.free()
+
 func test_rust_renderer_rebuilds_only_what_changed() -> void:
 	var sim := SimHost.new()
 	sim.stage_demo(1)
