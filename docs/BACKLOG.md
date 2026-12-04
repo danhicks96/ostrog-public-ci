@@ -3037,7 +3037,7 @@ Part of OST-141. DF's legends let you open any year; a watcher should be able to
 
 **Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
-Merged in #843 (which replaced #824). The test passes; checking that the five links show in the client panel is still to do.
+Merged in #843 (which replaced #824). The grouped-record test passes. The client does not yet expose the five links; the OST-142 History year panel still needs to pass the selected group to the record query.
 
 Part of OST-141. DF's legends filter events by type; the commonest question is "who died, who was born". Tracking issue: [#60](https://github.com/danhicks96/ostrog-public-ci/issues/60).
 
@@ -3045,9 +3045,9 @@ Part of OST-141. DF's legends filter events by type; the commonest question is "
 
 ### OST-144 · The Legends world page does not mention the valley the game is about
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
-Merged in #843 (which replaced #824). The test passes; checking that the link opens in the client is still to do.
+Merged in #843 (which replaced #824). The two-community Rust guard passes. A fresh seed-3 client on Godot 4.6.3 opened the valley community from the visible Legends world page and returned through its world link.
 
 Part of OST-141. Tracking issue: [#61](https://github.com/danhicks96/ostrog-public-ci/issues/61).
 
