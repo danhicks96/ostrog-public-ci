@@ -1,5 +1,29 @@
 # Fix log
 
+## 2026-12-04: nobody carried an aim past the morning (OST-324, 326, 327, 328)
+
+- Symptom: wants existed only as the community's one-day proposals and a dice-drawn reason for a lone trip; no
+  person held anything they were reaching for across days, and nothing measured it.
+- Cause: there was no per-person store of wants and no stage that formed one from what had happened to them
+  (the old `mind/intentions.rs` is debug-only and never called).
+- Fix: `aims.rs` adds `Aims` on each agent (saved with `#[serde(default)]`): up to three active wants and the last
+  eight ended, `AimKind` appended-only (`OwnBed`, `Win`, `GetEven`, `MakeFine`). A daily stage (`aims::step`, after
+  `projects` in the pipeline, at 08:41) closes wants that are met or out of time, then forms at most one new want
+  from a recorded cause: two or more nights on the ground in a row give `OwnBed`; a remembered wrong (Hardship
+  about a person, valence -0.6 or worse, opinion -0.3 or lower, not a partner or child) with warmth under 0.5
+  gives `GetEven`; opinion 0.6 or more of an unpaired neighbour gives `Win`; skill 8 and industry 0.6 give
+  `MakeFine`. Each pushes an appended `EventKind::AimTaken` whose because-text names the cause. `progress` reads
+  only the holder's own view. `aims::census` and `examples/aims_census.rs` count wants by kind, how long they
+  have been held and how they ended. RNG purpose `AIMS = 63`. Digests move: `aims` is a new saved agent field.
+  Personality weighting beyond warmth and sociability, `SeePlace`, pursuit and outcomes are left to their own
+  items.
+- Guard: `crates/hf-sim/tests/aims.rs`: `a_night_on_the_ground_twice_forms_a_want_for_a_bed`,
+  `a_night_in_a_bed_does_not_form_the_want`, `a_wrong_remembered_forms_get_even_with_its_doer`,
+  `a_warm_person_lets_a_wrong_go_more_often_than_a_cold_one`, `a_liked_unpaired_neighbour_forms_win`,
+  `aims_are_capped_at_three_and_eight_ended`, `a_want_met_or_out_of_time_is_closed`,
+  `progress_reads_only_the_holders_own_view`, `a_want_survives_a_save`, `aims_census_counts_a_planted_want`,
+  `the_same_world_forms_the_same_aims_at_1_and_6_threads`.
+
 ## 2026-12-04: save recovery and docs verification (#852)
 
 - A second session could remove a live chronicle based on its file age. Working databases now use separate temporary directories, which stay alive while any prepared backup still reads them.
