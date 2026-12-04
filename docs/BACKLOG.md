@@ -3241,7 +3241,7 @@ Living world and inner life. In RimWorld people complain about wet feet and buil
 
 ### OST-508 · Seed 5's camp collapses from exhaustion by the half-dozen at 18:00-21:00 on days of fighting, with no flood: find what keeps them awake
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** None
 
 Inner life. Collapse should be a person pushed past their limit by something a watcher can name. A dozen at once, on a day that reads only as "many fights", is a cause nobody can see. Tracking issue: [#112](https://github.com/danhicks96/ostrog-public-ci/issues/112).
 
