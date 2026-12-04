@@ -658,19 +658,26 @@ func _save_and_quit() -> void:
 	if sim != null and Rules.save_on_close(is_instance_valid(view), review_run, headless, ring_arg,
 			float(persist.settings["autosave_days"]), sim.tick(), -1):
 		var deadline := Time.get_ticks_msec() + 30000
+		var waiting_for_auto := pending_autosave_tick >= 0
 		var st := _wait_for_save(deadline)
-		sim.sync()
-		if st == "saving" or Time.get_ticks_msec() >= deadline:
-			print(Rules.close_save_message("saving", sim.tick()))
-		elif sim.tick() > last_autosave_tick:
-			var tick: int = sim.tick()
-			if sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):
-				pending_autosave_tick = sim.tick()
-				tick = pending_autosave_tick
-				st = _wait_for_save(deadline)
-			else:
-				st = _poll_save_result(false)
-			print(Rules.close_save_message(st, tick))
+		if st == "saving":
+			print(Rules.close_save_message(st, sim.tick()))
+		else:
+			if Time.get_ticks_msec() < deadline:
+				sim.sync()
+			if sim.tick() > last_autosave_tick:
+				var tick: int = sim.tick()
+				if Time.get_ticks_msec() >= deadline:
+					st = "saving"
+				elif sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):
+					pending_autosave_tick = sim.tick()
+					tick = pending_autosave_tick
+					st = _wait_for_save(deadline)
+				else:
+					st = _poll_save_result(false)
+				print(Rules.close_save_message(st, tick))
+			elif waiting_for_auto:
+				print(Rules.close_save_message(st, last_autosave_tick))
 	get_tree().quit()
 
 func _wait_for_save(deadline: int) -> String:
