@@ -1143,15 +1143,11 @@ impl SimHost {
     #[func]
     fn save_to(&mut self, path: GString) -> bool {
         self.settle();
-        if self
-            .save_thread
-            .as_ref()
-            .map(|t| !t.is_finished())
-            .unwrap_or(false)
-        {
+        if self.save_thread.is_some() {
             return false;
         }
         let Some(s) = self.session.as_mut() else {
+            self.last_save_result = "save failed: no world to save".into();
             return false;
         };
         let t0 = std::time::Instant::now();
@@ -1175,6 +1171,7 @@ impl SimHost {
                         return false;
                     }
                 };
+                self.last_save_result.clear();
                 self.save_thread = Some(std::thread::spawn(move || {
                     let _save_lock = save_lock;
                     hf_sim::save::commit(p).map_err(|e| e.to_string())
@@ -1189,22 +1186,21 @@ impl SimHost {
         }
     }
 
-    /// Poll the background save: "" while running or idle, "ok" or an error once done.
+    /// Poll the background save: "saving" while running, then one terminal result.
     #[func]
     fn save_status(&mut self) -> GString {
         if let Some(t) = self.save_thread.as_ref() {
-            if t.is_finished() {
-                let t = self.save_thread.take().unwrap();
-                self.last_save_result = match t.join() {
-                    Ok(Ok(())) => "ok".into(),
-                    Ok(Err(e)) => format!("save failed: {e}"),
-                    Err(_) => "save thread panicked".into(),
-                };
-                return GString::from(self.last_save_result.as_str());
+            if !t.is_finished() {
+                return GString::from("saving");
             }
-            return GString::from("saving");
+            let t = self.save_thread.take().unwrap();
+            self.last_save_result = match t.join() {
+                Ok(Ok(())) => "ok".into(),
+                Ok(Err(e)) => format!("save failed: {e}"),
+                Err(_) => "save failed: worker panicked".into(),
+            };
         }
-        GString::new()
+        GString::from(std::mem::take(&mut self.last_save_result).as_str())
     }
 
     #[func]
@@ -1218,21 +1214,39 @@ impl SimHost {
         self.settle();
         match hf_sim::save::read(std::path::Path::new(&path.to_string())) {
             Ok((world, chronicle)) => {
-                self.favourites = chronicle.favourites();
-                self.session = Some(Session::new(world, chronicle));
-                self.forget_steps();
-                self.feed.clear();
-                self.sounds.clear();
-                self.bodies.clear();
-                self.director = Director::default();
-                self.published = None;
+                self.restore_saved_world(world, chronicle);
                 GString::new()
             }
             Err(e) => GString::from(format!("{e}").as_str()),
         }
     }
 
-    /// Newest valid save among `base.0.hfsave` .. `base.{n-1}.hfsave`, or "".
+    fn restore_saved_world(&mut self, world: World, chronicle: Chronicle) {
+        self.favourites = chronicle.favourites();
+        self.session = Some(Session::new(world, chronicle));
+        self.forget_steps();
+        self.feed.clear();
+        self.sounds.clear();
+        self.bodies.clear();
+        self.director = Director::default();
+        self.published = None;
+    }
+
+    #[func]
+    fn load_newest_save(&mut self, base: GString, n: i64) -> GString {
+        self.settle();
+        let ring =
+            hf_sim::save::ring_paths(std::path::Path::new(&base.to_string()), n.max(1) as usize);
+        match hf_sim::save::read_newest(&ring) {
+            Some((p, world, chronicle)) => {
+                self.restore_saved_world(world, chronicle);
+                GString::from(p.to_string_lossy().as_ref())
+            }
+            None => GString::new(),
+        }
+    }
+
+    /// Newest checksum-valid copy, without loading it.
     #[func]
     fn newest_valid(&self, base: GString, n: i64) -> GString {
         let ring =
@@ -1241,6 +1255,17 @@ impl SimHost {
             Some((p, _)) => GString::from(p.to_string_lossy().as_ref()),
             None => GString::new(),
         }
+    }
+
+    #[func]
+    fn save_slot_exists(&self, path: GString) -> bool {
+        hf_sim::save::slot_exists(std::path::Path::new(&path.to_string()))
+    }
+
+    #[func]
+    fn save_slot_tick(&self, path: GString) -> i64 {
+        hf_sim::save::slot_manifest(std::path::Path::new(&path.to_string()))
+            .map_or(-1, |m| m.tick as i64)
     }
 
     /// The ring slot to write next.

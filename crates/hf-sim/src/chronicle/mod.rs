@@ -15,25 +15,9 @@ pub type TaughtRow = (i64, i64, i64, String, String, u64);
 
 pub struct Chronicle {
     pub conn: Connection,
-    /// The working file of a disk-backed chronicle (`working`), removed when it is dropped.
     path: Option<std::path::PathBuf>,
-}
-
-/// Working chronicles opened by this process, for unique file names.
-static WORKING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-impl Drop for Chronicle {
-    fn drop(&mut self) {
-        if let Some(p) = self.path.take() {
-            // Close the file before removing it.
-            if let Ok(mem) = Connection::open_in_memory() {
-                drop(std::mem::replace(&mut self.conn, mem));
-            }
-            for suffix in ["", "-wal", "-shm"] {
-                let _ = std::fs::remove_file(format!("{}{suffix}", p.display()));
-            }
-        }
-    }
+    // Drop the connection before the directory, including on platforms that lock open files.
+    workspace: Option<std::sync::Arc<tempfile::TempDir>>,
 }
 
 pub const SCHEMA_VERSION: i64 = 1;
@@ -41,7 +25,11 @@ pub const SCHEMA_VERSION: i64 = 1;
 impl Chronicle {
     pub fn open(path: &str) -> Result<Self> {
         let conn = Connection::open(path)?;
-        let c = Chronicle { conn, path: None };
+        let c = Chronicle {
+            conn,
+            path: None,
+            workspace: None,
+        };
         c.init_schema()?;
         Ok(c)
     }
@@ -53,33 +41,29 @@ impl Chronicle {
     /// A chronicle kept in a working file in the system temporary folder rather than in
     /// memory: a long game's history runs to hundreds of thousands of rows (about 230 bytes
     /// each in memory), and on disk only a small page cache stays resident. The file is
-    /// removed when the chronicle is dropped; saves copy it (save/mod.rs).
+    /// removed once the chronicle and any prepared saves are dropped.
     pub fn working() -> Result<Self> {
-        let dir = std::env::temp_dir().join("ostrog");
-        std::fs::create_dir_all(&dir)?;
-        // Leftovers from a process that did not exit cleanly, a day or more old.
-        if let Ok(rd) = std::fs::read_dir(&dir) {
-            for e in rd.flatten() {
-                let old = e
-                    .metadata()
-                    .and_then(|m| m.modified())
-                    .ok()
-                    .and_then(|t| t.elapsed().ok())
-                    .is_some_and(|age| age.as_secs() > 86_400);
-                if old {
-                    let _ = std::fs::remove_file(e.path());
-                }
-            }
-        }
-        let n = WORKING.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let path = dir.join(format!("chronicle-{}-{n}.sqlite", std::process::id()));
-        for suffix in ["", "-wal", "-shm"] {
-            let _ = std::fs::remove_file(format!("{}{suffix}", path.display()));
-        }
-        let mut c = Self::open(path.to_str().unwrap_or("ostrog-chronicle.sqlite"))?;
+        Self::working_in(&std::env::temp_dir())
+    }
+
+    fn working_in(root: &std::path::Path) -> Result<Self> {
+        let workspace = tempfile::Builder::new()
+            .prefix("ostrog-")
+            .tempdir_in(root)?;
+        let path = workspace.path().join("chronicle.sqlite");
+        let conn = Connection::open(&path)?;
+        let c = Self {
+            conn,
+            path: Some(path),
+            workspace: Some(std::sync::Arc::new(workspace)),
+        };
+        c.init_schema()?;
         c.conn.execute_batch("PRAGMA cache_size = -8192;")?;
-        c.path = Some(path);
         Ok(c)
+    }
+
+    pub(crate) fn workspace(&self) -> Option<std::sync::Arc<tempfile::TempDir>> {
+        self.workspace.clone()
     }
 
     /// The working file, for a disk-backed chronicle.
