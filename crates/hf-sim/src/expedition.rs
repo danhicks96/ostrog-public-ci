@@ -48,8 +48,8 @@ pub struct Site {
     pub hungry_days: u32,
     #[serde(default)]
     pub last_band: u64,
-    /// C76: what the valley has done to their people (hurt, routed, kept); at two they send a
-    /// host to lay siege, not a hungry band.
+    /// C76: what the valley has done to their people (hurt, routed, kept); at four
+    /// (`threat::GRUDGE_HOST`) they send a host to lay siege, not a hungry band.
     #[serde(default)]
     pub grudge: u32,
     /// C76: people of the valley they carried off, and when.

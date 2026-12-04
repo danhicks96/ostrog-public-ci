@@ -706,6 +706,7 @@ def strings_client():
                  'render/fire_fx.gd', 'render/overlay_layer.gd']:
         p = os.path.join(ROOT, 'godot', 'scripts', name)
         if not os.path.exists(p):
+            WARNINGS.append(f'client string source missing: {rel(p)}')
             continue
         func = ''
         for ln, line in enumerate(read(p).split('\n'), 1):
@@ -936,7 +937,9 @@ def bridge():
             meaning = '(undocumented: add it to AGENT_MEANING)'
         rows.append((n, f'`{e}`', meaning))
     stride = re.search(r'const AGENT_STRIDE := (\d+)', read(os.path.join(ROOT, 'godot', 'scripts', 'world_view.gd')))
-    if stride and int(stride.group(1)) != len(fields):
+    if stride is None:
+        WARNINGS.append('AGENT_STRIDE const not found in world_view.gd; is the stride check stale?')
+    elif int(stride.group(1)) != len(fields):
         WARNINGS.append(f'AGENT_STRIDE is {stride.group(1)} but agents() sends {len(fields)} fields')
     return (f'`SimHost.agents()` sends {len(fields)} ints per living agent (humans and animals); '
             f'`AGENT_STRIDE` in world_view.gd is {stride.group(1) if stride else "?"}.\n\n'
