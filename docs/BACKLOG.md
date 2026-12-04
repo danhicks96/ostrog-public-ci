@@ -2645,7 +2645,7 @@ Epic: the North Star — people who feel alive (3/4/5/3 toward 10/10). Tracking 
 
 ### OST-870 · Childhood is not a stage: an hour-old baby is told of a death, a baby studies the portal stone and quarrels with her mother, a nine-year-old leads the winter observance
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life and living world. In The Sims and RimWorld a baby, a toddler and a child each look and act their age; here a newborn takes part in every adult act from its first hour, so a watcher cannot tell a family from a work crew, and a child's growing up has no beats to show. a related item and OST-818 give children their own play; these slices take away what children should not yet do. Tracking issue: [#427](https://github.com/danhicks96/ostrog-public-ci/issues/427).
 
@@ -2677,7 +2677,7 @@ Watcher and measurement. the maintainer asked for both. Watching one person, a d
 
 ### OST-875 · Decided: childhood has three stages below grown (infant under 2, small child under 7, older child under 15), and what a child may do at each
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life. The gates in a related item to a related item need ages, and they are a design choice that changes how the game looks: when a child may first quarrel, hear of a death, or speak at the hearth. D93 says a slice that changes how the game works starts as a decision for the maintainer. Tracking issue: [#439](https://github.com/danhicks96/ostrog-public-ci/issues/439).
 
@@ -3515,7 +3515,7 @@ Inner life and story. RimWorld's inspirations are what a good mood is for: a wat
 
 ### OST-547 · Two foragers chat every evening and neither ever learns where the other found berries: let a warm talk pass on a known food plant or water
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Living world and rule 3 (knowledge belongs to people and moves by telling). "The blackberries by the ford are ripe" is the commonest thing people tell each other, and it makes foragers' paths follow talk, which a watcher can see. Tracking issue: [#556](https://github.com/danhicks96/ostrog-public-ci/issues/556).
 
@@ -4163,7 +4163,7 @@ Story engine. A crowd gathering, or scattering, at a fight is what makes a fight
 
 ### OST-275 · A partner walks in after a ten-day trading trip and the other goes on sitting at the hearth
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life. In The Sims, Sims greet each other when one comes home. It is the simplest way to show that a bond exists. Tracking issue: [#107](https://github.com/danhicks96/ostrog-public-ci/issues/107).
 
@@ -4171,7 +4171,7 @@ Inner life. In The Sims, Sims greet each other when one comes home. It is the si
 
 ### OST-276 · People know which bush an unseen neighbour is picking, who is hurt across camp, and if the lost were found
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life and the living world. The maintainer's rule 8 says "observation is evidence, not omniscience", and D60 sets the knowledge model. Dwarf Fortress and RimWorld both let people act on what they can see, which produces the small human errors (two people at one bush, a talk partner who has walked off) that make a village look real, and lets kindness and neglect be noticed and remembered. When knowledge comes from sight and talk, a hurt person alone in the woods goes untended until someone finds them. Tracking issue: [#127](https://github.com/danhicks96/ostrog-public-ci/issues/127).
 
@@ -4179,7 +4179,7 @@ Inner life and the living world. The maintainer's rule 8 says "observation is ev
 
 ### OST-277 · A forager knows which bush a neighbour across the valley is walking to
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life and rule 8. Saying where one is off to is a social act worth modelling, and it is cheap: those who talked or sat at the hearth together this hour know each other's plans. Tracking issue: [#136](https://github.com/danhicks96/ostrog-public-ci/issues/136).
 
@@ -4187,7 +4187,7 @@ Inner life and rule 8. Saying where one is off to is a social act worth modellin
 
 ### OST-278 · A healer knows who is hurt anywhere within 25 tiles without seeing or being told
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Story engine. Someone hurt and alone, found late, and the guilt of the one who did not look, is a story a watcher remembers. Omniscient tending removes it. Tracking issue: [#148](https://github.com/danhicks96/ostrog-public-ci/issues/148).
 
@@ -4195,7 +4195,7 @@ Story engine. Someone hurt and alone, found late, and the guilt of the one who d
 
 ### OST-279 · Searchers stop looking for the lost the moment the lost one is found anywhere, before anyone could know
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life. Searching on after the lost one is safe, until word comes, is human and a small story of its own. Tracking issue: [#162](https://github.com/danhicks96/ostrog-public-ci/issues/162).
 
