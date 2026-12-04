@@ -4583,7 +4583,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-324 · Nobody carries an aim of their own for more than a morning: wants are one-day proposals and a dice-picked trip
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 - Pillar: inner life (audit gap #4; roadmap item 4). - In The Sims, each person always holds a few short-term wants and fears, drawn from traits, mood and life stage, under one lifetime aspiration. Meeting a want gives a good feeling and progress, and the watcher reads a person's personality from what they are reaching for. - DF's dwarves carry preferences and goals ("dreams") across their lives and react when those are thwarted. - In Ostrog a watcher cannot see anyone wanting anything across days. Tracking issue: [#500](https://github.com/danhicks96/ostrog-public-ci/issues/500).
 
@@ -4599,7 +4599,7 @@ Two goal systems, one dead, mislead the next developer. Two parts are worth keep
 
 ### OST-326 · There is no count of what people want: add an aims census before any want rule lands
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 Each later rule needs a number to tune against (the targets in OST-324, OST-339). Measurement goes first. Tracking issue: [#502](https://github.com/danhicks96/ostrog-public-ci/issues/502).
 
@@ -4607,7 +4607,7 @@ Each later rule needs a number to tune against (the targets in OST-324, OST-339)
 
 ### OST-327 · Two nights on the ground and nobody wants a bed of their own: add the daily aims stage and first rule
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 This is the first visible want, and the cause is a plain one. It opens the stage every later rule plugs into. Tracking issue: [#503](https://github.com/danhicks96/ostrog-public-ci/issues/503).
 
@@ -4617,7 +4617,7 @@ This is the first visible want, and the cause is a plain one. It opens the stage
 
 ### OST-328 · Nobody sets their heart on someone or on getting even with them: add the Win and GetEven want rules
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 Love and grudges are the wants a watcher reads most easily ("Mordric means to get even with Rossin"). Tracking issue: [#504](https://github.com/danhicks96/ostrog-public-ci/issues/504).
 
