@@ -3193,9 +3193,9 @@ Story engine and rule 3 (knowledge belongs to people). A custom begins when some
 
 ### OST-172 · Ulounor was out of every community for about 90 days on seed 5 with no walk-out, exile or split line: find which code cleared it
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
-A person silently outside every community loses feuds, roles and the welcome rules without any line a watcher could read. If it is not by design it is a separate bug. Tracking issue: [#87](https://github.com/danhicks96/ostrog-public-ci/issues/87).
+A person silently outside every community loses feuds, roles and the welcome rules without any line a watcher could read. If it is not by design it is a separate bug. Tracking issue: [#87](https://github.com/danhicks96/ostrog-public-ci/issues/87). A Steady opening on seed 5 at 2e1bbde did not reproduce the gap by day 220. Ulounor (agent 1) still belonged to community 0 at each daily check from day 200 to 220, and none of the four clearing paths named him. Resume with the original build and settings, a save from before day 210, or a new reproducible example.
 
 **Acceptance:** Test: the existing `crates/hf-sim/tests/debuglog.rs::log_header_off_means_nothing_digest_unchanged_and_the_log_answers_why` still passes (the digest is unchanged with debug logging off). Measured: not a sim change. Done when the writer that cleared Ulounor's community is named on a related item and in FIXLOG.
 
