@@ -1410,7 +1410,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3382 strings (click to open)</summary>
+<details><summary>3384 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1589,58 +1589,59 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | culture.rs:94 | pine |
 | culture.rs:95 | fungus wood |
 | culture.rs:96 | timber |
-| debuglog.rs:133 | t |
-| debuglog.rs:133 | header |
-| debuglog.rs:134 | format |
-| debuglog.rs:135 | seed |
-| debuglog.rs:136 | commit |
-| debuglog.rs:137 | game_version |
-| debuglog.rs:138 | world |
-| debuglog.rs:139 | region |
-| debuglog.rs:140 | history_years |
-| debuglog.rs:141 | realm_years |
-| debuglog.rs:142 | start_tick |
-| debuglog.rs:143 | settings |
-| debuglog.rs:144 | command_line |
-| debuglog.rs:175 |  /  |
-| debuglog.rs:190 | goal |
-| debuglog.rs:190 | score |
-| debuglog.rs:190 | available |
-| debuglog.rs:193 | t |
-| debuglog.rs:193 | decide |
-| debuglog.rs:193 | tick |
-| debuglog.rs:193 | agent |
-| debuglog.rs:193 | chose |
-| debuglog.rs:194 | why |
-| debuglog.rs:194 | highest score among the available options |
-| debuglog.rs:194 | margin |
-| debuglog.rs:194 | options |
-| debuglog.rs:204 | t |
-| debuglog.rs:204 | abandoned |
-| debuglog.rs:204 | tick |
-| debuglog.rs:204 | agent |
-| debuglog.rs:204 | activity |
-| debuglog.rs:204 | reason |
-| debuglog.rs:226 | {goal}/{reason} |
-| debuglog.rs:228 | t |
-| debuglog.rs:228 | plan_failed |
-| debuglog.rs:228 | tick |
-| debuglog.rs:228 | agent |
-| debuglog.rs:228 | goal |
-| debuglog.rs:228 | reason |
-| debuglog.rs:240 | t |
-| debuglog.rs:240 | day |
-| debuglog.rs:240 | day |
-| debuglog.rs:240 | tick |
-| debuglog.rs:241 | people |
-| debuglog.rs:242 | plans_made |
-| debuglog.rs:242 | plans_failed |
-| debuglog.rs:242 | plans_abandoned |
-| debuglog.rs:243 | need_crossings |
-| debuglog.rs:243 | starving |
-| debuglog.rs:243 | parched |
-| debuglog.rs:243 | exhausted |
-| debuglog.rs:244 | failed_by_reason |
+| debuglog.rs:135 | t |
+| debuglog.rs:135 | header |
+| debuglog.rs:136 | format |
+| debuglog.rs:137 | seed |
+| debuglog.rs:138 | commit |
+| debuglog.rs:139 | game_version |
+| debuglog.rs:140 | world |
+| debuglog.rs:141 | region |
+| debuglog.rs:142 | history_years |
+| debuglog.rs:143 | realm_years |
+| debuglog.rs:144 | start_tick |
+| debuglog.rs:145 | settings |
+| debuglog.rs:146 | command_line |
+| debuglog.rs:177 |  /  |
+| debuglog.rs:192 | goal |
+| debuglog.rs:192 | score |
+| debuglog.rs:192 | available |
+| debuglog.rs:195 | t |
+| debuglog.rs:195 | decide |
+| debuglog.rs:195 | tick |
+| debuglog.rs:195 | agent |
+| debuglog.rs:195 | chose |
+| debuglog.rs:196 | why |
+| debuglog.rs:196 | highest score among the available options |
+| debuglog.rs:196 | margin |
+| debuglog.rs:196 | options |
+| debuglog.rs:206 | t |
+| debuglog.rs:206 | abandoned |
+| debuglog.rs:206 | tick |
+| debuglog.rs:206 | agent |
+| debuglog.rs:206 | activity |
+| debuglog.rs:206 | reason |
+| debuglog.rs:232 | {goal}/{reason} |
+| debuglog.rs:234 | t |
+| debuglog.rs:234 | plan_failed |
+| debuglog.rs:234 | tick |
+| debuglog.rs:234 | agent |
+| debuglog.rs:234 | goal |
+| debuglog.rs:234 | reason |
+| debuglog.rs:246 | t |
+| debuglog.rs:246 | day |
+| debuglog.rs:246 | day |
+| debuglog.rs:246 | tick |
+| debuglog.rs:247 | people |
+| debuglog.rs:248 | plans_made |
+| debuglog.rs:248 | plans_failed |
+| debuglog.rs:248 | plans_abandoned |
+| debuglog.rs:249 | need_crossings |
+| debuglog.rs:249 | starving |
+| debuglog.rs:249 | parched |
+| debuglog.rs:249 | exhausted |
+| debuglog.rs:250 | failed_by_reason |
+| debuglog.rs:251 | abandoned_by_reason |
 | deep.rs:173 | the year the portal opened |
 | deep.rs:174 | the year before the portal |
 | deep.rs:175 | {n} years before the portal |
@@ -3381,24 +3382,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:850 | found no way to ({x},{y},{z}); not trying it again for {when} |
 | systems/decide.rs:855 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
 | systems/decide.rs:860 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:942 | no path |
-| systems/decide.rs:1000 | the stores are ours |
-| systems/decide.rs:1237 | no path |
-| systems/decide.rs:1509 | no way there they know of |
-| systems/decide.rs:1511 | in the flood's way |
-| systems/decide.rs:1517 | found no way there lately |
-| systems/decide.rs:1658 | the ground there is under water |
-| systems/decide.rs:1659 | someone else is already at it |
-| systems/decide.rs:1662 | off work since they broke down |
-| systems/decide.rs:1664 | weighs nothing now |
-| systems/decide.rs:2661 | hunger |
-| systems/decide.rs:2666 | thirst |
-| systems/decide.rs:2671 | tiredness |
-| systems/decide.rs:2676 | days of food in store |
-| systems/decide.rs:2681 | night near with no bed or roof |
-| systems/decide.rs:2686 | arrival urge |
-| systems/decide.rs:2691 | leisure weight |
-| systems/decide.rs:2700 | nothing |
+| systems/decide.rs:947 | wet_route_rejected |
+| systems/decide.rs:949 | no path |
+| systems/decide.rs:1008 | the stores are ours |
+| systems/decide.rs:1245 | no path |
+| systems/decide.rs:1517 | no way there they know of |
+| systems/decide.rs:1519 | in the flood's way |
+| systems/decide.rs:1525 | found no way there lately |
+| systems/decide.rs:1666 | the ground there is under water |
+| systems/decide.rs:1667 | someone else is already at it |
+| systems/decide.rs:1670 | off work since they broke down |
+| systems/decide.rs:1672 | weighs nothing now |
+| systems/decide.rs:2669 | hunger |
+| systems/decide.rs:2674 | thirst |
+| systems/decide.rs:2679 | tiredness |
+| systems/decide.rs:2684 | days of food in store |
+| systems/decide.rs:2689 | night near with no bed or roof |
+| systems/decide.rs:2694 | arrival urge |
+| systems/decide.rs:2699 | leisure weight |
+| systems/decide.rs:2708 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |

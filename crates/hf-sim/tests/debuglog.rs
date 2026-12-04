@@ -86,6 +86,14 @@ fn log_header_off_means_nothing_digest_unchanged_and_the_log_answers_why() {
     assert_eq!(days[0]["plans_made"], count("decide"));
     assert_eq!(days[0]["plans_failed"], count("plan_failed"));
     assert_eq!(days[0]["plans_abandoned"], count("abandoned"));
+    // The per-reason breakdown of abandonments sums to the same total, and every
+    // abandoned record's reason appears in it.
+    let by_reason = days[0]["abandoned_by_reason"].as_object().unwrap();
+    let summed: u64 = by_reason.values().map(|v| v.as_u64().unwrap()).sum();
+    assert_eq!(summed, count("abandoned"));
+    for r in before.iter().filter(|r| r["t"] == "abandoned") {
+        assert!(by_reason.contains_key(r["reason"].as_str().unwrap()), "{r}");
+    }
     assert!(count("decide") > 0);
     assert!(days[0]["need_crossings"].get("starving").is_some());
 
