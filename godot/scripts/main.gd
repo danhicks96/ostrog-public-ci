@@ -185,7 +185,10 @@ var window_focused := true
 var refresh_accum := 0.0
 var step_ms_avg := 0.0
 var persist
+const AUTOSAVE_RETRY_MS := 5000
 var last_autosave_tick := 0
+var pending_autosave_tick := -1
+var autosave_retry_at := 0
 var save_note := ""
 var save_note_until := 0.0
 var settings_panel: PanelContainer
@@ -341,7 +344,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="): explicit_seed = true
 	# The wizard-shot and opening flags exist to see the arrival, so they start fresh on purpose.
-	var newest: String = "" if ((headless and not ring_arg) or stage != "" or fresh_arg or explicit_seed or wizard_shot_path != "" or opening_arg != "") else sim.newest_valid(persist.ring_base(), persist.RING)
+	var newest: String = "" if ((headless and not ring_arg) or stage != "" or fresh_arg or explicit_seed or wizard_shot_path != "" or opening_arg != "" or load_arg != "") else sim.load_newest_save(persist.ring_base(), persist.RING)
 	if stage == "demo":
 		sim.stage_demo(seed_v)
 	elif stage == "peoples":
@@ -359,14 +362,8 @@ func _ready() -> void:
 		print("LOAD %s -> %s" % [load_arg, "ok" if err == "" else err])
 		if err != "": _fresh_world(seed_v)
 	elif newest != "":
-		var err: String = sim.load_from(newest)
-		if err == "":
-			started_from_save = true
-			print("loaded %s" % newest)
-		else:
-			print("load failed (%s), starting fresh" % err)
-			_fresh_world(seed_v)
-			_note("autosave could not be read (%s); started a fresh valley" % err)
+		started_from_save = true
+		print("loaded %s" % newest)
 	else:
 		# A fresh, hands-on start asks first: who begins, and who paces them, for whatever seed
 		# was asked for (issue 36: any --seed used to skip the screen, so only seed 1 had one).
@@ -384,7 +381,7 @@ func _ready() -> void:
 		_fresh_world(seed_v)
 		var had_saves := false
 		for i in range(persist.RING):
-			if FileAccess.file_exists(persist.ring_base() + ".%d.hfsave/manifest.json" % i):
+			if sim.save_slot_exists(persist.ring_base() + ".%d.hfsave" % i):
 				had_saves = true
 		if had_saves and not fresh_arg and not explicit_seed and stage == "":
 			_note("No autosave could be read; started a new valley. The old files are still in the saves folder.", 20.0)
@@ -600,6 +597,8 @@ func _world_ready() -> void:
 # first world and everything the client remembered about the old one (issue 97).
 func _world_replaced() -> void:
 	last_autosave_tick = sim.tick()
+	pending_autosave_tick = -1
+	autosave_retry_at = 0
 	focus_lost_tick = -1
 	feed_lines.clear()
 	feed_box.text = ""
@@ -649,27 +648,64 @@ func _notification(what: int) -> void:
 
 var _quitting := false
 
-## Closing the window saves the valley first (FIXLOG 2026-11-13): wait for a save already running,
-## write one more into the autosave ring if the world moved since the last one (Rules.save_on_close),
-## wait for its write and save lock to finish, then quit. Bounded, so a stuck write cannot hold the
-## window open forever.
+## Give the current write and any final autosave one shared shutdown deadline.
 func _save_and_quit() -> void:
 	if _quitting:
 		return
 	_quitting = true
-	var review_run := shot_path != "" or footage_dir != "" or stage != "" or wizard_shot_path != ""
+	var review_run := shot_path != "" or footage_dir != "" or stage != "" or wizard_shot_path != "" or save_at_end != ""
 	var headless := DisplayServer.get_name() == "headless"
 	if sim != null and Rules.save_on_close(is_instance_valid(view), review_run, headless, ring_arg,
-			float(persist.settings["autosave_days"]), sim.tick(), last_autosave_tick):
+			float(persist.settings["autosave_days"]), sim.tick(), -1):
 		var deadline := Time.get_ticks_msec() + 30000
-		while sim.save_status() == "saving" and Time.get_ticks_msec() < deadline:
-			OS.delay_msec(20)
-		if sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):
-			last_autosave_tick = sim.tick()
-			while sim.save_status() == "saving" and Time.get_ticks_msec() < deadline:
-				OS.delay_msec(20)
-			print("SAVED ON CLOSE tick %d" % last_autosave_tick)
+		var st := _wait_for_save(deadline)
+		sim.sync()
+		if st == "saving" or Time.get_ticks_msec() >= deadline:
+			print(Rules.close_save_message("saving", sim.tick()))
+		elif sim.tick() > last_autosave_tick:
+			var tick: int = sim.tick()
+			if sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):
+				pending_autosave_tick = sim.tick()
+				tick = pending_autosave_tick
+				st = _wait_for_save(deadline)
+			else:
+				st = _poll_save_result(false)
+			print(Rules.close_save_message(st, tick))
 	get_tree().quit()
+
+func _wait_for_save(deadline: int) -> String:
+	var st := _poll_save_result(false)
+	while st == "saving" and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(20)
+		st = _poll_save_result(false)
+	return st
+
+func _record_autosave_result(st: String, now: int) -> void:
+	if pending_autosave_tick < 0 or st == "" or st == "saving":
+		return
+	if st == "ok":
+		last_autosave_tick = pending_autosave_tick
+		autosave_retry_at = 0
+	else:
+		autosave_retry_at = now + AUTOSAVE_RETRY_MS
+	pending_autosave_tick = -1
+
+func _poll_save_result(show_note: bool = true) -> String:
+	var st: String = sim.save_status()
+	_record_autosave_result(st, Time.get_ticks_msec())
+	if show_note and st == "ok":
+		_note("saved (%.0f ms capture)" % sim.last_save_prepare_ms())
+	elif show_note and st.begins_with("save failed"):
+		_note(st)
+	return st
+
+func _queue_manual_save() -> void:
+	if _poll_save_result() != "saving":
+		if sim.save_to(persist.manual_path()):
+			_note("saving…")
+			_fx("ui_chime")
+		else:
+			_poll_save_result()
 
 # ---------------------------------------------------------------- UI
 ## One place for how overlay text looks, so the HUD, feed, inspector and panels agree.
@@ -1411,7 +1447,7 @@ func _on_bar_pressed(id: String) -> void:
 			bookmarks_popup.visible = not bookmarks_popup.visible
 			_fx("ui_click")
 		"save":
-			if sim.save_to(persist.manual_path()): _note("saving…"); _fx("ui_chime")
+			_queue_manual_save()
 		"load":
 			_load_manual(true)
 		"settings":
@@ -2230,18 +2266,19 @@ func _process(d: float) -> void:
 	if timelapse_recording and Timelapse.sample_due(sim.tick(), timelapse_next_tick):
 		_capture_timelapse()
 	_push_feed(sim.drain_feed())
-	var st: String = sim.save_status()
-	if st == "ok":
-		_note("saved (%.0f ms capture)" % sim.last_save_prepare_ms())
-	elif st.begins_with("save failed"):
-		_note(st)
-	var autosave_ticks := int(persist.settings["autosave_days"] * 28800)
-	# A staged scene (--stage=demo and friends) is art review only (scenario.rs): never let it
-	# write into the autosave ring, or the next plain launch loads the review world - mine shaft
-	# and all - as though it were the game (#293).
-	if autosave_ticks > 0 and sim.tick() - last_autosave_tick >= autosave_ticks and shot_path == "" and footage_dir == "" and stage == "":
-		if sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):
-			last_autosave_tick = sim.tick()
+	if save_at_end == "":
+		var st := _poll_save_result()
+		var now := Time.get_ticks_msec()
+		var autosave_ticks := int(persist.settings["autosave_days"] * 28800)
+		# Review runs never write to the real autosave ring.
+		if st != "saving" and now >= autosave_retry_at and autosave_ticks > 0 \
+				and sim.tick() - last_autosave_tick >= autosave_ticks \
+				and shot_path == "" and footage_dir == "" and stage == "" and wizard_shot_path == "":
+			if sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):
+				pending_autosave_tick = sim.tick()
+			else:
+				autosave_retry_at = now + AUTOSAVE_RETRY_MS
+				_poll_save_result()
 	_audio(d)
 	ending_accum += d
 	# Not over the away-summary, which shares the panel (#210): the card waits its turn.
@@ -2339,13 +2376,12 @@ func _zoom_step(dir: int) -> void:
 ## Load the manual save: F9 at once, the bar's Load after asking (D94). With nothing saved, say
 ## so in a player's words (FIXLOG 2026-11-14).
 func _load_manual(ask_first: bool) -> void:
-	var manifest: String = persist.manual_path().path_join("manifest.json")
-	if not FileAccess.file_exists(manifest):
+	if not sim.save_slot_exists(persist.manual_path()):
 		_note(Rules.LOAD_NOTHING_SAVED)
 		_fx("ui_click")
 		return
 	if ask_first:
-		load_question_label.text = Rules.load_question(Rules.saved_tick(FileAccess.get_file_as_string(manifest)), sim.tick())
+		load_question_label.text = Rules.load_question(sim.save_slot_tick(persist.manual_path()), sim.tick())
 		load_popup.visible = true
 		_fx("ui_click")
 		return
@@ -2453,7 +2489,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				view.refresh()
 				_note("view: %s" % ("what the community has seen" if view.known_only else "everything"))
 			KEY_F5:
-				if sim.save_to(persist.manual_path()): _note("saving…"); _fx("ui_chime")
+				_queue_manual_save()
 			KEY_F9:
 				_load_manual(false)
 			KEY_O:
@@ -2588,7 +2624,7 @@ func _save_at_end() -> void:
 	while st == "saving":
 		await get_tree().process_frame
 		st = sim.save_status()
-	print("SAVE %s -> %s (%s, capture %.1f ms)" % [save_at_end, ok, st, sim.last_save_prepare_ms()])
+	print("SAVE %s -> %s (%s, capture %.1f ms)" % [save_at_end, ok and st == "ok", st, sim.last_save_prepare_ms()])
 
 ## --save-at-end without --shot or --footage (issue 21): run, save, quit.
 func _do_save_and_quit() -> void:

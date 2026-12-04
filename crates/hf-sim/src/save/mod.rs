@@ -40,6 +40,7 @@ pub struct Prepared {
     pub dir: PathBuf,
     pub world_bytes: Vec<u8>,
     pub chron: rusqlite::Connection,
+    _workspace: Option<std::sync::Arc<tempfile::TempDir>>,
     pub seed: u64,
     pub tick: u64,
 }
@@ -70,6 +71,7 @@ pub fn prepare(world: &World, chronicle: &mut Chronicle, dir: &Path) -> Result<P
         dir: dir.to_path_buf(),
         world_bytes,
         chron,
+        _workspace: chronicle.workspace(),
         seed: world.seed(),
         tick: world.tick(),
     })
@@ -79,7 +81,7 @@ pub fn prepare(world: &World, chronicle: &mut Chronicle, dir: &Path) -> Result<P
 /// the slot. The manifest hashes the exact bytes written.
 pub fn commit(p: Prepared) -> Result<()> {
     let dir = &p.dir;
-    let tmp = PathBuf::from(format!("{}.tmp", dir.display()));
+    let tmp = suffixed(dir, ".tmp");
     if tmp.exists() {
         fs::remove_dir_all(&tmp)?;
     }
@@ -104,18 +106,41 @@ pub fn commit(p: Prepared) -> Result<()> {
         tmp.join("manifest.json"),
         serde_json::to_vec_pretty(&manifest)?,
     )?;
+    install_staged(dir, &tmp)
+}
+
+fn suffixed(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(suffix);
+    name.into()
+}
+
+fn install_staged(dir: &Path, tmp: &Path) -> Result<()> {
+    let old = suffixed(dir, ".old");
     if dir.exists() {
-        let old = PathBuf::from(format!("{}.old", dir.display()));
-        if old.exists() {
-            fs::remove_dir_all(&old)?;
+        // If a verified backup already exists, only replace it with a readable save.
+        // This extra read is needed only after an interrupted replacement.
+        if verify(&old).is_ok() && read_one(dir).is_err() {
+            remove_copy(dir)?;
+        } else {
+            if old.exists() {
+                remove_copy(&old)?;
+            }
+            fs::rename(dir, &old)?;
         }
-        fs::rename(dir, &old)?;
-        fs::rename(&tmp, dir)?;
-        fs::remove_dir_all(&old)?;
-    } else {
-        fs::rename(&tmp, dir)?;
     }
+    fs::rename(tmp, dir)?;
+    // The replacement is installed. Cleanup failure must not report a failed write.
+    let _ = remove_copy(&old);
     Ok(())
+}
+
+fn remove_copy(path: &Path) -> std::io::Result<()> {
+    if path.is_dir() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    }
 }
 
 /// Write a save. The chronicle must belong to this world (same tick).
@@ -153,7 +178,14 @@ pub fn verify(dir: &Path) -> Result<Manifest> {
 /// Load a save. Runs the migration chain if the format is older. The chronicle is opened
 /// from a copy inside the save directory.
 pub fn read(dir: &Path) -> Result<(World, Chronicle)> {
-    let m = verify(dir)?;
+    read_one(dir).or_else(|error| read_one(&suffixed(dir, ".old")).or(Err(error)))
+}
+
+fn read_one(dir: &Path) -> Result<(World, Chronicle)> {
+    read_verified(dir, verify(dir)?)
+}
+
+fn read_verified(dir: &Path, m: Manifest) -> Result<(World, Chronicle)> {
     let world_bytes = fs::read(dir.join("world.bin"))?;
     let world_bytes = migrate::migrate(m.format_version, FORMAT_VERSION, world_bytes)?;
     let snap: Snapshot = decode(&world_bytes)?;
@@ -209,7 +241,7 @@ pub fn ring_paths(base: &Path, n: usize) -> Vec<PathBuf> {
 pub fn next_ring_slot(ring: &[PathBuf]) -> PathBuf {
     let mut best: Option<(u64, PathBuf)> = None;
     for p in ring {
-        match verify(p) {
+        match slot_manifest(p) {
             Ok(m) => {
                 if best.as_ref().map(|b| m.tick < b.0).unwrap_or(true) {
                     best = Some((m.tick, p.clone()));
@@ -221,15 +253,82 @@ pub fn next_ring_slot(ring: &[PathBuf]) -> PathBuf {
     best.map(|b| b.1).unwrap_or_else(|| ring[0].clone())
 }
 
-/// Choose the newest valid save among ring slots `name.0.hfsave`, `name.1.hfsave`, ...
+// A slot's canonical copy takes precedence over its backup, even if a new world
+// overwrote a high-tick save and the old copy survived the cleanup.
+fn ranked_copies(ring: &[PathBuf]) -> Vec<(PathBuf, Manifest, bool)> {
+    let mut candidates: Vec<_> = ring
+        .iter()
+        .filter_map(|path| {
+            if let Ok(m) = verify(path) {
+                Some((path.clone(), m, true))
+            } else {
+                let old = suffixed(path, ".old");
+                verify(&old).ok().map(|m| (old, m, false))
+            }
+        })
+        .collect();
+    candidates.sort_by_key(|(_, m, _)| std::cmp::Reverse(m.tick));
+    candidates
+}
+
+/// Choose the newest checksum-valid copy, for callers that only need its manifest.
 pub fn newest_valid(ring: &[PathBuf]) -> Option<(PathBuf, Manifest)> {
-    let mut best: Option<(PathBuf, Manifest)> = None;
-    for p in ring {
-        if let Ok(m) = verify(p) {
-            if best.as_ref().map(|(_, b)| m.tick > b.tick).unwrap_or(true) {
-                best = Some((p.clone(), m));
+    ranked_copies(ring)
+        .into_iter()
+        .next()
+        .map(|(path, m, _)| (path, m))
+}
+
+/// Load the newest fully readable save, including backups left by an interrupted write.
+/// A checksum-valid but unreadable candidate must not prevent recovery from an older slot.
+pub fn read_newest(ring: &[PathBuf]) -> Option<(PathBuf, World, Chronicle)> {
+    let mut candidates = ranked_copies(ring);
+    while !candidates.is_empty() {
+        let (path, m, canonical) = candidates.remove(0);
+        if let Ok((world, chronicle)) = read_verified(&path, m) {
+            return Some((path, world, chronicle));
+        }
+        if canonical {
+            let old = suffixed(&path, ".old");
+            if let Ok(m) = verify(&old) {
+                let i = candidates.partition_point(|(_, next, _)| next.tick >= m.tick);
+                candidates.insert(i, (old, m, false));
             }
         }
     }
-    best
+    None
+}
+
+/// The manifest of the preferred checksum-valid copy of a slot.
+pub fn slot_manifest(dir: &Path) -> Result<Manifest> {
+    verify(dir).or_else(|error| verify(&suffixed(dir, ".old")).or(Err(error)))
+}
+
+/// Check for any on-disk manual save copy before offering to load it.
+pub fn slot_exists(dir: &Path) -> bool {
+    dir.exists() || suffixed(dir, ".old").exists()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_install_never_discards_the_readable_backup() {
+        let root = tempfile::tempdir().unwrap();
+        let slot = root.path().join("manual.hfsave");
+        let backup = suffixed(&slot, ".old");
+        let world = World::generate(8, crate::world::gen::GenParams::small());
+        let mut chronicle = Chronicle::in_memory().unwrap();
+        write(&world, &mut chronicle, &slot).unwrap();
+        // An interrupted install leaves the old slot; a broken copy has since appeared.
+        fs::rename(&slot, &backup).unwrap();
+        fs::write(&slot, b"broken").unwrap();
+        assert!(install_staged(&slot, &suffixed(&slot, ".tmp")).is_err());
+        assert_eq!(read(&slot).unwrap().0.seed(), 8);
+        assert!(backup.is_dir());
+        write(&world, &mut chronicle, &slot).unwrap();
+        assert!(verify(&slot).is_ok());
+        assert!(!backup.exists());
+    }
 }

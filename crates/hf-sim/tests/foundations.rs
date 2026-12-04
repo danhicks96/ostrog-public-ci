@@ -302,3 +302,65 @@ fn a_disk_chronicle_saves_the_moment_it_was_saved() {
         "the working file is removed with its chronicle"
     );
 }
+
+#[test]
+fn working_chronicles_and_prepared_saves_keep_their_own_files() {
+    use std::{
+        fs,
+        time::{Duration, SystemTime},
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let save_path = dir.path().join("snapshot.hfsave");
+    let world = small_world(8);
+    let mut chronicle = Chronicle::working().unwrap();
+    let path = chronicle.path().unwrap().to_path_buf();
+    fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_times(
+            fs::FileTimes::new().set_modified(SystemTime::now() - Duration::from_secs(90_000)),
+        )
+        .unwrap();
+    let other = Chronicle::working().unwrap();
+    assert_ne!(other.path().unwrap().parent(), path.parent());
+    let prepared = save::prepare(&world, &mut chronicle, &save_path).unwrap();
+    drop(chronicle);
+    assert!(
+        path.exists(),
+        "an in-flight save still owns the working file"
+    );
+    save::commit(prepared).unwrap();
+    assert!(!path.exists());
+    assert_eq!(save::read(&save_path).unwrap().0.seed(), 8);
+}
+
+#[test]
+fn recovery_skips_an_unreadable_newest_copy_and_loads_a_backup() {
+    use std::fs;
+    let dir = tempfile::tempdir().unwrap();
+    let ring = save::ring_paths(&dir.path().join("auto"), 2);
+    let mut session = Session::new(small_world(8), Chronicle::in_memory().unwrap());
+    save::write(&session.world, &mut session.chronicle, &ring[0]).unwrap();
+    let backup = ring[0].with_extension("hfsave.old");
+    fs::rename(&ring[0], &backup).unwrap();
+    assert!(save::slot_exists(&ring[0]));
+    assert_eq!(save::read(&ring[0]).unwrap().0.tick(), 0);
+    assert_eq!(save::next_ring_slot(&ring), ring[1]);
+    fs::create_dir(&ring[0]).unwrap();
+    assert_eq!(save::read(&ring[0]).unwrap().0.tick(), 0);
+    session.run(20).unwrap();
+    save::write(&session.world, &mut session.chronicle, &ring[1]).unwrap();
+    // The hashes are right, but this save's prerelease format cannot be decoded.
+    let mut manifest = save::verify(&ring[1]).unwrap();
+    manifest.format_version = 1;
+    fs::write(
+        ring[1].join("manifest.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(save::newest_valid(&ring).unwrap().0, ring[1]);
+    let (path, world, _) = save::read_newest(&ring).unwrap();
+    assert_eq!(path, backup);
+    assert_eq!(world.tick(), 0);
+}

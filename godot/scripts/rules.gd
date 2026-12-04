@@ -191,6 +191,13 @@ const A_SLEEP := 8
 ## window sooner lost the valley). Only a begun game that has moved since its last autosave, never
 ## a screenshot, footage, stage or wizard-shot run, never headless without --ring, and not when
 ## autosave is switched off.
+static func close_save_message(status: String, tick: int) -> String:
+	if status == "ok":
+		return "SAVED ON CLOSE tick %d" % tick
+	if status == "saving":
+		return "SAVE ON CLOSE TIMED OUT"
+	return "SAVE ON CLOSE FAILED (%s)" % status
+
 static func save_on_close(world_running: bool, review_run: bool, headless: bool, ring_arg: bool,
 		autosave_days: float, tick: int, last_autosave_tick: int) -> bool:
 	if not world_running or review_run or autosave_days <= 0.0:

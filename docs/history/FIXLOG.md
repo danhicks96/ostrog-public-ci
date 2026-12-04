@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-04: save recovery and docs verification (#852)
+
+- A second session could remove a live chronicle based on its file age. Working databases now use separate temporary directories, which stay alive while any prepared backup still reads them.
+- An interrupted overwrite could leave the last good save outside discovery. Loads can use the verified backup, and startup tries older candidates if a newer one cannot be read. The save format has not changed.
+- Queued autosaves could be counted as complete. The client now advances its autosave clock only after a successful write, retries failures after five real seconds, and reports the final write result on close.
+- Docs-only PRs now run flag coverage, and edits to generated reference output also run the generated-table check.
+
 ## 2026-11-30: a life story tells a repeated thing once, with its count and span (OST-137)
 
 - Symptom: the same thing told over and over (thirty nightly suspicions of one sleeper) would drown a life story.

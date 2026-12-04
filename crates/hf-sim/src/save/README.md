@@ -18,3 +18,7 @@ On desktop the bridge settles the sim, captures the snapshot and pins the chroni
 commits the package. Time the capture separately from database backup and directory writes. The [client](../../../../godot/README.md)
 chooses a valid autosave or explicit save to load. Test with a disposable copy; never run compatibility probes
 against the sole copy of an active world. See the [save-memory guard](../../tests/save_memory.rs).
+
+If an overwrite is interrupted, the client can load the last readable `.old` copy. It never uses an
+uncommitted `.tmp` copy. If a hard stop leaves a stale `.ostrog-save-writing` marker, close any running
+game or launcher first and remove only the marker from the save directory before resuming writes.

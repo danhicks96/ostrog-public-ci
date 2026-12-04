@@ -2040,6 +2040,44 @@ func test_closing_the_window_saves_only_a_running_game_that_moved() -> void:
 	check(not R.save_on_close(true, false, true, false, 1.0, 5000, 0), "headless without --ring is not saved")
 	check(R.save_on_close(true, false, true, true, 1.0, 5000, 0), "headless with --ring is saved, as the autosave would be")
 
+func test_autosave_clock_and_close_follow_the_worker_result() -> void:
+	var main := preload("res://scripts/main.gd").new()
+	main.last_autosave_tick = 10
+	main.pending_autosave_tick = 20
+	main._record_autosave_result("saving", 100)
+	check(main.last_autosave_tick == 10 and main.pending_autosave_tick == 20, "queueing is not saving")
+	main._record_autosave_result("save failed: write", 100)
+	check(main.last_autosave_tick == 10 and main.pending_autosave_tick == -1, "failure keeps the earlier tick")
+	check(main.autosave_retry_at == 5100, "failure gets a short retry cooldown")
+	main._record_autosave_result("ok", 200)
+	check(main.last_autosave_tick == 10, "a manual save does not advance the autosave clock")
+	main.pending_autosave_tick = 30
+	main._record_autosave_result("ok", 5200)
+	check(main.last_autosave_tick == 30 and main.autosave_retry_at == 0, "advance to the tick actually saved")
+	check(Rules.close_save_message("ok", 30) == "SAVED ON CLOSE tick 30", "confirm a completed write")
+	check(Rules.close_save_message("saving", 30).contains("TIMED OUT"), "do not claim a timed-out write succeeded")
+	check(Rules.close_save_message("save failed: write", 30).contains("FAILED"), "show the close failure")
+	main.free()
+
+func test_save_worker_reports_a_failed_write_once() -> void:
+	var sim := SimHost.new()
+	check(sim.opening(5, PackedInt64Array([0, 1, 2]), PackedInt64Array([]), "steady") == "", "a world to save")
+	var path := ProjectSettings.globalize_path("user://gd_test_852.hfsave")
+	var obstruction := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	check(obstruction != null, "create a file where the worker needs a directory")
+	if obstruction != null:
+		obstruction.close()
+		check(sim.save_to(path), "the asynchronous write starts")
+		var st: String = sim.save_status()
+		var deadline := Time.get_ticks_msec() + 5000
+		while st == "saving" and Time.get_ticks_msec() < deadline:
+			OS.delay_msec(10)
+			st = sim.save_status()
+		check(st.begins_with("save failed"), "report the worker failure, not success")
+		check(sim.save_status() == "", "consume a terminal status only once")
+		DirAccess.remove_absolute(path + ".tmp")
+	sim.free()
+
 # OST-011: Catch Up has its own panel at the left edge under the HUD, as tall as its text, clear of
 # the middle where the reading panels (History among them) open, and clear of the bottom bar.
 func test_catch_up_panel_sits_at_the_edge_clear_of_the_reading_panels() -> void:
