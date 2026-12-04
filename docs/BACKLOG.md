@@ -5401,6 +5401,32 @@ Inner life: a related item will claim "grief lasts"; they need the same scene an
 
 **Acceptance:** `crates/hf-sim/tests/alive_scenarios.rs::a_bereaved_partner_is_measured`: `bereaved(5101)`, `run_hours(.., 20 * 24, ..)`; asserts `grief_n == 1` and that `grief_drop_2d`, `grief_drop_10d`, `grief_days` are finite; prints them (with `--no-capture`) so the first grief fix records its baseline in its PR. Done when the test passes.
 
+## Performance release
+
+### OST-1502 · Let players choose the simulation worker count
+
+**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+Add a machine-local Performance setting for simulation workers. Keep Auto at the existing policy until repeatable results support a change. Offer a validated manual override, show the active count and any change pending a full game restart, and keep this setting out of world saves.
+
+**Acceptance:** Verify the setting in a real client across restart, including invalid and older preferences, and preserve the existing headless workflow. Compare fixed-tick runs across worker counts on small and busy colonies; equal ticks must produce equal world digests. Report single-world speed, separately from throughput across independent worlds.
+
+### OST-1503 · Keep the colony watchable when the window loses focus
+
+**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+Balanced keeps the selected simulation rate as its target and reduces presentation work when visible but unfocused, then reduces it further when minimized. Full speed is an explicit opt-out from focus-based throttles. Reconcile the view against real current state on return without advancing overdue simulation ticks or moving the camera unexpectedly. Keep Catch Up backed by actual history; coordinate any new personal recap work with its current owner.
+
+**Acceptance:** Test a foreground workload with the game live on a second screen, rapid refocus, and an external display input switch while the game stays on a laptop panel. Measure foreground responsiveness, graphics costs, and ticks per real second. At equal ticks the world digest must match, with autosaves and Catch Up intact. A followed person must remain recognizable through task, travel, and rest transitions without relying on labels.
+
+### OST-1504 · Release excess scratch and cache memory after heavy work
+
+**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+Bound and measure optional memory separately from the live world and retained history. Reuse modest allocations, release excessive scratch and evictable cache data after a burst or world replacement, and make optional memory the first candidate to trim under pressure. Do not discard save data or introduce repeated rebuild stalls.
+
+**Acceptance:** Repeat comparable workloads, let them settle, and compare live or private memory against a measured bound. Test replacement of a busy world with a small world, and safe bounded pressure with no paging storm, dropped ticks or world digest differences. Record the measured baseline and name any retained memory that remains intentional.
+
 ## Gated by a published release
 
 No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
