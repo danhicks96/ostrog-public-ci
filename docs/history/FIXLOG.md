@@ -1,5 +1,12 @@
 # Fix log
 
+
+## 2026-12-04 — day-358 exhaustion trace (OST-508)
+
+- Cause checked for the current run. Whimsical seed 5 at f2d96f8 had six exhaustion events in the 19:00 hour on run-day 358. The single-option decision receipts identify the band selector, not ordinary community decisions.
+- Agents 966, 968, and 970 each chose `Seek` for their last three decisions before their respective collapse ticks 299485451, 299485693, and 299485655. Across all six agents, the last three choices were 17 `Seek`, one `Drink`, and no sleep.
+- In `choose_band`, a hungry camped member with no known forage searches before the sleep branch. The current trace does not establish that the six were part of the original eleven. Follow-up [#868](https://github.com/danhicks96/ostrog-public-ci/issues/868) tracks a bounded fix for the observed band behavior. No simulation change.
+
 ## 2026-11-26: keep flight tracks within one world session (OST-1500)
 
 - Symptom: a desktop save load or fresh world could mix two timelines under one capture header.
