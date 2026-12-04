@@ -2101,6 +2101,48 @@ func test_save_worker_reports_a_failed_write_once() -> void:
 		DirAccess.remove_absolute(path + ".tmp")
 	sim.free()
 
+# A recovery must follow the same capture boundary as a manual load.
+func test_autosave_recovery_seals_only_when_replacing_a_world() -> void:
+	var prefix := ProjectSettings.globalize_path("user://recorder-recovery-%s" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(prefix)
+	var base := prefix.path_join("auto")
+	var first := base + ".0.hfsave"
+	var backup := first + ".old"
+	var capture := prefix.path_join("capture")
+	var saver := SimHost.new()
+	saver.stage_demo(41)
+	check(saver.save_to(first), "queue a synthetic autosave")
+	var status := saver.save_status()
+	var deadline := Time.get_ticks_msec() + 5000
+	while status == "saving" and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(10)
+		status = saver.save_status()
+	check(status == "ok", "the synthetic autosave was written")
+	saver.free()
+	check(DirAccess.rename_absolute(first, backup) == OK, "stage only the interrupted overwrite backup")
+
+	var sim := SimHost.new()
+	check(sim.flight_recorder_start(capture) == "", "start capture before a world exists")
+	check(sim.load_newest_save(base, 2) == backup, "first startup recovers its older copy")
+	check(sim.world_seed() == 41 and sim.debug_log_path() == capture, "startup keeps capturing the recovered world")
+	check(sim.load_from(prefix.path_join("missing.hfsave")) != "", "reject a missing manual save")
+	check(sim.load_newest_save(prefix.path_join("missing"), 2) == "", "reject an empty ring")
+	check(sim.debug_log_path() == capture, "neither failed load seals the running capture")
+	var saved_tick: int = sim.tick()
+	sim.step(240)
+	sim.sync()
+	check(sim.tick() > saved_tick, "advance observable time before the rewind")
+	check(sim.load_newest_save(base, 2) == backup, "recover the same seed during an existing session")
+	check(sim.tick() == saved_tick and sim.debug_log_path() == "", "the rewind closes the old capture")
+	var survey := capture.path_join("survey.jsonl")
+	var closed := FileAccess.get_file_as_string(survey)
+	check(closed.contains('"t":"closed"'), "the capture leaves a close receipt")
+	sim.step(120)
+	sim.sync()
+	check(FileAccess.get_file_as_string(survey) == closed, "no events from the replacement leak into the old capture")
+	sim.debug_log_stop()
+	sim.free()
+
 # OST-011: Catch Up has its own panel at the left edge under the HUD, as tall as its text, clear of
 # the middle where the reading panels (History among them) open, and clear of the bottom bar.
 func test_catch_up_panel_sits_at_the_edge_clear_of_the_reading_panels() -> void:
