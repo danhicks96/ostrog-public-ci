@@ -885,11 +885,14 @@ A breakdown and a quarrel each knock a fixed amount off mood, and the next needs
 
 ### OST-1500 · Record and query unattended simulation diagnostics
 
-**Priority:** High · **Milestone:** Verify long-running simulations · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Priority:** High · **Milestone:** Verify long-running simulations · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#704](https://github.com/danhicks96/ostrog-public-ci/pull/704)
 
 Extend the opt-in decision logger with a Flight Recorder for machine soaks and desktop debugging. Survey provides world summaries and points to anomalies; focused Trace explains actual choices, attempts, failures and outcomes with stable tick and entity references; verified Replay is a follow-up that refuses to claim equivalence on divergence or missing inputs. Local read-only queries should recover useful evidence without opening the game or loading an entire recording. Keep diagnostics separate from narrative history, the Why lens, and the camera director. Any future in-game consumer reads simulation signals independently of the recorder.
 
 **First implementation acceptance:** From an unattended run with no person selected, reopen the output in a fresh process and recover a real decision, attempt, failure and later retry; distinguish missing evidence from a recorded absence. Report capture coverage, dropped output and retention limits. Preserve the build, seed and tick range, bound resource use, leave normal runs without a trace file, and prove equal simulation digests with diagnostics on and off. No new player-facing or gameplay behavior in the first slice.
+
+First implementation landed. The exact-head guard recovered a decision, route attempt, failure, and retry and verified equal world and chronicle output with recording enabled and disabled. A fresh reader recovered the closed seed-77 CLI capture. Verified replay remains a follow-up.
+
 
 ### OST-016 · Let keepers retrieve treasured tools
 
