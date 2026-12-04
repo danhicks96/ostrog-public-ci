@@ -107,6 +107,7 @@ jobs:
       - run: cargo test --workspace
       - name: README tables
         run: |
+          python3 -I tools/tests/readme_tables_guard_test.py
           python3 -I tools/docs/readme_tables.py --check || {
             python3 -I tools/docs/readme_tables.py && git --no-pager diff docs/REFERENCE.md; exit 1; }
 
