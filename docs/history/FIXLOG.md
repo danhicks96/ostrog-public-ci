@@ -22,6 +22,48 @@
   attempt outcomes, explicit coverage notices, and a read-only query.
 - Guard: cover repeated rotation, injected flush failure, off/on digest and durable chronicle,
   and an unattended choice-to-blocked-route-to-retry example.
+## 2026-12-04: a small child hears a tale in talk but does not tell one (OST-870)
+
+- Symptom: a three-month-old told a neighbour that "fever emptied Kaur". On seeds 1-4 over 150
+  days, 8 of 531 tales told in talk had an infant or small child as the teller, all valley-born.
+- Cause: OST-511 kept small children from telling at the hearth, but a tale also passes in an
+  ordinary talk (`lore::on_talk`), and that path read no age. D101 lets only an older child or a
+  grown person tell a realm or old-valley tale.
+- Fix: in `lore::on_talk` a teller below `Childhood::Older` tells nothing; they still hear and
+  keep a tale told to them. The roll is keyed per pair and tick, so skipping it draws nothing.
+- Guard: `tests/lore.rs::a_small_child_hears_a_tale_in_talk_but_does_not_tell_one` (a small child
+  who alone holds a tale never tells it over 60 talks with a grown person; an older child with
+  the same tale does; fails without the fix). Worlds where a small child holds a tale tell fewer
+  tales in talk, so their digest changes.
+- Measured: new read-only example `crates/hf-sim/examples/childhood_census.rs` counts each act
+  of D101 done below its stage, and fosterings while a parent is only away. On seeds 1-4 at 150
+  days, before the fix tales told in talk were the only act below its stage (4/0/3/1 by seed;
+  stone, quarrel, hearth, death told, observance, role and fostered-away were all 0); after it,
+  every count below stage is 0. The umbrella's 700-day run takes about 90 minutes a seed and was
+  not run.
+## 2026-12-04: nobody carried an aim past the morning (OST-324, 326, 327, 328)
+
+- Symptom: wants existed only as the community's one-day proposals and a dice-drawn reason for a lone trip; no
+  person held anything they were reaching for across days, and nothing measured it.
+- Cause: there was no per-person store of wants and no stage that formed one from what had happened to them
+  (the old `mind/intentions.rs` is debug-only and never called).
+- Fix: `aims.rs` adds `Aims` on each agent (saved with `#[serde(default)]`): up to three active wants and the last
+  eight ended, `AimKind` appended-only (`OwnBed`, `Win`, `GetEven`, `MakeFine`). A daily stage (`aims::step`, after
+  `projects` in the pipeline, at 08:41) closes wants that are met or out of time, then forms at most one new want
+  from a recorded cause: two or more nights on the ground in a row give `OwnBed`; a remembered wrong (Hardship
+  about a person, valence -0.6 or worse, opinion -0.3 or lower, not a partner or child) with warmth under 0.5
+  gives `GetEven`; opinion 0.6 or more of an unpaired neighbour gives `Win`; skill 8 and industry 0.6 give
+  `MakeFine`. Each pushes an appended `EventKind::AimTaken` whose because-text names the cause. `progress` reads
+  only the holder's own view. `aims::census` and `examples/aims_census.rs` count wants by kind, how long they
+  have been held and how they ended. RNG purpose `AIMS = 63`. Digests move: `aims` is a new saved agent field.
+  Personality weighting beyond warmth and sociability, `SeePlace`, pursuit and outcomes are left to their own
+  items.
+- Guard: `crates/hf-sim/tests/aims.rs`: `a_night_on_the_ground_twice_forms_a_want_for_a_bed`,
+  `a_night_in_a_bed_does_not_form_the_want`, `a_wrong_remembered_forms_get_even_with_its_doer`,
+  `a_warm_person_lets_a_wrong_go_more_often_than_a_cold_one`, `a_liked_unpaired_neighbour_forms_win`,
+  `aims_are_capped_at_three_and_eight_ended`, `a_want_met_or_out_of_time_is_closed`,
+  `progress_reads_only_the_holders_own_view`, `a_want_survives_a_save`, `aims_census_counts_a_planted_want`,
+  `the_same_world_forms_the_same_aims_at_1_and_6_threads`.
 
 ## 2026-12-04: save recovery and docs verification (#852)
 
@@ -148,6 +190,11 @@ A river crossing lost the river, shore and most objects when the experimental ba
 - Fix: the stone-study offer, the quarrel roll in a talk, and the telling of death accounts now require both people to be old enough (`old_enough_for(Childhood::Older)`).
 - Guards: `thin.rs::a_small_child_does_not_go_to_study_the_stone`, `social.rs::a_small_child_and_a_parent_do_not_quarrel`, `accounts.rs::a_small_child_is_not_told_of_a_death`.
 ## 2026-11-29: a siege weighs on the valley, the water and the beast leave fright, and the end is a relief (OST-517, OST-518, OST-519, OST-544)
+## 2026-11-29 - Keep away deaths from becoming local eyewitness accounts
+
+A death away from the local map no longer creates eyewitness accounts from the person's last local position. Local deaths continue to use the normal witness check. News of an away death still needs to reach people through the simulation; this change does not establish that reporting path.
+
+## 2026-11-29 - Show biped feet entering visible shallow fords
 
 - Symptom: a valley under siege for days kept its mood at +1.00; people who made for higher
   ground felt and remembered nothing; nobody was ever relieved when a siege lifted, the water
@@ -222,6 +269,25 @@ A river crossing lost the river, shore and most objects when the experimental ba
   measurement and the unused `social::reputation` are not touched.
 - Guard: `tests/justice.rs::a_deed_seen_is_held_by_the_one_who_saw_it_and_fades` and
   `::what_a_person_holds_of_others_is_bounded` (the field did not exist before).
+## 2026-11-28: foul-water observations depended on unseen water bodies
+
+- Symptom: foul-water notes could change when unseen water-body grouping changed, even when the
+  water the person could see or smell did not.
+- Fix: group observations using only individually sensed water, bound other patches, and refresh
+  already-known foul water within reach of an intended drinking place.
+- Guard: `tests/sensed_foul_main.rs` covers bounds, intended shores, map edges and smell through
+  an obstruction. The separate planner's use of live body identity remains open.
+
+## 2026-11-28: a direct salt memory kept its warning
+
+- Symptom: a remembered salt source could be reclassified as foul through a different shore's
+  unseen body association, making it eligible for a desperate drink.
+- Fix: keep the direct source's salt tag before considering inferred body associations; a later
+  direct observation can replace that memory.
+- Guard: `tests/water_direct_salt.rs` exercises a reachable direct-salt source, paired hidden
+  mapping, insertion order and actual fresh/foul reinspection. Other live-body and hidden-source
+  planner information leaks remain open.
+
 ## 2026-11-28: the widow's pairing bar lapsed as grave visits eased the bond (follow-up to OST-216/217)
 
 - Symptom: `forbids_pairing` required a bond of 0.5 or more, and each daily grave visit eases the bond by 5%, so a

@@ -255,3 +255,64 @@ fn a_band_stops_at_its_peoples_graves() {
     }
     panic!("no seed had a hamlet whose people went to a neighbour");
 }
+
+#[test]
+fn a_small_child_hears_a_tale_in_talk_but_does_not_tell_one() {
+    // OST-870 (D101): a small child who alone holds a tale talks over and over with a grown
+    // person and never tells it; an older child holding the same tale does.
+    use hf_sim::time::TICKS_PER_YEAR;
+    let mut w = World::opening_world(11);
+    let ids = w.found_party(4);
+    let site = w.history.sites[0].id;
+    let claim = Claim::truth(&w.history.sites[0].ended.clone().unwrap().1);
+    let idx = |w: &World, k: usize| w.agents.iter().position(|a| a.id == ids[k]).unwrap();
+    let now = w.meta.tick as i64;
+    let years = |y: f64| now - (y * TICKS_PER_YEAR as f64) as i64;
+    // 0: a small child, 1: an older child, 2 and 3: grown (a human's 4.5, 9 and 30 years,
+    // scaled to the kind's maturity).
+    for (k, part) in [(0, 0.3), (1, 0.6), (2, 2.0), (3, 2.0)] {
+        let i = idx(&w, k);
+        w.agents[i].born = years(w.agents[i].stage_years().0 as f64 * part);
+        w.agents[i].tales.clear();
+    }
+    let now = w.meta.tick;
+    assert_eq!(
+        w.agents[idx(&w, 0)].childhood(now),
+        Some(hf_sim::agents::Childhood::Small)
+    );
+    assert_eq!(
+        w.agents[idx(&w, 1)].childhood(now),
+        Some(hf_sim::agents::Childhood::Older)
+    );
+    for k in [0, 1] {
+        let i = idx(&w, k);
+        w.agents[i].tales.push(Tale {
+            site,
+            claim: claim.clone(),
+            teller: None,
+            how: "their family's memory".into(),
+            heard: 0,
+        });
+    }
+    for _ in 0..60 {
+        let (small, grown) = (idx(&w, 0), idx(&w, 2));
+        hf_sim::lore::on_talk(&mut w, small, grown);
+        let (older, other) = (idx(&w, 1), idx(&w, 3));
+        hf_sim::lore::on_talk(&mut w, older, other);
+        w.meta.tick += 1;
+    }
+    let told_by = |w: &World, k: usize| {
+        w.events
+            .pending
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::TaleTold { teller, .. } if teller == ids[k]))
+            .count()
+    };
+    assert_eq!(told_by(&w, 0), 0, "a small child told a tale");
+    assert!(
+        w.agents[idx(&w, 2)].tales.is_empty(),
+        "the grown listener heard nothing from the small child"
+    );
+    assert!(told_by(&w, 1) >= 1, "an older child tells it");
+    assert!(!w.agents[idx(&w, 3)].tales.is_empty());
+}

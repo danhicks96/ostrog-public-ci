@@ -237,7 +237,12 @@ fn candidates(w: &World, from: TilePos, radius: i32) -> Vec<Spot> {
 fn believed_tag(w: &World, knowledge: &crate::mind::knowledge::Knowledge, s: &Spot) -> Option<u16> {
     use crate::mind::knowledge::Known;
     let mut tag = knowledge.get(Known::Water(s.source)).map(|b| b.tag);
-    if tag == Some(crate::floods::TAG_WATER_FOUL) {
+    // A salt belief for this exact source cannot be downgraded by an inferred
+    // association with another shore. A later reinspection can replace it.
+    if matches!(
+        tag,
+        Some(crate::floods::TAG_WATER_FOUL | crate::floods::TAG_WATER_SALT)
+    ) {
         return tag;
     }
     let body = crate::floods::body_at(w, s.source)?;

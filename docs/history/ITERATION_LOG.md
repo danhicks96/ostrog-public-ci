@@ -377,3 +377,10 @@ site).
 `Structure` gains `quality` (0.5 for raw-built kinds and old saves). Nothing reads it yet, so
 behaviour is unchanged, but the new encoded key moves every digest once.
 
+
+## 2026-12-04 — Wants a person holds (OST-324, 326, 327, 328)
+
+Simulation digests change: `Agent` gains a saved `aims` field (new encoded key, so every digest
+moves once), and a daily `aims` stage after `projects` now records `AimTaken` events (a want for a
+bed after two nights on the ground, and the RNG-gated `GetEven`, `Win` and `MakeFine` wants drawn
+from their own `AIMS` stream). No other system reads wants yet, so nothing else people do changes.

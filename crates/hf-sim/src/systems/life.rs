@@ -633,8 +633,10 @@ fn die_at(w: &mut World, id: AgentId, cause: String, body_here: bool) {
             cause: cause.clone(),
         },
     );
-    // Those who saw it hold an account of it (#452).
-    crate::accounts::witnessed(w, i, death, &cause);
+    // A local witness cannot see a death that happened away from this map.
+    if body_here {
+        crate::accounts::witnessed(w, i, death, &cause);
+    }
     // Their people lay them to rest by a rite (P7), once someone awake has come to them
     // (C68, #220: before this the rite was done on the tick of the death, by someone who could
     // be asleep across the valley); a person nobody lays to rest within a day begins unrested

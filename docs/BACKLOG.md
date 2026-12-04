@@ -1029,7 +1029,7 @@ Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving
 
 ### OST-1314 · The night watch can be kept by the same two people while strangers camp
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#790](https://github.com/danhicks96/ostrog-public-ci/pull/790)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#790](https://github.com/danhicks96/ostrog-public-ci/pull/790)
 
 Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighbour scenario (`nights_with_strangers` in `crates/hf-sim/tests/threats.rs`) were watched by only two different people and no alarm was raised; on main the same seed gave four watchers and three alarms. Find out from a run of seed 7 who was named each night and why the others were not, decide whether the pass-round rule or the test is at fault, fix that one, and sweep seeds 1-10 in the tests rather than three chosen ones.
 
@@ -2645,7 +2645,7 @@ Epic: the North Star — people who feel alive (3/4/5/3 toward 10/10). Tracking 
 
 ### OST-870 · Childhood is not a stage: an hour-old baby is told of a death, a baby studies the portal stone and quarrels with her mother, a nine-year-old leads the winter observance
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#859](https://github.com/danhicks96/ostrog-public-ci/pull/859)
 
 Inner life and living world. In The Sims and RimWorld a baby, a toddler and a child each look and act their age; here a newborn takes part in every adult act from its first hour, so a watcher cannot tell a family from a work crew, and a child's growing up has no beats to show. a related item and OST-818 give children their own play; these slices take away what children should not yet do. Tracking issue: [#427](https://github.com/danhicks96/ostrog-public-ci/issues/427).
 
@@ -2677,7 +2677,7 @@ Watcher and measurement. the maintainer asked for both. Watching one person, a d
 
 ### OST-875 · Decided: childhood has three stages below grown (infant under 2, small child under 7, older child under 15), and what a child may do at each
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#859](https://github.com/danhicks96/ostrog-public-ci/pull/859)
 
 Inner life. The gates in a related item to a related item need ages, and they are a design choice that changes how the game looks: when a child may first quarrel, hear of a death, or speak at the hearth. D93 says a slice that changes how the game works starts as a decision for the maintainer. Tracking issue: [#439](https://github.com/danhicks96/ostrog-public-ci/issues/439).
 
@@ -3037,7 +3037,7 @@ Part of OST-141. DF's legends let you open any year; a watcher should be able to
 
 **Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
-Merged in #843 (which replaced #824). The test passes; checking that the five links show in the client panel is still to do.
+Merged in #843 (which replaced #824). The grouped-record test passes. The client does not yet expose the five links; the OST-142 History year panel still needs to pass the selected group to the record query.
 
 Part of OST-141. DF's legends filter events by type; the commonest question is "who died, who was born". Tracking issue: [#60](https://github.com/danhicks96/ostrog-public-ci/issues/60).
 
@@ -3045,9 +3045,9 @@ Part of OST-141. DF's legends filter events by type; the commonest question is "
 
 ### OST-144 · The Legends world page does not mention the valley the game is about
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
-Merged in #843 (which replaced #824). The test passes; checking that the link opens in the client is still to do.
+Merged in #843 (which replaced #824). The two-community Rust guard passes. A fresh seed-3 client on Godot 4.6.3 opened the valley community from the visible Legends world page and returned through its world link.
 
 Part of OST-141. Tracking issue: [#61](https://github.com/danhicks96/ostrog-public-ci/issues/61).
 
@@ -3193,7 +3193,7 @@ Story engine and rule 3 (knowledge belongs to people). A custom begins when some
 
 ### OST-172 · Ulounor was out of every community for about 90 days on seed 5 with no walk-out, exile or split line: find which code cleared it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** None
 
 A person silently outside every community loses feuds, roles and the welcome rules without any line a watcher could read. If it is not by design it is a separate bug. Tracking issue: [#87](https://github.com/danhicks96/ostrog-public-ci/issues/87).
 
@@ -4583,7 +4583,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-324 · Nobody carries an aim of their own for more than a morning: wants are one-day proposals and a dice-picked trip
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 - Pillar: inner life (audit gap #4; roadmap item 4). - In The Sims, each person always holds a few short-term wants and fears, drawn from traits, mood and life stage, under one lifetime aspiration. Meeting a want gives a good feeling and progress, and the watcher reads a person's personality from what they are reaching for. - DF's dwarves carry preferences and goals ("dreams") across their lives and react when those are thwarted. - In Ostrog a watcher cannot see anyone wanting anything across days. Tracking issue: [#500](https://github.com/danhicks96/ostrog-public-ci/issues/500).
 
@@ -4599,7 +4599,7 @@ Two goal systems, one dead, mislead the next developer. Two parts are worth keep
 
 ### OST-326 · There is no count of what people want: add an aims census before any want rule lands
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 Each later rule needs a number to tune against (the targets in OST-324, OST-339). Measurement goes first. Tracking issue: [#502](https://github.com/danhicks96/ostrog-public-ci/issues/502).
 
@@ -4607,7 +4607,7 @@ Each later rule needs a number to tune against (the targets in OST-324, OST-339)
 
 ### OST-327 · Two nights on the ground and nobody wants a bed of their own: add the daily aims stage and first rule
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 This is the first visible want, and the cause is a plain one. It opens the stage every later rule plugs into. Tracking issue: [#503](https://github.com/danhicks96/ostrog-public-ci/issues/503).
 
@@ -4617,7 +4617,7 @@ This is the first visible want, and the cause is a plain one. It opens the stage
 
 ### OST-328 · Nobody sets their heart on someone or on getting even with them: add the Win and GetEven want rules
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 Love and grudges are the wants a watcher reads most easily ("Mordric means to get even with Rossin"). Tracking issue: [#504](https://github.com/danhicks96/ostrog-public-ci/issues/504).
 
