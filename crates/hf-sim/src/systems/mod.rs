@@ -55,6 +55,7 @@ pub const PIPELINE: &[Stage] = &[
     ("building", crate::building::step),    // snow on roofs, and roofs that lose their wall
     ("nav", nav::step),
     ("projects", projects::step), // what people want done, proposed with why
+    ("aims", crate::aims::step),  // what each is reaching for (OST-324)
     ("settlement", settlement::step),
     ("rescue", rescue::step), // a way dug down to someone cut off below (#439)
     ("society", society::step),
