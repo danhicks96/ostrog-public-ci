@@ -104,7 +104,21 @@ jobs:
         run: python3 -I tools/art/provenance_check.py
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - name: Install cargo-nextest 0.9.148
+        shell: bash
+        run: |
+          archive=cargo-nextest-0.9.148-x86_64-unknown-linux-gnu.tar.gz
+          tmp_dir=$(mktemp -d)
+          trap 'rm -rf "$tmp_dir"' EXIT
+          cd "$tmp_dir"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.148/$archive"
+          printf '%s  %s\n' 223ba936714cc861a9cdedad5a8eb664dfdd69d6fbdf6cea6aa8184f523290dc "$archive" | sha256sum --check
+          tar -xzf "$archive" cargo-nextest
+          install -m 0755 cargo-nextest "${CARGO_HOME:-$HOME/.cargo}/bin/cargo-nextest"
+      # Use the profile that gives timing-sensitive tests every available slot.
+      - run: cargo nextest run --workspace --profile default --test-threads 2
+      - run: cargo test --workspace --doc
       - name: README tables
         run: |
           python3 -I tools/docs/readme_tables.py --check || {
