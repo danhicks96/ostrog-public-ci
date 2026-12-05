@@ -3030,7 +3030,7 @@ Part of OST-135. DF lets you go from a tomb to the figure buried in it. Tracking
 
 ### OST-142 · In History, year 3 is a line of counts with nothing behind it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of OST-141. DF's legends let you open any year; a watcher should be able to. Tracking issue: [#59](https://github.com/danhicks96/ostrog-public-ci/issues/59).
 
