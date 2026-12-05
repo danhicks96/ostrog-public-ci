@@ -2616,7 +2616,7 @@ Part of a related item. RimWorld's letters stay until read; DF's announcements c
 
 ### OST-861 · A viewer who only ever glances never gets a summary of the day, because nothing opens one by itself
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of a related item. RimWorld's letters arrive on their own and wait at the screen edge; a pure watcher should get the day's life changes the same way, never as a pause. Tracking issue: [#401](https://github.com/danhicks96/ostrog-public-ci/issues/401).
 
