@@ -936,9 +936,11 @@ Mood adds every long memory together with no bound, no fading and no habituation
 
 ### OST-174 · Say once that someone is whispered about
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#730](https://github.com/danhicks96/ostrog-public-ci/pull/730)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#730](https://github.com/danhicks96/ostrog-public-ci/pull/730)
 
 A suspicion held by three neighbours reads like one held by one. When three different community members come to hold a suspicion of the same person, say it once per person per twenty days with an appended Notable `WidelySuspected` event, and not again for a fourth.
+
+Merged in #730. The separate 600-day frequency measurement is tracked in [#731](https://github.com/danhicks96/ostrog-public-ci/issues/731).
 
 **Acceptance:** Three neighbours who suspect a marked sleeper on different nights give exactly one `WidelySuspected` with a count of three, on the night of the third, and none after a fourth. The enum-order check passes and a FIXLOG entry is added.
 
@@ -1370,7 +1372,7 @@ Add `crates/hf-sim/examples/biography_census.rs`: for each colonist who lived at
 
 ### OST-162 · Share one scenario party builder and hour-stepping helper that feeds the alive tally
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#760](https://github.com/danhicks96/ostrog-public-ci/pull/760)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#760](https://github.com/danhicks96/ostrog-public-ci/pull/760)
 
 Add `crates/hf-sim/tests/support/alive.rs` with `party(n, seed)` (the `feelings.rs` builder, with a community founded and everyone joined so the hourly sample sees them) and `run_hours(w, hours, tally)`, which steps an hour at a time and feeds `AliveTally`. Tracking issue: [#78](https://github.com/danhicks96/ostrog-public-ci/issues/78).
 
