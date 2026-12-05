@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-05 — reject Windows packages without the game pack (#872)
+
+- Both packaging paths checked the Windows executable and bridge, but could archive an export without its separate `ostrog.pck`. The app-update archive was not checked for those entries before upload.
+- Both paths now reject a missing or invalid-looking sidecar. The publisher requires the executable, bridge and pack once each in both ZIP layouts and checks the pack header. This does not verify the resources inside the pack.
+- The package fixtures reject missing, empty and wrong-magic packs. The publisher also rejects a truncated pack and verifies that rejected ZIPs never reach the upload command.
+
+
 
 
 

@@ -28,6 +28,7 @@ mkdir -p releases/ostrog-windows-x64 releases/ostrog-windows-x64-portable/app \
   --export-release "Windows Desktop" ../releases/ostrog-windows-x64/ostrog.exe)
 test -s releases/ostrog-windows-x64/ostrog.exe
 test -s releases/ostrog-windows-x64/hf_godot.dll
+bash "${ROOT}/tools/release/verify_windows_pck.sh" releases/ostrog-windows-x64/ostrog.pck
 cp docs/REFERENCE.md releases/ostrog-windows-x64/README.md
 echo "$VERSION" > releases/ostrog-windows-x64/VERSION
 

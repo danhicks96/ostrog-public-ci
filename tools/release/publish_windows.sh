@@ -60,6 +60,23 @@ def check_non_github_https(url: str, label: str) -> None:
             f"{label} must point at the friend-installer mirror host, not private GitHub ({url})"
         )
 
+def check_windows_app(package, prefix, archive_name):
+    # The Windows export preset leaves the game data in a separate PCK.
+    required = ("ostrog.exe", "hf_godot.dll", "ostrog.pck")
+    for member in required:
+        name = prefix + member
+        entries = [info for info in package.infolist() if info.filename == name]
+        if len(entries) != 1 or entries[0].file_size == 0:
+            raise SystemExit(f"{archive_name}: missing, empty or duplicate entry: {name}")
+        if member == "ostrog.pck":
+            with package.open(entries[0]) as pck:
+                if entries[0].file_size < 32 or pck.read(4) != b"GDPC":
+                    raise SystemExit(f"{archive_name}: invalid pack header: {name}")
+
+
+with zipfile.ZipFile(archive_path) as package:
+    check_windows_app(package, "ostrog-windows-x64/", archive_path.name)
+
 if manifest_arg:
     manifest_path = Path(manifest_arg)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -78,11 +95,10 @@ required = {
     root + "launcher.toml",
     root + "README.md",
     root + "VERSION",
-    root + "app/ostrog.exe",
-    root + "app/hf_godot.dll",
     root + "data/.keep",
 }
 with zipfile.ZipFile(portable_path) as package:
+    check_windows_app(package, root + "app/", portable_path.name)
     names = {info.filename for info in package.infolist() if not info.is_dir()}
     missing = sorted(required - names)
     if missing:
