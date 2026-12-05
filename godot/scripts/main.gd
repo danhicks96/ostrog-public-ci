@@ -8,6 +8,7 @@ const Timelapse := preload("res://scripts/timelapse.gd")
 const TimelapsePanel := preload("res://scripts/timelapse_panel.gd")
 const HistoryReel := preload("res://scripts/history_reel.gd")
 const AwayMap := preload("res://scripts/away_map.gd")
+const HistoryPanel := preload("res://scripts/history_panel.gd")
 ## The key list, shown on [?] (and once, on a first launch) instead of on every HUD line (#181).
 const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
 const TICKS_PER_SEC := 20.0
@@ -157,6 +158,8 @@ var look_anchor_tick := 0
 var catchup_span := "since_look"
 var catchup_span_btns := {}
 var summary_panel: PanelContainer
+## The History text and the colony year opened in it (OST-142); shown in summary_box.
+var history_panel := HistoryPanel.new()
 ## The valley's ending (C60): shown once, when nobody of any community is left in it.
 var ending_shown := false
 var ending_accum := 0.0
@@ -1993,9 +1996,17 @@ func _on_legends_year(v: float) -> void:
 		when = "now"
 	legends_year_label.text = "The world %s (the valley in white, ruins dark%s)" % [when, ", ringed: where those away are" if away.size() > 0 else ""]
 
-## A link in the History text: "why:ID" opens that event's chain of causes.
+## A link in the History text: "year:..." opens, pages or closes a colony year (OST-142);
+## "why:ID" opens that event's chain of causes.
 func _on_history_link(meta) -> void:
 	var page := str(meta)
+	if history_panel.follow(page):
+		if _render_history():
+			# Bring the opened year to the top; closing one leaves the panel at its start.
+			if history_panel.open_line >= 0:
+				summary_box.scroll_to_paragraph.call_deferred(history_panel.open_line)
+			_fx("ui_click")
+		return
 	if not page.begins_with("why:"):
 		return
 	legends_back.clear()
@@ -2003,36 +2014,20 @@ func _on_history_link(meta) -> void:
 	_show_legends(page)
 	_fx("ui_click")
 
+## Opens History with every year closed.
 func _show_history() -> void:
-	var d: Dictionary = sim.history(14)
-	if d.is_empty():
+	history_panel.reset()
+	if not _render_history():
 		return
-	# The colony's own years first, newest first, then the record and its customs, then the
-	# past (#203: it opened on "501 years before the portal" and ~150 rows of the wider world).
-	var s := "[b]History[/b]\n\n"
-	for e in d["colony"]:
-		s += "[b]%s[/b]  %s\n" % [e[0], e[1] if e[1] != "" else "quiet"]
-	s += "\n[b]The record[/b]\n"
-	for l in d["lines"]:
-		s += l + "\n"
-	if d["customs"].size() > 0:
-		s += "\n[b]Why they do what they do[/b]\n"
-		for c in d["customs"]:
-			s += c + "\n"
-	if d["valley"].size() > 0:
-		s += "\n[b]The valley before the portal[/b]\n"
-		for e in d["valley"]:
-			s += "[b]%s[/b]  %s\n" % [e[0], e[1]]
-	if d["world"].size() > 0:
-		s += "\n[b]The wider world[/b]  [color=#9a9a9a][L] Legends has every year[/color]\n"
-		for e in d["world"]:
-			s += "[b]%s[/b]  %s\n" % [e[0], e[1]]
-			for n in e[2]:
-				s += "    %s\n" % n
-	s += "\n[color=#9a9a9a]H or Esc to close   [V] toggles the view to what the community has seen[/color]"
-	summary_box.text = s
 	panels.open(&"summary")
 	_fx("ui_page")
+
+func _render_history() -> bool:
+	var d: Dictionary = sim.history(30)
+	if d.is_empty():
+		return false
+	summary_box.text = history_panel.text(d, sim)
+	return true
 
 # ---------------------------------------------------------------- timelapse (#484)
 func _sync_timelapse_panel() -> void:
