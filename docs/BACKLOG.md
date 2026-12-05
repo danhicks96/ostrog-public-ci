@@ -2086,7 +2086,7 @@ Courtship duration is untuned. After the pairing census and courtship rules land
 
 ### OST-800 · Epic M8: ship
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Windows (OW) · **Public PR:** Pending
 
 Epic M8: ship. Tracking issue: [#142](https://github.com/danhicks96/ostrog-public-ci/issues/142).
 
