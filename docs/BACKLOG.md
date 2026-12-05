@@ -2648,11 +2648,11 @@ Epic: the North Star — people who feel alive (3/4/5/3 toward 10/10). Tracking 
 
 ### OST-870 · Childhood is not a stage: an hour-old baby is told of a death, a baby studies the portal stone and quarrels with her mother, a nine-year-old leads the winter observance
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#859](https://github.com/danhicks96/ostrog-public-ci/pull/859)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#859](https://github.com/danhicks96/ostrog-public-ci/pull/859)
 
 Inner life and living world. In The Sims and RimWorld a baby, a toddler and a child each look and act their age; here a newborn takes part in every adult act from its first hour, so a watcher cannot tell a family from a work crew, and a child's growing up has no beats to show. a related item and OST-818 give children their own play; these slices take away what children should not yet do. Tracking issue: [#427](https://github.com/danhicks96/ostrog-public-ci/issues/427).
 
-**Acceptance:** See the tracking issue.
+**Acceptance:** The four-seed 700-day census met the issue criteria. There were no below-stage counts or fosterings of children whose parents were away. See the 2026-12-05 result in FIXLOG.
 
 ### OST-871 · Verdicts come at 18:15 by formula, amends are an opinion bump, a siege wall falls by the calendar and a ransom appears at the houses: let people judge, make good, batter and carry
 
@@ -3252,9 +3252,9 @@ Inner life. Collapse should be a person pushed past their limit by something a w
 
 ### OST-509 · A four-month-old sat by the portal stone "a long while" and began to understand it: only an older child or a grown person goes to study the stone
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
-Merged in #801 with its guard tests; the measured part of the acceptance is not yet recorded, so the entry stays in review.
+Merged in #801 with its guard tests. The 700-day census on seeds 1–4 reported no below-stage cases.
 
 Inner life. Studying an uncanny stone is one of the strangest things an adult in the valley does; done by a baby it reads as a bug, and the "began to understand it" beat, which unlocks choices (`thin.rs:624`: "Someone who does chooses what to do"), is spent on someone who cannot choose. Tracking issue: [#115](https://github.com/danhicks96/ostrog-public-ci/issues/115).
 
@@ -3262,9 +3262,9 @@ Inner life. Studying an uncanny stone is one of the strangest things an adult in
 
 ### OST-510 · Kelowen quarrelled with her mother at eight months, and her child Cordel with her at ten months: a talk with an infant or small child never turns into a quarrel
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
-Merged in #801 with its guard tests; the measured part of the acceptance is not yet recorded, so the entry stays in review.
+Merged in #801 with its guard tests. The 700-day census on seeds 1–4 reported no below-stage cases.
 
 Inner life. A toddler cries and a parent loses patience; neither is a quarrel between equals, with a lasting grudge on both sides. Each such row also lowers a parent's opinion of their baby by 0.15, which then shapes the child's whole life of ties. Tracking issue: [#117](https://github.com/danhicks96/ostrog-public-ci/issues/117).
 
@@ -3272,9 +3272,9 @@ Inner life. A toddler cries and a parent loses patience; neither is a quarrel be
 
 ### OST-512 · Cordel was told "something took Lirnor" 68 minutes after birth: deaths are told in talk only to an older child or a grown person
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#801](https://github.com/danhicks96/ostrog-public-ci/pull/801)
 
-Merged in #801 with its guard tests; the measured part of the acceptance is not yet recorded, so the entry stays in review.
+Merged in #801 with its guard tests. The 700-day census on seeds 1–4 reported no below-stage cases.
 
 Inner life. A baby does not take in news of a death, and a dark account makes the listener uneasy at the place for good. With a related item (children taking up fears) and a related item (people telling their own lives), what a child is told will shape them; it should start when they can understand it. Tracking issue: [#124](https://github.com/danhicks96/ostrog-public-ci/issues/124).
 
