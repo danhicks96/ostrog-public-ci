@@ -61,13 +61,48 @@ class UndergroundView:
 	func get_viewport() -> Viewport:
 		return viewport
 
+## The client with its launch and per-frame paths off, for clicking its real Catch Up buttons
+## (OST-860). No _ready, so no settings, saves, wizard or world; no _input, so the idle-return
+## trigger (OST-012) cannot open the panel; the player's announce.cfg is not read.
+class CatchUpClickMain:
+	extends "res://scripts/main.gd"
+
+	var opened_cards := 0
+	var shown_span := ""
+	var shown_card: Dictionary = {}
+
+	func _ready() -> void:
+		pass
+
+	func _process(_d: float) -> void:
+		pass
+
+	func _input(_e: InputEvent) -> void:
+		pass
+
+	func _unhandled_input(_e: InputEvent) -> void:
+		pass
+
+	func _load_announce() -> void:
+		pass
+
+	func _open_catch_up(card: Dictionary, span_id: String) -> void:
+		# Capture the native reply from the clicked handler, then render the same card.
+		opened_cards += 1
+		shown_span = span_id
+		shown_card = card
+		super._open_catch_up(card, span_id)
+
+## test_ methods that need frames: _init leaves them to _wizard_valley_tests.
+const FRAME_TESTS := ["test_since_you_looked_button_opens_spans"]
+
 var failed := 0
 var passed := 0
 
 func _init() -> void:
 	for m in get_method_list():
 		var n: String = m["name"]
-		if n.begins_with("test_"):
+		if n.begins_with("test_") and not FRAME_TESTS.has(n):
 			var before := failed
 			call(n)
 			if failed == before:
@@ -105,7 +140,7 @@ func _process(_d: float) -> bool:
 
 # The wizard tests that need frames: each runs in turn, then the totals are printed.
 func _wizard_valley_tests() -> void:
-	for n in ["wizard_seed_is_random_per_new_game_and_kept_across_pages", "wizard_preview_follows_the_place"]:
+	for n in ["wizard_seed_is_random_per_new_game_and_kept_across_pages", "wizard_preview_follows_the_place"] + FRAME_TESTS:
 		var before := failed
 		await call(n)
 		if failed == before:
@@ -2233,4 +2268,88 @@ func test_catch_up_has_one_control_and_the_spans_the_bridge_knows() -> void:
 	check(sim.catch_up_span("last_week").is_empty(), "an unknown span answers nothing")
 	var since: Dictionary = sim.catch_up_since(0)
 	check(since.has("has_news"), "since-look says whether there is news")
+	sim.free()
+
+## A left click at the button's centre, pushed through the viewport: mouse events only.
+func _left_click(b: Button) -> void:
+	var at: Vector2 = b.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	get_root().push_input(motion, true)
+	await process_frame
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = at
+		click.global_position = at
+		get_root().push_input(click, true)
+		await process_frame
+
+# OST-860: the bar's Catch Up button, clicked, reaches the real handler with no key and no focus
+# change, and the panel's Yesterday button, clicked, shows the previous day's tick range. The UI,
+# handlers and bridge are the client's own; the input is synthetic and headless, not a person at a
+# real window. Which rows fall inside a span is covered in crates/hf-sim/tests/catch_up.rs.
+func test_since_you_looked_button_opens_spans() -> void:
+	var before := failed
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(1)
+	# The staged world is at day 7, 10:00, with epoch zero and 28800 ticks per day.
+	var day := 28800
+	var today := 7 * day
+	var now := today + 10 * 1200
+	check(sim.epoch() == 0 and sim.tick() == now, "fixture: epoch %d, tick %d" % [sim.epoch(), sim.tick()])
+
+	var main := CatchUpClickMain.new()
+	main.sim = sim
+	main.look_anchor_tick = now - 2400
+	main.assets = preload("res://scripts/assets.gd").new()
+	main.persist = preload("res://scripts/persist.gd").new()
+	main.persist.settings["help_seen"] = true
+	get_root().add_child(main)
+	main._build_ui()
+	for i in 3:
+		await process_frame
+
+	var item: Button = main.bar_buttons.get("catchup")
+	var yesterday: Button = main.catchup_span_btns.get("previous_day")
+	if item == null or yesterday == null:
+		check(false, "Catch Up and Yesterday must both have a mouse control")
+		main.free()
+		sim.free()
+		return
+	var screen := get_root().get_visible_rect()
+	check(item.is_visible_in_tree() and screen.has_point(item.get_global_rect().get_center()), "the Catch Up button is on screen")
+	check(main.opened_cards == 0 and not main.panels.is_open(&"catchup"), "Catch Up starts closed")
+	var focus := get_root().gui_get_focus_owner()
+	await _left_click(item)
+	check(main.panels.is_open(&"catchup") and main.catchup_panel.is_visible_in_tree(), "a click on the bar button opens Catch Up")
+	check(main.hint_used_bar and main.catchup_span == "since_look", "through the bar handler, on Since I looked")
+	check(main.opened_cards == 1 and main.shown_span == "since_look", "the bar click shows one native Since I looked card")
+	check(int(main.shown_card.get("from", -1)) == now - 2400 and int(main.shown_card.get("to", -1)) == now, "the opened card uses the look anchor")
+	check(main.catchup_title.text.contains("(2.0 game-hours)"), "the title reflects the opened Since I looked card")
+	check(get_root().gui_get_focus_owner() == focus, "the click moves no keyboard focus")
+	check(main.window_focused and main.focus_lost_tick == -1, "no window focus change was involved")
+
+	for i in 3:
+		await process_frame
+
+	check(yesterday.is_visible_in_tree() and screen.has_point(yesterday.get_global_rect().get_center()), "the Yesterday button is on screen")
+	await _left_click(yesterday)
+	check(main.panels.is_open(&"catchup") and main.catchup_span == "previous_day", "a click on Yesterday picks that span")
+	check(yesterday.text == "[Yesterday]", "the selected Yesterday button is marked")
+	check(main.catchup_title.text.contains("(24.0 game-hours)"), "the panel displays a whole day")
+	check(get_root().gui_get_focus_owner() == focus, "the span click moves no keyboard focus")
+	# Chronology is (from, to]. Inspect the response the click actually rendered, not a second
+	# request for Yesterday: a wrong full-day span could otherwise pass the 24-hour title check.
+	var from := int(main.shown_card.get("from", -1))
+	var to := int(main.shown_card.get("to", -1))
+	check(main.opened_cards == 2 and main.shown_span == "previous_day", "the Yesterday click shows one new native card")
+	check(from == today - day - 1 and to == today - 1, "the Yesterday click renders exact previous-day bounds: %d..%d" % [from, to])
+	if failed == before:
+		print("GD_TEST_CLICK yesterday native bounds (%d, %d]" % [from, to])
+
+	main.free()
 	sim.free()
