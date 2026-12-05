@@ -2,6 +2,13 @@
 
 
 
+
+## 2026-12-05 — repeat foul-water illness trace (OST-609)
+
+- Current Steady seed 7 through day 300 on 3fb48dc recorded 416 foul drinks and 56 new flux cases in 36 people. Twenty were repeat cases, with at most four cases for one person.
+- All 20 repeat drinks came from water believed foul when they drank; none came from below the bank. Nine had a recent matching desperate search, one an ordinary search, and ten had no matching search in the previous game-hour. A matching search does not prove which Drink goal was committed.
+- This identifies where to look next, not an attribution for all repeats or for the original historical cohort. Trace the committed Drink goal and compare its intended source with the source at the drink. No simulation change.
+
 ## 2026-12-05 — the childhood gates pass the 700-day census (OST-870)
 
 The childhood census from #859 ran for 700 days on seeds 1–4, using the merged simulation code. There were zero below-stage events in every tracked category, including among valley-born children, and no fostering with a parent away on a caravan or journey.
