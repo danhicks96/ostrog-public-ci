@@ -2612,7 +2612,7 @@ Part of a related item: presence is when the viewer last touched or looked at th
 
 Part of a related item. RimWorld's letters stay until read; DF's announcements can be reopened. The catch-up should be one click away. Tracking issue: [#399](https://github.com/danhicks96/ostrog-public-ci/issues/399).
 
-**Acceptance:** Test `tools/gd_test.gd::test_since_you_looked_button_opens_spans` (pressing the item opens `&"catch_up"`; the "yesterday" span asks for the previous day's tick range). Done when the click-only session can open it.
+**Acceptance:** Test `tools/gd_test.gd::test_since_you_looked_button_opens_spans`. Clicking the bar opens `&"catchup"`. Clicking Yesterday displays the native card for the exact previous-day tick range. The click-only session opens it without a key or focus change.
 
 ### OST-861 · A viewer who only ever glances never gets a summary of the day, because nothing opens one by itself
 
