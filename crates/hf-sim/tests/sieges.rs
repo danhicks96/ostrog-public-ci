@@ -4,6 +4,9 @@ use hf_sim::events::EventKind;
 use hf_sim::time::TICKS_PER_DAY;
 use hf_sim::World;
 
+#[path = "../examples/crisis_census.rs"]
+mod crisis_census;
+
 /// An opening world four days on, with the first inhabited place beyond the valley holding a
 /// grudge enough to send a host. Returns the world and that place's id.
 fn aggrieved(seed: u64) -> (World, u32) {
@@ -160,10 +163,39 @@ fn someone_carried_off_may_be_let_go_and_come_home() {
     }
     let mut home = false;
     for d in 0..30 {
-        w.meta.tick = tick + d * TICKS_PER_DAY;
+        let next = tick + d * TICKS_PER_DAY;
+        w.meta.tick = next - 1;
+        let mut census = crisis_census::Census::attach(&w);
+        let pre = crisis_census::pre_tick(&w);
+        w.meta.tick = next;
         hf_sim::siege::daily(&mut w);
         if w.agents.iter().any(|a| a.id == who) {
             home = true;
+            let row = w
+                .events
+                .pending
+                .iter()
+                .find(|e| matches!(e.kind, EventKind::Returned { agent, .. } if agent == who))
+                .expect("actual return row");
+            census.note(&pre, &w, std::slice::from_ref(row));
+            let capture = census
+                .crises
+                .iter()
+                .find(
+                    |c| matches!(c.what, crisis_census::What::Capture { who: id, .. } if id == who),
+                )
+                .expect("known captivity");
+            assert_eq!(
+                capture.end,
+                crisis_census::End::Row {
+                    event: row.id,
+                    tick: next
+                }
+            );
+            assert!(
+                census.unpaired.is_empty(),
+                "return must close the right captivity"
+            );
             break;
         }
     }
@@ -483,4 +515,825 @@ fn a_siege_weighs_on_the_valley_and_its_end_is_a_relief() {
             && r.subject == Subject::Place(camp)
             && r.valence < 0.0));
     }
+}
+
+/// OST-513: the census reports a captive's partner as kin, from the reading taken before the
+/// capture.
+#[test]
+fn the_crisis_census_sees_a_capture() {
+    use crisis_census::{pre_tick, Census, End, Onset, Relation, What};
+    let (mut w, k, vi) = downed_beside_a_host(0);
+    let victim = w.agents[vi].id;
+    let pi = (0..w.agents.len())
+        .find(|&j| {
+            let a = &w.agents[j];
+            j != vi && a.alive && a.community.is_some() && a.band.is_none()
+        })
+        .expect("someone to be their partner");
+    let partner = w.agents[pi].id;
+    for a in w.agents.iter_mut() {
+        if a.partner == Some(victim) || a.partner == Some(partner) {
+            a.partner = None;
+        }
+    }
+    w.agents[vi].partner = Some(partner);
+    w.agents[pi].partner = Some(victim);
+    let since = match w.bands[k].state {
+        hf_sim::threat::BandState::Camped(s) => s,
+        _ => unreachable!(),
+    };
+    let noon = w.meta.tick;
+    let mut census = Census::attach(&w);
+    let mut mood_before = 0.0;
+    // Not every one brought down is carried off (half the time): try a few moments.
+    for n in 0..24u64 {
+        let next = noon + n * 17;
+        w.meta.tick = next - 1;
+        let p = w.agents.iter_mut().find(|a| a.id == partner).unwrap();
+        p.mood = -0.31;
+        mood_before = p.mood;
+        let pre = pre_tick(&w);
+        w.meta.tick = next;
+        w.agents.iter_mut().find(|a| a.id == partner).unwrap().mood = 0.27;
+        hf_sim::siege::besiege(&mut w, k, since);
+        census.note(&pre, &w, &w.events.pending);
+        if w.overworld.away.iter().any(|a| a.id == victim) {
+            break;
+        }
+    }
+    let row = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::Captured { agent, .. } if agent == victim))
+        .expect("carried off")
+        .clone();
+    // The same rows noted again add nothing.
+    let pre = pre_tick(&w);
+    census.note(&pre, &w, &w.events.pending);
+    let captures: Vec<_> = census
+        .crises
+        .iter()
+        .filter(|c| matches!(c.what, What::Capture { who, .. } if who == victim))
+        .collect();
+    assert_eq!(captures.len(), 1, "entered once");
+    let c = captures[0];
+    assert_eq!(
+        c.onset,
+        Onset::Row {
+            event: row.id,
+            tick: row.tick
+        }
+    );
+    assert_eq!(c.end, End::Open);
+    let What::Capture { kin: Some(kin), .. } = &c.what else {
+        panic!("kin unavailable: {:?}", c.what);
+    };
+    let p = kin.iter().find(|x| x.id == partner).expect("the partner");
+    assert_eq!(p.relation, Relation::Partner);
+    assert!(p.on_map);
+    assert_eq!(p.before.as_ref().expect("read before").mood, mood_before);
+    assert_eq!(p.after.as_ref().expect("read after").mood, 0.27);
+}
+
+/// Notes each tick after the census's last up to and including `to`, with no step between: only
+/// the clock and what the test sets by hand change.
+fn watch(census: &mut crisis_census::Census, w: &mut World, to: u64) {
+    for t in census.last + 1..=to {
+        w.meta.tick = t;
+        let pre = crisis_census::pre_tick(w);
+        census.note(&pre, w, &[]);
+    }
+}
+
+/// As `watch`, but after its first tick notes only the ticks on the hour, and `to`. Before each
+/// note it sets `Census::last` to the tick before, so the ticks passed by join the observed run
+/// instead of counting as a gap.
+///
+/// Right only while nothing but the clock changes and no row is pushed: `note` then samples on the
+/// hour alone (`SAMPLE_AT` is on one), the first tick has taken in what was set by hand, and a
+/// retirement due on a tick passed by happens at the next one noted, before any sample could fall
+/// in what it retires. It cannot show that a tick passed by does nothing:
+/// `the_crisis_census_strided_watch_matches_every_tick` checks that, over a few hours only.
+fn stride(census: &mut crisis_census::Census, w: &mut World, to: u64) {
+    let hour = hf_sim::time::TICKS_PER_HOUR;
+    let mut t = census.last + 1;
+    while census.last < to {
+        census.last = t - 1;
+        w.meta.tick = t;
+        let pre = crisis_census::pre_tick(w);
+        census.note(&pre, w, &[]);
+        t = ((t / hour + 1) * hour).min(to);
+    }
+}
+
+/// Notes the tick `at` with one row of `kind` pushed in it; returns the row's id.
+fn note_row(
+    census: &mut crisis_census::Census,
+    w: &mut World,
+    at: u64,
+    kind: EventKind,
+) -> hf_sim::ids::EventId {
+    w.meta.tick = at;
+    let pre = crisis_census::pre_tick(w);
+    let id = w
+        .events
+        .push(at, None, hf_sim::events::Severity::Major, kind);
+    let rows = w.events.drain();
+    census.note(&pre, w, &rows);
+    id
+}
+
+/// A world with no host, flood or captive, at the start of a day.
+fn quiet() -> World {
+    let mut w = World::opening_world(3);
+    w.events.drain();
+    w.bands.clear();
+    w.flooded.clear();
+    for s in w.overworld.sites.iter_mut() {
+        s.captives.clear();
+    }
+    w.meta.tick = TICKS_PER_DAY;
+    w
+}
+
+/// A `quiet` world with one host, not camped, and three of one community, the third being the
+/// first's partner and the second's mother; neither of the first two has other kin. Returns the
+/// world and the three: first captive, second captive, the kin of both.
+fn two_to_be_taken() -> (World, [hf_sim::ids::AgentId; 3]) {
+    let mut w = quiet();
+    let mut ids = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.community.is_some() && a.band.is_none())
+        .map(|a| a.id);
+    let first = ids.next().expect("a captive");
+    let second = ids.next().expect("a second captive");
+    let shared = ids.next().expect("a kin of both");
+    for a in w.agents.iter_mut() {
+        if a.partner == Some(first) || a.partner == Some(second) || a.partner == Some(shared) {
+            a.partner = None;
+        }
+        if a.mother == Some(shared) {
+            a.mother = None;
+        }
+        if a.id == first || a.id == second {
+            a.partner = None;
+            a.mother = None;
+            a.father = None;
+            a.children.clear();
+        }
+        if a.id == first {
+            a.partner = Some(shared);
+        }
+        if a.id == second {
+            a.mother = Some(shared);
+        }
+        if a.id == shared {
+            a.partner = Some(first);
+        }
+    }
+    let site = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.people > 0)
+        .expect("an inhabited place");
+    let host = hf_sim::threat::Band {
+        id: 1,
+        site: site.id,
+        site_name: site.name.clone(),
+        members: Vec::new(),
+        size: 4,
+        camp: w.communities[0].home,
+        state: hf_sim::threat::BandState::Leaving,
+        formed: 0,
+        want: 32,
+        taken: 0,
+        lost: 0,
+        sighted: true,
+        welcomed: false,
+        pursuits: Vec::new(),
+        raiders: Vec::new(),
+        envoys: Vec::new(),
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: Vec::new(),
+        host: true,
+        captives: Vec::new(),
+        heard: Vec::new(),
+    };
+    w.bands.push(host);
+    (w, [first, second, shared])
+}
+
+/// Notes the tick `at`, in which `who` is carried off by hand: `pre_tick` reads them on the map
+/// with the host camped; then they are moved off it, held at the host's place, and `Captured` is
+/// pushed. The host is not camped afterwards. `siege::besiege` is not run.
+fn carry_off_by_hand(
+    census: &mut crisis_census::Census,
+    w: &mut World,
+    who: hf_sim::ids::AgentId,
+    at: u64,
+) {
+    w.meta.tick = at;
+    w.bands[0].state = hf_sim::threat::BandState::Camped(at);
+    let pre = crisis_census::pre_tick(w);
+    let j = w.agents.iter().position(|a| a.id == who).unwrap();
+    let gone = w.agents.remove(j);
+    w.overworld.away.push(gone);
+    let site = w.bands[0].site;
+    let name = w.bands[0].site_name.clone();
+    w.overworld
+        .sites
+        .iter_mut()
+        .find(|s| s.id == site)
+        .unwrap()
+        .captives
+        .push((who, at));
+    w.events.push(
+        at,
+        None,
+        hf_sim::events::Severity::Major,
+        EventKind::Captured {
+            agent: who,
+            site: name,
+        },
+    );
+    let rows = w.events.drain();
+    census.note(&pre, w, &rows);
+    w.bands[0].state = hf_sim::threat::BandState::Leaving;
+}
+
+#[test]
+fn the_crisis_census_reports_daily_kin_and_departures_to_the_captor() {
+    use crisis_census::{Census, What, SAMPLE_AT};
+    use hf_sim::mind::feelings::FeelingKind;
+    let (mut w, [captive, traveller, kin]) = two_to_be_taken();
+    let mut census = Census::attach(&w);
+    let at = w.meta.tick + 1;
+    carry_off_by_hand(&mut census, &mut w, captive, at);
+    let site = w.bands[0].site;
+    let to = w.bands[0].site_name.clone();
+    let other = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.id != site && s.name != to)
+        .unwrap();
+    let (other_id, else_site) = (other.id, other.name.clone());
+    let cid = w.communities[0].id;
+    for (id, destination) in [(11, site), (12, other_id)] {
+        w.overworld.caravans.push(hf_sim::expedition::Caravan {
+            id,
+            community: cid,
+            members: vec![traveller],
+            purpose: hf_sim::expedition::Purpose::Scout { site: destination },
+            cargo: vec![],
+            materials: Default::default(),
+            qualities: Default::default(),
+            rations: 0,
+            lost: 0,
+            state: hf_sim::expedition::CaravanState::Forming,
+            formed: at + 1,
+            departed: 0,
+            finished: 0,
+            depart_tile: w.communities[0].home,
+            log: vec![],
+        });
+    }
+    note_row(
+        &mut census,
+        &mut w,
+        at + 1,
+        EventKind::WentAway {
+            agent: traveller,
+            to: else_site,
+            why: "another journey".into(),
+        },
+    );
+    let matching = note_row(
+        &mut census,
+        &mut w,
+        at + 2,
+        EventKind::WentAway {
+            agent: traveller,
+            to,
+            why: "to trade a little".into(),
+        },
+    );
+    // Kinship, unlike the community cohort, includes this living on-map wanderer.
+    let person = w.agents.iter_mut().find(|a| a.id == kin).unwrap();
+    person.community = None;
+    person.mood = -0.35;
+    person.stress = 0.42;
+    person
+        .feelings
+        .feel(FeelingKind::Fear, Some(captive), 0.6, at + 2, None);
+    let daily = TICKS_PER_DAY + SAMPLE_AT;
+    watch(&mut census, &mut w, daily);
+    let c = census
+        .crises
+        .iter()
+        .find(|c| matches!(c.what, What::Capture { who, .. } if who == captive))
+        .unwrap();
+    assert_eq!(c.departures, vec![matching]);
+    assert_eq!(
+        c.formed_caravans.iter().copied().collect::<Vec<_>>(),
+        vec![11]
+    );
+    assert!(!census.departures_complete(c), "no return yet");
+    let r = census
+        .kin_reading(c, daily, kin)
+        .expect("on-map kin reading");
+    assert_eq!((r.mood, r.stress), (-0.35, 0.42));
+    assert!(r.feels_about(captive));
+    assert!(!r.feels_about(traveller));
+    assert!(census.kin_reading(c, daily, traveller).is_none());
+}
+
+/// OST-513: over a few hours, noting only what `stride` notes leaves the whole census, private
+/// state included, as noting every tick does: across hourly samples, a daily one in an open
+/// capture's evidence, and a retirement due off the hour.
+#[test]
+fn the_crisis_census_strided_watch_matches_every_tick() {
+    use crisis_census::{pre_tick, Census, WINDOW_DAYS};
+    let hour = hf_sim::time::TICKS_PER_HOUR;
+    let window = WINDOW_DAYS * TICKS_PER_DAY;
+    let (mut w, [first, ..]) = two_to_be_taken();
+    let start = 7 * TICKS_PER_DAY + 16 * hour;
+    w.meta.tick = start;
+    let mut census = Census::attach(&w);
+    carry_off_by_hand(&mut census, &mut w, first, start + 1);
+    // A flood whose rows are noted late, so that its after window closes half way through an
+    // hour.
+    let now = start + 2;
+    let end = now + hour + hour / 2 - window;
+    w.meta.tick = now;
+    let pre = pre_tick(&w);
+    for (at, kind) in [
+        (end - hour, EventKind::Flooded { tiles: 1 }),
+        (end, EventKind::Receded),
+    ] {
+        w.events
+            .push(at, None, hf_sim::events::Severity::Major, kind);
+    }
+    let rows = w.events.drain();
+    census.note(&pre, &w, &rows);
+    assert_eq!(census.holding().active, 2);
+    let mut strided = census.clone();
+    let retires = end + window - 1;
+    assert_ne!((retires + 1) % hour, 0);
+    assert_ne!(retires % hour, 0);
+    for to in [
+        now + 1,
+        retires - 1,
+        retires,
+        start + 2 * hour,
+        start + 4 * hour + 7,
+    ] {
+        watch(&mut census, &mut w, to);
+        stride(&mut strided, &mut w, to);
+        assert_eq!(format!("{strided:?}"), format!("{census:?}"), "at {to}");
+    }
+    assert_eq!(census.holding().active, 1, "the flood retired");
+    assert_eq!(census.kin_samples(&census.crises[0]), 1, "18:00 sampled");
+}
+
+/// OST-513: the windows of a flood paired row to row are whole where every tick was observed,
+/// and truncated where not.
+#[test]
+fn the_crisis_census_tells_whole_windows_from_truncated_ones() {
+    use crisis_census::{Census, End, Onset, Span, WINDOW_DAYS};
+    let day = TICKS_PER_DAY;
+    let window = WINDOW_DAYS * day;
+    // Watched from `lead` days before the onset.
+    for lead in [WINDOW_DAYS, 1] {
+        let mut w = quiet();
+        let mut census = Census::attach(&w);
+        let onset = w.meta.tick + lead * day;
+        watch(&mut census, &mut w, onset - 1);
+        let tile = w.communities[0].home;
+        w.flooded.insert(tile);
+        let begun = note_row(&mut census, &mut w, onset, EventKind::Flooded { tiles: 1 });
+        watch(&mut census, &mut w, onset + day);
+        let open = census.window(&census.crises[0], Span::During).unwrap();
+        assert!(!open.whole, "still going");
+        assert!(census.window(&census.crises[0], Span::After).is_none());
+        let end = onset + 2 * day;
+        watch(&mut census, &mut w, end - 1);
+        w.flooded.clear();
+        let over = note_row(&mut census, &mut w, end, EventKind::Receded);
+        let cut = census.window(&census.crises[0], Span::After).unwrap();
+        assert!(!cut.whole, "not yet watched to its close");
+        assert_eq!((cut.ticks, cut.length), (1, window));
+        watch(&mut census, &mut w, end + window - 1);
+        assert_eq!(census.crises.len(), 1);
+        let c = &census.crises[0];
+        assert_eq!(
+            c.onset,
+            Onset::Row {
+                event: begun,
+                tick: onset
+            }
+        );
+        assert_eq!(
+            c.end,
+            End::Row {
+                event: over,
+                tick: end
+            }
+        );
+        let before = census.window(c, Span::Before).unwrap();
+        assert_eq!((before.ticks, before.length), (lead * day, window));
+        let hours = hf_sim::time::HOURS_PER_DAY;
+        assert_eq!(
+            (before.samples, before.expected),
+            (lead * hours, WINDOW_DAYS * hours)
+        );
+        assert_eq!(before.whole, lead == WINDOW_DAYS);
+        // Nothing was changed by hand: a change of 0 where both are whole, else none at all.
+        assert_eq!(
+            census.delta(c, Span::Before, Span::During),
+            (lead == WINDOW_DAYS).then_some((0.0, 0.0))
+        );
+        for (span, length) in [
+            (Span::During, 2 * day),
+            (Span::LastDay, day),
+            (Span::After, window),
+        ] {
+            let s = census.window(c, span).unwrap();
+            assert!(s.whole, "{span:?}");
+            assert_eq!((s.ticks, s.length), (length, length), "{span:?}");
+            assert_eq!(s.samples, s.expected, "{span:?}");
+        }
+    }
+}
+
+/// OST-513: a flood's window holds a sample from each hour, not one a day.
+#[test]
+fn the_crisis_census_samples_two_hours_of_one_day() {
+    use crisis_census::{Census, Span};
+    let hour = hf_sim::time::TICKS_PER_HOUR;
+    let mut w = quiet();
+    let mut census = Census::attach(&w);
+    let onset = w.meta.tick + 8 * hour;
+    watch(&mut census, &mut w, onset - 1);
+    let tile = w.communities[0].home;
+    w.flooded.insert(tile);
+    for a in w.agents.iter_mut() {
+        a.mood = 0.95;
+        a.stress = 0.1;
+    }
+    note_row(&mut census, &mut w, onset, EventKind::Flooded { tiles: 1 });
+    watch(&mut census, &mut w, onset + hour - 1);
+    for a in w.agents.iter_mut() {
+        a.mood = -0.25;
+        a.stress = 0.5;
+    }
+    let a = w
+        .agents
+        .iter_mut()
+        .find(|a| a.alive && a.community.is_some())
+        .unwrap();
+    a.memories.record(hf_sim::mind::Record {
+        tick: onset + 1,
+        kind: hf_sim::mind::MemKind::Hardship,
+        subject: hf_sim::mind::Subject::Place(tile),
+        valence: -0.2,
+        salience: 0.5,
+        event: None,
+    });
+    watch(&mut census, &mut w, onset + hour);
+    let c = &census.crises[0];
+    let s = census.window(c, Span::During).unwrap();
+    assert_eq!((s.samples, s.expected, s.empty), (2, 2, 0));
+    assert!(s.readings > 0);
+    assert_eq!(s.mood_hi, Some(0.5));
+    assert!((s.mood.unwrap() - 0.35).abs() < 0.001, "{:?}", s.mood);
+    assert!(
+        (s.mean_stress.unwrap() - 0.3).abs() < 0.001,
+        "{:?}",
+        s.mean_stress
+    );
+    assert_eq!(s.people_with_dated_mind, Some(1));
+    assert!(!s.comparable(), "still going");
+    assert_eq!(census.delta(c, Span::Before, Span::During), None);
+}
+
+/// OST-513: across skipped ticks an end is not paired with the onset before them, and what is
+/// still going is entered afresh with its prehistory unknown.
+#[test]
+fn the_crisis_census_does_not_pair_across_a_gap() {
+    use crisis_census::{Census, End, Lost, Onset, Span};
+    let hour = hf_sim::time::TICKS_PER_HOUR;
+    let mut w = quiet();
+    let mut census = Census::attach(&w);
+    let onset = w.meta.tick + 1;
+    let tile = w.communities[0].home;
+    w.flooded.insert(tile);
+    note_row(&mut census, &mut w, onset, EventKind::Flooded { tiles: 1 });
+    watch(&mut census, &mut w, onset + hour);
+    // Ten hours and more unseen; water stands after them.
+    let found = onset + 11 * hour;
+    w.meta.tick = found;
+    let pre = crisis_census::pre_tick(&w);
+    census.note(&pre, &w, &[]);
+    assert_eq!(census.crises.len(), 2);
+    assert_eq!(
+        census.crises[0].end,
+        End::Missing {
+            why: Lost::Gap,
+            last_held: onset + hour,
+            noticed: found
+        }
+    );
+    assert_eq!(
+        census.crises[1].onset,
+        Onset::Resumed { since: None, found }
+    );
+    watch(&mut census, &mut w, found + hour - 1);
+    w.flooded.clear();
+    let over = note_row(&mut census, &mut w, found + hour, EventKind::Receded);
+    let [old, new] = &census.crises[..] else {
+        panic!("{:?}", census.crises);
+    };
+    assert!(matches!(old.end, End::Missing { .. }), "not given the end");
+    assert_eq!(
+        new.end,
+        End::Row {
+            event: over,
+            tick: found + hour
+        }
+    );
+    assert!(census.unpaired.is_empty());
+    let known = census.window(old, Span::During).unwrap();
+    assert!(!known.whole);
+    assert_eq!((known.ticks, known.length), (hour + 1, hour + 1));
+    assert!(census.window(old, Span::LastDay).is_none());
+    assert!(census.window(old, Span::After).is_none());
+    assert!(census.window(new, Span::Before).is_none());
+    let seen = census.window(new, Span::During).unwrap();
+    assert!(!seen.whole, "its onset is unknown");
+    assert_eq!((seen.ticks, seen.length), (hour, hour));
+    let last = census.window(new, Span::LastDay).unwrap();
+    assert!(!last.whole);
+    assert_eq!((last.ticks, last.length), (hour, TICKS_PER_DAY));
+    // A flood gone with no row, then an end row with nothing open.
+    let t = census.last;
+    w.flooded.insert(tile);
+    note_row(&mut census, &mut w, t + 1, EventKind::Flooded { tiles: 1 });
+    w.flooded.clear();
+    watch(&mut census, &mut w, t + 2);
+    assert_eq!(
+        census.crises[2].end,
+        End::Missing {
+            why: Lost::Unrecorded,
+            last_held: t + 1,
+            noticed: t + 2
+        }
+    );
+    let stray = note_row(&mut census, &mut w, t + 3, EventKind::Receded);
+    assert_eq!(census.unpaired.len(), 1);
+    assert_eq!(census.unpaired[0].event, stray);
+}
+
+/// OST-513: an end row that two camps of one name could mean is given to neither.
+#[test]
+fn the_crisis_census_gives_an_ambiguous_end_to_neither_siege() {
+    use crisis_census::{Census, End, Lost, Onset};
+    let (mut w, k, _) = downed_beside_a_host(0);
+    w.events.drain();
+    w.flooded.clear();
+    for s in w.overworld.sites.iter_mut() {
+        s.captives.clear();
+    }
+    let since = w.meta.tick - TICKS_PER_DAY;
+    let mut first = w.bands[k].clone();
+    first.state = hf_sim::threat::BandState::Camped(since - TICKS_PER_DAY);
+    let mut second = first.clone();
+    second.state = hf_sim::threat::BandState::Camped(since);
+    let site = first.site_name.clone();
+    w.bands = vec![first, second];
+    let mut census = Census::attach(&w);
+    assert_eq!(census.crises.len(), 2);
+    // The first goes.
+    w.bands[0].state = hf_sim::threat::BandState::Leaving;
+    let now = w.meta.tick + 1;
+    note_row(
+        &mut census,
+        &mut w,
+        now,
+        EventKind::SiegeLifted {
+            site,
+            days: 2,
+            taken: 0,
+            captives: 0,
+            why: "driven off".into(),
+        },
+    );
+    assert_eq!(census.unpaired.len(), 1);
+    assert_eq!(census.crises.len(), 3);
+    for c in &census.crises[..2] {
+        assert!(matches!(
+            c.end,
+            End::Missing {
+                why: Lost::Ambiguous,
+                ..
+            }
+        ));
+    }
+    assert_eq!(census.crises[2].end, End::Open);
+    assert_eq!(
+        census.crises[2].onset,
+        Onset::Resumed {
+            since: Some(since),
+            found: now
+        }
+    );
+}
+
+/// OST-513: two captives held past five days, with a kin in common: each keeps its own whole
+/// windows after the prehistory they were filled from is long dropped.
+#[test]
+fn the_crisis_census_keeps_a_long_held_captives_windows() {
+    use crisis_census::{Census, End, Relation, Span, What, SAMPLE_AT, WINDOW_DAYS};
+    let day = TICKS_PER_DAY;
+    let (mut w, [victim, second, shared]) = two_to_be_taken();
+    let feel = |w: &mut World, mood: f32| {
+        w.agents.iter_mut().find(|a| a.id == shared).unwrap().mood = mood;
+    };
+    let noon = 7 * day + 12 * hf_sim::time::TICKS_PER_HOUR;
+    // Six days of prehistory with no host camped. The oldest daily sample is outside the window.
+    w.meta.tick = noon - 6 * day;
+    feel(&mut w, 0.9);
+    let mut census = Census::attach(&w);
+    stride(&mut census, &mut w, noon - 6 * day + day / 2);
+    feel(&mut w, 0.125);
+    stride(&mut census, &mut w, noon - 1);
+    let first_taken = noon;
+    carry_off_by_hand(&mut census, &mut w, victim, first_taken);
+    feel(&mut w, 0.25);
+    // The second two days on.
+    let second_taken = first_taken + 2 * day;
+    stride(&mut census, &mut w, second_taken - 1);
+    carry_off_by_hand(&mut census, &mut w, second, second_taken);
+    for (who, relation) in [(victim, Relation::Partner), (second, Relation::Mother)] {
+        let kin = census.crises.iter().find_map(|c| match &c.what {
+            What::Capture { who: x, kin, .. } if *x == who => kin.as_deref(),
+            _ => None,
+        });
+        let Some([k]) = kin else {
+            panic!("one kin read: {kin:?}");
+        };
+        assert_eq!((k.id, k.relation), (shared, relation));
+        assert!(k.before.is_some() && k.after.is_some(), "{k:?}");
+    }
+    let name = w.bands[0].site_name.clone();
+    // Both held on, well past five days.
+    stride(&mut census, &mut w, first_taken + 4 * day);
+    feel(&mut w, -0.5);
+    let back = first_taken + 12 * day;
+    stride(&mut census, &mut w, back - 1);
+    let held = census.holding();
+    assert!(held.daily <= WINDOW_DAYS as usize + 1, "{held:?}");
+    assert!(
+        held.hourly <= (WINDOW_DAYS * hf_sim::time::HOURS_PER_DAY) as usize + 1,
+        "{held:?}"
+    );
+    for who in [victim, second] {
+        let j = w.overworld.away.iter().position(|a| a.id == who).unwrap();
+        let home = w.overworld.away.remove(j);
+        w.agents.push(home);
+        for s in w.overworld.sites.iter_mut() {
+            s.captives.retain(|c| c.0 != who);
+        }
+        let at = census.last + 1;
+        note_row(
+            &mut census,
+            &mut w,
+            at,
+            EventKind::Returned {
+                agent: who,
+                site: name.clone(),
+            },
+        );
+    }
+    feel(&mut w, 0.5);
+    stride(&mut census, &mut w, back + (WINDOW_DAYS + 3) * day);
+    assert_eq!(census.holding().active, 0, "{:?}", census.holding());
+    // Daily sample ticks in [from, to).
+    let samples = |from: u64, to: u64| {
+        (0..=to / day)
+            .map(|d| d * day + SAMPLE_AT)
+            .filter(|t| (from..to).contains(t))
+            .count() as u64
+    };
+    for (who, onset, end) in [
+        (victim, first_taken, back),
+        (second, second_taken, back + 1),
+    ] {
+        let c = census
+            .crises
+            .iter()
+            .find(|c| matches!(c.what, What::Capture { who: x, .. } if x == who))
+            .expect("entered");
+        assert!(matches!(c.end, End::Row { tick, .. } if tick == end));
+        for (span, expected, mood) in [
+            (Span::Before, WINDOW_DAYS, 0.125),
+            (Span::During, samples(onset, end), -0.5),
+            (Span::LastDay, 1, -0.5),
+            (Span::After, WINDOW_DAYS, 0.5),
+        ] {
+            let s = census.window(c, span).unwrap();
+            assert!(s.whole, "{span:?} {s:?}");
+            assert_eq!((s.samples, s.expected), (expected, expected), "{span:?}");
+            assert_eq!(s.readings as u64, expected, "the shared kin: {span:?}");
+            assert_eq!(s.missing, Some(0), "{span:?}");
+            assert_eq!(s.mood, Some(mood), "{span:?}");
+        }
+        // Only what its own windows need.
+        assert_eq!(
+            census.kin_samples(c) as u64,
+            samples(onset - WINDOW_DAYS * day, end + WINDOW_DAYS * day)
+        );
+    }
+}
+
+/// OST-513: a long quiet history leaves no more held than a short one, and what begins after it
+/// still has its whole prehistory.
+#[test]
+fn the_crisis_census_holds_a_bounded_prehistory_through_long_quiet() {
+    use crisis_census::{pre_tick, Census, Span, WINDOW_DAYS};
+    let day = TICKS_PER_DAY;
+    let window = WINDOW_DAYS * day;
+    let hours = hf_sim::time::HOURS_PER_DAY;
+    let mut w = quiet();
+    let mut census = Census::attach(&w);
+    for n in 1..=4u64 {
+        let to = census.attached + n * (window + day);
+        stride(&mut census, &mut w, to);
+        let held = census.holding();
+        assert_eq!((held.rows, held.active), (0, 0));
+        assert!(held.daily <= WINDOW_DAYS as usize + 1, "{held:?}");
+        assert_eq!(held.hourly, (WINDOW_DAYS * hours) as usize + 1);
+    }
+    // Rows that begin and end nothing are not remembered.
+    let someone = w.agents[0].id;
+    let at = census.last + 1;
+    note_row(
+        &mut census,
+        &mut w,
+        at,
+        EventKind::Born {
+            agent: someone,
+            mother: someone,
+            father: None,
+        },
+    );
+    assert_eq!(census.holding().rows, 0);
+    let tile = w.communities[0].home;
+    let onset = census.last + 1;
+    w.flooded.insert(tile);
+    note_row(&mut census, &mut w, onset, EventKind::Flooded { tiles: 1 });
+    let end = onset + day;
+    stride(&mut census, &mut w, end - 1);
+    w.flooded.clear();
+    note_row(&mut census, &mut w, end, EventKind::Receded);
+    stride(&mut census, &mut w, end + window - 2);
+    assert_eq!(census.holding().active, 1, "its after window is still open");
+    stride(&mut census, &mut w, end + window - 1);
+    assert_eq!(census.holding().active, 0);
+    let spans = [Span::Before, Span::During, Span::LastDay, Span::After];
+    let figures = spans.map(|span| census.window(&census.crises[0], span).unwrap());
+    for s in &figures {
+        assert!(s.whole, "{s:?}");
+        assert_eq!(s.samples, s.expected, "{s:?}");
+    }
+    // Retired: watching on changes none of its figures.
+    stride(&mut census, &mut w, end + 2 * window);
+    for (span, was) in spans.into_iter().zip(&figures) {
+        let now = census.window(&census.crises[0], span);
+        assert_eq!(now.as_ref(), Some(was), "{span:?}");
+    }
+    // A row noted ten days late reaches back past what is held: short, and said to be.
+    let late = census.last + 1;
+    w.meta.tick = late;
+    let pre = pre_tick(&w);
+    w.events.push(
+        late - 2 * window,
+        None,
+        hf_sim::events::Severity::Major,
+        EventKind::Flooded { tiles: 1 },
+    );
+    let rows = w.events.drain();
+    w.flooded.insert(tile);
+    census.note(&pre, &w, &rows);
+    let c = census.crises.last().unwrap();
+    let s = census.window(c, Span::Before).unwrap();
+    assert_eq!(s.ticks, s.length, "every tick of it was observed");
+    assert!(s.samples < s.expected, "{s:?}");
+    assert!(!s.whole, "{s:?}");
 }
