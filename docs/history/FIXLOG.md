@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-12-05 — a depleted camped band member stops searching for unknown food (#868)
+
+- A hungry member with no known forage could keep choosing another search before reaching the camp-return and sleep choices. At the existing sleep threshold, that search now gives way. Water, food they carry and known forage still come first.
+- The focused guard starts a search while the member is rested, then shows that a critically tired member at the rethink point sleeps near camp. A rested member still searches at night, a parched member seeks water, and raiders and leavers keep their existing choices.
+
+
 
 
 
