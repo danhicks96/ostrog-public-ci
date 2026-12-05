@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +37,29 @@ class Guards(unittest.TestCase):
                          [{'path':'same','sha256':'0'*64}]*2):
                 p.write_text(json.dumps(rows))
                 with self.assertRaises(ValueError):m.load_rows(p)
+    def test_hashed_inputs_stay_lf_when_windows_conversion_is_enabled(self):
+        # The hashes in ci-inputs.json cover bytes, not Git's normalized index. Reproduce
+        # a Windows checkout with conversion enabled and include a control outside the
+        # pinned trees so the fixture proves that conversion really was active.
+        with tempfile.TemporaryDirectory() as d:
+            r=Path(d)
+            subprocess.run(['git','init','--quiet'],cwd=r,check=True)
+            (r/'.gitattributes').write_bytes(
+                (ROOT/'.gitattributes').read_bytes().replace(b'\r\n',b'\n'))
+            paths=['tools/art/recipe.py','data/peoples/species/human.toml','control.txt']
+            original=b'first\nsecond\n'
+            for name in paths:
+                p=r/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(original)
+            subprocess.run(['git','add','--','.'],cwd=r,check=True)
+            subprocess.run(['git','-c','user.name=Asset Guard','-c',
+                            'user.email=asset-guard@example.invalid','commit',
+                            '--quiet','-m','line-ending fixture'],cwd=r,check=True)
+            for name in paths:(r/name).unlink()
+            subprocess.run(['git','-c','core.autocrlf=true','checkout','--','.'],
+                           cwd=r,check=True)
+            for name in paths[:2]:
+                self.assertEqual((r/name).read_bytes(),original,name)
+            self.assertEqual((r/'control.txt').read_bytes(),original.replace(b'\n',b'\r\n'))
 
 class CommittedContent(unittest.TestCase):
     def test_media_unknown_binary_and_links_rejected(self):
