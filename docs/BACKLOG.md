@@ -2608,7 +2608,7 @@ Part of a related item: presence is when the viewer last touched or looked at th
 
 ### OST-860 · There is no way to ask "what happened since I last looked?" except by unfocusing and refocusing the window
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of a related item. RimWorld's letters stay until read; DF's announcements can be reopened. The catch-up should be one click away. Tracking issue: [#399](https://github.com/danhicks96/ostrog-public-ci/issues/399).
 
