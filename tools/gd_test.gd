@@ -12,6 +12,7 @@ const TimelapsePanel := preload("res://scripts/timelapse_panel.gd")
 const Effects := preload("res://scripts/render/effects.gd")
 const WorldView := preload("res://scripts/world_view.gd")
 const LightLayer := preload("res://scripts/render/light_layer.gd")
+const DawnLetters := preload("res://scripts/dawn_letters.gd")
 
 class EffectsView:
 	extends RefCounted
@@ -2145,6 +2146,257 @@ func test_autosave_recovery_seals_only_when_replacing_a_world() -> void:
 
 # OST-011: Catch Up has its own panel at the left edge under the HUD, as tall as its text, clear of
 # the middle where the reading panels (History among them) open, and clear of the bottom bar.
+# OST-861: a stand-in for `catch_up_span("previous_day")` answered on day `day`.
+func _yesterday_card(epoch: int, day: int, has_news: bool, text := "news") -> Dictionary:
+	var d: Dictionary = DawnLetters.yesterday_window(epoch, day)
+	d["text"] = text
+	d["has_news"] = has_news
+	return d
+
+func _dawn_tick(epoch: int, day: int) -> int:
+	return epoch + day * DawnLetters.TICKS_PER_DAY + DawnLetters.DAWN_TICKS
+
+func _ignite_dawn_news(sim: SimHost) -> bool:
+	var plants: PackedInt32Array = sim.plants()
+	for i in range(0, plants.size(), 6):
+		if sim.ignite_at(plants[i], plants[i + 1]):
+			return true
+	return false
+
+# OST-861: three dawns with news give three letters; a dawn without news (routine counts only)
+# adds none and is not asked about again.
+func test_dawn_letter_stacks_and_never_pauses() -> void:
+	var q := DawnLetters.new()
+	q.reset(0, 0)
+	var asked := [0]
+	for day in [1, 2, 3, 4]:
+		var news: bool = day != 3
+		var fetch := func():
+			asked[0] += 1
+			# A card of routine counts has text and no news.
+			return _yesterday_card(0, day, news, "news" if news else "hauled 40")
+		check(not q.observe(0, _dawn_tick(0, day) - 1, fetch), "day %d: nothing before dawn" % day)
+		check(q.observe(0, _dawn_tick(0, day), fetch) == news, "day %d: a letter only with news" % day)
+		check(not q.observe(0, _dawn_tick(0, day), fetch), "day %d: not twice at one tick" % day)
+		check(not q.observe(0, _dawn_tick(0, day) + 400, fetch), "day %d: not twice that day" % day)
+	check(asked[0] == 4, "each dawn asked once, news or not: %d" % asked[0])
+	check(q.letters.size() == 3 and q.unrendered == 0, "three letters, none lost: %d" % q.letters.size())
+	# Use the native bridge too. The staged world has no previous-day rows to letter
+	# at first. Then stage one real, told chronicle row before each of three midnights.
+	var main := preload("res://scripts/main.gd").new()
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(1)
+	main.sim = sim
+	main.speed_idx = 3
+	var catchup := PanelContainer.new()
+	catchup.visible = false
+	main.panels.register(&"catchup", catchup)
+	main.letter_box = VBoxContainer.new()
+	var epoch: int = sim.epoch()
+	var today: int = DawnLetters.day_of(epoch, sim.tick())
+	var quiet: Dictionary = sim.catch_up_span("previous_day")
+	var quiet_window: Dictionary = DawnLetters.yesterday_window(epoch, today)
+	check(not quiet.is_empty() and int(quiet.get("from", -1)) == int(quiet_window["from"])
+		and int(quiet.get("to", -1)) == int(quiet_window["to"])
+		and not bool(quiet.get("has_news", true)), "fixture: real previous-day card, without news")
+	main.dawn_letters.reset(epoch, _dawn_tick(epoch, today) - 1)
+	main._observe_dawn_letters()
+	check(main.dawn_letters.letters.is_empty() and main.letter_box.get_child_count() == 0
+		and main.dawn_letters.unrendered == 0, "native quiet dawn added no letter and was not lost")
+	for i in 3:
+		var day: int = today + 1 + i
+		var before_midnight: int = epoch + day * DawnLetters.TICKS_PER_DAY - 20
+		sim.step(before_midnight - sim.tick())
+		check(sim.tick() == before_midnight and _ignite_dawn_news(sim), "fixture: day %d has a told review fire" % day)
+		sim.step(_dawn_tick(epoch, day) - sim.tick())
+		var window: Dictionary = DawnLetters.yesterday_window(epoch, day)
+		var card: Dictionary = sim.catch_up_span("previous_day")
+		check(sim.tick() == _dawn_tick(epoch, day) and bool(card.get("has_news", false))
+			and str(card.get("text", "")).contains("Fire set for a review!")
+			and int(card.get("from", -1)) == int(window["from"])
+			and int(card.get("to", -1)) == int(window["to"]), "fixture: native news in the expected dawn window %s" % [window])
+		main._observe_dawn_letters()
+		main._observe_dawn_letters()
+		var waiting: Array = main.dawn_letters.letters
+		check(waiting.size() == i + 1 and main.letter_box.get_child_count() == i + 1,
+			"exactly one new letter and button for each native news dawn: expected %d" % (i + 1))
+		if waiting.size() == i + 1:
+			check(waiting.back() == {"day": day, "from": window["from"], "to": window["to"], "text": card["text"]},
+				"the letter retains the actual bridge card")
+		check(main.speed_idx == 3 and not main.panels.is_open(&"catchup"), "dawn never pauses or opens Catch Up")
+	check(main.dawn_letters.unrendered == 0, "the native cards match every dawn")
+	for b in main.letter_box.get_children():
+		check(b.focus_mode == Control.FOCUS_NONE, "a letter takes no focus")
+	check(not Rules.toasts_held([], false), "waiting letters hold no toasts")
+	main.letter_box.free()
+	catchup.free()
+	main.free()
+	sim.free()
+
+# OST-861: a batch that lands past dawn still counts; one that jumps further never gets another
+# day's card.
+func test_dawn_letter_batches_crossing_dawn() -> void:
+	var q := DawnLetters.new()
+	q.reset(0, _dawn_tick(0, 1) - 7)
+	check(q.observe(0, _dawn_tick(0, 1) + 393, func(): return _yesterday_card(0, 1, true)), "a batch across dawn")
+	# Two dawns in one jump, seen after the second: only the second day's yesterday can be told.
+	check(q.observe(0, _dawn_tick(0, 3) + 5, func(): return _yesterday_card(0, 3, true)), "the newest dawn")
+	check(q.letters.size() == 2 and q.unrendered == 1, "the skipped dawn is counted, not invented")
+	# Seen only after the next midnight: the bridge would now answer for a later day.
+	var asked := [0]
+	var late := func():
+		asked[0] += 1
+		return _yesterday_card(0, 5, true)
+	check(not q.observe(0, 5 * DawnLetters.TICKS_PER_DAY + 100, late), "past midnight: no letter")
+	check(asked[0] == 0 and q.unrendered == 2, "and the bridge is not asked")
+	# A card whose bounds are not this dawn's yesterday is refused.
+	check(not q.observe(0, _dawn_tick(0, 5), func(): return _yesterday_card(0, 4, true)), "wrong bounds")
+	check(not q.observe(0, _dawn_tick(0, 6), func(): return {}), "no answer")
+	check(q.letters.size() == 2 and q.unrendered == 4, "neither is shown: %d" % q.unrendered)
+
+# OST-861: loading tells no history; before today's dawn, today's dawn is still to come.
+func test_dawn_letter_load_replays_nothing() -> void:
+	var fetch4 := func(): return _yesterday_card(0, 4, true)
+	var q := DawnLetters.new()
+	q.reset(0, 4 * DawnLetters.TICKS_PER_DAY + 100)  # day 4, before dawn
+	check(not q.observe(0, 4 * DawnLetters.TICKS_PER_DAY + 101, fetch4), "no replay of day 3's dawn")
+	check(q.observe(0, _dawn_tick(0, 4), fetch4), "today's dawn still fires")
+	q.reset(0, _dawn_tick(0, 4))  # loaded exactly at dawn: already passed
+	check(q.letters.is_empty(), "a load empties the queue")
+	check(not q.observe(0, _dawn_tick(0, 4) + 20, fetch4), "no letter for a dawn passed before the load")
+	check(not q.observe(0, 100, fetch4), "time gone backwards starts over")
+	var fresh := DawnLetters.new()
+	check(not fresh.observe(0, _dawn_tick(0, 4), fetch4), "never reset: the first look only arms")
+	# The first day's dawn has no yesterday.
+	fresh.reset(0, 0)
+	var asked := [0]
+	var count := func():
+		asked[0] += 1
+		return {}
+	check(not fresh.observe(0, _dawn_tick(0, 0), count), "no letter on the first day")
+	check(asked[0] == 0 and fresh.unrendered == 0, "and nothing counted as lost")
+
+# OST-861: days and dawns count from the epoch, not from tick zero.
+func test_dawn_letter_counts_from_the_epoch() -> void:
+	var epoch := 12345
+	check(DawnLetters.last_elapsed_dawn(epoch, epoch + DawnLetters.DAWN_TICKS - 1) == -1, "before the first dawn")
+	check(DawnLetters.last_elapsed_dawn(epoch, epoch + DawnLetters.DAWN_TICKS) == 0, "the first dawn")
+	check(DawnLetters.yesterday_window(epoch, 0).is_empty(), "day 0 has no yesterday")
+	check(DawnLetters.yesterday_window(0, 1) == {"from": 0, "to": 28799}, "from never below zero")
+	check(DawnLetters.yesterday_window(epoch, 2) == {"from": epoch + 28799, "to": epoch + 57599}, "the previous calendar day")
+	var q := DawnLetters.new()
+	q.reset(epoch, epoch)
+	var fetch := func(): return _yesterday_card(epoch, 1, true)
+	check(not q.observe(epoch, 28800 + DawnLetters.DAWN_TICKS, fetch), "06:00 by raw ticks is not dawn")
+	check(q.observe(epoch, _dawn_tick(epoch, 1), fetch), "06:00 from the epoch is")
+	check(DawnLetters.title(1) == "Year 1 Spring day 1", DawnLetters.title(1))
+	check(DawnLetters.title(22) == "Year 2 Spring day 2", DawnLetters.title(22))
+
+# OST-861: at most five wait; a letter picked up later is the card as it was written.
+func test_dawn_letter_cap_and_delayed_click() -> void:
+	var q := DawnLetters.new()
+	q.reset(0, 0)
+	for day in range(1, 8):
+		q.observe(0, _dawn_tick(0, day), func(): return _yesterday_card(0, day, true, "card %d" % day))
+	var days := []
+	for letter in q.letters:
+		days.append(letter["day"])
+	check(days == [3, 4, 5, 6, 7], "the five newest: %s" % [days])
+	q.observe(0, _dawn_tick(0, 8) - 1, func(): return {})
+	var picked: Dictionary = q.take(4)
+	check(picked == {"day": 4, "from": 86399, "to": 115199, "text": "card 4"}, "as written: %s" % [picked])
+	check(q.take(4).is_empty() and q.letters.size() == 4, "picked up once")
+	# The client reads the kept card: opening a letter asks the bridge for nothing.
+
+# OST-861: test double for the one layout call of opening a letter. `_place_catchup` needs a
+# viewport and the built UI; the rest of the click path is main.gd's own.
+class _LetterMain extends "res://scripts/main.gd":
+	var placed := 0
+	func _place_catchup() -> void:
+		placed += 1
+
+# OST-861: real news through the real bridge, so a letter is due whatever the demo world does. A
+# fire lit through the `--ignite` hook just before midnight is a Major row told in fixed words.
+func test_dawn_letter_real_news_is_kept_and_read_once() -> void:
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(1)
+	var epoch: int = sim.epoch()
+	# The first midnight more than 20 ticks ahead; its dawn tells of the day it ends.
+	var day: int = DawnLetters.day_of(epoch, sim.tick() + 20) + 1
+	sim.step(epoch + day * DawnLetters.TICKS_PER_DAY - 20 - sim.tick())
+	var lit := _ignite_dawn_news(sim)
+	check(lit, "fixture: a plant in the demo catches fire")
+	if not lit:
+		sim.free()
+		return
+	var main := _LetterMain.new()
+	main.sim = sim
+	main.speed_idx = 3
+	main.look_anchor_tick = 17
+	var catchup := PanelContainer.new()
+	catchup.visible = false
+	main.panels.register(&"catchup", catchup)
+	main.catchup_title = Label.new()
+	main.catchup_box = RichTextLabel.new()
+	main.letter_box = VBoxContainer.new()
+	main._reset_dawn_letters()
+	check(main.dawn_letters.letters.is_empty(), "fixture: nothing waits before the dawn")
+
+	sim.step(_dawn_tick(epoch, day) - sim.tick())
+	var window: Dictionary = DawnLetters.yesterday_window(epoch, day)
+	var due: Dictionary = sim.catch_up_span("previous_day")
+	var is_due: bool = bool(due.get("has_news", false)) \
+		and str(due.get("text", "")).contains("Fire set for a review!") \
+		and int(due.get("from", -1)) == int(window["from"]) and int(due.get("to", -1)) == int(window["to"])
+	check(is_due, "fixture: the bridge tells the fire in yesterday's window %s: %s" % [window, due])
+	main._observe_dawn_letters()
+	check(main.dawn_letters.unrendered == 0, "the dawn was rendered")
+	var queued: int = main.dawn_letters.letters.size()
+	check(queued == 1 and main.letter_box.get_child_count() == 1, "one letter and one button: %d" % queued)
+	if is_due and queued == 1:
+		var kept: Dictionary = main.dawn_letters.letters[0].duplicate()
+		check(kept == {"day": day, "from": int(window["from"]), "to": int(window["to"]), "text": str(due["text"])},
+			"the card as the bridge told it: %s" % [kept])
+
+		# A day on, the bridge's yesterday is another span, without the fire's lighting.
+		sim.step(_dawn_tick(epoch, day + 1) - sim.tick())
+		main._observe_dawn_letters()
+		var later: Dictionary = sim.catch_up_span("previous_day")
+		check(later.has("text") and int(later.get("from", -1)) != int(kept["from"])
+			and not str(later.get("text", "")).contains("Fire set for a review!"), "the live card has moved on: %s" % [later])
+		var waiting: int = main.dawn_letters.letters.size()
+		check(waiting >= 1 and main.dawn_letters.letters[0] == kept, "the waiting letter has not")
+
+		var button: Button = null
+		for b in main.letter_box.get_children():
+			if b.text == "✉ " + DawnLetters.title(day):
+				button = b
+		check(button != null, "the older letter still has its button")
+		if button != null:
+			button.pressed.emit()
+			var shown: String = str(kept["text"]) + "\n[color=#9a9a9a]Esc to close[/color]"
+			check(main.catchup_box.text == shown, "the click shows the stored card: %s" % main.catchup_box.text)
+			check(main.catchup_title.text == "Dawn letter: " + DawnLetters.title(day), main.catchup_title.text)
+			check(main.panels.is_open(&"catchup") and main.placed == 1, "Catch Up opened and placed once")
+			check(main.dawn_letters.letters.size() == waiting - 1 and main.letter_box.get_child_count() == waiting - 1,
+				"that letter and its button are gone")
+			check(main.speed_idx == 3 and main.look_anchor_tick == 17, "speed and since-look untouched")
+			# The same button again, before it is freed: the letter was used up.
+			main.panels.close(&"catchup")
+			main.catchup_box.text = "untouched"
+			button.pressed.emit()
+			check(main.catchup_box.text == "untouched" and not main.panels.is_open(&"catchup") and main.placed == 1,
+				"a letter is read only once")
+			check(main.dawn_letters.letters.size() == waiting - 1, "and takes no other with it")
+	main.letter_box.free()
+	main.catchup_title.free()
+	main.catchup_box.free()
+	catchup.free()
+	main.free()
+	sim.free()
+
 func test_catch_up_panel_sits_at_the_edge_clear_of_the_reading_panels() -> void:
 	for view in [Vector2(1600, 900), Vector2(1280, 720)]:
 		var r: Rect2 = Rules.catch_up_rect(view, 90.0, 400.0)
