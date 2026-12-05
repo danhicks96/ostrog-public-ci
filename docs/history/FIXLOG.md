@@ -1,6 +1,22 @@
 # Fix log
 
 
+
+## 2026-12-05 — the childhood gates pass the 700-day census (OST-870)
+
+The childhood census from #859 ran for 700 days on seeds 1–4, using the merged simulation code. There were zero below-stage events in every tracked category, including among valley-born children, and no fostering with a parent away on a caravan or journey.
+
+These are observed event counts, not counts of violations.
+
+| Seed | Valley-born | Stone study | Quarrels | Hearth tales | Talk tales | Death accounts | Observance leadership | Roles | Fosterings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 14 | 8 | 1873 | 1791 | 517 | 1230 | 124 | 375 | 0 |
+| 2 | 15 | 16 | 1067 | 2185 | 202 | 803 | 287 | 430 | 3 |
+| 3 | 18 | 9 | 3848 | 1969 | 635 | 1226 | 135 | 318 | 38 |
+| 4 | 6 | 4 | 209 | 625 | 427 | 137 | 139 | 139 | 4 |
+
+The focused childhood, lore, social, and account guards and the full hosted Rust job passed on #859. No simulation change.
+
 ## 2026-12-04 — day-358 exhaustion trace (OST-508)
 
 - Cause checked for the current run. Whimsical seed 5 at f2d96f8 had six exhaustion events in the 19:00 hour on run-day 358. The single-option decision receipts identify the band selector, not ordinary community decisions.
