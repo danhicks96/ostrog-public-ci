@@ -7,11 +7,140 @@ use std::collections::BTreeSet;
 use hf_sim::agents::Species;
 use hf_sim::economy::live_counts;
 use hf_sim::events::{Event, EventKind};
-use hf_sim::ids::{EventId, TilePos};
+use hf_sim::ids::{EventId, ItemId, TilePos};
 use hf_sim::mind::beliefs::{Source, Topic};
+use hf_sim::mind::Activity;
+use hf_sim::systems::decide::{self, RETHINK_TICKS};
+use hf_sim::threat::{Band, BandState};
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
 use hf_sim::world::gen::GenParams;
+use hf_sim::world::{Material, Shape, Tile, TileFlags};
 use hf_sim::World;
+
+/// A hungry band member near camp with no known forage and reachable fresh water.
+fn hungry_camped_member() -> World {
+    let mut w = World::generate(868, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    let camp = TilePos::new(30, 30, 2);
+    let tick = 12 * TICKS_PER_HOUR;
+    w.meta.tick = tick;
+    for y in 20..25 {
+        for x in 20..25 {
+            w.grid.set(
+                TilePos::new(x, y, 2),
+                Tile {
+                    material: Material::WATER,
+                    shape: Shape::Floor,
+                    flags: TileFlags(TileFlags::WATER),
+                },
+            );
+        }
+    }
+    w.rebuild_caches();
+    hf_sim::floods::survey(&mut w);
+    let member = w.spawn_agent(Species::Person, camp.offset(0, 4, 0));
+    let a = &mut w.agents[0];
+    a.band = Some(1);
+    a.needs.hunger = 0.25;
+    a.needs.rest = 0.8;
+    a.needs.thirst = 0.8;
+    w.bands.push(Band {
+        id: 1,
+        site: 0,
+        site_name: "the test band".into(),
+        members: vec![member],
+        size: 1,
+        camp,
+        state: BandState::Camped(tick),
+        formed: tick,
+        want: 6,
+        taken: 0,
+        lost: 0,
+        sighted: false,
+        welcomed: false,
+        pursuits: vec![],
+        raiders: vec![],
+        envoys: vec![],
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: vec![],
+        host: false,
+        captives: vec![],
+        heard: vec![],
+    });
+    w.ensure_nav();
+    w
+}
+
+#[test]
+fn a_camped_member_stops_searching_for_food_before_collapsing() {
+    let mut w = hungry_camped_member();
+    decide::step(&mut w);
+    assert!(matches!(
+        &w.agents[0].activity,
+        Activity::Going { then, .. } if matches!(**then, Activity::Loitering { .. })
+    ));
+
+    // At the normal rethink point they are critically tired but have not collapsed yet.
+    let elapsed = RETHINK_TICKS + 1;
+    w.meta.tick += u64::from(elapsed);
+    w.agents[0].activity_ticks = elapsed;
+    w.agents[0].needs.rest = 0.04;
+    decide::step(&mut w);
+    assert!(
+        matches!(w.agents[0].activity, Activity::Sleeping { bed: None, .. }),
+        "should sleep before searching again, got {:?}",
+        w.agents[0].activity
+    );
+}
+
+#[test]
+fn a_rested_camped_member_still_searches_for_food_at_night() {
+    let mut w = hungry_camped_member();
+    w.meta.tick = 23 * TICKS_PER_HOUR;
+    decide::step(&mut w);
+    assert!(matches!(
+        &w.agents[0].activity,
+        Activity::Going { then, .. } if matches!(**then, Activity::Loitering { .. })
+    ));
+}
+
+#[test]
+fn a_parched_camped_member_still_seeks_water_before_sleep() {
+    let mut w = hungry_camped_member();
+    w.agents[0].needs.rest = 0.04;
+    w.agents[0].needs.thirst = 0.01;
+    decide::step(&mut w);
+    assert!(matches!(
+        &w.agents[0].activity,
+        Activity::Going { then, .. } if matches!(**then, Activity::Drinking { .. })
+    ));
+}
+
+#[test]
+fn an_exhausted_raider_or_leaver_does_not_take_a_camp_sleep_goal() {
+    let mut raider = hungry_camped_member();
+    raider.agents[0].needs.rest = 0.04;
+    let member = raider.agents[0].id;
+    raider.bands[0].raiders.push((member, ItemId(0)));
+    decide::step(&mut raider);
+    assert!(matches!(
+        raider.agents[0].activity,
+        Activity::Loitering { .. }
+    ));
+
+    let mut leaver = hungry_camped_member();
+    leaver.agents[0].needs.rest = 0.04;
+    leaver.bands[0].state = BandState::Leaving;
+    decide::step(&mut leaver);
+    assert!(matches!(
+        leaver.agents[0].activity,
+        Activity::Loitering { .. }
+    ));
+}
 
 /// An opened world four days in (past the grace after arrival), with one inhabited place beyond the valley gone hungry.
 fn hungry_neighbour(seed: u64) -> World {
