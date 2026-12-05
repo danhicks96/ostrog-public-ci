@@ -924,11 +924,11 @@ impl Census {
 
     fn sample(&mut self, w: &World) {
         let tick = w.meta.tick;
-        let day = tick % TICKS_PER_DAY == SAMPLE_AT
-            && !self.daily.held.back().is_some_and(|d| d.0 >= tick);
+        let day =
+            tick % TICKS_PER_DAY == SAMPLE_AT && self.daily.held.back().is_none_or(|d| d.0 < tick);
         // A tick noted again is not tallied again.
-        let hour =
-            tick % TICKS_PER_HOUR == 0 && !self.hourly.held.back().is_some_and(|h| h.0 >= tick);
+        let hour = tick.is_multiple_of(TICKS_PER_HOUR)
+            && self.hourly.held.back().is_none_or(|h| h.0 < tick);
         if !day && !hour {
             return;
         }
