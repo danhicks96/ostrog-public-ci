@@ -148,7 +148,7 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Symptom: `Site.grudge` and the siege module header said a host is sent at a grudge of two, while `threat::GRUDGE_HOST` is four.
 - Fix: both comments now say four and name the constant.
 - Guard: `crates/hf-sim/tests/grudge_rule.rs::the_grudge_docs_name_the_host_rule` (fails on the old wording).
-- Not done: the per-site table of hosts, sizes and endings in `examples/threat_census.rs`; OST-117 stays open for it.
+- Follow-up (2026-12-05): `examples/town_host_census.rs` reports host counts, sizes and endings by site ID. Unknown and ongoing endings stay separate, and the band loss counter is not treated as deaths. The 600-day Steady seed 8 Nis measurement remains open in #34. No simulation change.
 
 ## 2026-11-30: verify all incoming commit identities
 
