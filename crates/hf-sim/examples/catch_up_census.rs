@@ -13,8 +13,8 @@
 //!   catch_up_census FIRST_SEED LAST_SEED DAYS   (legacy positional form; runs Steady)
 //!
 //! Defaults: seeds 1..=8, all three deities, 120 game-days, 8-hour windows.
-//! Exits 0 on complete runs with zero missing/unnamed qualifying events (crowding is report-only,
-//! tracked in #722), and exits 2 when any qualifying event is missing or unnamed.
+//! Exits 0 on complete runs with zero missing/unnamed qualifying events, and exits 2 when any
+//! qualifying event is missing or unnamed. Both crowding counts are reported independently.
 //!
 //! Note: set an absolute `TMPDIR` per parallel invocation so `Chronicle::working()` never shares
 //! or sweeps temp directories across parallel shards.
