@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-05 — read the feed after an event has faded (OST-865)
+
+- The feed log keeps the last 400 lines the viewer was shown, newest first. Filter by lives and
+  deaths, troubles, building or a name. The log does not change saves, Catch Up or the chronicle.
+- Each location link belongs to its event rather than its visual line number. Scrolling stays put
+  when new events arrive. A world load closes and clears the old log.
+- The Godot guards check retention, filters and link formatting. A rendered mouse-only run scrolled
+  a full log, received new rows and jumped from a wrapped line to its exact tile one level below.
+
 
 
 
