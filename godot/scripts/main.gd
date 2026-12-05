@@ -197,6 +197,9 @@ var files_page: PanelContainer
 ## D94: the bar's Load asks before replacing the running valley.
 var load_popup: PanelContainer
 var load_question_label: Label
+## A failed close save leaves the valley open until the player chooses recovery or explicit exit.
+var close_popup: PanelContainer
+var close_question_label: Label
 var settings_box: VBoxContainer
 var director_cb: CheckBox
 var debug_log_hint: Label
@@ -662,6 +665,7 @@ func _save_and_quit() -> void:
 	_quitting = true
 	var review_run := shot_path != "" or footage_dir != "" or stage != "" or wizard_shot_path != "" or save_at_end != ""
 	var headless := DisplayServer.get_name() == "headless"
+	var close_status := ""
 	if sim != null and Rules.save_on_close(is_instance_valid(view), review_run, headless, ring_arg,
 			float(persist.settings["autosave_days"]), sim.tick(), -1):
 		var deadline := Time.get_ticks_msec() + 30000
@@ -685,6 +689,30 @@ func _save_and_quit() -> void:
 				print(Rules.close_save_message(st, tick))
 			elif waiting_for_auto:
 				print(Rules.close_save_message(st, last_autosave_tick))
+		close_status = st
+	if not _close_save_allows_exit(close_status, not review_run and not headless):
+		return
+	if sim != null:
+		sim.debug_log_stop()
+	get_tree().quit()
+
+## Return false after showing the recovery choice; the game remains alive and no quit is sent.
+func _close_save_allows_exit(status: String, interactive: bool) -> bool:
+	if not Rules.close_save_choice_required(status, interactive):
+		return true
+	_quitting = false
+	if close_popup != null:
+		close_question_label.text = Rules.close_failure_text(status)
+		close_popup.visible = true
+		close_popup.move_to_front()
+	else:
+		printerr(Rules.close_save_message(status, sim.tick() if sim != null else -1))
+	return false
+
+func _exit_without_saving() -> void:
+	if close_popup != null:
+		close_popup.visible = false
+	print("EXIT WITHOUT SAVING AFTER FAILED CLOSE")
 	if sim != null:
 		sim.debug_log_stop()
 	get_tree().quit()
@@ -1280,6 +1308,34 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	))
 	lp_btns.add_child(_make_btn("Load", "Load the saved valley", _do_load_manual))
 	layer.add_child(load_popup)
+
+	# A failed close save must leave a recovery path, never an automatic loss of the valley.
+	close_popup = PanelContainer.new()
+	close_popup.set_anchors_preset(Control.PRESET_CENTER)
+	close_popup.offset_left = -310; close_popup.offset_right = 310
+	close_popup.offset_top = -105; close_popup.offset_bottom = 105
+	var close_bg: StyleBox = _panel_bg().duplicate()
+	(close_bg as StyleBoxFlat).bg_color.a = 1.0
+	close_popup.add_theme_stylebox_override("panel", close_bg)
+	close_popup.visible = false
+	var close_vbox := VBoxContainer.new()
+	close_vbox.add_theme_constant_override("separation", 12)
+	close_popup.add_child(close_vbox)
+	close_question_label = Label.new()
+	close_question_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_text(close_question_label, 15)
+	close_vbox.add_child(close_question_label)
+	var close_btns := HBoxContainer.new()
+	close_btns.alignment = BoxContainer.ALIGNMENT_END
+	close_btns.add_theme_constant_override("separation", 10)
+	close_vbox.add_child(close_btns)
+	close_btns.add_child(_make_btn("Return / recover [Esc]", "Return to the valley; F5 retries saving and F9 recovers a save", func():
+		close_popup.visible = false
+		_quitting = false
+		_fx("ui_click")
+	))
+	close_btns.add_child(_make_btn("Exit without saving", "Discard changes since the last save and exit", _exit_without_saving))
+	layer.add_child(close_popup)
 
 	# Bookmarks popup for F1–F8 jump & set with the mouse (#413 A1).
 	bookmarks_popup = PanelContainer.new()
@@ -2526,7 +2582,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE:
 				# Esc closes what is on top. It used to name six panels one by one and missed People,
 				# Waiting work and the inspect panel, though each says "Close [Esc]" (FIXLOG 2026-11-14).
-				if load_popup != null and load_popup.visible: load_popup.visible = false; _fx("ui_click")
+				if close_popup != null and close_popup.visible:
+					close_popup.visible = false; _quitting = false; _fx("ui_click")
+				elif load_popup != null and load_popup.visible: load_popup.visible = false; _fx("ui_click")
 				elif bookmarks_popup != null and bookmarks_popup.visible: bookmarks_popup.visible = false; _fx("ui_click")
 				elif files_page != null and files_page.visible: files_page.close(); _fx("ui_click")
 				elif panels.top() != &"": _close_panel(panels.top()); _fx("ui_click")

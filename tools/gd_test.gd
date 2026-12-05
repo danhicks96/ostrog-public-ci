@@ -2082,6 +2082,28 @@ func test_autosave_clock_and_close_follow_the_worker_result() -> void:
 	check(Rules.close_save_message("save failed: write", 30).contains("FAILED"), "show the close failure")
 	main.free()
 
+func test_failed_close_save_offers_recovery_or_explicit_exit() -> void:
+	check(not Rules.close_save_choice_required("", true), "no close write means no failure choice")
+	check(not Rules.close_save_choice_required("ok", true), "a completed close write may exit")
+	for status in ["saving", "save failed: write"]:
+		check(Rules.close_save_choice_required(status, true), "%s asks the player before exit" % status)
+		check(not Rules.close_save_choice_required(status, false), "%s never blocks an automated run" % status)
+		check(Rules.close_failure_text(status).contains("F9"), "%s names save recovery" % status)
+		check(Rules.close_failure_text(status).contains("losing changes"), "%s makes the exit consequence explicit" % status)
+	var main := preload("res://scripts/main.gd").new()
+	main.close_popup = PanelContainer.new()
+	main.close_question_label = Label.new()
+	main.add_child(main.close_popup)
+	main.close_popup.add_child(main.close_question_label)
+	main.close_popup.visible = false
+	main._quitting = true
+	check(not main._close_save_allows_exit("save failed: write", true), "failed close does not permit automatic exit")
+	check(main.close_popup.visible and not main._quitting, "the valley stays open with the recovery choice visible")
+	check(main.close_question_label.text == Rules.close_failure_text("save failed: write"), "the panel explains the actual failure")
+	check(main._close_save_allows_exit("ok", true), "a later successful save can close")
+	check(main._close_save_allows_exit("save failed: write", false), "headless CI retains its noninteractive exit")
+	main.free()
+
 func test_save_worker_reports_a_failed_write_once() -> void:
 	var sim := SimHost.new()
 	check(sim.opening(5, PackedInt64Array([0, 1, 2]), PackedInt64Array([]), "steady") == "", "a world to save")
