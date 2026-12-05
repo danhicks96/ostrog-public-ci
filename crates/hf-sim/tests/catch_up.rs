@@ -1100,7 +1100,7 @@ fn census_reports_displayed_and_pre_cap_crowding_separately() {
     let mut known_names = BTreeMap::new();
     catch_up_census::record_roster_names(&w, &mut known_names);
 
-    // Case A: 4 unfolded raids fit inside the 12-detail cap -> both displayed and pre-cap violate.
+    // Case A: 4 unfolded raids crowd the pre-cap read, but the display counts the remainder.
     let mut rows_a = vec![(
         t0 + 2,
         Severity::Major,
@@ -1136,9 +1136,7 @@ fn census_reports_displayed_and_pre_cap_crowding_separately() {
         audit_a.missing_events.is_empty(),
         "named change stays visible"
     );
-    assert_eq!(audit_a.displayed_kind_violations.len(), 1);
-    assert_eq!(audit_a.displayed_kind_violations[0].kind, "raided");
-    assert_eq!(audit_a.displayed_kind_violations[0].count, 4);
+    assert!(audit_a.displayed_kind_violations.is_empty());
     assert_eq!(audit_a.pre_cap_kind_violations.len(), 1);
     assert_eq!(audit_a.pre_cap_kind_violations[0].kind, "raided");
     assert_eq!(audit_a.pre_cap_kind_violations[0].count, 4);
@@ -1226,4 +1224,187 @@ fn census_reports_displayed_and_pre_cap_crowding_separately() {
     assert_eq!(audit_b.pre_cap_kind_violations.len(), 1);
     assert_eq!(audit_b.pre_cap_kind_violations[0].kind, "raided");
     assert_eq!(audit_b.pre_cap_kind_violations[0].count, 4);
+}
+
+fn raid_rows(t0: u64, n: u32) -> Vec<(u64, Severity, EventKind)> {
+    (1..=n)
+        .map(|band| {
+            (
+                t0 + band as u64,
+                Severity::Major,
+                EventKind::Raided {
+                    band,
+                    what: format!("stores {band}"),
+                    count: 2,
+                    open: false,
+                },
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn catch_up_counts_the_remainder_when_a_fourth_line_would_crowd_one_kind() {
+    let w = World::opening_world(1);
+    let t0 = w.meta.tick;
+    for n in [0, 3, 4] {
+        let (c, _) = chronicle_fixture(raid_rows(t0, n));
+        let (card, details) =
+            summary::catch_up_card_with_details(&w, &c, t0 as i64, (t0 + 100) as i64, 12).unwrap();
+        assert_eq!(card.details.len(), n.min(3) as usize);
+        assert_eq!(details.len(), card.details.len());
+        assert_eq!(
+            summary::catch_up_details(&w, &c, t0, t0 + 100, 12)
+                .unwrap()
+                .len(),
+            n as usize,
+            "the raw fold can still see the crowding"
+        );
+        if n == 4 {
+            assert!(card.details[0].contains("stores 4"));
+            assert!(card.details[1].contains("stores 3"));
+            assert_eq!(card.details[2], "2 more raided lines");
+            assert_eq!(details[2].history_id, 2);
+            assert_eq!(details[2].count, 2);
+        } else {
+            assert!(card.details.iter().all(|line| !line.contains("more")));
+        }
+    }
+}
+
+#[test]
+fn catch_up_keeps_the_rollup_in_the_remaining_card_slots() {
+    let w = World::opening_world(1);
+    let t0 = w.meta.tick;
+    let mut rows = raid_rows(t0, 4);
+    for i in 0..3 {
+        rows.extend([
+            (
+                t0 + 10 + i,
+                Severity::Notable,
+                EventKind::SiteHungry {
+                    site: format!("store {i}"),
+                },
+            ),
+            (
+                t0 + 20 + i,
+                Severity::Notable,
+                EventKind::Rotted {
+                    what: format!("food {i}"),
+                },
+            ),
+            (
+                t0 + 30 + i,
+                Severity::Notable,
+                EventKind::Flooded {
+                    tiles: 10 + i as u32,
+                },
+            ),
+        ]);
+    }
+    rows.push((
+        t0 + 40,
+        Severity::Notable,
+        EventKind::Burned {
+            at: TilePos::new(3, 4, 0),
+            what: "the store".into(),
+        },
+    ));
+    let (c, _) = chronicle_fixture(rows);
+    for (limit, expected) in [(12, "3 more raided lines"), (11, "4 raided lines")] {
+        let (card, details) =
+            summary::catch_up_card_with_details(&w, &c, t0 as i64, (t0 + 100) as i64, limit)
+                .unwrap();
+        assert_eq!(card.details.len(), limit);
+        assert_eq!(card.details.last().unwrap(), expected);
+        let rollup = details.last().unwrap();
+        assert_eq!(rollup.history_id, (15 - limit) as i64);
+        assert_eq!(rollup.count, 15 - limit);
+        assert_eq!(rollup.earliest_tick, t0 + 1);
+        assert_eq!(rollup.latest_tick, t0 + (15 - limit) as u64);
+    }
+    let card = summary::catch_up_card(&w, &c, t0, t0 + 100, 10).unwrap();
+    assert_eq!(card.details.len(), 10);
+    assert!(card.details.iter().all(|line| !line.contains("raided")));
+}
+
+#[test]
+fn catch_up_caps_unnamed_role_repeats_without_counting_named_changes_again() {
+    use hf_sim::view::catch_up_census;
+    let w = World::opening_world(1);
+    let a = w
+        .agents
+        .iter()
+        .find(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .unwrap()
+        .id;
+    let t0 = w.meta.tick;
+    let role = |role: &str| EventKind::RoleTaken {
+        agent: a,
+        role: role.into(),
+    };
+    let mut rows = Vec::new();
+    for (i, label) in ["farmer", "miller", "smith", "weaver"]
+        .into_iter()
+        .enumerate()
+    {
+        rows.push((t0 + 1 + i as u64, Severity::Notable, role(label)));
+    }
+    for (i, label) in ["farmer", "farmer", "miller", "smith", "weaver"]
+        .into_iter()
+        .enumerate()
+    {
+        rows.push((t0 + 11 + i as u64, Severity::Notable, role(label)));
+    }
+    let (c, _) = chronicle_fixture(rows);
+    let (card, details) =
+        summary::catch_up_card_with_details(&w, &c, t0 as i64, (t0 + 100) as i64, 12).unwrap();
+    assert_eq!(card.changes.len(), 4);
+    assert_eq!(card.details.len(), 3);
+    assert_eq!(card.details[2], "2 more role lines (3 events)");
+    assert_eq!(details[2].count, 3);
+    assert_eq!(details[2].history_id, 7);
+    assert_eq!(details[2].earliest_tick, t0 + 11);
+    assert_eq!(details[2].latest_tick, t0 + 13);
+    let audit = catch_up_census::audit_window(
+        &w,
+        &c,
+        t0 as i64,
+        (t0 + 100) as i64,
+        12,
+        &Default::default(),
+    )
+    .unwrap();
+    assert!(audit.displayed_kind_violations.is_empty());
+    assert_eq!(audit.pre_cap_kind_violations.len(), 1);
+    assert_eq!(audit.pre_cap_kind_violations[0].kind, "role");
+    assert_eq!(audit.pre_cap_kind_violations[0].count, 4);
+}
+
+#[test]
+fn catch_up_counts_interleaved_crowded_kinds_independently() {
+    use hf_sim::view::catch_up_census;
+    let w = World::opening_world(1);
+    let t0 = w.meta.tick;
+    let mut rows = Vec::new();
+    for (i, raid) in raid_rows(t0, 4).into_iter().enumerate() {
+        rows.push(raid);
+        rows.push((
+            t0 + 1 + i as u64,
+            Severity::Notable,
+            EventKind::Flooded {
+                tiles: 10 + i as u32,
+            },
+        ));
+    }
+    let (c, _) = chronicle_fixture(rows);
+    let (card, details) =
+        summary::catch_up_card_with_details(&w, &c, t0 as i64, (t0 + 100) as i64, 12).unwrap();
+    let kinds = catch_up_census::detail_kinds(&c, &details).unwrap();
+    assert_eq!(
+        kinds,
+        ["flooded", "raided", "flooded", "raided", "flooded", "raided"],
+    );
+    assert_eq!(card.details[4], "2 more flooded lines");
+    assert_eq!(card.details[5], "2 more raided lines");
 }
