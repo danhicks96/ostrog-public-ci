@@ -2624,7 +2624,7 @@ Part of a related item. RimWorld's letters arrive on their own and wait at the s
 
 ### OST-865 · A feed line you missed is gone for good: there is no log to scroll back through
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of OST-152. RimWorld's message log and DF's announcements list let you read what you missed. Tracking issue: [#411](https://github.com/danhicks96/ostrog-public-ci/issues/411).
 
