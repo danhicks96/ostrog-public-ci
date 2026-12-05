@@ -152,6 +152,13 @@ func start(p_sim, p_seed: int = -1) -> void:
 	_ready()
 	goto(0)
 
+## The recovery message stays visible while navigating the wizard.
+func show_warning(text: String) -> void:
+	var label := _para(text, Color(0.95, 0.6, 0.5))
+	var column := steps_l.get_parent()
+	column.add_child(label)
+	column.move_child(label, steps_l.get_index() + 1)
+
 ## A fresh random seed for a New game (#559).
 static func roll_seed() -> int:
 	var rng := RandomNumberGenerator.new()
