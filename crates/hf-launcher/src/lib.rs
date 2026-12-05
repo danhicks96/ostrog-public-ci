@@ -766,6 +766,17 @@ where
                     );
                 }
             };
+            // A save may start during download, verification or staging. Recheck at the
+            // last point before replacing the installed tree. This is not a shared lock.
+            if settings.save_in_progress() {
+                if let Err(error) = staged.discard() {
+                    let _ = append_launcher_log(
+                        &settings.user_data_dir,
+                        &format!("could not discard deferred update {planned_version}: {error}"),
+                    );
+                }
+                return start_current(settings, &args, runtime, sink, LaunchReason::SaveInProgress);
+            }
             let committed = match staged.commit() {
                 Ok(committed) => committed,
                 Err(error) => {
@@ -1284,6 +1295,118 @@ mod tests {
         assert_eq!(fs::read(app.join("ostrog.exe")).unwrap(), b"old");
         drop(lock);
         assert!(!launch_settings.save_in_progress());
+    }
+
+    fn late_save_lock_leaves_the_installed_build_in_place(
+        starts_save: fn(&LauncherStage, u64) -> bool,
+    ) {
+        struct SaveDuringUpdate {
+            saves: PathBuf,
+            starts_save: fn(&LauncherStage, u64) -> bool,
+            lock: Option<hf_update::SaveWriteLock>,
+        }
+
+        impl ProgressSink for SaveDuringUpdate {
+            fn on_progress(&mut self, stage: LauncherStage, bytes: u64, _total: Option<u64>) {
+                if self.lock.is_none() && (self.starts_save)(&stage, bytes) {
+                    self.lock = Some(hf_update::SaveWriteLock::acquire(&self.saves).unwrap());
+                }
+            }
+        }
+
+        let tree = TempTree::new("late-save-write");
+        let app = tree.path().join("app");
+        let data = tree.path().join("data");
+        let godot = tree.path().join("godot/app_userdata/Ostrog");
+        let saves = godot.join("saves");
+        fs::create_dir_all(&app).unwrap();
+        fs::create_dir_all(saves.join("slot0.hfsave")).unwrap();
+        fs::write(app.join("ostrog.exe"), b"old").unwrap();
+        fs::write(app.join("VERSION"), b"1.2.3\n").unwrap();
+        let world = saves.join("slot0.hfsave/world.sqlite");
+        fs::write(&world, b"player data").unwrap();
+
+        let (manifest, archive, public_key) = signed_archive();
+        let runtime = TestRuntime::with_manifest(manifest, archive);
+        let mut launch_settings = settings();
+        launch_settings.application_dir = app.clone();
+        launch_settings.user_data_dir = data;
+        launch_settings.public_key = public_key;
+        launch_settings.game_user_dir = Some(godot);
+        let mut sink = SaveDuringUpdate {
+            saves,
+            starts_save,
+            lock: None,
+        };
+
+        assert!(!launch_settings.save_in_progress());
+        let mut outcome =
+            run_with_runtime_and_progress(&launch_settings, 100, Vec::new(), &runtime, &mut sink)
+                .unwrap();
+        match &mut outcome {
+            LaunchOutcome::StartedCurrent { child, .. }
+            | LaunchOutcome::UpdatedAndStarted { child, .. } => {
+                assert!(child.wait().unwrap().success());
+            }
+        }
+        assert!(sink.lock.is_some() && launch_settings.save_in_progress());
+        assert!(
+            matches!(
+                outcome,
+                LaunchOutcome::StartedCurrent {
+                    reason: LaunchReason::SaveInProgress,
+                    ..
+                }
+            ),
+            "a save started during the update, got {outcome:?}"
+        );
+        assert_eq!(runtime.spawn_calls.get(), 1);
+        assert_eq!(fs::read(app.join("ostrog.exe")).unwrap(), b"old");
+        assert_eq!(fs::read(app.join("VERSION")).unwrap(), b"1.2.3\n");
+        assert_eq!(fs::read(&world).unwrap(), b"player data");
+        let update_dir = tree.path().join(".ostrog-update");
+        assert!(!update_dir.join("backup").exists());
+        if update_dir.exists() {
+            for entry in fs::read_dir(&update_dir).unwrap() {
+                let entry = entry.unwrap();
+                // Discarding a staged package may leave its empty parent.
+                assert_eq!(entry.file_name(), "staging");
+                assert!(fs::read_dir(entry.path()).unwrap().next().is_none());
+            }
+        }
+
+        drop(sink.lock.take());
+        assert!(!launch_settings.save_in_progress());
+        let retry = run_with_runtime(&launch_settings, 100, Vec::new(), &runtime).unwrap();
+        match retry {
+            LaunchOutcome::UpdatedAndStarted { mut child, version } => {
+                assert!(child.wait().unwrap().success());
+                assert_eq!(version, "1.2.4");
+            }
+            LaunchOutcome::StartedCurrent { mut child, reason } => {
+                assert!(child.wait().unwrap().success());
+                panic!("the save finished, but the update was still deferred: {reason:?}");
+            }
+        }
+        assert_eq!(runtime.spawn_calls.get(), 2);
+        assert_eq!(fs::read(app.join("ostrog.exe")).unwrap(), b"new");
+        assert_eq!(fs::read(app.join("VERSION")).unwrap(), b"1.2.4\n");
+        assert_eq!(fs::read(world).unwrap(), b"player data");
+        assert!(!update_dir.join("backup").exists());
+    }
+
+    #[test]
+    fn late_save_lock_during_download_defers_the_update() {
+        late_save_lock_leaves_the_installed_build_in_place(|stage, bytes| {
+            matches!(stage, LauncherStage::Downloading { .. }) && bytes > 0
+        });
+    }
+
+    #[test]
+    fn late_save_lock_when_installing_defers_the_update() {
+        late_save_lock_leaves_the_installed_build_in_place(|stage, _| {
+            matches!(stage, LauncherStage::Installing)
+        });
     }
 
     #[test]
