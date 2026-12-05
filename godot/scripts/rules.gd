@@ -198,6 +198,15 @@ static func close_save_message(status: String, tick: int) -> String:
 		return "SAVE ON CLOSE TIMED OUT"
 	return "SAVE ON CLOSE FAILED (%s)" % status
 
+## A failed or timed-out close save must not silently discard the running valley. Automated
+## runs still exit so a screenshot or headless fixture can never wait for a human.
+static func close_save_choice_required(status: String, interactive: bool) -> bool:
+	return interactive and status != "" and status != "ok"
+
+static func close_failure_text(status: String) -> String:
+	var problem := "Saving timed out" if status == "saving" else "Saving failed (%s)" % status
+	return problem + ". Return to the valley to retry with F5 or recover a save with F9. Exit only if you accept losing changes since the last save."
+
 static func save_on_close(world_running: bool, review_run: bool, headless: bool, ring_arg: bool,
 		autosave_days: float, tick: int, last_autosave_tick: int) -> bool:
 	if not world_running or review_run or autosave_days <= 0.0:

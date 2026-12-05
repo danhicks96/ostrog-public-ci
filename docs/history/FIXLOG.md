@@ -3,6 +3,12 @@
 
 
 
+## 2026-12-05 — failed Windows close saves keep the valley open (#872, OST-800)
+
+- The close handler waited for the save worker but called `quit()` after both a failed write and a timeout, discarding changes without giving the player a choice.
+- Interactive runs now leave the valley open and show the failure, with Return / recover and an explicitly labelled Exit without saving action. Escape returns to the game; F5 retries and F9 recovers a save. Headless and review runs remain noninteractive.
+- Pure-rule and client guard tests cover success, no write, failure, timeout, automated exit, the visible recovery panel and the loss warning. A native induced-write-failure check is recorded with the Windows candidate evidence.
+
 ## 2026-12-05 — repeat foul-water illness trace (OST-609)
 
 - Current Steady seed 7 through day 300 on 3fb48dc recorded 416 foul drinks and 56 new flux cases in 36 people. Twenty were repeat cases, with at most four cases for one person.
