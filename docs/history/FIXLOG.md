@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-05 — open a year in History (OST-142, #59)
+
+- Each colony year in History used to be a line of counts. Select the year to open its folded record, oldest first, in 30-line pages. Earlier and later links sit above the page, and the existing why links still open their causes in Legends.
+- Year 1 starts at the portal, and the yearly record uses the same visibility rules as the existing history. Past-the-end requests show the last page, and empty years tell the viewer there is nothing notable to show.
+- Rust guards cover pagination and visibility. The client guard follows the rendered year and navigation links and also queries the real bridge.
+
+
 
 
 

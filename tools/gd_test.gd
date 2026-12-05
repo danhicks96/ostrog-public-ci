@@ -469,6 +469,68 @@ func test_person_inspection_renders_body_layers_and_treatment() -> void:
 	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(main_source.contains("Rules.format_body_summary"), "person inspector uses the body formatter")
 
+# OST-142: a stand-in for SimHost.history_year with a built two-page Year 1 and nothing in
+# any other year; like the simulation, it answers a page past the last with the last.
+class YearSim:
+	extends RefCounted
+	func history_year(year: int, page: int) -> Dictionary:
+		if year != 0:
+			return {"year": year, "label": "Year %d" % (year + 1), "page": 0, "pages": 0, "total": 0, "lines": PackedStringArray()}
+		var p := clampi(page, 0, 1)
+		var lines := PackedStringArray(["first-page line  [url=why:7]why?[/url]"] if p == 0 else ["second-page line"])
+		return {"year": 0, "label": "Year 1", "page": p, "pages": 2, "total": 31, "lines": lines}
+
+# OST-142: a colony year opens in History, pages later and earlier, and closes; the rest of
+# the panel stays. The links followed are the ones the panel's own text holds.
+func test_history_year_expands_and_pages() -> void:
+	const HistoryPanel := preload("res://scripts/history_panel.gd")
+	var d := {
+		"colony": [["Year 2", "", 1], ["Year 1", "born 1, died 2", 0]],
+		"lines": ["a record line"], "customs": ["a custom line"],
+		"valley": [["3 years before the portal", "lives lived 2"]],
+		"world": [["Up to 99 years before the portal", "realms rose 1", PackedStringArray(["a realm rose"])]],
+	}
+	var panel = HistoryPanel.new()
+	var sim := YearSim.new()
+	var closed: String = panel.text(d, sim)
+	check(closed.contains("[url=year:0][b]Year 1[/b][/url]  born 1, died 2"), "a colony year is a link beside its counts")
+	check(closed.contains("[b]Year 2[/b][/url]  quiet") and not closed.contains("first-page line"), "years start closed")
+	check(panel.follow("year:0"), "the year's link is taken")
+	var one: String = panel.text(d, sim)
+	check(one.contains("first-page line  [url=why:7]why?[/url]") and not one.contains("second-page line"), "page 1 shows")
+	check(one.contains("page 1 of 2 (31 entries)"), "and says which page it is")
+	check(one.contains("[url=year:0:1]later >[/url]") and not one.contains("< earlier"), "with a later link only")
+	check(one.split("\n")[panel.open_line].contains("[b]Year 1[/b]"), "the opened year's line is known")
+	for kept in ["a record line", "a custom line", "lives lived 2", "a realm rose"]:
+		check(one.contains(kept) and closed.contains(kept), "the panel keeps %s" % kept)
+	check(panel.follow("year:0:1"), "later is taken")
+	var two: String = panel.text(d, sim)
+	check(two.contains("second-page line") and not two.contains("first-page line"), "page 2 shows")
+	check(two.contains("[url=year:0:0]< earlier[/url]") and not two.contains("later >"), "with an earlier link only")
+	check(panel.follow("year:0:0") and panel.text(d, sim) == one, "earlier returns to page 1")
+	check(panel.follow("year:0:99") and panel.text(d, sim) == two and panel.open_page == 1, "a page past the end is the last")
+	for bad in ["why:7", "year", "year:", "year:x", "year:-1", "year:0:-1", "year:0:1:2"]:
+		check(not panel.follow(bad) and panel.open_year == 0 and panel.open_page == 1, "'%s' is no year link" % bad)
+	check(panel.follow("year:1"), "another year opens")
+	var empty: String = panel.text(d, sim)
+	check(empty.contains(HistoryPanel.EMPTY_YEAR) and not empty.contains("page 1 of") and not empty.contains("second-page line"), "an empty year says so, and only it is open")
+	check(panel.follow("year:1") and panel.text(d, sim) == closed, "its link again closes it")
+	# The real bridge: a colony year row carries the year that history_year opens.
+	var real := SimHost.new()
+	check(real.opening(5, [0, 1, 2], PackedInt64Array([]), "steady") == "", "a new world")
+	var h: Dictionary = real.history(14)
+	check(h["colony"].size() > 0, "the new world has its first year")
+	if h["colony"].size() > 0:
+		var year := int(h["colony"][0][2])
+		var y: Dictionary = real.history_year(year, 0)
+		check(year == 0 and y["label"] == "Year 1", "it is Year 1")
+		check(y["total"] > 0 and y["lines"].size() == mini(int(y["total"]), 30), "its first page has the arrival's lines")
+		check(int(real.history_year(-1, 0)["pages"]) == 0, "a negative year has no pages")
+		check(real.history_year(year, -5) == y, "a negative page is the first")
+	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(main_source.contains("history_panel.follow(page)"), "the History panel's links reach the year view")
+	real.free()
+
 # #561: the history reel plays the realm's years in order within a bounded time, hurries to its
 # end on the first press and comes into the world on the next; it shows the recorded lines.
 func test_history_reel_plays_in_order_and_skips() -> void:

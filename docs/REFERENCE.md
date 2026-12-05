@@ -1411,7 +1411,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3440 strings (click to open)</summary>
+<details><summary>3441 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4370,67 +4370,68 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:207 | walled |
 | view/history.rs:207 | moved_camp |
 | view/history.rs:207 | propped |
-| view/history.rs:341 | realm_ |
-| view/history.rs:357 | Up to 99 years before the portal |
-| view/history.rs:359 | {} to {} years before the portal |
-| view/history.rs:426 | born |
-| view/history.rs:426 | born |
-| view/history.rs:427 | died |
-| view/history.rs:427 | old_died |
-| view/history.rs:427 | died |
-| view/history.rs:428 | arrived |
-| view/history.rs:428 | arrived |
-| view/history.rs:429 | left |
-| view/history.rs:429 | left |
-| view/history.rs:430 | joined |
-| view/history.rs:430 | joined |
-| view/history.rs:431 | turned_away |
-| view/history.rs:431 | turned away |
-| view/history.rs:432 | built |
-| view/history.rs:432 | built |
-| view/history.rs:433 | split |
-| view/history.rs:433 | split |
-| view/history.rs:434 | trade |
-| view/history.rs:434 | trade |
-| view/history.rs:435 | custom_formed |
-| view/history.rs:435 | custom formed |
-| view/history.rs:436 | caravan_returned |
-| view/history.rs:436 | caravan returned |
-| view/history.rs:437 | caravan_lost |
-| view/history.rs:437 | caravan lost |
-| view/history.rs:438 | hunted |
-| view/history.rs:438 | hunted |
-| view/history.rs:439 | cave_in |
-| view/history.rs:439 | cave in |
-| view/history.rs:440 | collapse |
-| view/history.rs:440 | collapse |
-| view/history.rs:441 | paired |
-| view/history.rs:441 | paired |
-| view/history.rs:442 | old_founded |
-| view/history.rs:442 | founded |
-| view/history.rs:443 | old_trouble |
-| view/history.rs:443 | trouble |
-| view/history.rs:444 | old_ended |
-| view/history.rs:444 | left empty |
-| view/history.rs:445 | old_answered |
-| view/history.rs:445 | answered |
-| view/history.rs:446 | lived |
-| view/history.rs:446 | lives lived |
-| view/history.rs:449 | realm_founded |
-| view/history.rs:449 | settlements founded |
-| view/history.rs:450 | realm_ended |
-| view/history.rs:450 | settlements emptied |
-| view/history.rs:451 | realm_polity_founded |
-| view/history.rs:451 | realms rose |
-| view/history.rs:452 | realm_polity_ended |
-| view/history.rs:452 | realms fell |
-| view/history.rs:453 | realm_succeeded |
-| view/history.rs:453 | new rulers |
-| view/history.rs:454 | realm_plague |
-| view/history.rs:454 | plague |
-| view/history.rs:455 | realm_famine |
-| view/history.rs:455 | famine |
-| view/history.rs:463 | {w} {n} |
+| view/history.rs:308 |   [url=why:{id}]why?[/url] |
+| view/history.rs:398 | realm_ |
+| view/history.rs:414 | Up to 99 years before the portal |
+| view/history.rs:416 | {} to {} years before the portal |
+| view/history.rs:483 | born |
+| view/history.rs:483 | born |
+| view/history.rs:484 | died |
+| view/history.rs:484 | old_died |
+| view/history.rs:484 | died |
+| view/history.rs:485 | arrived |
+| view/history.rs:485 | arrived |
+| view/history.rs:486 | left |
+| view/history.rs:486 | left |
+| view/history.rs:487 | joined |
+| view/history.rs:487 | joined |
+| view/history.rs:488 | turned_away |
+| view/history.rs:488 | turned away |
+| view/history.rs:489 | built |
+| view/history.rs:489 | built |
+| view/history.rs:490 | split |
+| view/history.rs:490 | split |
+| view/history.rs:491 | trade |
+| view/history.rs:491 | trade |
+| view/history.rs:492 | custom_formed |
+| view/history.rs:492 | custom formed |
+| view/history.rs:493 | caravan_returned |
+| view/history.rs:493 | caravan returned |
+| view/history.rs:494 | caravan_lost |
+| view/history.rs:494 | caravan lost |
+| view/history.rs:495 | hunted |
+| view/history.rs:495 | hunted |
+| view/history.rs:496 | cave_in |
+| view/history.rs:496 | cave in |
+| view/history.rs:497 | collapse |
+| view/history.rs:497 | collapse |
+| view/history.rs:498 | paired |
+| view/history.rs:498 | paired |
+| view/history.rs:499 | old_founded |
+| view/history.rs:499 | founded |
+| view/history.rs:500 | old_trouble |
+| view/history.rs:500 | trouble |
+| view/history.rs:501 | old_ended |
+| view/history.rs:501 | left empty |
+| view/history.rs:502 | old_answered |
+| view/history.rs:502 | answered |
+| view/history.rs:503 | lived |
+| view/history.rs:503 | lives lived |
+| view/history.rs:506 | realm_founded |
+| view/history.rs:506 | settlements founded |
+| view/history.rs:507 | realm_ended |
+| view/history.rs:507 | settlements emptied |
+| view/history.rs:508 | realm_polity_founded |
+| view/history.rs:508 | realms rose |
+| view/history.rs:509 | realm_polity_ended |
+| view/history.rs:509 | realms fell |
+| view/history.rs:510 | realm_succeeded |
+| view/history.rs:510 | new rulers |
+| view/history.rs:511 | realm_plague |
+| view/history.rs:511 | plague |
+| view/history.rs:512 | realm_famine |
+| view/history.rs:512 | famine |
+| view/history.rs:520 | {w} {n} |
 | view/knowing.rs:28 | talk |
 | view/knowing.rs:29 | tend |
 | view/knowing.rs:30 | forage |
@@ -4871,203 +4872,209 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>268 strings (click to open)</summary>
+<details><summary>274 strings (click to open)</summary>
 
 | file:line | function | string |
 |---|---|---|
-| godot/scripts/main.gd:12 |  | [b]Mouse & Keys[/b] /  / [b]Mouse[/b] / Click any person or animal to inspect them (Follow, ★ Favourite, Go to) / Click any ground, water, or rock tile to inspect what it holds / Drag with any mouse button to pan (dragging stops following) / Mouse wheel zooms toward the pointer / The bottom bar has every command (B to hide/show) / Click any feed line or top announcement to look where it happened /  / [b]Keys[/b] / [Space] pause   [1 2 3] speed   [Home] settlement / [, .] or PgUp/PgDn   level up and down / [C] camera director   [F] follow inspected   [J] ★ favourites / [P] people   [H] history   [T] timelapse   [L] legends / [V] what the community has seen   [G] feed rate   [K] waiting work / [N] alerts   [Shift+N] pause on major   [B] toggle bar / [F5] save   [F9] load   [O] settings   [?] help   [U] catch up / [Ctrl+F1–8] set bookmark, [F1–8] go to it |
-| godot/scripts/main.gd:295 | _start_debug_log | OSTROG_FLIGHT_RECORDER |
-| godot/scripts/main.gd:301 | _start_debug_log | Flight Recorder could not start:  |
-| godot/scripts/main.gd:303 | _start_debug_log | OSTROG_DEBUG_LOG |
-| godot/scripts/main.gd:314 | _debug_log_on | command=client seed=%d ticks=%d stage=%s opening=%s load=%s |
-| godot/scripts/main.gd:329 | _on_debug_log_toggled | Decision log:  |
-| godot/scripts/main.gd:394 | _ready | No autosave could be read; started a new valley. The old files are still in the saves folder. |
-| godot/scripts/main.gd:397 | _ready | A new valley. Watch, or press H for history and O for settings. |
-| godot/scripts/main.gd:713 | _poll_save_result | saved (%.0f ms capture) |
-| godot/scripts/main.gd:721 | _queue_manual_save | saving… |
-| godot/scripts/main.gd:814 | _build_ui | Follow [F] |
-| godot/scripts/main.gd:814 | _build_ui | Keep the camera on this person [F] |
-| godot/scripts/main.gd:821 | _build_ui | ☆ Favourite |
-| godot/scripts/main.gd:821 | _build_ui | Mark or unmark this person as a favourite to watch |
-| godot/scripts/main.gd:830 | _build_ui | Why? |
-| godot/scripts/main.gd:830 | _build_ui | Show why this person is doing what they do: the options they weighed and what they put off |
-| godot/scripts/main.gd:837 | _build_ui | Go to |
-| godot/scripts/main.gd:837 | _build_ui | Centre the camera on this person now |
-| godot/scripts/main.gd:848 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:848 | _build_ui | Close the inspect panel [Esc] |
-| godot/scripts/main.gd:882 | _build_ui | Block inspection |
-| godot/scripts/main.gd:886 | _build_ui | Go to |
-| godot/scripts/main.gd:886 | _build_ui | Centre the camera on this block |
-| godot/scripts/main.gd:895 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:895 | _build_ui | Close block inspection [Esc] |
-| godot/scripts/main.gd:921 | _build_ui | ★ Favourites   (click a person to inspect & star them) |
-| godot/scripts/main.gd:925 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:925 | _build_ui | Close favourites [J or Esc] |
-| godot/scripts/main.gd:937 | _build_ui | No favourites yet. Click anyone in the valley and press '☆ Favourite' on their panel to keep track of them here. |
-| godot/scripts/main.gd:956 | _build_ui | People |
-| godot/scripts/main.gd:960 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:960 | _build_ui | Close people [P or Esc] |
-| godot/scripts/main.gd:972 | _build_ui | Nobody lives in the valley. |
-| godot/scripts/main.gd:989 | _build_ui | Waiting work: what nobody has taken, and why |
-| godot/scripts/main.gd:993 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:993 | _build_ui | Close waiting work [K or Esc] |
-| godot/scripts/main.gd:1018 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1018 | _build_ui | Close help [? or Esc] |
-| godot/scripts/main.gd:1049 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1049 | _build_ui | Close history / summary [H or Esc] |
-| godot/scripts/main.gd:1073 | _build_ui | While you were away |
-| godot/scripts/main.gd:1079 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1079 | _build_ui | Close Catch Up [Esc] |
-| godot/scripts/main.gd:1092 | _build_ui | Catch Up:  |
-| godot/scripts/main.gd:1109 | _build_ui | ← Back [Backspace] |
-| godot/scripts/main.gd:1109 | _build_ui | Return to the previous Legends page [Backspace] |
-| godot/scripts/main.gd:1116 | _build_ui | World overview |
-| godot/scripts/main.gd:1116 | _build_ui | Open the top-level world page |
-| godot/scripts/main.gd:1117 | _build_ui | world:0 |
-| godot/scripts/main.gd:1118 | _build_ui | world:0 |
-| godot/scripts/main.gd:1119 | _build_ui | world:0 |
-| godot/scripts/main.gd:1125 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1125 | _build_ui | Close Legends [L or Esc] |
-| godot/scripts/main.gd:1200 | _show_waiting | Nothing is waiting: every order has been taken, or was posted within the hour. |
-| godot/scripts/main.gd:1213 | _show_waiting | Go to |
-| godot/scripts/main.gd:1213 | _show_waiting | Look where it waits |
-| godot/scripts/main.gd:1244 | _build_bottom_bar | ▼ Bar |
-| godot/scripts/main.gd:1244 | _build_bottom_bar | Hide or show the bottom button bar [B] |
-| godot/scripts/main.gd:1277 | _build_bottom_bar | Keep playing [Esc] |
-| godot/scripts/main.gd:1277 | _build_bottom_bar | Keep the valley as it is |
-| godot/scripts/main.gd:1281 | _build_bottom_bar | Load |
-| godot/scripts/main.gd:1281 | _build_bottom_bar | Load the saved valley |
-| godot/scripts/main.gd:1298 | _build_bottom_bar | Camera bookmarks (F1–F8) |
-| godot/scripts/main.gd:1302 | _build_bottom_bar | Close |
-| godot/scripts/main.gd:1302 | _build_bottom_bar | Close bookmarks |
-| godot/scripts/main.gd:1315 | _build_bottom_bar | Go F%d |
-| godot/scripts/main.gd:1315 | _build_bottom_bar | Jump to bookmark F%d [F%d] |
-| godot/scripts/main.gd:1323 | _build_bottom_bar | bookmark %d not set yet (click Set) |
-| godot/scripts/main.gd:1325 | _build_bottom_bar | Set |
-| godot/scripts/main.gd:1325 | _build_bottom_bar | Save current camera to bookmark F%d [Ctrl+F%d] |
-| godot/scripts/main.gd:1327 | _build_bottom_bar | bookmark %d set |
-| godot/scripts/main.gd:1339 | _set_bar_visible | ▼ Bar |
-| godot/scripts/main.gd:1339 | _set_bar_visible | ▲ Bar |
-| godot/scripts/main.gd:1357 | _set_feed_rate | Feed rate:  |
-| godot/scripts/main.gd:1380 | _cycle_name_tags | Name tags:  |
-| godot/scripts/main.gd:1381 | _cycle_name_tags | name tags:  |
-| godot/scripts/main.gd:1386 | _cycle_feed_rate | feed rate:  |
-| godot/scripts/main.gd:1398 | _on_bar_pressed | spd1 |
-| godot/scripts/main.gd:1400 | _on_bar_pressed | spd2 |
-| godot/scripts/main.gd:1402 | _on_bar_pressed | spd3 |
-| godot/scripts/main.gd:1445 | _on_bar_pressed | world:0 |
-| godot/scripts/main.gd:1446 | _on_bar_pressed | world:0 |
-| godot/scripts/main.gd:1450 | _on_bar_pressed | view: %s |
-| godot/scripts/main.gd:1450 | _on_bar_pressed | what the community has seen |
-| godot/scripts/main.gd:1456 | _on_bar_pressed | announce:  |
-| godot/scripts/main.gd:1460 | _on_bar_pressed | pause on major events:  |
-| godot/scripts/main.gd:1489 | _update_bar_buttons | ▶ Play |
-| godot/scripts/main.gd:1489 | _update_bar_buttons | ⏸ Pause |
-| godot/scripts/main.gd:1493 | _update_bar_buttons | Director: on |
-| godot/scripts/main.gd:1493 | _update_bar_buttons | Director: off |
-| godot/scripts/main.gd:1494 | _update_bar_buttons | Known: on |
-| godot/scripts/main.gd:1494 | _update_bar_buttons | Known: all |
-| godot/scripts/main.gd:1496 | _update_bar_buttons | Feed:  |
-| godot/scripts/main.gd:1497 | _update_bar_buttons | Alerts:  |
-| godot/scripts/main.gd:1498 | _update_bar_buttons | Pause!: on |
-| godot/scripts/main.gd:1498 | _update_bar_buttons | Pause!: off |
-| godot/scripts/main.gd:1500 | _update_bar_buttons | ★ Favs (%d) |
-| godot/scripts/main.gd:1500 | _update_bar_buttons | ★ Favs |
-| godot/scripts/main.gd:1506 | _update_inspect_buttons | Following [F] |
-| godot/scripts/main.gd:1506 | _update_inspect_buttons | Follow [F] |
-| godot/scripts/main.gd:1508 | _update_inspect_buttons | Why? (on) |
-| godot/scripts/main.gd:1508 | _update_inspect_buttons | Why? |
-| godot/scripts/main.gd:1510 | _update_inspect_buttons | ★ Favourited |
-| godot/scripts/main.gd:1510 | _update_inspect_buttons | ☆ Favourite |
-| godot/scripts/main.gd:1563 | _fill_people | Inspect |
-| godot/scripts/main.gd:1563 | _fill_people | Open %s's inspect panel |
-| godot/scripts/main.gd:1578 | _fill_people | Following |
-| godot/scripts/main.gd:1578 | _fill_people | Follow |
-| godot/scripts/main.gd:1578 | _fill_people | Keep the camera on %s (dragging stops follow) |
-| godot/scripts/main.gd:1593 | _fill_people | Remove %s from favourites |
-| godot/scripts/main.gd:1605 | _update_hud | director: %s |
-| godot/scripts/main.gd:1605 | _update_hud | on, watching %s |
-| godot/scripts/main.gd:1608 | _update_hud | pop %d |
-| godot/scripts/main.gd:1700 | _push_feed | paused:  |
-| godot/scripts/main.gd:1773 | _update_inspect | [b]%s[/b]  %s, %d years / %s /  |
-| godot/scripts/main.gd:1785 | _update_inspect | [color=#8fa6c8]a people who %s[/color] /  |
-| godot/scripts/main.gd:1785 | _update_inspect | ; who  |
-| godot/scripts/main.gd:1794 | _update_inspect |  / surface: %s /  |
-| godot/scripts/main.gd:1802 | _update_inspect | skills: %s /  |
-| godot/scripts/main.gd:1803 | _update_inspect | carries [color=#e0c890]%s[/color] /  |
-| godot/scripts/main.gd:1804 | _update_inspect | armed with [color=#e0b0a0]%s[/color] /  |
-| godot/scripts/main.gd:1806 | _update_inspect |  / equipped / wearing: /  |
-| godot/scripts/main.gd:1810 | _update_inspect | inventory: /  |
-| godot/scripts/main.gd:1814 | _update_inspect | knows how: /  |
-| godot/scripts/main.gd:1819 | _update_inspect | has heard: /  |
-| godot/scripts/main.gd:1822 | _update_inspect | partner: %s /  |
-| godot/scripts/main.gd:1823 | _update_inspect | parents: %s /  |
-| godot/scripts/main.gd:1824 | _update_inspect | children: %s /  |
-| godot/scripts/main.gd:1826 | _update_inspect | customs: /  |
-| godot/scripts/main.gd:1829 | _update_inspect | mood: %s |
-| godot/scripts/main.gd:1831 | _update_inspect | , because: %s |
-| godot/scripts/main.gd:1833 | _update_inspect | feels: %s /  |
-| godot/scripts/main.gd:1837 | _update_inspect | people: %s /  |
-| godot/scripts/main.gd:1839 | _update_inspect | believes: /  |
-| godot/scripts/main.gd:1843 | _update_inspect | before the portal, in %s: /  |
-| godot/scripts/main.gd:1843 | _update_inspect | the old village |
-| godot/scripts/main.gd:1847 | _update_inspect | remembers: /  |
-| godot/scripts/main.gd:1852 | _update_inspect | knows %d things /  |
-| godot/scripts/main.gd:1887 | _show_catch_up | Catch Up |
-| godot/scripts/main.gd:1888 | _show_catch_up | [color=#9a9a9a]Nothing to show yet for this span.[/color] |
-| godot/scripts/main.gd:1900 | _open_catch_up | While you were away  (%.1f game-hours) |
-| godot/scripts/main.gd:1903 | _open_catch_up | [color=#9a9a9a]Nothing to tell.[/color] /  |
-| godot/scripts/main.gd:1904 | _open_catch_up |  / [color=#9a9a9a]Esc to close[/color] |
-| godot/scripts/main.gd:1950 | _show_legends | world:0 |
-| godot/scripts/main.gd:1954 | _show_legends |  /  / [color=#9a9a9a]L or Esc to close   Backspace: back   the slider shows the world in any year[/color] |
-| godot/scripts/main.gd:1972 | _on_legends_link | world:0 |
-| godot/scripts/main.gd:1981 | _on_legends_year | This world has no map beyond the valley. |
-| godot/scripts/main.gd:1991 | _on_legends_year | the year before the portal |
-| godot/scripts/main.gd:1991 | _on_legends_year | %d years before the portal |
-| godot/scripts/main.gd:1994 | _on_legends_year | The world %s (the valley in white, ruins dark%s) |
-| godot/scripts/main.gd:1994 | _on_legends_year | , ringed: where those away are |
-| godot/scripts/main.gd:2012 | _show_history | [b]History[/b] /  /  |
-| godot/scripts/main.gd:2015 | _show_history |  / [b]The record[/b] /  |
-| godot/scripts/main.gd:2019 | _show_history |  / [b]Why they do what they do[/b] /  |
-| godot/scripts/main.gd:2023 | _show_history |  / [b]The valley before the portal[/b] /  |
-| godot/scripts/main.gd:2027 | _show_history |  / [b]The wider world[/b]  [color=#9a9a9a][L] Legends has every year[/color] /  |
-| godot/scripts/main.gd:2032 | _show_history |  / [color=#9a9a9a]H or Esc to close   [V] toggles the view to what the community has seen[/color] |
-| godot/scripts/main.gd:2062 | _set_timelapse_recording | timelapse needs a renderer; no snapshots were started |
-| godot/scripts/main.gd:2170 | _capture_timelapse | timelapse: this world went differently from the stored samples; samples from here on were removed |
-| godot/scripts/main.gd:2210 | _capture_timelapse | png_sha256 |
-| godot/scripts/main.gd:2243 | _capture_timelapse | timelapse snapshot failed (error %d) |
-| godot/scripts/main.gd:2244 | _capture_timelapse | TIMELAPSE_FAILED tick %d error %d |
-| godot/scripts/main.gd:2306 | _process | [b]The valley's story has ended.[/b] /  / %s /  / The valley goes on without them. [Esc] to close. |
-| godot/scripts/main.gd:2409 | _do_load_manual | loaded manual save |
-| godot/scripts/main.gd:2410 | _do_load_manual | load failed:  |
-| godot/scripts/main.gd:2450 | _unhandled_input | pause on major events:  |
-| godot/scripts/main.gd:2453 | _unhandled_input | announce:  |
-| godot/scripts/main.gd:2464 | _unhandled_input | relationship lines:  |
-| godot/scripts/main.gd:2495 | _unhandled_input | world:0 |
-| godot/scripts/main.gd:2496 | _unhandled_input | world:0 |
-| godot/scripts/main.gd:2506 | _unhandled_input | view: %s |
-| godot/scripts/main.gd:2506 | _unhandled_input | what the community has seen |
-| godot/scripts/main.gd:2521 | _unhandled_input | bookmark %d set |
-| godot/scripts/main.gd:2612 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
-| godot/scripts/main.gd:2671 | _do_shot | SHOT_FAILED %s (error %d) |
-| godot/scripts/main.gd:2744 | _build_settings | Settings |
-| godot/scripts/main.gd:2745 | _build_settings | Close [Esc] |
-| godot/scripts/main.gd:2745 | _build_settings | Close settings [O or Esc] |
-| godot/scripts/main.gd:2749 | _build_settings | Master volume |
-| godot/scripts/main.gd:2750 | _build_settings | Ambient volume |
-| godot/scripts/main.gd:2751 | _build_settings | Effects volume |
-| godot/scripts/main.gd:2752 | _build_settings | Music volume |
-| godot/scripts/main.gd:2753 | _build_settings | Autosave |
-| godot/scripts/main.gd:2754 | _build_settings | Feed rate:  |
-| godot/scripts/main.gd:2754 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
-| godot/scripts/main.gd:2758 | _build_settings | Name tags:  |
-| godot/scripts/main.gd:2758 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
-| godot/scripts/main.gd:2763 | _build_settings | Camera director |
-| godot/scripts/main.gd:2767 | _build_settings | Debug decision log (writes every decision to a file) |
-| godot/scripts/main.gd:2771 | _build_settings | Decision log:  |
-| godot/scripts/main.gd:2773 | _build_settings | Saves:  |
-| godot/scripts/main.gd:2776 | _build_settings | Your files and data |
-| godot/scripts/main.gd:2776 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
+| godot/scripts/main.gd:13 |  | [b]Mouse & Keys[/b] /  / [b]Mouse[/b] / Click any person or animal to inspect them (Follow, ★ Favourite, Go to) / Click any ground, water, or rock tile to inspect what it holds / Drag with any mouse button to pan (dragging stops following) / Mouse wheel zooms toward the pointer / The bottom bar has every command (B to hide/show) / Click any feed line or top announcement to look where it happened /  / [b]Keys[/b] / [Space] pause   [1 2 3] speed   [Home] settlement / [, .] or PgUp/PgDn   level up and down / [C] camera director   [F] follow inspected   [J] ★ favourites / [P] people   [H] history   [T] timelapse   [L] legends / [V] what the community has seen   [G] feed rate   [K] waiting work / [N] alerts   [Shift+N] pause on major   [B] toggle bar / [F5] save   [F9] load   [O] settings   [?] help   [U] catch up / [Ctrl+F1–8] set bookmark, [F1–8] go to it |
+| godot/scripts/main.gd:298 | _start_debug_log | OSTROG_FLIGHT_RECORDER |
+| godot/scripts/main.gd:304 | _start_debug_log | Flight Recorder could not start:  |
+| godot/scripts/main.gd:306 | _start_debug_log | OSTROG_DEBUG_LOG |
+| godot/scripts/main.gd:317 | _debug_log_on | command=client seed=%d ticks=%d stage=%s opening=%s load=%s |
+| godot/scripts/main.gd:332 | _on_debug_log_toggled | Decision log:  |
+| godot/scripts/main.gd:397 | _ready | No autosave could be read; started a new valley. The old files are still in the saves folder. |
+| godot/scripts/main.gd:400 | _ready | A new valley. Watch, or press H for history and O for settings. |
+| godot/scripts/main.gd:716 | _poll_save_result | saved (%.0f ms capture) |
+| godot/scripts/main.gd:724 | _queue_manual_save | saving… |
+| godot/scripts/main.gd:817 | _build_ui | Follow [F] |
+| godot/scripts/main.gd:817 | _build_ui | Keep the camera on this person [F] |
+| godot/scripts/main.gd:824 | _build_ui | ☆ Favourite |
+| godot/scripts/main.gd:824 | _build_ui | Mark or unmark this person as a favourite to watch |
+| godot/scripts/main.gd:833 | _build_ui | Why? |
+| godot/scripts/main.gd:833 | _build_ui | Show why this person is doing what they do: the options they weighed and what they put off |
+| godot/scripts/main.gd:840 | _build_ui | Go to |
+| godot/scripts/main.gd:840 | _build_ui | Centre the camera on this person now |
+| godot/scripts/main.gd:851 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:851 | _build_ui | Close the inspect panel [Esc] |
+| godot/scripts/main.gd:885 | _build_ui | Block inspection |
+| godot/scripts/main.gd:889 | _build_ui | Go to |
+| godot/scripts/main.gd:889 | _build_ui | Centre the camera on this block |
+| godot/scripts/main.gd:898 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:898 | _build_ui | Close block inspection [Esc] |
+| godot/scripts/main.gd:924 | _build_ui | ★ Favourites   (click a person to inspect & star them) |
+| godot/scripts/main.gd:928 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:928 | _build_ui | Close favourites [J or Esc] |
+| godot/scripts/main.gd:940 | _build_ui | No favourites yet. Click anyone in the valley and press '☆ Favourite' on their panel to keep track of them here. |
+| godot/scripts/main.gd:959 | _build_ui | People |
+| godot/scripts/main.gd:963 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:963 | _build_ui | Close people [P or Esc] |
+| godot/scripts/main.gd:975 | _build_ui | Nobody lives in the valley. |
+| godot/scripts/main.gd:992 | _build_ui | Waiting work: what nobody has taken, and why |
+| godot/scripts/main.gd:996 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:996 | _build_ui | Close waiting work [K or Esc] |
+| godot/scripts/main.gd:1021 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1021 | _build_ui | Close help [? or Esc] |
+| godot/scripts/main.gd:1052 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1052 | _build_ui | Close history / summary [H or Esc] |
+| godot/scripts/main.gd:1076 | _build_ui | While you were away |
+| godot/scripts/main.gd:1082 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1082 | _build_ui | Close Catch Up [Esc] |
+| godot/scripts/main.gd:1095 | _build_ui | Catch Up:  |
+| godot/scripts/main.gd:1112 | _build_ui | ← Back [Backspace] |
+| godot/scripts/main.gd:1112 | _build_ui | Return to the previous Legends page [Backspace] |
+| godot/scripts/main.gd:1119 | _build_ui | World overview |
+| godot/scripts/main.gd:1119 | _build_ui | Open the top-level world page |
+| godot/scripts/main.gd:1120 | _build_ui | world:0 |
+| godot/scripts/main.gd:1121 | _build_ui | world:0 |
+| godot/scripts/main.gd:1122 | _build_ui | world:0 |
+| godot/scripts/main.gd:1128 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1128 | _build_ui | Close Legends [L or Esc] |
+| godot/scripts/main.gd:1203 | _show_waiting | Nothing is waiting: every order has been taken, or was posted within the hour. |
+| godot/scripts/main.gd:1216 | _show_waiting | Go to |
+| godot/scripts/main.gd:1216 | _show_waiting | Look where it waits |
+| godot/scripts/main.gd:1247 | _build_bottom_bar | ▼ Bar |
+| godot/scripts/main.gd:1247 | _build_bottom_bar | Hide or show the bottom button bar [B] |
+| godot/scripts/main.gd:1280 | _build_bottom_bar | Keep playing [Esc] |
+| godot/scripts/main.gd:1280 | _build_bottom_bar | Keep the valley as it is |
+| godot/scripts/main.gd:1284 | _build_bottom_bar | Load |
+| godot/scripts/main.gd:1284 | _build_bottom_bar | Load the saved valley |
+| godot/scripts/main.gd:1301 | _build_bottom_bar | Camera bookmarks (F1–F8) |
+| godot/scripts/main.gd:1305 | _build_bottom_bar | Close |
+| godot/scripts/main.gd:1305 | _build_bottom_bar | Close bookmarks |
+| godot/scripts/main.gd:1318 | _build_bottom_bar | Go F%d |
+| godot/scripts/main.gd:1318 | _build_bottom_bar | Jump to bookmark F%d [F%d] |
+| godot/scripts/main.gd:1326 | _build_bottom_bar | bookmark %d not set yet (click Set) |
+| godot/scripts/main.gd:1328 | _build_bottom_bar | Set |
+| godot/scripts/main.gd:1328 | _build_bottom_bar | Save current camera to bookmark F%d [Ctrl+F%d] |
+| godot/scripts/main.gd:1330 | _build_bottom_bar | bookmark %d set |
+| godot/scripts/main.gd:1342 | _set_bar_visible | ▼ Bar |
+| godot/scripts/main.gd:1342 | _set_bar_visible | ▲ Bar |
+| godot/scripts/main.gd:1360 | _set_feed_rate | Feed rate:  |
+| godot/scripts/main.gd:1383 | _cycle_name_tags | Name tags:  |
+| godot/scripts/main.gd:1384 | _cycle_name_tags | name tags:  |
+| godot/scripts/main.gd:1389 | _cycle_feed_rate | feed rate:  |
+| godot/scripts/main.gd:1401 | _on_bar_pressed | spd1 |
+| godot/scripts/main.gd:1403 | _on_bar_pressed | spd2 |
+| godot/scripts/main.gd:1405 | _on_bar_pressed | spd3 |
+| godot/scripts/main.gd:1448 | _on_bar_pressed | world:0 |
+| godot/scripts/main.gd:1449 | _on_bar_pressed | world:0 |
+| godot/scripts/main.gd:1453 | _on_bar_pressed | view: %s |
+| godot/scripts/main.gd:1453 | _on_bar_pressed | what the community has seen |
+| godot/scripts/main.gd:1459 | _on_bar_pressed | announce:  |
+| godot/scripts/main.gd:1463 | _on_bar_pressed | pause on major events:  |
+| godot/scripts/main.gd:1492 | _update_bar_buttons | ▶ Play |
+| godot/scripts/main.gd:1492 | _update_bar_buttons | ⏸ Pause |
+| godot/scripts/main.gd:1496 | _update_bar_buttons | Director: on |
+| godot/scripts/main.gd:1496 | _update_bar_buttons | Director: off |
+| godot/scripts/main.gd:1497 | _update_bar_buttons | Known: on |
+| godot/scripts/main.gd:1497 | _update_bar_buttons | Known: all |
+| godot/scripts/main.gd:1499 | _update_bar_buttons | Feed:  |
+| godot/scripts/main.gd:1500 | _update_bar_buttons | Alerts:  |
+| godot/scripts/main.gd:1501 | _update_bar_buttons | Pause!: on |
+| godot/scripts/main.gd:1501 | _update_bar_buttons | Pause!: off |
+| godot/scripts/main.gd:1503 | _update_bar_buttons | ★ Favs (%d) |
+| godot/scripts/main.gd:1503 | _update_bar_buttons | ★ Favs |
+| godot/scripts/main.gd:1509 | _update_inspect_buttons | Following [F] |
+| godot/scripts/main.gd:1509 | _update_inspect_buttons | Follow [F] |
+| godot/scripts/main.gd:1511 | _update_inspect_buttons | Why? (on) |
+| godot/scripts/main.gd:1511 | _update_inspect_buttons | Why? |
+| godot/scripts/main.gd:1513 | _update_inspect_buttons | ★ Favourited |
+| godot/scripts/main.gd:1513 | _update_inspect_buttons | ☆ Favourite |
+| godot/scripts/main.gd:1566 | _fill_people | Inspect |
+| godot/scripts/main.gd:1566 | _fill_people | Open %s's inspect panel |
+| godot/scripts/main.gd:1581 | _fill_people | Following |
+| godot/scripts/main.gd:1581 | _fill_people | Follow |
+| godot/scripts/main.gd:1581 | _fill_people | Keep the camera on %s (dragging stops follow) |
+| godot/scripts/main.gd:1596 | _fill_people | Remove %s from favourites |
+| godot/scripts/main.gd:1608 | _update_hud | director: %s |
+| godot/scripts/main.gd:1608 | _update_hud | on, watching %s |
+| godot/scripts/main.gd:1611 | _update_hud | pop %d |
+| godot/scripts/main.gd:1703 | _push_feed | paused:  |
+| godot/scripts/main.gd:1776 | _update_inspect | [b]%s[/b]  %s, %d years / %s /  |
+| godot/scripts/main.gd:1788 | _update_inspect | [color=#8fa6c8]a people who %s[/color] /  |
+| godot/scripts/main.gd:1788 | _update_inspect | ; who  |
+| godot/scripts/main.gd:1797 | _update_inspect |  / surface: %s /  |
+| godot/scripts/main.gd:1805 | _update_inspect | skills: %s /  |
+| godot/scripts/main.gd:1806 | _update_inspect | carries [color=#e0c890]%s[/color] /  |
+| godot/scripts/main.gd:1807 | _update_inspect | armed with [color=#e0b0a0]%s[/color] /  |
+| godot/scripts/main.gd:1809 | _update_inspect |  / equipped / wearing: /  |
+| godot/scripts/main.gd:1813 | _update_inspect | inventory: /  |
+| godot/scripts/main.gd:1817 | _update_inspect | knows how: /  |
+| godot/scripts/main.gd:1822 | _update_inspect | has heard: /  |
+| godot/scripts/main.gd:1825 | _update_inspect | partner: %s /  |
+| godot/scripts/main.gd:1826 | _update_inspect | parents: %s /  |
+| godot/scripts/main.gd:1827 | _update_inspect | children: %s /  |
+| godot/scripts/main.gd:1829 | _update_inspect | customs: /  |
+| godot/scripts/main.gd:1832 | _update_inspect | mood: %s |
+| godot/scripts/main.gd:1834 | _update_inspect | , because: %s |
+| godot/scripts/main.gd:1836 | _update_inspect | feels: %s /  |
+| godot/scripts/main.gd:1840 | _update_inspect | people: %s /  |
+| godot/scripts/main.gd:1842 | _update_inspect | believes: /  |
+| godot/scripts/main.gd:1846 | _update_inspect | before the portal, in %s: /  |
+| godot/scripts/main.gd:1846 | _update_inspect | the old village |
+| godot/scripts/main.gd:1850 | _update_inspect | remembers: /  |
+| godot/scripts/main.gd:1855 | _update_inspect | knows %d things /  |
+| godot/scripts/main.gd:1890 | _show_catch_up | Catch Up |
+| godot/scripts/main.gd:1891 | _show_catch_up | [color=#9a9a9a]Nothing to show yet for this span.[/color] |
+| godot/scripts/main.gd:1903 | _open_catch_up | While you were away  (%.1f game-hours) |
+| godot/scripts/main.gd:1906 | _open_catch_up | [color=#9a9a9a]Nothing to tell.[/color] /  |
+| godot/scripts/main.gd:1907 | _open_catch_up |  / [color=#9a9a9a]Esc to close[/color] |
+| godot/scripts/main.gd:1953 | _show_legends | world:0 |
+| godot/scripts/main.gd:1957 | _show_legends |  /  / [color=#9a9a9a]L or Esc to close   Backspace: back   the slider shows the world in any year[/color] |
+| godot/scripts/main.gd:1975 | _on_legends_link | world:0 |
+| godot/scripts/main.gd:1984 | _on_legends_year | This world has no map beyond the valley. |
+| godot/scripts/main.gd:1994 | _on_legends_year | the year before the portal |
+| godot/scripts/main.gd:1994 | _on_legends_year | %d years before the portal |
+| godot/scripts/main.gd:1997 | _on_legends_year | The world %s (the valley in white, ruins dark%s) |
+| godot/scripts/main.gd:1997 | _on_legends_year | , ringed: where those away are |
+| godot/scripts/main.gd:2057 | _set_timelapse_recording | timelapse needs a renderer; no snapshots were started |
+| godot/scripts/main.gd:2165 | _capture_timelapse | timelapse: this world went differently from the stored samples; samples from here on were removed |
+| godot/scripts/main.gd:2205 | _capture_timelapse | png_sha256 |
+| godot/scripts/main.gd:2238 | _capture_timelapse | timelapse snapshot failed (error %d) |
+| godot/scripts/main.gd:2239 | _capture_timelapse | TIMELAPSE_FAILED tick %d error %d |
+| godot/scripts/main.gd:2301 | _process | [b]The valley's story has ended.[/b] /  / %s /  / The valley goes on without them. [Esc] to close. |
+| godot/scripts/main.gd:2404 | _do_load_manual | loaded manual save |
+| godot/scripts/main.gd:2405 | _do_load_manual | load failed:  |
+| godot/scripts/main.gd:2445 | _unhandled_input | pause on major events:  |
+| godot/scripts/main.gd:2448 | _unhandled_input | announce:  |
+| godot/scripts/main.gd:2459 | _unhandled_input | relationship lines:  |
+| godot/scripts/main.gd:2490 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:2491 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:2501 | _unhandled_input | view: %s |
+| godot/scripts/main.gd:2501 | _unhandled_input | what the community has seen |
+| godot/scripts/main.gd:2516 | _unhandled_input | bookmark %d set |
+| godot/scripts/main.gd:2607 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
+| godot/scripts/main.gd:2666 | _do_shot | SHOT_FAILED %s (error %d) |
+| godot/scripts/main.gd:2739 | _build_settings | Settings |
+| godot/scripts/main.gd:2740 | _build_settings | Close [Esc] |
+| godot/scripts/main.gd:2740 | _build_settings | Close settings [O or Esc] |
+| godot/scripts/main.gd:2744 | _build_settings | Master volume |
+| godot/scripts/main.gd:2745 | _build_settings | Ambient volume |
+| godot/scripts/main.gd:2746 | _build_settings | Effects volume |
+| godot/scripts/main.gd:2747 | _build_settings | Music volume |
+| godot/scripts/main.gd:2748 | _build_settings | Autosave |
+| godot/scripts/main.gd:2749 | _build_settings | Feed rate:  |
+| godot/scripts/main.gd:2749 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
+| godot/scripts/main.gd:2753 | _build_settings | Name tags:  |
+| godot/scripts/main.gd:2753 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
+| godot/scripts/main.gd:2758 | _build_settings | Camera director |
+| godot/scripts/main.gd:2762 | _build_settings | Debug decision log (writes every decision to a file) |
+| godot/scripts/main.gd:2766 | _build_settings | Decision log:  |
+| godot/scripts/main.gd:2768 | _build_settings | Saves:  |
+| godot/scripts/main.gd:2771 | _build_settings | Your files and data |
+| godot/scripts/main.gd:2771 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
+| godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
+| godot/scripts/history_panel.gd:44 | text | [b]History[/b] /  /  |
+| godot/scripts/history_panel.gd:46 | text | [color=#9a9a9a]Select a year to open or close its record[/color] /  |
+| godot/scripts/history_panel.gd:54 | text |  / [b]The record[/b] /  |
+| godot/scripts/history_panel.gd:58 | text |  / [b]Why they do what they do[/b] /  |
+| godot/scripts/history_panel.gd:62 | text |  / [b]The valley before the portal[/b] /  |
+| godot/scripts/history_panel.gd:66 | text |  / [b]The wider world[/b]  [color=#9a9a9a][L] Legends has every year[/color] /  |
+| godot/scripts/history_panel.gd:71 | text |  / [color=#9a9a9a]H or Esc to close   [V] toggles the view to what the community has seen[/color] |
+| godot/scripts/history_panel.gd:82 | _year_text |     [color=#9a9a9a]%s record, oldest first: page %d of %d (%d %s)[/color] /  |
+| godot/scripts/history_panel.gd:85 | _year_text | [url=year:%d:%d]< earlier[/url] |
+| godot/scripts/history_panel.gd:87 | _year_text | [url=year:%d:%d]later >[/url] |
+| godot/scripts/history_panel.gd:88 | _year_text | [url=year:%d]close year[/url] |
 | godot/scripts/setup.gd:16 |  | The valley |
 | godot/scripts/setup.gd:16 |  | The peoples |
 | godot/scripts/setup.gd:16 |  | Who came through |
@@ -5152,28 +5159,28 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 
 | file:line | function | string |
 |---|---|---|
-| godot/scripts/main.gd:290 | _parse_args | UNKNOWN_FLAG %s (ignored) |
-| godot/scripts/main.gd:317 | _debug_log_on | DEBUG_LOG on: %s |
-| godot/scripts/main.gd:365 | _ready | opening %s -> %s |
-| godot/scripts/main.gd:369 | _ready | LOAD %s -> %s |
-| godot/scripts/main.gd:373 | _ready | loaded %s |
-| godot/scripts/main.gd:395 | _ready | autosaves present but none valid; started fresh |
-| godot/scripts/main.gd:399 | _ready | HUNGRY %s |
-| godot/scripts/main.gd:413 | _fresh_world | opening failed (%s), falling back to a generated world |
-| godot/scripts/main.gd:465 | _save_viewport | WIZARD_SHOT %s FAILED (no viewport image) |
-| godot/scripts/main.gd:468 | _save_viewport | WIZARD_SHOT %s err %d size %s |
-| godot/scripts/main.gd:478 | _on_setup_chosen | BEGIN REFUSED (%s) |
-| godot/scripts/main.gd:506 | _after_begin | HUNGRY %s |
-| godot/scripts/main.gd:519 | _world_ready | IGNITE %s -> %s |
-| godot/scripts/main.gd:534 | _world_ready | BANDS %s |
-| godot/scripts/main.gd:571 | _world_ready | world %s view_z %d centre %s founding %s missing_assets %s |
-| godot/scripts/main.gd:2223 | _capture_timelapse | TIMELAPSE_FRAME tick %d seed %d bytes %d retained %d replay %s |
-| godot/scripts/main.gd:2616 | _write_automation_json | AUTOMATION_JSON %s |
-| godot/scripts/main.gd:2643 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
-| godot/scripts/main.gd:2662 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
-| godot/scripts/main.gd:2674 | _do_shot | SHOT_SAVED %s |
-| godot/scripts/main.gd:2702 | _do_footage | FOOTAGE_FRAME %d %s |
-| godot/scripts/main.gd:2704 | _do_footage | FOOTAGE_DONE |
+| godot/scripts/main.gd:293 | _parse_args | UNKNOWN_FLAG %s (ignored) |
+| godot/scripts/main.gd:320 | _debug_log_on | DEBUG_LOG on: %s |
+| godot/scripts/main.gd:368 | _ready | opening %s -> %s |
+| godot/scripts/main.gd:372 | _ready | LOAD %s -> %s |
+| godot/scripts/main.gd:376 | _ready | loaded %s |
+| godot/scripts/main.gd:398 | _ready | autosaves present but none valid; started fresh |
+| godot/scripts/main.gd:402 | _ready | HUNGRY %s |
+| godot/scripts/main.gd:416 | _fresh_world | opening failed (%s), falling back to a generated world |
+| godot/scripts/main.gd:468 | _save_viewport | WIZARD_SHOT %s FAILED (no viewport image) |
+| godot/scripts/main.gd:471 | _save_viewport | WIZARD_SHOT %s err %d size %s |
+| godot/scripts/main.gd:481 | _on_setup_chosen | BEGIN REFUSED (%s) |
+| godot/scripts/main.gd:509 | _after_begin | HUNGRY %s |
+| godot/scripts/main.gd:522 | _world_ready | IGNITE %s -> %s |
+| godot/scripts/main.gd:537 | _world_ready | BANDS %s |
+| godot/scripts/main.gd:574 | _world_ready | world %s view_z %d centre %s founding %s missing_assets %s |
+| godot/scripts/main.gd:2218 | _capture_timelapse | TIMELAPSE_FRAME tick %d seed %d bytes %d retained %d replay %s |
+| godot/scripts/main.gd:2611 | _write_automation_json | AUTOMATION_JSON %s |
+| godot/scripts/main.gd:2638 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
+| godot/scripts/main.gd:2657 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
+| godot/scripts/main.gd:2669 | _do_shot | SHOT_SAVED %s |
+| godot/scripts/main.gd:2697 | _do_footage | FOOTAGE_FRAME %d %s |
+| godot/scripts/main.gd:2699 | _do_footage | FOOTAGE_DONE |
 | godot/scripts/world_view.gd:189 | setup | Using layered world art; experimental batches are available in the frame-prep benchmark. |
 
 <!-- END GENERATED: strings-client -->
