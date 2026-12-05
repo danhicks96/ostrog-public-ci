@@ -3284,7 +3284,7 @@ Inner life. A baby does not take in news of a death, and a dark account makes th
 
 ### OST-513 · Nothing reports what a siege, a flood or a capture left in people: add a `crisis_census` of mood, stress and thoughts before and after each one
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Inner life. Each slice after this one claims that a crisis now leaves a mark; this census is how the claim is checked, before and after. Tracking issue: [#129](https://github.com/danhicks96/ostrog-public-ci/issues/129).
 
