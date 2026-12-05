@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
+
+- A terrain change could move a walkable region to a new local ID while an incoming link still pointed to its old ID. If an isolated region reused that ID, the live world marked it reachable while a fresh navigation index did not.
+- Incremental rebuilds now refresh the source chunks of same-level diagonal steps and ramps that cross both a chunk edge and a level. The walkability and step rules are unchanged.
+- The navigation guards force the ID to move without changing either portal endpoint. They check the real step and the unreachable island with A*, then require incremental and fresh reachability to agree.
+- Seed 373 (Steady, 12 agents, one worker) diverged between continuous and saved-and-resumed runs at day 20 on both the frozen RC and current main. With this fix, each pin's continuous run matches its resumed run. The format-2 day-10 checkpoint digest is unchanged on both pins.
+
+
 
 
 

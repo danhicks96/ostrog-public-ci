@@ -151,6 +151,92 @@ fn repeated_failed_agent_path_is_cached_until_navigation_changes() {
     assert!(w.path_agent_to(agent, goal));
 }
 
+/// Relabelling the chunk across the corner must replace the stale portal target.
+#[test]
+fn corner_portal_tracks_relabelled_destination_region() {
+    let mut g = WorldGrid::new(40, 48, 0, 0);
+    let source = TilePos::new(32, 31, 0);
+    let target = TilePos::new(31, 32, 0);
+    let earlier = TilePos::new(5, 32, 0);
+    let isolated = TilePos::new(20, 40, 0);
+    let floor = Tile::floor(Material::GRANITE);
+    for p in [
+        source,
+        target,
+        source.offset(0, 1, 0),
+        source.offset(-1, 0, 0),
+        earlier,
+        isolated,
+    ] {
+        g.set(p, floor);
+    }
+    assert_portal_tracks_relabel(&mut g, source, target, earlier, isolated);
+}
+
+/// A ramp crossing both a level and a chunk boundary has the same dependency.
+#[test]
+fn ramp_portal_tracks_relabelled_destination_region() {
+    let mut g = WorldGrid::new(40, 24, -1, 0);
+    let source = TilePos::new(31, 8, -1);
+    let target = TilePos::new(32, 8, 0);
+    let earlier = TilePos::new(38, 2, 0);
+    let isolated = TilePos::new(36, 15, 0);
+    let floor = Tile::floor(Material::GRANITE);
+    for p in [target, earlier, isolated] {
+        g.set(p, floor);
+    }
+    g.set(
+        source,
+        Tile {
+            shape: Shape::RampUp,
+            ..floor
+        },
+    );
+    assert_portal_tracks_relabel(&mut g, source, target, earlier, isolated);
+}
+
+fn assert_portal_tracks_relabel(
+    g: &mut WorldGrid,
+    source: TilePos,
+    target: TilePos,
+    earlier: TilePos,
+    isolated: TilePos,
+) {
+    let mut scratch = AStarScratch::new(g);
+    assert_eq!(
+        find_path(g, &mut scratch, source, target, 32),
+        PathResult::Found(vec![source, target])
+    );
+    let mut incremental = Nav::build(g);
+    let old_target_id = incremental.region_of(target);
+    assert!(incremental.reach(source, target));
+    assert!(!incremental.reach(source, isolated));
+
+    // Remove an earlier region in scan order, so the isolated region reuses the portal's
+    // old target id without changing either endpoint tile or opening a path to the island.
+    g.set(earlier, Tile::solid(Material::GRANITE));
+    assert_eq!(incremental.update(g), 1);
+    assert_eq!(incremental.last_dirty, [WorldGrid::key(target).0]);
+    let rebuilt = Nav::build(g);
+    assert_ne!(rebuilt.region_of(target), old_target_id);
+    assert_eq!(rebuilt.region_of(isolated), old_target_id);
+    assert_eq!(
+        find_path(g, &mut scratch, source, target, 32),
+        PathResult::Found(vec![source, target])
+    );
+    assert_eq!(
+        find_path(g, &mut scratch, source, isolated, 32),
+        PathResult::Unreachable
+    );
+    assert!(rebuilt.reach(source, target));
+    assert!(!rebuilt.reach(source, isolated));
+    assert!(
+        !incremental.reach(source, isolated),
+        "a relabelled portal destination must not attach an isolated region"
+    );
+    assert!(incremental.reach(source, target));
+}
+
 #[test]
 fn region_rebuild_after_wall() {
     let mut g = flat();
