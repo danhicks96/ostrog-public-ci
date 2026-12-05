@@ -9,7 +9,7 @@ const TimelapsePanel := preload("res://scripts/timelapse_panel.gd")
 const HistoryReel := preload("res://scripts/history_reel.gd")
 const AwayMap := preload("res://scripts/away_map.gd")
 ## The key list, shown on [?] (and once, on a first launch) instead of on every HUD line (#181).
-const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
+const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
 const TICKS_PER_SEC := 20.0
 const SPEEDS := [0, 1, 3, 10]
 
@@ -92,6 +92,11 @@ var tick_accum := 0.0
 var hud: Label
 var feed_box: RichTextLabel
 var feed_lines: Array = []
+## The feed log's retained lines (#411, OST-865): every folded line the feed showed, bounded
+## by Rules.FEED_LOG_MAX, kept after the showing feed itself has let them expire.
+var feed_log_lines: Array = []
+# Never reuse link identities, not even after a load or a restart.
+var feed_log_serial := 0
 ## Fold key -> the ticks it was toasted at in the last ten game-days (#1487, Rules.toast_repeat).
 var toast_seen: Dictionary = {}
 ## Every panel on screen by id: which are open, and which is on top (#351).
@@ -156,6 +161,17 @@ var look_tick := 0
 var look_anchor_tick := 0
 var catchup_span := "since_look"
 var catchup_span_btns := {}
+## The feed log panel (#411, OST-865): a reading panel like History, holding the retained
+## feed lines with a category filter and a name search; clicking a line looks where it
+## happened, when the line kept a place.
+var feedlog_panel: PanelContainer
+var feedlog_box: RichTextLabel
+var feedlog_search: LineEdit
+var feedlog_filter := "all"
+var feedlog_filter_btns := {}
+## Rendered rows and link destinations, rebuilt together from the active filter.
+var feedlog_shown: Array = []
+var feedlog_positions := {}
 var summary_panel: PanelContainer
 ## The valley's ending (C60): shown once, when nobody of any community is left in it.
 var ending_shown := false
@@ -608,6 +624,13 @@ func _world_replaced() -> void:
 	autosave_retry_at = 0
 	focus_lost_tick = -1
 	feed_lines.clear()
+	feed_log_lines.clear()
+	feedlog_shown.clear()
+	feedlog_positions.clear()
+	panels.close(&"feedlog")
+	feedlog_box.clear()
+	feedlog_search.clear()
+	feedlog_filter = "all"
 	feed_box.text = ""
 	selected_id = -1
 	follow_id = -1
@@ -1095,6 +1118,48 @@ func _build_ui() -> void:
 	catchup_vbox.add_child(catchup_box)
 	layer.add_child(catchup_panel)
 
+	# Feed log (#411, OST-865): History or People opening replaces it, and the toasts
+	# wait while it is read (Rules.TOAST_HOLDING_PANELS).
+	feedlog_panel = PanelContainer.new()
+	feedlog_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	feedlog_panel.add_theme_stylebox_override("panel", _panel_bg())
+	feedlog_panel.visible = false
+	var feedlog_vbox := VBoxContainer.new()
+	feedlog_panel.add_child(feedlog_vbox)
+	var feedlog_hdr := HBoxContainer.new()
+	feedlog_vbox.add_child(feedlog_hdr)
+	var feedlog_title := Label.new()
+	feedlog_title.text = "Feed log"
+	_style_text(feedlog_title, 14)
+	feedlog_hdr.add_child(feedlog_title)
+	var feedlog_sp := Control.new()
+	feedlog_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feedlog_hdr.add_child(feedlog_sp)
+	feedlog_hdr.add_child(_make_btn("Close [Esc]", "Close feed log [E or Esc]", func():
+		panels.close(&"feedlog")
+		_fx("ui_click")
+	))
+	var feedlog_filters := HBoxContainer.new()
+	feedlog_vbox.add_child(feedlog_filters)
+	for f in Rules.FEED_LOG_FILTERS:
+		var fid: String = f["id"]
+		var fb := _make_btn(str(f["label"]), "Feed log: show " + str(f["label"]).to_lower(), func(): _set_feed_log_filter(fid))
+		feedlog_filters.add_child(fb)
+		feedlog_filter_btns[fid] = fb
+	feedlog_search = LineEdit.new()
+	feedlog_search.placeholder_text = "Name…"
+	feedlog_search.tooltip_text = "Keep only the lines naming this person"
+	feedlog_search.text_changed.connect(func(_t: String): _refresh_feed_log())
+	feedlog_vbox.add_child(feedlog_search)
+	feedlog_box = RichTextLabel.new()
+	feedlog_box.bbcode_enabled = true
+	feedlog_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_text(feedlog_box, 13)
+	feedlog_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	feedlog_box.meta_clicked.connect(_on_feed_log_meta)
+	feedlog_vbox.add_child(feedlog_box)
+	layer.add_child(feedlog_panel)
+
 	legends_panel = PanelContainer.new()
 	legends_panel.set_anchors_preset(Control.PRESET_CENTER)
 	legends_panel.offset_left = -600; legends_panel.offset_right = 600
@@ -1182,6 +1247,8 @@ func _build_ui() -> void:
 	panels.register(&"summary", summary_panel, &"reading")
 	# No group: Catch Up stays open beside History and the other reading panels (OST-011).
 	panels.register(&"catchup", catchup_panel)
+	# A reading panel (D92): one is read at a time, and Catch Up stays open beside it.
+	panels.register(&"feedlog", feedlog_panel, &"reading")
 	panels.register(&"legends", legends_panel, &"reading")
 	panels.register(&"timelapse", timelapse_panel, &"reading")
 	# Its own layer above the panels, so a toast is never hidden behind one.
@@ -1428,6 +1495,9 @@ func _on_bar_pressed(id: String) -> void:
 		"catchup":
 			if panels.is_open(&"catchup"): panels.close(&"catchup"); _fx("ui_click")
 			else: _show_catch_up("since_look")
+		"feedlog":
+			if panels.is_open(&"feedlog"): panels.close(&"feedlog"); _fx("ui_click")
+			else: _show_feed_log()
 		"waiting":
 			if panels.is_open(&"waiting"): panels.close(&"waiting"); _fx("ui_click")
 			else: _show_waiting()
@@ -1653,6 +1723,7 @@ var minor_dropped: Array = []
 
 func _push_feed(rows: Array) -> void:
 	var now_ms := Time.get_ticks_msec()
+	var log_changed := false
 	for r in rows:
 		var sev: int = r[4]
 		var fav: bool = bool(r[7]) if r.size() > 7 else false
@@ -1674,9 +1745,17 @@ func _push_feed(rows: Array) -> void:
 		var toast_txt := ("★ " + raw_txt) if (fav and sev >= 2) else raw_txt
 		# How long it stays depends on what it says and how fast the valley runs (#1485).
 		# The same news again joins the line already showing, "(x14)" (#1484, the key from #1483).
-		feed_lines = Rules.feed_fold(feed_lines, {"t": now_ms, "hold": Rules.feed_hold_ms(sev, SPEEDS[speed_idx]),
+		var entry := {"t": now_ms, "hold": Rules.feed_hold_ms(sev, SPEEDS[speed_idx]),
 			"text": formatted_line, "pos": Vector3i(r[1], r[2], r[3]), "key": String(r[9]) if r.size() > 9 else "",
-			"count": 1, "raw": raw_txt, "because": because_txt, "col": col, "fav": fav, "sev": sev})
+			"count": 1, "raw": raw_txt, "because": because_txt, "col": col, "fav": fav, "sev": sev,
+			"kind": String(r[6]) if r.size() > 6 else ""}
+		feed_lines = Rules.feed_fold(feed_lines, entry)
+		# The log keeps the same folded line after the showing feed lets it expire (#411).
+		feed_log_serial += 1
+		var retained := entry.duplicate()
+		retained["serial"] = feed_log_serial
+		feed_log_lines = Rules.feed_log_push(feed_log_lines, retained)
+		log_changed = true
 		# What the viewer chose to be told is said where the eye is (#329).
 		var kind: String = r[6] if r.size() > 6 else ""
 		if toaster != null and (Rules.announce(announce_mode, sev, kind) or (fav and sev >= 2)):
@@ -1698,6 +1777,9 @@ func _push_feed(rows: Array) -> void:
 			if pause_on_major and sev >= 3 and speed_idx != 0 and nth == 1:
 				speed_idx = 0
 				_note("paused: " + toast_txt)
+	# One refresh per drained batch, not one full layout per event.
+	if log_changed and feedlog_panel.visible:
+		_refresh_feed_log(true)
 	var max_lines := Rules.feed_max_lines(feed_rate)
 	while feed_lines.size() > max_lines:
 		feed_lines.pop_front()
@@ -1725,6 +1807,11 @@ func _on_feed_input(e: InputEvent) -> void:
 	var p: Vector3i = feed_lines[k]["pos"]
 	if p.x < 0:
 		return
+	_look_at(p)
+
+## Look at where a line happened, on its level: the one camera move behind a feed click, a
+## toast click and a feed log click.
+func _look_at(p: Vector3i) -> void:
 	follow_id = -1
 	last_input_time = Time.get_ticks_msec() / 1000.0
 	cam.position = Vector2(p.x, p.y) * TILE + Vector2(16, 16)
@@ -1732,6 +1819,86 @@ func _on_feed_input(e: InputEvent) -> void:
 		view.view_z = clampi(p.z, view.zmin, view.zmax)
 		view.refresh()
 	_fx("ui_click")
+
+## Open the feed log (#411, OST-865): the retained lines, newest first, under the current
+## filter and search. Opening and closing never pause or modal the valley: it is a reading
+## panel like History, and the sim keeps running behind it.
+func _show_feed_log() -> void:
+	panels.open(&"feedlog")
+	_place_feed_log()
+	_refresh_feed_log()
+	_fx("ui_page")
+
+func _refresh_feed_log(preserve_scroll := false) -> void:
+	var shown := Rules.feed_log_filter(feed_log_lines, feedlog_filter, feedlog_search.text)
+	var scroll := feedlog_box.get_v_scroll_bar()
+	if not preserve_scroll:
+		scroll.value = 0.0
+		_sync_feed_log_buttons()
+	if shown == feedlog_shown:
+		return
+	var anchor := -1
+	var offset := 0.0
+	var indexes := {}
+	for i in shown.size():
+		indexes[shown[i]["serial"]] = i
+	if preserve_scroll and scroll.value > 0.0:
+		# Use paragraph offsets, not rendered line counts: an event can wrap over many lines.
+		# Find the topmost visible event, then a nearby surviving one if it was folded or evicted.
+		var top := 0
+		for i in range(1, feedlog_shown.size()):
+			if feedlog_box.get_paragraph_offset(i) > scroll.value:
+				break
+			top = i
+		var nearest := feedlog_shown.size() + 1
+		for i in feedlog_shown.size():
+			var distance := absi(i - top)
+			var serial: int = feedlog_shown[i]["serial"]
+			if distance < nearest and indexes.has(serial):
+				nearest = distance
+				anchor = indexes[serial]
+				offset = scroll.value - feedlog_box.get_paragraph_offset(i)
+	feedlog_shown = shown
+	feedlog_positions.clear()
+	for l in shown:
+		var p: Vector3i = l["pos"]
+		if p.x >= 0:
+			feedlog_positions[l["serial"]] = p
+	feedlog_box.text = Rules.feed_log_text(shown)
+	if anchor >= 0:
+		scroll.value = feedlog_box.get_paragraph_offset(anchor) + offset
+	else:
+		scroll.value = 0.0
+
+func _set_feed_log_filter(fid: String) -> void:
+	feedlog_filter = fid
+	_refresh_feed_log()
+	_fx("ui_click")
+
+func _sync_feed_log_buttons() -> void:
+	for fid in feedlog_filter_btns.keys():
+		var b: Button = feedlog_filter_btns[fid]
+		var label := ""
+		for f in Rules.FEED_LOG_FILTERS:
+			if f["id"] == fid:
+				label = str(f["label"])
+		b.text = ("[%s]" % label) if fid == feedlog_filter else label
+
+## Under the HUD, beside Catch Up when both fit across the window.
+func _place_feed_log() -> void:
+	var beside := panels.is_open(&"catchup")
+	var r := Rules.feed_log_rect(get_viewport().get_visible_rect().size, hud.position.y + hud.size.y, beside)
+	feedlog_panel.position = r.position
+	feedlog_panel.size = r.size
+
+## RichTextLabel emits the link actually clicked, including wrapped text below the scroll.
+func _on_feed_log_meta(meta: Variant) -> void:
+	var link := String(meta)
+	if not panels.is_open(&"feedlog") or not link.is_valid_int():
+		return
+	var serial := link.to_int()
+	if feedlog_positions.has(serial):
+		_look_at(feedlog_positions[serial])
 
 func _agent_row(id: int) -> Array:
 	var A: PackedInt32Array = view.agents
@@ -2250,6 +2417,8 @@ func _process(d: float) -> void:
 		_place_help()
 	if catchup_panel != null and catchup_panel.visible:
 		_place_catchup()
+	if feedlog_panel != null and feedlog_panel.visible:
+		_place_feed_log()
 	if view:
 		view.focus_id = follow_id if follow_id >= 0 else selected_id
 		if view.name_tags != null:
@@ -2466,6 +2635,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_U:
 				if panels.is_open(&"catchup"): panels.close(&"catchup"); _fx("ui_click")
 				else: _show_catch_up("since_look")
+			KEY_E:
+				if panels.is_open(&"feedlog"): panels.close(&"feedlog"); _fx("ui_click")
+				else: _show_feed_log()
 			KEY_K:
 				if panels.is_open(&"waiting"): panels.close(&"waiting"); _fx("ui_click")
 				else: _show_waiting()
@@ -2819,11 +2991,5 @@ func _save_announce() -> void:
 
 ## A click on a toast looks where it happened (#329), as a click on a feed line does.
 func _on_toast_looked(p: Vector3i) -> void:
-	follow_id = -1
-	last_input_time = Time.get_ticks_msec() / 1000.0
-	cam.position = Vector2(p.x, p.y) * TILE + Vector2(16, 16)
-	if p.z != view.view_z:
-		view.view_z = clampi(p.z, view.zmin, view.zmax)
-		view.refresh()
-	_fx("ui_click")
+	_look_at(p)
 

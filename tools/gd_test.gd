@@ -2234,3 +2234,111 @@ func test_catch_up_has_one_control_and_the_spans_the_bridge_knows() -> void:
 	var since: Dictionary = sim.catch_up_since(0)
 	check(since.has("has_news"), "since-look says whether there is news")
 	sim.free()
+
+# OST-865 (#411): the feed log keeps the last 400 folded lines, newest first, and filters them
+# by category and by name, so a line a watcher missed can be scrolled back to.
+func test_feed_log_scrolls_and_filters() -> void:
+	var line := func(i: int, kind: String, raw: String, sev: int, key: String) -> Dictionary:
+		return {"t": i, "hold": 45000, "text": Rules.format_feed_line(raw, "", "#cfcfcf", false, sev),
+			"pos": Vector3i(i, i, 0), "serial": i + 1, "key": key, "count": 1, "raw": raw, "because": "",
+			"col": "#cfcfcf", "fav": false, "sev": sev, "kind": kind}
+	# 450 pushed rows keep 400: the oldest 50 fall off, the newest stays.
+	var log: Array = []
+	for i in 450:
+		log = Rules.feed_log_push(log, line.call(i, "taught", "Lesson %d" % i, 1, ""))
+	check(log.size() == 400, "450 pushed rows keep 400, kept %d" % log.size())
+	check(str(log[0]["raw"]) == "Lesson 50", "the oldest kept is row 50: %s" % log[0]["raw"])
+	check(str(log[399]["raw"]) == "Lesson 449", "the newest kept is row 449: %s" % log[399]["raw"])
+	# The panel reads newest first.
+	var shown := Rules.feed_log_filter(log, "all", "")
+	check(shown.size() == 400 and str(shown[0]["raw"]) == "Lesson 449" and str(shown[399]["raw"]) == "Lesson 50", "the log shows newest first")
+	# A repeat folds in the log as it folds in the feed: one row, counted.
+	var folded: Array = []
+	for i in 3:
+		folded = Rules.feed_log_push(folded, line.call(i, "dreamed", "Ada dreamed of rain", 1, "dream:ada"))
+	check(folded.size() == 1 and int(folded[0]["count"]) == 3, "a repeated line folds to one counted row: %s" % [folded])
+	# The "lives and deaths" filter keeps the died and born rows, and only those.
+	var mixed: Array = []
+	mixed = Rules.feed_log_push(mixed, line.call(0, "died", "Ada died", 3, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(1, "taught", "Ben was taught to swim", 1, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(2, "born", "Cil was born", 2, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(3, "ate", "Ben ate a stew", 1, ""))
+	var lives := Rules.feed_log_filter(mixed, "lives", "")
+	check(lives.size() == 2, "lives and deaths keeps two rows: %d" % lives.size())
+	check(str(lives[0]["raw"]) == "Cil was born" and str(lives[1]["raw"]) == "Ada died", "the born and died rows, newest first")
+	var lives_label := ""
+	for f in Rules.FEED_LOG_FILTERS:
+		if str(f["id"]) == "lives":
+			lives_label = str(f["label"])
+	check(lives_label == "Lives and deaths", "the filter is named as the backlog names it: %s" % lives_label)
+	# Troubles and building use the event kind, not severity or a word in the text.
+	mixed = Rules.feed_log_push(mixed, line.call(4, "fire_started", "The roof caught fire", 2, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(5, "house_stage", "The building gained a roof", 2, ""))
+	var troubles := Rules.feed_log_filter(mixed, "troubles", "")
+	check(troubles.size() == 1 and troubles[0]["kind"] == "fire_started", "Troubles keeps the fire and does not keep building")
+	var building := Rules.feed_log_filter(mixed, "building", "")
+	check(building.size() == 1 and building[0]["kind"] == "house_stage", "Building keeps the roof and does not keep the fire")
+	# The link belongs to the event, even when markup could look like part of an event's name.
+	var linked: Dictionary = line.call(48, "born", "A [url=999] literal name\n on a second line", 2, "")
+	var rendered := Rules.feed_log_text([linked])
+	check(rendered.begins_with("[url=49]"), "the event owns its stable link")
+	check(rendered.contains("[lb]url=999]") and rendered.count("[url=") == 1, "event data cannot introduce its own link")
+	check(not rendered.contains("\n"), "one event is one paragraph even when text contains a newline")
+	# A name search keeps rows naming that person, whatever their kind, case aside.
+	var bens := Rules.feed_log_filter(mixed, "all", "ben")
+	check(bens.size() == 2, "the name search keeps Ben's two rows: %d" % bens.size())
+	for r in bens:
+		check(str(r["raw"]).to_lower().contains("ben"), "a kept row names Ben: %s" % r["raw"])
+	check(Rules.feed_log_filter(mixed, "all", "Nobody").is_empty(), "a name nobody has keeps nothing")
+	# The search and the category compose.
+	check(Rules.feed_log_filter(mixed, "lives", "Ben").is_empty(), "no life row names Ben")
+	check(Rules.feed_log_filter(mixed, "lives", "ada").size() == 1, "Ada's death survives both")
+	# The panel's placement: left edge under the HUD, clear of the bottom bar, at any size.
+	for view in [Vector2(1600, 900), Vector2(1280, 720)]:
+		var r: Rect2 = Rules.feed_log_rect(view, 90.0)
+		check(r.position.x == 10.0 and r.position.y >= 90.0, "%s: at the left edge under the HUD" % view)
+		check(r.end.y <= view.y - Rules.HELP_BAR_ROOM, "%s: clear of the bottom bar" % view)
+		check(r.size.y >= 160.0, "%s: room to read" % view)
+		var beside := Rules.feed_log_rect(view, 90.0, true)
+		check(beside.position.x > Rules.catch_up_rect(view, 90.0, 100.0).end.x,
+			"%s: both cards fit without obscuring one another" % view)
+
+# OST-865 (#411): the log is a reading panel like History: opening it pauses nothing, the
+# toasts wait while it is read, and a row with no retained place is read, not jumped to.
+func test_feed_log_is_nonmodal_and_locationless_rows_do_not_jump() -> void:
+	var pm := PanelManager.new()
+	var feedlog := PanelContainer.new()
+	var summary := PanelContainer.new()
+	pm.register(&"feedlog", feedlog, &"reading")
+	pm.register(&"summary", summary, &"reading")
+	pm.open(&"feedlog")
+	check(pm.is_open(&"feedlog"), "the log opens")
+	pm.open(&"summary")
+	check(not pm.is_open(&"feedlog") and pm.is_open(&"summary"), "another reading panel replaces it (D92)")
+	pm.close_all()
+	for n in [feedlog, summary]:
+		n.free()
+	# While it is read, announcements wait, as they do over History (D91).
+	check(Rules.toasts_held([&"feedlog"], false), "toasts wait while the log is open")
+	check(not Rules.toasts_held([&"catchup"], false), "Catch Up alone does not hold them")
+	# One control: the bar's Feed log button, and only it, owns E; main.gd binds KEY_E once
+	# and E is not a held movement key.
+	var with_e := 0
+	for b in Rules.BAR_ITEMS:
+		if str(b.get("key", "")) == "E":
+			with_e += 1
+			check(str(b["id"]) == "feedlog", "the Feed log button owns E")
+	check(with_e == 1, "one button has E: %d" % with_e)
+	var src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(src.count("KEY_E:") == 1, "KEY_E is bound once in main.gd: %d" % src.count("KEY_E:"))
+	check(src.count("is_key_pressed(KEY_E)") == 0, "E is not a held movement key")
+	# A row with no retained location stays in the log to be read; the click guard is the
+	# feed's own rule (pos.x < 0 means no jump), shared by feed, toast and log clicks.
+	var nowhere := {"t": 0, "hold": 45000, "text": "A bell rang somewhere", "pos": Vector3i(-1, -1, 0),
+		"key": "", "count": 1, "raw": "A bell rang somewhere", "because": "", "col": "#cfcfcf",
+		"fav": false, "sev": 2, "kind": "bell"}
+	var log := Rules.feed_log_push([], nowhere)
+	var shown := Rules.feed_log_filter(log, "all", "")
+	check(shown.size() == 1, "a locationless row is kept and shown")
+	check(int(shown[0]["pos"].x) < 0, "and it carries no place to jump to")
+	check(not Rules.feed_log_text(shown).contains("[url="), "a locationless line is read, not linked")
