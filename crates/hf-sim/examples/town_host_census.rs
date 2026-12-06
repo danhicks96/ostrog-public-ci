@@ -7,6 +7,9 @@
 //! unknown (the record does not say, or two bands could own it). `closed_no_event` says only
 //! that the host was first seen turned for home on the tick it closed, with no ending event
 //! that could be its own. It does not say anyone died. `still_out` overlaps the outcomes.
+//! `longest_under_20d` is the longest streak of confirmed host departures from one site,
+//! with each consecutive pair strictly less than 20 days apart. It is zero for a completely
+//! observed site with no starts, and `unknown` when starts or their coverage are missing.
 //! `lost_counter` is the sim's own `Band.lost`, which can count one raider more than once: it
 //! is not a count of people or deaths, and it decides no outcome. `lost_gt_size` counts hosts
 //! whose counter passed their size; a counter at or under size is not thereby shown correct.
@@ -54,8 +57,8 @@ pub struct Row {
     pub name: String,
     pub host: Option<bool>,
     pub size: Option<u32>,
-    /// Its `BandSetOut` was observed.
-    pub started: bool,
+    /// The observed `BandSetOut` tick, not an estimate from the band state.
+    pub start_tick: Option<u64>,
     pub camped: bool,
     pub ending: Option<Ending>,
     /// The last `Band.lost` seen, or `BandLeft.lost` once closed.
@@ -89,6 +92,7 @@ pub struct Census {
     pub gaps: u32,
     last_tick: Option<u64>,
     events_seen: BTreeSet<u32>,
+    unresolved_dispatch: bool,
 }
 
 /// Whether row `id` bears this name and could be of the kind an event needs.
@@ -162,7 +166,7 @@ impl Census {
                 name: b.name.clone(),
                 host: Some(b.host),
                 size: Some(b.size),
-                started: false,
+                start_tick: None,
                 camped: false,
                 ending: None,
                 lost: 0,
@@ -198,8 +202,13 @@ impl Census {
         for e in &fresh {
             match &e.kind {
                 E::BandSetOut { band, size, .. } => match self.rows.get_mut(band) {
-                    Some(r) if !r.started && r.size == Some(*size) => r.started = true,
-                    _ => self.anomalies += 1,
+                    Some(r) if r.start_tick.is_none() && r.size == Some(*size) => {
+                        r.start_tick = Some(e.tick);
+                    }
+                    _ => {
+                        self.anomalies += 1;
+                        self.unresolved_dispatch = true;
+                    }
                 },
                 E::BandLeft {
                     band, site, lost, ..
@@ -209,7 +218,7 @@ impl Census {
                         name: site.clone(),
                         host: None,
                         size: None,
-                        started: false,
+                        start_tick: None,
                         camped: false,
                         ending: None,
                         lost: 0,
@@ -353,6 +362,10 @@ impl Census {
         let mut ordered: Vec<&(u32, String)> = sites.iter().collect();
         ordered.sort_by_key(|s| s.0);
         let mut out = format!("{HEADER}\n");
+        // A missing span or an unplaced potential host could hide a dispatch from any site.
+        let continuous_dispatches = self.gaps == 0
+            && !self.unresolved_dispatch
+            && self.rows.values().all(|r| r.host.is_some());
         for (id, name) in ordered {
             let hosts: Vec<&Row> = self
                 .rows
@@ -369,12 +382,16 @@ impl Census {
             let sizes: Vec<String> = sizes.iter().map(|(s, n)| format!("{s}x{n}")).collect();
             let count = |f: &dyn Fn(&Row) -> bool| hosts.iter().filter(|r| f(r)).count();
             let ended = |e: Ending| count(&|r| r.ending == Some(e));
+            let cadence = continuous_dispatches
+                .then(|| longest_start_streak(&hosts))
+                .flatten()
+                .map_or_else(|| "unknown".to_string(), |count| count.to_string());
             out += &format!(
-                "{id},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n",
+                "{id},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{cadence}\n",
                 field(name),
                 u8::from(shared),
                 hosts.len(),
-                count(&|r| r.started),
+                count(&|r| r.start_tick.is_some()),
                 sizes.join(" "),
                 count(&|r| r.camped),
                 ended(Ending::Sated),
@@ -401,6 +418,23 @@ impl Census {
     }
 }
 
+/// A streak counts starts, not gaps. With incomplete start evidence there is no exact answer.
+fn longest_start_streak(hosts: &[&Row]) -> Option<usize> {
+    let mut ticks: Vec<u64> = hosts.iter().map(|r| r.start_tick).collect::<Option<_>>()?;
+    ticks.sort_unstable();
+    let mut streak = usize::from(!ticks.is_empty());
+    let mut longest = streak;
+    for pair in ticks.windows(2) {
+        streak = if pair[1] - pair[0] < 20 * TICKS_PER_DAY {
+            streak + 1
+        } else {
+            1
+        };
+        longest = longest.max(streak);
+    }
+    Some(longest)
+}
+
 /// One CSV field: quoted, with quotes doubled, if it holds a comma, a quote or a line break.
 fn field(s: &str) -> Cow<'_, str> {
     if s.contains([',', '"', '\n', '\r']) {
@@ -410,7 +444,7 @@ fn field(s: &str) -> Cow<'_, str> {
     }
 }
 
-pub const HEADER: &str = "site_id,site,name_shared,hosts,start_seen,sizes,camped,sated,wall_held,tired,driven_off,other_lifted,routed,closed_no_event,censored,unknown,still_out,lost_counter,lost_gt_size";
+pub const HEADER: &str = "site_id,site,name_shared,hosts,start_seen,sizes,camped,sated,wall_held,tired,driven_off,other_lifted,routed,closed_no_event,censored,unknown,still_out,lost_counter,lost_gt_size,longest_under_20d";
 
 fn seen(w: &World) -> Vec<Seen> {
     w.bands
@@ -578,6 +612,92 @@ mod tests {
         assert_eq!(c.live, open);
     }
 
+    fn cadence_cell(c: &Census, site: u32) -> String {
+        let sites = (0..3).map(|id| (id, "Nis".into())).collect::<Vec<_>>();
+        let table = c.table(&sites);
+        let mut lines = table.lines();
+        let column = lines
+            .next()
+            .unwrap()
+            .split(',')
+            .position(|field| field == "longest_under_20d")
+            .expect("the per-site cadence column");
+        lines
+            .find(|row| row.starts_with(&format!("{site},")))
+            .unwrap()
+            .split(',')
+            .nth(column)
+            .unwrap()
+            .to_string()
+    }
+
+    fn dispatch(id: u32, band: &Seen, tick: u64) -> Event {
+        Event {
+            tick,
+            ..ev(
+                id,
+                E::BandSetOut {
+                    band: band.id,
+                    site: band.name.clone(),
+                    size: band.size,
+                },
+            )
+        }
+    }
+
+    #[test]
+    fn cadence_tells_nineteen_days_from_exactly_twenty_and_uses_event_ticks() {
+        let mut c = Census::default();
+        // Band id order is not tick order. The event gaps are 19, 20, and 19 days.
+        let bs = [9, 3, 8, 2].map(|id| band(id, 0, BandState::Approaching));
+        let events = [0, 19, 39, 58].map(|day| day * TICKS_PER_DAY);
+        for (i, b) in bs.iter().enumerate() {
+            c.observe(i as u64 + 1, &bs, &[dispatch(i as u32, b, events[i])]);
+        }
+        assert_eq!(cadence_cell(&c, 0), "2");
+    }
+
+    #[test]
+    fn cadence_uses_site_ids_and_does_not_count_hungry_bands() {
+        let mut c = Census::default();
+        let bs = [
+            band(1, 0, BandState::Approaching),
+            band(2, 1, BandState::Approaching),
+            band(3, 1, BandState::Approaching),
+            hungry(4, 2, BandState::Approaching),
+        ];
+        let events = bs.each_ref().map(|b| dispatch(b.id, b, 0));
+        c.observe(0, &bs, &events);
+        assert_eq!(cadence_cell(&c, 0), "1");
+        assert_eq!(cadence_cell(&c, 1), "2");
+        assert_eq!(cadence_cell(&c, 2), "0");
+    }
+
+    #[test]
+    fn cadence_does_not_guess_a_missing_or_unresolved_dispatch() {
+        let mut c = Census::default();
+        let missed = band(1, 0, BandState::Approaching);
+        c.observe(0, std::slice::from_ref(&missed), &[]);
+        assert_eq!(cadence_cell(&c, 0), "unknown");
+        assert_eq!(cadence_cell(&c, 1), "0");
+        // The unrecognized band id provides only a name shared by all three sites.
+        let unresolved = band(2, 2, BandState::Approaching);
+        c.observe(1, &[missed], &[dispatch(1, &unresolved, 1)]);
+        assert_eq!(cadence_cell(&c, 1), "unknown");
+    }
+
+    #[test]
+    fn cadence_is_unavailable_after_a_gap_even_if_visible_hosts_have_starts() {
+        let mut c = Census::default();
+        let b = band(1, 0, BandState::Approaching);
+        let departure = dispatch(1, &b, 0);
+        c.observe(0, std::slice::from_ref(&b), &[departure]);
+        assert_eq!(cadence_cell(&c, 0), "1");
+        c.observe(2, &[b], &[]);
+        assert_eq!(cadence_cell(&c, 0), "unknown");
+        assert_eq!(cadence_cell(&c, 1), "unknown");
+    }
+
     #[test]
     fn duplicated_rows_count_once() {
         let mut c = Census::default();
@@ -599,7 +719,7 @@ mod tests {
         assert_live(&c);
         c.observe(4, &[], &[band_left(4, 1, 5)]);
         let r = &c.rows[&1];
-        assert!(r.started && r.camped && r.closed);
+        assert!(r.start_tick.is_some() && r.camped && r.closed);
         assert_eq!((r.ending, r.lost), (Some(Ending::Routed), 5));
         assert_eq!((c.anomalies, c.unmatched), (0, 0));
         assert_live(&c);
@@ -648,7 +768,7 @@ mod tests {
         assert_eq!(c.rows[&1].ending, Some(Ending::Routed));
         let t = c.table(&nis());
         assert!(
-            t.contains("\n0,Nis,0,1,0,4x1,1,0,0,0,0,0,1,0,0,0,0,6,1\n"),
+            t.contains("\n0,Nis,0,1,0,4x1,1,0,0,0,0,0,1,0,0,0,0,6,1,unknown\n"),
             "{t}"
         );
     }
@@ -780,7 +900,7 @@ mod tests {
         // First seen already going home.
         let mut c = Census::default();
         c.observe(1, &[band(1, 0, BandState::Leaving)], &[]);
-        assert!(!c.rows[&1].started);
+        assert!(c.rows[&1].start_tick.is_none());
         assert_eq!(c.rows[&1].ending, Some(Ending::Unknown));
     }
 
@@ -802,13 +922,13 @@ mod tests {
         assert_eq!(c.rows[&1].ending, None);
         assert!(c
             .table(&nis())
-            .contains("\n0,Nis,0,1,1,10x1,1,0,0,0,0,0,0,0,1,0,1,0,0\n"));
+            .contains("\n0,Nis,0,1,1,10x1,1,0,0,0,0,0,0,0,1,0,1,0,0,1\n"));
 
         let mut c = camped();
         c.observe(3, &[band(1, 0, BandState::Leaving)], &[routed(3)]);
         assert!(c
             .table(&nis())
-            .contains("\n0,Nis,0,1,1,10x1,1,0,0,0,0,0,1,0,0,0,1,0,0\n"));
+            .contains("\n0,Nis,0,1,1,10x1,1,0,0,0,0,0,1,0,0,0,1,0,0,1\n"));
     }
 
     #[test]
@@ -825,7 +945,7 @@ mod tests {
         ];
         let t = Census::default().table(&sites);
         let want = format!(
-            "{HEADER}\n3,\"Nis, \"\"the\"\"\r\nold\",0,0,0,,0,0,0,0,0,0,0,0,0,0,0,0,0\n5,Ash,0,0,0,,0,0,0,0,0,0,0,0,0,0,0,0,0\n"
+            "{HEADER}\n3,\"Nis, \"\"the\"\"\r\nold\",0,0,0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0\n5,Ash,0,0,0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0\n"
         );
         assert!(t.starts_with(&want), "{t}");
     }
