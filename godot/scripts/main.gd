@@ -351,7 +351,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="): explicit_seed = true
 	# The wizard-shot and opening flags exist to see the arrival, so they start fresh on purpose.
-	var newest: String = "" if ((headless and not ring_arg) or stage != "" or fresh_arg or explicit_seed or wizard_shot_path != "" or opening_arg != "" or load_arg != "") else sim.load_newest_save(persist.ring_base(), persist.RING)
+	var explicit_start := fresh_arg or explicit_seed or opening_arg != "" or load_arg != ""
+	var review_start := (headless and not ring_arg) or stage != "" or wizard_shot_path != ""
+	var newest: String = "" if review_start else persist.select_ring(sim, not explicit_start)
+	var loaded_explicitly := false
 	if stage == "demo":
 		sim.stage_demo(seed_v)
 	elif stage == "peoples":
@@ -367,6 +370,7 @@ func _ready() -> void:
 	elif load_arg != "":
 		var err: String = sim.load_from(load_arg)
 		print("LOAD %s -> %s" % [load_arg, "ok" if err == "" else err])
+		loaded_explicitly = err == ""
 		if err != "": _fresh_world(seed_v)
 	elif newest != "":
 		started_from_save = true
@@ -386,15 +390,13 @@ func _ready() -> void:
 			_show_setup(seed_v if fixed else -1)
 			return
 		_fresh_world(seed_v)
-		var had_saves := false
-		for i in range(persist.RING):
-			if sim.save_slot_exists(persist.ring_base() + ".%d.hfsave" % i):
-				had_saves = true
-		if had_saves and not fresh_arg and not explicit_seed and stage == "":
-			_note("No autosave could be read; started a new valley. The old files are still in the saves folder.", 20.0)
-			print("autosaves present but none valid; started fresh")
+		if persist.recovery_needed:
+			_note("None of your autosaves could be read. Existing files are untouched and automatic saving is off.", 20.0)
+			print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 		elif not headless and stage == "":
 			_note("A new valley. Watch, or press H for history and O for settings.", 20.0)
+	if explicit_start and not review_start and save_at_end == "" and (load_arg == "" or loaded_explicitly):
+		_prepare_new_autosaves()
 	if hungry_arg:
 		print("HUNGRY %s" % sim.starve_neighbour())
 	# A shot of someone inspected traces them from the start, so the Why? lens has cycles (#567).
@@ -419,6 +421,10 @@ func _show_setup(seed: int) -> void:
 	setup_panel = script.new()
 	add_child(setup_panel)
 	setup_panel.start(sim, seed)
+	if persist.recovery_needed:
+		setup_panel.show_warning("None of your autosaves could be read. Closing keeps the existing files untouched. "
+			+ "If you begin a new valley, it gets its own autosaves.")
+		print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 	setup_panel.confirmed.connect(_on_setup_chosen)
 	if wizard_shot_path != "":
 		_shoot_and_begin()
@@ -479,6 +485,8 @@ func _on_setup_chosen(setup: Dictionary) -> void:
 		if is_instance_valid(setup_panel):
 			setup_panel.refused(err)
 		return
+	if wizard_shot_path == "":
+		_prepare_new_autosaves()
 	if is_instance_valid(setup_panel):
 		setup_panel.queue_free()
 		setup_panel = null
@@ -487,6 +495,15 @@ func _on_setup_chosen(setup: Dictionary) -> void:
 	if wizard_shot_path == "" and _show_history_reel():
 		return
 	_after_begin()
+
+func _prepare_new_autosaves() -> void:
+	if not persist.ring_name.is_empty():
+		return
+	if persist.start_separate_ring():
+		print("AUTOSAVE_RECOVERY using separate ring %s" % persist.ring_name)
+	else:
+		_note("A new autosave ring could not be created. Existing files are untouched. F5 saves manually.", 30.0)
+		printerr("AUTOSAVE_RECOVERY could not reserve a separate ring; original rings untouched")
 
 ## The history reel over a new world (#561); false when the world has no history beyond the
 ## valley to show.
@@ -672,7 +689,7 @@ func _save_and_quit() -> void:
 		else:
 			if Time.get_ticks_msec() < deadline:
 				sim.sync()
-			if sim.tick() > last_autosave_tick:
+			if sim.tick() > last_autosave_tick and not persist.ring_name.is_empty():
 				var tick: int = sim.tick()
 				if Time.get_ticks_msec() >= deadline:
 					st = "saving"
@@ -2287,7 +2304,7 @@ func _process(d: float) -> void:
 		var now := Time.get_ticks_msec()
 		var autosave_ticks := int(persist.settings["autosave_days"] * 28800)
 		# Review runs never write to the real autosave ring.
-		if st != "saving" and now >= autosave_retry_at and autosave_ticks > 0 \
+		if st != "saving" and now >= autosave_retry_at and autosave_ticks > 0 and not persist.ring_name.is_empty() \
 				and sim.tick() - last_autosave_tick >= autosave_ticks \
 				and shot_path == "" and footage_dir == "" and stage == "" and wizard_shot_path == "":
 			if sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):

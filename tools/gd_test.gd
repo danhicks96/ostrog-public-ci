@@ -2143,6 +2143,65 @@ func test_autosave_recovery_seals_only_when_replacing_a_world() -> void:
 	sim.debug_log_stop()
 	sim.free()
 
+class _RecoveryPersist extends "res://scripts/persist.gd":
+	var test_dir: String
+	func save_dir() -> String:
+		return test_dir
+
+func _recovery_fixture_save(sim: SimHost, path: String) -> bool:
+	if not sim.save_to(path):
+		return false
+	var st: String = sim.save_status()
+	var deadline := Time.get_ticks_msec() + 5000
+	while st == "saving" and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(10)
+		st = sim.save_status()
+	return st == "ok"
+
+# #892: a ring with no readable checkpoint must not become the next valley's write target.
+func test_unreadable_autosaves_are_not_reused_by_a_new_valley() -> void:
+	var path := ProjectSettings.globalize_path("user://recovery-rings-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	check(DirAccess.make_dir_recursive_absolute(path) == OK, "isolated save directory")
+	var persist := _RecoveryPersist.new()
+	persist.test_dir = path
+	var sim := SimHost.new()
+	check(persist.select_ring(sim, true).is_empty() and persist.ring_name == "auto"
+		and not persist.recovery_needed, "fresh profile keeps the ordinary ring")
+	var legacy := persist.ring_base() + ".1.hfsave"
+	var interrupted := legacy + ".tmp"
+	var broken := persist.ring_base() + ".2.hfsave"
+	sim.stage_demo(41)
+	check(_recovery_fixture_save(sim, legacy), "actual native older checkpoint")
+	check(DirAccess.make_dir_absolute(broken) == OK, "newer slot cannot be read")
+	check(persist.select_ring(sim, true) == legacy and sim.world_seed() == 41
+		and persist.ring_name == "auto", "normal startup falls back to the older checkpoint")
+	check(DirAccess.rename_absolute(legacy, interrupted) == OK, "only the staged original remains")
+	var old_hash := FileAccess.get_sha256(interrupted.path_join("world.bin"))
+	check(persist.select_ring(sim, true).is_empty() and persist.recovery_needed
+		and persist.ring_base().is_empty(), "unresolved files are never an autosave target")
+	check(persist.start_separate_ring() and persist.ring_name == "auto-region-1", "Begin reserves separate slots")
+	var restart := _RecoveryPersist.new()
+	restart.test_dir = path
+	check(restart.select_ring(sim, true).is_empty() and restart.recovery_needed,
+		"an empty reservation alone cannot resume a new world")
+	var separate := persist.ring_base() + ".0.hfsave"
+	sim.stage_demo(42)
+	check(_recovery_fixture_save(sim, separate), "real checkpoint in the new valley's ring")
+	check(FileAccess.get_sha256(interrupted.path_join("world.bin")) == old_hash and not old_hash.is_empty(),
+		"saving the new valley kept the original bytes")
+	check(restart.select_ring(sim, true) == separate and sim.world_seed() == 42
+		and restart.ring_name == "auto-region-1", "a normal restart discovers the separate ring without settings")
+	check(restart.select_ring(sim, false).is_empty() and restart.start_separate_ring()
+		and restart.ring_name == "auto-region-2", "another explicit new valley does not reuse either ring")
+	check(restart.manual_path() == path.path_join("manual.hfsave"), "manual save stays in the original place")
+	sim.free()
+	for dir in [separate, interrupted]:
+		for f in DirAccess.get_files_at(dir):
+			DirAccess.remove_absolute(dir.path_join(f))
+		DirAccess.remove_absolute(dir)
+	for dir in [broken, path.path_join("auto-region-1.reserved"), path.path_join("auto-region-2.reserved"), path]:
+		DirAccess.remove_absolute(dir)
+
 # OST-011: Catch Up has its own panel at the left edge under the HUD, as tall as its text, clear of
 # the middle where the reading panels (History among them) open, and clear of the bottom bar.
 func test_catch_up_panel_sits_at_the_edge_clear_of_the_reading_panels() -> void:

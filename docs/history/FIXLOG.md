@@ -117,6 +117,20 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Queued autosaves could be counted as complete. The client now advances its autosave clock only after a successful write, retries failures after five real seconds, and reports the final write result on close.
 - Docs-only PRs now run flag coverage, and edits to generated reference output also run the generated-table check.
 
+## 2026-12-05: starting over no longer replaces an unreadable autosave ring (#892)
+
+- When no checkpoint could be read, the ordinary arrival screen gave no recovery explanation.
+  Beginning a different valley still pointed autosave and close at the earlier ring. A rendered
+  Linux control reproduced replacement of a real older checkpoint marked as a future format.
+- The arrival screen now explains the failed resume, and closing leaves the old files alone.
+  Choosing Begin reserves a separate ring in the same saves folder. A normal restart discovers
+  that valley once it has saved. Automated `--ring` runs with no explicit new valley leave
+  unreadable files alone as well. The save format and manual slot have not changed.
+- The Linux guard checked an unchanged original ring across unresolved close, periodic and close
+  writes to separate slots after Begin, and restart into the new valley. Fresh startup, fallback
+  to a readable older slot, and F5/F9 kept their behavior. Native Windows package verification
+  remains under #872.
+
 ## 2026-11-30: a life story tells a repeated thing once, with its count and span (OST-137)
 
 - Symptom: the same thing told over and over (thirty nightly suspicions of one sleeper) would drown a life story.
