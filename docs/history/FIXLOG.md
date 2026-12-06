@@ -43,7 +43,8 @@
   readings and journeys to the captor's site without inferring motive.
 - Tests cover prior kin, an actual returned captive, matched sample windows,
   dated records, destination matching, and gaps. No simulation or save-format
-  change. The five 700-day baseline tables remain tracked in #129.
+  change. The five 700-day baseline tables are published in #129, covering
+  20,160,000 consecutive ticks per seed with zero skipped ticks.
 
 
 
