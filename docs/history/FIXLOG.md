@@ -11,6 +11,11 @@
 
 
 
+## 2026-12-05 — keep hashed asset inputs LF on Windows (#872, OST-800)
+
+- On a Windows checkout with `core.autocrlf=true`, 65 pinned art recipes and species plans acquired CRLF bytes. `ci_source_assets.py` rejected the unchanged source files because `ci-inputs.json` pins their LF hashes.
+- `.gitattributes` now forces LF throughout `tools/art/` and `data/peoples/`; the pinned hashes are unchanged. The guard creates a temporary repository, checks out with Windows conversion enabled, proves a control file becomes CRLF, and requires both pinned trees to remain byte-for-byte LF.
+
 ## 2026-12-05 — repeat foul-water illness trace (OST-609)
 
 - Current Steady seed 7 through day 300 on 3fb48dc recorded 416 foul drinks and 56 new flux cases in 36 people. Twenty were repeat cases, with at most four cases for one person.
