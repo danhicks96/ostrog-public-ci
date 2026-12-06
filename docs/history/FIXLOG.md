@@ -17,6 +17,13 @@
 - All 20 repeat drinks came from water believed foul when they drank; none came from below the bank. Nine had a recent matching desperate search, one an ordinary search, and ten had no matching search in the previous game-hour. A matching search does not prove which Drink goal was committed.
 - This identifies where to look next, not an attribution for all repeats or for the original historical cohort. Trace the committed Drink goal and compare its intended source with the source at the drink. No simulation change.
 
+## 2026-12-05 — defer a launcher update when a save starts during preparation (#894)
+
+- Symptom — the launcher replaced the installed build even though a save that started while it prepared the update was still writing.
+- Cause — both save-marker checks preceded download. A save starting during download, verification, or staging could still be active at the application swap.
+- Fix — recheck after staging and just before the swap. If the marker is held, discard the staged package and launch the installed build. This narrows the timing window without giving saves and updates a shared lock. The save format and rollback are unchanged.
+- Guard — the signed `hf-launcher` fixtures `late_save_lock_during_download_defers_the_update` and `late_save_lock_when_installing_defers_the_update` hold the game-user marker through launch and check the old executable, version, save bytes, and update-area cleanup. A retry in the same profile installs the new build after the marker is released and leaves the save bytes untouched.
+
 ## 2026-12-05 — the childhood gates pass the 700-day census (OST-870)
 
 The childhood census from #859 ran for 700 days on seeds 1–4, using the merged simulation code. There were zero below-stage events in every tracked category, including among valley-born children, and no fostering with a parent away on a caravan or journey.
