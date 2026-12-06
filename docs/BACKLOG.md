@@ -3726,7 +3726,7 @@ A taboo nobody keeps is cosplay. It should change what the people who keep it do
 
 ### OST-201 · Nobody can see what mood is made of across a colony: add the mood-term keys to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Every mood change in this group of items needs a before/after number. Without one, a retune is judged by feel, which is how a related item's breakdown storm got in. Tracking issue: [#193](https://github.com/danhicks96/ostrog-public-ci/issues/193).
 
