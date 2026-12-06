@@ -1,5 +1,10 @@
 # Fix log
 
+## 2026-12-06 — grow one plant stripe without whole-map temporary arrays (#914)
+
+- Growth runs for one stripe every tick, but its hollow, watering and crop-fit scratch arrays were sized for every plant. Prepare these values only for the active stripe and apply them in the same vector order. Keep the existing water, soil, crowding, shade, hollow and weed rules.
+- In the shared Linux 500-person fixture on the #912 tree, four alternating 4,800-tick pipeline samples measured 0.492 ms baseline versus 0.412 ms after the change in the plants stage. The census and final world digest matched all four times. This isolates one stage, not the final 10× timing verdict.
+
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
 - A terrain change could move a walkable region to a new local ID while an incoming link still pointed to its old ID. If an isolated region reused that ID, the live world marked it reachable while a fresh navigation index did not.

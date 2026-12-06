@@ -9,40 +9,15 @@ pub const STRIPE: u64 = 60;
 pub fn step(w: &mut World) {
     let t = w.meta.tick;
     let gf = w.weather.growth_factor;
+    let stride = STRIPE as usize;
     let stripe = (t % STRIPE) as usize;
-    // Nothing grows in the hollow by the portal stone (thin.rs `hollow`). The stone and the
-    // hollow's reach are found once, and only this stripe's plants are asked (#553, FIXLOG
-    // 2026-11-01): asking every plant every tick, each finding the stone among all the
-    // structures, was 0.072 ms of a 0.239 ms tick on seed 3 over 200 days, the place open.
-    let hollow: Vec<bool> = match crate::thin::stone(w) {
-        Some(s) if w.thin.strength > 0.3 => {
-            let reach = crate::thin::radius(w) * 0.5;
-            w.plants
-                .iter()
-                .enumerate()
-                .map(|(i, p)| {
-                    i % STRIPE as usize == stripe && p.pos.z == s.z && p.pos.dist(s) as f32 <= reach
-                })
-                .collect()
-        }
-        _ => Vec::new(),
-    };
-    // Crops beside water drink (#325): they grow a third faster, and a drought does not touch
-    // them.
+    // The hollow by the portal stone checks only the plants due to grow.
+    let hollow = crate::thin::stone(w)
+        .filter(|_| w.thin.strength > 0.3)
+        .map(|s| (s, crate::thin::radius(w) * 0.5));
+    // Crops beside water grow a third faster and escape drought.
     let drought = crate::spells::now(w) == Some(crate::spells::SpellKind::Drought);
     let season = w.calendar().season;
-    let crop = |k: crate::plants::PlantKind| k == crate::plants::PlantKind::Root || k.is_crop();
-    let watered: Vec<bool> = w
-        .plants
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            i % STRIPE as usize == stripe
-                && p.alive
-                && crop(p.kind)
-                && crate::systems::plants::watered(w, p.pos)
-        })
-        .collect();
     // The weeds alive right now: a crop within a step of one is crowded and grows at half
     // rate until it is pulled. Gathered once (weeds are few) so the crop scan below stays
     // cheap (#286).
@@ -55,29 +30,52 @@ pub fn step(w: &mut World) {
     // Each crop to its own ground and season (#286): how well it suits the biome it is sown
     // in, rye on into autumn, the thirsty ones slow away from water. A thistle within a step
     // crowds the crop: it grows at half the rate until the weed is pulled.
-    let suits: Vec<f32> = w
+    // Store one site's inputs per plant in the active stripe. Slot n belongs to
+    // plant stripe + n * stride, including inactive or dead plants in that stripe.
+    struct Site {
+        watered: bool,
+        crop_fit: f32,
+        hollow: bool,
+    }
+
+    let sites: Vec<Site> = w
         .plants
         .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            if i % STRIPE as usize != stripe || !p.alive || !p.kind.is_crop() {
-                return 1.0;
+        .skip(stripe)
+        .step_by(stride)
+        .map(|p| {
+            let is_crop = p.kind.is_crop();
+            let watered = p.alive
+                && (p.kind == crate::plants::PlantKind::Root || is_crop)
+                && watered(w, p.pos);
+            let mut crop_fit = 1.0;
+            if p.alive && is_crop {
+                let crowded = weeds.iter().any(|t| t.z == p.pos.z && t.dist(p.pos) <= 1);
+                let ground = w
+                    .grid
+                    .biome_at(p.pos.x, p.pos.y)
+                    .map(|b| crate::plants::crop_suits(p.kind, b))
+                    .unwrap_or(1.0);
+                let ground_material = w.grid.get(p.pos.offset(0, 0, -1)).material;
+                let material_factor = crate::plants::crop_ground_factor(p.kind, ground_material);
+                let thirst = if crate::plants::thirsty(p.kind) && !watered {
+                    0.5
+                } else {
+                    1.0
+                };
+                let weed = if crowded { 0.5 } else { 1.0 };
+                crop_fit = ground
+                    * material_factor
+                    * thirst
+                    * weed
+                    * crate::plants::crop_season(p.kind, season);
             }
-            let crowded = weeds.iter().any(|t| t.z == p.pos.z && t.dist(p.pos) <= 1);
-            let ground = w
-                .grid
-                .biome_at(p.pos.x, p.pos.y)
-                .map(|b| crate::plants::crop_suits(p.kind, b))
-                .unwrap_or(1.0);
-            let ground_material = w.grid.get(p.pos.offset(0, 0, -1)).material;
-            let material_factor = crate::plants::crop_ground_factor(p.kind, ground_material);
-            let thirst = if crate::plants::thirsty(p.kind) && !watered[i] {
-                0.5
-            } else {
-                1.0
-            };
-            let weed = if crowded { 0.5 } else { 1.0 };
-            ground * material_factor * thirst * weed * crate::plants::crop_season(p.kind, season)
+            Site {
+                watered,
+                crop_fit,
+                hollow: hollow
+                    .is_some_and(|(s, reach)| p.pos.z == s.z && p.pos.dist(s) as f32 <= reach),
+            }
         })
         .collect();
     // Wild plants read the site as crops do: ground, water, shade under a mature tree, and a
@@ -88,7 +86,7 @@ pub fn step(w: &mut World) {
     // Root is irrigated like a crop above but is wild ground cover here.
     let wild_of = |p: &crate::plants::Plant| p.alive && !p.kind.is_crop() && p.kind.grows();
     let asked: Vec<usize> = (stripe..w.plants.len())
-        .step_by(STRIPE as usize)
+        .step_by(stride)
         .filter(|&i| wild_of(&w.plants[i]))
         .collect();
     let wild: Vec<f32> = if asked.is_empty() {
@@ -161,7 +159,7 @@ pub fn step(w: &mut World) {
                 let mut f =
                     crate::plants::ground_factor(w.grid.get(p.pos.offset(0, 0, -1)).material);
                 if !p.kind.is_tree() {
-                    f *= if watered[i] {
+                    f *= if sites[i / stride].watered {
                         1.0 // already drunk above (Root)
                     } else if crate::systems::plants::watered(w, p.pos) {
                         1.2
@@ -189,23 +187,26 @@ pub fn step(w: &mut World) {
     };
     // `wild` has one factor for each of `asked`, in plant order; `next` walks it.
     let mut next = 0;
-    for (i, p) in w.plants.iter_mut().enumerate() {
-        if i % STRIPE as usize != stripe {
-            continue;
-        }
+    for (n, p) in w.plants.iter_mut().skip(stripe).step_by(stride).enumerate() {
+        let i = stripe + n * stride;
         let site = if asked.get(next) == Some(&i) {
             next += 1;
             wild.get(next - 1).copied().unwrap_or(1.0)
         } else {
             1.0
         };
-        if p.alive && !hollow.get(i).copied().unwrap_or(false) {
-            let g = if watered[i] {
+        let Site {
+            watered,
+            crop_fit,
+            hollow,
+        } = sites[n];
+        if p.alive && !hollow {
+            let g = if watered {
                 (if drought { gf / 0.4 } else { gf }) * 1.3
             } else {
                 gf
             };
-            p.grow(STRIPE, g * suits[i] * site, season);
+            p.grow(STRIPE, g * crop_fit * site, season);
         }
     }
     // #286: thistle, the weed of worked ground. A worked field picks it up: each empty field
