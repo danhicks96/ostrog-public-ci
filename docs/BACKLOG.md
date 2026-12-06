@@ -3702,9 +3702,9 @@ Two rules for the same ice would contradict each other on screen: a fisher on th
 
 **Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
 
-The fix in a related item and a related item should target the real cause. If (a) is the main one, the lesson alone fixes it. If (b), the desperation rule needs care. If (c), the eye's scan needs a level below. Tracking issue: [#203](https://github.com/danhicks96/ostrog-public-ci/issues/203). The current seed-7, 300-day trace found 20 repeat cases, all from a source believed foul at the moment of drinking. None were below their bank. Nine had a recent matching desperate search and one a matching ordinary search. Ten had no matching search in the preceding game-hour. The next probe should record the committed Drink goal and the actual source it uses so those cases can be attributed rather than guessed.
+The 300-day Steady seed-7 trace attributed 20 repeat cases. Ten drank from a different tile at the chosen stand, eight chose water they already believed foul under need, and two came to believe their chosen water was foul before drinking it. None used a below-bank source. The run did not establish memory eviction or explain the historical cohorts. See the [fix log](history/FIXLOG.md) for the full tally and digest. Tracking issue [#203](https://github.com/danhicks96/ostrog-public-ci/issues/203) covers the investigation. Correcting the source mismatch is separate work.
 
-**Acceptance:** Done when the tally (share of repeat cases due to (a), (b), (c) or something else) is posted on a related item and fix log. The digest is unchanged with debug logging off: the existing `tests/debuglog.rs` guard still passes.
+**Acceptance:** Record the attribution in the fix log and tracking issue. The armed, unarmed, and unmodified runs match, and the existing `tests/debuglog.rs` digest guard passes.
 
 ### OST-610 · A valley that buries several people from the same ice never makes a rule, a taboo or a mark about it
 
