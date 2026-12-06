@@ -211,6 +211,12 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
 - Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
 - Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
+- Follow-up (2026-12-06): a child now waits at the edge until a leaving parent is
+  also at the edge and at most one tile away on the same level. Departure is
+  decided before either is marked off the map, so both leave on the same check
+  regardless of agent order. Guards cover a distant parent, another level, and
+  the same-stripe exit. The reachable-edge guard now requires actual alternate
+  and nearest-open departures. The #49 long-run matrix is not measured here.
 ## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
 
 - Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
