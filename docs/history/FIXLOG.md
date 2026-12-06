@@ -32,6 +32,19 @@
   when new events arrive. A world load closes and clears the old log.
 - The Godot guards check retention, filters and link formatting. A rendered mouse-only run scrolled
   a full log, received new rows and jumped from a wrapped line to its exact tile one level below.
+## 2026-12-05 — measure what a crisis left in people (OST-513)
+
+- Added a read-only headless census for siege, flood and capture records. It pairs
+  observed ends only when unambiguous. Interrupted or incomplete observation is
+  reported as unavailable, not zero.
+- Sieges and floods compare hourly median mood and mean stress, and count people
+  who hold thoughts or memories dated within the episode. Captures take the
+  partner, parents and children from before the event, then report their daily
+  readings and journeys to the captor's site without inferring motive.
+- Tests cover prior kin, an actual returned captive, matched sample windows,
+  dated records, destination matching, and gaps. No simulation or save-format
+  change. The five 700-day baseline tables remain tracked in #129.
+
 
 
 
