@@ -795,12 +795,22 @@ fn look(
     // sweep, so the sweep saw the fresh position (which matches the index wherever it is
     // visible) and kept it. Skipping noted keys here is the same outcome without applying
     // the notes twice.
-    let noted: std::collections::BTreeSet<Known> = out.notes.iter().map(|&(k, _, _)| k).collect();
+    // Missing people or water are not corrected by this sweep.
+    let tracks_missing = |k: &Known| {
+        matches!(
+            k,
+            Known::Item(_) | Known::FoodPlant(_) | Known::Structure(_)
+        )
+    };
+    let noted: std::collections::BTreeSet<Known> = out
+        .notes
+        .iter()
+        .filter_map(|&(k, _, _)| tracks_missing(&k).then_some(k))
+        .collect();
     let a = &w.agents[i];
     out.forgets = a
         .knowledge
-        .map
-        .iter()
+        .iter_kind(tracks_missing)
         .filter(|(k, b)| {
             if noted.contains(*k) {
                 return false;
