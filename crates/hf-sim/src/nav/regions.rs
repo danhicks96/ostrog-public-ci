@@ -1,10 +1,10 @@
 //! Chunk regions: connected walkable components within each 32×32×1 chunk, linked through
 //! portal edges (any step whose destination lies in another chunk, which includes every
 //! vertical step). A union-find over regions gives `reach(a, b)` as two lookups.
-//! Rebuild is incremental: a changed chunk recomputes its own components and the portal
-//! edges of itself and its six neighbours, then the union-find is re-run over all edges.
+//! Rebuild is incremental: changed components invalidate every source chunk with a step
+//! into them, then the union-find is re-run over all edges.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ids::TilePos;
 use crate::world::grid::ChunkKey;
@@ -146,30 +146,32 @@ impl Nav {
             }
         }
         self.rebuild_components(grid, &comps);
-        let mut touched: Vec<ChunkKey> = Vec::new();
-        for k in &comps {
-            for d in [
-                (0, 0, 0),
-                (1, 0, 0),
-                (-1, 0, 0),
-                (0, 1, 0),
-                (0, -1, 0),
-                (0, 0, 1),
-                (0, 0, -1),
-            ] {
-                let n = (k.0 + d.0, k.1 + d.1, k.2 + d.2);
-                if n.0 >= 0
-                    && n.1 >= 0
-                    && n.0 < self.cw
-                    && n.1 < self.ch
-                    && n.2 >= self.zmin
-                    && n.2 < self.zmin + self.zc
-                    && !touched.contains(&n)
-                {
-                    touched.push(n);
+        // Portal edges store region IDs, not tile positions. A destination can change IDs
+        // without changing its border tiles. Include same-level corners and the orthogonal
+        // chunks on adjacent levels, where a ramp can cross a level and a chunk boundary.
+        let mut touched = BTreeSet::new();
+        for &(cx, cy, z) in &comps {
+            for dz in -1..=1 {
+                for dy in -1_i32..=1 {
+                    for dx in -1_i32..=1 {
+                        if dz != 0 && dx.abs() + dy.abs() > 1 {
+                            continue;
+                        }
+                        let n = (cx + dx, cy + dy, z + dz);
+                        if n.0 >= 0
+                            && n.1 >= 0
+                            && n.0 < self.cw
+                            && n.1 < self.ch
+                            && n.2 >= self.zmin
+                            && n.2 < self.zmin + self.zc
+                        {
+                            touched.insert(n);
+                        }
+                    }
                 }
             }
         }
+        let touched: Vec<_> = touched.into_iter().collect();
         self.rebuild_edges(grid, &touched);
         self.union_all();
         self.rebuilds += 1;
