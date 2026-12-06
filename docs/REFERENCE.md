@@ -460,11 +460,11 @@ portal, in {home}:", remembers, and "knows N things" with up to twelve ("oak log
 a name). It scrolls when it is longer than the screen. The bridge also sends
 body, thoughts, stress, tool and clothes wear; the panel does not draw those yet.
 
-History (H): eras by year (counts of born, died, arrived, left, joined, turned away, built,
-split, trade, custom formed, caravan returned, caravan lost, hunted, cave in, paired), "The
-record" (the latest 14 major lines, `Y{year} day {day} {HH:MM}`, with detail lines indented),
-and "Why they do what they do" (each custom with its holders, strength and the recorded line
-it grew from).
+History (H): select a colony year to open its folded record in 30-line pages. Lives, Troubles,
+Customs, Building and World filter that year without changing the separate recent record. Each
+filter starts at the first page, and Earlier and Later stay in that group. All restores the
+unfiltered year. The panel also shows the latest 30 notable lines and "Why they do what they
+do" (each custom with its holders, strength and the recorded line it grew from).
 
 While you were away: counts by chronicle kind since focus was lost and up to twelve major
 lines, `Day {day} {HH:MM}`.
@@ -4370,68 +4370,68 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:207 | walled |
 | view/history.rs:207 | moved_camp |
 | view/history.rs:207 | propped |
-| view/history.rs:308 |   [url=why:{id}]why?[/url] |
-| view/history.rs:398 | realm_ |
-| view/history.rs:414 | Up to 99 years before the portal |
-| view/history.rs:416 | {} to {} years before the portal |
-| view/history.rs:483 | born |
-| view/history.rs:483 | born |
-| view/history.rs:484 | died |
-| view/history.rs:484 | old_died |
-| view/history.rs:484 | died |
-| view/history.rs:485 | arrived |
-| view/history.rs:485 | arrived |
-| view/history.rs:486 | left |
-| view/history.rs:486 | left |
-| view/history.rs:487 | joined |
-| view/history.rs:487 | joined |
-| view/history.rs:488 | turned_away |
-| view/history.rs:488 | turned away |
-| view/history.rs:489 | built |
-| view/history.rs:489 | built |
-| view/history.rs:490 | split |
-| view/history.rs:490 | split |
-| view/history.rs:491 | trade |
-| view/history.rs:491 | trade |
-| view/history.rs:492 | custom_formed |
-| view/history.rs:492 | custom formed |
-| view/history.rs:493 | caravan_returned |
-| view/history.rs:493 | caravan returned |
-| view/history.rs:494 | caravan_lost |
-| view/history.rs:494 | caravan lost |
-| view/history.rs:495 | hunted |
-| view/history.rs:495 | hunted |
-| view/history.rs:496 | cave_in |
-| view/history.rs:496 | cave in |
-| view/history.rs:497 | collapse |
-| view/history.rs:497 | collapse |
-| view/history.rs:498 | paired |
-| view/history.rs:498 | paired |
-| view/history.rs:499 | old_founded |
-| view/history.rs:499 | founded |
-| view/history.rs:500 | old_trouble |
-| view/history.rs:500 | trouble |
-| view/history.rs:501 | old_ended |
-| view/history.rs:501 | left empty |
-| view/history.rs:502 | old_answered |
-| view/history.rs:502 | answered |
-| view/history.rs:503 | lived |
-| view/history.rs:503 | lives lived |
-| view/history.rs:506 | realm_founded |
-| view/history.rs:506 | settlements founded |
-| view/history.rs:507 | realm_ended |
-| view/history.rs:507 | settlements emptied |
-| view/history.rs:508 | realm_polity_founded |
-| view/history.rs:508 | realms rose |
-| view/history.rs:509 | realm_polity_ended |
-| view/history.rs:509 | realms fell |
-| view/history.rs:510 | realm_succeeded |
-| view/history.rs:510 | new rulers |
-| view/history.rs:511 | realm_plague |
-| view/history.rs:511 | plague |
-| view/history.rs:512 | realm_famine |
-| view/history.rs:512 | famine |
-| view/history.rs:520 | {w} {n} |
+| view/history.rs:319 |   [url=why:{id}]why?[/url] |
+| view/history.rs:409 | realm_ |
+| view/history.rs:425 | Up to 99 years before the portal |
+| view/history.rs:427 | {} to {} years before the portal |
+| view/history.rs:494 | born |
+| view/history.rs:494 | born |
+| view/history.rs:495 | died |
+| view/history.rs:495 | old_died |
+| view/history.rs:495 | died |
+| view/history.rs:496 | arrived |
+| view/history.rs:496 | arrived |
+| view/history.rs:497 | left |
+| view/history.rs:497 | left |
+| view/history.rs:498 | joined |
+| view/history.rs:498 | joined |
+| view/history.rs:499 | turned_away |
+| view/history.rs:499 | turned away |
+| view/history.rs:500 | built |
+| view/history.rs:500 | built |
+| view/history.rs:501 | split |
+| view/history.rs:501 | split |
+| view/history.rs:502 | trade |
+| view/history.rs:502 | trade |
+| view/history.rs:503 | custom_formed |
+| view/history.rs:503 | custom formed |
+| view/history.rs:504 | caravan_returned |
+| view/history.rs:504 | caravan returned |
+| view/history.rs:505 | caravan_lost |
+| view/history.rs:505 | caravan lost |
+| view/history.rs:506 | hunted |
+| view/history.rs:506 | hunted |
+| view/history.rs:507 | cave_in |
+| view/history.rs:507 | cave in |
+| view/history.rs:508 | collapse |
+| view/history.rs:508 | collapse |
+| view/history.rs:509 | paired |
+| view/history.rs:509 | paired |
+| view/history.rs:510 | old_founded |
+| view/history.rs:510 | founded |
+| view/history.rs:511 | old_trouble |
+| view/history.rs:511 | trouble |
+| view/history.rs:512 | old_ended |
+| view/history.rs:512 | left empty |
+| view/history.rs:513 | old_answered |
+| view/history.rs:513 | answered |
+| view/history.rs:514 | lived |
+| view/history.rs:514 | lives lived |
+| view/history.rs:517 | realm_founded |
+| view/history.rs:517 | settlements founded |
+| view/history.rs:518 | realm_ended |
+| view/history.rs:518 | settlements emptied |
+| view/history.rs:519 | realm_polity_founded |
+| view/history.rs:519 | realms rose |
+| view/history.rs:520 | realm_polity_ended |
+| view/history.rs:520 | realms fell |
+| view/history.rs:521 | realm_succeeded |
+| view/history.rs:521 | new rulers |
+| view/history.rs:522 | realm_plague |
+| view/history.rs:522 | plague |
+| view/history.rs:523 | realm_famine |
+| view/history.rs:523 | famine |
+| view/history.rs:531 | {w} {n} |
 | view/knowing.rs:28 | talk |
 | view/knowing.rs:29 | tend |
 | view/knowing.rs:30 | forage |
@@ -4875,7 +4875,7 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>290 strings (click to open)</summary>
+<details><summary>298 strings (click to open)</summary>
 
 | file:line | function | string |
 |---|---|---|
@@ -5080,17 +5080,25 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:3026 | _build_settings | Your files and data |
 | godot/scripts/main.gd:3026 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
 | godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
-| godot/scripts/history_panel.gd:44 | text | [b]History[/b] /  /  |
-| godot/scripts/history_panel.gd:46 | text | [color=#9a9a9a]Select a year to open or close its record[/color] /  |
-| godot/scripts/history_panel.gd:54 | text |  / [b]The record[/b] /  |
-| godot/scripts/history_panel.gd:58 | text |  / [b]Why they do what they do[/b] /  |
-| godot/scripts/history_panel.gd:62 | text |  / [b]The valley before the portal[/b] /  |
-| godot/scripts/history_panel.gd:66 | text |  / [b]The wider world[/b]  [color=#9a9a9a][L] Legends has every year[/color] /  |
-| godot/scripts/history_panel.gd:71 | text |  / [color=#9a9a9a]H or Esc to close   [V] toggles the view to what the community has seen[/color] |
-| godot/scripts/history_panel.gd:82 | _year_text |     [color=#9a9a9a]%s record, oldest first: page %d of %d (%d %s)[/color] /  |
-| godot/scripts/history_panel.gd:85 | _year_text | [url=year:%d:%d]< earlier[/url] |
-| godot/scripts/history_panel.gd:87 | _year_text | [url=year:%d:%d]later >[/url] |
-| godot/scripts/history_panel.gd:88 | _year_text | [url=year:%d]close year[/url] |
+| godot/scripts/history_panel.gd:7 |  | Nothing notable is recorded in this group for this year. |
+| godot/scripts/history_panel.gd:8 |  | All |
+| godot/scripts/history_panel.gd:8 |  | Lives |
+| godot/scripts/history_panel.gd:8 |  | Troubles |
+| godot/scripts/history_panel.gd:8 |  | Customs |
+| godot/scripts/history_panel.gd:9 |  | Building |
+| godot/scripts/history_panel.gd:9 |  | World |
+| godot/scripts/history_panel.gd:57 | text | [b]History[/b] /  /  |
+| godot/scripts/history_panel.gd:59 | text | [color=#9a9a9a]Select a year to open or close its record[/color] /  |
+| godot/scripts/history_panel.gd:67 | text |  / [b]The record[/b] /  |
+| godot/scripts/history_panel.gd:71 | text |  / [b]Why they do what they do[/b] /  |
+| godot/scripts/history_panel.gd:75 | text |  / [b]The valley before the portal[/b] /  |
+| godot/scripts/history_panel.gd:79 | text |  / [b]The wider world[/b]  [color=#9a9a9a][L] Legends has every year[/color] /  |
+| godot/scripts/history_panel.gd:84 | text |  / [color=#9a9a9a]H or Esc to close   [V] toggles the view to what the community has seen[/color] |
+| godot/scripts/history_panel.gd:95 | _year_text |     [color=#9a9a9a]Show[/color]  %s /  |
+| godot/scripts/history_panel.gd:96 | _year_text | [url=year:%d]close year[/url] |
+| godot/scripts/history_panel.gd:105 | _year_text |     [color=#9a9a9a]%s record, oldest first: page %d of %d (%d %s)[/color] /  |
+| godot/scripts/history_panel.gd:108 | _year_text | [url=year:%d:%d]< earlier[/url] |
+| godot/scripts/history_panel.gd:110 | _year_text | [url=year:%d:%d]later >[/url] |
 | godot/scripts/setup.gd:16 |  | The valley |
 | godot/scripts/setup.gd:16 |  | The peoples |
 | godot/scripts/setup.gd:16 |  | Who came through |

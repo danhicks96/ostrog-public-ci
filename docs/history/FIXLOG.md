@@ -195,6 +195,15 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Fix: `history::RecordGroup` (All, Lives, Troubles, Customs, Building, World) with a kind list for each, and `year_record_in` takes a group; `year_record` is the same call for All. The five filter links in the History panel are the client's part and are not done here.
 - Guard: `crates/hf-sim/tests/history.rs::year_record_filters_by_group` (a death, a raid, a custom and a house: each group keeps its own one, World keeps none).
 
+## 2026-12-06 — filter the open colony year in History (OST-143, #60)
+
+- The open year offers Lives, Troubles, Customs, Building and World. All restores the full year.
+  A filter starts at page one, and Earlier and Later keep that filter. Empty groups still offer
+  the other filters. The recent record and its links are unchanged.
+- The bridge asks for the group before folding and paging so page counts and rows agree.
+  The checks cover filtered totals and earlier/later navigation. In a rendered Linux client,
+  all five group links and the All reset worked on a 39-row native chronicle.
+
 ## 2026-11-30: the Legends world page lists the valley's communities (OST-144)
 
 - Symptom: the Legends world page told of peoples, realms and wars but never of the valley the game is about.
