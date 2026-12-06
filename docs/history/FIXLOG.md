@@ -6,6 +6,53 @@
 - Incremental rebuilds now refresh the source chunks of same-level diagonal steps and ramps that cross both a chunk edge and a level. The walkability and step rules are unchanged.
 - The navigation guards force the ID to move without changing either portal endpoint. They check the real step and the unreachable island with A*, then require incremental and fresh reachability to agree.
 - Seed 373 (Steady, 12 agents, one worker) diverged between continuous and saved-and-resumed runs at day 20 on both the frozen RC and current main. With this fix, each pin's continuous run matches its resumed run. The format-2 day-10 checkpoint digest is unchanged on both pins.
+## 2026-12-05 — reject Windows packages without the game pack (#872)
+
+- Both packaging paths checked the Windows executable and bridge, but could archive an export without its separate `ostrog.pck`. The app-update archive was not checked for those entries before upload.
+- Both paths now reject a missing or invalid-looking sidecar. The publisher requires the executable, bridge and pack once each in both ZIP layouts and checks the pack header. This does not verify the resources inside the pack.
+- The package fixtures reject missing, empty and wrong-magic packs. The publisher also rejects a truncated pack and verifies that rejected ZIPs never reach the upload command.
+## 2026-12-05 — a depleted camped band member stops searching for unknown food (#868)
+
+- A hungry member with no known forage could keep choosing another search before reaching the camp-return and sleep choices. At the existing sleep threshold, that search now gives way. Water, food they carry and known forage still come first.
+- The focused guard starts a search while the member is rested, then shows that a critically tired member at the rethink point sleeps near camp. A rested member still searches at night, a parched member seeks water, and raiders and leavers keep their existing choices.
+- In a paired Whimsical seed-5 replay, camped exhaustion events in the day-358 19:00 hour fell from six to zero. A 22-hour observed window fell from nine to two. This tests the traced band behavior, not the historical #112 cohort.
+
+## 2026-12-05 — open a year in History (OST-142, #59)
+
+- Each colony year in History used to be a line of counts. Select the year to open its folded record, oldest first, in 30-line pages. Earlier and later links sit above the page, and the existing why links still open their causes in Legends.
+- Year 1 starts at the portal, and the yearly record uses the same visibility rules as the existing history. Past-the-end requests show the last page, and empty years tell the viewer there is nothing notable to show.
+- Rust guards cover pagination and visibility. The client guard follows the rendered year and navigation links and also queries the real bridge.
+- The real Steady seed-5 day-600 save opened Year 1 with 345 lines across 12 pages. The native client checked page 1, page 2 and closing against the actual bridge results.
+
+## 2026-12-05 — read the feed after an event has faded (OST-865)
+
+- The feed log keeps the last 400 lines the viewer was shown, newest first. Filter by lives and
+  deaths, troubles, building or a name. The log does not change saves, Catch Up or the chronicle.
+- Each location link belongs to its event rather than its visual line number. Scrolling stays put
+  when new events arrive. A world load closes and clears the old log.
+- The Godot guards check retention, filters and link formatting. A rendered mouse-only run scrolled
+  a full log, received new rows and jumped from a wrapped line to its exact tile one level below.
+## 2026-12-05 — measure what a crisis left in people (OST-513)
+
+- Added a read-only headless census for siege, flood and capture records. It pairs
+  observed ends only when unambiguous. Interrupted or incomplete observation is
+  reported as unavailable, not zero.
+- Sieges and floods compare hourly median mood and mean stress, and count people
+  who hold thoughts or memories dated within the episode. Captures take the
+  partner, parents and children from before the event, then report their daily
+  readings and journeys to the captor's site without inferring motive.
+- Tests cover prior kin, an actual returned captive, matched sample windows,
+  dated records, destination matching, and gaps. No simulation or save-format
+  change. The five 700-day baseline tables are published in #129, covering
+  20,160,000 consecutive ticks per seed with zero skipped ticks.
+
+
+
+
+
+
+
+
 
 
 
@@ -1061,6 +1108,20 @@ A death away from the local map no longer creates eyewitness accounts from the p
   `catch_up_has_news_only_for_a_named_change_or_a_notable_line`; `tools/gd_test.gd` at 299, 300 and
   301 seconds, the single control, and the bridge spans.
 - Not checked here: a second-screen run in a desktop client, and the control by hand.
+
+## 2026-12-05: Catch Up leaves a letter at dawn when yesterday had news (OST-861)
+
+- Catch Up used to wait for an explicit action or a viewer's return. Now at 06:00, real news from
+  the previous day puts a dated letter at the screen edge. Routine counts alone add nothing. The
+  letter keeps its original card until read, up to five waiting. It does not open a panel, take
+  focus, pause play, or reappear when a world is loaded.
+- A rendered Linux client clicked 10× and ran 86,418 ticks over three game days, in 474 wall
+  seconds. Three dawns with native chronicle news left three dated letters. The client stayed at
+  10× and Catch Up stayed closed until a click opened the oldest letter's exact previous-day card,
+  leaving the other two. The run first checked a quiet native card with no letter.
+- The native Godot suite passed 101 guards and the script checks passed 30. The guards failed when
+  quiet dawns incorrectly stacked a letter, when letters paused the game, and when the automatic
+  frame hook was removed from the rendered client.
 
 ## 2026-11-22: an orphan is taken in by kin before whoever likes them best (OST-1306)
 

@@ -394,6 +394,81 @@ fn year_record_pages_one_colony_year() {
     );
 }
 
+/// OST-142: the pages History opens a year into, walked later and earlier.
+#[test]
+fn year_page_walks_later_and_earlier() {
+    use hf_sim::events::{Event, EventKind};
+    use hf_sim::ids::{AgentId, EventId};
+    use hf_sim::time::TICKS_PER_YEAR;
+    use hf_sim::view::history::YEAR_PAGE;
+    let w = hf_sim::World::opening_world(7);
+    let mut c = Chronicle::in_memory().unwrap();
+    // One death in Year 1, two pages and a half of them in Year 2, none in Year 3.
+    let n = 2 * YEAR_PAGE + YEAR_PAGE / 2;
+    let evs: Vec<Event> = std::iter::once(10)
+        .chain((0..n as u64).map(|i| TICKS_PER_YEAR + 100 + i * 1000))
+        .enumerate()
+        .map(|(i, at)| Event {
+            id: EventId(i as u32 + 1),
+            tick: w.meta.epoch + at,
+            at: None,
+            severity: Severity::Notable,
+            kind: EventKind::Died {
+                agent: AgentId(1000 + i as u32),
+                cause: format!("cause {i}"),
+            },
+        })
+        .collect();
+    c.record(&evs).unwrap();
+    let eras = |c: &Chronicle| {
+        history::eras(&w, c)
+            .unwrap()
+            .into_iter()
+            .map(|e| (e.year, e.counts))
+            .collect::<Vec<_>>()
+    };
+    let before = (eras(&c), history::major(&w, &c, 100).unwrap());
+    let page = |year, page| history::year_page(&w, &c, year, page).unwrap();
+
+    let first = page(1, 0);
+    assert_eq!(
+        (first.label.as_str(), first.page, first.pages, first.total),
+        ("Year 2", 0, 3, n)
+    );
+    assert_eq!(first.lines.len(), YEAR_PAGE);
+    assert!(
+        first.lines[0].starts_with("Y2 day 1 "),
+        "{}",
+        first.lines[0]
+    );
+    assert!(first.lines[0].contains("cause 1"), "{}", first.lines[0]);
+    let later = page(1, 1);
+    assert_eq!((later.page, later.lines.len()), (1, YEAR_PAGE));
+    assert!(later.lines[0].contains(&format!("cause {}", YEAR_PAGE + 1)));
+    let last = page(1, 2);
+    assert_eq!((last.page, last.lines.len()), (2, YEAR_PAGE / 2));
+    assert!(last.lines.last().unwrap().contains(&format!("cause {n}")));
+    // Earlier again is the same page, and the pages together are the year, each line once.
+    assert_eq!(page(1, 0), first);
+    let all: std::collections::BTreeSet<&String> = [&first, &later, &last]
+        .iter()
+        .flat_map(|p| &p.lines)
+        .collect();
+    assert_eq!(all.len(), n);
+    // A page past the end is the last one.
+    assert_eq!(page(1, 3), last);
+    assert_eq!(page(1, usize::MAX), last);
+    assert_eq!(page(0, 0).total, 1);
+    // Empty and invalid years have no pages.
+    for year in [2, -1, i64::MIN, i64::MAX] {
+        let p = page(year, 4);
+        assert_eq!((p.page, p.pages, p.total), (0, 0, 0), "year {year}");
+        assert!(p.lines.is_empty());
+    }
+    // Reading wrote nothing: the years and the record are as they were.
+    assert_eq!((eras(&c), history::major(&w, &c, 100).unwrap()), before);
+}
+
 #[test]
 fn year_record_filters_by_group() {
     // OST-143: a year with a death, a raid, a custom and a house; each group keeps its own.
