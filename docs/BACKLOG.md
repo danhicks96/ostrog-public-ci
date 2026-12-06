@@ -402,13 +402,15 @@ Exile reactions have no census. Measure re-pairing delay, following, grudges aga
 
 ### OST-437 · Every couple is equally likely to have a child: nobody wants children more or less than anyone else
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
 
 Merged in #817 with its guard tests; the measured part of the acceptance is not yet recorded, so the entry stays in review.
 
 Every eligible couple has the same chance of a child. Give each person a saved desire for children drawn from dispositions and a seeded term, modified by family events, existing children and food security. Combine the two desires while retaining the current mean chance before tuning. Tracking issue: [#111](https://github.com/danhicks96/ostrog-public-ci/issues/111).
 
 **Acceptance:** Test `crates/hf-sim/tests/generations.rs::couples_who_want_children_have_more`: over 400 built couple-years, the top desire quartile has at least twice the births of the bottom. Done when the test passes and seed 5's births are within 15% of before (mean unchanged; a related item tunes the level).
+
+The seed-5 comparison finished at day 600 with 19 births before the change and 20 after it (+5.26%, inside the ±15% band). The named guard also passed. [Measured acceptance](https://github.com/danhicks96/ostrog-public-ci/issues/111#issuecomment-7465327835).
 
 ### OST-438 · A couple who want a child never do anything about it: no home made ready, no staying near
 
@@ -940,7 +942,7 @@ Mood adds every long memory together with no bound, no fading and no habituation
 
 A suspicion held by three neighbours reads like one held by one. When three different community members come to hold a suspicion of the same person, say it once per person per twenty days with an appended Notable `WidelySuspected` event, and not again for a fourth.
 
-Merged in #730. The separate 600-day frequency measurement is tracked in [#731](https://github.com/danhicks96/ostrog-public-ci/issues/731).
+Merged in #730. The separate [600-day frequency measurement](https://github.com/danhicks96/ostrog-public-ci/issues/731#issuecomment-7465328664) recorded 701 whispers about 96 people, with no repeat gap shorter than 20 days.
 
 **Acceptance:** Three neighbours who suspect a marked sleeper on different nights give exactly one `WidelySuspected` with a count of three, on the night of the third, and none after a fourth. The enum-order check passes and a FIXLOG entry is added.
 
@@ -3700,11 +3702,13 @@ Two rules for the same ice would contradict each other on screen: a fisher on th
 
 ### OST-609 · Find out why the same people take the flux from foul water up to ten times
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#899](https://github.com/danhicks96/ostrog-public-ci/pull/899)
 
 The 300-day Steady seed-7 trace attributed 20 repeat cases. Ten drank from a different tile at the chosen stand, eight chose water they already believed foul under need, and two came to believe their chosen water was foul before drinking it. None used a below-bank source. The run did not establish memory eviction or explain the historical cohorts. See the [fix log](history/FIXLOG.md) for the full tally and digest. Tracking issue [#203](https://github.com/danhicks96/ostrog-public-ci/issues/203) covers the investigation. Correcting the source mismatch is separate work.
 
 **Acceptance:** Record the attribution in the fix log and tracking issue. The armed, unarmed, and unmodified runs match, and the existing `tests/debuglog.rs` digest guard passes.
+
+The selected-source mismatch has its own behavior follow-up in [#900](https://github.com/danhicks96/ostrog-public-ci/issues/900).
 
 ### OST-610 · A valley that buries several people from the same ice never makes a rule, a taboo or a mark about it
 
