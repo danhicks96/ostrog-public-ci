@@ -15,6 +15,13 @@
 
 - A hungry member with no known forage could keep choosing another search before reaching the camp-return and sleep choices. At the existing sleep threshold, that search now gives way. Water, food they carry and known forage still come first.
 - The focused guard starts a search while the member is rested, then shows that a critically tired member at the rethink point sleeps near camp. A rested member still searches at night, a parched member seeks water, and raiders and leavers keep their existing choices.
+## 2026-12-05 — open a year in History (OST-142, #59)
+
+- Each colony year in History used to be a line of counts. Select the year to open its folded record, oldest first, in 30-line pages. Earlier and later links sit above the page, and the existing why links still open their causes in Legends.
+- Year 1 starts at the portal, and the yearly record uses the same visibility rules as the existing history. Past-the-end requests show the last page, and empty years tell the viewer there is nothing notable to show.
+- Rust guards cover pagination and visibility. The client guard follows the rendered year and navigation links and also queries the real bridge.
+
+
 
 
 
