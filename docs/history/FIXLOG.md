@@ -20,6 +20,15 @@
 - Each colony year in History used to be a line of counts. Select the year to open its folded record, oldest first, in 30-line pages. Earlier and later links sit above the page, and the existing why links still open their causes in Legends.
 - Year 1 starts at the portal, and the yearly record uses the same visibility rules as the existing history. Past-the-end requests show the last page, and empty years tell the viewer there is nothing notable to show.
 - Rust guards cover pagination and visibility. The client guard follows the rendered year and navigation links and also queries the real bridge.
+## 2026-12-05 — read the feed after an event has faded (OST-865)
+
+- The feed log keeps the last 400 lines the viewer was shown, newest first. Filter by lives and
+  deaths, troubles, building or a name. The log does not change saves, Catch Up or the chronicle.
+- Each location link belongs to its event rather than its visual line number. Scrolling stays put
+  when new events arrive. A world load closes and clears the old log.
+- The Godot guards check retention, filters and link formatting. A rendered mouse-only run scrolled
+  a full log, received new rows and jumped from a wrapped line to its exact tile one level below.
+
 
 
 
