@@ -2624,7 +2624,7 @@ Part of a related item. RimWorld's letters stay until read; DF's announcements c
 
 Part of a related item. RimWorld's letters arrive on their own and wait at the screen edge; a pure watcher should get the day's life changes the same way, never as a pause. Tracking issue: [#401](https://github.com/danhicks96/ostrog-public-ci/issues/401).
 
-**Acceptance:** Test `tools/gd_test.gd::test_dawn_letter_stacks_and_never_pauses` (three dawns with news give three letters, `speed_idx` unchanged; a dawn without news adds none). Done when a 3-day run at 10x leaves three letters.
+**Acceptance:** Test `tools/gd_test.gd::test_dawn_letter_stacks_and_never_pauses` with a quiet native card and three distinct days of native news. Play three days at 10× in the Linux client. Leave three dated letters waiting, with no change in speed and no panel opening by itself. Click the oldest to read its original day, then leave the other two waiting.
 
 ### OST-865 · A feed line you missed is gone for good: there is no log to scroll back through
 
@@ -2760,7 +2760,7 @@ Watcher. The share of the screen drawn as pose 0 is the number OST-811 exists to
 
 ### OST-888 · A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first). Tracking issue: [#463](https://github.com/danhicks96/ostrog-public-ci/issues/463).
 

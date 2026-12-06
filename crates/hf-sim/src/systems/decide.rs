@@ -1033,6 +1033,8 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
     let me = a.pos;
     let band = crate::threat::band_of(w, a.id)?;
     let camp = band.camp;
+    let camped = matches!(band.state, crate::threat::BandState::Camped(_));
+    let needs_rest = a.needs.rest < 0.3;
     // Out after food: the band sends them on again at its next step.
     if band.raiders.iter().any(|x| x.0 == a.id) {
         return Some(Goal::Loiter);
@@ -1073,9 +1075,9 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
         {
             return Some(Goal::Forage(p));
         }
-        // Nothing known growing near the camp: look round it for some (#415), not sit by the
-        // fire hungry.
-        if matches!(band.state, crate::threat::BandState::Camped(_)) {
+        // Look for unknown food only while rested enough. Repeated searches otherwise keep
+        // a depleted member from reaching the existing camp-return and sleep choices (#868).
+        if camped && !needs_rest {
             for _ in 0..4 {
                 let to = w.grid.surface(
                     (camp.x + r.gen_range(-12..=12)).clamp(1, w.grid.width - 2),
@@ -1087,13 +1089,13 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
             }
         }
     }
-    if !matches!(band.state, crate::threat::BandState::Camped(_)) {
+    if !camped {
         return Some(Goal::Loiter);
     }
     if me.dist(camp) > 5 {
         return Some(Goal::Wander(camp));
     }
-    if Calendar::rest_time(w.meta.tick, a.species_def().nocturnal()) || a.needs.rest < 0.3 {
+    if Calendar::rest_time(w.meta.tick, a.species_def().nocturnal()) || needs_rest {
         return Some(Goal::SleepHere);
     }
     if r.gen_bool(0.4) {
