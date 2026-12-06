@@ -1,9 +1,11 @@
 //! "While you were away": counts and the major lines since a tick, from the chronicle.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use anyhow::Result;
 
 use crate::chronicle::Chronicle;
-use crate::events::Severity;
+use crate::events::{Event, Severity};
 use crate::world_state::World;
 
 pub struct Summary {
@@ -173,7 +175,54 @@ pub fn catch_up_details(
     to: u64,
     limit: usize,
 ) -> Result<Vec<CatchUpDetail>> {
-    catch_up_details_i64(w, c, from as i64, to as i64, limit)
+    catch_up_details_i64(w, c, from as i64, to as i64, limit, &BTreeSet::new())
+}
+
+fn visit_catch_up_rows(
+    w: &World,
+    c: &Chronicle,
+    from: i64,
+    to: i64,
+    excluded: &BTreeSet<i64>,
+    mut visit: impl FnMut(i64, Event),
+) -> Result<()> {
+    let mut st = c.conn.prepare(&format!(
+        "SELECT id, tick, detail FROM real_history WHERE tick > ?1 AND tick <= ?2 \
+         AND severity >= ?3{} ORDER BY id DESC",
+        crate::view::known::rows_told_sql(w)
+    ))?;
+    let mut rows = st.query(rusqlite::params![from, to, Severity::Notable as i64])?;
+    while let Some(row) = rows.next()? {
+        let id = row.get::<_, i64>(0)?;
+        if excluded.contains(&id) {
+            continue;
+        }
+        let tick = row.get::<_, i64>(1)? as u64;
+        let detail: String = row.get(2)?;
+        if let Some(event) = crate::view::history::event_from_row(id, tick, &detail) {
+            visit(id, event);
+        }
+    }
+    Ok(())
+}
+
+impl CatchUpDetail {
+    fn new(w: &World, history_id: i64, event: &Event) -> Self {
+        Self {
+            history_id,
+            anchor_tick: event.tick,
+            earliest_tick: event.tick,
+            latest_tick: event.tick,
+            count: 1,
+            line: crate::view::narrate::line(w, event),
+        }
+    }
+
+    fn add_repeat(&mut self, tick: u64) {
+        self.earliest_tick = self.earliest_tick.min(tick);
+        self.latest_tick = self.latest_tick.max(tick);
+        self.count += 1;
+    }
 }
 
 fn catch_up_details_i64(
@@ -182,53 +231,146 @@ fn catch_up_details_i64(
     from: i64,
     to: i64,
     limit: usize,
+    excluded: &BTreeSet<i64>,
 ) -> Result<Vec<CatchUpDetail>> {
     if limit == 0 {
         return Ok(Vec::new());
     }
 
-    let mut st = c.conn.prepare(&format!(
-        "SELECT id, tick, detail FROM real_history WHERE tick > ?1 AND tick <= ?2 \
-         AND severity >= ?3{} ORDER BY id DESC",
-        crate::view::known::rows_told_sql(w)
-    ))?;
-    let mut rows = st.query(rusqlite::params![from, to, Severity::Notable as i64])?;
     let mut details: Vec<CatchUpDetail> = Vec::new();
-    let mut by_key = std::collections::BTreeMap::<String, usize>::new();
-    while let Some(row) = rows.next()? {
-        let id = row.get::<_, i64>(0)?;
-        let tick = row.get::<_, i64>(1)? as u64;
-        let detail: String = row.get(2)?;
-        let Some(event) = crate::view::history::event_from_row(id, tick, &detail) else {
-            continue;
-        };
+    let mut by_key = BTreeMap::<String, usize>::new();
+    visit_catch_up_rows(w, c, from, to, excluded, |id, event| {
         let key = crate::view::fold::key(&event);
         if let Some(&index) = key.as_ref().and_then(|key| by_key.get(key)) {
-            let detail = &mut details[index];
-            detail.earliest_tick = detail.earliest_tick.min(tick);
-            detail.latest_tick = detail.latest_tick.max(tick);
-            detail.count += 1;
-            continue;
+            details[index].add_repeat(event.tick);
+            return;
         }
 
         // New keys below the cap cannot displace an earlier group: rows arrive in descending
         // ID order. Keep scanning so every repeat of a retained key contributes to its span.
         if details.len() == limit {
-            continue;
+            return;
         }
         if let Some(key) = key {
             by_key.insert(key, details.len());
         }
-        details.push(CatchUpDetail {
-            history_id: id,
-            anchor_tick: tick,
-            earliest_tick: tick,
-            latest_tick: tick,
-            count: 1,
-            line: crate::view::narrate::line(w, &event),
-        });
-    }
+        details.push(CatchUpDetail::new(w, id, &event));
+    })?;
     Ok(details)
+}
+
+/// The uncapped fold of the details, excluding events told as named changes. The census
+/// reads this separately from the capped card so it can still detect underlying crowding.
+pub(crate) fn catch_up_details_before_cap(
+    w: &World,
+    c: &Chronicle,
+    from: i64,
+    to: i64,
+) -> Result<Vec<CatchUpDetail>> {
+    let named_ids = changes_i64(w, c, from, to)?
+        .into_iter()
+        .map(|change| change.history_id)
+        .collect();
+    catch_up_details_i64(w, c, from, to, usize::MAX, &named_ids)
+}
+
+/// At most this many detail lines per event kind, including its rollup if needed (#722).
+const CATCH_UP_KIND_LIMIT: usize = 3;
+
+#[derive(Default)]
+struct DetailKind {
+    lines: usize,
+    kept: usize,
+    last_slot: Option<usize>,
+    hidden_events: usize,
+    hidden_span: Option<(u64, u64)>,
+}
+
+impl DetailKind {
+    fn hide(&mut self, tick: u64) {
+        self.hidden_events += 1;
+        let span = self.hidden_span.get_or_insert((tick, tick));
+        span.0 = span.0.min(tick);
+        span.1 = span.1.max(tick);
+    }
+}
+
+fn displayed_catch_up_details(
+    w: &World,
+    c: &Chronicle,
+    from: i64,
+    to: i64,
+    detail_limit: usize,
+    named_ids: &BTreeSet<i64>,
+) -> Result<(Vec<CatchUpDetail>, BTreeSet<usize>)> {
+    let mut details: Vec<CatchUpDetail> = Vec::new();
+    let mut rollup_slots = BTreeSet::new();
+    if detail_limit == 0 {
+        return Ok((details, rollup_slots));
+    }
+
+    let mut kinds = BTreeMap::<&str, DetailKind>::new();
+    // Track distinct keys even after their detail slots fill, so a hidden repeated event
+    // increases the rollup's event count, but not its line count.
+    let mut by_key = BTreeMap::<String, Option<usize>>::new();
+    visit_catch_up_rows(w, c, from, to, named_ids, |id, event| {
+        let kind = event.kind_name();
+        // Once the card has filled, a kind that never got a slot cannot be shown.
+        if details.len() == detail_limit && !kinds.contains_key(kind) {
+            return;
+        }
+        let bucket = kinds.entry(kind).or_default();
+        let key = crate::view::fold::key(&event);
+        if let Some(slot) = key.as_ref().and_then(|key| by_key.get(key)) {
+            if let Some(slot) = slot {
+                details[*slot].add_repeat(event.tick);
+            } else {
+                bucket.hide(event.tick);
+            }
+            return;
+        }
+
+        bucket.lines += 1;
+        let slot = if bucket.kept < CATCH_UP_KIND_LIMIT && details.len() < detail_limit {
+            let slot = details.len();
+            bucket.last_slot = Some(slot);
+            bucket.kept += 1;
+            details.push(CatchUpDetail::new(w, id, &event));
+            Some(slot)
+        } else {
+            bucket.hide(event.tick);
+            None
+        };
+        if let Some(key) = key {
+            by_key.insert(key, slot);
+        }
+    })?;
+
+    for (kind, bucket) in kinds {
+        if bucket.lines <= CATCH_UP_KIND_LIMIT {
+            continue;
+        }
+        let (Some(slot), Some((earliest_tick, latest_tick))) =
+            (bucket.last_slot, bucket.hidden_span)
+        else {
+            continue;
+        };
+        // Use the last slot this kind actually won, even if the global limit gave it only
+        // one or two. The count cannot disappear behind a later global truncation.
+        let detail = &mut details[slot];
+        detail.earliest_tick = detail.earliest_tick.min(earliest_tick);
+        detail.latest_tick = detail.latest_tick.max(latest_tick);
+        detail.count += bucket.hidden_events;
+        let lines = bucket.lines - bucket.kept + 1;
+        let label = kind.replace('_', " ");
+        let more = if bucket.kept > 1 { " more" } else { "" };
+        detail.line = format!("{lines}{more} {label} lines");
+        if detail.count > lines {
+            detail.line.push_str(&format!(" ({} events)", detail.count));
+        }
+        rollup_slots.insert(slot);
+    }
+    Ok((details, rollup_slots))
 }
 
 /// The Catch Up card: a headline in words, the named changes, then the folded details. Each
@@ -297,9 +439,9 @@ pub fn catch_up_card_between(
     catch_up_card_with_details(w, c, from, to, detail_limit).map(|(card, _)| card)
 }
 
-/// Build the Catch Up card for `(from, to]` alongside the exact folded `CatchUpDetail` rows
-/// that back `card.details` (1-to-1, in the same order, after removing rows already told in
-/// `card.changes` and applying `detail_limit`).
+/// Build the Catch Up card for `(from, to]` alongside the folded `CatchUpDetail` rows
+/// behind `card.details` (1-to-1, in order). Named changes are excluded before folding.
+/// A kind rollup keeps its newest omitted row's anchor, the full omitted span and event count.
 pub fn catch_up_card_with_details(
     w: &World,
     c: &Chronicle,
@@ -309,19 +451,15 @@ pub fn catch_up_card_with_details(
 ) -> Result<(CatchUpCard, Vec<CatchUpDetail>)> {
     let sum = since_i64(w, c, from, to, 0)?;
     let named = changes_i64(w, c, from, to)?;
-    let named_ids: Vec<i64> = named.iter().map(|ch| ch.history_id).collect();
+    let named_ids = named.iter().map(|ch| ch.history_id).collect();
     let changes: Vec<String> = named.into_iter().map(|ch| ch.line).collect();
-    // A row already told by name is not told again below it.
-    let detail_rows: Vec<CatchUpDetail> =
-        catch_up_details_i64(w, c, from, to, detail_limit.saturating_add(named_ids.len()))?
-            .into_iter()
-            .filter(|d| !named_ids.contains(&d.history_id))
-            .take(detail_limit)
-            .collect();
+    let (detail_rows, rollup_slots) =
+        displayed_catch_up_details(w, c, from, to, detail_limit, &named_ids)?;
     let details: Vec<String> = detail_rows
         .iter()
-        .map(|d| {
-            if d.count > 1 {
+        .enumerate()
+        .map(|(i, d)| {
+            if d.count > 1 && !rollup_slots.contains(&i) {
                 format!("{} (x{})", d.line, d.count)
             } else {
                 d.line.clone()

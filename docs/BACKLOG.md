@@ -1282,6 +1282,8 @@ Hearths are cooked at but never get a pot. Post one from a stored vessel. Tracki
 
 **Acceptance:** Compare each eight-hour window against the chronicle in a matched census of eight seeds, three deities and 120 game-days per run. Compare only qualifying deaths, births, pairings, arrivals and departures the viewer is allowed to know. A qualifying departure is a `left` event, not a caravan setting out. Each qualifying event is represented by name. The census checks whether any event kind takes more than three lines in the folded notable details; report violations rather than adding a second cap to OST-014. Never hide a named change to satisfy this check. Report missing events, violating kinds and affected windows, not just an aggregate percentage.
 
+Follow-up [#722](https://github.com/danhicks96/ostrog-public-ci/issues/722): cap the player card at three detail lines per kind, including the rollup. Compare the displayed counts before and after without changing the census's uncapped fold or the named-change list. Its four-seed, 30-day comparison is separate from the full OST-013 census above.
+
 ### OST-1400 · Name three stages of childhood
 
 **Milestone:** Fill in the living world · **State:** Landed · **Developer:** Marlow (ML) · **Public PR:** [#616](https://github.com/danhicks96/ostrog-public-ci/pull/616)

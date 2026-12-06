@@ -807,6 +807,20 @@ A death away from the local map no longer creates eyewitness accounts from the p
   studied, wounded), so the 3-line cap is not met by the folded details; a follow-up is needed.
 - Guard: the example is the check; it fails on any row without a named line.
 
+## 2026-12-05 — Count crowded Catch Up details without hiding named changes (#722)
+
+- One kind could fill the Catch Up card's folded detail budget. The card now shows at most
+  three lines per kind inside its twelve detail slots. When a kind is crowded, its last
+  visible slot counts the remaining folded lines and their events, even if it won fewer
+  than three slots. Named changes are excluded before the fold and keep their own list.
+- The matched census on Steady seeds 1–4, 30 days each in eight-hour windows, compared
+  the fix against `1409e18`. Displayed crowding fell from 38 of 360 windows to zero.
+  The independent pre-cap count stayed at 44 with identical violations. All 95 qualifying
+  events stayed named, with zero missing or unnamed events in either run.
+- Guards cover the three-to-four line boundary, interleaved crowded kinds, a rollup at
+  the card budget cut and unnamed role repeats kept apart from named changes. No
+  simulation, save or raw chronicle change.
+
 ## 2026-11-24: nothing named what one person could see another doing (OST-1100)
 
 - Symptom: ten `Activity` variants hid what an onlooker sees: sleeping in a bed and on the ground

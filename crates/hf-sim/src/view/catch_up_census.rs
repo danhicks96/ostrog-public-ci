@@ -23,7 +23,8 @@ use crate::world_state::World;
 /// A qualifying departure is `left`, never `caravan_left` or `caravan_formed`.
 pub const QUALIFYING_KINDS: [&str; 5] = ["died", "born", "paired", "arrived", "left"];
 
-/// Report-only crowding threshold for notable-detail lines of a single kind in one window.
+/// Audit threshold for notable-detail lines of a single kind in one window.
+/// Independent of the player-card cap, so the census can detect a regression.
 pub const MAX_DETAILS_PER_KIND: usize = 3;
 
 /// One qualifying chronicle row expected to appear by name on the Catch Up card.
@@ -435,7 +436,7 @@ pub fn audit_window(
     let expected = expected_events(w, c, from, to, known_names)?;
     let (card, displayed_details) =
         summary::catch_up_card_with_details(w, c, from, to, detail_limit)?;
-    let (_, pre_cap_details) = summary::catch_up_card_with_details(w, c, from, to, usize::MAX)?;
+    let pre_cap_details = summary::catch_up_details_before_cap(w, c, from, to)?;
     let displayed_kinds = detail_kinds(c, &displayed_details)?;
     let pre_cap_kinds = detail_kinds(c, &pre_cap_details)?;
     Ok(audit_card(
