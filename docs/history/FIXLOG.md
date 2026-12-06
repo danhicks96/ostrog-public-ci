@@ -15,11 +15,15 @@
 
 - A hungry member with no known forage could keep choosing another search before reaching the camp-return and sleep choices. At the existing sleep threshold, that search now gives way. Water, food they carry and known forage still come first.
 - The focused guard starts a search while the member is rested, then shows that a critically tired member at the rethink point sleeps near camp. A rested member still searches at night, a parched member seeks water, and raiders and leavers keep their existing choices.
+- In a paired Whimsical seed-5 replay, camped exhaustion events in the day-358 19:00 hour fell from six to zero. A 22-hour observed window fell from nine to two. This tests the traced band behavior, not the historical #112 cohort.
+
 ## 2026-12-05 — open a year in History (OST-142, #59)
 
 - Each colony year in History used to be a line of counts. Select the year to open its folded record, oldest first, in 30-line pages. Earlier and later links sit above the page, and the existing why links still open their causes in Legends.
 - Year 1 starts at the portal, and the yearly record uses the same visibility rules as the existing history. Past-the-end requests show the last page, and empty years tell the viewer there is nothing notable to show.
 - Rust guards cover pagination and visibility. The client guard follows the rendered year and navigation links and also queries the real bridge.
+- The real Steady seed-5 day-600 save opened Year 1 with 345 lines across 12 pages. The native client checked page 1, page 2 and closing against the actual bridge results.
+
 ## 2026-12-05 — read the feed after an event has faded (OST-865)
 
 - The feed log keeps the last 400 lines the viewer was shown, newest first. Filter by lives and
