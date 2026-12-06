@@ -1075,6 +1075,20 @@ A death away from the local map no longer creates eyewitness accounts from the p
   301 seconds, the single control, and the bridge spans.
 - Not checked here: a second-screen run in a desktop client, and the control by hand.
 
+## 2026-12-05: Catch Up leaves a letter at dawn when yesterday had news (OST-861)
+
+- Catch Up used to wait for an explicit action or a viewer's return. Now at 06:00, real news from
+  the previous day puts a dated letter at the screen edge. Routine counts alone add nothing. The
+  letter keeps its original card until read, up to five waiting. It does not open a panel, take
+  focus, pause play, or reappear when a world is loaded.
+- A rendered Linux client clicked 10× and ran 86,418 ticks over three game days, in 474 wall
+  seconds. Three dawns with native chronicle news left three dated letters. The client stayed at
+  10× and Catch Up stayed closed until a click opened the oldest letter's exact previous-day card,
+  leaving the other two. The run first checked a quiet native card with no letter.
+- The native Godot suite passed 101 guards and the script checks passed 30. The guards failed when
+  quiet dawns incorrectly stacked a letter, when letters paused the game, and when the automatic
+  frame hook was removed from the rendered client.
+
 ## 2026-11-22: an orphan is taken in by kin before whoever likes them best (OST-1306)
 
 - Symptom: a child with a living grandparent in the community could be fostered by a neighbour who

@@ -9,6 +9,7 @@ const TimelapsePanel := preload("res://scripts/timelapse_panel.gd")
 const HistoryReel := preload("res://scripts/history_reel.gd")
 const AwayMap := preload("res://scripts/away_map.gd")
 const HistoryPanel := preload("res://scripts/history_panel.gd")
+const DawnLetters := preload("res://scripts/dawn_letters.gd")
 ## The key list, shown on [?] (and once, on a first launch) instead of on every HUD line (#181).
 const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
 const TICKS_PER_SEC := 20.0
@@ -157,6 +158,10 @@ var look_tick := 0
 var look_anchor_tick := 0
 var catchup_span := "since_look"
 var catchup_span_btns := {}
+## Dawn Letters (OST-861): waiting letters and their buttons at the screen edge. Not a panel: it
+## holds no toasts, takes no focus and Esc does not know it.
+var dawn_letters := DawnLetters.new()
+var letter_box: VBoxContainer
 var summary_panel: PanelContainer
 ## The History text and the colony year opened in it (OST-142); shown in summary_box.
 var history_panel := HistoryPanel.new()
@@ -585,6 +590,7 @@ func _world_ready() -> void:
 	_build_ui()
 	_build_settings()
 	_build_audio()
+	_reset_dawn_letters()
 	get_viewport().gui_embed_subwindows = true
 	# `centre` is where the people live now; `founding` the landing (#221: the centre was
 	# printed as "founding", and an --at= placed from it landed wrong).
@@ -641,6 +647,7 @@ func _world_replaced() -> void:
 	look_time = 0.0
 	look_tick = sim.tick()
 	look_anchor_tick = look_tick
+	_reset_dawn_letters()
 	panels.close(&"block")
 	panels.close(&"favourites")
 	ending_shown = false
@@ -812,6 +819,20 @@ func _build_ui() -> void:
 	feed_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	feed_box.gui_input.connect(_on_feed_input)
 	layer.add_child(feed_box)
+
+	# Dawn Letters wait at the bottom right, left of where the inspect panel opens, growing up.
+	# Added before the panels, so an open panel lies over them.
+	letter_box = VBoxContainer.new()
+	letter_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	letter_box.offset_left = -590
+	letter_box.offset_right = -360
+	letter_box.offset_top = -54
+	letter_box.offset_bottom = -54
+	letter_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	letter_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	letter_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	letter_box.visible = false
+	layer.add_child(letter_box)
 
 	# Inspect panel (#413): person or animal details with clickable Follow, Favourite, Go to, Close.
 	inspect_panel = PanelContainer.new()
@@ -1936,6 +1957,48 @@ func _sync_catchup_buttons() -> void:
 				label = str(sp["label"])
 		b.text = ("[%s]" % label) if sid == catchup_span else label
 
+func _reset_dawn_letters() -> void:
+	dawn_letters.reset(sim.epoch(), sim.tick())
+	_refresh_letter_box()
+
+## After stepping: a dawn newly passed leaves yesterday's card waiting, if it holds news. Opens
+## nothing and leaves speed alone. Shots and footage get no letters.
+func _observe_dawn_letters() -> void:
+	if shot_path != "" or footage_dir != "":
+		return
+	var missed := dawn_letters.unrendered
+	if dawn_letters.observe(sim.epoch(), sim.tick(), func(): return sim.catch_up_span("previous_day")):
+		_refresh_letter_box()
+	if dawn_letters.unrendered > missed:
+		print("DAWN_LETTER not rendered for %d dawn(s) at tick %d" % [dawn_letters.unrendered - missed, sim.tick()])
+
+func _refresh_letter_box() -> void:
+	if letter_box == null:
+		return
+	for c in letter_box.get_children():
+		letter_box.remove_child(c)
+		c.queue_free()
+	for letter in dawn_letters.letters:
+		var day: int = int(letter["day"])
+		letter_box.add_child(_make_btn("✉ " + DawnLetters.title(day), "Read the dawn letter about this day",
+			func(): _open_dawn_letter(day)))
+	letter_box.visible = not dawn_letters.letters.is_empty()
+
+## A click on a letter shows the card as it was written, in the Catch Up panel; the bridge is not
+## asked again, and "Since I looked" keeps its place.
+func _open_dawn_letter(day: int) -> void:
+	var letter: Dictionary = dawn_letters.take(day)
+	if letter.is_empty():
+		return
+	_refresh_letter_box()
+	catchup_span = "dawn_letter"
+	catchup_title.text = "Dawn letter: " + DawnLetters.title(day)
+	catchup_box.text = str(letter["text"]) + "\n[color=#9a9a9a]Esc to close[/color]"
+	panels.open(&"catchup")
+	_sync_catchup_buttons()
+	_place_catchup()
+	_fx("ui_page")
+
 ## Back at the game after a long real-time gap with news opens Catch Up (OST-012). Watches input
 ## over the whole window, since a second-monitor viewer's focus is never on the game. At most
 ## once a second; the bridge is only asked after more than Rules.CATCH_UP_IDLE_S idle.
@@ -2294,6 +2357,8 @@ func _process(d: float) -> void:
 	if timelapse_recording and Timelapse.sample_due(sim.tick(), timelapse_next_tick):
 		_capture_timelapse()
 	_push_feed(sim.drain_feed())
+	# After drain_feed, which collects a finished batch, so the tick is the newest (OST-861).
+	_observe_dawn_letters()
 	if save_at_end == "":
 		var st := _poll_save_result()
 		var now := Time.get_ticks_msec()
