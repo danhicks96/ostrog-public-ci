@@ -963,3 +963,118 @@ fn a_hardship_names_a_drowning_plainly() {
     assert_eq!(hf_sim::opening::died_how("bled out"), "bled out");
     assert_eq!(hf_sim::opening::died_how("thirst"), "of thirst");
 }
+
+/// OST-888: a camp of eight with one pairing, the partner killed through `life::die` (which
+/// clears the survivor's `partner`), the death among four hardships, and every member at the
+/// same mood. Returns the world, the community, the widow and the dead partner.
+fn widowed_camp(seed: u64, regard: f32) -> (World, CommunityId, AgentId, AgentId) {
+    let (mut w, cid) = valley(seed);
+    regard_all(&mut w, cid, regard);
+    let mut ids: Vec<AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| a.community == Some(cid) && a.alive)
+        .map(|a| a.id)
+        .collect();
+    ids.sort();
+    // The dead partner is the lowest id and the widow the highest, so a tie on `touched`
+    // (broken toward the lowest id) never picks the widow by chance.
+    let (dead, widow) = (ids[0], *ids.last().unwrap());
+    for a in w.agents.iter_mut() {
+        a.mood = 0.0;
+        a.children.clear();
+        a.mother = None;
+        a.father = None;
+        a.former.clear();
+        a.partner = if a.id == dead {
+            Some(widow)
+        } else if a.id == widow {
+            Some(dead)
+        } else {
+            None
+        };
+    }
+    let name = w.agents.iter().find(|a| a.id == dead).unwrap().name.clone();
+    hf_sim::systems::life::die(&mut w, dead, "cold".to_string());
+    let tick = w.meta.tick;
+    let c = w.communities.iter_mut().find(|c| c.id == cid).unwrap();
+    c.hardships.clear();
+    for (k, what) in [
+        format!("{name} died of the cold"),
+        "strangers took from the store".to_string(),
+        "the rock came down".to_string(),
+        "the well ran dry".to_string(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        c.hardships.push((
+            tick - (4 - k as u64) * TICKS_PER_DAY,
+            what,
+            EventId(k as u32 + 1),
+        ));
+    }
+    (w, cid, widow, dead)
+}
+
+#[test]
+fn a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves() {
+    let (mut w, cid, widow, dead) = widowed_camp(6010, 0.6);
+    let survivor = w.agents.iter().find(|a| a.id == widow).unwrap();
+    assert_eq!(
+        survivor.partner, None,
+        "death clears the survivor's partner"
+    );
+    hf_sim::systems::moving::consider(&mut w, cid);
+    let p = w
+        .projects
+        .iter()
+        .find(|p| matches!(p.kind, ProjectKind::Move { .. }))
+        .expect("four hardships: someone proposes moving camp");
+    assert_eq!(
+        p.by, widow,
+        "the one whose partner {dead:?} just died is the most touched and proposes it"
+    );
+}
+
+#[test]
+fn a_bereaved_partner_stays_for_the_grave() {
+    // Low regard all round, and the widow content (mood 0.5) so another member, a child of the
+    // dead, leads: the widow answers the leader and is held by the partner's grave.
+    let (mut w, cid, widow, dead) = widowed_camp(6011, -0.6);
+    let child = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.community == Some(cid) && a.id != widow)
+        .map(|a| a.id)
+        .min()
+        .unwrap();
+    for a in w.agents.iter_mut() {
+        if a.id == dead {
+            a.children.push(child);
+        }
+        if a.id == widow {
+            a.mood = 0.5;
+        }
+    }
+    hf_sim::systems::moving::consider(&mut w, cid);
+    let chose = events_of(&mut w, |k| matches!(k, EventKind::Chose { .. }));
+    let because = chose
+        .iter()
+        .find_map(|k| match k {
+            EventKind::Chose {
+                agent,
+                what,
+                because,
+            } if *agent == widow => Some((what.clone(), because.clone())),
+            _ => None,
+        })
+        .expect("the widow answers the proposal");
+    assert_eq!(
+        because,
+        (
+            "stayed".to_string(),
+            "will not leave the graves of their own".to_string()
+        )
+    );
+}
