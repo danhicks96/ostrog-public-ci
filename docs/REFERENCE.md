@@ -84,7 +84,7 @@ happened and can be traced in the History panel.
 |---|---|---|
 | Rust | 1.95.0 | pinned in `rust-toolchain.toml` |
 | Godot | 4.6.3 | `tools/godot` finds `.tools/godot4`, `.tools/godot4.exe`, a sibling checkout's copy, then `godot4` or `godot` on PATH |
-| Godot export templates | 4.6.3 | only for `tools/package.sh` |
+| Godot export templates | 4.6.3 | for the package commands |
 | cargo-xwin | any | only to build the Windows DLL on Linux |
 | Python 3.11+ | with Pillow and numpy | art and audio generators; `tools/docs/readme_images.py` |
 | ffmpeg with libvorbis | | `tools/audio/sfx.py` writes OGG through it |
@@ -390,6 +390,7 @@ Footage has no wrapper script; call the client directly with `--footage=DIR --ev
 |---|---|
 | `watch-copy.cmd` | Windows shortcut target: on a clean `master`, fast-forward pulls, installs the exact commit's checksum-verified prebuilt DLL or builds it locally, then opens the viewer; refuses dirty and non-master checkouts |
 | `tools/package.sh [VERSION]` | needs the Linux/Windows Godot bridge and `hf-launcher` binaries, the 4.6.3 export templates, `OSTROG_MANIFEST_URL` and `OSTROG_PUBLIC_KEY`; writes app archives plus portable launcher packages with `app/`, sibling `data/`, `launcher.toml` and checksums under `releases/`, prints `PACKAGE OK <version>` |
+| `tools/package_linux.sh [VERSION]` | internal Linux x86_64 rehearsal using the native release bridge and launcher plus the 4.6.3 Linux template. Checks the separate `ostrog.pck` header and writes the two existing Linux tar layouts and their `SHA256SUMS` to `releases/linux/<version>/`. Set `OSTROG_LINUX_RELEASE_ROOT` to use a separate output root. The portable config has no update URL and disables update checks. See [the rehearsal workflow](../CONTRIBUTING.md#linux-package-rehearsal). |
 | `tools/release/sign_manifest.sh VERSION URL ARCHIVE KEY OUTPUT` | signs the exact Windows x64 app archive with an external raw/hex Ed25519 key and writes the public JSON manifest; the key is never shipped; see `docs/release-updater.md` |
 | `tools/release/publish_windows.sh TAG MANIFEST ARCHIVE PORTABLE CHECKSUMS NOTES` | validates the signed manifest, trusted Ed25519 signature and exact Windows archive, then publishes the four named assets through `gh release create --verify-tag` using CI-only `GH_TOKEN` and an external public-key file |
 | `tools/server/pull_sign_publish.sh TAG VERSION` | server-side release step: checks the tag is on master, pulls the app archive from the private release, signs and verifies it with the server-held key through a prebuilt `hf-release`, then publishes archive and manifest to the served directory; config in `tools/server/README.md` |
