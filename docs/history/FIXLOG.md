@@ -57,6 +57,15 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Agents 966, 968, and 970 each chose `Seek` for their last three decisions before their respective collapse ticks 299485451, 299485693, and 299485655. Across all six agents, the last three choices were 17 `Seek`, one `Drink`, and no sleep.
 - In `choose_band`, a hungry camped member with no known forage searches before the sleep branch. The current trace does not establish that the six were part of the original eleven. Follow-up [#868](https://github.com/danhicks96/ostrog-public-ci/issues/868) tracks a bounded fix for the observed band behavior. No simulation change.
 
+## 2026-12-06 — rebuild the debug-log revision only when the checkout moves (#909)
+
+- Linked worktrees tracked the entire shared Git refs directory, so an unrelated branch
+  or fetch could recompile the simulation without changing its code or revision.
+- Track the checkout's HEAD and its current loose branch only. Packed and unborn
+  branches still watch existing ref storage until they have a loose branch.
+- A dependency-free Cargo fixture checks worktrees, detached and packed HEADs, and
+  the unknown revision in a source export. The debug-log contents are unchanged.
+
 ## 2026-11-26: keep flight tracks within one world session (OST-1500)
 
 - Symptom: a desktop save load or fresh world could mix two timelines under one capture header.
