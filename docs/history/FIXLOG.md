@@ -15,6 +15,11 @@
 
 - On a Windows checkout with `core.autocrlf=true`, 65 pinned art recipes and species plans acquired CRLF bytes. `ci_source_assets.py` rejected the unchanged source files because `ci-inputs.json` pins their LF hashes.
 - `.gitattributes` now forces LF throughout `tools/art/` and `data/peoples/`; the pinned hashes are unchanged. The guard creates a temporary repository, checks out with Windows conversion enabled, proves a control file becomes CRLF, and requires both pinned trees to remain byte-for-byte LF.
+## 2026-12-05 — failed Windows close saves keep the valley open (#872, OST-800)
+
+- The close handler waited for the save worker but called `quit()` after both a failed write and a timeout, discarding changes without giving the player a choice.
+- Interactive runs now leave the valley open and show the failure, with Return / recover and an explicitly labelled Exit without saving action. Escape returns to the game; F5 retries and F9 recovers a save. Headless and review runs remain noninteractive.
+- Pure-rule and client guard tests cover success, no write, failure, timeout, automated exit, the visible recovery panel and the loss warning. A native induced-write-failure check is recorded with the Windows candidate evidence.
 
 ## 2026-12-05 — repeat foul-water illness trace (OST-609)
 
