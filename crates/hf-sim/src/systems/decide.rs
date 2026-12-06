@@ -85,7 +85,7 @@ enum Goal {
     /// Sit by the portal stone and try to understand what is happening there (thin.rs).
     StudyThin(TilePos),
     /// Go to water (a shore, a well) and drink there (#433).
-    Drink(TilePos),
+    Drink(TilePos, crate::water::DrinkSource),
     /// Appended (OST-217): go and stand at the grave of someone they lost.
     VisitGrave(TilePos, AgentId),
     /// Appended (OST-539): keep the night watch beside the stores while strangers are about.
@@ -150,7 +150,7 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
             "study_the_stone",
             format!("sit by the portal stone at {at}"),
         ),
-        Goal::Drink(at) => ("drink", format!("drink at {at}")),
+        Goal::Drink(at, _) => ("drink", format!("drink at {at}")),
         Goal::VisitGrave(at, dead) => (
             "visit_grave",
             format!("stand at {}'s grave at {at}", who(*dead)),
@@ -600,10 +600,11 @@ pub fn step(w: &mut World) {
                     ticks_left: 15 * TICKS_PER_MINUTE as u32,
                 }),
             },
-            Some(Goal::Drink(at)) => Activity::Going {
+            Some(Goal::Drink(at, source)) => Activity::Going {
                 to: at,
                 then: Box::new(Activity::Drinking {
                     ticks_left: 2 * TICKS_PER_MINUTE as u32,
+                    source: Some(source),
                     // A walk off for water is a walk back after it (#433); not in the
                     // evening, when the hearth is where they gather after.
                     back: (a.pos.dist(at) > 4
@@ -1042,7 +1043,7 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
     if a.needs.thirst < 0.45 {
         let desperate = 1.0 - a.needs.thirst > 0.7;
         if let Some(s) = crate::water::nearest_knowing(w, i, me, 60, &a.knowledge, desperate) {
-            return Some(Goal::Drink(s.stand));
+            return Some(Goal::Drink(s.stand, s.drink_from));
         }
     }
     // Hungry with food in hand: eat it. (Foraging again while carrying food piled up stacks a
@@ -1533,7 +1534,7 @@ fn choose(
             | Goal::Welcome(_, t)
             | Goal::Gather(t)
             | Goal::Tend(_, t)
-            | Goal::Drink(t)
+            | Goal::Drink(t, _)
             | Goal::VisitGrave(t, _)
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
@@ -1826,7 +1827,10 @@ fn choose(
         if let Some(s) =
             crate::water::nearest_knowing(w, i, me, reach, &a.knowledge, thirst_p > 0.7)
         {
-            consider(urgency * dist_discount(s.stand), Goal::Drink(s.stand));
+            consider(
+                urgency * dist_discount(s.stand),
+                Goal::Drink(s.stand, s.drink_from),
+            );
         }
     }
     // Tomorrow's food (#415): with the stores under two days, those who know where food grows

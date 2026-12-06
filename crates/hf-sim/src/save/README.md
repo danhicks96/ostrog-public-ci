@@ -14,6 +14,11 @@ Current writer format: **2** (see [FORMAT_VERSION](mod.rs)).
 
 <!-- END GENERATED: save-contract -->
 
+A planned drink saves its selected source with the activity. Older format-2 saves only recorded
+the stand. If that drink is still pending when loaded, the person makes a fresh choice instead
+of taking water from a source the save did not name. The [drink-source guards](../../tests/drink_source.rs)
+cover both cases.
+
 On desktop the bridge settles the sim, captures the snapshot and pins the chronicle; background work
 commits the package. Time the capture separately from database backup and directory writes. The [client](../../../../godot/README.md)
 chooses a valid autosave or explicit save to load. Test with a disposable copy; never run compatibility probes

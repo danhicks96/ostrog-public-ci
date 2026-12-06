@@ -338,6 +338,7 @@ fn activity_shares_count_every_waking_activity() {
         Activity::Drinking {
             ticks_left: 10,
             back: None,
+            source: None,
         },
     ];
     for (&i, a) in p.iter().zip(acts) {
@@ -2259,6 +2260,7 @@ fn the_readable_table_names_every_activity_and_marks_plain_standing() {
         Activity::Drinking {
             ticks_left: 1,
             back: None,
+            source: None,
         },
     ];
     for a in &all {
