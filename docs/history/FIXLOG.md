@@ -11,6 +11,12 @@
 - Both packaging paths checked the Windows executable and bridge, but could archive an export without its separate `ostrog.pck`. The app-update archive was not checked for those entries before upload.
 - Both paths now reject a missing or invalid-looking sidecar. The publisher requires the executable, bridge and pack once each in both ZIP layouts and checks the pack header. This does not verify the resources inside the pack.
 - The package fixtures reject missing, empty and wrong-magic packs. The publisher also rejects a truncated pack and verifies that rejected ZIPs never reach the upload command.
+## 2026-12-05 — a depleted camped band member stops searching for unknown food (#868)
+
+- A hungry member with no known forage could keep choosing another search before reaching the camp-return and sleep choices. At the existing sleep threshold, that search now gives way. Water, food they carry and known forage still come first.
+- The focused guard starts a search while the member is rested, then shows that a critically tired member at the rethink point sleeps near camp. A rested member still searches at night, a parched member seeks water, and raiders and leavers keep their existing choices.
+
+
 
 
 

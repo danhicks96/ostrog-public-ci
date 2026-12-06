@@ -3440,24 +3440,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:963 | wet_route_rejected |
 | systems/decide.rs:965 | no path |
 | systems/decide.rs:1024 | the stores are ours |
-| systems/decide.rs:1263 | found |
-| systems/decide.rs:1263 | no_path |
-| systems/decide.rs:1268 | no path |
-| systems/decide.rs:1540 | no way there they know of |
-| systems/decide.rs:1542 | in the flood's way |
-| systems/decide.rs:1548 | found no way there lately |
-| systems/decide.rs:1689 | the ground there is under water |
-| systems/decide.rs:1690 | someone else is already at it |
-| systems/decide.rs:1693 | off work since they broke down |
-| systems/decide.rs:1695 | weighs nothing now |
-| systems/decide.rs:2692 | hunger |
-| systems/decide.rs:2697 | thirst |
-| systems/decide.rs:2702 | tiredness |
-| systems/decide.rs:2707 | days of food in store |
-| systems/decide.rs:2712 | night near with no bed or roof |
-| systems/decide.rs:2717 | arrival urge |
-| systems/decide.rs:2722 | leisure weight |
-| systems/decide.rs:2731 | nothing |
+| systems/decide.rs:1265 | found |
+| systems/decide.rs:1265 | no_path |
+| systems/decide.rs:1270 | no path |
+| systems/decide.rs:1542 | no way there they know of |
+| systems/decide.rs:1544 | in the flood's way |
+| systems/decide.rs:1550 | found no way there lately |
+| systems/decide.rs:1691 | the ground there is under water |
+| systems/decide.rs:1692 | someone else is already at it |
+| systems/decide.rs:1695 | off work since they broke down |
+| systems/decide.rs:1697 | weighs nothing now |
+| systems/decide.rs:2694 | hunger |
+| systems/decide.rs:2699 | thirst |
+| systems/decide.rs:2704 | tiredness |
+| systems/decide.rs:2709 | days of food in store |
+| systems/decide.rs:2714 | night near with no bed or roof |
+| systems/decide.rs:2719 | arrival urge |
+| systems/decide.rs:2724 | leisure weight |
+| systems/decide.rs:2733 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
