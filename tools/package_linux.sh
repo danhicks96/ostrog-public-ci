@@ -68,6 +68,13 @@ user_data_dir = "data"
 executable = "ostrog.x86_64"
 CONFIG
 
+# An intentional release baseline must cover what will actually be shipped, not
+# just the build host or the launcher. Ordinary fixture rehearsals can omit it.
+if [[ -n "${OSTROG_LINUX_GLIBC_MAX:-}" ]]; then
+  python3 -I "$ROOT/tools/check_linux_glibc.py" "$OSTROG_LINUX_GLIBC_MAX" \
+    "$APP/ostrog.x86_64" "$APP/libhf_godot.so" "$PORT/ostrog-launcher"
+fi
+
 tar -C "$stage/tree" -czf "$stage/out/$NAME.tar.gz" "$NAME"
 tar -C "$stage/tree" -czf "$stage/out/$PORTABLE.tar.gz" "$PORTABLE"
 (cd "$stage/out" && sha256sum "$NAME.tar.gz" "$PORTABLE.tar.gz" > SHA256SUMS)

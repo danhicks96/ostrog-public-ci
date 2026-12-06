@@ -17,3 +17,24 @@
 [release CLI](../crates/hf-release/src/) and [release helpers](release/) have distinct entry points.
 Use [the release reference](../docs/REFERENCE.md) and [contributor policy](../CONTRIBUTING.md);
 a local build, green CI job or git tag does not itself publish anything.
+
+### Linux runtime baseline
+
+For the Ubuntu 22.04 x86-64 baseline (glibc 2.35), build the launcher and
+native bridge against that userspace with the repository's pinned Rust toolchain.
+A newer build host can make the launcher require newer glibc symbols even when
+the Godot export itself still starts on the older userspace.
+
+```sh
+cargo build --locked --release -p hf-launcher -p hf-godot
+OSTROG_LINUX_GLIBC_MAX=2.35 tools/package_linux.sh <version>
+```
+
+With a ceiling set, the packager uses GNU `readelf` to check the staged Godot
+executable, native bridge, and portable launcher before writing the archives.
+It rejects an incompatible binary without replacing an earlier result.
+This check is not a substitute for starting the extracted packages, saving
+and loading on the selected baseline. For a build from a newer userspace,
+choose the intended ceiling explicitly and document the runtime floor with
+the release. Do not copy a host libc into the archive. Rehearsals can leave
+the ceiling unset.
