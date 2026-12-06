@@ -1105,6 +1105,17 @@ A death away from the local map no longer creates eyewitness accounts from the p
 - Guards: `tests/catch_up.rs::catch_up_card_orders_headline_changes_then_folded_details`;
   `tools/gd_test.gd` panel placement, History opening beside Catch Up, and the bridge card.
 - Not checked here: the panel in a running desktop client after a real away period.
+
+## 2026-12-05 — Prove Catch Up and Yesterday open by mouse (OST-860, #399)
+
+- The bar button and span controls already existed. The new Godot guard sends only mouse events
+  through the real controls. It checks the native card the Yesterday click hands to the panel,
+  not a separate span request. The staged world yields the exact interval `(172799, 201599]`.
+- The guard fails if either click is disconnected or if both interval endpoints are shifted
+  one tick while the duration stays 24 hours. Godot 4.6.3 passed all 96 headless guards and all
+  29 script checks. A separate rendered Linux click-only session opened the same two controls.
+- No production UI, bridge or simulation change.
+
 ## 2026-11-22: births are gated by community, not by the whole valley
 
 - Symptom: a band of raiders camped at the edge halved the births of a small community.
