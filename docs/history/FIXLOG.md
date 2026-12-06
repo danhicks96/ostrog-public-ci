@@ -22,6 +22,13 @@
 - All 20 repeat drinks came from water believed foul when they drank; none came from below the bank. Nine had a recent matching desperate search, one an ordinary search, and ten had no matching search in the previous game-hour. A matching search does not prove which Drink goal was committed.
 - This identifies where to look next, not an attribution for all repeats or for the original historical cohort. Trace the committed Drink goal and compare its intended source with the source at the drink. No simulation change.
 
+## 2026-12-06 — attribute the repeat foul-water cases (OST-609, #203)
+
+- The committed Drink trace covered Steady seed 7 for 300 days on `1409e181e1`. It recorded 416 foul drinks and matched all 56 new flux cases to the independent event stream. There were 36 drinkers who fell ill, with 20 repeat cases and at most four cases for one drinker.
+- Ten repeat cases used a different water tile even though the drinker reached the chosen stand. Eight used the source they chose despite believing it foul. Six had no candidate they believed fit, one was parched, and one met both conditions. In the other two, the chosen source was not believed foul at choice time but was by the time they drank.
+- All 20 actual sources were believed foul before the drink, none was below the bank, and no repeat was attributed to memory eviction. The trace did not track eviction history. In all ten mismatches the intended tile was also believed foul at choice time, so the trace does not show that drinking from it would have averted illness. These counts apply to this one 300-day run, not the historical 600-day cohorts.
+- The armed tracer, unarmed tracer, and unmodified baseline each recorded 56 flux cases and ended at tick `297800400` with digest `016a1bf41a853ac0ffeccec88396c74693d3dcea56e28ad51fc8afaaa6db8827`. The existing `crates/hf-sim/tests/debuglog.rs::log_header_off_means_nothing_digest_unchanged_and_the_log_answers_why` guard and 13 probe guards passed. No simulation behavior or save format changed. Correcting source selection is separate follow-up work.
+
 ## 2026-12-05 — defer a launcher update when a save starts during preparation (#894)
 
 - Symptom — the launcher replaced the installed build even though a save that started while it prepared the update was still writing.
