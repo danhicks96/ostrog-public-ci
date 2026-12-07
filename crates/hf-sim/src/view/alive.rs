@@ -126,6 +126,47 @@ const TALKING: usize = 5;
 const LOITERING: usize = 6;
 const WORKING: usize = 8;
 
+/// The eight dispositions in the order of `mind::Dispositions`' fields (OST-554).
+const DISPOSITIONS: usize = 8;
+pub const DISPOSITION_NAMES: [&str; DISPOSITIONS] = [
+    "sociability",
+    "industry",
+    "curiosity",
+    "caution",
+    "warmth",
+    "cheerfulness",
+    "order",
+    "independence",
+];
+
+/// A grown-up's hours by activity and core dispositions, as `grown_hours` keeps them.
+type Grown = ([u32; ACTIVITIES], [f32; DISPOSITIONS]);
+
+fn disposition_values(d: &crate::mind::Dispositions) -> [f32; DISPOSITIONS] {
+    [
+        d.sociability,
+        d.industry,
+        d.curiosity,
+        d.caution,
+        d.warmth,
+        d.cheerfulness,
+        d.order,
+        d.independence,
+    ]
+}
+
+/// One row of `AliveTally::activity_table` (OST-554): a group of sampled people, how many, their
+/// pooled sampled hours (sleeping included), and the share of those hours in each activity, in
+/// `READABLE` order (idle, going, eating, foraging, sleeping, talking, loitering, wandering,
+/// working, drinking).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActivityRow {
+    pub group: String,
+    pub people: usize,
+    pub hours: u64,
+    pub shares: [f64; ACTIVITIES],
+}
+
 /// Which of a person's ten counters an activity is added to.
 fn slot(a: &Activity) -> usize {
     match a {
@@ -317,6 +358,14 @@ pub struct AliveTally {
     feed_rows: Vec<(i64, u64, Event)>,
     /// Per settled day: (lines before folding, lines after `view::fold::fold`).
     feed_days: Vec<(u32, u32)>,
+    /// Sampled hours in each activity, pooled: `[children, everyone else]` (OST-554). A person
+    /// counts in the first while `Agent::is_child` at the sampled tick.
+    stage_hours: [[u64; ACTIVITIES]; 2],
+    /// The people ever sampled as a child, and as not a child, for the table's head counts.
+    stage_people: [BTreeSet<AgentId>; 2],
+    /// Per person who has dispositions: their hours sampled while not a child, by activity, and
+    /// their core dispositions (`DISPOSITIONS` order) at the latest such hour (OST-554).
+    grown_hours: BTreeMap<AgentId, Grown>,
 }
 
 /// One Major event being watched for `glance_missed_major`.
@@ -446,6 +495,9 @@ impl AliveTally {
             feed_day: None,
             feed_rows: Vec::new(),
             feed_days: Vec::new(),
+            stage_hours: [[0; ACTIVITIES]; 2],
+            stage_people: [BTreeSet::new(), BTreeSet::new()],
+            grown_hours: BTreeMap::new(),
         }
     }
 
@@ -491,7 +543,22 @@ impl AliveTally {
             .filter(|a| a.alive && a.species == Species::Person && a.community.is_some())
             .collect();
         for a in &people {
-            self.activity_hours.entry(a.id).or_default()[slot(&a.activity)] += 1;
+            let k = slot(&a.activity);
+            self.activity_hours.entry(a.id).or_default()[k] += 1;
+            let child = a.is_child(w.meta.tick);
+            self.stage_hours[usize::from(!child)][k] += 1;
+            self.stage_people[usize::from(!child)].insert(a.id);
+            if child {
+                continue;
+            }
+            if let Some(d) = a.dispositions {
+                let e = self
+                    .grown_hours
+                    .entry(a.id)
+                    .or_insert(([0; ACTIVITIES], [0.0; DISPOSITIONS]));
+                e.0[k] += 1;
+                e.1 = disposition_values(&d);
+            }
         }
         self.observe_grief(w.meta.tick, &people);
         let window = w.meta.tick / TERMS_EVERY;
@@ -861,6 +928,11 @@ impl AliveTally {
     /// - `standing_share`, `unreadable_share`, `work_share`, `talk_share`: the share of waking
     ///   hours in idle + loitering; idle + loitering + going; working; talking. 0.0 when nobody
     ///   was sampled awake.
+    /// - `child_standing_share`, `child_unreadable_share`, `child_work_share`,
+    ///   `child_talk_share`: the same four over the hours sampled while the person was a child
+    ///   (`Agent::is_child` at the sampled tick); `adult_...`: over every other sampled hour
+    ///   (OST-554). The per-activity table, children, adults and disposition quartiles, is
+    ///   `activity_table`.
     /// - `day_distance`: over people sampled at least `min_hours` hours, each person's share
     ///   vector is their hours in each of the ten activities (sleeping included) over their own
     ///   sampled hours; the colony's mean day is the mean of those vectors (each person counts
@@ -938,7 +1010,9 @@ impl AliveTally {
         };
         let mut spread = self.spread.clone();
         spread.sort_by(f32::total_cmp);
-        let (standing, unreadable, work, talk) = self.waking_shares();
+        let (standing, unreadable, work, talk) = waking_shares(&self.pooled_hours());
+        let (c_standing, c_unreadable, c_work, c_talk) = waking_shares(&self.stage_hours[0]);
+        let (a_standing, a_unreadable, a_work, a_talk) = waking_shares(&self.stage_hours[1]);
         let (day_distance, act_entropy_sd) = self.person_mix_keys();
         let (grief_2d, grief_10d, grief_days, grief_n) = self.grief_keys();
         let (glance_missed, glance_n, glance_by_kind) = self.glance_keys();
@@ -960,6 +1034,14 @@ impl AliveTally {
             ("unreadable_share", unreadable),
             ("work_share", work),
             ("talk_share", talk),
+            ("child_standing_share", c_standing),
+            ("child_unreadable_share", c_unreadable),
+            ("child_work_share", c_work),
+            ("child_talk_share", c_talk),
+            ("adult_standing_share", a_standing),
+            ("adult_unreadable_share", a_unreadable),
+            ("adult_work_share", a_work),
+            ("adult_talk_share", a_talk),
             ("day_distance", day_distance),
             ("act_entropy_sd", act_entropy_sd),
             (
@@ -1008,25 +1090,77 @@ impl AliveTally {
         self.term_sums[i] / f64::from(self.term_n)
     }
 
-    /// (standing, unreadable, work, talk) as shares of every sampled person's waking hours.
-    fn waking_shares(&self) -> (f64, f64, f64, f64) {
+    /// Every sampled person's hours in each activity, added up.
+    fn pooled_hours(&self) -> [u64; ACTIVITIES] {
         let mut total = [0u64; ACTIVITIES];
         for hours in self.activity_hours.values() {
             for (t, h) in total.iter_mut().zip(hours) {
                 *t += u64::from(*h);
             }
         }
-        let waking = total.iter().sum::<u64>() - total[SLEEPING];
-        if waking == 0 {
-            return (0.0, 0.0, 0.0, 0.0);
+        total
+    }
+
+    /// The table behind OST-554, one row per group; shares are of the group's pooled sampled
+    /// hours, sleeping included, in `READABLE` order.
+    /// - `children`: every hour sampled while the person was a child (`Agent::is_child`).
+    /// - `adults`: every other sampled hour.
+    /// - `<disposition>_bottom`, `<disposition>_top` for each of `DISPOSITION_NAMES`: of the people
+    ///   with dispositions sampled at least `min_hours` hours while not a child, ordered by that
+    ///   core disposition (equal values: lower id first), the first and the last quarter (n / 4
+    ///   rounded down, so with fewer than four people there are no quartile rows). Only their
+    ///   hours as grown-ups count.
+    pub fn activity_table(&self) -> Vec<ActivityRow> {
+        let row = |group: String, people: usize, hours: &[u64; ACTIVITIES]| {
+            let n = hours.iter().sum::<u64>();
+            ActivityRow {
+                group,
+                people,
+                hours: n,
+                shares: hours.map(|h| if n == 0 { 0.0 } else { h as f64 / n as f64 }),
+            }
+        };
+        let grown: Vec<_> = self
+            .grown_hours
+            .iter()
+            .filter(|(_, (h, _))| h.iter().sum::<u32>() >= self.min_hours)
+            .collect();
+        let mut rows = vec![
+            row(
+                "children".to_string(),
+                self.stage_people[0].len(),
+                &self.stage_hours[0],
+            ),
+            row(
+                "adults".to_string(),
+                self.stage_people[1].len(),
+                &self.stage_hours[1],
+            ),
+        ];
+        let q = grown.len() / 4;
+        if q == 0 {
+            return rows;
         }
-        let share = |hours: u64| hours as f64 / waking as f64;
-        (
-            share(total[IDLE] + total[LOITERING]),
-            share(total[IDLE] + total[LOITERING] + total[GOING]),
-            share(total[WORKING]),
-            share(total[TALKING]),
-        )
+        for (d, name) in DISPOSITION_NAMES.iter().enumerate() {
+            let mut order = grown.clone();
+            order.sort_by(|a, b| a.1 .1[d].total_cmp(&b.1 .1[d]).then(a.0.cmp(b.0)));
+            let pool = |people: &[(&AgentId, &Grown)]| {
+                let mut total = [0u64; ACTIVITIES];
+                for (_, (h, _)) in people {
+                    for (t, x) in total.iter_mut().zip(h) {
+                        *t += u64::from(*x);
+                    }
+                }
+                total
+            };
+            rows.push(row(format!("{name}_bottom"), q, &pool(&order[..q])));
+            rows.push(row(
+                format!("{name}_top"),
+                q,
+                &pool(&order[order.len() - q..]),
+            ));
+        }
+        rows
     }
 
     /// (`day_distance`, `act_entropy_sd`) over the people sampled at least `min_hours` hours;
@@ -1070,6 +1204,22 @@ impl AliveTally {
             .collect();
         (median(&distance), f64::from(std_dev(&entropy)))
     }
+}
+
+/// (standing, unreadable, work, talk) as shares of the waking hours (all but sleeping) in
+/// `total`; all 0.0 when there are none.
+fn waking_shares(total: &[u64; ACTIVITIES]) -> (f64, f64, f64, f64) {
+    let waking = total.iter().sum::<u64>() - total[SLEEPING];
+    if waking == 0 {
+        return (0.0, 0.0, 0.0, 0.0);
+    }
+    let share = |hours: u64| hours as f64 / waking as f64;
+    (
+        share(total[IDLE] + total[LOITERING]),
+        share(total[IDLE] + total[LOITERING] + total[GOING]),
+        share(total[WORKING]),
+        share(total[TALKING]),
+    )
 }
 
 /// Population standard deviation (divide by n, not n - 1: these are everyone present).

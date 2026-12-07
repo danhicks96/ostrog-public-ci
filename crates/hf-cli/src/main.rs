@@ -1965,6 +1965,23 @@ fn soak(
         for (key, value) in alive_tally.report().rows {
             eprintln!("ALIVE {key} {value}");
         }
+        // OST-554: shares of each group's sampled hours by activity, children and adults apart
+        // and the bottom and top quarter of grown-ups by each disposition.
+        let names: Vec<_> = hf_sim::view::alive::READABLE
+            .iter()
+            .map(|d| d.activity)
+            .collect();
+        eprintln!("ALIVE_TABLE group people hours {}", names.join(" "));
+        for r in alive_tally.activity_table() {
+            let shares: Vec<_> = r.shares.iter().map(|x| format!("{x:.4}")).collect();
+            eprintln!(
+                "ALIVE_TABLE {} {} {} {}",
+                r.group,
+                r.people,
+                r.hours,
+                shares.join(" ")
+            );
+        }
     }
     let ok = stall_pct_overall < 1.0
         && drift_days == 0

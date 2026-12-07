@@ -148,6 +148,14 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "unreadable_share",
             "work_share",
             "talk_share",
+            "child_standing_share",
+            "child_unreadable_share",
+            "child_work_share",
+            "child_talk_share",
+            "adult_standing_share",
+            "adult_unreadable_share",
+            "adult_work_share",
+            "adult_talk_share",
             "day_distance",
             "act_entropy_sd",
             "ties_saturated",
@@ -2330,4 +2338,77 @@ fn the_feed_repeat_keys_count_lines_before_and_after_folding() {
     let r = tally.report();
     assert_eq!(r.get("feed_lines_day"), Some(6.0));
     assert_eq!(r.get("feed_folded_day"), Some(2.0));
+}
+
+/// OST-554: children's hours are reported apart from everyone else's. Two children held
+/// loitering and two grown-ups held working for 24 sampled hours.
+#[test]
+fn children_are_counted_apart() {
+    use hf_sim::time::TICKS_PER_YEAR;
+    let (mut w, p) = party(4);
+    let now = w.meta.tick as i64;
+    for &i in &p[..2] {
+        w.agents[i].born = now - 6 * TICKS_PER_YEAR as i64;
+        w.agents[i].activity = loitering();
+    }
+    for &i in &p[2..] {
+        w.agents[i].activity = working();
+    }
+    let mut tally = AliveTally::with_min_hours(24);
+    for _ in 0..24 {
+        assert!(w.agents[p[0]].is_child(w.meta.tick) && !w.agents[p[2]].is_child(w.meta.tick));
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let r = tally.report();
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("child_standing_share") - 1.0).abs() < TOL);
+    assert_eq!(get("child_work_share"), 0.0);
+    assert!((get("adult_work_share") - 1.0).abs() < TOL);
+    assert_eq!(get("adult_standing_share"), 0.0);
+    // Everyone together, as before: half the waking hours standing, half working.
+    assert!((get("standing_share") - 0.5).abs() < TOL);
+    assert!((get("work_share") - 0.5).abs() < TOL);
+
+    let table = tally.activity_table();
+    let row = |g: &str| table.iter().find(|r| r.group == g).unwrap().clone();
+    let loiter = 6; // READABLE order: idle, going, eating, foraging, sleeping, talking, loitering
+    let work = 8;
+    assert_eq!((row("children").people, row("children").hours), (2, 48));
+    assert!((row("children").shares[loiter] - 1.0).abs() < TOL);
+    assert_eq!((row("adults").people, row("adults").hours), (2, 48));
+    assert!((row("adults").shares[work] - 1.0).abs() < TOL);
+    assert_eq!(table.len(), 2, "two grown-ups make no quarter");
+}
+
+/// OST-554: the bottom and top quarter of grown-ups by each disposition. Of four grown-ups, the
+/// two least industrious loiter and the two most work; curiosity runs the other way.
+#[test]
+fn disposition_quartiles_split_the_grown() {
+    let (mut w, p) = party(4);
+    for (n, &i) in p.iter().enumerate() {
+        let x = 0.1 + 0.25 * n as f32;
+        w.agents[i].dispositions = Some(hf_sim::mind::Dispositions {
+            industry: x,
+            curiosity: 1.0 - x,
+            ..Default::default()
+        });
+        w.agents[i].activity = if n < 2 { loitering() } else { working() };
+    }
+    let mut tally = AliveTally::with_min_hours(24);
+    for _ in 0..24 {
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let table = tally.activity_table();
+    let share = |g: &str, k: usize| {
+        let r = table.iter().find(|r| r.group == g).unwrap();
+        assert_eq!((r.people, r.hours), (1, 24), "{g}");
+        r.shares[k]
+    };
+    assert!((share("industry_bottom", 6) - 1.0).abs() < TOL);
+    assert!((share("industry_top", 8) - 1.0).abs() < TOL);
+    assert!((share("curiosity_bottom", 8) - 1.0).abs() < TOL);
+    assert!((share("curiosity_top", 6) - 1.0).abs() < TOL);
+    assert_eq!(table.len(), 2 + 2 * 8);
 }
