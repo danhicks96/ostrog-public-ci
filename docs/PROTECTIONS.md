@@ -13,7 +13,6 @@ version in a comment), and skip the Rust build, so none of them slows `ci`.
 | actionlint and zizmor | `workflows/workflow-lint.yml` | Workflow syntax errors, script injection, over-broad permissions, unpinned actions | PRs touching `.github/` | nothing |
 | CodeQL (actions, rust) | `workflows/codeql.yml` | Injection and unsafe patterns in workflows and Rust; no build needed | Weekly, PRs touching `.github/` | Public repo, or Code Security plus repo variable `CODEQL_ENABLED=true` |
 | OpenSSF Scorecard | `workflows/scorecard.yml` | Grades repo hygiene, branch protection and pinning | Weekly | Public repo (skipped while private) |
-| Labeler | `workflows/labeler.yml`, `labeler.yml` | Triage noise: labels PRs by changed paths. Never runs PR code | PRs | nothing |
 | Stale handling | `workflows/stale.yml` | Old open pull requests only (issues are never touched); labels at 60 days, closes 30 days later, exempts `keep`, `pinned`, `security` | Weekly | nothing |
 | CODEOWNERS | `CODEOWNERS` | Review requests for `.github/`, hygiene, licences | PRs | Code-owner review only matters if the ruleset requires it |
 | Security policy | `/SECURITY.md` | Tells reporters to use private reporting | n/a | Private vulnerability reporting switched on |
@@ -35,6 +34,9 @@ steps).
 
 ## Notes
 
+- Apply PR path labels manually when useful. The optional automatic path labeler was retired
+  after GitHub blocked its `pull_request_target` trigger by default. This does not change
+  manual ownership labels or required checks.
 - A Dependabot Cargo PR still triggers the full `ci` run (about 1.5 hours). Grouping keeps
   that to roughly one PR a week.
 - The hygiene scan reads PR titles and bodies, which Dependabot writes. If one trips on text
