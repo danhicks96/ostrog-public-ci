@@ -120,6 +120,11 @@ pub enum ThoughtKind {
     Inspired,
     /// Appended (OST-431): someone dear was sent out of the valley.
     LovedOneExiled,
+    /// Appended (OST-317): woke in a bed in a house with too little floor for the beds in it
+    /// (`RoomStats::space` below 0.15).
+    SleptCramped,
+    /// Appended (OST-317): woke in a bed in a house worth being in (`impressiveness` above 0.35).
+    SleptInAFineRoom,
 }
 
 impl ThoughtKind {
@@ -191,6 +196,8 @@ impl ThoughtKind {
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
             ThoughtKind::LovedOneExiled => (-0.4, 8.0),
+            ThoughtKind::SleptCramped => (-0.1, 1.0),
+            ThoughtKind::SleptInAFineRoom => (0.15, 1.0),
         }
     }
     pub fn label(self) -> &'static str {
@@ -260,6 +267,8 @@ impl ThoughtKind {
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",
             ThoughtKind::LovedOneExiled => "someone dear was sent away",
+            ThoughtKind::SleptCramped => "slept crowded in a cramped room",
+            ThoughtKind::SleptInAFineRoom => "slept in a fine room",
         }
     }
 }

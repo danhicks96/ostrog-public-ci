@@ -242,3 +242,91 @@ fn the_better_room_wins_at_equal_distance() {
         w.agents[i].activity
     );
 }
+
+/// OST-317: the room a bed stands in is felt in the morning. One sleeper wakes in a 4-tile hut
+/// with beds for 3 and feels cramped; the other wakes in a furnished, lit 16-tile house with beds
+/// for 2 and feels it was a fine room.
+#[test]
+fn a_cramped_night_and_a_fine_night_feel_different() {
+    use hf_sim::events::{EventKind, Severity};
+    use hf_sim::mind::ThoughtKind;
+    let mut w = World::generate(1021, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    w.structures.clear();
+    w.items.clear();
+    let hut = plan_of(2, 2, 10);
+    let house = plan_of(4, 4, 30);
+    {
+        let c = &mut w.communities[0];
+        c.house_sites.clear();
+        c.house_plans.clear();
+        for p in [&hut, &house] {
+            c.house_sites.push(p.floor[0]);
+            c.house_plans.push(p.clone());
+        }
+    }
+    for p in &hut.floor[..3] {
+        w.place_structure(StructureKind::Bed, *p, Material::AIR, false);
+    }
+    let at = |dx, dy| TilePos::new(30 + dx, 20 + dy, 2);
+    w.place_structure(StructureKind::Bed, at(0, 3), Material::AIR, false);
+    w.place_structure(StructureKind::Bed, at(1, 3), Material::AIR, false);
+    w.place_structure(StructureKind::Table, at(0, 0), Material::AIR, false);
+    w.place_structure(StructureKind::Stool, at(1, 0), Material::AIR, false);
+    w.place_structure(StructureKind::Stool, at(2, 0), Material::AIR, false);
+    w.place_structure(StructureKind::Lamp, at(3, 3), Material::AIR, true);
+
+    let (cramped, fine) = (ids[0], ids[1]);
+    let tick = w.meta.tick;
+    let mut events = Vec::new();
+    for (who, bed) in [(cramped, hut.floor[0]), (fine, at(0, 3))] {
+        let i = w.agents.iter().position(|a| a.id == who).unwrap();
+        w.agents[i].pos = bed;
+        w.agents[i].thoughts.list.clear();
+        let id = w.events.push(
+            tick,
+            Some(bed),
+            Severity::Minor,
+            EventKind::Slept {
+                agent: who,
+                hours: 8.0,
+                in_bed: true,
+            },
+        );
+        events.push(
+            w.events
+                .pending
+                .iter()
+                .find(|e| e.id == id)
+                .unwrap()
+                .clone(),
+        );
+    }
+    w.last_events = events;
+    hf_sim::systems::strain::observe(&mut w);
+
+    let held = |who| {
+        w.agents
+            .iter()
+            .find(|a| a.id == who)
+            .unwrap()
+            .thoughts
+            .list
+            .iter()
+            .map(|t| t.kind)
+            .collect::<Vec<_>>()
+    };
+    let (c, f) = (held(cramped), held(fine));
+    assert!(c.contains(&ThoughtKind::SleptCramped), "cramped hut: {c:?}");
+    assert!(
+        !c.contains(&ThoughtKind::SleptInAFineRoom),
+        "cramped hut: {c:?}"
+    );
+    assert!(
+        f.contains(&ThoughtKind::SleptInAFineRoom),
+        "fine house: {f:?}"
+    );
+    assert!(!f.contains(&ThoughtKind::SleptCramped), "fine house: {f:?}");
+}

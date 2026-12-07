@@ -31,6 +31,28 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
+
+- Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
+  lit house gave the same thought, `SleptInBed`. Only a house walled with fine stone added
+  anything (`FineHouse`), so building better had no felt result.
+- Cause: the `Slept` handler in `systems/strain.rs` never read the room the bed stood in. The
+  room score (`houses::room_stats`, OST-1402) had no reader.
+- Fix: `houses::room_at(w, p)` gives the room stats of the house whose floor holds `p`, for as
+  many sleepers as it has finished beds (at least one; nobody keeps a bed). After a night of six
+  hours or more in a bed inside a house, `space` below 0.025 (about three floor tiles a sleeper
+  or fewer) adds the appended `SleptCramped` (-0.1, one day, "slept crowded in a cramped room"),
+  and `impressiveness()` above 0.25 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
+  in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
+  a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
+- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of bed nights cramped and 5.5%
+  fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
+  needs. The cut-offs are set from `examples/sleep_room_census.rs` (seeds 1-8, 200 days, 29,089
+  bed nights): cramped 44%, fine 30%, a room thought on 69% of bed nights, and room mood +0.000 a
+  bed night on average (D105, proposed).
+- Guard: `tests/rooms.rs` `a_cramped_night_and_a_fine_night_feel_different` (a 4-tile room with
+  beds for 3 gives `SleptCramped`; a furnished, lit 16-tile room with beds for 2 gives
+  `SleptInAFineRoom`).
 
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 

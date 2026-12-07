@@ -384,3 +384,13 @@ Simulation digests change: `Agent` gains a saved `aims` field (new encoded key, 
 moves once), and a daily `aims` stage after `projects` now records `AimTaken` events (a want for a
 bed after two nights on the ground, and the RNG-gated `GetEven`, `Win` and `MakeFine` wants drawn
 from their own `AIMS` stream). No other system reads wants yet, so nothing else people do changes.
+
+## 2026-12-07 — A night's room is felt (OST-317, #493)
+
+After a night in a bed in a house, a cramped room gives `SleptCramped` and a fine one
+`SleptInAFineRoom` (cut-offs in D105, from `examples/sleep_room_census.rs`). These thoughts move
+mood, so a long run diverges from main once people sleep in houses. `tools/ci_digests.py` on main
+at `c5ea682` and on this branch gives the same four digests (seed 3 day 3
+`e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b`, seed 7 day 3
+`cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`): nobody sleeps in a finished
+house in the first three days.
