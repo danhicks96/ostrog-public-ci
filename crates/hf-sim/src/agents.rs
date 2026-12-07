@@ -407,6 +407,11 @@ pub struct Agent {
     /// What they were told, by whom, and whether they took it (#487, mind/telling.rs).
     #[serde(default)]
     pub told: Vec<crate::mind::telling::Told>,
+    /// The tick they last came home from the road: a journey of their own, a caravan, or
+    /// captivity (OST-275). For an hour after, those who hold them dear and see them go to
+    /// greet them (systems/decide.rs `back_in_sight`). 0: never; old saves load as 0.
+    #[serde(default)]
+    pub home_from_road: u64,
 }
 
 fn one() -> f32 {

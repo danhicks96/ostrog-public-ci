@@ -551,6 +551,7 @@ impl Identity {
             conditions: Vec::new(),
             named_at: None,
             told: Vec::new(),
+            home_from_road: 0,
             conscience: Default::default(),
         }
     }

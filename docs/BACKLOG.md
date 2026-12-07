@@ -4174,7 +4174,7 @@ Story engine. A crowd gathering, or scattering, at a fight is what makes a fight
 
 ### OST-275 · A partner walks in after a ten-day trading trip and the other goes on sitting at the hearth
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#913](https://github.com/danhicks96/ostrog-public-ci/pull/913)
 
 Inner life. In The Sims, Sims greet each other when one comes home. It is the simplest way to show that a bond exists. Tracking issue: [#107](https://github.com/danhicks96/ostrog-public-ci/issues/107).
 
