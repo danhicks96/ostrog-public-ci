@@ -16,10 +16,15 @@ use crate::mind::{Activity, MemKind, Subject};
 use crate::rng::{purpose, stream};
 use crate::structures::StructureKind;
 use crate::time::{Calendar, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE};
+use crate::work::{DesignationKind, Step};
 use crate::world_state::World;
 
 /// Minimum ticks between re-decisions when nothing finished (oscillation guard).
 pub const RETHINK_TICKS: u32 = 200;
+
+// Work burns hunger faster than ordinary motion. Wait no more than two game minutes
+// to check for a break once a need turns critical, while keeping the normal rethink guard.
+const WORK_BREAK_CHECK_TICKS: u64 = 2 * TICKS_PER_MINUTE;
 
 /// Knowledge of a structure keeps only its kind's tag (`Known::Structure`'s `b.tag`), so this
 /// checks a known tag against `StructureKind::is_sleeping_place` without an unsafe cast
@@ -303,6 +308,11 @@ pub fn step(w: &mut World) {
     // decides in it.
     let mut stores: Option<Vec<(crate::ids::CommunityId, f32)>> = None;
     let mut sleeping_places: Option<SleepingPlaces> = None;
+    // Anyone home from the road within the hour (OST-275). Almost always nobody, so the sight
+    // checks for a greeting run only when there is a homecoming to see.
+    let homecoming = w.agents.iter().any(|o| {
+        o.alive && o.home_from_road > 0 && tick.saturating_sub(o.home_from_road) < GREET_WINDOW
+    });
     for k in 0..n {
         let i = (start + k) % n;
         if !w.agents[i].alive {
@@ -318,11 +328,15 @@ pub fn step(w: &mut World) {
         // Unless a need has turned critical: someone on the road who is parched, starving or
         // out on their feet drinks, eats or sleeps first, and goes on once it is met (OST-1313,
         // six leavers died of thirst on one tile).
-        if a.leaving
-            && a.community.is_none()
-            && !(a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05)
-        {
-            continue;
+        if a.leaving && a.community.is_none() {
+            let critical = a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05;
+            // An adult already at the edge can depart at the next poll. Don't send them
+            // back inland between polls. Children may still need to wait for kin.
+            let ready_to_leave = a.of_age(tick)
+                && super::society::at_departure_edge(a.pos, w.grid.width, w.grid.height);
+            if !critical || ready_to_leave {
+                continue;
+            }
         }
         // In a beast's shape under the full moon they go where the hunger takes them
         // (systems/combat.rs, `shifted`), not where they would choose.
@@ -337,12 +351,14 @@ pub fn step(w: &mut World) {
             && !crate::systems::hazards::indoors(w, a.pos)
             && a.needs.warmth < 0.4;
         // Interrupt: critical hunger or exhaustion while doing something non-essential.
-        let critical = (a.needs.hunger < 0.08
+        let hungry = a.needs.hunger < 0.08;
+        let thirsty = a.needs.thirst < 0.15;
+        let critical = (hungry
             && !matches!(
                 a.activity,
                 Activity::Eating { .. } | Activity::Foraging { .. }
             ))
-            || (a.needs.thirst < 0.15 && !matches!(a.activity, Activity::Drinking { .. }))
+            || (thirsty && !matches!(a.activity, Activity::Drinking { .. }))
             || (a.needs.rest < 0.05 && !a.activity.is_asleep())
             || (a.needs.warmth < 0.25 && a.activity.is_asleep())
             || freezing;
@@ -382,11 +398,23 @@ pub fn step(w: &mut World) {
             }
         }
         let idle = matches!(a.activity, Activity::Idle);
-        let may_rethink = idle || (critical && interruptible && a.activity_ticks > RETHINK_TICKS);
+        // Check a possible break at most once every two game minutes. A worker with no
+        // usable meal or drink keeps working, rather than reconsidering every tick.
+        let interval = WORK_BREAK_CHECK_TICKS;
+        let work_break = (hungry || thirsty)
+            && a.activity_ticks > RETHINK_TICKS
+            && tick % interval == u64::from(a.id.0) % interval
+            && pausable_work(w, a)
+            && (thirsty || knows_food(w, a));
+        let pressed = critical && interruptible && a.activity_ticks > RETHINK_TICKS;
+        // One standing about, at the hearth or strolling who sees someone dear walk in from
+        // the road thinks again, and may go to greet them (OST-275, `back_in_sight`).
+        let greeting = homecoming && at_ease(&a.activity) && back_in_sight(w, a).is_some();
+        let may_rethink = idle || work_break || pressed || greeting;
         if !may_rethink {
             continue;
         }
-        if idle && a.idle_ticks > 0 {
+        if idle && a.idle_ticks > 0 && !greeting {
             w.agents[i].idle_ticks -= 1;
             continue;
         }
@@ -406,9 +434,14 @@ pub fn step(w: &mut World) {
                 .map(|c| (c.id, crate::systems::settlement::food_days(w, c.id)))
                 .collect()
         });
+        let by = if greeting && !pressed && !work_break {
+            "someone dear home from the road"
+        } else {
+            interrupted_by(&w.agents[i], freezing)
+        };
         if crate::debuglog::enabled() && !idle {
             let a = &w.agents[i];
-            let reason = format!("interrupted by {}", interrupted_by(a, freezing));
+            let reason = format!("interrupted by {by}");
             crate::debuglog::abandoned(w, a.id.0, a.activity.name(), &reason);
         }
         // The Why? lens (#567): the traced person's cycle is written down as it is weighed.
@@ -421,7 +454,7 @@ pub fn step(w: &mut World) {
                 } else {
                     crate::why::Mode::Interrupted {
                         was: a.activity.describe(),
-                        by: interrupted_by(a, freezing).to_string(),
+                        by: by.to_string(),
                     }
                 },
                 conditions: Vec::new(),
@@ -431,7 +464,22 @@ pub fn step(w: &mut World) {
                 put_off: Vec::new(),
             }
         });
-        let goal = choose(w, i, &mut r, stores, &mut sleeping_places, cycle.as_mut());
+        let need_break = work_break.then_some(BreakNeeds { hungry, thirsty });
+        let goal = choose(
+            w,
+            i,
+            &mut r,
+            stores,
+            &mut sleeping_places,
+            cycle.as_mut(),
+            ChoiceContext {
+                need_break,
+                homecoming,
+            },
+        );
+        if need_break.is_some_and(|needs| !goal.as_ref().is_some_and(|g| needs.permits(w, g))) {
+            continue;
+        }
         if let Some(g) = &goal {
             observe_knowing(w, i, g);
         }
@@ -476,7 +524,30 @@ pub fn step(w: &mut World) {
                 }
             }
         }
-        if let Some(Goal::Talk(who, _)) = &goal {
+        // Seen home from the road (OST-275): thought of once, whatever they chose; and if
+        // they went to greet them, that is on record.
+        let mut greeted = false;
+        if let Some(j) = homecoming.then(|| back_in_sight(w, &w.agents[i])).flatten() {
+            let (them, name) = (w.agents[j].id, w.agents[j].name.clone());
+            w.agents[i]
+                .work_cooldowns
+                .insert(greet_key(them), tick + TICKS_PER_DAY);
+            if matches!(&goal, Some(Goal::Talk(who, _)) if *who == them) {
+                greeted = true;
+                let (pos, id) = (w.agents[i].pos, w.agents[i].id);
+                w.events.push(
+                    tick,
+                    Some(pos),
+                    Severity::Minor,
+                    EventKind::Chose {
+                        agent: id,
+                        what: format!("went to greet {name}, back from the road"),
+                        because: "glad to see them home".into(),
+                    },
+                );
+            }
+        }
+        if let Some(Goal::Talk(who, _)) = goal.as_ref().filter(|_| !greeted) {
             let a = &w.agents[i];
             let op = a.opinion_of(*who);
             // Said once a day, not on every decision pass of the walk there (#212: a quarter
@@ -804,13 +875,88 @@ pub fn step(w: &mut World) {
                 ticks_left: r.gen_range(3..12) * TICKS_PER_MINUTE as u32,
             },
         };
-        commit_later(w, i, next, gate_walk, &mut walks);
+        if work_break {
+            commit_work_break(w, i, next);
+        } else {
+            commit_later(w, i, next, gate_walk, &mut walks);
+        }
         if let Some(places) = sleeping_places.as_mut() {
             let new_claim = SleepingPlaces::claim_of(&w.agents[i].activity);
             places.replace_claim(a_id, old_claim, new_claim);
         }
     }
     finish_walks(w, walks);
+}
+
+struct ChoiceContext {
+    need_break: Option<BreakNeeds>,
+    homecoming: bool,
+}
+
+#[derive(Clone, Copy)]
+struct BreakNeeds {
+    hungry: bool,
+    thirsty: bool,
+}
+
+impl BreakNeeds {
+    fn permits(self, w: &World, goal: &Goal) -> bool {
+        match *goal {
+            Goal::EatItem(..) => self.hungry,
+            // A remembered bush can already be picked bare. Do not leave a job to
+            // try it. This still scores only plants the worker actually knows about.
+            Goal::Forage(at) => {
+                self.hungry
+                    && w.plants
+                        .iter()
+                        .any(|p| p.pos == at && p.alive && p.fruit > 0.3)
+            }
+            Goal::Drink(..) => self.thirsty,
+            _ => false,
+        }
+    }
+}
+
+fn pausable_work(w: &World, a: &crate::agents::Agent) -> bool {
+    let Activity::Working { plan } = &a.activity else {
+        return false;
+    };
+    // Pause at the work itself, not while fetching or delivering materials. Keep urgent
+    // aid, fire fighting, hunts and fey work on their existing interruption rules.
+    matches!(plan.current(), Some(Step::Work { .. }))
+        && !crate::systems::moods::is_fey_work(w, plan.designation)
+        && w.designations.iter().any(|d| {
+            d.id == plan.designation
+                && !d.done
+                && !matches!(
+                    d.kind,
+                    DesignationKind::Douse
+                        | DesignationKind::BeatOut
+                        | DesignationKind::Tend(_)
+                        | DesignationKind::Hunt(_)
+                )
+        })
+}
+
+fn commit_work_break(w: &mut World, i: usize, next: Activity) {
+    let Activity::Going { to, .. } = &next else {
+        return;
+    };
+    // Navigation reachability is only a coarse gate. Keep the work and its leases if
+    // there is no actual route to the need. A successful break leaves work_left and
+    // the delivered inputs on the designation for the next worker.
+    if *to != w.agents[i].pos && !w.path_agent_to(i, *to) {
+        return;
+    }
+    let a = &mut w.agents[i];
+    if *to == a.pos {
+        a.path.clear();
+    }
+    w.reservations.release_all(a.id);
+    a.activity = next;
+    a.path_blocked = false;
+    a.activity_ticks = 0;
+    a.switches += 1;
 }
 
 /// What cut into an activity for a rethink (#567): the same tests as `critical` in `step`.
@@ -1283,6 +1429,75 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
     a.switches += 1;
 }
 
+/// How long a homecoming stays news to greet (OST-275): an hour from when they came back.
+const GREET_WINDOW: u64 = TICKS_PER_HOUR;
+
+/// What greeting someone dear back from the road weighs before liking (OST-275): above an
+/// ordinary talk, so they break off sitting about for it.
+const GREET_BASE: f32 = 1.2;
+
+/// The `work_cooldowns` key for "went to greet this one, back from the road" (OST-275), so one
+/// homecoming is greeted once (0xA marks it).
+fn greet_key(who: AgentId) -> u32 {
+    0xA000_0000 | (who.0 & 0x0FFF_FFFF)
+}
+
+/// What a person may break off when someone dear walks in from the road (OST-275): standing
+/// about, sitting at the hearth, strolling, or idle. Not work, meals, sleep or a talk.
+fn at_ease(act: &Activity) -> bool {
+    match act {
+        Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. } => true,
+        Activity::Going { then, .. } => {
+            matches!(
+                **then,
+                Activity::Loitering { .. } | Activity::Wandering { .. }
+            )
+        }
+        _ => false,
+    }
+}
+
+/// Someone dear to `a` (partner, parent, child, sibling, or liked above 0.6) who came home
+/// from the road within the hour and whom `a` can see now (OST-275): their index, if `a` has
+/// not gone to greet them already. Sight is the chooser's own (`perceive::sight_radius`, the
+/// same level, a clear line), so a return behind a wall or past the light is not known until
+/// it comes into view; the return itself is never read from afar. Index order, deterministic.
+fn back_in_sight(w: &World, a: &crate::agents::Agent) -> Option<usize> {
+    let now = w.meta.tick;
+    if a.activity.is_asleep() {
+        return None;
+    }
+    let mut sight = None;
+    w.agents.iter().position(|o| {
+        if o.id == a.id
+            || !o.alive
+            || o.species != crate::agents::Species::Person
+            || o.home_from_road == 0
+            || now.saturating_sub(o.home_from_road) >= GREET_WINDOW
+            || o.pos.z != a.pos.z
+        {
+            return false;
+        }
+        let dear = a.partner == Some(o.id)
+            || a.mother == Some(o.id)
+            || a.father == Some(o.id)
+            || a.children.contains(&o.id)
+            || (a.mother.is_some() && a.mother == o.mother)
+            || (a.father.is_some() && a.father == o.father)
+            || a.opinion_of(o.id) > 0.6;
+        if !dear
+            || a.work_cooldowns
+                .get(&greet_key(o.id))
+                .is_some_and(|t| *t > now)
+        {
+            return false;
+        }
+        let r = *sight.get_or_insert_with(|| crate::systems::perceive::sight_radius(w, a, now));
+        (o.pos.x - a.pos.x).abs().max((o.pos.y - a.pos.y).abs()) <= r
+            && crate::mind::perception::line_of_sight(&w.grid, a.pos, o.pos)
+    })
+}
+
 /// How far a survivor is from wanting that person's company: 0 seeks them out, 1 keeps away.
 /// Combines what they remember about them with what they currently think of them.
 fn aversion_flag(a: &crate::agents::Agent, who: crate::ids::AgentId) -> f32 {
@@ -1461,6 +1676,10 @@ fn choose(
     stores: &[(crate::ids::CommunityId, f32)],
     sleeping_places: &mut Option<SleepingPlaces>,
     mut trace: Option<&mut crate::why::Cycle>,
+    ChoiceContext {
+        need_break,
+        homecoming,
+    }: ChoiceContext,
 ) -> Option<Goal> {
     if w.agents[i].band.is_some() {
         let g = choose_band(w, i, r);
@@ -1674,6 +1893,9 @@ fn choose(
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
     let mut log: Option<Vec<(f32, bool, String)>> = crate::debuglog::enabled().then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
+        if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
+            return;
+        }
         let (emotion, held, taught, mood, disposition) = (
             lean(&g),
             gate(&g),
@@ -2220,6 +2442,18 @@ fn choose(
                 );
             }
         }
+    }
+    // Greet someone dear just home from the road, in sight now (OST-275): a one-off Talk,
+    // ahead of the ordinary Talk gate, as the birth visit is. A return out of sight is greeted
+    // when it comes into view, within the hour.
+    if let Some(j) = homecoming.then(|| back_in_sight(w, a)).flatten() {
+        let o = &w.agents[j];
+        let adj = TilePos::new(o.pos.x, o.pos.y + 1, o.pos.z);
+        let target = if w.grid.walkable(adj) { adj } else { o.pos };
+        consider(
+            GREET_BASE + a.opinion_of(o.id).max(0.0),
+            Goal::Talk(o.id, target),
+        );
     }
     // Talk: someone known nearby who is awake.
     if social_p > 0.3 {

@@ -13,6 +13,14 @@
 - In four matched 500-person full-day rehearsals, mean tick time fell from 6.204 to 5.383 ms
   and p99 from 13.011 to 11.385 ms. All terminal worlds and chronicles matched byte for byte.
   The shared-host timing targets remain unmet.
+## 2026-12-07 — record who laid a floor and built a roof (#952)
+
+- Successful floor work records the actual changed cell. The floor under open ground and
+  an upper floor use different cells. A rejected job does not enter the record.
+- Roofs keep their own build layer, so a roof does not replace the record of a floor or wall
+  below it. The block panel names each known builder separately.
+- Older saves keep their existing records, without assigning builders to former unrecorded
+  construction. The new construction records do not enter the simulation event stream.
 
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 
@@ -42,10 +50,24 @@
   three views. The native transform removed most of their synchronous preparation time.
   Texture creation still takes time and this result is not the GPU frame-time gate.
 
+## 2026-12-07 — keep newcomers out of submerged edge tiles (#940)
+
+- The edge search checked a single arrival anchor, then spread the group onto different
+  surface tiles. A seed-3 newcomer appeared already submerged and drowned without moving.
+- Check the actual spread positions for dry, walkable ground and a route to the community.
+  Keep valid choices, move unsafe ones to nearby dry ground, and admit nobody when there is
+  not room for the entire party. Refugees use the same check. Founders and cavern arrivals
+  still use their original placement rules.
+
 ## 2026-12-07 — generated hairless people no longer ask for unmade head markings (#924)
 
 - A packaged save of Ashcross requested a Grisk marking sheet that does not exist. Generated people can be hairless even when their body family was drawn for hair.
 - The renderer now leaves this overlay empty when no marking set exists. Marked families still use their inherited pattern. No art, generated traits or save format changed.
+
+## 2026-12-07 — let an adult finish leaving after they reach the edge (#49)
+
+- A person who had reached the edge could select an inland need goal before the 200-tick departure poll saw them. Adults already at the edge wait for that existing poll. Inland need decisions and the child escort rule are unchanged.
+- The guard puts a hungry adult and child at the same edge with food inland. The adult waits for the poll, and the child can still respond to hunger. On the exact edge-arrival replay the adult leaves where they already stood. An earlier checkpoint still has a separate starvation failure.
 
 ## 2026-12-06 — check for a release while the valley is running (#901)
 
@@ -87,6 +109,28 @@
 - Both checks now read the survivor's `former` record of a pairing that ended in death (`Parted::Died`), which `die` writes. The dead person's own `partner` field was not used, because someone who leaves the valley is also kept as not alive and keeps that field.
 - Guards: `tests/moving.rs::a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves` (the widow, not the lowest id, proposes) and `a_bereaved_partner_stays_for_the_grave` (with low regard for another leader, the widow stays for "the graves of their own", not "does not trust"). Both fail on main.
 - Behaviour change: who proposes a move and who stays. Seeded digests move where a camp considers moving after a partner's death.
+
+## 2026-12-07 — take a meal or water break before ordinary work becomes dangerous (#939)
+
+- Five people in the ten-day autonomy replay crossed into starvation while they kept tanning,
+  carving or making furniture despite known food. Critical hunger and thirst could not interrupt
+  a work plan at a stationary work step.
+- At such a step, a worker can choose a reachable meal or drink using their existing knowledge.
+  A remembered but picked-bare plant is not a reason to stop. A successful break releases the
+  old leases and leaves the designation's progress and delivered materials available. Fetching
+  inputs, emergency aid and fey work keep their existing interruption rules. Once a need
+  turns critical, check for a break every two game minutes, sooner than the ordinary rethink
+  interval. On the ten-day fixture, tanning could cross the starvation line before that interval.
+## 2026-12-07 — relieve a vacant night watch when someone has rested (#947)
+
+- Seed 2 had a nearby uninvited camp, but none of eight adults met the existing rest threshold
+  at 21:00. An hour later all did, with no second opportunity until 02:00. Some named sleepers
+  also stayed in bed after their watch began.
+- Retry vacant shifts at quarter-hour intervals without replacing an active watcher. Keep the
+  food and rest thresholds, check thirst and reachability, and let a fit named sleeper get up
+  for their usual choice to keep the watch. Welcomed camps do not call a watch.
+- Guard the missed first call, resumed eligibility, waking and undisturbed assignment. The
+  seeded rotation count measures nights exposed to an uninvited camp at a call.
 
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
@@ -176,6 +220,17 @@
 - Cause — the water search returned a stand and a source, but the committed activity kept only the stand. On arrival the drink code searched nearby water again.
 - Fix — carry the chosen open-water tile, well, hearth, or barrel store through the walk. If it no longer serves, make a new decision instead of taking other water under the old one. Keep the existing thirst, water-knowledge, and flux rules. The optional source fits format 2, and an older in-flight drink with no saved source replans.
 - Guard — `crates/hf-sim/tests/drink_source.rs` uses the real planner and walk to reach one stand beside two sources. It checks which tile was tasted, removal during the walk, desperate choices, well and barrel service, and save/resume with and without a recorded source.
+
+## 2026-12-07 — finish a need break before walking out (#49)
+
+- The 200-tick check for an exit could replace eating with a new walk before the
+  300-tick meal finished. It could also discard gathering, drinking or sleeping.
+- Let the person finish the action before trying an exit again. An approach that is
+  just about to start the action also belongs to the break. Departure at the edge,
+  parent escorts, and turning back from a blocked route retain their existing rules.
+- The focused guard fails on the previous simulation and verifies a carried meal is
+  eaten through two route checks before the person leaves. The long-run death
+  attribution and 24-case acceptance are tracked separately in #49.
 
 ## 2026-12-05 — repeat foul-water illness trace (OST-609)
 
@@ -297,6 +352,12 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Cause: `Knowledge.map` was written only by a person's own senses and work (`perceive.rs`, the work and act sites). The end of a talk passed on beliefs, tales, accounts and opinions, never where anything was.
 - Fix: `Knowledge::note_heard` keeps told news only when the teller saw the place later than the listener did, stamped with the teller's `seen_tick`, at a given confidence. At the end of a talk warmer than 0.6, `act.rs` `tell_places` has each side tell the other the freshest `Known::FoodPlant` seen in the last two hours and the freshest `Known::Water` (not foul or salt) within 40 tiles of the listener that the listener lacks or knows less freshly, one of each at most, held at confidence 0.6. Not passed on: a plant the listener knows for a look-alike, or one they have gathered from since the teller saw it (their meal memory of the place). The two-hour limit is there because older word sends people to bushes already picked: with a six-hour limit, `tests/autonomy.rs::need_satisfaction_seeded` saw a starving event on seed 11. No rng; no save change (the beliefs are the existing type). Seeded digests move wherever a warm talk happens with a place to tell. D103.
 - Guard: `crates/hf-sim/tests/knowledge.rs::a_friend_tells_where_the_berries_are` (a warm talk passes the bush with the teller's seen tick and confidence 0.6, and the listener's next forage goes there; a cold talk passes nothing), `a_friend_tells_of_good_water_but_not_salt`, `nobody_is_told_of_a_bush_they_have_picked_since` and `word_of_a_bush_seen_hours_ago_is_not_passed_on`; unit test `mind::knowledge::tests::heard_news_never_overwrites_a_fresher_sighting`.
+## 2026-12-04: someone dear home from the road is greeted when they are seen (OST-275)
+
+- Symptom: a partner walked in after a ten-day trading trip and the other went on sitting at the hearth; nobody went to meet them.
+- Cause: `decide::step` thinks again only for the idle or for a critical need, and nothing in `choose` knew of a homecoming, so a sitter finished their sitting first and then weighed the returner like anyone else, behind the ordinary Talk gate.
+- Fix: a return from a journey of one's own, a caravan or captivity stamps `Agent.home_from_road` (saved with `serde(default)`). For an hour after, one standing about, at the hearth, strolling or idle who sees them (their own sight radius, the same level, a clear line: `back_in_sight`) and holds them dear (partner, parent, child, sibling, or liked above 0.6) thinks again, and `choose` offers a one-off Talk with them at 1.2 plus liking. Once per homecoming (a `work_cooldowns` key), with a `Chose` row "went to greet <name>, back from the road". A return behind a wall or out of view is not known: it is greeted only when it comes into sight within the hour.
+- Guard: `crates/hf-sim/tests/journeys.rs::partner_home_from_the_road_is_greeted` (greeted within five minutes in plain view, a bystander does not; behind a wall no greeting for half an hour, then within five minutes of coming into sight).
 
 ## 2026-12-04: save recovery and docs verification (#852)
 
