@@ -12,6 +12,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
 mod packed_map;
+mod palette_swap;
 mod release_check;
 mod sim_thread;
 mod world_renderer;
