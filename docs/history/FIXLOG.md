@@ -1,17 +1,5 @@
 # Fix log
 
-## 2026-12-07 — recover the death of a partner in a biography (#758)
-
-- Death rows name the person who died. A life page found only rows naming its subject, so it
-  could omit the death of someone they were still paired with.
-- A recorded partnership ending in death now links the original chronicle row at that tick.
-  The survivor's entry or the dead partner's matching entry is sufficient. An old pairing
-  alone is not evidence, and row order rules out the reverse loss when two people die on
-  the same tick. The view does not change saves or simulation.
-- The same three 120-day opening saves went from four confirmed omissions to zero, with all
-  other named life events retained across 62 biographies. The line-count target is separate
-  and remains unmet.
-
 ## 2026-12-06 — check for a release while the valley is running (#901)
 
 - The launcher checked only on entry, so a watcher with a long-running valley had to close it to
@@ -13342,3 +13330,15 @@ about (`Thought.about`, `#[serde(default)]`, read with `Thoughts::about_of`). Ot
 their old weights.
 Guard: `tests/feelings.rs::grief_for_a_friend_outweighs_a_good_meal` fails without the heavier
 weight; `a_feeling_thought_names_its_object` fails without `about`.
+
+## 2026-12-07 — recover the death of a partner in a biography (#758)
+
+- Death rows name the person who died. A life page found only rows naming its subject, so it
+  could omit the death of someone they were still paired with.
+- A recorded partnership ending in death now links the original chronicle row at that tick.
+  The survivor's entry or the dead partner's matching entry is sufficient. An old pairing
+  alone is not evidence, and row order rules out the reverse loss when two people die on
+  the same tick. The view does not change saves or simulation.
+- The same three 120-day opening saves went from four confirmed omissions to zero, with all
+  other named life events retained across 62 biographies. The line-count target is separate
+  and remains unmet.
