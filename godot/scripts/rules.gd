@@ -324,9 +324,12 @@ static func held_frame(base: int, t: float, times: Array) -> int:
 			return base + k
 	return base + times.size() - 1
 
-## The head-marking sheet a hairless kind wears in the hair slot (#485, tools/art/people.py
-## MARKED): one of three patterns by the hair-style gene, drawn per build and age.
+## The head-marking sheet a hairless kind wears in the hair slot (#485). Generated peoples
+## can roll no hair independently of body family. Only the families in tools/art/people.py's
+## MARKED table have three patterns per build and age. Other families show the bare body.
 static func marking_sheet(body_set: String, hair_gene: int, build_age: String) -> String:
+	if body_set not in ["murrow", "skarri", "screeling", "amphibious", "below"]:
+		return ""
 	return "people/marks_%s_%d_%s.png" % [body_set, posmod(hair_gene, 3) + 1, build_age]
 
 const TEND_TIMES := [0.6, 0.5, 0.7]

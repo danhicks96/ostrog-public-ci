@@ -1,5 +1,10 @@
 # Fix log
 
+## 2026-12-07 — generated hairless people no longer ask for unmade head markings (#924)
+
+- A packaged save of Ashcross requested a Grisk marking sheet that does not exist. Generated people can be hairless even when their body family was drawn for hair.
+- The renderer now leaves this overlay empty when no marking set exists. Marked families still use their inherited pattern. No art, generated traits or save format changed.
+
 ## 2026-12-06 — check for a release while the valley is running (#901)
 
 - The launcher checked only on entry, so a watcher with a long-running valley had to close it to

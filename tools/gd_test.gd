@@ -922,6 +922,8 @@ func test_sleep_tend_and_drink_cycles() -> void:
 			var sheet := Rules.marking_sheet(kind, gene, "slim_child")
 			check(ResourceLoader.exists("res://assets/" + sheet), "%s marking sheet exists for gene %d" % [kind, gene])
 	check(Rules.marking_sheet("skarri", 4, "average_adult") == "people/marks_skarri_2_average_adult.png", "the gene picks the pattern")
+	for kind in ["grisk", "human", "tharn"]:
+		check(Rules.marking_sheet(kind, 0, "average_adult").is_empty(), "%s without a marking set keeps a bare head" % kind)
 	var layout = JSON.parse_string(FileAccess.get_file_as_string("res://assets/people/swaps.json"))["layout"]["columns"]
 	check(layout[Rules.P_SLEEP] == "sleep" and layout[Rules.P_SLEEP2] == "sleep2" and layout[Rules.P_SLEEP3] == "sleep3", "sleep columns match the sheets")
 	check(layout[Rules.P_TEND] == "tend1" and layout[Rules.P_DRINK] == "drink1" and layout.size() == Rules.P_DRINK + 3, "tend and drink columns match the sheets")
