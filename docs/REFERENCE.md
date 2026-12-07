@@ -3245,7 +3245,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:326 | {oname} was in the bed |
 | systems/act.rs:328 | the bed was taken |
 | systems/act.rs:421 | they left |
-| systems/act.rs:597 | a poisoning from {} |
+| systems/act.rs:668 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |
