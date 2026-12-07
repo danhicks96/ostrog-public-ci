@@ -898,9 +898,8 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                         }
                     }
                 }
-                // By the door: the table, a stool for each who sleeps here, the chest. OST-315:
-                // the seats are sized by the beds (up to six) and stand beside the table they
-                // serve; a second table is wanted only when a needed seat is beside it.
+                // The table, a stool beside it for each who sleeps here (up to six) and the
+                // chest, on floor no bed is meant for; only what is missing (OST-315).
                 let gap = crate::houses::bed_gap(w, cid);
                 let furnish = crate::houses::fittings_to_post(w, &plan, gap);
                 for (kind, p) in furnish {

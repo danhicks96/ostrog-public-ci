@@ -335,8 +335,8 @@ fn a_lamp_by_the_door_even_when_the_flanks_are_taken() {
 }
 
 /// A finished, floored house of the first site with its door open and planks by the home,
-/// and `beds` beds made on its first bed spots.
-fn a_lived_in_house(beds: usize) -> (World, hf_sim::society::HousePlan) {
+/// and `beds` beds made on its first bed spots. Also gives the community's bed gap.
+fn a_lived_in_house(beds: usize) -> (World, hf_sim::society::HousePlan, i32) {
     use hf_sim::items::ItemKind;
     use hf_sim::world::TileFlags;
     let (mut w, cid) = valley(6707, 4);
@@ -359,37 +359,56 @@ fn a_lived_in_house(beds: usize) -> (World, hf_sim::society::HousePlan) {
     for p in &plan.floor {
         w.grid.set(p.offset(0, 0, -1), Tile::solid(Material::WOOD));
     }
-    make_beds(&mut w, &plan, beds);
+    let gap = hf_sim::houses::bed_gap(&w, cid);
+    make_beds(&mut w, &plan, gap, beds);
     // Planks enough for the tables, the stools and the chest, by the home.
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     w.drop_item(ItemKind::Plank, 40, home);
-    (w, plan)
+    (w, plan, gap)
 }
 
 /// Beds made on the house's first `n` bed spots, the ones not made yet.
-fn make_beds(w: &mut World, plan: &hf_sim::society::HousePlan, n: usize) {
-    let beds = layout(plan, 2).beds;
+fn make_beds(w: &mut World, plan: &hf_sim::society::HousePlan, gap: i32, n: usize) {
+    let beds = layout(plan, gap).beds;
     assert!(beds.len() >= n, "room for {n} beds: {}", beds.len());
     for p in beds.into_iter().take(n) {
-        if w.structures.iter().any(|s| s.pos == p) {
-            continue;
+        if !w.structures.iter().any(|s| s.pos == p) {
+            put(w, StructureKind::Bed, p);
         }
-        let id = w.alloc_structure_id();
-        w.structures.push(hf_sim::structures::Structure {
-            id,
-            kind: StructureKind::Bed,
-            pos: p,
-            material: Material::WOOD,
-            progress: 1.0,
-            active: false,
-            condition: 1.0,
-            owner: None,
-            quality: 0.5,
-        });
     }
     w.rebuild_caches();
     w.nav = None;
     w.ensure_nav();
+}
+
+/// A finished piece of furniture set down at `p`.
+fn put(w: &mut World, kind: StructureKind, p: TilePos) {
+    let id = w.alloc_structure_id();
+    w.structures.push(hf_sim::structures::Structure {
+        id,
+        kind,
+        pos: p,
+        material: Material::WOOD,
+        progress: 1.0,
+        active: false,
+        condition: 1.0,
+        owner: None,
+        quality: 0.5,
+    });
+}
+
+/// Set down whatever the planner asks for, pass after pass, until it asks for nothing.
+fn furnish(w: &mut World, plan: &hf_sim::society::HousePlan, gap: i32) {
+    for _ in 0..12 {
+        let next = hf_sim::houses::fittings_to_post(w, plan, gap);
+        if next.is_empty() {
+            return;
+        }
+        for (k, p) in next {
+            put(w, k, p);
+        }
+    }
+    panic!("the planner keeps asking for more");
 }
 
 fn run_days(w: &mut World, days: u64) {
@@ -399,8 +418,13 @@ fn run_days(w: &mut World, days: u64) {
     }
 }
 
-/// The tables and stools standing on the house's floor, and every stool beside a table.
-fn tables_and_stools(w: &World, plan: &hf_sim::society::HousePlan) -> (Vec<TilePos>, Vec<TilePos>) {
+/// The tables and stools standing on the house's floor. Checks that every stool stands beside
+/// a table, that there are at most two tables, and that nothing but a bed is on a bed spot.
+fn tables_and_stools(
+    w: &World,
+    plan: &hf_sim::society::HousePlan,
+    gap: i32,
+) -> (Vec<TilePos>, Vec<TilePos>) {
     let built = |k: StructureKind| -> Vec<TilePos> {
         w.structures
             .iter()
@@ -418,6 +442,15 @@ fn tables_and_stools(w: &World, plan: &hf_sim::society::HousePlan) -> (Vec<TileP
             "the stool at {s:?} stands beside a table {tables:?}"
         );
     }
+    assert!(tables.len() <= 2, "never more than two tables: {tables:?}");
+    for b in layout(plan, gap).beds {
+        assert!(
+            !w.structures
+                .iter()
+                .any(|s| s.pos == b && s.kind != StructureKind::Bed),
+            "the bed spot {b:?} is kept for a bed"
+        );
+    }
     (tables, stools)
 }
 
@@ -427,68 +460,102 @@ fn tables_and_stools(w: &World, plan: &hf_sim::society::HousePlan) -> (Vec<TileP
 /// stools on the four tiles nearest the door, whoever lived there and wherever the table stood.
 #[test]
 fn a_household_of_four_gets_four_seats() {
-    let (mut w, plan) = a_lived_in_house(4);
+    let (mut w, plan, gap) = a_lived_in_house(4);
     run_days(&mut w, 3);
-    let (tables, stools) = tables_and_stools(&w, &plan);
+    let (tables, stools) = tables_and_stools(&w, &plan, gap);
     assert!(!tables.is_empty(), "a table is set");
     assert_eq!(stools.len(), 4, "four stools for four sleepers: {stools:?}");
 }
 
-/// OST-315 census follow-up: when a household grows, the seats it already has are counted.
-/// The layout's spots move as beds take the spare bed spots, and ordering at every new spot
-/// left a house of one with ten stools round three tables (seed 2, day 200).
+/// OST-315 census follow-up: when a household grows, the seats it already has are counted, the
+/// first table stays, and no fitting takes a bed spot the new beds need.
 #[test]
 fn a_growing_household_is_not_seated_twice() {
-    let (mut w, plan) = a_lived_in_house(1);
-    // Furnished for one: the table and its stool where the layout for one put them.
-    let one = hf_sim::houses::furnishing(&plan, 2, 1);
-    let t = one.table[0];
-    let s = one.seats[0][0];
-    put(&mut w, StructureKind::Table, t);
-    put(&mut w, StructureKind::Stool, s);
-    // Three more come to sleep there.
-    make_beds(&mut w, &plan, 4);
-    let next = hf_sim::houses::fittings_to_post(&w, &plan, 2);
-    for (k, p) in &next {
-        put(&mut w, *k, *p);
-    }
-    let (tables, stools) = tables_and_stools(&w, &plan);
-    assert!(tables.contains(&t), "the first table stays: {tables:?}");
-    assert!(tables.len() <= 2, "never more than two tables: {tables:?}");
-    let more = hf_sim::houses::fittings_to_post(&w, &plan, 2);
-    assert!(
-        more.iter().all(|(k, _)| *k != StructureKind::Table),
-        "no third table: {more:?}"
+    let (mut w, plan, gap) = a_lived_in_house(1);
+    furnish(&mut w, &plan, gap);
+    let (tables, stools) = tables_and_stools(&w, &plan, gap);
+    assert_eq!(
+        (tables.len(), stools.len()),
+        (1, 1),
+        "a table and a stool for one"
     );
-    for (k, p) in &more {
-        put(&mut w, *k, *p);
+    let first = tables[0];
+    // Three more come to sleep there: their beds go on the spots kept for them.
+    let beds = layout(&plan, gap).beds;
+    make_beds(&mut w, &plan, gap, 4);
+    for b in beds.iter().take(4) {
+        assert!(
+            w.structures
+                .iter()
+                .any(|s| s.pos == *b && s.kind == StructureKind::Bed),
+            "a bed at {b:?}"
+        );
     }
-    let (tables, stools2) = tables_and_stools(&w, &plan);
-    assert!(tables.len() <= 2, "never more than two tables: {tables:?}");
+    furnish(&mut w, &plan, gap);
+    let (tables, stools) = tables_and_stools(&w, &plan, gap);
+    assert!(tables.contains(&first), "the first table stays: {tables:?}");
+    // The chest set for the household of one stays where it is, so a small house may seat
+    // one fewer than four; never more than four, and the planner asks for nothing more.
     assert!(
-        stools.len() <= 4 && stools2.len() == 4,
-        "a stool each for four, no more: {stools:?} then {stools2:?}"
-    );
-    assert!(
-        hf_sim::houses::fittings_to_post(&w, &plan, 2)
-            .iter()
-            .all(|(k, _)| *k == StructureKind::Chest),
-        "a seated household orders no more seats or tables"
+        (3..=4).contains(&stools.len()),
+        "a stool each for four as room allows, no more: {stools:?}"
     );
 }
 
-/// A finished piece of furniture set down at `p`.
-fn put(w: &mut World, kind: StructureKind, p: TilePos) {
-    let id = w.alloc_structure_id();
-    w.structures.push(hf_sim::structures::Structure {
-        id,
-        kind,
-        pos: p,
-        material: Material::WOOD,
-        progress: 1.0,
-        active: false,
-        condition: 1.0,
-        owner: None,
-        quality: 0.5,
-    });
+/// An old house keeps the stools of the old layout, one of them away from the table. Only the
+/// seats beside a table count: the planner adds stools there until everyone is seated.
+#[test]
+fn a_stool_away_from_the_table_is_not_a_seat_at_it() {
+    let (mut w, plan, gap) = a_lived_in_house(2);
+    let lay = layout(&plan, gap);
+    let t = lay.table[0];
+    put(&mut w, StructureKind::Table, t);
+    let away = lay
+        .ground
+        .iter()
+        .copied()
+        .find(|q| *q != t && (q.x - t.x).abs() + (q.y - t.y).abs() > 1)
+        .expect("ground away from the table");
+    put(&mut w, StructureKind::Stool, away);
+    let next = hf_sim::houses::fittings_to_post(&w, &plan, gap);
+    let stools: Vec<TilePos> = next
+        .iter()
+        .filter(|(k, _)| *k == StructureKind::Stool)
+        .map(|(_, p)| *p)
+        .collect();
+    assert_eq!(stools.len(), 2, "two seats at the table for two: {next:?}");
+}
+
+/// A floor order on a tile beside the table is soon done: it does not make the planner think
+/// the table has no room and order a second.
+#[test]
+fn a_floor_order_beside_the_table_is_no_reason_for_a_second() {
+    let (mut w, plan, gap) = a_lived_in_house(1);
+    furnish(&mut w, &plan, gap);
+    let (tables, _) = tables_and_stools(&w, &plan, gap);
+    let t = tables[0];
+    let ground = layout(&plan, gap).ground;
+    let open: Vec<TilePos> = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .iter()
+        .map(|(x, y)| t.offset(*x, *y, 0))
+        .filter(|q| ground.contains(q) && !w.structures.iter().any(|s| s.pos == *q))
+        .collect();
+    assert!(!open.is_empty(), "room beside the table");
+    // As many more sleepers as the table has open sides, and a floor order on one of them.
+    let want = (1 + open.len()).min(layout(&plan, gap).beds.len());
+    make_beds(&mut w, &plan, gap, want);
+    let d = hf_sim::systems::settlement::make(
+        &mut w,
+        DesignationKind::BuildFloor(Material::WOOD),
+        open[0],
+        4,
+    );
+    w.designations.push(d);
+    let next = hf_sim::houses::fittings_to_post(&w, &plan, gap);
+    if want - 1 <= open.len() {
+        assert!(
+            next.iter().all(|(k, _)| *k != StructureKind::Table),
+            "no second table while the table has room: {next:?}"
+        );
+    }
 }

@@ -111,27 +111,27 @@ pub fn bed_gap(w: &World, cid: CommunityId) -> i32 {
 
 /// Where things go inside a house, worked out from its floor and doors: the beds, farthest
 /// from a door first and `gap` apart; the stair down to a cellar, on the farthest floor left;
-/// the table, its seats and the chest by the door. The tiles just inside a door stay clear.
+/// and the rest, the `ground`, for the table, its seats and the chest. The tiles just inside a
+/// door stay clear, and nothing but a bed takes a bed spot, so a house keeps every bed it
+/// has room for (OST-315).
 pub struct Layout {
     pub beds: Vec<TilePos>,
     pub stair: Option<TilePos>,
-    /// The table spots, nearest the door first: the first, and a second with seats of its own
-    /// for a household the first cannot seat (OST-315). The planner posts the second only
-    /// when a seat it needs is beside it.
+    /// Where tables would go in the empty house: the first on the ground tile with the most
+    /// room for seats round it (the nearest the door of those), and a second, with seats of
+    /// its own, for a household the first cannot seat (OST-315). Used to size a house before
+    /// it is built; a lived-in house is furnished by `fittings_to_post`.
     pub table: Vec<TilePos>,
-    /// The seats of each table spot, in the order of `table`: free floor orthogonally beside
-    /// it, never a bed spot, the stair or a tile just inside a door (OST-315).
+    /// The seats of each table in `table`: ground orthogonally beside it, in the same order.
     pub seats: Vec<Vec<TilePos>>,
-    /// Where the chest goes: the nearest free tile to the door left over.
-    pub chest: Option<TilePos>,
-    /// The floor a table, a seat or the chest may stand on, nearest the door first: not a held
-    /// bed spot, the stair or a tile just inside a door (OST-315).
+    /// The floor a table, a seat or the chest may stand on, nearest the door first: not a bed
+    /// spot, the stair or a tile just inside a door.
     pub ground: Vec<TilePos>,
 }
 
 impl Layout {
     /// Up to `n` seats, the first table's before the second's, each with the index of the
-    /// table spot it is beside (OST-315).
+    /// table it is beside (OST-315).
     pub fn seats_for(&self, n: usize) -> Vec<(usize, TilePos)> {
         self.seats
             .iter()
@@ -140,10 +140,6 @@ impl Layout {
             .take(n)
             .collect()
     }
-}
-
-pub fn layout(plan: &HousePlan, gap: i32) -> Layout {
-    furnishing(plan, gap, usize::MAX)
 }
 
 /// The seats a household of `sleepers` wants: one each, up to six (OST-315).
@@ -167,16 +163,24 @@ pub fn sleepers_in(w: &World, plan: &HousePlan) -> usize {
             .count()
 }
 
-/// The layout a lived-in house is furnished by: as `layout`, but only the first `sleepers`
-/// bed spots, the ones its household's beds take, are kept from the table and its seats
-/// (OST-315). The planner and the table census both read this.
-pub fn furnishing_for(w: &World, plan: &HousePlan, gap: i32) -> Layout {
-    furnishing(plan, gap, sleepers_in(w, plan))
+/// The ground tile, nearest the door, with the most `open` tiles orthogonally beside it, and
+/// at least `least` of them; `None` if no open tile has that many.
+fn best_table(ground: &[TilePos], open: impl Fn(TilePos) -> bool, least: usize) -> Option<TilePos> {
+    let room = |t: TilePos| N4.iter().filter(|(x, y)| open(t.offset(*x, *y, 0))).count();
+    // `ground` is in door order, so the first of the most-seated wins a tie.
+    ground
+        .iter()
+        .copied()
+        .filter(|t| open(*t) && room(*t) >= least)
+        .rev()
+        .max_by_key(|t| room(*t))
 }
 
-/// `layout` with only the first `sleepers` bed spots held for beds when placing the table,
-/// its seats and the chest.
-pub fn furnishing(plan: &HousePlan, gap: i32, sleepers: usize) -> Layout {
+fn beside(a: TilePos, b: TilePos) -> bool {
+    a.z == b.z && (a.x - b.x).abs() + (a.y - b.y).abs() == 1
+}
+
+pub fn layout(plan: &HousePlan, gap: i32) -> Layout {
     let inside: BTreeSet<TilePos> = plan
         .doors
         .iter()
@@ -201,146 +205,175 @@ pub fn furnishing(plan: &HousePlan, gap: i32, sleepers: usize) -> Layout {
     }
     let rest: Vec<TilePos> = far.iter().copied().filter(|p| !beds.contains(p)).collect();
     let stair = rest.first().copied();
-    // Bed spots past the household's own are free for the table and its seats (OST-315).
-    let held: BTreeSet<TilePos> = beds.iter().copied().take(sleepers).collect();
-    let mut near: Vec<TilePos> = far
-        .iter()
-        .copied()
-        .filter(|p| !held.contains(p) && Some(*p) != stair)
-        .collect();
-    near.sort_by_key(|p| (to_door(*p), *p));
-    // OST-315: a table's seats are the free tiles orthogonally beside it. The first table goes
-    // on the tile with the most room for seats round it, the nearest to the door of those; a
-    // second, for a household the first cannot seat, on the next tile with a seat of its own.
-    let free: BTreeSet<TilePos> = near.iter().copied().collect();
-    let seats_round = |t: TilePos, used: &BTreeSet<TilePos>| -> Vec<TilePos> {
-        N4.iter()
-            .map(|(x, y)| t.offset(*x, *y, 0))
-            .filter(|q| free.contains(q) && !used.contains(q))
-            .collect()
-    };
+    let mut ground: Vec<TilePos> = rest.iter().copied().filter(|p| Some(*p) != stair).collect();
+    ground.sort_by_key(|p| (to_door(*p), *p));
+    // OST-315: the tables of the empty house and the seats round them.
+    let set: BTreeSet<TilePos> = ground.iter().copied().collect();
     let mut used: BTreeSet<TilePos> = BTreeSet::new();
     let mut table: Vec<TilePos> = Vec::new();
     let mut seats: Vec<Vec<TilePos>> = Vec::new();
-    // `near` is in door order, so the first of the most-seated wins a tie.
-    let first = near
-        .iter()
-        .copied()
-        .rev()
-        .max_by_key(|t| seats_round(*t, &used).len());
-    if let Some(t) = first {
+    for least in [0, 1] {
+        let open = |q: TilePos| set.contains(&q) && !used.contains(&q);
+        let Some(t) = best_table(&ground, open, least) else {
+            break;
+        };
         used.insert(t);
-        let ss = seats_round(t, &used);
+        let ss: Vec<TilePos> = N4
+            .iter()
+            .map(|(x, y)| t.offset(*x, *y, 0))
+            .filter(|q| set.contains(q) && !used.contains(q))
+            .collect();
         used.extend(ss.iter().copied());
         table.push(t);
         seats.push(ss);
     }
-    if !table.is_empty() {
-        let second = near
-            .iter()
-            .copied()
-            .filter(|t| !used.contains(t))
-            .find(|t| !seats_round(*t, &used).is_empty());
-        if let Some(t) = second {
-            used.insert(t);
-            let ss = seats_round(t, &used);
-            used.extend(ss.iter().copied());
-            table.push(t);
-            seats.push(ss);
-        }
-    }
-    let chest = near.iter().copied().find(|p| !used.contains(p));
     Layout {
         beds,
         stair,
         table,
         seats,
-        chest,
-        ground: near,
+        ground,
     }
 }
 
-/// What step 6b of the settlement should order next to furnish a house: a table, a seat
-/// beside it for each who sleeps there (up to six) and a chest (OST-315). A house with no
-/// table yet takes `furnishing_for` whole. Once a table stands or is ordered, only what is
-/// missing is added, beside the tables already there, so nothing is ordered twice when the
-/// household grows and the layout's spots move: more seats round the tables, a second table
-/// only when they cannot seat everyone, and never a third.
+/// Where the planner would set a house's first table now: the open ground tile with the most
+/// room for seats round it, counting seats already there (OST-315). `None` once a table stands
+/// or is ordered on the floor, or if no ground is open. Step 6b and the table census both
+/// read this.
+pub fn table_spot(w: &World, plan: &HousePlan, gap: i32) -> Option<TilePos> {
+    let f = Fittings::of(w, plan, gap);
+    if !f.tables.is_empty() {
+        return None;
+    }
+    f.first_table()
+}
+
+/// What stands or is ordered on a house's floor, as step 6b sees it (OST-315).
+struct Fittings {
+    lay: Layout,
+    /// Tiles nothing more can go on: a structure, or any order but a floor's or a roof's (those
+    /// are soon done, and the tile is free again for a stool or a table).
+    taken: BTreeSet<TilePos>,
+    tables: Vec<TilePos>,
+    seats: Vec<TilePos>,
+    chests: usize,
+}
+
+impl Fittings {
+    fn of(w: &World, plan: &HousePlan, gap: i32) -> Fittings {
+        use crate::structures::StructureKind as K;
+        use crate::work::DesignationKind as D;
+        let floor: BTreeSet<TilePos> = plan.floor.iter().copied().collect();
+        let mut taken = BTreeSet::new();
+        let mut tables = Vec::new();
+        let mut seats = Vec::new();
+        let mut chests = 0;
+        let mut note = |k: Option<K>, p: TilePos| {
+            taken.insert(p);
+            match k {
+                Some(K::Table) => tables.push(p),
+                Some(K::Stool | K::Chair) => seats.push(p),
+                Some(K::Chest) => chests += 1,
+                _ => {}
+            }
+        };
+        for s in w.structures.iter().filter(|s| floor.contains(&s.pos)) {
+            note(Some(s.kind), s.pos);
+        }
+        for d in w.designations.iter().filter(|d| floor.contains(&d.pos)) {
+            match d.kind {
+                D::BuildFloor(_) | D::BuildRoof(_) => {}
+                D::BuildStructure(k, _) => note(Some(k), d.pos),
+                _ => note(None, d.pos),
+            }
+        }
+        tables.sort();
+        tables.dedup();
+        seats.sort();
+        seats.dedup();
+        Fittings {
+            lay: layout(plan, gap),
+            taken,
+            tables,
+            seats,
+            chests,
+        }
+    }
+
+    fn open(&self, q: TilePos) -> bool {
+        self.lay.ground.contains(&q) && !self.taken.contains(&q)
+    }
+
+    /// The first table's tile: the most room round it, a seat already there counting as room.
+    fn first_table(&self) -> Option<TilePos> {
+        let room = |q: TilePos| self.open(q) || self.seats.contains(&q);
+        let open = |q: TilePos| self.open(q);
+        let ground = &self.lay.ground;
+        let score = |t: TilePos| N4.iter().filter(|(x, y)| room(t.offset(*x, *y, 0))).count();
+        ground
+            .iter()
+            .copied()
+            .filter(|t| open(*t))
+            .rev()
+            .max_by_key(|t| score(*t))
+    }
+}
+
+/// What step 6b of the settlement should order next to furnish a house: a table, a stool
+/// beside a table for each who sleeps there (up to six), and a chest (OST-315). Only what is
+/// missing is ordered, counting what stands or is ordered on the floor:
+/// - no table yet: the table alone, on `table_spot`; its stools follow on the next pass;
+/// - seats short: stools on open ground beside the tables, counting only seats that are
+///   already beside one; a second table when they cannot seat everyone, never a third;
+/// - no chest, and the household seated or no more seats fitting: the chest, on open ground
+///   beside no table.
+///
+/// Nothing goes on a bed spot, the stair or a tile just inside a door (`Layout::ground`).
 pub fn fittings_to_post(
     w: &World,
     plan: &HousePlan,
     gap: i32,
 ) -> Vec<(crate::structures::StructureKind, TilePos)> {
     use crate::structures::StructureKind as K;
-    use crate::work::DesignationKind as D;
-    let lay = furnishing_for(w, plan, gap);
+    let f = Fittings::of(w, plan, gap);
     let want = seats_wanted(sleepers_in(w, plan));
-    let on_floor = |kind: K| -> Vec<TilePos> {
-        let mut v: Vec<TilePos> = w
-            .structures
-            .iter()
-            .filter(|s| s.kind == kind && plan.floor.contains(&s.pos))
-            .map(|s| s.pos)
-            .chain(
-                w.designations
-                    .iter()
-                    .filter(|d| {
-                        matches!(d.kind, D::BuildStructure(k, _) if k == kind)
-                            && plan.floor.contains(&d.pos)
-                    })
-                    .map(|d| d.pos),
-            )
-            .collect();
-        v.sort();
-        v.dedup();
-        v
-    };
-    let taken = |q: TilePos| {
-        w.structures.iter().any(|s| s.pos == q) || w.designations.iter().any(|d| d.pos == q)
-    };
     let mut out: Vec<(K, TilePos)> = Vec::new();
-    let tables = on_floor(K::Table);
-    if tables.is_empty() {
-        let seats = lay.seats_for(want);
-        for (t, p) in lay.table.iter().enumerate() {
-            if t == 0 || seats.iter().any(|(st, _)| *st == t) {
-                out.push((K::Table, *p));
-            }
-        }
-        out.extend(seats.iter().map(|(_, p)| (K::Stool, *p)));
+    if f.tables.is_empty() {
+        out.extend(f.first_table().map(|t| (K::Table, t)));
     } else {
-        let have = on_floor(K::Stool).len() + on_floor(K::Chair).len();
-        let need = want.saturating_sub(have);
-        let ground: BTreeSet<TilePos> = lay.ground.iter().copied().collect();
-        let open = |q: TilePos| ground.contains(&q) && !taken(q);
+        let seated = f
+            .seats
+            .iter()
+            .filter(|s| f.tables.iter().any(|t| beside(**s, *t)))
+            .count();
+        let need = want.saturating_sub(seated);
         let mut spots: Vec<TilePos> = Vec::new();
-        for t in &tables {
+        for t in &f.tables {
             for (x, y) in N4 {
                 let q = t.offset(x, y, 0);
-                if open(q) && !spots.contains(&q) {
+                if f.open(q) && !spots.contains(&q) {
                     spots.push(q);
                 }
             }
         }
         spots.truncate(need);
-        if spots.len() < need && tables.len() < 2 {
-            // The next open tile, nearest the door, with an open seat of its own beside it.
-            let spare = |q: TilePos| open(q) && !spots.contains(&q);
-            let second = lay
-                .ground
-                .iter()
-                .copied()
-                .find(|t| spare(*t) && N4.iter().any(|(x, y)| spare(t.offset(*x, *y, 0))));
-            out.extend(second.map(|t| (K::Table, t)));
+        if spots.len() < need && f.tables.len() < 2 {
+            let open = |q: TilePos| f.open(q) && !spots.contains(&q);
+            out.extend(best_table(&f.lay.ground, open, 1).map(|t| (K::Table, t)));
         }
         out.extend(spots.into_iter().map(|p| (K::Stool, p)));
     }
-    if on_floor(K::Chest).is_empty() {
-        if let Some(p) = lay.chest.filter(|p| !out.iter().any(|(_, q)| q == p)) {
-            out.push((K::Chest, p));
-        }
+    // The chest last, once the household is seated or no more seats fit, so it never takes
+    // the room a seat or a second table needed.
+    if f.chests == 0 && !f.tables.is_empty() && out.is_empty() {
+        let chest = f
+            .lay
+            .ground
+            .iter()
+            .copied()
+            .find(|p| f.open(*p) && !f.tables.iter().any(|t| beside(*p, *t)));
+        out.extend(chest.map(|p| (K::Chest, p)));
     }
-    out.retain(|(_, p)| !taken(*p));
     out
 }
 
@@ -485,7 +518,7 @@ fn enough(plan: &HousePlan, sleepers: u32, gap: i32) -> bool {
     let n = sleepers as usize;
     floor_enough(plan.floor.len(), sleepers, gap)
         && layout(plan, gap).beds.len() >= n
-        && furnishing(plan, gap, n).seats_for(seats_wanted(n)).len() >= seats_wanted(n)
+        && layout(plan, gap).seats_for(seats_wanted(n)).len() >= seats_wanted(n)
 }
 
 /// The floor-size half of `enough`, which needs no door or layout.

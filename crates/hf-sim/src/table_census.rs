@@ -1,7 +1,7 @@
 //! OST-1304: why most houses never get a table. A read-only census of every house site, applying
-//! the same tests as step 6b of `systems::settlement` (complete walls, a `furnishing_for().table` spot,
-//! fewer than 4 open build orders, fewer than 2 floor orders posted in the pass, the slot free)
-//! and naming the first one that stops the table. It changes nothing and draws no randomness.
+//! the same tests as step 6b of `systems::settlement` (complete walls, no table standing or
+//! ordered on the floor yet, an open `houses::table_spot`, fewer than 4 open build orders, fewer
+//! than 2 floor orders posted in the pass) and naming the first one that stops the table. It changes nothing and draws no randomness.
 
 use crate::houses;
 use crate::ids::TilePos;
@@ -11,12 +11,14 @@ use crate::work::DesignationKind;
 use crate::world::{Material, Shape};
 use crate::world_state::World;
 
-/// The first reason a house has no table, in the order step 6b tests them.
+/// The first reason a house gets no new table from step 6b. Tested in the order walls, a
+/// table already there, a spot for one, then the gates (declaration order is kept for saves
+/// of the census output and `tools/enum_order.py`).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Cause {
     /// Walls not closed yet, so 6b skips the house.
     WallsOpen,
-    /// `furnishing_for().table` is empty: no spot for a table.
+    /// `houses::table_spot` finds no open ground for a table.
     NoTableSpot,
     /// A table already stands or is ordered.
     HasTable,
@@ -76,7 +78,7 @@ pub fn census(w: &World) -> Census {
         let gap = houses::bed_gap(w, c.id);
         for origin in c.house_sites.iter().copied() {
             let plan = houses::plan(w, origin);
-            let spots = houses::furnishing_for(w, &plan, gap).table;
+            let spot = houses::table_spot(w, &plan, gap);
             let floor_wanting = plan
                 .floor
                 .iter()
@@ -88,18 +90,23 @@ pub fn census(w: &World) -> Census {
                         && !w.structures.iter().any(|s| s.pos == **p)
                 })
                 .count();
-            let has_table = spots.first().is_some_and(|p| {
-                w.structures
-                    .iter()
-                    .any(|s| s.pos == *p && s.kind == StructureKind::Table)
-                    || w.designations.iter().any(|d| d.pos == *p)
-            });
+            // 6b orders a first table only while none stands or is ordered on the floor.
+            let has_table = w
+                .structures
+                .iter()
+                .any(|s| s.kind == StructureKind::Table && plan.floor.contains(&s.pos))
+                || w.designations.iter().any(|d| {
+                    matches!(
+                        d.kind,
+                        DesignationKind::BuildStructure(StructureKind::Table, _)
+                    ) && plan.floor.contains(&d.pos)
+                });
             let cause = if !houses::complete(w, &plan) {
                 Cause::WallsOpen
-            } else if spots.is_empty() {
-                Cause::NoTableSpot
             } else if has_table {
                 Cause::HasTable
+            } else if spot.is_none() {
+                Cause::NoTableSpot
             } else if open_build >= 4 {
                 Cause::OpenBuildGate
             } else if floor_wanting >= 2 {
@@ -112,7 +119,7 @@ pub fn census(w: &World) -> Census {
             rows.push(HouseRow {
                 community: c.id.0,
                 origin,
-                table_spots: spots.len(),
+                table_spots: usize::from(spot.is_some()),
                 floor_wanting,
                 cause,
             });
