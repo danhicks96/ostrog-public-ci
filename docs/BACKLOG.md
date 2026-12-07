@@ -4896,7 +4896,7 @@ A hoard is a story only when someone notices it. Tracking issue: [#270](https://
 
 ### OST-383 · The dead's named clothes are set on the ground beside the heir, who then puts on someone else's
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 Wearing a dead partner's coat is a quiet, visible act of grief. Tracking issue: [#276](https://github.com/danhicks96/ostrog-public-ci/issues/276).
 
