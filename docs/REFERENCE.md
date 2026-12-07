@@ -1412,7 +1412,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3458 strings (click to open)</summary>
+<details><summary>3459 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4264,54 +4264,55 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/director.rs:274 | caravan_returned |
 | view/director.rs:282 | settlement |
 | view/director.rs:283 | settlement |
-| view/experience.rs:181 | pending |
-| view/experience.rs:204 | water depth |
-| view/experience.rs:205 | water current |
-| view/experience.rs:206 | flooding |
-| view/experience.rs:207 | wetness |
-| view/experience.rs:208 | saturation |
-| view/experience.rs:209 | pressure |
-| view/experience.rs:210 | heat |
-| view/experience.rs:211 | cold |
-| view/experience.rs:212 | fire |
-| view/experience.rs:213 | smoke |
-| view/experience.rs:214 | spoilage |
-| view/experience.rs:215 | food exposure |
-| view/experience.rs:216 | resource depletion |
-| view/experience.rs:217 | regrowth |
-| view/experience.rs:218 | structural weakness |
-| view/experience.rs:219 | shelter |
-| view/experience.rs:220 | other |
-| view/experience.rs:221 | the ground |
-| view/experience.rs:222 | animal sign |
-| view/experience.rs:223 | a stuck building site |
-| view/experience.rs:232 | good ground: crops would do well here |
-| view/experience.rs:235 | fair ground: crops would grow at {pct}% of the pace |
-| view/experience.rs:238 | poor ground: crops would grow at {pct}% of the pace |
-| view/experience.rs:241 | a {} passed near |
-| view/experience.rs:244 | stuck for want of {count} {} |
-| view/experience.rs:251 | harm |
-| view/experience.rs:252 | illness |
-| view/experience.rs:253 | loss |
-| view/experience.rs:254 | displacement |
-| view/experience.rs:255 | death |
-| view/experience.rs:256 | safety |
-| view/experience.rs:257 | benefit |
-| view/experience.rs:258 | discovery |
-| view/experience.rs:259 | no change |
-| view/experience.rs:266 | directly observed |
-| view/experience.rs:267 | inferred |
-| view/experience.rs:268 | told by Agent#{} |
-| view/experience.rs:269 | misled by Agent#{} |
-| view/experience.rs:270 | remembered event #{} |
-| view/experience.rs:276 | open |
-| view/experience.rs:277 | attempted |
-| view/experience.rs:278 | resolved |
-| view/experience.rs:279 | failed |
-| view/experience.rs:280 | abandoned |
-| view/experience.rs:287 | pending |
-| view/experience.rs:288 | succeeded |
-| view/experience.rs:289 | failed |
+| view/experience.rs:201 | pending |
+| view/experience.rs:224 | water depth |
+| view/experience.rs:225 | water current |
+| view/experience.rs:226 | flooding |
+| view/experience.rs:227 | wetness |
+| view/experience.rs:228 | saturation |
+| view/experience.rs:229 | pressure |
+| view/experience.rs:230 | heat |
+| view/experience.rs:231 | cold |
+| view/experience.rs:232 | fire |
+| view/experience.rs:233 | smoke |
+| view/experience.rs:234 | spoilage |
+| view/experience.rs:235 | food exposure |
+| view/experience.rs:236 | resource depletion |
+| view/experience.rs:237 | regrowth |
+| view/experience.rs:238 | structural weakness |
+| view/experience.rs:239 | shelter |
+| view/experience.rs:240 | other |
+| view/experience.rs:241 | the ground |
+| view/experience.rs:242 | animal sign |
+| view/experience.rs:243 | a stuck building site |
+| view/experience.rs:252 | good ground: crops would do well here |
+| view/experience.rs:255 | fair ground: crops would grow at {pct}% of the pace |
+| view/experience.rs:258 | poor ground: crops would grow at {pct}% of the pace |
+| view/experience.rs:261 | a {} passed near |
+| view/experience.rs:264 | stuck for want of {count} {} |
+| view/experience.rs:271 | harm |
+| view/experience.rs:272 | illness |
+| view/experience.rs:273 | loss |
+| view/experience.rs:274 | displacement |
+| view/experience.rs:275 | death |
+| view/experience.rs:276 | safety |
+| view/experience.rs:277 | benefit |
+| view/experience.rs:278 | discovery |
+| view/experience.rs:279 | no change |
+| view/experience.rs:291 | someone |
+| view/experience.rs:294 | directly observed |
+| view/experience.rs:295 | inferred |
+| view/experience.rs:296 | told by {} |
+| view/experience.rs:297 | misled by {} |
+| view/experience.rs:298 | remembered event #{} |
+| view/experience.rs:304 | open |
+| view/experience.rs:305 | attempted |
+| view/experience.rs:306 | resolved |
+| view/experience.rs:307 | failed |
+| view/experience.rs:308 | abandoned |
+| view/experience.rs:315 | pending |
+| view/experience.rs:316 | succeeded |
+| view/experience.rs:317 | failed |
 | view/fold.rs:18 | suspected:{} |
 | view/fold.rs:19 | true_dream:{what} |
 | view/fold.rs:21 | carried_off:{}:{}:{} |

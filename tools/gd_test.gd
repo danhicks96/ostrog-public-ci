@@ -400,7 +400,7 @@ func test_person_inspection_formats_populated_experience() -> void:
 			{"problem": "older danger", "x": 1, "y": 2, "z": 1, "reaction": "investigate", "outcome": "failed", "expected": ""},
 		],
 		"observations": [
-			{"kind": "newer observation", "evidence": "told by Agent#7", "strength": 0.4, "full": false, "x": 3, "y": 4, "z": 1},
+			{"kind": "newer observation", "evidence": "told by Tarin", "strength": 0.4, "full": false, "x": 3, "y": 4, "z": 1},
 			{"kind": "older observation", "evidence": "directly observed", "strength": 0.9, "full": true, "x": 1, "y": 2, "z": 1},
 		],
 		"lessons": [
@@ -415,7 +415,7 @@ func test_person_inspection_formats_populated_experience() -> void:
 	}
 	var text := Rules.format_experience(d)
 	check(text.contains("newer danger at (3,4,1), chose move to safety; outcome: pending; expected safety"), "reaction formatting includes the personal attempt and expectation")
-	check(text.contains("delta: newer observation, told by Agent#7 (40%) at (3,4,1)"), "observation formatting includes personal evidence and strength")
+	check(text.contains("delta: newer observation, told by Tarin (40%) at (3,4,1)"), "observation formatting includes personal evidence and strength")
 	check(text.contains("newer cue -> safety (confidence 47%; 2 confirmations, 0 contradictions)"), "lesson formatting includes the learned association")
 	check(text.contains("newer problem (attempted; inferred); chose move to safety; outcome: pending"), "problem formatting includes status, evidence and reaction")
 	check(not text.contains("omniscient text"), "experience formatting does not invent global explanations")
