@@ -94,6 +94,13 @@
 - All 20 repeat drinks came from water believed foul when they drank; none came from below the bank. Nine had a recent matching desperate search, one an ordinary search, and ten had no matching search in the previous game-hour. A matching search does not prove which Drink goal was committed.
 - This identifies where to look next, not an attribution for all repeats or for the original historical cohort. Trace the committed Drink goal and compare its intended source with the source at the drink. No simulation change.
 
+## 2026-12-06 — attribute the repeat foul-water cases (OST-609, #203)
+
+- The committed Drink trace covered Steady seed 7 for 300 days on `1409e181e1`. It recorded 416 foul drinks and matched all 56 new flux cases to the independent event stream. There were 36 drinkers who fell ill, with 20 repeat cases and at most four cases for one drinker.
+- Ten repeat cases used a different water tile even though the drinker reached the chosen stand. Eight used the source they chose despite believing it foul. Six had no candidate they believed fit, one was parched, and one met both conditions. In the other two, the chosen source was not believed foul at choice time but was by the time they drank.
+- All 20 actual sources were believed foul before the drink, none was below the bank, and no repeat was attributed to memory eviction. The trace did not track eviction history. In all ten mismatches the intended tile was also believed foul at choice time, so the trace does not show that drinking from it would have averted illness. These counts apply to this one 300-day run, not the historical 600-day cohorts.
+- The armed tracer, unarmed tracer, and unmodified baseline each recorded 56 flux cases and ended at tick `297800400` with digest `016a1bf41a853ac0ffeccec88396c74693d3dcea56e28ad51fc8afaaa6db8827`. The existing `crates/hf-sim/tests/debuglog.rs::log_header_off_means_nothing_digest_unchanged_and_the_log_answers_why` guard and 13 probe guards passed. No simulation behavior or save format changed. Correcting source selection is separate follow-up work.
+
 ## 2026-12-05 — defer a launcher update when a save starts during preparation (#894)
 
 - Symptom — the launcher replaced the installed build even though a save that started while it prepared the update was still writing.
@@ -121,6 +128,15 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Cause checked for the current run. Whimsical seed 5 at f2d96f8 had six exhaustion events in the 19:00 hour on run-day 358. The single-option decision receipts identify the band selector, not ordinary community decisions.
 - Agents 966, 968, and 970 each chose `Seek` for their last three decisions before their respective collapse ticks 299485451, 299485693, and 299485655. Across all six agents, the last three choices were 17 `Seek`, one `Drink`, and no sleep.
 - In `choose_band`, a hungry camped member with no known forage searches before the sleep branch. The current trace does not establish that the six were part of the original eleven. Follow-up [#868](https://github.com/danhicks96/ostrog-public-ci/issues/868) tracks a bounded fix for the observed band behavior. No simulation change.
+
+## 2026-12-06 — rebuild the debug-log revision only when the checkout moves (#909)
+
+- Linked worktrees tracked the entire shared Git refs directory, so an unrelated branch
+  or fetch could recompile the simulation without changing its code or revision.
+- Track the checkout's HEAD and its current loose branch only. Packed and unborn
+  branches still watch existing ref storage until they have a loose branch.
+- A dependency-free Cargo fixture checks worktrees, detached and packed HEADs, and
+  the unknown revision in a source export. The debug-log contents are unchanged.
 
 ## 2026-11-26: keep flight tracks within one world session (OST-1500)
 
@@ -263,7 +279,8 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Symptom: `Site.grudge` and the siege module header said a host is sent at a grudge of two, while `threat::GRUDGE_HOST` is four.
 - Fix: both comments now say four and name the constant.
 - Guard: `crates/hf-sim/tests/grudge_rule.rs::the_grudge_docs_name_the_host_rule` (fails on the old wording).
-- Not done: the per-site table of hosts, sizes and endings in `examples/threat_census.rs`; OST-117 stays open for it.
+- Follow-up (2026-12-05): `examples/town_host_census.rs` reports host counts, sizes and endings by site ID. Unknown and ongoing endings stay separate, and the band loss counter is not treated as deaths. The 600-day Steady seed 8 census recorded 20 Nis hosts, all size 10, below the target of 26. The target remains open in #34. No simulation change.
+- Follow-up (2026-12-06): the census also reports the longest series of confirmed host dispatches from each site with every consecutive interval under 20 days. Missing starts or gaps leave it unknown. The earlier count-only run did not retain dispatch ticks, so the natural-run cadence is not yet measured.
 
 ## 2026-11-30: verify all incoming commit identities
 
@@ -285,6 +302,12 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
 - Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
 - Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
+- Follow-up (2026-12-06): a child now waits at the edge until a leaving parent is
+  also at the edge and at most one tile away on the same level. Departure is
+  decided before either is marked off the map, so both leave on the same check
+  regardless of agent order. Guards cover a distant parent, another level, and
+  the same-stripe exit. The reachable-edge guard now requires actual alternate
+  and nearest-open departures. The #49 long-run matrix is not measured here.
 ## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
 
 - Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it

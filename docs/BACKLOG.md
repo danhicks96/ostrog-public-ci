@@ -402,13 +402,15 @@ Exile reactions have no census. Measure re-pairing delay, following, grudges aga
 
 ### OST-437 · Every couple is equally likely to have a child: nobody wants children more or less than anyone else
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
 
 Merged in #817 with its guard tests; the measured part of the acceptance is not yet recorded, so the entry stays in review.
 
 Every eligible couple has the same chance of a child. Give each person a saved desire for children drawn from dispositions and a seeded term, modified by family events, existing children and food security. Combine the two desires while retaining the current mean chance before tuning. Tracking issue: [#111](https://github.com/danhicks96/ostrog-public-ci/issues/111).
 
 **Acceptance:** Test `crates/hf-sim/tests/generations.rs::couples_who_want_children_have_more`: over 400 built couple-years, the top desire quartile has at least twice the births of the bottom. Done when the test passes and seed 5's births are within 15% of before (mean unchanged; a related item tunes the level).
+
+The seed-5 comparison finished at day 600 with 19 births before the change and 20 after it (+5.26%, inside the ±15% band). The named guard also passed. [Measured acceptance](https://github.com/danhicks96/ostrog-public-ci/issues/111#issuecomment-7465327835).
 
 ### OST-438 · A couple who want a child never do anything about it: no home made ready, no staying near
 
@@ -940,7 +942,7 @@ Mood adds every long memory together with no bound, no fading and no habituation
 
 A suspicion held by three neighbours reads like one held by one. When three different community members come to hold a suspicion of the same person, say it once per person per twenty days with an appended Notable `WidelySuspected` event, and not again for a fourth.
 
-Merged in #730. The separate 600-day frequency measurement is tracked in [#731](https://github.com/danhicks96/ostrog-public-ci/issues/731).
+Merged in #730. The separate [600-day frequency measurement](https://github.com/danhicks96/ostrog-public-ci/issues/731#issuecomment-7465328664) recorded 701 whispers about 96 people, with no repeat gap shorter than 20 days.
 
 **Acceptance:** Three neighbours who suspect a marked sleeper on different nights give exactly one `WidelySuspected` with a count of three, on the night of the third, and none after a fourth. The enum-order check passes and a FIXLOG entry is added.
 
@@ -2758,7 +2760,7 @@ Watcher. The share of the screen drawn as pose 0 is the number OST-811 exists to
 
 ### OST-888 · A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first). Tracking issue: [#463](https://github.com/danhicks96/ostrog-public-ci/issues/463).
 
@@ -3700,11 +3702,13 @@ Two rules for the same ice would contradict each other on screen: a fisher on th
 
 ### OST-609 · Find out why the same people take the flux from foul water up to ten times
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#899](https://github.com/danhicks96/ostrog-public-ci/pull/899)
 
-The fix in a related item and a related item should target the real cause. If (a) is the main one, the lesson alone fixes it. If (b), the desperation rule needs care. If (c), the eye's scan needs a level below. Tracking issue: [#203](https://github.com/danhicks96/ostrog-public-ci/issues/203). The current seed-7, 300-day trace found 20 repeat cases, all from a source believed foul at the moment of drinking. None were below their bank. Nine had a recent matching desperate search and one a matching ordinary search. Ten had no matching search in the preceding game-hour. The next probe should record the committed Drink goal and the actual source it uses so those cases can be attributed rather than guessed.
+The 300-day Steady seed-7 trace attributed 20 repeat cases. Ten drank from a different tile at the chosen stand, eight chose water they already believed foul under need, and two came to believe their chosen water was foul before drinking it. None used a below-bank source. The run did not establish memory eviction or explain the historical cohorts. See the [fix log](history/FIXLOG.md) for the full tally and digest. Tracking issue [#203](https://github.com/danhicks96/ostrog-public-ci/issues/203) covers the investigation. Correcting the source mismatch is separate work.
 
-**Acceptance:** Done when the tally (share of repeat cases due to (a), (b), (c) or something else) is posted on a related item and fix log. The digest is unchanged with debug logging off: the existing `tests/debuglog.rs` guard still passes.
+**Acceptance:** Record the attribution in the fix log and tracking issue. The armed, unarmed, and unmodified runs match, and the existing `tests/debuglog.rs` digest guard passes.
+
+The selected-source mismatch has its own behavior follow-up in [#900](https://github.com/danhicks96/ostrog-public-ci/issues/900).
 
 ### OST-610 · A valley that buries several people from the same ice never makes a rule, a taboo or a mark about it
 
@@ -3726,7 +3730,7 @@ A taboo nobody keeps is cosplay. It should change what the people who keep it do
 
 ### OST-201 · Nobody can see what mood is made of across a colony: add the mood-term keys to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Every mood change in this group of items needs a before/after number. Without one, a retune is judged by feel, which is how a related item's breakdown storm got in. Tracking issue: [#193](https://github.com/danhicks96/ostrog-public-ci/issues/193).
 
