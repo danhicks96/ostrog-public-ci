@@ -220,6 +220,18 @@ impl crate::agents::Agent {
         }
     }
 
+    /// Appended (OST-308): how readily they take up a chore nobody posted, such as mending a
+    /// worn stockpile: 0.4 + 0.9 × industry, so the industrious are the ones seen at it.
+    /// A legacy person reads by the industry traits.
+    pub fn chore_weight(&self) -> f32 {
+        match self.current_dispositions() {
+            Some(d) => 0.4 + 0.9 * d.industry,
+            None if self.traits.has(crate::mind::Trait::Industrious) => 1.21,
+            None if self.traits.has(crate::mind::Trait::Easygoing) => 0.49,
+            None => 0.85,
+        }
+    }
+
     /// Appended (#1758): when the stores run short, the hard workers are the first out with a
     /// basket; 1.0 for a legacy person.
     pub fn stock_weight(&self) -> f32 {
