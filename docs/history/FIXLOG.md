@@ -1,33 +1,28 @@
 # Fix log
 
-## 2026-12-07 — take a meal or water break before ordinary work becomes dangerous (#939)
+## 2026-12-07 — apply busy perception batches in parallel (#914)
 
-- Five people in the ten-day autonomy replay crossed into starvation while they kept tanning,
-  carving or making furniture despite known food. Critical hunger and thirst could not interrupt
-  a work plan at a stationary work step.
-- At such a step, a worker can choose a reachable meal or drink using their existing knowledge.
-  A remembered but picked-bare plant is not a reason to stop. A successful break releases the
-  old leases and leaves the designation's progress and delivered materials available. Fetching
-  inputs, emergency aid and fey work keep their existing interruption rules. Once a need
-  turns critical, check for a break every two game minutes, sooner than the ordinary rethink
-  interval. On the ten-day fixture, tanning could cross the starvation line before that interval.
-## 2026-12-07 — relieve a vacant night watch when someone has rested (#947)
-
-- Seed 2 had a nearby uninvited camp, but none of eight adults met the existing rest threshold
-  at 21:00. An hour later all did, with no second opportunity until 02:00. Some named sleepers
-  also stayed in bed after their watch began.
-- Retry vacant shifts at quarter-hour intervals without replacing an active watcher. Keep the
-  food and rest thresholds, check thirst and reachability, and let a fit named sleeper get up
-  for their usual choice to keep the watch. Welcomed camps do not call a watch.
-- Guard the missed first call, resumed eligibility, waking and undisturbed assignment. The
-  seeded rotation count measures nights exposed to an uninvited camp at a call.
-
+- Notes and learning belong to one person's own mind. In a busy look, workers now apply those
+  updates to distinct people. Community exploration, the inspect trace, and hazard observations
+  still apply in roster order. Small batches stay on the main thread.
+- In four matched 500-person full-day rehearsals, mean tick time fell from 6.204 to 5.383 ms
+  and p99 from 13.011 to 11.385 ms. All terminal worlds and chronicles matched byte for byte.
+  The shared-host timing targets remain unmet.
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 
 - The exported client reported a missing plain thistle texture when a weed reached the
   view. All six numbered sheets were packed, but the renderer did not route thistles to them.
 - Use the staged plant path so growth selects the sheet and winter selects its dormant
   variant. A guard checks every family generated with staged sheets is in that route.
+
+## 2026-12-07 — show every term that moves a Why? score (#948)
+
+- The native inspect panel said a rest score of 0.23 came from a base of 0.20 and
+  temperament ×1.15, then omitted temperament from the weighed-options equation.
+- Pass the existing spirits and temperament terms through the inspect bridge and spell
+  out non-neutral values in each option. Neutral terms don't take another line.
+  Decisions and saved state are unchanged. The GDScript guard contrasts the old and
+  repaired equation with both factors active.
 
 ## 2026-12-07 — move cold character palette swaps out of the script loop (#932)
 
@@ -89,6 +84,34 @@
 - A 64-sample headless comparison on the frozen 500-person fixture reduced the terrain
   transfer mean from 22.83 ms to 1.46 ms. Every level and the ground map had the same byte
   digest. This checks the renderer bridge, not complete rendered frame time.
+## 2026-12-06 — a bereaved partner is kin of the dead when a camp moves (OST-888, #463)
+
+- `life::die` clears the survivor's `partner` before anyone asks, so `moving::consider`'s two partner checks (`a.partner == Some(dead)` for who is most touched, and a partner among the dead for the graves that hold someone) could never be true. A widow or widower counted as untouched by the death, was never the one to propose the move as kin of the dead, and was never held by the partner's grave.
+- Both checks now read the survivor's `former` record of a pairing that ended in death (`Parted::Died`), which `die` writes. The dead person's own `partner` field was not used, because someone who leaves the valley is also kept as not alive and keeps that field.
+- Guards: `tests/moving.rs::a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves` (the widow, not the lowest id, proposes) and `a_bereaved_partner_stays_for_the_grave` (with low regard for another leader, the widow stays for "the graves of their own", not "does not trust"). Both fail on main.
+- Behaviour change: who proposes a move and who stays. Seeded digests move where a camp considers moving after a partner's death.
+
+## 2026-12-07 — take a meal or water break before ordinary work becomes dangerous (#939)
+
+- Five people in the ten-day autonomy replay crossed into starvation while they kept tanning,
+  carving or making furniture despite known food. Critical hunger and thirst could not interrupt
+  a work plan at a stationary work step.
+- At such a step, a worker can choose a reachable meal or drink using their existing knowledge.
+  A remembered but picked-bare plant is not a reason to stop. A successful break releases the
+  old leases and leaves the designation's progress and delivered materials available. Fetching
+  inputs, emergency aid and fey work keep their existing interruption rules. Once a need
+  turns critical, check for a break every two game minutes, sooner than the ordinary rethink
+  interval. On the ten-day fixture, tanning could cross the starvation line before that interval.
+## 2026-12-07 — relieve a vacant night watch when someone has rested (#947)
+
+- Seed 2 had a nearby uninvited camp, but none of eight adults met the existing rest threshold
+  at 21:00. An hour later all did, with no second opportunity until 02:00. Some named sleepers
+  also stayed in bed after their watch began.
+- Retry vacant shifts at quarter-hour intervals without replacing an active watcher. Keep the
+  food and rest thresholds, check thirst and reachability, and let a fit named sleeper get up
+  for their usual choice to keep the watch. Welcomed camps do not call a watch.
+- Guard the missed first call, resumed eligibility, waking and undisturbed assignment. The
+  seeded rotation count measures nights exposed to an uninvited camp at a call.
 
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 

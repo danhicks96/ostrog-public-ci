@@ -100,6 +100,15 @@ fn nearest_community(w: &World, p: TilePos, radius: i32) -> Option<CommunityId> 
         .map(|c| c.id)
 }
 
+/// Whether `a`'s partner was `dead` when `dead` died (OST-888). `life::die` clears the
+/// survivor's `partner` before anyone here asks, so the survivor's `former` record of a pairing
+/// that ended by death is the link; `partner` alone never names the dead.
+fn widowed_by(a: &crate::agents::Agent, dead: AgentId) -> bool {
+    a.former
+        .iter()
+        .any(|(p, _, how)| *p == dead && *how == crate::agents::Parted::Died)
+}
+
 fn members(w: &World, cid: CommunityId) -> Vec<usize> {
     (0..w.agents.len())
         .filter(|&i| {
@@ -174,7 +183,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
     let touched = |i: usize| {
         let a = &w.agents[i];
         let kin_lost = lost.iter().filter(|(d, kids)| {
-            a.partner == Some(*d) || a.children.contains(d) || kids.contains(&a.id)
+            widowed_by(a, *d) || a.children.contains(d) || kids.contains(&a.id)
         });
         kin_lost.count() as f32 * 2.0 - a.mood
     };
@@ -312,7 +321,11 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         let regard = a.opinion_of(lead_id);
         let hardship = touched(i).max(0.0) * 0.2 + (-a.mood).max(0.0) * 0.5;
         // What holds them: kin buried here, and the years they have lived here.
-        let graves = (a.partner.is_some_and(|p| gone.contains(&p)) as usize
+        let graves = (a
+            .former
+            .iter()
+            .filter(|(p, _, how)| *how == crate::agents::Parted::Died && gone.contains(p))
+            .count()
             + a.children.iter().filter(|c| gone.contains(c)).count()) as f32;
         // The years they have lived here, not their age (#209: every grown arrival was held
         // by "this is home" from day one). An old save has no `came`: the community's founding.
