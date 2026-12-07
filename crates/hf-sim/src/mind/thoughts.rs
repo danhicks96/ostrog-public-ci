@@ -121,9 +121,10 @@ pub enum ThoughtKind {
     /// Appended (OST-431): someone dear was sent out of the valley.
     LovedOneExiled,
     /// Appended (OST-317): woke in a bed in a house with too little floor for the beds in it
-    /// (`RoomStats::space` below 0.15).
+    /// (`RoomStats::space` below `strain::CRAMPED_SPACE`, beds counted as sleepers).
     SleptCramped,
-    /// Appended (OST-317): woke in a bed in a house worth being in (`impressiveness` above 0.35).
+    /// Appended (OST-317): woke in a bed in a house worth being in (`impressiveness` above
+    /// `strain::FINE_ROOM`).
     SleptInAFineRoom,
 }
 

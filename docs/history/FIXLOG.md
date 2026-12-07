@@ -45,6 +45,7 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+
 ## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
 
 - Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
