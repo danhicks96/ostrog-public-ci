@@ -396,3 +396,13 @@ on main at `c5ea682` and on this branch gives the same four digests (seed 3 day 
 `e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b`, seed 7 day 3
 `cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`, tick-0 digests as before):
 nobody goes through the ice in the first three days, so the new row does not appear.
+
+## 2026-12-07 — A fear of the ice from a drowning seen (OST-350, #104)
+
+`Agent` gains a saved `fears` field, not written while empty, and a `fears_observe` stage after
+`feel_observe` reads `WentThroughIce`. `tools/ci_digests.py` on this branch gives the same day-3
+digests as main (seed 3 `e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b`, seed 7
+`cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`): nobody goes through the ice
+in three days, and an empty `fears` adds no key. Tick 0 here is seed 3 `eb46de5b…f183`, seed 7
+`81374043…cee5`; main's were not rebuilt, but day 3 matching means the agents encode as before. After the first fall seen, each first fear records a `CameToFear` row, which takes an event
+id, so later ids (and rolls seeded by them) shift. Nothing reads a fear yet (OST-351).

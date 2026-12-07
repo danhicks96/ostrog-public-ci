@@ -1602,6 +1602,12 @@ pub enum EventKind {
         at: TilePos,
         survived: bool,
     },
+    /// Appended (OST-350): `agent` has come to fear `of` (fears.rs); only when a fear is first
+    /// held, not when it grows (D106).
+    CameToFear {
+        agent: AgentId,
+        of: crate::mind::fears::FearOf,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1853,6 +1859,10 @@ impl Event {
             ValleyFallow { .. } => vec![],
             AimTaken { agent, .. } => vec![*agent],
             WentThroughIce { agent, .. } => vec![*agent],
+            CameToFear { agent, of } => match of {
+                crate::mind::fears::FearOf::Person(p) => vec![*agent, *p],
+                _ => vec![*agent],
+            },
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -1997,6 +2007,7 @@ impl Event {
             ValleyFallow { .. } => "valley_fallow",
             AimTaken { .. } => "aim_taken",
             WentThroughIce { .. } => "through_ice",
+            CameToFear { .. } => "came_to_fear",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",

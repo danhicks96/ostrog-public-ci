@@ -671,6 +671,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Suspected | suspected | Notable | {by} has come to suspect {of}: {because}. |
 | ValleyFallow | valley_fallow | Notable | The valley lies empty. |
 | WentThroughIce | through_ice | Notable | {agent} went through the ice. |
+| CameToFear | came_to_fear | Minor | {agent} has come to fear {what}. / the place where it happened / it |
 | AimTaken | aim_taken | Minor | {agent} has set their mind on {what}: {because}. |
 | RaisedAlarm | raised_alarm | Notable | {by} was keeping watch and called out: {what} at the stores. |
 | WidelySuspected | widely_suspected | Notable | {of} is whispered about: {count} now say {because}. |
@@ -1413,7 +1414,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3489 strings (click to open)</summary>
+<details><summary>3497 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1474,9 +1475,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:531 | fur |
-| agents.rs:532 | feathers |
-| agents.rs:533 | scales |
+| agents.rs:535 | fur |
+| agents.rs:536 | feathers |
+| agents.rs:537 | scales |
 | aims.rs:40 | own_bed |
 | aims.rs:41 | win |
 | aims.rs:42 | get_even |
@@ -2198,24 +2199,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:588 | {name} is already back with the others |
-| opening.rs:589 | what became of {name} is already known |
-| opening.rs:601 | no sign of {who} here |
-| opening.rs:612 | {who} was alive, and is coming back |
-| opening.rs:619 | something |
-| opening.rs:623 | {who} had died there, of {cause} |
-| opening.rs:802 | coming through the portal |
-| opening.rs:954 | the herb-woman |
-| opening.rs:957 | apprenticed to {master} |
-| opening.rs:966 | the carpenter |
-| opening.rs:967 | apprenticed to {master} |
-| opening.rs:976 | the smith |
-| opening.rs:977 | apprenticed to {master} |
-| opening.rs:993 | the quarry |
-| opening.rs:994 | apprenticed to {master} |
-| opening.rs:998 | the baker |
-| opening.rs:999 | apprenticed to {master} |
-| opening.rs:1111 | brought through the portal |
+| opening.rs:589 | {name} is already back with the others |
+| opening.rs:590 | what became of {name} is already known |
+| opening.rs:602 | no sign of {who} here |
+| opening.rs:613 | {who} was alive, and is coming back |
+| opening.rs:620 | something |
+| opening.rs:624 | {who} had died there, of {cause} |
+| opening.rs:803 | coming through the portal |
+| opening.rs:955 | the herb-woman |
+| opening.rs:958 | apprenticed to {master} |
+| opening.rs:967 | the carpenter |
+| opening.rs:968 | apprenticed to {master} |
+| opening.rs:977 | the smith |
+| opening.rs:978 | apprenticed to {master} |
+| opening.rs:994 | the quarry |
+| opening.rs:995 | apprenticed to {master} |
+| opening.rs:999 | the baker |
+| opening.rs:1000 | apprenticed to {master} |
+| opening.rs:1112 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2453,14 +2454,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:468 | scenario |
-| scenario.rs:509 | brought by the founders |
-| scenario.rs:875 | scenario |
-| scenario.rs:882 | scenario |
-| scenario.rs:890 | scenario |
-| scenario.rs:909 | scenario |
-| scenario.rs:929 | scenario |
-| scenario.rs:1099 | scenario |
+| scenario.rs:470 | scenario |
+| scenario.rs:511 | brought by the founders |
+| scenario.rs:877 | scenario |
+| scenario.rs:884 | scenario |
+| scenario.rs:892 | scenario |
+| scenario.rs:911 | scenario |
+| scenario.rs:931 | scenario |
+| scenario.rs:1101 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -2855,6 +2856,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/dispositions.rs:78 | communal |
 | mind/dispositions.rs:96 | irritable |
 | mind/dispositions.rs:102 | exhausted |
+| mind/fears.rs:34 | the ice |
+| mind/fears.rs:35 | deep water |
+| mind/fears.rs:36 | the dark |
+| mind/fears.rs:37 | fire |
+| mind/fears.rs:38 | beasts |
+| mind/fears.rs:39 | strangers |
+| mind/fears.rs:40 | heights |
 | mind/feelings.rs:31 | afraid |
 | mind/feelings.rs:32 | grieving |
 | mind/feelings.rs:33 | angry |
@@ -4400,6 +4408,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:202 | turned_away |
 | view/history.rs:202 | would_not_stay |
 | view/history.rs:203 | through_ice |
+| view/history.rs:203 | came_to_fear |
 | view/history.rs:204 | custom_formed |
 | view/history.rs:204 | custom_adopted |
 | view/history.rs:204 | custom_lapsed |
@@ -4727,27 +4736,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1855 | It was over {}. |
-| view/narrate.rs:1861 | because they were  |
-| view/narrate.rs:1862 | the missing |
-| view/narrate.rs:1863 | They were worried about the people still missing. |
-| view/narrate.rs:1865 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1866 | They broke down {cause}. |
-| view/narrate.rs:1869 | No one could name the cause. |
-| view/narrate.rs:1901 | some {} |
-| view/narrate.rs:1902 | a torch |
-| view/narrate.rs:1903 | a sheaf of grain |
-| view/narrate.rs:1904 | a stone block |
-| view/narrate.rs:1923 | aeiouAEIOU |
-| view/narrate.rs:1924 | {} {what} |
-| view/narrate.rs:1924 | an |
-| view/narrate.rs:1924 | a |
-| view/narrate.rs:1930 | first |
-| view/narrate.rs:1931 | second |
-| view/narrate.rs:1932 | third |
-| view/narrate.rs:1933 | fourth |
-| view/narrate.rs:1934 | fifth |
-| view/narrate.rs:1935 | {n}th |
+| view/narrate.rs:1863 | It was over {}. |
+| view/narrate.rs:1869 | because they were  |
+| view/narrate.rs:1870 | the missing |
+| view/narrate.rs:1871 | They were worried about the people still missing. |
+| view/narrate.rs:1873 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1874 | They broke down {cause}. |
+| view/narrate.rs:1877 | No one could name the cause. |
+| view/narrate.rs:1909 | some {} |
+| view/narrate.rs:1910 | a torch |
+| view/narrate.rs:1911 | a sheaf of grain |
+| view/narrate.rs:1912 | a stone block |
+| view/narrate.rs:1931 | aeiouAEIOU |
+| view/narrate.rs:1932 | {} {what} |
+| view/narrate.rs:1932 | an |
+| view/narrate.rs:1932 | a |
+| view/narrate.rs:1938 | first |
+| view/narrate.rs:1939 | second |
+| view/narrate.rs:1940 | third |
+| view/narrate.rs:1941 | fourth |
+| view/narrate.rs:1942 | fifth |
+| view/narrate.rs:1943 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |
@@ -8641,19 +8650,20 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 72 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
 | 73 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
 | 74 | feel_observe | `feel::observe` | events felt by those they touch |
-| 75 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 76 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 77 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 78 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 79 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 80 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 81 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 82 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 83 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 84 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 85 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 86 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 87 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 75 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
+| 76 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 77 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 78 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 79 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 80 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 81 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 82 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 83 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 84 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 85 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 86 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 87 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 88 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 
