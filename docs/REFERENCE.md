@@ -3565,9 +3565,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:95 | remembering {name}, who died of {cause} |
 | systems/moods.rs:333 | made in a fey mood, {} |
 | systems/moods.rs:335 | a figure of {}, made in a fey mood, {} |
-| systems/movement.rs:149 | fell through the floor |
-| systems/movement.rs:226 | slipped going down and fell |
-| systems/movement.rs:277 | fell |
+| systems/movement.rs:159 | fell through the floor |
+| systems/movement.rs:236 | slipped going down and fell |
+| systems/movement.rs:287 | fell |
 | systems/moving.rs:31 | old age |
 | systems/moving.rs:45 | strangers from {} took from the store |
 | systems/moving.rs:50 | the rock came down |
