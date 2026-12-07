@@ -2512,6 +2512,65 @@ fn top_family_share_is_the_median_person_read_long_enough() {
     assert_eq!(key(&r, "work_hours_build"), 0.0);
 }
 
+/// OST-553: each family's hours are reported under its own key. One person is held on an order of
+/// each family in turn, for a different number of hours each: 1 to 8, 36 in all.
+#[test]
+fn every_family_is_reported_under_its_own_key() {
+    use hf_sim::work::DesignationKind as K;
+    let (mut w, p) = party(1);
+    let table = [
+        ("work_hours_build", K::Chop),
+        ("work_hours_farm", K::Sow),
+        ("work_hours_cook", K::Cook),
+        ("work_hours_craft", K::Craft(0)),
+        ("work_hours_haul", K::Haul),
+        ("work_hours_hunt_fish", K::Fish),
+        ("work_hours_mine", K::Mine),
+        ("work_hours_tend", K::Tend(AgentId(1))),
+    ];
+    let mut tally = AliveTally::with_min_hours(36);
+    for (n, (_, kind)) in table.iter().enumerate() {
+        w.agents[p[0]].activity = working_on(&mut w, n as u32 + 1, *kind);
+        for _ in 0..=n {
+            tally.observe_hour(&w);
+            w.meta.tick += TICKS_PER_HOUR;
+        }
+    }
+    let r = tally.report();
+    for (n, (name, _)) in table.iter().enumerate() {
+        assert_eq!(key(&r, name), (n + 1) as f64, "{name}");
+    }
+    // The most worked family has 8 of the 36 hours.
+    assert!((key(&r, "work_top_family_share") - 8.0 / 36.0).abs() < TOL);
+    assert_eq!(key(&r, "work_top_family_n"), 1.0);
+}
+
+/// OST-553: the share is out of working hours only, while `min_hours` counts the hours sampled in
+/// any activity. One person is sampled 10 hours, 3 farming, 1 mining and 6 loitering, and is read
+/// with a minimum of 8: 3 of 4 working hours.
+#[test]
+fn top_family_share_leaves_out_hours_not_worked() {
+    use hf_sim::work::DesignationKind;
+    let (mut w, p) = party(1);
+    let farm = working_on(&mut w, 1, DesignationKind::Sow);
+    let mine = working_on(&mut w, 2, DesignationKind::Mine);
+    let mut tally = AliveTally::with_min_hours(8);
+    for hour in 0..10 {
+        w.agents[p[0]].activity = match hour {
+            0..=2 => farm.clone(),
+            3 => mine.clone(),
+            _ => loitering(),
+        };
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let r = tally.report();
+    assert_eq!(key(&r, "work_top_family_share"), 0.75);
+    assert_eq!(key(&r, "work_top_family_n"), 1.0);
+    assert_eq!(key(&r, "work_hours_farm"), 3.0);
+    assert_eq!(key(&r, "work_hours_mine"), 1.0);
+}
+
 /// OST-553: every kind of order has a family.
 #[test]
 fn every_kind_of_order_has_a_family() {
