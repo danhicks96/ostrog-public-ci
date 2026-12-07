@@ -2307,17 +2307,46 @@ fn plan_upper_sleeping(
     }
 
     let ring = crate::houses::walls(&plan.upper_floor);
-    let walls_done = ring
-        .iter()
-        .all(|(p, _)| w.grid.get(*p).shape == Shape::Wall);
+    // Over a door between the house's parts (an annex's way through, `houses::annex`) the upper
+    // ring is a door too: walled, it cut the annex half of the upper floor off from the stair,
+    // and that half's walls were posted for ever to no one able to reach them (#1006: seed 5's
+    // first house, 95% of its failing build orders).
+    let through = upper_doors_through(&plan);
+    let is_door = |w: &World, p: TilePos| w.grid.get(p).flags.has(crate::world::TileFlags::DOOR);
+    let walls_done = ring.iter().all(|(p, _)| {
+        w.grid.get(*p).shape == Shape::Wall && (!through.contains(p) || is_door(w, *p))
+    });
     if !walls_done {
+        // A wall order already standing where the way through belongs is withdrawn.
+        let wrong = crate::work::designation::split_off(&mut w.designations, |d| {
+            !(!d.done
+                && through.contains(&d.pos)
+                && matches!(d.kind, DesignationKind::BuildWall(_)))
+        });
+        w.give_back(wrong);
         for (p, _) in ring {
-            if w.grid.get(p).shape != Shape::Wall
+            let door = through.contains(&p);
+            let built = if door {
+                is_door(w, p)
+            } else {
+                w.grid.get(p).shape == Shape::Wall
+            };
+            if !built
                 && !w.designations.iter().any(|d| {
-                    !d.done && d.pos == p && matches!(d.kind, DesignationKind::BuildWall(_))
+                    !d.done
+                        && d.pos == p
+                        && matches!(
+                            d.kind,
+                            DesignationKind::BuildWall(_) | DesignationKind::BuildDoor
+                        )
                 })
             {
-                post(w, DesignationKind::BuildWall(wall), p, 7);
+                // A door goes into a wall already standing there (an older save) as into a gap.
+                if door {
+                    post(w, DesignationKind::BuildDoor, p, 7);
+                } else {
+                    post(w, DesignationKind::BuildWall(wall), p, 7);
+                }
             }
         }
         return true;
@@ -4241,6 +4270,23 @@ pub fn building_way(
 
 /// Whether this community has learned to favour a needed upper room, and the custom that records
 /// where it learned that preference.
+/// The tiles of an upper storey's ring that stand over a door between two parts of the house
+/// below: a door with the plan's floor on both of its opposite sides (#1006).
+pub(crate) fn upper_doors_through(plan: &crate::society::HousePlan) -> Vec<TilePos> {
+    if plan.upper_floor.is_empty() {
+        return Vec::new();
+    }
+    let floor: std::collections::BTreeSet<TilePos> = plan.floor.iter().copied().collect();
+    plan.doors
+        .iter()
+        .filter(|d| {
+            let on = |dx: i32, dy: i32| floor.contains(&d.offset(dx, dy, 0));
+            (on(1, 0) && on(-1, 0)) || (on(0, 1) && on(0, -1))
+        })
+        .map(|d| d.offset(0, 0, 1))
+        .collect()
+}
+
 fn upper_storey_way(w: &World, cid: crate::ids::CommunityId) -> Option<&crate::culture::Custom> {
     w.customs.iter().find(|c| {
         c.community == cid && !c.lapsed && matches!(c.kind, crate::culture::CustomKind::UpperStorey)
