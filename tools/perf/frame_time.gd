@@ -19,6 +19,7 @@ var warmup := 30
 var target_frames := 600
 var measured := 0
 var total_frames := 0
+var previous_draw_us := 0
 var refresh_accum := 0.0
 var save_path := ""
 var csv_path := ""
@@ -43,6 +44,10 @@ func _process(_delta: float) -> bool:
 	return false
 
 func _start() -> void:
+	if DisplayServer.get_name().to_lower() == "headless":
+		print("FRAME_TIME requires a windowed renderer; use frame_prep.gd for a headless measurement")
+		quit(2)
+		return
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2:
 		print("FRAME_TIME usage: SAVE CSV [FRAMES] [WARMUP]")
@@ -66,7 +71,7 @@ func _start() -> void:
 		print("FRAME_TIME cannot open CSV: %s" % csv_path)
 		quit(1)
 		return
-	output.store_line("frame,wall_ms,process_ms,render_wait_ms,sim_thread_ms,worker_busy_ms,worker_count,within_16_7,over_33")
+	output.store_line("frame,wall_ms,process_ms,render_wait_ms,sim_thread_ms,worker_busy_ms,worker_count,within_16_7,over_33,process_to_draw_ms")
 
 	sim = SimHost.new()
 	get_root().add_child(sim)
@@ -91,8 +96,11 @@ func _start() -> void:
 	camera.position = Vector2(centre.x, centre.y) * 32.0 + Vector2(16, 16)
 	camera.make_current()
 
-	print("FRAME_TIME start save=%s frames=%d warmup=%d window=1920x1080 vsync=off renderer=%s" % [
-		save_path, target_frames, warmup, ProjectSettings.get_setting("rendering/renderer/rendering_method", "unknown")])
+	print("FRAME_TIME start save=%s frames=%d warmup=%d requested_window=1920x1080 actual_window=%s requested_vsync=off reported_vsync_mode=%d max_fps=%d renderer=%s adapter=%s" % [
+		save_path, target_frames, warmup, str(DisplayServer.window_get_size()),
+		DisplayServer.window_get_vsync_mode(), Engine.max_fps,
+		ProjectSettings.get_setting("rendering/renderer/rendering_method", "unknown"),
+		RenderingServer.get_video_adapter_name()])
 	# The next process callback owns the first frame; setting this true here would leave the
 	# harness rendering forever without ever entering _measure_one_frame.
 	measuring = false
@@ -113,11 +121,20 @@ func _measure_one_frame(delta: float) -> void:
 		view.refresh()
 	var sim_ms: float = sim.last_step_ms()
 	await RenderingServer.frame_post_draw
-	var wall_ms := (Time.get_ticks_usec() - frame_start) / 1000.0
+	var completed_draw_us := Time.get_ticks_usec()
+	var preceding_draw_us := previous_draw_us
+	previous_draw_us = completed_draw_us
+	var wall_ms := (completed_draw_us - preceding_draw_us) / 1000.0
+	var process_to_draw_ms := (completed_draw_us - frame_start) / 1000.0
 	var process_s := float(Performance.get_monitor(Performance.TIME_PROCESS))
 	var process_ms := process_s * 1000.0
-	var render_wait_ms := maxf(0.0, wall_ms - process_ms)
+	var render_wait_ms := maxf(0.0, process_to_draw_ms - process_ms)
 	var worker_ms := 0.0  # Stage 1 has no render-preparation worker pool yet.
+	# The interval includes frame pacing, scheduler delays and work before _process.
+	# The first draw only establishes one end of the interval.
+	if preceding_draw_us == 0:
+		measuring = false
+		return
 	total_frames += 1
 	if total_frames <= warmup:
 		measuring = false
@@ -130,7 +147,8 @@ func _measure_one_frame(delta: float) -> void:
 	worker_samples.append(worker_ms)
 	output.store_line(",".join(PackedStringArray([
 		str(measured), _f(wall_ms), _f(process_ms), _f(render_wait_ms), _f(sim_ms), _f(worker_ms),
-		"0", "1" if wall_ms <= FRAME_BUDGET_MS else "0", "1" if wall_ms > FRAME_HARD_LIMIT_MS else "0"])))
+		"0", "1" if wall_ms <= FRAME_BUDGET_MS else "0", "1" if wall_ms > FRAME_HARD_LIMIT_MS else "0",
+		_f(process_to_draw_ms)])))
 	measuring = false
 	if measured >= target_frames:
 		_finish()

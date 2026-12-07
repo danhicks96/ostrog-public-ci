@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = ROOT / "tools" / "perf" / "frame_time.gd"
-PLAN = ROOT / "docs" / "plan" / "WP-06-renderer-art.md"
+PLAN = ROOT / "docs" / "design-renderer.md"
 
 
 def main() -> None:
@@ -14,8 +14,18 @@ def main() -> None:
     required = (
         "DisplayServer.window_set_size(Vector2i(1920, 1080))",
         "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)",
+        "DisplayServer.window_get_size()",
+        "DisplayServer.window_get_vsync_mode()",
+        "RenderingServer.get_video_adapter_name()",
         "RenderingServer.frame_post_draw",
         "Performance.TIME_PROCESS",
+        'DisplayServer.get_name().to_lower() == "headless"',
+        "var preceding_draw_us := previous_draw_us",
+        "previous_draw_us = completed_draw_us",
+        "var wall_ms := (completed_draw_us - preceding_draw_us) / 1000.0",
+        "var process_to_draw_ms := (completed_draw_us - frame_start) / 1000.0",
+        "if preceding_draw_us == 0:",
+        "maxf(0.0, process_to_draw_ms - process_ms)",
         'ProjectSettings.get_setting("rendering/renderer/rendering_method", "unknown")',
         "sim.last_step_ms()",
         "refresh_accum > 0.05",
@@ -27,13 +37,8 @@ def main() -> None:
     for needle in required:
         assert needle in source, f"frame-time harness lost requirement: {needle}"
     plan = PLAN.read_text(encoding="utf-8")
-    assert (
-        "Status: open (6.1 complete" in plan
-        or "Status: open (6.2 in progress" in plan
-        or "Status: open (6.2 complete" in plan
-        or "Status: open (6.3 complete" in plan
-    )
-    assert "Depends on: no dependency for 6.1-6.4" in plan
+    assert "wall time between frames" in plan
+    assert "95% of frames within 16.7 ms and none over 33 ms" in plan
     print("frame-time harness guard OK")
 
 
