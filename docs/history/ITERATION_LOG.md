@@ -385,6 +385,27 @@ moves once), and a daily `aims` stage after `projects` now records `AimTaken` ev
 bed after two nights on the ground, and the RNG-gated `GetEven`, `Win` and `MakeFine` wants drawn
 from their own `AIMS` stream). No other system reads wants yet, so nothing else people do changes.
 
+## 2026-12-07 — Muddy feet dirty the floor (OST-318, #494)
+
+Simulation digests change once someone steps on mud: `Agent` gains a saved `mud_on_feet` and the
+world a saved `floor_dirt` (both left out of the save while empty or zero, so a world nobody has
+walked mud through encodes as before). Dirt is laid only on the ground floor of a built, roofed
+house. It lowers that house's impressiveness, which the choice between equally near beds reads
+(OST-319), so once floors are dirty, bed choice can change. `tools/ci_digests.py` before (main at
+`c5ea682`, with OST-312 and OST-315) and after (this branch merged with that main):
+
+| run | before | after |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b` | `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b` | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` |
+
+By day 3 no house on either seed is roofed, so no floor is dirty; two people on seed 3 and one on
+seed 7 have mud on their feet. Clearing every `mud_on_feet` at day 3 gives back the "before"
+digest on both seeds, so by day 3 the new key is the whole difference and what people do is
+unchanged.
+
 ## 2026-12-07 — Where the ice gave way (OST-606, #158)
 
 A drowning through the ice now pushes the appended `EventKind::WentThroughIce` (at the water tile)

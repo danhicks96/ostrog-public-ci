@@ -15,6 +15,19 @@
 - Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
   −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
   tile, then `Died`). It does not build on the old code, which has no such event.
+## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
+
+- Every job waited on a posted order. Personal orders existed only for tending, study,
+  avenging and fire. A stockpile a bear had broken stood broken beside an industrious person
+  with nothing posted.
+- A grown-up who knows of a worn structure (condition under 0.8) within 30 tiles may now take
+  up mending it as a chore of their own: `Goal::Chore(ChoreKind::Mend)`, scored
+  `0.25 × (0.4 + 0.9 × industry) × distance`, under any posted order. The chore is
+  leisure-gated like study (rule 7): not at night, not hungry, not while a need presses. It
+  posts an owned `Mend` order that takes one plank and 20 minutes and leaves the structure at
+  1.0.
+- A structure can only be worn by a bear's raid today. Shrines wear by the day but are kept by
+  observance, so they are left out.
 
 ## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
 
@@ -47,6 +60,23 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+
+## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
+
+- A room's dirt was always 0, so a room's care could never show. `houses::room_stats` has a
+  `dirt` term in its impressiveness, but nothing in the world ever made a floor dirty: no dirt
+  was kept anywhere.
+- People now carry mud on their feet. Stepping onto mud loads it for six more steps (water
+  washes it off). The first ground-floor tile of a built, roofed house they step onto with mud
+  on their feet gets 0.004 dirt in the new saved `World::floor_dirt`; a plot only marked out
+  takes none. A room's dirt is the sum over its floor tiles, capped at 1, so 50 muddy entries
+  make a house 0.2 dirty, and entries off dry ground leave nothing. Nothing cleans a floor yet
+  (OST-820). Dirt lowers a room's impressiveness, which the choice between equally near beds
+  reads (OST-319), so a muddy house's beds are a little less wanted.
+- Guard: `crates/hf-sim/tests/rooms.rs::muddy_feet_dirty_the_floor` (50 entries off grass leave
+  0, 50 off mud leave 0.2 ±0.01 on the first floor tile only, 50 onto an unroofed plot leave 0).
+  It does not build on the old code (no `floor_dirt`); with only the movement change taken out it
+  fails with dirt 0, and without the roof gate it fails on the plot.
 
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 
