@@ -2270,9 +2270,15 @@ impl SimHost {
         d.set("z", a.pos.z);
         d.set("favourite", self.favourites.contains(&a.id));
 
-        // E16: personal experience only. This readout is derived from the selected agent's
-        // bounded records; it does not scan the world or expose another person's knowledge.
-        let experience = experience::inspect(a);
+        // E16: use this person’s bounded records. Resolve only the name of a recorded teller,
+        // even if the teller is away. Their knowledge is not part of this readout.
+        let experience = experience::inspect_with_tellers(a, |id| {
+            w.agents
+                .iter()
+                .chain(&w.overworld.away)
+                .find(|other| other.id == id)
+                .map(|other| other.name.as_str())
+        });
         let mut observations = VarArray::new();
         for o in experience.observations {
             let mut row = VarDictionary::new();

@@ -1,11 +1,11 @@
 //! Bounded personal experience readout for inspection (E16).
 //!
-//! This view is deliberately built from one selected agent only. It does not inspect the world,
-//! event history, or any other agent, so the client cannot accidentally turn personal knowledge
+//! This view reads one selected agent only. An optional roster lookup labels the teller already
+//! recorded in that agent’s evidence. It does not read anyone else’s knowledge or turn a report
 //! into a global fact.
 
 use crate::agents::Agent;
-use crate::ids::TilePos;
+use crate::ids::{AgentId, TilePos};
 use crate::mind::{Evidence, ObservationKind, OutcomeKind, ProblemStatus};
 
 pub const OBSERVATION_LIMIT: usize = 12;
@@ -78,6 +78,14 @@ pub struct ReactionReadout {
 
 /// Build a small, honest inspection snapshot from one person's bounded records.
 pub fn inspect(a: &Agent) -> ExperienceReadout {
+    inspect_with_tellers(a, |_| None)
+}
+
+/// Resolve labels for recorded tellers without rethinking the person’s evidence.
+pub fn inspect_with_tellers<'a>(
+    a: &Agent,
+    teller_name: impl Fn(AgentId) -> Option<&'a str>,
+) -> ExperienceReadout {
     // #480 review, FIXLOG 2026-10-29: refresh mutates old records in place, so recency uses
     // timestamps and latest insertion only as the deterministic tie break.
     let mut observations = a
@@ -97,7 +105,7 @@ pub fn inspect(a: &Agent) -> ExperienceReadout {
             kind: observation_label(o.kind),
             strength: o.strength,
             full: o.full,
-            evidence: evidence_label(o.evidence),
+            evidence: evidence_label(o.evidence, &teller_name),
             event: o.event.map(|id| id.0),
             reading: o.reading.map(reading_label),
         })
@@ -141,7 +149,7 @@ pub fn inspect(a: &Agent) -> ExperienceReadout {
             pos: p.pos,
             urgency: p.urgency,
             status: status_label(p.status),
-            evidence: evidence_label(p.evidence),
+            evidence: evidence_label(p.evidence, &teller_name),
             opened: p.opened,
             last_seen: p.last_seen,
             trigger: p.trigger.map(|id| id.0),
@@ -261,12 +269,20 @@ fn outcome_label(outcome: OutcomeKind) -> String {
     .to_string()
 }
 
-fn evidence_label(evidence: Evidence) -> String {
+fn evidence_label<'a>(
+    evidence: Evidence,
+    teller_name: &impl Fn(AgentId) -> Option<&'a str>,
+) -> String {
+    let name = |id| {
+        teller_name(id)
+            .filter(|name| !name.is_empty())
+            .unwrap_or("someone")
+    };
     match evidence {
         Evidence::Direct => "directly observed".to_string(),
         Evidence::Inferred => "inferred".to_string(),
-        Evidence::ToldBy(id) => format!("told by Agent#{}", id.0),
-        Evidence::MisledBy(id) => format!("misled by Agent#{}", id.0),
+        Evidence::ToldBy(id) => format!("told by {}", name(id)),
+        Evidence::MisledBy(id) => format!("misled by {}", name(id)),
         Evidence::Remembered(id) => format!("remembered event #{}", id.0),
     }
 }
@@ -293,11 +309,10 @@ fn attempt_outcome(actual: Option<OutcomeKind>, success: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids::{AgentId, EventId};
+    use crate::ids::EventId;
     use crate::mind::{Learning, Observation, ProblemId, Problems, ReactionAttempt, ReactionKind};
 
-    // This test uses the same selected-agent path as the bridge and proves that the read model
-    // never needs a World to produce the four personal sections.
+    // The four personal sections work even without the bridge’s optional name lookup.
     #[test]
     fn readout_preserves_evidence_deltas_and_pending_outcomes() {
         let mut learning = Learning::default();
@@ -343,8 +358,16 @@ mod tests {
         let view = inspect(agent);
         assert_eq!(view.observations.len(), 2);
         assert!(!view.observations[0].full);
-        assert_eq!(view.observations[0].evidence, "misled by Agent#7");
-        assert_eq!(view.problems[0].evidence, "told by Agent#7");
+        assert_eq!(view.observations[0].evidence, "misled by someone");
+        assert_eq!(view.observations[1].evidence, "directly observed");
+        assert_eq!(view.problems[0].evidence, "told by someone");
+        let named = inspect_with_tellers(agent, |id| (id == AgentId(7)).then_some("Tarin"));
+        assert_eq!(named.observations[0].evidence, "misled by Tarin");
+        assert_eq!(named.observations[1], view.observations[1]);
+        assert_eq!(named.problems[0].evidence, "told by Tarin");
+        assert_eq!(named.reaction_trace, view.reaction_trace);
+        assert_eq!(named.lessons, view.lessons);
+        assert_eq!(inspect_with_tellers(agent, |_| Some("")), view);
         assert_eq!(view.reaction_trace[0].outcome, "pending");
         assert_eq!(view.reaction_trace[0].reaction, "move to safety");
 
