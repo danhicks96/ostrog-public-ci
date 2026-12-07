@@ -754,9 +754,25 @@ pub fn step(w: &mut World) {
     }
 }
 
+/// OST-383: the living heir a dead partner's or parent's clothes are kept for. Nobody else puts
+/// the set on, and the heir only where it lies (life.rs).
+pub fn clothes_kept_for(w: &World, it: &crate::items::Item) -> Option<AgentId> {
+    if it.kind != ItemKind::Clothes {
+        return None;
+    }
+    let s = it.story.as_ref()?;
+    s.keepsake_of.as_ref()?;
+    let heir = s.owners.last()?.0;
+    w.agents
+        .iter()
+        .any(|a| a.id == heir && a.alive && a.community.is_some())
+        .then_some(heir)
+}
+
 /// What the dead wore that has a story (a ring given at a pairing, clothes with a name) goes to
 /// their nearest living kin as an heirloom, a ring on the hand, clothes set down beside them; with
 /// no kin it is left where they fell. The tool is `step`'s, weapons and armour arms.rs's.
+/// Clothes left to a partner or child are marked as theirs to put on (OST-383, life.rs).
 /// FIXLOG 2026-10-20 #168, C62: such pieces stayed held by the dead for good, out of reach.
 fn pieces_of_the_dead(w: &mut World, who: AgentId, at: Option<TilePos>) {
     let Some(di) = w.agents.iter().position(|a| a.id == who) else {
@@ -778,6 +794,9 @@ fn pieces_of_the_dead(w: &mut World, who: AgentId, at: Option<TilePos>) {
     }
     let mut kin: Vec<AgentId> = a.children.clone();
     kin.extend(a.partner);
+    // Partner and children: the kin who would put the clothes on.
+    let close = kin.clone();
+    let dead_name = a.name.clone();
     kin.extend(a.mother);
     kin.extend(a.father);
     let heir = kin.into_iter().find_map(|k| {
@@ -808,6 +827,9 @@ fn pieces_of_the_dead(w: &mut World, who: AgentId, at: Option<TilePos>) {
         if let Some(s) = it.story.as_mut() {
             s.heirloom = true;
             s.owners.push((h, hname, tick));
+            if it.kind == ItemKind::Clothes {
+                s.keepsake_of = close.contains(&h).then(|| (who, dead_name.clone()));
+            }
         }
         w.events.push(
             tick,

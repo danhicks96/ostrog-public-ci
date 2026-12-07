@@ -384,3 +384,10 @@ Simulation digests change: `Agent` gains a saved `aims` field (new encoded key, 
 moves once), and a daily `aims` stage after `projects` now records `AimTaken` events (a want for a
 bed after two nights on the ground, and the RNG-gated `GetEven`, `Win` and `MakeFine` wants drawn
 from their own `AIMS` stream). No other system reads wants yet, so nothing else people do changes.
+
+## 2026-12-07 — Clothes left to a partner or child (OST-383)
+
+Simulation digests change from the first death where a partner or child inherits storied clothes:
+the set is saved with `keepsake_of`, is no longer anyone else's to put on while that heir lives
+in a community, and the heir swaps into it when beside it at the daily clothes step. No new saved
+field and no new random draw.

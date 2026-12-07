@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
+
+- The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
+  their own until it wore out, then took the best set in the store, and anyone else could take
+  the one left to them.
+- When the heir is a partner or child, the set is now marked as theirs (`keepsake_of`). At the
+  five o'clock clothes step, an heir within one tile of it puts it on, as worn as it was, and
+  their own storied set is left in its place. Nobody else puts it on while the heir lives in a
+  community, and the heir does not take it from a distance. Other kin: set down as before.
+- Nobody walks to the set yet (OST-387): one hauled away or left behind waits until its heir
+  happens to be beside it at that hour.
+- Guards: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes` and
+  `clothes_kept_for_a_partner_are_not_taken_by_others_or_from_afar` fail without the change.
+
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 
 - In Relentless seed 6, four people later recorded as leavers were already parched in their

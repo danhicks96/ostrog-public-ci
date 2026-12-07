@@ -733,3 +733,136 @@ fn an_heirloom_breaking_weighs_more_and_renews_grief() {
     );
     assert!(w.agents[ia].feelings.of(FeelingKind::Grief) > 0.3);
 }
+
+/// A set of clothes with a story, held by `on`, worn to `wear`.
+fn worn_set(w: &mut World, on: usize, wear: f32, name: Option<&str>) -> hf_sim::ids::ItemId {
+    let (who, owner) = (w.agents[on].id, w.agents[on].name.clone());
+    let id = w.create_lone_item(ItemKind::Clothes, 1, ItemPlace::Held(who), 0.6, "test");
+    w.items.iter_mut().find(|it| it.id == id).unwrap().story =
+        Some(Box::new(hf_sim::legend::Story {
+            wear,
+            name: name.map(String::from),
+            owners: vec![(who, owner, 0)],
+            ..Default::default()
+        }));
+    w.agents[on].clothes_wear = wear;
+    id
+}
+
+/// Five in the morning of `day`, when people see to their clothes.
+fn dawn(w: &mut World, day: u64) {
+    w.meta.tick = day * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
+    hf_sim::systems::life::step(w);
+}
+
+fn death_and_handover(w: &mut World, who: hf_sim::ids::AgentId) {
+    hf_sim::systems::life::die(w, who, "old age".into());
+    hf_sim::systems::flush::step(w);
+    hf_sim::legend::step(w);
+}
+
+fn item(w: &World, id: hf_sim::ids::ItemId) -> &hf_sim::items::Item {
+    w.items.iter().find(|it| it.id == id).unwrap()
+}
+
+/// OST-383: the coat waits where it is set down; the partner puts it on there, not from across
+/// the valley, and their own set is left in its place.
+#[test]
+fn a_partner_wears_the_dead_partners_named_clothes() {
+    let mut w = small(383);
+    let ids = w.found_party(4);
+    let (dead, heir) = (ids[0], ids[1]);
+    let idd = w.agents.iter().position(|x| x.id == dead).unwrap();
+    let ih = w.agents.iter().position(|x| x.id == heir).unwrap();
+    w.agents[idd].partner = Some(heir);
+    w.agents[ih].partner = Some(dead);
+    let coat = worn_set(&mut w, idd, 0.7, Some("Greymantle"));
+    let own = worn_set(&mut w, ih, 0.9, None);
+    let dead_name = w.agents[idd].name.clone();
+    death_and_handover(&mut w, dead);
+
+    let ItemPlace::Ground(lies) = item(&w, coat).place else {
+        panic!("set down, not put on at once: {:?}", item(&w, coat).place);
+    };
+    assert_eq!(
+        item(&w, coat).story.as_ref().unwrap().keepsake_of,
+        Some((dead, dead_name))
+    );
+
+    w.agents[ih].pos = lies.offset(20, 0, 0);
+    dawn(&mut w, 1);
+    assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
+    assert_eq!(item(&w, own).place, ItemPlace::Held(heir));
+    assert_eq!(w.agents[ih].clothes_wear, 0.9f32 - 0.01);
+
+    w.agents[ih].pos = lies;
+    dawn(&mut w, 2);
+    assert_eq!(item(&w, coat).place, ItemPlace::Held(heir));
+    assert_eq!(w.agents[ih].clothes_wear, 0.7);
+    assert_eq!(item(&w, own).place, ItemPlace::Ground(lies));
+    assert_eq!(
+        item(&w, own).story.as_ref().unwrap().wear,
+        0.9f32 - 0.01 - 0.01
+    );
+
+    // They keep it on, though their old set lies at their feet.
+    dawn(&mut w, 3);
+    assert_eq!(item(&w, coat).place, ItemPlace::Held(heir));
+    assert_eq!(item(&w, own).place, ItemPlace::Ground(lies));
+}
+
+/// OST-383: a set kept for a partner is not taken by someone else in rags, nor by the partner
+/// from a distance.
+#[test]
+fn clothes_kept_for_a_partner_are_not_taken_by_others_or_from_afar() {
+    let mut w = small(3831);
+    let ids = w.found_party(4);
+    let (dead, heir, other) = (ids[0], ids[1], ids[2]);
+    let idd = w.agents.iter().position(|x| x.id == dead).unwrap();
+    let ih = w.agents.iter().position(|x| x.id == heir).unwrap();
+    let io = w.agents.iter().position(|x| x.id == other).unwrap();
+    w.agents[idd].partner = Some(heir);
+    w.agents[ih].partner = Some(dead);
+    w.items.retain(|it| it.kind != ItemKind::Clothes);
+    let coat = worn_set(&mut w, idd, 0.7, Some("Greymantle"));
+    death_and_handover(&mut w, dead);
+    let ItemPlace::Ground(lies) = item(&w, coat).place else {
+        panic!("set down");
+    };
+    w.agents[ih].pos = lies.offset(20, 0, 0);
+    w.agents[io].pos = lies;
+    w.agents[ih].clothes_wear = 0.1;
+    w.agents[io].clothes_wear = 0.1;
+    dawn(&mut w, 1);
+    assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
+    assert_eq!(w.agents[ih].clothes_wear, 0.1f32 - 0.01);
+    assert_eq!(w.agents[io].clothes_wear, 0.1f32 - 0.01);
+
+    // With the partner gone too it is anyone's again, and no keepsake of the next wearer's.
+    w.agents[ih].alive = false;
+    dawn(&mut w, 2);
+    assert_eq!(item(&w, coat).place, ItemPlace::Held(other));
+    assert_eq!(w.agents[io].clothes_wear, 0.7);
+    assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, None);
+}
+
+/// OST-383: clothes left to a parent are set down as before, and nobody swaps into them.
+#[test]
+fn clothes_left_to_a_parent_are_only_set_down() {
+    let mut w = small(3832);
+    let ids = w.found_party(4);
+    let (dead, parent) = (ids[0], ids[1]);
+    let idd = w.agents.iter().position(|x| x.id == dead).unwrap();
+    let ip = w.agents.iter().position(|x| x.id == parent).unwrap();
+    w.agents[idd].partner = None;
+    w.agents[idd].children.clear();
+    w.agents[idd].mother = Some(parent);
+    let coat = worn_set(&mut w, idd, 0.7, Some("Greymantle"));
+    let own = worn_set(&mut w, ip, 0.9, None);
+    death_and_handover(&mut w, dead);
+    let lies = w.agents[ip].pos;
+    dawn(&mut w, 1);
+    assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
+    assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, None);
+    assert_eq!(item(&w, own).place, ItemPlace::Held(parent));
+}
