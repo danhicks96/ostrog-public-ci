@@ -191,7 +191,12 @@ fn the_better_room_wins_at_equal_distance() {
     ] {
         w.place_structure(kind, fine.offset(dx, dy, 0), Material::WOOD, false);
     }
-    w.place_structure(StructureKind::Lamp, fine.offset(1, 1, 0), Material::AIR, true);
+    w.place_structure(
+        StructureKind::Lamp,
+        fine.offset(1, 1, 0),
+        Material::AIR,
+        true,
+    );
     let cid = CommunityId(w.next_community_id);
     w.next_community_id += 1;
     let mut c = Community::new(cid, "Twohouses".into(), TilePos::new(20, 12, 2), 0);
