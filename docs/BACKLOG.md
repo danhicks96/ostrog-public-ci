@@ -5420,7 +5420,7 @@ Measurement. If each inner-life fix writes its own bereavement scene, the scenes
 
 ### OST-499 · Add the shared "partner dies" scene and print today's grief curve on it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 Inner life: a related item will claim "grief lasts"; they need the same scene and a printed before. Tracking issue: [#228](https://github.com/danhicks96/ostrog-public-ci/issues/228).
 
