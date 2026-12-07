@@ -3602,7 +3602,7 @@ The parent sleeping beside the child makes the want visible. Tracking issue: [#5
 
 ### OST-562 · A miner caught below by a cave-in goes back down an unlit gallery the next day: fear of the dark, from a cave-in or the FearsTheDark trait, keeps them out unless a lamp is lit
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A miner who will not go down without a lamp gives caution a face. Tracking issue: [#571](https://github.com/danhicks96/ostrog-public-ci/issues/571).
 
@@ -3610,7 +3610,7 @@ A miner who will not go down without a lamp gives caution a face. Tracking issue
 
 ### OST-563 · Someone burned standing in a fire runs at the next one as readily as anyone: a burn leaves a fear of fire that holds them back when others can fight it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A person who hangs back from a fire they were burned in is legible caution. Tracking issue: [#572](https://github.com/danhicks96/ostrog-public-ci/issues/572).
 
@@ -3618,7 +3618,7 @@ A person who hangs back from a fire they were burned in is legible caution. Trac
 
 ### OST-564 · A builder who fell two storeys and broke a bone takes the next upper-floor order as readily as anyone: a bad fall leaves a fear of heights
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A builder who will not work the upper floor gives caution a face. Upper storeys still get built by others (D79/D81). Tracking issue: [#573](https://github.com/danhicks96/ostrog-public-ci/issues/573).
 
@@ -3626,7 +3626,7 @@ A builder who will not work the upper floor gives caution a face. Upper storeys 
 
 ### OST-565 · A fear once formed is never beaten: five safe mornings doing the feared work halve it, with a FacedFear thought and an OvercameFear line
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Without a way out, fears only accumulate. Overcoming gives the watcher an arc: "Bofau fished the ice again, and at last without shaking". Tracking issue: [#574](https://github.com/danhicks96/ostrog-public-ci/issues/574).
 
@@ -3708,7 +3708,7 @@ New ice and rotten spring ice kill. Midwinter ice does not. Once ice has a thick
 
 ### OST-608 · Find out whether drinking can use the new ice thickness without causing a winter of thirst
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Two rules for the same ice would contradict each other on screen: a fisher on the ice beside someone drinking at open water. But switching drinking over blind could cause a thirst crisis. Tracking issue: [#186](https://github.com/danhicks96/ostrog-public-ci/issues/186).
 
@@ -3726,7 +3726,7 @@ The selected-source mismatch has its own behavior follow-up in [#900](https://gi
 
 ### OST-610 · A valley that buries several people from the same ice never makes a rule, a taboo or a mark about it
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Living world and story engine. Dwarf Fortress's civilisations carry ethics and values, and its sites carry engraved records of what happened there; the place remembers. - ostrog already has the custom machinery ("we do not eat X, because Y fell ill of it"). The ice and the foul pond are the obvious next customs: "we do not go on the north pond after the first thaw, because Fenemar and Fenalin went through it". - What a watcher sees: a taboo born, kept and later lapsed. A stake at the bank that a stranger heeds. Tracking issue: [#221](https://github.com/danhicks96/ostrog-public-ci/issues/221).
 
@@ -4806,7 +4806,7 @@ A rebuffed suitor should be less likely to try the same person again. A proud ma
 
 ### OST-347 · Nobody comes to fear anything: people fish through the ice where neighbours drowned, a thousand times more
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Pillars: inner life and story. - In The Sims, fears are the counterpart to wants: a person may come to fear failing at work, dying, or being alone. A realised fear lowers mood, and the fear can later be overcome. - DF dwarves acquire lasting dislikes and are shaken by what they have seen. - RimWorld's traumas from witnessed deaths are thoughts with long durations. - A person who saw a neighbour go under the ice and keeps fishing there reads as a machine. Tracking issue: [#525](https://github.com/danhicks96/ostrog-public-ci/issues/525).
 
@@ -4814,7 +4814,7 @@ A rebuffed suitor should be less likely to try the same person again. A proud ma
 
 ### OST-348 · Nothing counts whether people go back to where they saw someone die: add witness-return keys, starting with the ice
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 OST-347's target (halve ice drownings without losing more than 25% of the fish) and a related item's (no second ice death within 10 days) need a repeatable number. It belongs in the alive report that every soak prints, not in a separate example. Tracking issue: [#523](https://github.com/danhicks96/ostrog-public-ci/issues/523).
 
@@ -4832,7 +4832,7 @@ A near miss is the most natural source of fear, and a story beat in its own righ
 
 ### OST-350 · Watching a neighbour drown through the ice leaves no fear: form fear of ice from what was seen or survived
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is the source the watcher can follow: someone saw it happen, and now won't go there. Tracking issue: [#104](https://github.com/danhicks96/ostrog-public-ci/issues/104).
 
@@ -5000,7 +5000,7 @@ Living world and story. Dwarf Fortress families keep grudges, friendships and lo
 
 ### OST-448 · Nobody who sees a neighbour go through the ice learns anything about that ice
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Seeing someone go through the ice is the oldest lesson there is. It is the first step from a death to a changed choice (OST-449). Tracking issue: [#155](https://github.com/danhicks96/ostrog-public-ci/issues/155).
 
@@ -5036,7 +5036,7 @@ People soften old frights unless the danger shows itself again. That also lets a
 
 ### OST-452 · A lesson dies with the one who learned it: nobody warns a neighbour about the ice or the foul pond
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Inner life and the living world. In Dwarf Fortress, knowledge and rumour move person to person and place to place, so what one person lived through reaches others changed. - Ostrog already does this for techniques, plants and deaths. It skips the one kind of knowledge that keeps people alive. - What a watcher should see: a survivor tells friends "don't go on the north pond", a rival tells it wrong, and someone heeds it or does not. Tracking issue: [#232](https://github.com/danhicks96/ostrog-public-ci/issues/232).
 
