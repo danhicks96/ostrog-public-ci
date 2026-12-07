@@ -4566,7 +4566,7 @@ This is the felt result of building well, and the RimWorld bedroom-impressivenes
 
 ### OST-318 · Floors never get dirty, so a room's care can never show
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** Pending
 
 RimWorld's cleanliness is the most visible room stat, and the one people can fix themselves. Tracking issue: [#494](https://github.com/danhicks96/ostrog-public-ci/issues/494).
 
