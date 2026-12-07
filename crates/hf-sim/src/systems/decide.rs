@@ -95,6 +95,24 @@ enum Goal {
     VisitGrave(TilePos, AgentId),
     /// Appended (OST-539): keep the night watch beside the stores while strangers are about.
     Watch(TilePos),
+    /// Appended (OST-308, #483): a chore nobody posted, taken up of their own.
+    Chore(ChoreKind, TilePos),
+}
+
+/// A chore someone takes up without an order (OST-308, D29). Append-only.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ChoreKind {
+    /// Mend a worn structure they know of.
+    Mend(crate::ids::StructureId),
+}
+
+/// Below this a structure is worn enough that someone may take it upon themselves to mend it.
+pub const MEND_BELOW: f32 = 0.8;
+
+/// The cooldown key for a structure someone could not mend lately (no plank to hand, no way):
+/// apart from designation ids, as Study's are.
+fn mend_key(sid: crate::ids::StructureId) -> u32 {
+    0x4D00_0000 | (sid.0 & 0x00FF_FFFF)
 }
 
 /// The stable cycle name and the words of a goal, for the Why? lens (#567). Read only when
@@ -149,6 +167,15 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
         Goal::Confront(id, _) => ("confront", format!("go after {}", who(*id))),
         Goal::Welcome(_, at) => ("welcome", format!("go out to the strangers' camp at {at}")),
         Goal::Study(_, at) => ("study", format!("study the old thing at {at}")),
+        Goal::Chore(ChoreKind::Mend(sid), at) => {
+            let what = w
+                .structures
+                .iter()
+                .find(|s| s.id == *sid)
+                .map(|s| format!("{:?}", s.kind).to_lowercase())
+                .unwrap_or_else(|| "thing".to_string());
+            ("chore", format!("mend the worn {what} at {at}"))
+        }
         Goal::Avenge(id, _) => ("avenge", format!("go after {}", who(*id))),
         Goal::Gather(at) => ("hearth", format!("sit at the hearth at {at}")),
         Goal::StudyThin(at) => (
@@ -883,6 +910,26 @@ pub fn step(w: &mut World) {
                 let did = d.id;
                 w.designations.push(d);
                 start_work(w, i, did, tick)
+            }
+            Some(Goal::Chore(ChoreKind::Mend(sid), at)) => {
+                let mut d = crate::systems::settlement::make(
+                    w,
+                    crate::work::DesignationKind::Mend(sid),
+                    at,
+                    5,
+                );
+                d.owner = Some(a_id);
+                d.community = w.agents[i].community;
+                let did = d.id;
+                w.designations.push(d);
+                let next = start_work(w, i, did, tick);
+                if !matches!(next, Activity::Working { .. }) {
+                    // No plank to hand or no way to it: not this one again for a while.
+                    w.agents[i]
+                        .work_cooldowns
+                        .insert(mend_key(sid), tick + 2 * TICKS_PER_HOUR);
+                }
+                next
             }
             Some(Goal::Tend(pid, ppos)) => {
                 let mut d = crate::systems::settlement::make(
@@ -1797,6 +1844,7 @@ fn choose(
             | Goal::Tend(_, t)
             | Goal::Drink(t, _)
             | Goal::VisitGrave(t, _)
+            | Goal::Chore(_, t)
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
@@ -1839,7 +1887,7 @@ fn choose(
             Goal::SleepBed { .. } | Goal::Warm { .. } => 1.0 + 0.2 * grief + 0.1 * fear,
             Goal::StudyThin { .. } | Goal::Study { .. } => 1.0 + 0.4 * awe - 0.2 * fear,
             Goal::Wander { .. } => 1.0 - 0.3 * fear + 0.2 * shame,
-            Goal::Work { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
+            Goal::Work { .. } | Goal::Chore { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
             _ => 1.0,
         };
         m.clamp(0.7, 1.4)
@@ -1851,6 +1899,7 @@ fn choose(
         | Goal::Gather(_)
         | Goal::VisitGrave(..)
         | Goal::StudyThin(_)
+        | Goal::Chore(..)
         | Goal::Study(..) => leisure,
         _ => 1.0,
     };
@@ -2739,6 +2788,49 @@ fn choose(
                 };
                 consider(0.25 * curious * dist_discount(p), Goal::Study(*id, p));
             }
+        }
+    }
+    // A chore nobody posted (OST-308, #483; D29): a worn thing that they know of, near at hand
+    // (what a bear broke in the stores, creatures.rs), mended of their own when nothing presses. Leisure-gated (rule 7) and scored under
+    // any posted order (D56), so the industrious take it up and the easygoing rest instead.
+    if !child && !night && hunger_p < 0.5 && pressing < 0.6 {
+        // Worn things are few: look at those first, then at whether they know of one.
+        let mut worn = w.structures.iter().filter(|s| {
+            s.condition < MEND_BELOW
+                && s.progress >= 1.0
+                // A shrine is kept by observance, not by planks (shrines.rs `tended`).
+                && s.kind != crate::structures::StructureKind::Shrine
+                && me.dist(s.pos) <= 30
+                && s.owner.is_none_or(|o| o == a.id)
+                && a.knowledge.get(Known::Structure(s.id)).is_some()
+                && a
+                    .work_cooldowns
+                    .get(&mend_key(s.id))
+                    .is_none_or(|until| *until <= now)
+        });
+        let mut first = worn.next();
+        if first.is_some()
+            && w.designations.iter().any(|d| {
+                !d.done
+                    && d.owner == Some(a.id)
+                    && matches!(d.kind, crate::work::DesignationKind::Mend(_))
+            })
+        {
+            first = None;
+        }
+        let keen = 0.25 * a.chore_weight();
+        while let Some(s) = first {
+            if !w
+                .designations
+                .iter()
+                .any(|d| !d.done && d.kind == crate::work::DesignationKind::Mend(s.id))
+            {
+                consider(
+                    keen * dist_discount(s.pos),
+                    Goal::Chore(ChoreKind::Mend(s.id), s.pos),
+                );
+            }
+            first = worn.next();
         }
     }
     let rest_day = crate::systems::culture::rest_day_for(w, a);

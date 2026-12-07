@@ -4478,7 +4478,7 @@ Inner life and watcher. In The Sims, neat sims clean up unasked and lazy ones le
 
 ### OST-308 · An industrious person with no posted order stands about beside a broken stockpile
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#1007](https://github.com/danhicks96/ostrog-public-ci/pull/1007)
 
 This is the first self-chosen chore: the clearest way industry can show (OST-307). Tracking issue: [#483](https://github.com/danhicks96/ostrog-public-ci/issues/483).
 
