@@ -16,6 +16,18 @@
   loaded in 0.2 s with the same world digest, history rows, last tick and favourite. No save file
   changed. Three guards fail on the old reader: a read-only folder, stale sidecars, and an
   unchanged folder after a read.
+## 2026-12-07 — the industrious stand about with work open to them: the cause is the decision, not supply (OST-497, #226)
+
+- Question: is the weak tie between industry and working (r +0.12) because the planner posts
+  too little, or because the decision weighs work too lightly?
+- `examples/work_supply.rs` (read-only) samples seeds 5 and 8 for 120 days, each daytime hour.
+  At least one open order the person could take was in reach in 99.9% or more of standing-about
+  hours, for the industrious (industry >= 0.7) and the not industrious (<= 0.3) alike.
+  - Open orders averaged 7.7 to 9.2.
+  - The industrious worked 3.2% and 6.0% of daytime hours, against 1.9% and 3.5% for the not
+    industrious. They still stood about 44% and 47%.
+- Cause confirmed: supply is not it. Follow-up #979 finds which gate or score in `choose` keeps
+  people off the open orders.
 
 ## 2026-12-07 — keep unnamed wildlife out of Catch Up's named changes (#961)
 
