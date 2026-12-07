@@ -86,6 +86,10 @@ pub struct Snapshot<'a> {
         Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, crate::engrave::Engraving>>,
     #[serde(default)]
     pub built_of: Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, crate::world::Material>>,
+    /// Dirt on house floors (OST-318). Not written while there is none, so a world nobody has
+    /// tracked mud into saves (and digests) as before.
+    #[serde(default, skip_serializing_if = "no_dirt")]
+    pub floor_dirt: Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, f32>>,
     #[serde(default)]
     pub projects: Cow<'a, Vec<crate::project::Project>>,
     /// The species generated for the world (P6), whole, so a save never depends on the
@@ -201,6 +205,7 @@ impl<'a> Snapshot<'a> {
             last_events: Cow::Borrowed(&w.last_events),
             engravings: Cow::Borrowed(&w.engravings),
             built_of: Cow::Borrowed(&w.built_of),
+            floor_dirt: Cow::Borrowed(&w.floor_dirt),
             projects: Cow::Borrowed(&w.projects),
             generated: w.generated.iter().map(|d| (*d).clone()).collect(),
             lights: Cow::Borrowed(&w.lights),
@@ -278,6 +283,7 @@ impl<'a> Snapshot<'a> {
         w.roofs = self.roofs.into_owned();
         w.engravings = self.engravings.into_owned();
         w.built_of = self.built_of.into_owned();
+        w.floor_dirt = self.floor_dirt.into_owned();
         w.projects = self.projects.into_owned();
         w.channels = self.channels.into_owned();
         w.generated = self
@@ -337,4 +343,9 @@ impl<'a> Snapshot<'a> {
         w.upgrade_old_opening();
         w
     }
+}
+
+/// Whether no floor has dirt on it (OST-318): then the key is left out of the save.
+fn no_dirt(d: &std::collections::BTreeMap<crate::ids::TilePos, f32>) -> bool {
+    d.is_empty()
 }

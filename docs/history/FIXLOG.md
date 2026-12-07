@@ -31,6 +31,17 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
+
+- A room's dirt was always 0: `houses::room_stats` had a `dirt` term in its impressiveness but
+  nothing in the world ever made a floor dirty, so a room's care could never show.
+- People now carry mud on their feet. Stepping onto mud loads it for six more steps (water washes
+  it off). The first house floor tile they step onto with mud on their feet gets 0.004 dirt in the
+  new saved `World::floor_dirt`. A room's dirt is the sum over its floor tiles, capped at 1, so 50
+  muddy entries make a house 0.2 dirty. Entries off dry ground leave nothing. Nothing cleans a
+  floor yet (OST-820), and nothing outside `room_stats` reads dirt.
+- Guard: `crates/hf-sim/tests/rooms.rs::muddy_feet_dirty_the_floor` (50 entries off grass leave
+  0, 50 off mud leave 0.2 ±0.01). It fails on the old code with dirt 0.
 
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 

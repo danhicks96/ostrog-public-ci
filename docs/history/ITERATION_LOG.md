@@ -384,3 +384,22 @@ Simulation digests change: `Agent` gains a saved `aims` field (new encoded key, 
 moves once), and a daily `aims` stage after `projects` now records `AimTaken` events (a want for a
 bed after two nights on the ground, and the RNG-gated `GetEven`, `Win` and `MakeFine` wants drawn
 from their own `AIMS` stream). No other system reads wants yet, so nothing else people do changes.
+
+## 2026-12-07 — Muddy feet dirty the floor (OST-318, #494)
+
+Simulation digests change once someone steps on mud: `Agent` gains a saved `mud_on_feet` and the
+world a saved `floor_dirt` (both left out of the save while empty or zero, so a world nobody has
+walked mud through encodes as before). Nothing but `houses::room_stats` reads dirt, and nothing
+reads `mud_on_feet` except the movement step that sets it, so what people do is unchanged.
+`tools/ci_digests.py` before and after:
+
+| run | before | after |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `4fb3a765b5bc11964aa31d67eb7b8e5e39512dd6310d8096fb00ce1594057793` | `1486ab34604dd28323dd5443f98b17dbae4e6afd27fc5340bef1aedb3f07afbb` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b` | `26a187220adcaf9b5e0af70f18f3d4f0eebbd66ae70dd85485209ca1e052fcb8` |
+
+Clearing `floor_dirt` and every `mud_on_feet` at day 3 gives back the "before" digest on both
+seeds, so the new keys are the whole difference. By day 3 seed 3 had 10 dirty floor tiles (0.124
+dirt in all) and seed 7 one (0.004); ten people on each seed had had mud on their feet.

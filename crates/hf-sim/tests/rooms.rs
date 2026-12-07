@@ -242,3 +242,61 @@ fn the_better_room_wins_at_equal_distance() {
         w.agents[i].activity
     );
 }
+
+/// OST-318 (#494): a person who walks in off mud tracks it onto the house floor; off dry
+/// grass they bring nothing in. Each entry walks the same three steps: onto the ground
+/// outside, onto the doorway, onto the first floor tile.
+#[test]
+fn muddy_feet_dirty_the_floor() {
+    use hf_sim::setup::WorldSetup;
+    use hf_sim::world::Tile;
+    let mut w = World::from_setup(&WorldSetup::new(1));
+    w.flatten(2, 2, 60, 60, 1);
+    w.structures.clear();
+    w.items.clear();
+    let dry = plan_of(3, 2, 20);
+    let muddy = plan_of(3, 2, 40);
+    w.communities[0].house_plans = vec![dry.clone(), muddy.clone()];
+    // Mud on the ground just outside the second house's way in.
+    w.grid
+        .set(TilePos::new(38, 20, 1), Tile::solid(Material::MUD));
+    let walk_in = |w: &mut World, x0: i32| {
+        let start = TilePos::new(x0 - 3, 20, 2);
+        let a = &mut w.agents[0];
+        a.pos = start;
+        a.from = start;
+        a.move_ticks = 0;
+        a.move_total = 0;
+        // Paths are walked from the back.
+        a.path = vec![
+            TilePos::new(x0, 20, 2),
+            TilePos::new(x0 - 1, 20, 2),
+            TilePos::new(x0 - 2, 20, 2),
+        ];
+        for _ in 0..200 {
+            hf_sim::systems::movement::step(w);
+            if w.agents[0].path.is_empty() && !w.agents[0].is_moving() {
+                break;
+            }
+        }
+        assert_eq!(w.agents[0].pos, TilePos::new(x0, 20, 2));
+    };
+    for _ in 0..50 {
+        walk_in(&mut w, 20);
+    }
+    assert_eq!(
+        room_stats(&w, &dry, 1).dirt,
+        0.0,
+        "dry grass brings nothing in"
+    );
+    for _ in 0..50 {
+        walk_in(&mut w, 40);
+    }
+    let dirt = room_stats(&w, &muddy, 1).dirt;
+    assert!((dirt - 0.2).abs() <= 0.01, "50 muddy entries: {dirt}");
+    assert_eq!(
+        room_stats(&w, &dry, 1).dirt,
+        0.0,
+        "the other house stays clean"
+    );
+}

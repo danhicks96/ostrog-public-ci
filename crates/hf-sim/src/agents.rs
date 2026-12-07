@@ -167,6 +167,11 @@ pub struct Agent {
     /// worth they turn back and stay (society.rs leavers, OST-1316).
     #[serde(default)]
     pub stuck_leaving: u16,
+    /// Steps of mud still on their feet (OST-318): set on stepping onto mud, one less for each
+    /// step on other ground, washed off in water, and left on the first house floor tile they
+    /// step onto (systems/movement.rs). Not written while clean.
+    #[serde(default, skip_serializing_if = "is_clean")]
+    pub mud_on_feet: u8,
     #[serde(default)]
     pub genome: crate::genetics::Genome,
     #[serde(default)]
@@ -751,4 +756,9 @@ impl Agent {
             2
         }
     }
+}
+
+/// Whether no mud is on someone's feet (OST-318): then the key is left out of the save.
+fn is_clean(steps: &u8) -> bool {
+    *steps == 0
 }
