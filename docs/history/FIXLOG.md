@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-07 — move cold character palette swaps out of the script loop (#932)
+
+- A new view of a crowded valley created hundreds of unseen palette variants on the frame
+  thread. The entity rebuild spent most of its time reading and setting individual pixels
+  from GDScript.
+- The renderer still chooses and caches the same sheets and palettes. The native client
+  performs the exact RGBA replacements for the base image, leaving unmatched colors,
+  transparency and mipmaps alone. The bridge byte test compares it with the original loop.
+- A frozen 500-person software-display control requested the same 923 new variants across
+  three views. The native transform removed most of their synchronous preparation time.
+  Texture creation still takes time and this result is not the GPU frame-time gate.
+
 ## 2026-12-07 — generated hairless people no longer ask for unmade head markings (#924)
 
 - A packaged save of Ashcross requested a Grisk marking sheet that does not exist. Generated people can be hairless even when their body family was drawn for hair.
