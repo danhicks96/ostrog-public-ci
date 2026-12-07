@@ -276,12 +276,23 @@ pub struct YearPage {
 /// Page `page` of `year_record`, `YEAR_PAGE` lines to a page. A page past the last is the
 /// last; a negative year, or one with nothing notable recorded, has no pages.
 pub fn year_page(w: &World, c: &Chronicle, year: i64, page: usize) -> Result<YearPage> {
+    year_page_in(w, c, year, RecordGroup::All, page)
+}
+
+/// A page of the selected group. Filtering precedes folding, page counts, and slicing.
+pub fn year_page_in(
+    w: &World,
+    c: &Chronicle,
+    year: i64,
+    group: RecordGroup,
+    page: usize,
+) -> Result<YearPage> {
     let offset = page.saturating_mul(YEAR_PAGE);
-    let (mut rows, total) = year_record(w, c, year, offset, YEAR_PAGE)?;
+    let (mut rows, total) = year_record_in(w, c, year, group, offset, YEAR_PAGE)?;
     let pages = total.div_ceil(YEAR_PAGE);
     let page = page.min(pages.saturating_sub(1));
     if rows.is_empty() && total > 0 {
-        rows = year_record(w, c, year, page * YEAR_PAGE, YEAR_PAGE)?.0;
+        rows = year_record_in(w, c, year, group, page * YEAR_PAGE, YEAR_PAGE)?.0;
     }
     Ok(YearPage {
         year,

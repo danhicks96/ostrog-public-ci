@@ -1733,12 +1733,43 @@ impl SimHost {
     /// "lines". `year` counts as the colony rows of `history` do. Read-only.
     #[func]
     fn history_year(&mut self, year: i64, page: i64) -> VarDictionary {
+        self.history_year_page(year, page, hf_sim::view::history::RecordGroup::All)
+    }
+
+    /// The same page shape as `history_year`, filtered before paging (OST-143).
+    #[func]
+    fn history_year_in(&mut self, year: i64, page: i64, group: GString) -> VarDictionary {
+        use hf_sim::view::history::RecordGroup;
+        let group = match group.to_string().as_str() {
+            "all" => RecordGroup::All,
+            "lives" => RecordGroup::Lives,
+            "troubles" => RecordGroup::Troubles,
+            "customs" => RecordGroup::Customs,
+            "building" => RecordGroup::Building,
+            "world" => RecordGroup::World,
+            _ => return VarDictionary::new(),
+        };
+        self.history_year_page(year, page, group)
+    }
+
+    fn history_year_page(
+        &mut self,
+        year: i64,
+        page: i64,
+        group: hf_sim::view::history::RecordGroup,
+    ) -> VarDictionary {
         self.settle();
         let mut d = VarDictionary::new();
         let Some(s) = self.session.as_ref() else {
             return d;
         };
-        match hf_sim::view::history::year_page(&s.world, &s.chronicle, year, page.max(0) as usize) {
+        match hf_sim::view::history::year_page_in(
+            &s.world,
+            &s.chronicle,
+            year,
+            group,
+            page.max(0) as usize,
+        ) {
             Ok(p) => {
                 d.set("year", p.year);
                 d.set("label", &GString::from(p.label.as_str()));
