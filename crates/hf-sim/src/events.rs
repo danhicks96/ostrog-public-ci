@@ -292,8 +292,8 @@ pub enum EventKind {
         /// Appended (OST-313): eaten sitting on a seat with a table beside it.
         #[serde(default)]
         at_table: bool,
-        /// Appended (OST-313): they were starving when they sat down to it (hunger under
-        /// 0.08), too hungry to mind where they ate.
+        /// Appended (OST-313): a meal off a table eaten with hunger under 0.08, too hungry to
+        /// mind where they ate. Never set for a meal at a table.
         #[serde(default)]
         starving: bool,
     },

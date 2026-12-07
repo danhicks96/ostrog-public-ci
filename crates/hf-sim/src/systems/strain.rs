@@ -30,8 +30,8 @@ pub fn observe(w: &mut World) {
                 if *quality >= 0.6 {
                     add(w, *agent, ThoughtKind::AteWell, src);
                 }
-                // OST-313: where the meal was eaten is felt only where a table could have been
-                // used, and not by one too hungry to wait.
+                // OST-313: where the meal was eaten is felt only in a community with a table
+                // (`community_has_a_table`), and not by one too hungry to wait.
                 if !*starving && community_has_a_table(w, *agent) {
                     let kind = if *at_table {
                         ThoughtKind::AteAtTable

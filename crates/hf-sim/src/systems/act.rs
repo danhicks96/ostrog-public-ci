@@ -172,7 +172,10 @@ pub fn step(w: &mut World) {
                     let kind = w.items[ix].kind;
                     let quality = w.items[ix].quality;
                     let at_table = seated_at_table(w, here);
-                    let starving = w.agents[i].needs.hunger < STARVING;
+                    // Starving: too hungry to take it to a table (OST-312's line). A meal eaten at
+                    // the table was not (they were taken there only when not starving), though the
+                    // quarter hour at the table may have taken them under the line since.
+                    let starving = !at_table && w.agents[i].needs.hunger < STARVING;
                     w.consume_item(item, 1, "eat");
                     if !w.items.iter().any(|it| it.id == item) {
                         w.agents[i].knowledge.forget(Known::Item(item));
