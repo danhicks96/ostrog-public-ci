@@ -22,3 +22,10 @@ filter = """
 """
 threads-required = "num-test-threads"
 priority = 100
+
+# The ten-seed watch round took about 26 minutes in a hosted slice, and starting it
+# near the end left it running alone for another 24 minutes. Run it immediately
+# after the isolated budget checks. It still uses one slot and the same slice.
+[[profile.default.overrides]]
+filter = 'binary(threats) & test(=the_watch_passes_round)'
+priority = 80
