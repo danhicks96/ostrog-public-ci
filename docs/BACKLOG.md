@@ -3156,7 +3156,7 @@ A target raised in code but not in the rubric (or the reverse) makes the soak an
 
 ### OST-159 · Prove the alive report is the same at one and four sim threads before gating CI on it
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#968](https://github.com/danhicks96/ostrog-public-ci/pull/968)
 
 A gate that flakes under load gets loosened or disabled, as the wall-clock budgets nearly were. Tracking issue: [#75](https://github.com/danhicks96/ostrog-public-ci/issues/75).
 
@@ -4186,7 +4186,7 @@ Story engine. A crowd gathering, or scattering, at a fight is what makes a fight
 
 ### OST-275 · A partner walks in after a ten-day trading trip and the other goes on sitting at the hearth
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#913](https://github.com/danhicks96/ostrog-public-ci/pull/913)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#913](https://github.com/danhicks96/ostrog-public-ci/pull/913)
 
 Inner life. In The Sims, Sims greet each other when one comes home. It is the simplest way to show that a bond exists. Tracking issue: [#107](https://github.com/danhicks96/ostrog-public-ci/issues/107).
 

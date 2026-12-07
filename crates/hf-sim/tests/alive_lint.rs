@@ -144,3 +144,32 @@ fn the_colony_is_not_mostly_standing_about() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn the_report_does_not_depend_on_threads() {
+    // OST-159: before a gate reads the alive report under a busy CI, show that the report is
+    // the same whatever the sim's thread count: an opening run on a one-thread pool and again on
+    // a four-thread pool (`par` uses the pool it is called in) gives the same keys and the same
+    // values to the bit.
+    let one = cpu::on_this_thread(|| alive_run(1, Engine::Steady, 5));
+    let spread = hf_sim::par::SPREAD.load(std::sync::atomic::Ordering::Relaxed);
+    let four = rayon::ThreadPoolBuilder::new()
+        .num_threads(4)
+        .build()
+        .expect("a four-thread pool")
+        .install(|| alive_run(1, Engine::Steady, 5));
+    assert!(
+        hf_sim::par::SPREAD.load(std::sync::atomic::Ordering::Relaxed) > spread,
+        "the four-thread run never went through the parallel parts"
+    );
+    let keys = |r: &AliveReport| r.rows.iter().map(|(k, _)| *k).collect::<Vec<_>>();
+    assert_eq!(keys(&one), keys(&four), "the report's keys differ");
+    let differ: Vec<String> = one
+        .rows
+        .iter()
+        .zip(&four.rows)
+        .filter(|((_, a), (_, b))| a.to_bits() != b.to_bits())
+        .map(|((k, a), (_, b))| format!("{k}: {a} at one thread, {b} at four"))
+        .collect();
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
