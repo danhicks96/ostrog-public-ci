@@ -64,13 +64,21 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// Whether `p` is a floor tile of any community's house, ground or upper storey (OST-318).
-fn house_floor(communities: &[crate::society::Community], p: crate::ids::TilePos) -> bool {
-    communities.iter().any(|c| {
-        c.house_plans
+/// Whether `p` is a ground-floor tile of a community's house with a roof over it (OST-318):
+/// the inside of a built house, not a plot only marked out, which people cross from any side.
+/// The ground floor only, the floor `houses::room_stats` reads.
+fn house_floor(
+    communities: &[crate::society::Community],
+    grid: &crate::world::WorldGrid,
+    roofs: &std::collections::BTreeMap<crate::ids::TilePos, crate::building::Roof>,
+    p: crate::ids::TilePos,
+) -> bool {
+    let roofed =
+        roofs.contains_key(&p) || grid.get(p.offset(0, 0, 1)).shape == crate::world::Shape::Wall;
+    roofed
+        && communities
             .iter()
-            .any(|h| h.floor.contains(&p) || h.upper_floor.contains(&p))
-    })
+            .any(|c| c.house_plans.iter().any(|h| h.floor.contains(&p)))
 }
 
 /// OST-318: what a person's step onto `next` does to the mud on their feet. Mud underfoot
@@ -82,13 +90,14 @@ fn carry_mud(
     next: crate::ids::TilePos,
     grid: &crate::world::WorldGrid,
     communities: &[crate::society::Community],
+    roofs: &std::collections::BTreeMap<crate::ids::TilePos, crate::building::Roof>,
     tracked: &mut Vec<crate::ids::TilePos>,
 ) {
     let mud = grid.get(next.offset(0, 0, -1)).material == crate::world::Material::MUD;
     if a.mud_on_feet == 0 && !mud {
         return;
     }
-    if house_floor(communities, next) {
+    if house_floor(communities, grid, roofs, next) {
         if a.mud_on_feet > 0 {
             tracked.push(next);
         }
@@ -111,6 +120,7 @@ fn step_inner(
     let seed = w.meta.seed;
     let grid = &w.grid;
     let communities = &w.communities;
+    let roofs = &w.roofs;
     // (#324) Falls this tick: (agent index, levels fallen, into water, cause).
     let mut falls: Vec<(usize, i32, bool, &'static str)> = Vec::new();
     for (ai, a) in w.agents.iter_mut().enumerate() {
@@ -235,7 +245,7 @@ fn step_inner(
             trodden.push((next.x, next.y));
         }
         if a.species == crate::agents::Species::Person {
-            carry_mud(a, next, grid, communities, tracked);
+            carry_mud(a, next, grid, communities, roofs, tracked);
         }
         a.move_total = cost.max(1);
         a.move_ticks = 1;
