@@ -938,18 +938,18 @@ pub fn line(w: &World, e: &Event) -> String {
             received,
             ..
         } => {
-            let goods = if received.is_empty() {
-                "nothing to show for it".to_string()
+            // The cargo is not the outcome. A party can come back with news or knowledge.
+            let cargo = if received.is_empty() {
+                String::new()
             } else {
-                format!("bringing {received}")
+                format!(", bringing {received}")
             };
             format!(
-                "{}'s party of {} is back from {} after {} days, {}.",
+                "{}'s party of {} is back from {} after {} days{cargo}.",
                 named_as(w, e.tick, *leader),
                 members,
                 site,
-                days,
-                goods
+                days
             )
         }
         Crafted { agent, kind, tier } => format!(

@@ -83,6 +83,11 @@
 - A rendered Linux Settings click held a local connection open for 3.65 seconds while the
   valley advanced 70 ticks without a pause. The client offered no update when it failed.
   An unattended run using the same launch settings made no connection.
+## 2026-12-07 — do not mistake a scouting return for a failed trip (#967)
+
+- A scout brought back news and a read on another village, but History called it “nothing to show for it” because the cargo field was empty. Describe that as a return, and still name actual goods if the record includes them.
+- The guard keeps the existing road account and the loaded-cargo headline. No events or simulation behavior change.
+
 ## 2026-12-06 — grow one plant stripe without whole-map temporary arrays (#914)
 
 - Growth runs for one stripe every tick, but its hollow, watering and crop-fit scratch arrays were sized for every plant. Prepare these values only for the active stripe and apply them in the same vector order. Keep the existing water, soil, crowding, shade, hollow and weed rules.
