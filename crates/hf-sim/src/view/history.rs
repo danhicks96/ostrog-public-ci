@@ -79,7 +79,7 @@ pub fn eras(w: &World, c: &Chronicle) -> Result<Vec<Era>> {
 
 fn era_label(year: i64) -> String {
     if year >= 0 {
-        return format!("Year {}", year + 1);
+        return format!("Year {}", year.saturating_add(1));
     }
     let ago = crate::deep::ago((-1 - year) as u64);
     let mut ch = ago.chars();
@@ -226,8 +226,9 @@ pub fn year_record_in(
     if year < 0 {
         return Ok((Vec::new(), 0));
     }
-    let from = w.meta.epoch as i64 + year * TICKS_PER_YEAR as i64;
-    let to = from + TICKS_PER_YEAR as i64;
+    // Saturating: a year far past any the world can reach is empty, not an overflow.
+    let from = (w.meta.epoch as i64).saturating_add(year.saturating_mul(TICKS_PER_YEAR as i64));
+    let to = from.saturating_add(TICKS_PER_YEAR as i64);
     let sql = format!(
         "SELECT id, tick, detail FROM real_history WHERE severity >= ?1 AND tick >= ?2 \
          AND tick < ?3{} ORDER BY tick, id",
@@ -251,6 +252,73 @@ pub fn year_record_in(
     let folded = crate::view::fold::fold(&events, w);
     let total = folded.len();
     Ok((folded.into_iter().skip(offset).take(limit).collect(), total))
+}
+
+/// How many folded lines of an opened year the History panel shows at once.
+pub const YEAR_PAGE: usize = 30;
+
+/// One page of an opened colony year, as the History panel reads it (OST-142).
+#[derive(Clone, Debug, PartialEq)]
+pub struct YearPage {
+    pub year: i64,
+    /// "Year 1" (`Era::label`).
+    pub label: String,
+    /// Which page this is, from 0: the earliest events are on page 0.
+    pub page: usize,
+    /// How many pages the year has; 0 when it has no line to show.
+    pub pages: usize,
+    /// Folded lines in the whole year.
+    pub total: usize,
+    /// This page's lines, oldest first, each as `record_text` writes it.
+    pub lines: Vec<String>,
+}
+
+/// Page `page` of `year_record`, `YEAR_PAGE` lines to a page. A page past the last is the
+/// last; a negative year, or one with nothing notable recorded, has no pages.
+pub fn year_page(w: &World, c: &Chronicle, year: i64, page: usize) -> Result<YearPage> {
+    year_page_in(w, c, year, RecordGroup::All, page)
+}
+
+/// A page of the selected group. Filtering precedes folding, page counts, and slicing.
+pub fn year_page_in(
+    w: &World,
+    c: &Chronicle,
+    year: i64,
+    group: RecordGroup,
+    page: usize,
+) -> Result<YearPage> {
+    let offset = page.saturating_mul(YEAR_PAGE);
+    let (mut rows, total) = year_record_in(w, c, year, group, offset, YEAR_PAGE)?;
+    let pages = total.div_ceil(YEAR_PAGE);
+    let page = page.min(pages.saturating_sub(1));
+    if rows.is_empty() && total > 0 {
+        rows = year_record_in(w, c, year, group, page * YEAR_PAGE, YEAR_PAGE)?.0;
+    }
+    Ok(YearPage {
+        year,
+        label: if year < 0 {
+            String::new()
+        } else {
+            era_label(year)
+        },
+        page,
+        pages,
+        total,
+        lines: rows
+            .into_iter()
+            .map(|f| record_text(w, c, f.first_id, f.first_tick, &f.line))
+            .collect(),
+    })
+}
+
+/// A line of the record as the History panel writes it: when, what, and a "why?" link when the
+/// record gives the event a cause (its chain opens in Legends).
+pub fn record_text(w: &World, c: &Chronicle, id: i64, tick: u64, line: &str) -> String {
+    let mut text = format!("{}  {}", when(w, tick), line);
+    if crate::view::causes::has_cause(c, id) {
+        text.push_str(&format!("  [url=why:{id}]why?[/url]"));
+    }
+    text
 }
 
 #[derive(Clone, Debug)]

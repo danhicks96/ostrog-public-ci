@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-06 — check for a release while the valley is running (#901)
+
+- The launcher checked only on entry, so a watcher with a long-running valley had to close it to
+  learn whether another release was available.
+- An enabled launcher now passes its public release settings and the installed version to the
+  exported client. Settings can check on demand, and long sessions check every 30 minutes. One
+  worker reads only the manifest and offers only a newer signed release for the same channel and
+  target. It never fetches a package, installs anything or pauses the valley.
+- Signed fixtures reject wrong keys, channels, platforms and architectures. The worker tests keep
+  a deliberately held check pending while the caller continues, and verify that no second check
+  can start. Deferred and unknown-version checks do not fetch.
+- A rendered Linux Settings click held a local connection open for 3.65 seconds while the
+  valley advanced 70 ticks without a pause. The client offered no update when it failed.
+  An unattended run using the same launch settings made no connection.
 ## 2026-12-06 — check only beliefs that can go missing in a look (#914)
 
 - The correction sweep forgot stale items, plants and structures but still added people to its temporary noted set and checked people and water already remembered. Limit that set and scan to the three corrected kinds. Actual sensing, note and eviction order, and forgetting rules do not change.
@@ -11,6 +25,63 @@
 - Incremental rebuilds now refresh the source chunks of same-level diagonal steps and ramps that cross both a chunk edge and a level. The walkability and step rules are unchanged.
 - The navigation guards force the ID to move without changing either portal endpoint. They check the real step and the unreachable island with A*, then require incremental and fresh reachability to agree.
 - Seed 373 (Steady, 12 agents, one worker) diverged between continuous and saved-and-resumed runs at day 20 on both the frozen RC and current main. With this fix, each pin's continuous run matches its resumed run. The format-2 day-10 checkpoint digest is unchanged on both pins.
+## 2026-12-05 — reject Windows packages without the game pack (#872)
+
+- Both packaging paths checked the Windows executable and bridge, but could archive an export without its separate `ostrog.pck`. The app-update archive was not checked for those entries before upload.
+- Both paths now reject a missing or invalid-looking sidecar. The publisher requires the executable, bridge and pack once each in both ZIP layouts and checks the pack header. This does not verify the resources inside the pack.
+- The package fixtures reject missing, empty and wrong-magic packs. The publisher also rejects a truncated pack and verifies that rejected ZIPs never reach the upload command.
+
+## 2026-12-06 — package a Linux rehearsal without Windows binaries (#907)
+
+- The existing multi-platform packager required a Windows build and export even for a Linux-only
+  rehearsal. The new Linux command stages an isolated export and makes the same Linux application
+  and portable tar layouts from native inputs alone.
+- Missing, empty, too-short, or wrong-magic sidecar packs are refused before completing a versioned
+  local result. Prior Linux results and shared or Windows outputs are left alone. No Windows update
+  feed is configured, and the portable launcher starts only its installed app without checking.
+
+## 2026-12-05 — a depleted camped band member stops searching for unknown food (#868)
+
+- A hungry member with no known forage could keep choosing another search before reaching the camp-return and sleep choices. At the existing sleep threshold, that search now gives way. Water, food they carry and known forage still come first.
+- The focused guard starts a search while the member is rested, then shows that a critically tired member at the rethink point sleeps near camp. A rested member still searches at night, a parched member seeks water, and raiders and leavers keep their existing choices.
+- In a paired Whimsical seed-5 replay, camped exhaustion events in the day-358 19:00 hour fell from six to zero. A 22-hour observed window fell from nine to two. This tests the traced band behavior, not the historical #112 cohort.
+
+## 2026-12-05 — open a year in History (OST-142, #59)
+
+- Each colony year in History used to be a line of counts. Select the year to open its folded record, oldest first, in 30-line pages. Earlier and later links sit above the page, and the existing why links still open their causes in Legends.
+- Year 1 starts at the portal, and the yearly record uses the same visibility rules as the existing history. Past-the-end requests show the last page, and empty years tell the viewer there is nothing notable to show.
+- Rust guards cover pagination and visibility. The client guard follows the rendered year and navigation links and also queries the real bridge.
+- The real Steady seed-5 day-600 save opened Year 1 with 345 lines across 12 pages. The native client checked page 1, page 2 and closing against the actual bridge results.
+
+## 2026-12-05 — read the feed after an event has faded (OST-865)
+
+- The feed log keeps the last 400 lines the viewer was shown, newest first. Filter by lives and
+  deaths, troubles, building or a name. The log does not change saves, Catch Up or the chronicle.
+- Each location link belongs to its event rather than its visual line number. Scrolling stays put
+  when new events arrive. A world load closes and clears the old log.
+- The Godot guards check retention, filters and link formatting. A rendered mouse-only run scrolled
+  a full log, received new rows and jumped from a wrapped line to its exact tile one level below.
+## 2026-12-05 — measure what a crisis left in people (OST-513)
+
+- Added a read-only headless census for siege, flood and capture records. It pairs
+  observed ends only when unambiguous. Interrupted or incomplete observation is
+  reported as unavailable, not zero.
+- Sieges and floods compare hourly median mood and mean stress, and count people
+  who hold thoughts or memories dated within the episode. Captures take the
+  partner, parents and children from before the event, then report their daily
+  readings and journeys to the captor's site without inferring motive.
+- Tests cover prior kin, an actual returned captive, matched sample windows,
+  dated records, destination matching, and gaps. No simulation or save-format
+  change. The five 700-day baseline tables are published in #129, covering
+  20,160,000 consecutive ticks per seed with zero skipped ticks.
+
+
+
+
+
+
+
+
 
 
 
@@ -61,6 +132,15 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Cause checked for the current run. Whimsical seed 5 at f2d96f8 had six exhaustion events in the 19:00 hour on run-day 358. The single-option decision receipts identify the band selector, not ordinary community decisions.
 - Agents 966, 968, and 970 each chose `Seek` for their last three decisions before their respective collapse ticks 299485451, 299485693, and 299485655. Across all six agents, the last three choices were 17 `Seek`, one `Drink`, and no sleep.
 - In `choose_band`, a hungry camped member with no known forage searches before the sleep branch. The current trace does not establish that the six were part of the original eleven. Follow-up [#868](https://github.com/danhicks96/ostrog-public-ci/issues/868) tracks a bounded fix for the observed band behavior. No simulation change.
+
+## 2026-12-06 — rebuild the debug-log revision only when the checkout moves (#909)
+
+- Linked worktrees tracked the entire shared Git refs directory, so an unrelated branch
+  or fetch could recompile the simulation without changing its code or revision.
+- Track the checkout's HEAD and its current loose branch only. Packed and unborn
+  branches still watch existing ref storage until they have a loose branch.
+- A dependency-free Cargo fixture checks worktrees, detached and packed HEADs, and
+  the unknown revision in a source export. The debug-log contents are unchanged.
 
 ## 2026-11-26: keep flight tracks within one world session (OST-1500)
 
@@ -160,6 +240,15 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Fix: `history::RecordGroup` (All, Lives, Troubles, Customs, Building, World) with a kind list for each, and `year_record_in` takes a group; `year_record` is the same call for All. The five filter links in the History panel are the client's part and are not done here.
 - Guard: `crates/hf-sim/tests/history.rs::year_record_filters_by_group` (a death, a raid, a custom and a house: each group keeps its own one, World keeps none).
 
+## 2026-12-06 — filter the open colony year in History (OST-143, #60)
+
+- The open year offers Lives, Troubles, Customs, Building and World. All restores the full year.
+  A filter starts at page one, and Earlier and Later keep that filter. Empty groups still offer
+  the other filters. The recent record and its links are unchanged.
+- The bridge asks for the group before folding and paging so page counts and rows agree.
+  The checks cover filtered totals and earlier/later navigation. In a rendered Linux client,
+  all five group links and the All reset worked on a 39-row native chronicle.
+
 ## 2026-11-30: the Legends world page lists the valley's communities (OST-144)
 
 - Symptom: the Legends world page told of peoples, realms and wars but never of the valley the game is about.
@@ -194,7 +283,8 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Symptom: `Site.grudge` and the siege module header said a host is sent at a grudge of two, while `threat::GRUDGE_HOST` is four.
 - Fix: both comments now say four and name the constant.
 - Guard: `crates/hf-sim/tests/grudge_rule.rs::the_grudge_docs_name_the_host_rule` (fails on the old wording).
-- Not done: the per-site table of hosts, sizes and endings in `examples/threat_census.rs`; OST-117 stays open for it.
+- Follow-up (2026-12-05): `examples/town_host_census.rs` reports host counts, sizes and endings by site ID. Unknown and ongoing endings stay separate, and the band loss counter is not treated as deaths. The 600-day Steady seed 8 census recorded 20 Nis hosts, all size 10, below the target of 26. The target remains open in #34. No simulation change.
+- Follow-up (2026-12-06): the census also reports the longest series of confirmed host dispatches from each site with every consecutive interval under 20 days. Missing starts or gaps leave it unknown. The earlier count-only run did not retain dispatch ticks, so the natural-run cadence is not yet measured.
 
 ## 2026-11-30: verify all incoming commit identities
 
@@ -216,6 +306,12 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Cause: `society::leavers` aimed each leaver at the nearest of four straight-line surface points on the map edge, retried the same target every 200 ticks when the walk failed, never gave up, and sent a small child with no parent leaving off the map alone.
 - Fix: the target is now the nearest edge tile they can walk to (`expedition::edge_tile`, falling back to the straight-line point). The probe found no unreachable straight-line target on seed 6, so OST-1315 is hardening. After a day of failed checks (`stuck_leaving`) they stop leaving and settle, with a line on record. A child at the edge with no alive, leaving, community-less parent stays.
 - Guard: `crates/hf-sim/tests/leavers.rs` (three tests: water across the north side, a deep-water ring, a child with and without a leaving parent).
+- Follow-up (2026-12-06): a child now waits at the edge until a leaving parent is
+  also at the edge and at most one tile away on the same level. Departure is
+  decided before either is marked off the map, so both leave on the same check
+  regardless of agent order. Guards cover a distant parent, another level, and
+  the same-stripe exit. The reachable-edge guard now requires actual alternate
+  and nearest-open departures. The #49 long-run matrix is not measured here.
 ## 2026-11-29: a brawl between neighbours is felt by those who saw it (OST-548)
 
 - Symptom: two people of the valley came to blows in the middle of camp and nobody who saw it
@@ -1066,6 +1162,20 @@ A death away from the local map no longer creates eyewitness accounts from the p
   `catch_up_has_news_only_for_a_named_change_or_a_notable_line`; `tools/gd_test.gd` at 299, 300 and
   301 seconds, the single control, and the bridge spans.
 - Not checked here: a second-screen run in a desktop client, and the control by hand.
+
+## 2026-12-05: Catch Up leaves a letter at dawn when yesterday had news (OST-861)
+
+- Catch Up used to wait for an explicit action or a viewer's return. Now at 06:00, real news from
+  the previous day puts a dated letter at the screen edge. Routine counts alone add nothing. The
+  letter keeps its original card until read, up to five waiting. It does not open a panel, take
+  focus, pause play, or reappear when a world is loaded.
+- A rendered Linux client clicked 10× and ran 86,418 ticks over three game days, in 474 wall
+  seconds. Three dawns with native chronicle news left three dated letters. The client stayed at
+  10× and Catch Up stayed closed until a click opened the oldest letter's exact previous-day card,
+  leaving the other two. The run first checked a quiet native card with no letter.
+- The native Godot suite passed 101 guards and the script checks passed 30. The guards failed when
+  quiet dawns incorrectly stacked a letter, when letters paused the game, and when the automatic
+  frame hook was removed from the rendered client.
 
 ## 2026-11-22: an orphan is taken in by kin before whoever likes them best (OST-1306)
 

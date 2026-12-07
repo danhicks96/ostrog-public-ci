@@ -238,24 +238,60 @@ pub fn leaver_target(w: &World, p: TilePos) -> TilePos {
 fn leavers(w: &mut World) {
     let tick = w.meta.tick;
     let (wd, ht) = (w.grid.width, w.grid.height);
-    let n = w.agents.len();
+    let at_edge = |p: TilePos| p.x.min(p.y).min(wd - 1 - p.x).min(ht - 1 - p.y) <= 2;
     w.ensure_nav();
-    for i in 0..n {
+
+    enum ChildDeparture {
+        Together,
+        Wait,
+        Stay,
+    }
+    // Decide who can leave together before any parent is marked off the map. A parent still
+    // headed for the edge is not an escort yet. Tile distance rejects different levels.
+    let mut child_departures = w
+        .agents
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| {
+            a.alive && a.leaving && a.community.is_none() && !a.of_age(tick) && at_edge(a.pos)
+        })
+        .map(|(i, a)| {
+            let mut parents = w
+                .agents
+                .iter()
+                .filter(|q| {
+                    q.alive
+                        && q.leaving
+                        && q.community.is_none()
+                        && q.of_age(tick)
+                        && q.children.contains(&a.id)
+                })
+                .peekable();
+            let departure = if parents.peek().is_none() {
+                ChildDeparture::Stay
+            } else if parents.any(|q| at_edge(q.pos) && q.pos.dist(a.pos) <= 1) {
+                ChildDeparture::Together
+            } else {
+                ChildDeparture::Wait
+            };
+            (i, departure)
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .peekable();
+
+    for i in 0..w.agents.len() {
+        let child_departure = child_departures.next_if(|(child, _)| *child == i);
         let a = &w.agents[i];
         if !a.alive || !a.leaving || a.community.is_some() {
             continue;
         }
         let p = a.pos;
-        let edge_dist = p.x.min(p.y).min(wd - 1 - p.x).min(ht - 1 - p.y);
-        if edge_dist <= 2 {
+        if at_edge(p) {
             let id = a.id;
-            // A small child does not walk off the map alone (OST-1317): with no parent
-            // alive and leaving, they stay.
-            if !a.of_age(tick) {
-                let with_parent = w.agents.iter().any(|q| {
-                    q.alive && q.leaving && q.community.is_none() && q.children.contains(&id)
-                });
-                if !with_parent {
+            match child_departure {
+                Some((_, ChildDeparture::Wait)) => continue,
+                Some((_, ChildDeparture::Stay)) => {
                     w.agents[i].leaving = false;
                     w.agents[i].stuck_leaving = 0;
                     w.agents[i].bound_for = None;
@@ -271,6 +307,7 @@ fn leavers(w: &mut World) {
                     );
                     continue;
                 }
+                Some((_, ChildDeparture::Together)) | None => {}
             }
             leave_valley(w, i);
             w.events.push(

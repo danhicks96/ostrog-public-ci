@@ -16,12 +16,25 @@ MIRROR_ARCHIVE_URL = "https://updates.example.com/stable/ostrog-windows-x64-c161
 PUBLIC_KEY_HEX = "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c"
 
 
+PACK_DATA = b"GDPC" + bytes(32)
+
+
+def write_app(path: Path, pck: bytes | None = PACK_DATA) -> None:
+    root = "ostrog-windows-x64/"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as package:
+        package.writestr(root + "ostrog.exe", b"fixture")
+        package.writestr(root + "hf_godot.dll", b"fixture")
+        if pck is not None:
+            package.writestr(root + "ostrog.pck", pck)
+
+
 def write_portable(
     path: Path,
     *,
     include_data: bool,
     manifest_url: str = MIRROR_MANIFEST_URL,
     public_key: str = PUBLIC_KEY_HEX,
+    pck: bytes | None = PACK_DATA,
 ) -> None:
     root = "ostrog-windows-x64-portable/"
     launcher_toml = (
@@ -44,6 +57,8 @@ def write_portable(
         "app/ostrog.exe": b"fixture",
         "app/hf_godot.dll": b"fixture",
     }
+    if pck is not None:
+        files["app/ostrog.pck"] = pck
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as package:
         for name, content in files.items():
             package.writestr(root + name, content)
@@ -67,7 +82,7 @@ def main() -> None:
         stub.chmod(0o755)
 
         archive = root / "ostrog-windows-x64.zip"
-        archive.write_bytes(b"app archive")
+        write_app(archive)
         manifest = root / "windows-x64.json"
         manifest.write_text(
             json.dumps(
@@ -139,6 +154,25 @@ def main() -> None:
         assert "windows-x64.json" not in staged_args
         assert "test-token-never-an-argument" not in staged_args
         record.unlink()
+
+        # Exercise the staging path with one invalid sidecar at a time. No manifest
+        # hash can mask a pack-layout failure, and neither ZIP may reach the uploader.
+        for bad_pack in (None, b"", b"GDPC", b"XXXX" + bytes(32)):
+            for bad_archive in (archive, portable):
+                write_app(archive, bad_pack if bad_archive == archive else PACK_DATA)
+                write_portable(
+                    portable, include_data=True,
+                    pck=bad_pack if bad_archive == portable else PACK_DATA,
+                )
+                failed = subprocess.run(
+                    staged.args, cwd=SOURCE_ROOT, env=env, capture_output=True, text=True,
+                )
+                assert failed.returncode != 0, (bad_archive.name, bad_pack, failed.stdout)
+                assert bad_archive.name in failed.stderr, failed.stderr
+                assert "ostrog.pck" in failed.stderr, failed.stderr
+                assert not record.exists(), failed.stdout + failed.stderr
+        write_app(archive)
+        write_portable(portable, include_data=True)
 
         # 2. Signed manifest + archive verification mode (6 args) with VPS mirror asset path.
         signed = subprocess.run(

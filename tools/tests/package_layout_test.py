@@ -26,6 +26,11 @@ class PackageLayoutTest(unittest.TestCase):
                 package_script.read_bytes().replace(b"\r\n", b"\n")
             )
             (checkout / "docs").mkdir(exist_ok=True)
+            (checkout / "tools/release").mkdir()
+            (checkout / "tools/release/verify_windows_pck.sh").write_bytes(
+                (SOURCE_ROOT / "tools/release/verify_windows_pck.sh")
+                .read_bytes().replace(b"\r\n", b"\n")
+            )
             shutil.copy2(SOURCE_ROOT / "docs/REFERENCE.md", checkout / "docs/REFERENCE.md")
             godot = checkout / "tools/godot"
             godot.write_bytes(
@@ -37,6 +42,8 @@ class PackageLayoutTest(unittest.TestCase):
                 b"  *.x86_64) printf bridge > \"$(dirname \"$out\")/libhf_godot.so\" ;;\n"
                 b"  *.exe) printf bridge > \"$(dirname \"$out\")/hf_godot.dll\" ;;\n"
                 b"esac\n"
+                b"if [[ \"$out\" == *.exe ]]; then "
+                b"printf 'GDPCfixture-pack-data-for-tests-0000' > \"${out%.exe}.pck\"; fi\n"
             )
             godot.chmod(0o755)
             (checkout / "target/release").mkdir(parents=True)
@@ -93,6 +100,7 @@ class PackageLayoutTest(unittest.TestCase):
                 names = set(package.namelist())
                 self.assertIn("ostrog-windows-x64-portable/ostrog-launcher.exe", names)
                 self.assertIn("ostrog-windows-x64-portable/app/ostrog.exe", names)
+                self.assertIn("ostrog-windows-x64-portable/app/ostrog.pck", names)
                 self.assertIn("ostrog-windows-x64-portable/data/.keep", names)
                 self.assertIn("ostrog-windows-x64-portable/launcher.toml", names)
                 config = package.read(
