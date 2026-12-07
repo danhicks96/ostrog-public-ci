@@ -3144,7 +3144,7 @@ A target raised in code but not in the rubric (or the reverse) makes the soak an
 
 ### OST-159 · Prove the alive report is the same at one and four sim threads before gating CI on it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 A gate that flakes under load gets loosened or disabled, as the wall-clock budgets nearly were. Tracking issue: [#75](https://github.com/danhicks96/ostrog-public-ci/issues/75).
 
