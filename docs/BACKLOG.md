@@ -1020,7 +1020,9 @@ Two foragers racing for one bush explained about a third of the bare-bush failur
 
 ### OST-133 · Find out why six leavers stood on one tile for 38 hours and died of thirst
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#783](https://github.com/danhicks96/ostrog-public-ci/pull/783)
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#783](https://github.com/danhicks96/ostrog-public-ci/pull/783)
+
+The read-only probe and FIXLOG entry merged in #783. Its two transient waits were at z 2, with a walkable and reachable target and no remembered path failure. The reported six-person z-3 stall did not reproduce. The cause of the original event still needs its matching checkpoint or revision.
 
 Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100, six people who had set out to leave the valley stood at one tile for 38 hours and died of thirst, while six others reached the east edge. Reproduce it with a probe example, then record which of three causes held: (a) the straight-line edge target is unreachable and the failed path is remembered, (b) every path crossed water over the head during the flood, or (c) the higher ground they fled to is a ledge whose way down was cut. Reads only; no simulation change.
 
@@ -1028,7 +1030,9 @@ Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100,
 
 ### OST-1313 · Someone leaving the valley still drinks, eats and sleeps when a need turns critical
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#785](https://github.com/danhicks96/ostrog-public-ci/pull/785)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#785](https://github.com/danhicks96/ostrog-public-ci/pull/785)
+
+The focused need-and-departure guard landed in #785. The newer interruption and edge-poll cases are tracked separately in #960 and #966. The umbrella measurement remains open.
 
 Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving with no community, and `decide::step` skips them entirely (`crates/hf-sim/src/systems/decide.rs`, the `a.leaving && a.community.is_none()` check), so they never choose to drink, eat or sleep whatever their needs. In the report behind #49, six people leaving on seed 6 died of thirst on one tile. Let a leaver with a critical need (thirst, hunger, exhaustion) decide for that need and then go on walking, without bringing back the old problem of a hurt raider wandering inland from the edge. Note: an earlier draft of this fix was held because its drinking guard did not establish a successful departure, so the departure itself must be checked as well as the drinking.
 
@@ -1044,7 +1048,9 @@ Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighb
 
 ### OST-1315 · Someone leaving the valley heads for an edge tile they can reach
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#803](https://github.com/danhicks96/ostrog-public-ci/pull/803)
+
+The guarded reachable-edge change merged in #803. Both the blocked-nearest and open-nearest cases are in `crates/hf-sim/tests/leavers.rs`.
 
 Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the valley at the nearest of four straight-line edge points on the surface (`crates/hf-sim/src/systems/society.rs`, the `target` in `leavers`). If that tile is water, a ledge or otherwise not joined to where they stand, the walk fails, the failure is remembered, and the same target is tried again 200 ticks later, so they stand still. Aim them instead at the nearest edge tile they can reach, using `expedition::edge_tile` for each of the four sides from where they stand, and keep the straight-line target only when no side has one.
 
@@ -1052,7 +1058,9 @@ Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the v
 
 ### OST-1316 · Someone leaving the valley with no way out turns back after a day
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#803](https://github.com/danhicks96/ostrog-public-ci/pull/803)
+
+The guarded one-day turnback merged in #803.
 
 Tracking issue: #49 (a slice). A leaver whose every route to an edge fails stood where they were for ever. After a day of failed checks they now stop leaving and settle down, with a line on record.
 
@@ -1060,7 +1068,9 @@ Tracking issue: #49 (a slice). A leaver whose every route to an edge fails stood
 
 ### OST-1317 · A small child does not walk off the map alone
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#911](https://github.com/danhicks96/ostrog-public-ci/pull/911)
+
+The original guard landed in #803. The stricter same-level, nearby-parent escort rule and its tests landed in #911.
 
 Tracking issue: #49 (a slice). A child with no community stood at the edge of the map and left, even when no parent was leaving with them. A child at the edge with no leaving parent now stays.
 
@@ -1432,9 +1442,11 @@ Run `examples/threat_census.rs` for seeds 1-8 × 3 deities at 600 days with `Wor
 
 ### OST-132 · Six of Fenaethi's party died of thirst on one tile 38 hours after setting out; their small children walked off
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** Ostrog CI (OC) · **Public PR:** [#960](https://github.com/danhicks96/ostrog-public-ci/pull/960), [#966](https://github.com/danhicks96/ostrog-public-ci/pull/966)
 
 **Tracking issue:** #49
+
+The reach, turnback and parent-escort implementation is on main. Realm hamlets count actual arrivals at the exit, with `a_valley_hamlet_counts_who_arrived` guarding that distinction. Historical route attribution and the full candidate matrix remain open.
 
 In seed 6 (Relentless) on day 100, after a flood, six of those who set out to leave the valley reached the edge while six others stood on one tile until they died of thirst, and their small children walked off alone. Find which cause held, then let leavers drink, eat and sleep when a need turns critical, aim at a reachable edge, turn back if they cannot get out within a day, keep small children beside a parent, and count only those who arrive in the realm hamlet.
 
