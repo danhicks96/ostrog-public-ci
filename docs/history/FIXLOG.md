@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-07 — take a meal or water break before ordinary work becomes dangerous (#939)
+
+- Five people in the ten-day autonomy replay crossed into starvation while they kept tanning,
+  carving or making furniture despite known food. Critical hunger and thirst could not interrupt
+  a work plan at a stationary work step.
+- At such a step, a worker can choose a reachable meal or drink using their existing knowledge.
+  A remembered but picked-bare plant is not a reason to stop. A successful break releases the
+  old leases and leaves the designation's progress and delivered materials available. Fetching
+  inputs, emergency aid and fey work keep their existing interruption rules.
+
 ## 2026-12-07 — move cold character palette swaps out of the script loop (#932)
 
 - A new view of a crowded valley created hundreds of unseen palette variants on the frame
