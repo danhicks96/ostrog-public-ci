@@ -19,7 +19,7 @@ use crate::items::ItemPlace;
 use crate::mind::beliefs::Topic;
 use crate::mind::Activity;
 use crate::rng::{purpose, stream};
-use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE};
 use crate::World;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -200,6 +200,12 @@ pub fn confront_key(band: u32) -> u32 {
 }
 /// How far from the settlement a band camps.
 const CAMP_DIST: i32 = 24;
+const WATCH_RETRY: u64 = 15 * TICKS_PER_MINUTE;
+
+fn watch_call_due(tick: u64) -> bool {
+    let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
+    !(6..21).contains(&hour) && tick % WATCH_RETRY == 29
+}
 
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
@@ -209,11 +215,10 @@ pub fn step(w: &mut World) {
     if tick % BAND_STEP == 13 {
         bands_step(w);
     }
-    if tick % TICKS_PER_HOUR == 29 {
+    if watch_call_due(tick) {
         let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
-        if hour == 21 || hour == 2 {
-            set_watch(w, hour);
-        }
+        let shift_change = tick % TICKS_PER_HOUR == 29 && matches!(hour, 21 | 2);
+        set_watch(w, hour, shift_change);
     }
 }
 
@@ -229,8 +234,8 @@ fn stores_of(w: &World, home: TilePos) -> TilePos {
 
 /// OST-539: at nightfall (21:00) and again at 02:00, a community with strangers camped near
 /// names one of its own to watch the stores: a grown, healthy, fed member who has watched
-/// least lately. Nobody is ordered; the one named decides to stay up (decide.rs).
-fn set_watch(w: &mut World, hour: u64) {
+/// least lately. Retry a vacant shift as people recover, without replacing an active watch.
+fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
     let tick = w.meta.tick;
     for c in 0..w.communities.len() {
         if w.communities[c].dissolved {
@@ -245,9 +250,21 @@ fn set_watch(w: &mut World, hour: u64) {
             w.communities[c].watch = None;
             continue;
         }
+        if !shift_change
+            && w.communities[c].watch.is_some_and(|(who, until)| {
+                tick < until
+                    && w.agents
+                        .iter()
+                        .any(|a| a.id == who && a.alive && a.community == Some(cid))
+            })
+        {
+            continue;
+        }
         let until = tick - (tick % TICKS_PER_DAY)
-            + if hour == 21 {
+            + if hour >= 21 {
                 (24 + 2) * TICKS_PER_HOUR
+            } else if hour < 2 {
+                2 * TICKS_PER_HOUR
             } else {
                 6 * TICKS_PER_HOUR
             };
@@ -255,7 +272,8 @@ fn set_watch(w: &mut World, hour: u64) {
         // valley), so the bar a rested person clears at 02:00 named nobody and the old
         // watcher stayed on (OST-1314). The one named stays up five hours and `decide`
         // still sends them to bed if they run down to exhaustion.
-        let rest_bar = if hour == 21 { 0.15 } else { 0.3 };
+        let rest_bar = if !(2..6).contains(&hour) { 0.15 } else { 0.3 };
+        let post = stores_of(w, home);
         let watched = w.communities[c].watched.clone();
         let last = |id: AgentId| watched.iter().find(|x| x.0 == id).map(|x| x.1);
         let prev = w.communities[c].watch.map(|x| x.0);
@@ -264,12 +282,15 @@ fn set_watch(w: &mut World, hour: u64) {
             .iter()
             .filter(|a| {
                 a.alive
+                    && a.species == crate::agents::Species::Person
                     && a.community == Some(cid)
                     && a.band.is_none()
                     && !a.is_child(tick)
                     && !a.body.needs_care()
                     && a.needs.hunger > 0.4
                     && a.needs.rest > rest_bar
+                    && a.needs.thirst > 0.3
+                    && (a.pos == post || w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, post)))
                     && Some(a.id) != prev
             })
             .min_by_key(|a| (last(a.id).unwrap_or(0), a.id.0))
@@ -282,6 +303,18 @@ fn set_watch(w: &mut World, hour: u64) {
     }
 }
 
+/// A fit sleeper has a reason to wake when they are named, before choosing the watch post.
+pub(crate) fn just_named_for_watch(w: &World, a: &crate::agents::Agent, tick: u64) -> bool {
+    watch_call_due(tick)
+        && w.communities.iter().any(|c| {
+            !c.dissolved
+                && a.community == Some(c.id)
+                && c.watched.last() == Some(&(a.id, tick))
+                && c.watch
+                    .is_some_and(|(who, until)| who == a.id && tick < until)
+        })
+}
+
 /// The post a watcher keeps, if this person is named and the watch is on (OST-539).
 pub fn watch_post(w: &World, a: &crate::agents::Agent, now: u64) -> Option<TilePos> {
     let c = w.communities.iter().find(|c| Some(c.id) == a.community)?;
@@ -291,6 +324,10 @@ pub fn watch_post(w: &World, a: &crate::agents::Agent, now: u64) -> Option<TileP
 
 /// A watcher near a raider calls out: sleepers wake, the raider drops what they carry and runs.
 fn alarm(w: &mut World, k: usize) {
+    // Permission takes effect immediately, even while an earlier watch is still on duty.
+    if w.bands[k].welcomed {
+        return;
+    }
     let tick = w.meta.tick;
     let band_id = w.bands[k].id;
     let camp = w.bands[k].camp;

@@ -91,6 +91,28 @@
 - Guards: `tests/moving.rs::a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves` (the widow, not the lowest id, proposes) and `a_bereaved_partner_stays_for_the_grave` (with low regard for another leader, the widow stays for "the graves of their own", not "does not trust"). Both fail on main.
 - Behaviour change: who proposes a move and who stays. Seeded digests move where a camp considers moving after a partner's death.
 
+## 2026-12-07 — take a meal or water break before ordinary work becomes dangerous (#939)
+
+- Five people in the ten-day autonomy replay crossed into starvation while they kept tanning,
+  carving or making furniture despite known food. Critical hunger and thirst could not interrupt
+  a work plan at a stationary work step.
+- At such a step, a worker can choose a reachable meal or drink using their existing knowledge.
+  A remembered but picked-bare plant is not a reason to stop. A successful break releases the
+  old leases and leaves the designation's progress and delivered materials available. Fetching
+  inputs, emergency aid and fey work keep their existing interruption rules. Once a need
+  turns critical, check for a break every two game minutes, sooner than the ordinary rethink
+  interval. On the ten-day fixture, tanning could cross the starvation line before that interval.
+## 2026-12-07 — relieve a vacant night watch when someone has rested (#947)
+
+- Seed 2 had a nearby uninvited camp, but none of eight adults met the existing rest threshold
+  at 21:00. An hour later all did, with no second opportunity until 02:00. Some named sleepers
+  also stayed in bed after their watch began.
+- Retry vacant shifts at quarter-hour intervals without replacing an active watcher. Keep the
+  food and rest thresholds, check thirst and reachability, and let a fit named sleeper get up
+  for their usual choice to keep the watch. Welcomed camps do not call a watch.
+- Guard the missed first call, resumed eligibility, waking and undisturbed assignment. The
+  seeded rotation count measures nights exposed to an uninvited camp at a call.
+
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
 - A terrain change could move a walkable region to a new local ID while an incoming link still pointed to its old ID. If an isolated region reused that ID, the live world marked it reachable while a fresh navigation index did not.

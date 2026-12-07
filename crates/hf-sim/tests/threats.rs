@@ -12,7 +12,7 @@ use hf_sim::mind::beliefs::{Source, Topic};
 use hf_sim::mind::Activity;
 use hf_sim::systems::decide::{self, RETHINK_TICKS};
 use hf_sim::threat::{Band, BandState};
-use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE, TICKS_PER_YEAR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Shape, Tile, TileFlags};
 use hf_sim::World;
@@ -1115,28 +1115,143 @@ fn the_acceptance_check_passes_for_a_band_that_comes_in_by_the_east_edge() {
     assert_band_comes_in(&mut w, band);
 }
 
-/// OST-539: run a hungry-neighbour world until strangers are camped, then watch the nights.
-/// Returns the world's watchers per night and every alarm raised. A night counts only when a
-/// band the valley has not welcomed is camped within 40 tiles of a community's home: the
-/// nights `threat::set_watch` names a watcher for. A welcomed band's camp is not watched, so
-/// counting it read a correct "no watch" as nobody taking a turn (seed 4 after OST-275).
+/// Communities still exposed to an uninvited camp, the same condition the watch uses.
+fn threatened_watch_communities(w: &World) -> BTreeSet<hf_sim::ids::CommunityId> {
+    w.communities
+        .iter()
+        .filter(|c| {
+            !c.dissolved
+                && w.bands.iter().any(|b| {
+                    matches!(b.state, BandState::Camped(_))
+                        && !b.welcomed
+                        && b.camp.dist(c.home) <= 40
+                })
+        })
+        .map(|c| c.id)
+        .collect()
+}
+
+fn watch_test_party() -> (World, Vec<hf_sim::ids::AgentId>) {
+    let mut w = hungry_camped_member();
+    let members = w.found_party(3);
+    let home = w.bands[0].camp.offset(20, 0, 0);
+    w.communities[0].home = home;
+    for a in w.agents.iter_mut().filter(|a| members.contains(&a.id)) {
+        a.pos = home;
+        a.from = home;
+        a.needs.hunger = 1.0;
+        a.needs.rest = 1.0;
+        a.needs.thirst = 1.0;
+    }
+    (w, members)
+}
+
+#[test]
+fn a_welcomed_camp_does_not_count_as_a_missed_watch() {
+    let (mut w, _) = watch_test_party();
+    let community = w.communities[0].id;
+    w.meta.tick = 21 * TICKS_PER_HOUR + 29;
+    assert!(threatened_watch_communities(&w).contains(&community));
+    hf_sim::threat::step(&mut w);
+    assert!(
+        w.communities[0].watch.is_some(),
+        "uninvited camp needs a watch"
+    );
+
+    w.bands[0].welcomed = true;
+    w.meta.tick += TICKS_PER_DAY;
+    assert!(threatened_watch_communities(&w).is_empty());
+    hf_sim::threat::step(&mut w);
+    assert!(
+        w.communities[0].watch.is_none(),
+        "guests do not need a watch"
+    );
+}
+
+#[test]
+fn a_vacant_watch_retries_once_someone_has_rested() {
+    let (mut w, members) = watch_test_party();
+    w.meta.tick = 21 * TICKS_PER_HOUR + 29;
+    for a in w.agents.iter_mut().filter(|a| members.contains(&a.id)) {
+        a.needs.rest = 0.1;
+        a.activity = Activity::Sleeping {
+            bed: None,
+            until: 30 * TICKS_PER_HOUR,
+        };
+    }
+    hf_sim::threat::step(&mut w);
+    assert_eq!(w.communities[0].watch, None);
+
+    w.meta.tick += 15 * TICKS_PER_MINUTE;
+    let first = members[0];
+    w.agents
+        .iter_mut()
+        .find(|a| a.id == first)
+        .unwrap()
+        .needs
+        .rest = 0.22;
+    hf_sim::threat::step(&mut w);
+    assert_eq!(w.communities[0].watch, Some((first, 26 * TICKS_PER_HOUR)));
+    hf_sim::systems::act::step(&mut w);
+    assert!(!w
+        .agents
+        .iter()
+        .find(|a| a.id == first)
+        .unwrap()
+        .activity
+        .is_asleep());
+
+    w.meta.tick += 15 * TICKS_PER_MINUTE;
+    let other = members[1];
+    w.agents
+        .iter_mut()
+        .find(|a| a.id == other)
+        .unwrap()
+        .needs
+        .rest = 0.5;
+    hf_sim::threat::step(&mut w);
+    assert_eq!(w.communities[0].watch, Some((first, 26 * TICKS_PER_HOUR)));
+    assert!(w
+        .agents
+        .iter()
+        .find(|a| a.id == other)
+        .unwrap()
+        .activity
+        .is_asleep());
+}
+
+/// Run until strangers camp nearby, then sample threatened nights and record every alarm.
 fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize) {
     let mut w = hungry_neighbour(seed);
     let mut watchers = Vec::new();
     let mut alarms = 0;
+    let mut at_roll_call = BTreeSet::new();
     for _ in 0..30 * TICKS_PER_DAY {
         w.step();
         let hour = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
-        if w.meta.tick % TICKS_PER_HOUR == 40 && hour == 22 {
-            let camped = w.bands.iter().any(|b| {
-                matches!(b.state, hf_sim::threat::BandState::Camped(_))
-                    && !b.welcomed
-                    && w.communities
-                        .iter()
-                        .any(|c| !c.dissolved && b.camp.dist(c.home) <= 40)
-            });
-            if camped {
-                watchers.push(w.communities.iter().find_map(|c| c.watch.map(|x| x.0)));
+        let minute_tick = w.meta.tick % TICKS_PER_HOUR;
+        if hour == 21 && minute_tick == 29 {
+            at_roll_call.clear();
+        }
+        if matches!(hour, 21 | 22) && minute_tick % (15 * TICKS_PER_MINUTE) == 29 {
+            at_roll_call.extend(threatened_watch_communities(&w));
+        }
+        if hour == 22 && minute_tick == 40 {
+            // A band welcomed by the settlers takes food openly in daylight. It does
+            // not need a night watch. Confirm that a still-threatened community has
+            // a watcher if it was exposed at any call before this sample. A genuine
+            // missing assignment still records None.
+            let threatened = threatened_watch_communities(&w);
+            if let Some(c) = w
+                .communities
+                .iter()
+                .find(|c| at_roll_call.contains(&c.id) && threatened.contains(&c.id))
+            {
+                watchers.push(
+                    c.watch
+                        .filter(|&(_, until)| until > w.meta.tick)
+                        .map(|x| x.0),
+                );
             }
         }
         alarms += w
@@ -1172,7 +1287,7 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
 
 #[test]
 fn the_watch_passes_round() {
-    // Over seeds 1-10, whenever four or more nights are watched at least three different
+    // Over seeds 1-10, whenever four or more nights need watching at least three different
     // people keep them, and some seed passes the watch to a second person (OST-1314: a
     // 21:00 bar nobody tired at nightfall could clear kept naming the same two).
     let mut best = 0;
@@ -1188,4 +1303,56 @@ fn the_watch_passes_round() {
         }
     }
     assert!(best >= 2, "the watch never passed to a second person");
+}
+
+#[test]
+fn an_existing_watch_does_not_sound_the_alarm_for_invited_guests() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+
+    for invited in [false, true] {
+        let (mut w, people) = watch_test_party();
+        let watcher = people[0];
+        let guest = w.bands[0].members[0];
+        let home = w.communities[0].home;
+        let band_id = w.bands[0].id;
+        let until = 26 * TICKS_PER_HOUR;
+        // The camp has already been noticed and the watcher is awake by the food.
+        w.meta.tick = 22 * TICKS_PER_HOUR + 13;
+        w.communities[0].watch = Some((watcher, until));
+        w.agents.iter_mut().find(|a| a.id == guest).unwrap().pos = home;
+        let food = w.create_item(ItemKind::Root, 1, ItemPlace::Carried(guest), 0.6, "test");
+        w.bands[0].raiders.push((guest, food));
+        if invited {
+            // Permission arrives between watch checks. Another camp could also keep the
+            // watch in force, so the alarm itself must distinguish the invited band.
+            hf_sim::threat::welcome(&mut w, people[1], band_id);
+        }
+        hf_sim::threat::step(&mut w);
+        assert_eq!(w.communities[0].watch, Some((watcher, until)));
+        let called = w
+            .events
+            .pending
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::RaisedAlarm { by, .. } if by == watcher));
+        assert_eq!(
+            called, !invited,
+            "invited={invited}: raised the wrong alarm"
+        );
+        assert_eq!(
+            w.bands[0]
+                .pursuits
+                .iter()
+                .any(|(s, r, _)| (*s, *r) == (watcher, guest)),
+            !invited,
+        );
+        let item = w.items.iter().find(|it| it.id == food).unwrap();
+        assert_eq!(
+            item.place,
+            if invited {
+                ItemPlace::Carried(guest)
+            } else {
+                ItemPlace::Ground(home)
+            }
+        );
+    }
 }
