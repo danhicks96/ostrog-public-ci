@@ -447,6 +447,33 @@ fn order_changes_the_real_haul_choice_and_unrelated_axes_do_not() {
     assert_eq!(unrelated, orderly);
 }
 
+/// #998: the same orderly person and the same two orders, but the haul's log was eaten or
+/// gathered before the planner's hourly sweep. The haul is no longer a choice: they take the
+/// felling and start it, where before they chose the haul, found no plan and stood about.
+#[test]
+fn a_haul_whose_stack_has_gone_is_passed_over_for_other_work() {
+    let (activity, (haul, chop)) = choice_scenario(4884, 1, |w, i| {
+        let haul_at = TilePos::new(36, 20, 2);
+        let chop_at = TilePos::new(4, 20, 2);
+        w.place_structure(
+            StructureKind::Stockpile,
+            TilePos::new(37, 20, 2),
+            Material::AIR,
+            false,
+        );
+        w.plants.push(Plant::new(chop_at, PlantKind::Tree, 1.0, 2));
+        let haul = post(w, DesignationKind::Haul, haul_at, 9);
+        let chop = post(w, DesignationKind::Chop, chop_at, 9);
+        w.agents[i].dispositions.as_mut().unwrap().order = 1.0;
+        (haul, chop)
+    });
+    assert!(
+        matches!(&activity, Activity::Working { plan } if plan.designation == chop),
+        "{activity:?}"
+    );
+    assert_ne!(haul, chop);
+}
+
 fn open_orders_completed(seed: u64, industry: f32) -> u32 {
     let (mut w, i) = choice_world(seed, 1);
     w.agents[i].dispositions.as_mut().unwrap().industry = industry;
