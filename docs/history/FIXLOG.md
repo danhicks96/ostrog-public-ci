@@ -8,6 +8,15 @@
 - In four matched 500-person full-day rehearsals, mean tick time fell from 6.204 to 5.383 ms
   and p99 from 13.011 to 11.385 ms. All terminal worlds and chronicles matched byte for byte.
   The shared-host timing targets remain unmet.
+## 2026-12-07 — record who laid a floor and built a roof (#952)
+
+- Successful floor work records the actual changed cell. The floor under open ground and
+  an upper floor use different cells. A rejected job does not enter the record.
+- Roofs keep their own build layer, so a roof does not replace the record of a floor or wall
+  below it. The block panel names each known builder separately.
+- Older saves keep their existing records, without assigning builders to former unrecorded
+  construction. The new construction records do not enter the simulation event stream.
+
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 
 - The exported client reported a missing plain thistle texture when a weed reached the
