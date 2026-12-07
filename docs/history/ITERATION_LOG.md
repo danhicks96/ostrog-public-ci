@@ -392,12 +392,12 @@ world a saved `floor_dirt` (both left out of the save while empty or zero, so a 
 walked mud through encodes as before). Dirt is laid only on the ground floor of a built, roofed
 house. It lowers that house's impressiveness, which the choice between equally near beds reads
 (OST-319), so once floors are dirty, bed choice can change. `tools/ci_digests.py` before (main at
-`9cd3516`) and after:
+`c5ea682`, with OST-312 and OST-315) and after (this branch merged with that main):
 
 | run | before | after |
 |---|---|---|
 | seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
-| seed 3 day 3 | `4fb3a765b5bc11964aa31d67eb7b8e5e39512dd6310d8096fb00ce1594057793` | `7f3c0998a9fd9f485161c283d5d0fc20706927d0674118e918c02f5041da2c36` |
+| seed 3 day 3 | `e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b` | `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b` | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` |
 

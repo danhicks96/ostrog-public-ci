@@ -168,8 +168,8 @@ pub struct Agent {
     #[serde(default)]
     pub stuck_leaving: u16,
     /// Steps of mud still on their feet (OST-318): set on stepping onto mud, one less for each
-    /// step on other ground, washed off in water, and left on the first house floor tile they
-    /// step onto (systems/movement.rs). Not written while clean.
+    /// step on other ground, washed off in water, and left on the first roofed ground-floor tile
+    /// of a house they step onto (systems/movement.rs). Not written while clean.
     #[serde(default, skip_serializing_if = "is_clean")]
     pub mud_on_feet: u8,
     #[serde(default)]

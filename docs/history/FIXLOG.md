@@ -46,7 +46,9 @@
   reads (OST-319), so a muddy house's beds are a little less wanted.
 - Guard: `crates/hf-sim/tests/rooms.rs::muddy_feet_dirty_the_floor` (50 entries off grass leave
   0, 50 off mud leave 0.2 ±0.01 on the first floor tile only, 50 onto an unroofed plot leave 0).
-  It fails on the old code with dirt 0.
+  It does not build on the old code (no `floor_dirt`); with only the movement change taken out it
+  fails with dirt 0, and without the roof gate it fails on the plot.
+
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 
 - People ate standing where the food lay, even with a table and a free stool a few steps off,
