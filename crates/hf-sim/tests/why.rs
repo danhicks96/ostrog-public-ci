@@ -38,3 +38,25 @@ fn what_they_feel_and_why() {
     let why = hf_sim::view::why::because(&w, a);
     assert!(why.contains("slept on the ground"), "{why}");
 }
+
+/// OST-209: copies of one thought are named once, leaving room for the next cause.
+#[test]
+fn because_names_a_stacked_thought_once() {
+    let mut w = World::generate(2922, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(1);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let t = w.meta.tick;
+    let a = &mut w.agents[i];
+    a.thoughts.list.clear();
+    for _ in 0..3 {
+        a.thoughts.add(ThoughtKind::Quarrel, t, None);
+    }
+    a.thoughts.add(ThoughtKind::SleptRough, t, None);
+    assert_eq!(
+        hf_sim::view::why::because(&w, &w.agents[i]),
+        "quarrelled, slept on the ground"
+    );
+}

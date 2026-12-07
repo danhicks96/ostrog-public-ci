@@ -285,3 +285,138 @@ fn recent_records_are_averaged_not_summed() {
         "one hardship among nine neutral moved mood by {bad}"
     );
 }
+
+/// A founded party of `n` on flat ground, the first of them with no thoughts yet.
+fn party(seed: u64, n: usize) -> (hf_sim::World, usize, Vec<hf_sim::ids::AgentId>) {
+    use hf_sim::ids::TilePos;
+    use hf_sim::world::gen::GenParams;
+    let mut w = hf_sim::World::generate(seed, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(n);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    w.agents[i].thoughts.list.clear();
+    (w, i, ids)
+}
+
+/// The thought sum after ten recorded quarrels, one every fifth of a day, taking the others in
+/// turn.
+fn after_ten_quarrels(others: usize) -> f32 {
+    use hf_sim::events::{Event, EventKind, Severity};
+    use hf_sim::ids::EventId;
+    use hf_sim::time::TICKS_PER_DAY;
+    let (mut w, i, ids) = party(5105, 4);
+    let start = w.meta.tick;
+    for n in 0..10u64 {
+        w.meta.tick = start + n * TICKS_PER_DAY / 5;
+        w.last_events = vec![Event {
+            id: EventId(1_000_000 + n as u32),
+            tick: w.meta.tick,
+            at: None,
+            severity: Severity::Notable,
+            kind: EventKind::Quarrelled {
+                a: ids[0],
+                b: ids[1 + n as usize % others],
+            },
+        }];
+        hf_sim::systems::strain::observe(&mut w);
+    }
+    w.agents[i].thoughts.sum(w.meta.tick)
+}
+
+/// OST-209: a run of quarrels hurts more than one, but not without bound.
+#[test]
+fn ten_quarrels_in_two_days_weigh_less_than_three() {
+    let one = hf_sim::mind::ThoughtKind::Quarrel.shape().0;
+    let same = after_ten_quarrels(1);
+    let three = after_ten_quarrels(3);
+    assert!(same.abs() <= 2.0 * one.abs(), "one person: {same} vs {one}");
+    assert!(
+        three.abs() <= 3.0 * one.abs(),
+        "three people: {three} vs {one}"
+    );
+    // The three newest are kept, aged 0, 0.2 and 0.4 of a day: they count 1, 0.94 and 0.88 of
+    // their weight. With one person the second is halved and the third quartered.
+    assert!((same - -0.3 * (1.0 + 0.47 + 0.22)).abs() < 1e-5, "{same}");
+    assert!((three - -0.3 * (1.0 + 0.94 + 0.88)).abs() < 1e-5, "{three}");
+}
+
+/// OST-209: repeated sightings of the dead used to refresh a single thought.
+#[test]
+fn a_haunting_counts_more_than_one_sighting() {
+    use hf_sim::mind::thoughts::Thoughts;
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_DAY;
+    let mut one = Thoughts::default();
+    one.add(ThoughtKind::GhostSeen, 0, None);
+    let one = one.sum(0);
+    let mut t = Thoughts::default();
+    for day in 0..3 {
+        t.add(ThoughtKind::GhostSeen, day * TICKS_PER_DAY, None);
+    }
+    let three = t.sum(2 * TICKS_PER_DAY);
+    assert!(three.abs() > 1.5 * one.abs(), "three {three} one {one}");
+    // Newest first: 1, then half of 0.8 (a third gone), then a quarter of 0.6.
+    assert!((three - -0.35 * 1.55).abs() < 1e-5, "{three}");
+}
+
+/// OST-209: each kind holds so many copies, each further one counting for less.
+#[test]
+fn repeats_stack_to_the_limit_of_their_kind() {
+    use hf_sim::mind::thoughts::Thoughts;
+    use hf_sim::mind::ThoughtKind as T;
+    for (kind, copies, times) in [
+        (T::LostSomeone, 4, 1.0 + 0.7 + 0.49 + 0.343),
+        (T::Quarrel, 3, 1.75),
+        (T::SawDeath, 3, 1.75),
+        (T::GhostSeen, 3, 1.75),
+        (T::SawBreak, 2, 1.5),
+        (T::SawFire, 1, 1.0),
+        (T::AteWell, 1, 1.0),
+    ] {
+        let mut t = Thoughts::default();
+        for n in 0..10 {
+            t.add(kind, n, None);
+        }
+        assert_eq!(t.list.len(), copies, "{kind:?} copies held");
+        // The oldest copy is the one replaced.
+        let newest: Vec<u64> = (10 - copies as u64..10).collect();
+        let held: Vec<u64> = t.list.iter().map(|x| x.since).collect();
+        assert_eq!(held, newest, "{kind:?}");
+        let want = kind.shape().0 * times;
+        // Read at the last add: the older copies are a few ticks into their fade.
+        let got = t.sum(9);
+        assert!((got - want).abs() < 1e-3, "{kind:?}: {got} vs {want}");
+        assert_eq!(t.sum_of(kind, 9), got, "{kind:?}: sum_of agrees");
+    }
+}
+
+/// How far one strain pass moves stress for someone who has quarrelled `n` times with one person.
+fn stress_moved(n: u64) -> f32 {
+    use hf_sim::time::TICKS_PER_HOUR;
+    let (mut w, i, _) = party(5106, 1);
+    w.meta.tick = TICKS_PER_HOUR + 900;
+    let a = &mut w.agents[i];
+    a.needs.hunger = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.social = 1.0;
+    a.stress = 0.2;
+    for _ in 0..n {
+        a.thoughts.add(
+            hf_sim::mind::ThoughtKind::Quarrel,
+            TICKS_PER_HOUR + 900,
+            None,
+        );
+    }
+    hf_sim::systems::strain::step(&mut w);
+    w.agents[i].stress - 0.2
+}
+
+/// OST-209: stress reads a stack as mood does, not as that many separate troubles.
+#[test]
+fn stress_builds_from_the_stacked_weight() {
+    let (none, one, ten) = (stress_moved(0), stress_moved(1), stress_moved(10));
+    let ratio = (ten - none) / (one - none);
+    assert!((ratio - 1.75).abs() < 1e-3, "ratio {ratio}");
+}

@@ -406,3 +406,10 @@ seed 7 have mud on their feet. Clearing every `mud_on_feet` at day 3 gives back 
 digest on both seeds, so by day 3 the new key is the whole difference and what people do is
 unchanged.
 
+## 2026-12-07 — Same-kind thoughts stack with limits (OST-209)
+
+Simulation digests change for any world where thoughts repeat: quarrels, grief and seen deaths
+now hold a limited number of copies and weigh the further ones less, ghost sightings and seen
+breakdowns now stack, and a quarrel thought saves who it was with (the existing `about` field).
+Save format is unchanged. An older save holding more copies reads them with the same falloff and
+trims them at the next add of that kind.

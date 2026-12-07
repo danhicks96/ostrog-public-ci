@@ -61,9 +61,13 @@ pub fn because(w: &World, a: &Agent) -> String {
         .filter(|t| (t.weight < 0.0) == (lean < 0.0))
         .collect();
     why.sort_by(|x, y| y.weight.abs().total_cmp(&x.weight.abs()));
-    why.iter()
-        .take(2)
-        .map(|t| t.kind.label().to_string())
-        .collect::<Vec<_>>()
-        .join(", ")
+    // Copies of a stacked thought are named once (OST-209).
+    let mut named: Vec<&str> = Vec::new();
+    for label in why.iter().map(|t| t.kind.label()) {
+        if !named.contains(&label) {
+            named.push(label);
+        }
+    }
+    named.truncate(2);
+    named.join(", ")
 }

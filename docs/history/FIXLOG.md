@@ -45,6 +45,31 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+## 2026-12-07 — limit how same-kind thoughts stack (OST-209, #254)
+
+- Ten quarrels in two days weighed -3.0, while repeat sightings of the restless dead counted
+  once. Grief, quarrels and seen deaths stacked in full up to the 24-thought cap; every other
+  kind was refreshed to one copy.
+- `ThoughtKind::stacking` now gives each kind a copy limit and a falloff, strongest copy first:
+  grief 4 at 0.7; quarrels, seen deaths and ghost sightings 3 at 0.5; seen breakdowns 2 at 0.5.
+  The oldest copy gives way at the limit. Quarrels name the other side, and only a repeat with
+  the same person counts for less: at most 1.75 of one with one person, 3 with three. Mood and
+  both stress terms read the same shares. The inspect panel's reason names a stacked kind once.
+  No weight or duration changed.
+- Seen fire still holds one copy: it is added again on every fire step in sight, so a second
+  copy would only count the same fire twice.
+- Guards: `tests/mood.rs::ten_quarrels_in_two_days_weigh_less_than_three`,
+  `a_haunting_counts_more_than_one_sighting`, `repeats_stack_to_the_limit_of_their_kind`,
+  `stress_builds_from_the_stacked_weight` and
+  `tests/why.rs::because_names_a_stacked_thought_once` fail without it.
+- Test follow-up: `tests/pacing.rs::hask_presses_plenty_and_lets_go_of_the_broken` now keeps the
+  village well, as it already kept it socially content, while it waits for plenty. That gate
+  wants nobody ill, and on seed 7 two people now fall ill during the first run of plenty days.
+  Its assertions are unchanged.
+- Measured with `ostrog soak --opening --alive --seed N --days 120`, breaks per head-year before
+  and after: seeds 1-4, 1.056 and 2.185; seeds 5-8, 1.070 and 0.913; seeds 1-8, 1.063 and 1.485.
+  Single seeds moved between 0.23 and 10.9 times. The within-30% condition on seeds 1-4 is not
+  met on this run, and the 600-day soak has not been run, so #254 stays open.
 
 ## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
 
