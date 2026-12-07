@@ -384,6 +384,15 @@ impl AliveTally {
     pub fn mood_samples(&self) -> usize {
         self.mood.len()
     }
+
+    /// Each bereavement followed, as (who, whom they lost, ticks since the death of every point
+    /// on its curve), for a test that checks the grief keys rest on looks that were really taken.
+    pub fn grief_points(&self) -> Vec<(AgentId, AgentId, Vec<u64>)> {
+        self.grief
+            .iter()
+            .map(|t| (t.who, t.dead, t.curve.iter().map(|p| p.0).collect()))
+            .collect()
+    }
 }
 
 impl Default for AliveTally {
