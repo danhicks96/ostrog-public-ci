@@ -2454,12 +2454,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:291 | it was taken by those who split away |
 | scenario.rs:468 | scenario |
 | scenario.rs:509 | brought by the founders |
-| scenario.rs:819 | scenario |
-| scenario.rs:826 | scenario |
-| scenario.rs:834 | scenario |
-| scenario.rs:853 | scenario |
-| scenario.rs:873 | scenario |
-| scenario.rs:1043 | scenario |
+| scenario.rs:875 | scenario |
+| scenario.rs:882 | scenario |
+| scenario.rs:890 | scenario |
+| scenario.rs:909 | scenario |
+| scenario.rs:929 | scenario |
+| scenario.rs:1099 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3112,7 +3112,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/language.rs:50 | lang |
 | realm/language.rs:94 | word |
 | realm/language.rs:100 | {kind}:{n} |
-| realm/live.rs:277 | site |
+| realm/live.rs:279 | site |
 | realm/map.rs:35 | ocean |
 | realm/map.rs:36 | lake |
 | realm/map.rs:37 | ice |
@@ -3692,23 +3692,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:4262 | a need for another room |
 | systems/settlement.rs:4264 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
 | systems/settlement.rs:4329 | We {label}, as our first house was built. |
-| systems/society.rs:304 | stay in the valley |
-| systems/society.rs:305 | no parent is leaving with them |
-| systems/society.rs:342 | stay in the valley |
-| systems/society.rs:343 | found no way out |
-| systems/society.rs:366 | carried off |
-| systems/society.rs:491 | they hold that other kinds are best kept apart, and most here are {plural} |
-| systems/society.rs:503 | strangers are not taken in |
-| systems/society.rs:521 | there is not enough food to share |
-| systems/society.rs:682 | hunger and bad blood |
-| systems/society.rs:684 | bad blood between the factions |
-| systems/society.rs:803 | {:?} a{} b{} |
-| systems/society.rs:860 | trade |
-| systems/society.rs:862 | nothing |
-| systems/society.rs:873 | trade |
-| systems/society.rs:875 | {back} {} |
-| systems/society.rs:903 | {moved} {} |
-| systems/society.rs:959 | trade |
+| systems/society.rs:296 | stay in the valley |
+| systems/society.rs:297 | no parent is leaving with them |
+| systems/society.rs:334 | stay in the valley |
+| systems/society.rs:335 | found no way out |
+| systems/society.rs:358 | carried off |
+| systems/society.rs:483 | they hold that other kinds are best kept apart, and most here are {plural} |
+| systems/society.rs:495 | strangers are not taken in |
+| systems/society.rs:513 | there is not enough food to share |
+| systems/society.rs:674 | hunger and bad blood |
+| systems/society.rs:676 | bad blood between the factions |
+| systems/society.rs:795 | {:?} a{} b{} |
+| systems/society.rs:852 | trade |
+| systems/society.rs:854 | nothing |
+| systems/society.rs:865 | trade |
+| systems/society.rs:867 | {back} {} |
+| systems/society.rs:895 | {moved} {} |
+| systems/society.rs:951 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
 | systems/strain.rs:404 | hunger |
