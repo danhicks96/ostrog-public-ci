@@ -1117,20 +1117,80 @@ fn the_acceptance_check_passes_for_a_band_that_comes_in_by_the_east_edge() {
 
 /// OST-539: run a hungry-neighbour world until strangers are camped, then watch the nights.
 /// Returns the world's watchers per night and every alarm raised.
+fn threatened_watch_communities(w: &World) -> BTreeSet<hf_sim::ids::CommunityId> {
+    w.communities
+        .iter()
+        .filter(|c| {
+            !c.dissolved
+                && w.bands.iter().any(|b| {
+                    matches!(b.state, BandState::Camped(_))
+                        && !b.welcomed
+                        && b.camp.dist(c.home) <= 40
+                })
+        })
+        .map(|c| c.id)
+        .collect()
+}
+
+#[test]
+fn a_welcomed_camp_does_not_count_as_a_missed_watch() {
+    let mut w = hungry_camped_member();
+    let members = w.found_party(3);
+    let camp = w.bands[0].camp;
+    let c = w.communities.first_mut().unwrap();
+    let community = c.id;
+    c.home = camp.offset(20, 0, 0);
+    for a in w.agents.iter_mut().filter(|a| members.contains(&a.id)) {
+        a.needs.hunger = 1.0;
+        a.needs.rest = 1.0;
+    }
+
+    w.meta.tick = 21 * TICKS_PER_HOUR + 29;
+    assert!(threatened_watch_communities(&w).contains(&community));
+    hf_sim::threat::step(&mut w);
+    assert!(
+        w.communities[0].watch.is_some(),
+        "uninvited camp needs a watch"
+    );
+
+    w.bands[0].welcomed = true;
+    w.meta.tick += TICKS_PER_DAY;
+    assert!(threatened_watch_communities(&w).is_empty());
+    hf_sim::threat::step(&mut w);
+    assert!(
+        w.communities[0].watch.is_none(),
+        "guests do not need a watch"
+    );
+}
+
 fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize) {
     let mut w = hungry_neighbour(seed);
     let mut watchers = Vec::new();
     let mut alarms = 0;
+    let mut at_roll_call = BTreeSet::new();
     for _ in 0..30 * TICKS_PER_DAY {
         w.step();
         let hour = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
-        if w.meta.tick % TICKS_PER_HOUR == 40 && hour == 22 {
-            let camped = w
-                .bands
+        let minute_tick = w.meta.tick % TICKS_PER_HOUR;
+        if hour == 21 && minute_tick == 29 {
+            at_roll_call = threatened_watch_communities(&w);
+        }
+        if hour == 22 && minute_tick == 40 {
+            // A band welcomed by the settlers takes food openly in daylight. It does
+            // not need a night watch. A camp that arrived after roll call has not yet
+            // had a chance to get one. A still-threatened community without a named
+            // watcher is a genuine missing assignment and still records None.
+            let threatened = threatened_watch_communities(&w);
+            if let Some(c) = w
+                .communities
                 .iter()
-                .any(|b| matches!(b.state, hf_sim::threat::BandState::Camped(_)));
-            if camped {
-                watchers.push(w.communities.iter().find_map(|c| c.watch.map(|x| x.0)));
+                .find(|c| at_roll_call.contains(&c.id) && threatened.contains(&c.id))
+            {
+                watchers.push(
+                    c.watch
+                        .filter(|&(_, until)| until > w.meta.tick)
+                        .map(|x| x.0),
+                );
             }
         }
         alarms += w
@@ -1166,7 +1226,7 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
 
 #[test]
 fn the_watch_passes_round() {
-    // Over seeds 1-10, whenever four or more nights are watched at least three different
+    // Over seeds 1-10, whenever four or more nights need watching at least three different
     // people keep them, and some seed passes the watch to a second person (OST-1314: a
     // 21:00 bar nobody tired at nightfall could clear kept naming the same two).
     let mut best = 0;
