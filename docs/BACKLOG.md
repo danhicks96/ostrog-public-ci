@@ -4504,7 +4504,7 @@ Chores matter only if they make people different (OST-307). Tracking issue: [#48
 
 ### OST-311 · Tables and stools are built and nobody sits at them: people eat standing where the food lies
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Inner life, living world and watcher. - In RimWorld, eating without a table is a small mood penalty, and chairs and tables are why a dining room exists. The Sims makes every chair and table an object people use. - DF dwarves seek a table and chair in a dining hall and grumble without one. Here, furniture is set dressing that costs the colony planks and gives nobody anything. A watcher sees a furnished house next to people eating berries off the ground beside it. Tracking issue: [#487](https://github.com/danhicks96/ostrog-public-ci/issues/487).
 
@@ -4512,7 +4512,7 @@ Inner life, living world and watcher. - In RimWorld, eating without a table is a
 
 ### OST-312 · People eat standing where the food lies even with a table and stools beside them
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) becomes the place furniture shows (OST-311). Tracking issue: [#488](https://github.com/danhicks96/ostrog-public-ci/issues/488).
 
@@ -4540,7 +4540,7 @@ A chair should be worth having. In The Sims, comfort comes from what you sit on.
 
 ### OST-315 · A house of six gets one table and two stools, whoever lives there
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Rule 1 says built things are sized by who needs them. A seat per sleeper is what makes "eat at the table" (OST-312) possible for a whole household. Tracking issue: [#491](https://github.com/danhicks96/ostrog-public-ci/issues/491).
 
@@ -4548,7 +4548,7 @@ Rule 1 says built things are sized by who needs them. A seat per sleeper is what
 
 ### OST-316 · A cramped, bare, cluttered hut and a roomy furnished house feel the same to sleep in
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Inner life and living world. - RimWorld's room stats (space, wealth, beauty, cleanliness, then impressiveness) feed a thought in every bedroom and dining room. That is why players build, and why colonists envy a fine bedroom. - DF's room value does the same for nobles. Here a person's surroundings never touch their feelings, except a one-day bonus for fine stone. So building better has no felt result, and a watcher has no reason to look inside a house. Tracking issue: [#492](https://github.com/danhicks96/ostrog-public-ci/issues/492).
 
@@ -4556,7 +4556,7 @@ Inner life and living world. - RimWorld's room stats (space, wealth, beauty, cle
 
 ### OST-317 · Sleeping in a cramped, bare hut and in a fine roomy house give the same night's feeling
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is the felt result of building well, and the RimWorld bedroom-impressiveness thought (OST-316). Tracking issue: [#493](https://github.com/danhicks96/ostrog-public-ci/issues/493).
 
@@ -4564,7 +4564,7 @@ This is the felt result of building well, and the RimWorld bedroom-impressivenes
 
 ### OST-318 · Floors never get dirty, so a room's care can never show
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 RimWorld's cleanliness is the most visible room stat, and the one people can fix themselves. Tracking issue: [#494](https://github.com/danhicks96/ostrog-public-ci/issues/494).
 
