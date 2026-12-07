@@ -47,6 +47,18 @@
 - Guard: `crates/hf-sim/tests/rooms.rs::muddy_feet_dirty_the_floor` (50 entries off grass leave
   0, 50 off mud leave 0.2 ±0.01 on the first floor tile only, 50 onto an unroofed plot leave 0).
   It fails on the old code with dirt 0.
+## 2026-12-07 — take a meal to the table (OST-312, #488)
+
+- People ate standing where the food lay, even with a table and a free stool a few steps off,
+  so the commonest act of the day never touched the furniture built for it. A meal began where
+  the food was reached and nothing looked for a seat; a held seat would also have been dropped
+  by the lease sweep, which ends the leases of anyone not at work (#743).
+- At the start of a meal, one who is hungry but not starving (fullness at least 0.08) and not
+  already seated takes one portion to a free seat at a table within 8 tiles, if the way is at
+  most 12 steps and keeps off unsafe ground, and eats it there. The seat is held for the meal and let go when it ends
+  or fails; the lease sweep keeps a meal's seat and drops anything else held. A starving person
+  still eats where they stand. Guards: `tests/furniture.rs::hungry_but_not_starving_eats_at_the_table`,
+  `::a_starving_person_eats_where_they_stand` and `::the_seat_is_held_through_the_meal`.
 
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 
@@ -56,6 +68,28 @@
 - A finished hearth keeps its usual stand order, but passes over a stand outside the drinker's
   navigation region. The focused winter guard fails on the old stand and verifies an actual
   drink from the lower side. Departure and death rules are unchanged.
+
+## 2026-12-07 — seat each household at its table (OST-315, #491)
+
+- Every house got one table, two stools and a chest on the four tiles nearest the door,
+  whoever slept there, so a household of four could not all sit down to eat. The planner
+  zipped four fixed spots with Table, Stool, Stool, Chest.
+- Step 6b now asks `houses::fittings_to_post` for what is missing, counting what stands or is
+  ordered on the floor: a first table on the open tile with the most room for seats, then a
+  stool beside a table for each bed of the house, upper room included (up to six), a second
+  table only when the first cannot seat everyone (never a third), and the chest last. Only
+  stools beside a table count as seats. Nothing but a bed takes a bed spot, so a house keeps
+  its bed capacity. A passing order on a tile (a floor, a roof, clearing snow) does not move
+  the plan; 6b waits for it to clear, and the table census names that wait `SpotBusy`. A new
+  house is grown until its layout also seats its household; an annex is still sized by its
+  beds alone, and existing houses grow only through it, wall by wall. The table census tests
+  the same first-table spot and counts any table on the floor.
+- Guards in `tests/grown_houses.rs`: `a_household_of_four_gets_four_seats` (on the base two
+  stools are set, one away from the table; with the fix four, each beside a table, within
+  three game-days),
+  `a_growing_household_is_not_seated_twice`, `a_stool_away_from_the_table_is_not_a_seat_at_it`,
+  `a_passing_order_beside_the_table_is_no_reason_for_a_second` and
+  `the_upper_room_sleepers_are_seated_too`; `houses::tests::an_annex_is_not_grown_for_seats`.
 
 ## 2026-12-07 — let starving leavers use forage they know beyond camp (#49)
 

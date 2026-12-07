@@ -4478,7 +4478,7 @@ Inner life and watcher. In The Sims, neat sims clean up unasked and lazy ones le
 
 ### OST-308 · An industrious person with no posted order stands about beside a broken stockpile
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 This is the first self-chosen chore: the clearest way industry can show (OST-307). Tracking issue: [#483](https://github.com/danhicks96/ostrog-public-ci/issues/483).
 
@@ -4514,7 +4514,7 @@ Inner life, living world and watcher. - In RimWorld, eating without a table is a
 
 ### OST-312 · People eat standing where the food lies even with a table and stools beside them
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1003](https://github.com/danhicks96/ostrog-public-ci/pull/1003)
 
 The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) becomes the place furniture shows (OST-311). Tracking issue: [#488](https://github.com/danhicks96/ostrog-public-ci/issues/488).
 
@@ -4522,7 +4522,7 @@ The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) bec
 
 ### OST-313 · Eating off the ground in a house with a table costs nothing, and a meal at table gives nothing
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 RimWorld's small "ate without table" thought is the bar: small, frequent, and the reason a table matters. Tracking issue: [#489](https://github.com/danhicks96/ostrog-public-ci/issues/489).
 
@@ -4542,7 +4542,7 @@ A chair should be worth having. In The Sims, comfort comes from what you sit on.
 
 ### OST-315 · A house of six gets one table and two stools, whoever lives there
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1002](https://github.com/danhicks96/ostrog-public-ci/pull/1002)
 
 Rule 1 says built things are sized by who needs them. A seat per sleeper is what makes "eat at the table" (OST-312) possible for a whole household. Tracking issue: [#491](https://github.com/danhicks96/ostrog-public-ci/issues/491).
 
@@ -4574,7 +4574,7 @@ RimWorld's cleanliness is the most visible room stat, and the one people can fix
 
 ### OST-319 · With two free beds at the same distance, people pick by id, not by which room is better
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#1000](https://github.com/danhicks96/ostrog-public-ci/pull/1000)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#1000](https://github.com/danhicks96/ostrog-public-ci/pull/1000)
 
 A normal person takes the better bed when it costs nothing. Envy and ownership come later (the audit's wants and possessions item). Tracking issue: [#495](https://github.com/danhicks96/ostrog-public-ci/issues/495).
 

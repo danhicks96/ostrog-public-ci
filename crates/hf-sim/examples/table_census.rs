@@ -12,7 +12,7 @@ fn main() {
     let days: u64 = a[1].parse().expect("days");
     let mut w = World::opening_world(seed);
     w.meta.autoplan = true;
-    println!("day,houses,hollows,tables,planks,open_build,walls_open,no_spot,has_table,gate,floor_blocks,no_planks,ready");
+    println!("day,houses,hollows,tables,planks,open_build,walls_open,no_spot,has_table,gate,floor_blocks,no_planks,ready,spot_busy");
     for day in 1..=days {
         for _ in 0..TICKS_PER_DAY {
             w.step();
@@ -25,7 +25,7 @@ fn main() {
                 .filter(|s| s.kind == StructureKind::Table)
                 .count();
             println!(
-                "{day},{},{},{tables},{},{},{},{},{},{},{},{},{}",
+                "{day},{},{},{tables},{},{},{},{},{},{},{},{},{},{}",
                 c.rows.len(),
                 c.hollows,
                 c.planks,
@@ -37,6 +37,7 @@ fn main() {
                 c.count(Cause::FloorBlocks),
                 c.count(Cause::NoPlanks),
                 c.count(Cause::ReadyToPost),
+                c.count(Cause::SpotBusy),
             );
         }
     }
