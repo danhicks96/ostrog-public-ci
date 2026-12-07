@@ -59,7 +59,7 @@
   and `impressiveness()` above 0.25 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
   in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
   a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
-- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of bed nights cramped and 5.5%
+- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of nights in a house cramped and 5.5%
   fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
   needs. The cut-offs are set from `examples/sleep_room_census.rs` (seeds 1-8, 200 days, 29,089
   bed nights): cramped 44%, fine 30%, a room thought on 69% of bed nights, and room mood +0.000 a
