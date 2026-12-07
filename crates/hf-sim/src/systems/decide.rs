@@ -1205,10 +1205,12 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
             return Some(Goal::EatItem(it.id, me));
         }
     }
-    // Hungry and nothing in hand: forage what they have seen growing near the camp, as anyone
-    // on the road would.
+    // Hungry and nothing in hand: forage what they have seen growing near the camp.
     if 1.0 - a.needs.hunger > 0.55 {
         let nav = w.nav.as_ref()?;
+        // A starving leaver is already walking out, not living off the camp. Let them reach
+        // a plant they know even when it lies beyond the band's usual forage limit.
+        let leaving_hungry = a.leaving && a.community.is_none() && a.needs.hunger < 0.08;
         if let Some(p) = a
             .knowledge
             .iter_kind(|k| matches!(k, Known::FoodPlant(_)))
@@ -1216,7 +1218,7 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
                 Known::FoodPlant(p) => Some(*p),
                 _ => None,
             })
-            .filter(|p| p.dist(camp) <= 25 && nav.reach(me, *p))
+            .filter(|p| (leaving_hungry || p.dist(camp) <= 25) && nav.reach(me, *p))
             .min_by_key(|p| p.dist(me))
         {
             return Some(Goal::Forage(p));
