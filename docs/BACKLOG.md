@@ -4478,7 +4478,7 @@ Inner life and watcher. In The Sims, neat sims clean up unasked and lazy ones le
 
 ### OST-308 · An industrious person with no posted order stands about beside a broken stockpile
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 This is the first self-chosen chore: the clearest way industry can show (OST-307). Tracking issue: [#483](https://github.com/danhicks96/ostrog-public-ci/issues/483).
 
@@ -4574,7 +4574,7 @@ RimWorld's cleanliness is the most visible room stat, and the one people can fix
 
 ### OST-319 · With two free beds at the same distance, people pick by id, not by which room is better
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#1000](https://github.com/danhicks96/ostrog-public-ci/pull/1000)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#1000](https://github.com/danhicks96/ostrog-public-ci/pull/1000)
 
 A normal person takes the better bed when it costs nothing. Envy and ownership come later (the audit's wants and possessions item). Tracking issue: [#495](https://github.com/danhicks96/ostrog-public-ci/issues/495).
 
