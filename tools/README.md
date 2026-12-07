@@ -24,3 +24,24 @@ A green individual slice is not the whole suite. Test fixtures are generated
 on each runner, and formatting, Clippy, provenance, documentation tests and
 generated-reference checks run once. Linux/Windows digest parity remains a
 separate check.
+
+### Linux runtime baseline
+
+For the Ubuntu 22.04 x86-64 baseline (glibc 2.35), build the launcher and
+native bridge against that userspace with the repository's pinned Rust toolchain.
+A newer build host can make the launcher require newer glibc symbols even when
+the Godot export itself still starts on the older userspace.
+
+```sh
+cargo build --locked --release -p hf-launcher -p hf-godot
+OSTROG_LINUX_GLIBC_MAX=2.35 tools/package_linux.sh <version>
+```
+
+With a ceiling set, the packager uses GNU `readelf` to check the staged Godot
+executable, native bridge, and portable launcher before writing the archives.
+It rejects an incompatible binary without replacing an earlier result.
+This check is not a substitute for starting the extracted packages, saving
+and loading on the selected baseline. For a build from a newer userspace,
+choose the intended ceiling explicitly and document the runtime floor with
+the release. Do not copy a host libc into the archive. Rehearsals can leave
+the ceiling unset.

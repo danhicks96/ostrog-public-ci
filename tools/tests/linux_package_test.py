@@ -30,6 +30,25 @@ class LinuxPackageTest(unittest.TestCase):
         for path in ("tools", "godot/bin", "docs", "target/release", "releases", "bin"):
             (self.root / path).mkdir(parents=True, exist_ok=True)
         shutil.copy2(SOURCE / "tools/package_linux.sh", self.root / "tools/package_linux.sh")
+        shutil.copy2(SOURCE / "tools/check_linux_glibc.py", self.root / "tools/check_linux_glibc.py")
+        self.put_executable(
+            "bin/readelf",
+            """#!/usr/bin/env python3
+import os, pathlib, sys
+assert sys.argv[1:5] == ['--wide', '--file-header', '--version-info', '--']
+name = pathlib.Path(sys.argv[5]).name
+assert name in {'ostrog.x86_64', 'libhf_godot.so', 'ostrog-launcher'}
+print('ELF Header:')
+print('  Class: ELF64')
+print('  Machine: Advanced Micro Devices X86-64')
+# Defined symbols do not impose an external runtime requirement.
+print("Version definition section 'x' contains 1 entry:")
+print('  Name: GLIBC_2.99')
+print("Version needs section 'y' contains 1 entry:")
+glibc = '2.39' if os.environ.get('TOO_NEW') == name else '2.34'
+print(f'  Name: GLIBC_{glibc}  Flags: none  Version: 2')
+""",
+        )
         (self.root / "docs/REFERENCE.md").write_text("Fixture readme\n", encoding="utf-8")
         (self.root / "godot/project.godot").write_text("Fixture project\n", encoding="utf-8")
         for folder in ("editor", "exported", "imported"):
@@ -83,10 +102,16 @@ if mode == 'error':
         script.write_text(text, encoding="utf-8")
         script.chmod(0o755)
 
-    def package(self, version="1.2.3", mode="valid", output_root=None):
+    def package(self, version="1.2.3", mode="valid", output_root=None, glibc=None, too_new=None):
         env = os.environ.copy()
         env.pop("CARGO_TARGET_DIR", None)
         env.pop("OSTROG_LINUX_RELEASE_ROOT", None)
+        env.pop("OSTROG_LINUX_GLIBC_MAX", None)
+        env.pop("TOO_NEW", None)
+        if glibc is not None:
+            env["OSTROG_LINUX_GLIBC_MAX"] = glibc
+        if too_new is not None:
+            env["TOO_NEW"] = too_new
         if output_root is not None:
             env["OSTROG_LINUX_RELEASE_ROOT"] = str(output_root)
         env["PATH"] = str(self.root / "bin") + os.pathsep + env["PATH"]
@@ -158,6 +183,21 @@ if mode == 'error':
         self.assertNotEqual(repeat.returncode, 0)
         self.assertIn("already exists", repeat.stderr)
         self.assertEqual(self.export_log.read_text().splitlines(), ["valid", *cases])
+
+    def test_glibc_ceiling_applies_to_all_three_runtime_files(self):
+        compatible = self.package(glibc="2.35")
+        self.expect_success(compatible)
+        self.assertIn("ceiling 2.35", compatible.stdout)
+        linux = self.root / "releases/linux"
+        before = {p.name: p.read_bytes() for p in (linux / "1.2.3").iterdir()}
+        for name in ("ostrog.x86_64", "libhf_godot.so", "ostrog-launcher"):
+            with self.subTest(binary=name):
+                failed = self.package("2.0", glibc="2.35", too_new=name)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn(f"{name} requires glibc 2.39", failed.stderr)
+                self.assertFalse((linux / "2.0").exists())
+                self.assertEqual({p.name: p.read_bytes() for p in (linux / "1.2.3").iterdir()}, before)
+                self.assert_aggregate_untouched()
 
     def test_same_version_can_use_a_separate_root_without_copying_other_targets(self):
         self.expect_success(self.package())
