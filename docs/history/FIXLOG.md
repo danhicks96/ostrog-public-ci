@@ -30,6 +30,11 @@
 - A finished hearth keeps its usual stand order, but passes over a stand outside the drinker's
   navigation region. The focused winter guard fails on the old stand and verifies an actual
   drink from the lower side. Departure and death rules are unchanged.
+## 2026-12-07 — seat each household at its table (OST-315, #491)
+
+- Every house got one table, two stools and a chest on the four tiles nearest the door, whoever slept there. The stools were rarely beside the table, so the free-seat finder could seldom use them. A house grown for four had no room to seat four.
+- The planner now posts one stool per bed (up to six), each orthogonally beside a table, and a second table only when a needed seat is beside it. The first table goes where it has the most room for seats. Bed spots past the household's own may hold seats. A new house is grown until it also seats its household. Existing houses keep their stored floor, and still grow only through the existing annex path, built wall by wall.
+- Guard: `tests/grown_houses.rs::a_household_of_four_gets_four_seats`. On the base it ends with two stools; with the fix four are set beside a table within three game-days. The table census reads the same furnishing layout as the planner.
 
 ## 2026-12-07 — let starving leavers use forage they know beyond camp (#49)
 

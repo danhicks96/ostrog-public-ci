@@ -1,5 +1,5 @@
 //! OST-1304: why most houses never get a table. A read-only census of every house site, applying
-//! the same tests as step 6b of `systems::settlement` (complete walls, a `layout().table` spot,
+//! the same tests as step 6b of `systems::settlement` (complete walls, a `furnishing_for().table` spot,
 //! fewer than 4 open build orders, fewer than 2 floor orders posted in the pass, the slot free)
 //! and naming the first one that stops the table. It changes nothing and draws no randomness.
 
@@ -16,7 +16,7 @@ use crate::world_state::World;
 pub enum Cause {
     /// Walls not closed yet, so 6b skips the house.
     WallsOpen,
-    /// `layout().table` is empty: no spot for a table.
+    /// `furnishing_for().table` is empty: no spot for a table.
     NoTableSpot,
     /// A table already stands or is ordered.
     HasTable,
@@ -76,7 +76,7 @@ pub fn census(w: &World) -> Census {
         let gap = houses::bed_gap(w, c.id);
         for origin in c.house_sites.iter().copied() {
             let plan = houses::plan(w, origin);
-            let spots = houses::layout(&plan, gap).table;
+            let spots = houses::furnishing_for(w, &plan, gap).table;
             let floor_wanting = plan
                 .floor
                 .iter()

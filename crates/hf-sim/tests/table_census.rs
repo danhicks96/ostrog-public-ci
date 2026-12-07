@@ -91,7 +91,7 @@ fn census_agrees_with_what_the_settlement_step_posts() {
         w.meta.autoplan = true;
         w.meta.tick = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR;
         let gap = houses::bed_gap(&w, w.communities[0].id);
-        let spot = houses::layout(&plan, gap).table[0];
+        let spot = houses::furnishing_for(&w, &plan, gap).table[0];
         (w, spot)
     };
 

@@ -333,3 +333,82 @@ fn a_lamp_by_the_door_even_when_the_flanks_are_taken() {
         .collect();
     assert!(!near.is_empty(), "no lamp within 3 of the door at {door}");
 }
+
+/// OST-315: a house seats its household. With four beds made and planks in store, the planner
+/// posts a stool for each sleeper, each one orthogonally beside a table, and the household
+/// makes and sets them within three game-days. Before, every house got one table and two
+/// stools on the four tiles nearest the door, whoever lived there and wherever the table stood.
+#[test]
+fn a_household_of_four_gets_four_seats() {
+    use hf_sim::items::ItemKind;
+    use hf_sim::time::TICKS_PER_DAY;
+    use hf_sim::world::TileFlags;
+    let (mut w, cid) = valley(6707, 4);
+    a_morning(&mut w, cid);
+    finish(&mut w, cid);
+    let origin = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .house_sites[0];
+    let plan = hf_sim::houses::plan(&w, origin);
+    // `finish` walls the whole ring; this house is lived in, so its door is a door.
+    for d in &plan.doors {
+        let mut t = Tile::solid(Material::WOOD);
+        t.flags = TileFlags(TileFlags::DOOR);
+        w.grid.set(*d, t);
+    }
+    // The floor is laid and four beds are made.
+    for p in &plan.floor {
+        w.grid.set(p.offset(0, 0, -1), Tile::solid(Material::WOOD));
+    }
+    let beds = layout(&plan, 2).beds;
+    assert!(beds.len() >= 4, "room for four beds: {}", beds.len());
+    for p in beds.into_iter().take(4) {
+        let id = w.alloc_structure_id();
+        w.structures.push(hf_sim::structures::Structure {
+            id,
+            kind: StructureKind::Bed,
+            pos: p,
+            material: Material::WOOD,
+            progress: 1.0,
+            active: false,
+            condition: 1.0,
+            owner: None,
+            quality: 0.5,
+        });
+    }
+    w.rebuild_caches();
+    w.nav = None;
+    w.ensure_nav();
+    // Planks enough for the tables, four stools and the chest, by the home.
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    w.drop_item(ItemKind::Plank, 40, home);
+    let end = w.meta.tick + 3 * TICKS_PER_DAY;
+    while w.meta.tick < end {
+        w.step();
+    }
+    let built = |k: StructureKind| -> Vec<TilePos> {
+        w.structures
+            .iter()
+            .filter(|s| s.kind == k && s.progress >= 1.0 && plan.floor.contains(&s.pos))
+            .map(|s| s.pos)
+            .collect()
+    };
+    let tables = built(StructureKind::Table);
+    let stools = built(StructureKind::Stool);
+    assert!(!tables.is_empty(), "a table is set");
+    assert!(
+        stools.len() >= 4,
+        "four stools for four sleepers: {stools:?}"
+    );
+    for s in &stools {
+        assert!(
+            tables
+                .iter()
+                .any(|t| t.z == s.z && (t.x - s.x).abs() + (t.y - s.y).abs() == 1),
+            "the stool at {s:?} stands beside a table {tables:?}"
+        );
+    }
+}
