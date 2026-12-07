@@ -754,19 +754,14 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// OST-383: the living heir a dead partner's or parent's clothes are kept for. Nobody else puts
-/// the set on, and the heir only where it lies (life.rs).
-pub fn clothes_kept_for(w: &World, it: &crate::items::Item) -> Option<AgentId> {
-    if it.kind != ItemKind::Clothes {
-        return None;
-    }
-    let s = it.story.as_ref()?;
-    s.keepsake_of.as_ref()?;
-    let heir = s.owners.last()?.0;
-    w.agents
-        .iter()
-        .any(|a| a.id == heir && a.alive && a.community.is_some())
-        .then_some(heir)
+/// OST-383: a set of clothes left to `who` by their dead partner or parent, theirs to put on
+/// where it lies (life.rs). Anyone else may take it up, and then it is no keepsake of theirs.
+pub fn clothes_left_to(it: &crate::items::Item, who: AgentId) -> bool {
+    it.kind == ItemKind::Clothes
+        && it
+            .story
+            .as_ref()
+            .is_some_and(|s| s.keepsake_of.is_some() && s.owners.last().is_some_and(|o| o.0 == who))
 }
 
 /// What the dead wore that has a story (a ring given at a pairing, clothes with a name) goes to

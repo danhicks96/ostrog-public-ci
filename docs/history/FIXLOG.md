@@ -3,16 +3,18 @@
 ## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
 
 - The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
-  their own until it wore out, then took the best set in the store, and anyone else could take
-  the one left to them.
+  their own until it wore out, then took the best set about, wherever the dead's lay.
 - When the heir is a partner or child, the set is now marked as theirs (`keepsake_of`). At the
   five o'clock clothes step, an heir within one tile of it puts it on, as worn as it was, and
-  their own storied set is left in its place. Nobody else puts it on while the heir lives in a
-  community, and the heir does not take it from a distance. Other kin: set down as before.
-- Nobody walks to the set yet (OST-387): one hauled away or left behind waits until its heir
-  happens to be beside it at that hour.
-- Guards: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes` and
-  `clothes_kept_for_a_partner_are_not_taken_by_others_or_from_afar` fail without the change.
+  their own storied set is left in its place. This comes before anyone in rags looks for a set.
+  Rags (a quarter or less) and a set under a lease are left, and someone already in a keepsake
+  keeps it on until it is rags. Other kin: set down as before.
+- Anyone else may still take the set when their own is rags, and the mark is then dropped. The
+  heir does not pick it up from a distance.
+- Nothing walks the heir to the set (OST-387, not yet landed), so for now the swap happens only
+  when they are already beside it at that hour.
+- Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
+  OST-383 cases beside it.
 
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 

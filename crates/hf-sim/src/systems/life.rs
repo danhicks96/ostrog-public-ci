@@ -34,16 +34,20 @@ fn clothes(w: &mut World) {
     use crate::items::{ItemKind, ItemPlace};
     let tick = w.meta.tick;
     let n = w.agents.len();
+    let worn_by = |w: &World, who: AgentId| {
+        w.items
+            .iter()
+            .position(|it| it.kind == ItemKind::Clothes && it.place == ItemPlace::Held(who))
+    };
+    // A day's wear for everyone, and an heir beside a set left to them puts it on, before
+    // anyone goes looking for clothes: someone in rags earlier in the list does not get it first.
     for i in 0..n {
         if !w.agents[i].alive || w.agents[i].species != Species::Person {
             continue;
         }
         let who = w.agents[i].id;
         w.agents[i].clothes_wear = (w.agents[i].clothes_wear - 0.01).max(0.0);
-        let worn = w
-            .items
-            .iter()
-            .position(|it| it.kind == ItemKind::Clothes && it.place == ItemPlace::Held(who));
+        let worn = worn_by(w, who);
         if let Some(s) = worn.and_then(|ix| w.items[ix].story.as_mut()) {
             s.wear = w.agents[i].clothes_wear;
         }
@@ -52,32 +56,40 @@ fn clothes(w: &mut World) {
             && worn
                 .and_then(|ix| w.items[ix].story.as_ref())
                 .is_some_and(|s| s.keepsake_of.is_some());
-        if !in_keepsake {
-            let pos = w.agents[i].pos;
-            let left = w.items.iter().find_map(|it| match it.place {
-                ItemPlace::Ground(p)
-                    if p.dist(pos) <= 1
-                        && it.count == 1
-                        && it.story.as_ref().is_some_and(|s| s.wear > 0.25)
-                        && crate::legend::clothes_kept_for(w, it) == Some(who)
-                        && w.reservations
-                            .is_free_for(crate::work::ResKey::Item(it.id), who) =>
-                {
-                    Some((it.id, p))
-                }
-                _ => None,
-            });
-            if let Some((id, p)) = left {
-                if let Some(ix) = worn {
-                    w.items[ix].place = ItemPlace::Ground(p);
-                }
-                put_on(w, i, id);
-                continue;
-            }
-        }
-        if w.agents[i].clothes_wear > 0.25 {
+        if in_keepsake {
             continue;
         }
+        let pos = w.agents[i].pos;
+        // Not rags, which the next morning would replace, nor a set under a lease (#177).
+        let left = w.items.iter().find_map(|it| match it.place {
+            ItemPlace::Ground(p)
+                if p.dist(pos) <= 1
+                    && crate::legend::clothes_left_to(it, who)
+                    && it.story.as_ref().is_some_and(|s| s.wear > 0.25)
+                    && w.reservations
+                        .is_free_for(crate::work::ResKey::Item(it.id), who) =>
+            {
+                Some((it.id, p))
+            }
+            _ => None,
+        });
+        if let Some((id, p)) = left {
+            if let Some(ix) = worn {
+                w.items[ix].place = ItemPlace::Ground(p);
+            }
+            put_on(w, i, id);
+        }
+    }
+    // Rags are replaced from what lies about.
+    for i in 0..n {
+        if !w.agents[i].alive
+            || w.agents[i].species != Species::Person
+            || w.agents[i].clothes_wear > 0.25
+        {
+            continue;
+        }
+        let who = w.agents[i].id;
+        let worn = worn_by(w, who);
         let home = w.agents[i]
             .community
             .and_then(|c| w.communities.iter().find(|x| x.id == c).map(|x| x.home))
@@ -92,8 +104,8 @@ fn clothes(w: &mut World) {
                     // install rags that cold_step treats as unclothed (wear <= 0.2).
                     && (it.count != 1 || it.story.as_ref().is_none_or(|s| s.wear > 0.2))
                     && matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 45)
-                    // Not a set kept for someone's own hands (OST-383).
-                    && crate::legend::clothes_kept_for(w, it).is_none()
+                    // A set left to them they put on beside it, not from afar (OST-383).
+                    && !crate::legend::clothes_left_to(it, who)
                     // Not a set someone holds a lease on (#177).
                     && w.reservations
                         .is_free_for(crate::work::ResKey::Item(it.id), who)

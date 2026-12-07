@@ -388,6 +388,6 @@ from their own `AIMS` stream). No other system reads wants yet, so nothing else 
 ## 2026-12-07 — Clothes left to a partner or child (OST-383)
 
 Simulation digests change from the first death where a partner or child inherits storied clothes:
-the set is saved with `keepsake_of`, is no longer anyone else's to put on while that heir lives
-in a community, and the heir swaps into it when beside it at the daily clothes step. No new saved
-field and no new random draw.
+the set is saved with `keepsake_of`, the heir no longer picks it up from a distance, and swaps
+into it when beside it at the daily clothes step. Others may take it as before. No new saved field
+and no new random draw.
