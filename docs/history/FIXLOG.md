@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-07 — pass over a haul whose stack has gone (#998)
+
+- A haul order outlived its stack once someone ate or gathered it: the planner sweeps stale
+  hauls only on the hour. Until then the work loop still weighed the order, `plan_for` found no
+  stack, and each taker stood about 40 ticks. On seed 5 this was 71% of the industrious's
+  decisions to work.
+- The work loop now skips a haul whose tile holds no ground stack, from one set of ground tiles
+  gathered per tick. In `work_supply` over 120 days, tries on a gone stack fell from 3,936 to 1
+  (seed 5) and from 1,342 to 0 (seed 8). The share of decisions to work that start rose from
+  18% to 55% and from 37% to 50%. Standing about still loses to resting a moment for the
+  industrious (#997): their standing share moved from 42% to 46% on seed 5 and from 44% to 40%
+  on seed 8.
+
 ## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
 
 - A soak save built from one save's world and a later save's chronicle, with the manifest hash

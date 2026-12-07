@@ -308,6 +308,9 @@ pub fn step(w: &mut World) {
     // decides in it.
     let mut stores: Option<Vec<(crate::ids::CommunityId, f32)>> = None;
     let mut sleeping_places: Option<SleepingPlaces> = None;
+    // The tiles with a stack on the ground (#998), gathered on the first decision of the tick
+    // that weighs a haul.
+    let mut ground_stacks: Option<std::collections::BTreeSet<TilePos>> = None;
     // Anyone home from the road within the hour (OST-275). Almost always nobody, so the sight
     // checks for a greeting run only when there is a homecoming to see.
     let homecoming = w.agents.iter().any(|o| {
@@ -475,6 +478,7 @@ pub fn step(w: &mut World) {
             ChoiceContext {
                 need_break,
                 homecoming,
+                ground_stacks: &mut ground_stacks,
             },
         );
         if need_break.is_some_and(|needs| !goal.as_ref().is_some_and(|g| needs.permits(w, g))) {
@@ -888,9 +892,11 @@ pub fn step(w: &mut World) {
     finish_walks(w, walks);
 }
 
-struct ChoiceContext {
+struct ChoiceContext<'a> {
     need_break: Option<BreakNeeds>,
     homecoming: bool,
+    /// The tiles with a stack on the ground (#998), gathered once a tick when first needed.
+    ground_stacks: &'a mut Option<std::collections::BTreeSet<TilePos>>,
 }
 
 #[derive(Clone, Copy)]
@@ -1681,6 +1687,7 @@ fn choose(
     ChoiceContext {
         need_break,
         homecoming,
+        ground_stacks,
     }: ChoiceContext,
 ) -> Option<Goal> {
     if w.agents[i].band.is_some() {
@@ -2721,6 +2728,24 @@ fn choose(
                 continue;
             }
             if d.owner.is_some() && d.owner != Some(a.id) {
+                continue;
+            }
+            // A haul whose stack has gone (eaten, gathered, carried off) is no job: the planner
+            // sweeps it only on the hour, and until then everyone who took it found no plan and
+            // stood about (#998: 71% of the industrious's decisions to work on seed 5).
+            if matches!(d.kind, crate::work::DesignationKind::Haul)
+                && !ground_stacks
+                    .get_or_insert_with(|| {
+                        w.items
+                            .iter()
+                            .filter_map(|it| match it.place {
+                                ItemPlace::Ground(p) => Some(p),
+                                _ => None,
+                            })
+                            .collect()
+                    })
+                    .contains(&d.pos)
+            {
                 continue;
             }
             // Who holds that the deep is not to be dug will not dig into it (P10).
