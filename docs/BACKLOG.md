@@ -4542,7 +4542,7 @@ A chair should be worth having. In The Sims, comfort comes from what you sit on.
 
 ### OST-315 · A house of six gets one table and two stools, whoever lives there
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1002](https://github.com/danhicks96/ostrog-public-ci/pull/1002)
 
 Rule 1 says built things are sized by who needs them. A seat per sleeper is what makes "eat at the table" (OST-312) possible for a whole household. Tracking issue: [#491](https://github.com/danhicks96/ostrog-public-ci/issues/491).
 
