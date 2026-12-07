@@ -4,7 +4,7 @@
 use crate::ids::TilePos;
 use crate::items::ItemPlace;
 use crate::mind::knowledge::Known;
-use crate::mind::perception::line_of_sight;
+use crate::mind::perception::line_of_sight_by;
 use crate::mind::{Evidence, Observation, ObservationKind};
 use crate::structures::StructureKind;
 use crate::world::TileFlags;
@@ -544,16 +544,34 @@ fn look(
     // items, a crowd): each tile's answer is worked out once a look (#205).
     let side = (2 * sight + 1).max(1) as usize;
     let los_memo = std::cell::RefCell::new(vec![0u8; side * side]);
+    let slot = |p: TilePos| (p.y - me.y + sight) as usize * side + (p.x - me.x + sight) as usize;
+    // Rays across this same immutable square share intermediate tiles. Cache a tile's
+    // opacity as well as a target's visibility, keeping the identical Bresenham path.
     let sees = |p: TilePos| {
         if p.z != me.z || d(p) > sight {
             return false;
         }
-        let at = (p.y - me.y + sight) as usize * side + (p.x - me.x + sight) as usize;
+        const VISIBLE: u8 = 1;
+        const HIDDEN: u8 = 2;
+        const TARGET: u8 = VISIBLE | HIDDEN;
+        const VISITED: u8 = 4;
+        const BLOCKED: u8 = 8;
+        let at = slot(p);
         let mut memo = los_memo.borrow_mut();
-        if memo[at] == 0 {
-            memo[at] = if line_of_sight(grid, me, p) { 1 } else { 2 };
+        if memo[at] & TARGET == 0 {
+            let lit = line_of_sight_by(me, p, |through| {
+                let m = &mut memo[slot(through)];
+                if *m & VISITED == 0 {
+                    *m |= VISITED;
+                    if grid.get(through).blocks_sight() {
+                        *m |= BLOCKED;
+                    }
+                }
+                *m & BLOCKED != 0
+            });
+            memo[at] |= if lit { VISIBLE } else { HIDDEN };
         }
-        memo[at] == 1
+        memo[at] & VISIBLE != 0
     };
     let near = |p: TilePos, r: i32| p.z == me.z && d(p) <= r;
     // Items on the ground: seen, or food smelled.

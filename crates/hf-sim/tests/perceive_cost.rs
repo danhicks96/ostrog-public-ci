@@ -73,6 +73,59 @@ fn a_heap_on_one_tile_is_one_sight_line() {
 }
 
 #[test]
+fn a_visible_wall_still_blocks_tiles_beyond_it_in_either_visit_order() {
+    for endpoint_first in [false, true] {
+        let (mut w, li, me) = meadow();
+        w.items.clear();
+        w.structures.clear();
+        let wall = me.offset(1, 0, 0);
+        let behind = me.offset(2, 0, 0);
+        let around = me.offset(2, 1, 0);
+        let original = w.grid.get(wall);
+        w.grid.set(wall, Tile::solid(Material::GRANITE));
+        let order = if endpoint_first {
+            [wall, behind]
+        } else {
+            [behind, wall]
+        };
+        for p in order.into_iter().chain([around]) {
+            w.drop_item(ItemKind::Log, 1, p);
+        }
+        let memory_key = |w: &World, p| {
+            let item = w
+                .items
+                .iter()
+                .find(|i| i.place == ItemPlace::Ground(p))
+                .unwrap();
+            Known::Item(item.id)
+        };
+        let known_wall = memory_key(&w, wall);
+        let known_behind = memory_key(&w, behind);
+        let known_around = memory_key(&w, around);
+        one_look(&mut w);
+        let memory = &w.agents[li].knowledge;
+        assert!(
+            memory.get(known_wall).is_some(),
+            "a solid endpoint is visible"
+        );
+        assert!(
+            memory.get(known_behind).is_none(),
+            "the same tile blocks a ray through it"
+        );
+        assert!(
+            memory.get(known_around).is_some(),
+            "the unobstructed ray is unaffected"
+        );
+        w.grid.set(wall, original);
+        one_look(&mut w);
+        assert!(
+            w.agents[li].knowledge.get(known_behind).is_some(),
+            "a later look uses the changed tile"
+        );
+    }
+}
+
+#[test]
 fn beliefs_still_in_place_take_no_sight_line() {
     let (mut w, li, me) = meadow();
     w.items.clear();
