@@ -240,10 +240,15 @@ fn leaver_tending_need(activity: &Activity) -> bool {
     }
 }
 
+/// The same departure band used while walking out and waiting for the exit poll.
+pub(super) fn at_departure_edge(p: TilePos, width: i32, height: i32) -> bool {
+    p.x.min(p.y).min(width - 1 - p.x).min(height - 1 - p.y) <= 2
+}
+
 fn leavers(w: &mut World) {
     let tick = w.meta.tick;
     let (wd, ht) = (w.grid.width, w.grid.height);
-    let at_edge = |p: TilePos| p.x.min(p.y).min(wd - 1 - p.x).min(ht - 1 - p.y) <= 2;
+    let at_edge = |p| at_departure_edge(p, wd, ht);
     w.ensure_nav();
 
     enum ChildDeparture {
