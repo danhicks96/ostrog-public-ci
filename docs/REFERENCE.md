@@ -3725,25 +3725,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:404 | hunger |
-| systems/strain.rs:405 | thirst |
-| systems/strain.rs:406 | weariness |
-| systems/strain.rs:407 | cold |
-| systems/strain.rs:408 | loneliness |
-| systems/strain.rs:409 | discomfort |
-| systems/strain.rs:619 | hunger |
-| systems/strain.rs:657 | from {} |
-| systems/strain.rs:661 | because they were {} |
-| systems/strain.rs:665 | from {n} |
-| systems/strain.rs:723 | {}'s {} |
-| systems/strain.rs:756 | breaking the {label} |
-| systems/strain.rs:784 | eaten in a binge |
-| systems/strain.rs:852 | set by {name} in a rage |
-| systems/strain.rs:932 | wondered where {who} is |
-| systems/strain.rs:933 | the rest of the party is not here |
-| systems/strain.rs:956 | starting a fight |
-| systems/strain.rs:1004 | in a fight |
-| systems/strain.rs:1029 | in a fight |
+| systems/strain.rs:409 | hunger |
+| systems/strain.rs:410 | thirst |
+| systems/strain.rs:411 | weariness |
+| systems/strain.rs:412 | cold |
+| systems/strain.rs:413 | loneliness |
+| systems/strain.rs:414 | discomfort |
+| systems/strain.rs:626 | hunger |
+| systems/strain.rs:664 | from {} |
+| systems/strain.rs:668 | because they were {} |
+| systems/strain.rs:672 | from {n} |
+| systems/strain.rs:730 | {}'s {} |
+| systems/strain.rs:763 | breaking the {label} |
+| systems/strain.rs:791 | eaten in a binge |
+| systems/strain.rs:859 | set by {name} in a rage |
+| systems/strain.rs:939 | wondered where {who} is |
+| systems/strain.rs:940 | the rest of the party is not here |
+| systems/strain.rs:963 | starting a fight |
+| systems/strain.rs:1011 | in a fight |
+| systems/strain.rs:1036 | in a fight |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
