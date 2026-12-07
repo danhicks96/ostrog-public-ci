@@ -1231,17 +1231,11 @@ func _swapped(path: String, group: String, idx: int) -> Texture2D:
 		return tex
 	var dst: Array = targets[idx % targets.size()]
 	var img := tex.get_image()
-	img.convert(Image.FORMAT_RGBA8)
-	var map := {}
+	var pairs := PackedInt64Array()
 	for k in range(mini(src.size(), dst.size())):
-		map[Color.html(src[k]).to_rgba32()] = Color.html(dst[k])
-	for py in range(img.get_height()):
-		for px in range(img.get_width()):
-			var c := img.get_pixel(px, py)
-			if c.a == 0.0: continue
-			var k := c.to_rgba32()
-			if map.has(k):
-				img.set_pixel(px, py, map[k])
+		pairs.append(Color.html(src[k]).to_rgba32())
+		pairs.append(Color.html(dst[k]).to_rgba32())
+	PaletteSwap.recolor(img, pairs)
 	var out := ImageTexture.create_from_image(img)
 	swapped_cache[key] = out
 	return out

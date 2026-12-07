@@ -11,6 +11,7 @@ use hf_sim::world::gen::biome::Character;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
+mod palette_swap;
 mod release_check;
 mod sim_thread;
 mod world_renderer;
