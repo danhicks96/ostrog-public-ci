@@ -493,6 +493,7 @@ impl Identity {
             leaving: false,
             bound_for: None,
             stuck_leaving: 0,
+            mud_on_feet: 0,
             genome: self.genome,
             mother: None,
             father: None,

@@ -153,7 +153,7 @@ enum Cmd {
         #[arg(long, default_value_t = 0)]
         ticks: u64,
     },
-    /// Verify a save's manifest and hashes.
+    /// Verify a save's manifest, its hashes, and that its chronicle is not ahead of its tick.
     Verify { path: PathBuf },
     /// Digest of the staged demo scene (art review only).
     Stage {

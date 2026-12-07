@@ -898,16 +898,11 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                         }
                     }
                 }
-                // By the door: the table, its stools, the chest.
+                // The table, a stool beside it for each who sleeps here (up to six) and the
+                // chest, on floor no bed is meant for; only what is missing (OST-315).
                 let gap = crate::houses::bed_gap(w, cid);
-                let near = crate::houses::layout(&plan, gap).table;
-                let furnish = [
-                    StructureKind::Table,
-                    StructureKind::Stool,
-                    StructureKind::Stool,
-                    StructureKind::Chest,
-                ];
-                for (kind, p) in furnish.into_iter().zip(near) {
+                let furnish = crate::houses::fittings_to_post(w, &plan, gap);
+                for (kind, p) in furnish {
                     let has = w.structures.iter().any(|s| s.pos == p)
                         || w.designations.iter().any(|d| d.pos == p);
                     if !has && posted < 2 {
@@ -3586,6 +3581,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::ClearRoof => (times::CLEAR_ROOF, vec![]),
         DesignationKind::Uproot => (times::UPROOT, vec![]),
         DesignationKind::Study(_) => (times::STUDY, vec![]),
+        DesignationKind::Mend(_) => (times::MEND, vec![(ItemKind::Plank, 1)]),
         // #274: harder rock takes longer to cut (`MaterialDef::hardness`, 1.0 the base).
         DesignationKind::Mine => (crate::tiers::cut(w, pos, times::MINE), vec![]),
         DesignationKind::DigStairs => (crate::tiers::cut(w, pos, times::DIG_STAIRS), vec![]),
