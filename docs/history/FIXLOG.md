@@ -26,6 +26,16 @@
 - Both packaging paths checked the Windows executable and bridge, but could archive an export without its separate `ostrog.pck`. The app-update archive was not checked for those entries before upload.
 - Both paths now reject a missing or invalid-looking sidecar. The publisher requires the executable, bridge and pack once each in both ZIP layouts and checks the pack header. This does not verify the resources inside the pack.
 - The package fixtures reject missing, empty and wrong-magic packs. The publisher also rejects a truncated pack and verifies that rejected ZIPs never reach the upload command.
+
+## 2026-12-06 — package a Linux rehearsal without Windows binaries (#907)
+
+- The existing multi-platform packager required a Windows build and export even for a Linux-only
+  rehearsal. The new Linux command stages an isolated export and makes the same Linux application
+  and portable tar layouts from native inputs alone.
+- Missing, empty, too-short, or wrong-magic sidecar packs are refused before completing a versioned
+  local result. Prior Linux results and shared or Windows outputs are left alone. No Windows update
+  feed is configured, and the portable launcher starts only its installed app without checking.
+
 ## 2026-12-05 — a depleted camped band member stops searching for unknown food (#868)
 
 - A hungry member with no known forage could keep choosing another search before reaching the camp-return and sleep choices. At the existing sleep threshold, that search now gives way. Water, food they carry and known forage still come first.
