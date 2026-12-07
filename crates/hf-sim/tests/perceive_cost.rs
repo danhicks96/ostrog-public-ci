@@ -667,3 +667,44 @@ fn fused_water_scan_preserves_smelled_foul_behind_a_wall() {
     );
     assert!(w.agents[0].learning.observations.is_empty());
 }
+
+#[test]
+fn crowded_perception_writes_the_same_beliefs_and_trace_on_one_and_six_workers() {
+    let (mut w, _, me) = meadow();
+    w.agents.clear();
+    w.items.clear();
+    for _ in 0..120 {
+        w.spawn_agent(Species::Person, me);
+    }
+    for k in 0..100 {
+        w.drop_item(
+            ItemKind::StoneBlock,
+            1,
+            me.offset(-5 + k % 10, -5 + k / 10, 0),
+        );
+    }
+    let stripe = (w.meta.tick % perceive::STRIPE as u64) as usize;
+    w.trace_why(Some(w.agents[stripe].id));
+    let mut many = w.clone();
+    let sweep = |workers, world: &mut World| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(workers)
+            .build()
+            .unwrap()
+            .install(|| perceive::step(world));
+    };
+    sweep(1, &mut w);
+    sweep(6, &mut many);
+    let known: Vec<_> = many
+        .agents
+        .iter()
+        .filter_map(|a| (!a.knowledge.map.is_empty()).then_some(a.knowledge.map.len()))
+        .collect();
+    assert!(known.len() >= 4, "{known:?}");
+    assert!(known.iter().sum::<usize>() >= 256, "{known:?}");
+    assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&many));
+    assert_eq!(
+        w.why.as_ref().unwrap().percepts,
+        many.why.as_ref().unwrap().percepts
+    );
+}

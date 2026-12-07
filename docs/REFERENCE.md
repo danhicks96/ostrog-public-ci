@@ -3564,34 +3564,34 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:81 | {name} died {how} |
 | systems/moving.rs:83 | {name} was {how} |
 | systems/moving.rs:92 | beyond the valley |
-| systems/moving.rs:160 |  died  |
-| systems/moving.rs:160 |  was  |
-| systems/moving.rs:200 | no water within a long walk of home, and the well they dug found none |
-| systems/moving.rs:203 | {}: {} hard things in two seasons |
-| systems/moving.rs:285 | to move camp to a better place in the valley |
-| systems/moving.rs:287 | to leave the valley |
-| systems/moving.rs:326 | went with {leader_name} |
-| systems/moving.rs:328 | thinks well of {leader_name} |
-| systems/moving.rs:330 | has had enough of this place |
-| systems/moving.rs:335 | stayed |
-| systems/moving.rs:337 | will not leave the graves of their own |
-| systems/moving.rs:339 | does not trust {leader_name} |
-| systems/moving.rs:341 | this is home |
-| systems/moving.rs:343 | saw no reason to go |
-| systems/moving.rs:500 | the world beyond |
-| systems/moving.rs:548 | four |
-| systems/moving.rs:549 | five |
-| systems/moving.rs:550 | six |
-| systems/moving.rs:551 | seven |
-| systems/moving.rs:552 | eight |
-| systems/moving.rs:553 | nine |
-| systems/moving.rs:554 | ten |
-| systems/moving.rs:584 | left the valley for {to} |
-| systems/moving.rs:595 | #last |
-| systems/moving.rs:602 | died out |
-| systems/moving.rs:604 | died out ({d}) |
-| systems/moving.rs:636 | {}: they {how}. |
-| systems/moving.rs:639 |  /  |
+| systems/moving.rs:169 |  died  |
+| systems/moving.rs:169 |  was  |
+| systems/moving.rs:209 | no water within a long walk of home, and the well they dug found none |
+| systems/moving.rs:212 | {}: {} hard things in two seasons |
+| systems/moving.rs:294 | to move camp to a better place in the valley |
+| systems/moving.rs:296 | to leave the valley |
+| systems/moving.rs:339 | went with {leader_name} |
+| systems/moving.rs:341 | thinks well of {leader_name} |
+| systems/moving.rs:343 | has had enough of this place |
+| systems/moving.rs:348 | stayed |
+| systems/moving.rs:350 | will not leave the graves of their own |
+| systems/moving.rs:352 | does not trust {leader_name} |
+| systems/moving.rs:354 | this is home |
+| systems/moving.rs:356 | saw no reason to go |
+| systems/moving.rs:513 | the world beyond |
+| systems/moving.rs:561 | four |
+| systems/moving.rs:562 | five |
+| systems/moving.rs:563 | six |
+| systems/moving.rs:564 | seven |
+| systems/moving.rs:565 | eight |
+| systems/moving.rs:566 | nine |
+| systems/moving.rs:567 | ten |
+| systems/moving.rs:597 | left the valley for {to} |
+| systems/moving.rs:608 | #last |
+| systems/moving.rs:615 | died out |
+| systems/moving.rs:617 | died out ({d}) |
+| systems/moving.rs:649 | {}: they {how}. |
+| systems/moving.rs:652 |  /  |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |

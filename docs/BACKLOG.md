@@ -2760,7 +2760,7 @@ Watcher. The share of the screen drawn as pose 0 is the number OST-811 exists to
 
 ### OST-888 · A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#923](https://github.com/danhicks96/ostrog-public-ci/pull/923)
 
 A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first). Tracking issue: [#463](https://github.com/danhicks96/ostrog-public-ci/issues/463).
 
@@ -3514,7 +3514,7 @@ Inner life. Relief that the beast is dead is the end of a story the watcher has 
 
 ### OST-545 · A skilled maker content for a week never has a good spell: let five good days in a row bring a day of inspired work
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
 Merged in #843 (which replaced #824). The `Inspired` rows per 100 person-days on seeds 1-4 and the soak check of `mood_hi` are not yet run.
 
@@ -3524,7 +3524,7 @@ Inner life and story. RimWorld's inspirations are what a good mood is for: a wat
 
 ### OST-547 · Two foragers chat every evening and neither ever learns where the other found berries: let a warm talk pass on a known food plant or water
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#944](https://github.com/danhicks96/ostrog-public-ci/pull/944)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#944](https://github.com/danhicks96/ostrog-public-ci/pull/944)
 
 Living world and rule 3 (knowledge belongs to people and moves by telling). "The blackberries by the ford are ripe" is the commonest thing people tell each other, and it makes foragers' paths follow talk, which a watcher can see. Tracking issue: [#556](https://github.com/danhicks96/ostrog-public-ci/issues/556).
 
@@ -5350,7 +5350,7 @@ All four pillars. The goal is "toward 10/10" against The Sims, RimWorld and Dwar
 
 ### OST-493 · Add `tests/alive_lint.rs`: three 30-day openings, every key printed, first gates on time spent standing about
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#950](https://github.com/danhicks96/ostrog-public-ci/pull/950)
 
 Inner life and watcher: the standing-about share is the number a related item will move; it needs a floor under it the day it improves. Tracking issue: [#220](https://github.com/danhicks96/ostrog-public-ci/issues/220).
 

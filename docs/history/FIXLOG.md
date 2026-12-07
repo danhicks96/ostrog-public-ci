@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-07 — apply busy perception batches in parallel (#914)
+
+- Notes and learning belong to one person's own mind. In a busy look, workers now apply those
+  updates to distinct people. Community exploration, the inspect trace, and hazard observations
+  still apply in roster order. Small batches stay on the main thread.
+- In four matched 500-person full-day rehearsals, mean tick time fell from 6.204 to 5.383 ms
+  and p99 from 13.011 to 11.385 ms. All terminal worlds and chronicles matched byte for byte.
+  The shared-host timing targets remain unmet.
 ## 2026-12-07 — record who laid a floor and built a roof (#952)
 
 - Successful floor work records the actual changed cell. The floor under open ground and
@@ -15,6 +23,15 @@
   view. All six numbered sheets were packed, but the renderer did not route thistles to them.
 - Use the staged plant path so growth selects the sheet and winter selects its dormant
   variant. A guard checks every family generated with staged sheets is in that route.
+
+## 2026-12-07 — show every term that moves a Why? score (#948)
+
+- The native inspect panel said a rest score of 0.23 came from a base of 0.20 and
+  temperament ×1.15, then omitted temperament from the weighed-options equation.
+- Pass the existing spirits and temperament terms through the inspect bridge and spell
+  out non-neutral values in each option. Neutral terms don't take another line.
+  Decisions and saved state are unchanged. The GDScript guard contrasts the old and
+  repaired equation with both factors active.
 
 ## 2026-12-07 — move cold character palette swaps out of the script loop (#932)
 
@@ -67,6 +84,12 @@
 - A 64-sample headless comparison on the frozen 500-person fixture reduced the terrain
   transfer mean from 22.83 ms to 1.46 ms. Every level and the ground map had the same byte
   digest. This checks the renderer bridge, not complete rendered frame time.
+## 2026-12-06 — a bereaved partner is kin of the dead when a camp moves (OST-888, #463)
+
+- `life::die` clears the survivor's `partner` before anyone asks, so `moving::consider`'s two partner checks (`a.partner == Some(dead)` for who is most touched, and a partner among the dead for the graves that hold someone) could never be true. A widow or widower counted as untouched by the death, was never the one to propose the move as kin of the dead, and was never held by the partner's grave.
+- Both checks now read the survivor's `former` record of a pairing that ended in death (`Parted::Died`), which `die` writes. The dead person's own `partner` field was not used, because someone who leaves the valley is also kept as not alive and keeps that field.
+- Guards: `tests/moving.rs::a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves` (the widow, not the lowest id, proposes) and `a_bereaved_partner_stays_for_the_grave` (with low regard for another leader, the widow stays for "the graves of their own", not "does not trust"). Both fail on main.
+- Behaviour change: who proposes a move and who stays. Seeded digests move where a camp considers moving after a partner's death.
 
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 

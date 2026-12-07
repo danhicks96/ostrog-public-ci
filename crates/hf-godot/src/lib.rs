@@ -2450,6 +2450,8 @@ impl SimHost {
             od.set("emotion", o.emotion);
             od.set("gate", o.gate);
             od.set("learned", o.learned);
+            od.set("spirits", o.spirits);
+            od.set("temperament", o.temperament);
             od.set("score", o.score);
             od.set("rejected", o.rejected.unwrap_or(""));
             od.set("chosen", o.chosen);
