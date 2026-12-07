@@ -213,6 +213,14 @@ Title: "A frame-time harness that replays a saved world and reports frame time p
   `render_wait_ms` is an estimate based on it, not a GPU fence measurement. Keep the
   startup receipt with the CSV and confirm the adapter, window, VSync and frame cap before
   treating a timing verdict as evidence for D53.
+- For a crowd gate run, append an absolute camera JSON path after the frame and warmup
+  arguments. Give an array of phases with unique `label`, integer `z`, and integer tile
+  coordinates `from` and `to` as two-element arrays. Use at least two occupied heights
+  and at least one moving phase. The measured frames are split into consecutive blocks
+  and the CSV identifies the camera position, height and phase. The startup receipt counts
+  what is in view at both ends of each phase. Run at 1x by default, or append the intended
+  client speed (1, 3 or 10). Single-view, paused and recognized software-renderer runs are
+  available for diagnostics but do not produce a gate pass.
 - Runs on the Windows test machine (the target) and on the build server; the build server's software GL figures are
   labelled as not representative of a GPU.
 - `tools/perf/frame_prep.gd` from this plan is its headless first half and stays as the
