@@ -284,6 +284,12 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
   `aims_are_capped_at_three_and_eight_ended`, `a_want_met_or_out_of_time_is_closed`,
   `progress_reads_only_the_holders_own_view`, `a_want_survives_a_save`, `aims_census_counts_a_planted_want`,
   `the_same_world_forms_the_same_aims_at_1_and_6_threads`.
+## 2026-12-04: a warm talk passes on where the berries are (OST-547)
+
+- Symptom: two foragers who talked every evening never learned where the other found berries or good water; a newcomer knew nothing of the valley's bushes and springs until they walked past them, however many talks they had.
+- Cause: `Knowledge.map` was written only by a person's own senses and work (`perceive.rs`, the work and act sites). The end of a talk passed on beliefs, tales, accounts and opinions, never where anything was.
+- Fix: `Knowledge::note_heard` keeps told news only when the teller saw the place later than the listener did, stamped with the teller's `seen_tick`, at a given confidence. At the end of a talk warmer than 0.6, `act.rs` `tell_places` has each side tell the other the freshest `Known::FoodPlant` seen in the last two hours and the freshest `Known::Water` (not foul or salt) within 40 tiles of the listener that the listener lacks or knows less freshly, one of each at most, held at confidence 0.6. Not passed on: a plant the listener knows for a look-alike, or one they have gathered from since the teller saw it (their meal memory of the place). The two-hour limit is there because older word sends people to bushes already picked: with a six-hour limit, `tests/autonomy.rs::need_satisfaction_seeded` saw a starving event on seed 11. No rng; no save change (the beliefs are the existing type). Seeded digests move wherever a warm talk happens with a place to tell. D103.
+- Guard: `crates/hf-sim/tests/knowledge.rs::a_friend_tells_where_the_berries_are` (a warm talk passes the bush with the teller's seen tick and confidence 0.6, and the listener's next forage goes there; a cold talk passes nothing), `a_friend_tells_of_good_water_but_not_salt`, `nobody_is_told_of_a_bush_they_have_picked_since` and `word_of_a_bush_seen_hours_ago_is_not_passed_on`; unit test `mind::knowledge::tests::heard_news_never_overwrites_a_fresher_sighting`.
 
 ## 2026-12-04: save recovery and docs verification (#852)
 

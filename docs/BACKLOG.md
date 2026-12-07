@@ -2106,9 +2106,9 @@ Epic M9: breadth (content lists). Tracking issue: [#146](https://github.com/danh
 
 ### OST-802 · rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** None · **Public PR:** None
 
-rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE). Tracking issue: [#153](https://github.com/danhicks96/ostrog-public-ci/issues/153).
+rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE). Tracking issue: [#153](https://github.com/danhicks96/ostrog-public-ci/issues/153). Already implemented on main before the public history (first source-only snapshot): `WORLDGEN_SCREE` is 61, and `rng::tests::purpose_tags_are_unique` guards it.
 
 **Acceptance:** See the tracking issue.
 
@@ -3502,7 +3502,7 @@ Living world and inner life. People notice rotting food by smell and throw it ou
 
 ### OST-544 · Scarfang had hurt three people and is brought down at last, and nobody it frightened is relieved: give the same relief at a beast slain and a fire put out
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
 
 Merged in #799 with its guard tests; the `crisis_census` measurement is not yet run, so the entry stays in review.
 
@@ -3524,7 +3524,7 @@ Inner life and story. RimWorld's inspirations are what a good mood is for: a wat
 
 ### OST-547 · Two foragers chat every evening and neither ever learns where the other found berries: let a warm talk pass on a known food plant or water
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#944](https://github.com/danhicks96/ostrog-public-ci/pull/944)
 
 Living world and rule 3 (knowledge belongs to people and moves by telling). "The blackberries by the ford are ripe" is the commonest thing people tell each other, and it makes foragers' paths follow talk, which a watcher can see. Tracking issue: [#556](https://github.com/danhicks96/ostrog-public-ci/issues/556).
 
@@ -4070,7 +4070,7 @@ Inner life without breaking rule 7: temperament must never kill anyone. Tracking
 
 ### OST-261 · No census reports how bunched waking and bedtimes are, or the spread of sleep between people
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life and the watcher. OST-262 to a related item need these as the before numbers. Tracking issue: [#409](https://github.com/danhicks96/ostrog-public-ci/issues/409).
 
@@ -5350,7 +5350,7 @@ All four pillars. The goal is "toward 10/10" against The Sims, RimWorld and Dwar
 
 ### OST-493 · Add `tests/alive_lint.rs`: three 30-day openings, every key printed, first gates on time spent standing about
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life and watcher: the standing-about share is the number a related item will move; it needs a floor under it the day it improves. Tracking issue: [#220](https://github.com/danhicks96/ostrog-public-ci/issues/220).
 

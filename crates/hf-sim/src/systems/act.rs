@@ -532,6 +532,10 @@ pub fn step(w: &mut World) {
                     crate::systems::beliefs::share(w, i, j, tick);
                     crate::lore::on_talk(w, i, j);
                     crate::accounts::on_talk(w, i, j);
+                    if warmth > TELLS_PLACES_ABOVE {
+                        tell_places(w, i, j);
+                        tell_places(w, j, i);
+                    }
                     w.agents[i].remember(
                         tick,
                         MemKind::Company,
@@ -561,6 +565,73 @@ pub fn step(w: &mut World) {
                 }
             }
         }
+    }
+}
+
+/// How warm a talk must be for either side to say where they found food or water (OST-547).
+const TELLS_PLACES_ABOVE: f32 = 0.6;
+/// How far from the listener a place may be and still be worth the telling (OST-547).
+const TELL_PLACE_RANGE: i32 = 40;
+/// Only a food plant seen fruiting in the last two hours is news worth telling (OST-547): fruit
+/// is picked and falls, and old word of a bush sends the listener to a bare one (a six-hour
+/// window sent more to bare bushes in the ten-day meadow runs). Water stays.
+const TELL_PLACE_WITHIN: u64 = 2 * TICKS_PER_HOUR;
+/// How far the listener trusts a place they were told of (OST-547): hearsay, not their own
+/// eyes; their own later sighting replaces it at full confidence.
+pub const HEARD_PLACE_CONFIDENCE: f32 = 0.6;
+
+/// At the end of a warm talk the teller says where they saw a fruiting food plant in the last
+/// two hours and where they found good water (OST-547): of what they know within 40 tiles of
+/// the listener that the listener has no word of, knows less freshly, or (for a plant) has not
+/// gathered from since, the freshest of each kind. The listener holds it as seen when the
+/// teller saw it, at hearsay's confidence. Salt and foul water is not passed on, nor a plant
+/// the listener knows for a look-alike. Ties go to the first in the teller's mind, so it is
+/// the same on every run.
+fn tell_places(w: &mut World, teller: usize, listener: usize) {
+    let (t, l) = (&w.agents[teller], &w.agents[listener]);
+    let near = l.pos;
+    let now = w.meta.tick;
+    let freshest = |want: &dyn Fn(&Known, &crate::mind::knowledge::Belief) -> bool| {
+        let mut best: Option<(Known, crate::mind::knowledge::Belief)> = None;
+        for (k, b) in t.knowledge.map.iter() {
+            if !want(k, b) || b.pos.dist(near) > TELL_PLACE_RANGE {
+                continue;
+            }
+            if l.knowledge
+                .get(*k)
+                .is_some_and(|h| h.seen_tick >= b.seen_tick)
+            {
+                continue;
+            }
+            if best.is_none_or(|(_, x)| b.seen_tick > x.seen_tick) {
+                best = Some((*k, *b));
+            }
+        }
+        best
+    };
+    // Nor a plant the listener has gathered from since the teller saw it: they know better
+    // (a harvest is forgotten from the map but remembered as a meal there).
+    let gathered_since = |b: &crate::mind::knowledge::Belief| {
+        l.memories.short.iter().any(|r| {
+            r.kind == MemKind::Meal && r.subject == Subject::Place(b.pos) && r.tick >= b.seen_tick
+        })
+    };
+    let plant = freshest(&|k, b| {
+        matches!(k, Known::FoodPlant(_))
+            && now.saturating_sub(b.seen_tick) <= TELL_PLACE_WITHIN
+            && !gathered_since(b)
+            && !crate::plants::PlantKind::from_tag(b.tag).is_some_and(|pk| {
+                pk.look_alike().is_some() && crate::plants::knows_look_alike(l, pk)
+            })
+    });
+    let water = freshest(&|k, b| {
+        matches!(k, Known::Water(_))
+            && b.tag != crate::floods::TAG_WATER_FOUL
+            && b.tag != crate::floods::TAG_WATER_SALT
+    });
+    let mind = &mut w.agents[listener].knowledge;
+    for (k, b) in [plant, water].into_iter().flatten() {
+        mind.note_heard(k, b.pos, b.seen_tick, b.tag, HEARD_PLACE_CONFIDENCE);
     }
 }
 
