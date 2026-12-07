@@ -255,3 +255,32 @@ fn a_starving_person_eats_where_they_stand() {
     let at = until_fed(&mut w, i).expect("the meal is eaten within the hour");
     assert_eq!(at, food, "no walk to the table when starving");
 }
+
+#[test]
+fn the_seat_is_held_through_the_meal() {
+    // The lease sweep ends the leases of anyone not at work every 60 ticks; a meal's seat is
+    // kept, so nobody else is sent to it while the meal lasts.
+    let (mut w, i, _, stool) = a_meal_and_a_table(3123, 0.4);
+    let who = w.agents[i].id;
+    let seat = w.structures.iter().find(|s| s.pos == stool).unwrap().id;
+    let mut seated_ticks = 0;
+    for _ in 0..TICKS_PER_HOUR {
+        w.step();
+        let a = &w.agents[i];
+        if a.pos == stool && matches!(a.activity, hf_sim::mind::Activity::Eating { .. }) {
+            assert_eq!(
+                w.reservations.holder(ResKey::Station(seat)),
+                Some(who),
+                "the seat is theirs while they eat at it (tick {})",
+                w.meta.tick
+            );
+            seated_ticks += 1;
+        } else if seated_ticks > 0 {
+            break;
+        }
+    }
+    assert!(
+        seated_ticks > 120,
+        "a meal at the table spans sweeps: {seated_ticks} ticks"
+    );
+}

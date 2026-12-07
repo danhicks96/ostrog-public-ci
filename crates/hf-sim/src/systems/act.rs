@@ -716,6 +716,11 @@ pub const MEAL_TICKS: u32 = 15 * crate::time::TICKS_PER_MINUTE as u32;
 /// anything but eating below it).
 const STARVING: f32 = 0.08;
 
+/// The longest walk, in steps, taken to eat at a table: `free_seat` looks 8 tiles round, but
+/// the way there may be longer (round a wall, in at a door), and a long detour is not worth
+/// a seat to one getting hungry.
+const TABLE_WALK: usize = 12;
+
 /// Is the activity a meal, or the walk to one?
 pub fn at_a_meal(act: &Activity) -> bool {
     match act {
@@ -781,6 +786,7 @@ fn to_the_table(w: &mut World, i: usize, ix: usize) -> bool {
         return false;
     }
     if !w.path_agent_to(i, at)
+        || w.agents[i].path.len() > TABLE_WALK
         || w.agents[i]
             .path
             .iter()

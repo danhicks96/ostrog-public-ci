@@ -25,13 +25,15 @@
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 
 - People ate standing where the food lay, even with a table and a free stool a few steps off,
-  so the commonest act of the day never touched the furniture built for it.
+  so the commonest act of the day never touched the furniture built for it. A meal began where
+  the food was reached and nothing looked for a seat; a held seat would also have been dropped
+  by the lease sweep, which ends the leases of anyone not at work (#743).
 - At the start of a meal, one who is hungry but not starving (fullness at least 0.08) and not
-  already seated takes one portion to a free seat at a table within 8 tiles, if the way keeps
-  off unsafe ground, and eats it there. The seat is held for the meal and let go when it ends
+  already seated takes one portion to a free seat at a table within 8 tiles, if the way is at
+  most 12 steps and keeps off unsafe ground, and eats it there. The seat is held for the meal and let go when it ends
   or fails; the lease sweep keeps a meal's seat and drops anything else held. A starving person
-  still eats where they stand. Guards: `tests/furniture.rs::hungry_but_not_starving_eats_at_the_table`
-  and `::a_starving_person_eats_where_they_stand`.
+  still eats where they stand. Guards: `tests/furniture.rs::hungry_but_not_starving_eats_at_the_table`,
+  `::a_starving_person_eats_where_they_stand` and `::the_seat_is_held_through_the_meal`.
 
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 
