@@ -474,11 +474,11 @@ pub fn step(w: &mut World) {
             &mut r,
             stores,
             &mut sleeping_places,
-            &mut ground_stacks,
             cycle.as_mut(),
             ChoiceContext {
                 need_break,
                 homecoming,
+                ground_stacks: &mut ground_stacks,
             },
         );
         if need_break.is_some_and(|needs| !goal.as_ref().is_some_and(|g| needs.permits(w, g))) {
@@ -892,9 +892,11 @@ pub fn step(w: &mut World) {
     finish_walks(w, walks);
 }
 
-struct ChoiceContext {
+struct ChoiceContext<'a> {
     need_break: Option<BreakNeeds>,
     homecoming: bool,
+    /// The tiles with a stack on the ground (#998), gathered once a tick when first needed.
+    ground_stacks: &'a mut Option<std::collections::BTreeSet<TilePos>>,
 }
 
 #[derive(Clone, Copy)]
@@ -1681,11 +1683,11 @@ fn choose(
     r: &mut rand_chacha::ChaCha8Rng,
     stores: &[(crate::ids::CommunityId, f32)],
     sleeping_places: &mut Option<SleepingPlaces>,
-    ground_stacks: &mut Option<std::collections::BTreeSet<TilePos>>,
     mut trace: Option<&mut crate::why::Cycle>,
     ChoiceContext {
         need_break,
         homecoming,
+        ground_stacks,
     }: ChoiceContext,
 ) -> Option<Goal> {
     if w.agents[i].band.is_some() {
