@@ -4681,10 +4681,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/look.rs:35 | coat |
 | view/look.rs:36 | workshirt |
 | view/look.rs:37 | vest |
-| view/mod.rs:36 | douse |
-| view/mod.rs:37 | by lightning |
-| view/mod.rs:37 | lightning |
-| view/mod.rs:38 | flare |
+| view/mod.rs:37 | douse |
+| view/mod.rs:38 | by lightning |
+| view/mod.rs:38 | lightning |
+| view/mod.rs:39 | flare |
 | view/music.rs:20 | mourn |
 | view/music.rs:22 | welcome |
 | view/narrate.rs:39 | {} and {} |

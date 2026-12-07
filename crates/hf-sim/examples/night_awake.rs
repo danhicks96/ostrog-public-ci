@@ -3,13 +3,22 @@
 //! community is counted asleep or awake; the awake are tallied by activity, by whether their
 //! people are nocturnal, and by how rested they are (`needs.rest`, 1 is fully rested).
 //!
+//! A second table (OST-261) reads when people lie down and rise, from the `Slept` rows
+//! (`view::sleep_census`), day-folk and nocturnal peoples apart: the share of wakings in the
+//! busiest five-minute window, bedtimes by hour, and the spread of the sleeping share between
+//! people, light sleepers apart.
+//!
 //! Run: cargo run --release -p hf-sim --example night_awake -- <seed> <days> [verbose]
 use std::collections::BTreeMap;
 
 use hf_sim::agents::Species;
 use hf_sim::mind::Activity;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::view::sleep_census::{SleepCensus, NIGHT_HOURS};
 use hf_sim::World;
+
+/// People sampled fewer hours than this (ten days) are left out of the sleeping-share spread.
+const MIN_HOURS: u32 = 240;
 
 fn what(a: &Activity) -> String {
     match a {
@@ -41,9 +50,14 @@ fn main() {
     let mut early_doing: BTreeMap<String, u32> = BTreeMap::new();
     // Hours slept a day by people kind (sum of Slept rows, counted per person-day).
     let mut slept_h: BTreeMap<String, (f32, u32)> = BTreeMap::new();
+    let mut census = SleepCensus::default();
     while w.meta.tick < start + days * TICKS_PER_DAY {
         w.step();
         let tick = w.meta.tick;
+        census.observe_events(&w, &w.last_events);
+        if tick.is_multiple_of(TICKS_PER_HOUR) {
+            census.observe_hour(&w);
+        }
         for e in &w.last_events {
             if let hf_sim::events::EventKind::Slept { agent, hours, .. } = &e.kind {
                 if let Some(a) = w.agents.iter().find(|a| a.id == *agent) {
@@ -191,5 +205,51 @@ fn main() {
     println!("  awake at 02:00 by activity:");
     for (k, n) in v.iter().take(15) {
         println!("    {k:50} {n:5}");
+    }
+    let r = census.report(MIN_HOURS);
+    println!("SLEEP seed {seed} days {days}: wakings and bedtimes from Slept rows (OST-261)");
+    for (kind, k) in [("day-folk", &r.day), ("nocturnal", &r.nocturnal)] {
+        println!(
+            "  {kind}: wakings {}, busiest five minutes {:02}:{:02}-{:02}:{:02} with {:.1}%",
+            k.wakings,
+            k.busiest_minute / 60,
+            k.busiest_minute % 60,
+            k.busiest_minute / 60,
+            k.busiest_minute % 60 + 4,
+            100.0 * k.busiest_share
+        );
+        let all: u32 = k.bedtimes.iter().sum();
+        let long: u32 = k.bedtimes_long.iter().sum();
+        if all == 0 {
+            continue;
+        }
+        println!(
+            "  {kind} bedtime by hour: all sleeps ({all}), sleeps of {NIGHT_HOURS} h or more ({long})"
+        );
+        for h in 0..24 {
+            if k.bedtimes[h] + k.bedtimes_long[h] == 0 {
+                continue;
+            }
+            println!(
+                "    {h:02}:00  {:5} {:5.1}%   {:5} {:5.1}%",
+                k.bedtimes[h],
+                100.0 * k.bedtimes[h] as f32 / all.max(1) as f32,
+                k.bedtimes_long[h],
+                100.0 * k.bedtimes_long[h] as f32 / long.max(1) as f32
+            );
+        }
+    }
+    println!("  sleeping share per person (sampled {MIN_HOURS} h or more):");
+    for (k, s) in [
+        ("day-folk light sleepers", r.light),
+        ("other day-folk", r.other),
+        ("nocturnal", r.nocturnal_share),
+    ] {
+        println!(
+            "    {k:24} people {:4} mean {:.1}% sd {:.2} points",
+            s.people,
+            100.0 * s.mean,
+            100.0 * s.sd
+        );
     }
 }

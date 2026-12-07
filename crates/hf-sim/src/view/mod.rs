@@ -23,6 +23,7 @@ pub mod legends;
 pub mod look;
 pub mod music;
 pub mod narrate;
+pub mod sleep_census;
 pub mod summary;
 pub mod waiting;
 pub mod why;
