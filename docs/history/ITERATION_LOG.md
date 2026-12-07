@@ -391,7 +391,7 @@ Simulation digests change once someone steps on mud: `Agent` gains a saved `mud_
 world a saved `floor_dirt` (both left out of the save while empty or zero, so a world nobody has
 walked mud through encodes as before). Nothing but `houses::room_stats` reads dirt, and nothing
 reads `mud_on_feet` except the movement step that sets it, so what people do is unchanged.
-`tools/ci_digests.py` before and after:
+`tools/ci_digests.py` before and after, measured on main at `7809a7c`:
 
 | run | before | after |
 |---|---|---|
