@@ -1115,8 +1115,7 @@ fn the_acceptance_check_passes_for_a_band_that_comes_in_by_the_east_edge() {
     assert_band_comes_in(&mut w, band);
 }
 
-/// OST-539: run a hungry-neighbour world until strangers are camped, then watch the nights.
-/// Returns the world's watchers per night and every alarm raised.
+/// Communities still exposed to an uninvited camp, the same condition the watch uses.
 fn threatened_watch_communities(w: &World) -> BTreeSet<hf_sim::ids::CommunityId> {
     w.communities
         .iter()
@@ -1221,6 +1220,7 @@ fn a_vacant_watch_retries_once_someone_has_rested() {
         .is_asleep());
 }
 
+/// Run until strangers camp nearby, then sample threatened nights and record every alarm.
 fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize) {
     let mut w = hungry_neighbour(seed);
     let mut watchers = Vec::new();

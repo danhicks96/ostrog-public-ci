@@ -519,6 +519,7 @@ pub fn daily(w: &mut World) {
         a.activity = Activity::Idle;
         a.activity_ticks = 0;
         a.needs.hunger = a.needs.hunger.min(0.4);
+        a.home_from_road = tick;
         w.agents.push(a);
         let i = w.agents.len() - 1;
         go(w, i, home);
