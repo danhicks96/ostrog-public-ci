@@ -94,13 +94,21 @@ fn wake_bunching_census_runs() {
         }
     }
     let r = census.report(24);
-    assert!(r.wakings > 0, "three nights and nobody woke");
     assert!(
-        (0.0..=1.0).contains(&r.busiest_share),
-        "busiest share {}",
-        r.busiest_share
+        r.day.wakings + r.nocturnal.wakings > 0,
+        "three nights and nobody woke"
     );
-    assert!(r.busiest_minute < 24 * 60);
-    assert_eq!(r.bedtimes.iter().sum::<u32>(), r.wakings);
-    assert!(r.light.people + r.other.people > 0, "nobody sampled a day");
+    for k in [&r.day, &r.nocturnal] {
+        assert!(
+            (0.0..=1.0).contains(&k.busiest_share),
+            "busiest share {}",
+            k.busiest_share
+        );
+        assert!(k.busiest_minute < 24 * 60);
+        assert_eq!(k.bedtimes.iter().sum::<u32>(), k.wakings);
+    }
+    assert!(
+        r.light.people + r.other.people + r.nocturnal_share.people > 0,
+        "nobody sampled a day"
+    );
 }

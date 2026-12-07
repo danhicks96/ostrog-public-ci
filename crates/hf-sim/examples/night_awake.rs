@@ -4,8 +4,9 @@
 //! people are nocturnal, and by how rested they are (`needs.rest`, 1 is fully rested).
 //!
 //! A second table (OST-261) reads when people lie down and rise, from the `Slept` rows
-//! (`view::sleep_census`): the share of wakings in the busiest five-minute window, bedtimes by
-//! hour, and the spread of the sleeping share between people, light sleepers apart.
+//! (`view::sleep_census`), day-folk and nocturnal peoples apart: the share of wakings in the
+//! busiest five-minute window, bedtimes by hour, and the spread of the sleeping share between
+//! people, light sleepers apart.
 //!
 //! Run: cargo run --release -p hf-sim --example night_awake -- <seed> <days> [verbose]
 use std::collections::BTreeMap;
@@ -207,34 +208,45 @@ fn main() {
     }
     let r = census.report(MIN_HOURS);
     println!("SLEEP seed {seed} days {days}: wakings and bedtimes from Slept rows (OST-261)");
-    println!(
-        "  wakings {}, busiest five minutes {:02}:{:02}-{:02}:{:02} with {:.1}%",
-        r.wakings,
-        r.busiest_minute / 60,
-        r.busiest_minute % 60,
-        r.busiest_minute / 60,
-        r.busiest_minute % 60 + 4,
-        100.0 * r.busiest_share
-    );
-    let all: u32 = r.bedtimes.iter().sum();
-    let long: u32 = r.bedtimes_long.iter().sum();
-    println!("  bedtime by hour: all sleeps ({all}), sleeps of {NIGHT_HOURS} h or more ({long})");
-    for h in 0..24 {
-        if r.bedtimes[h] + r.bedtimes_long[h] == 0 {
+    for (kind, k) in [("day-folk", &r.day), ("nocturnal", &r.nocturnal)] {
+        println!(
+            "  {kind}: wakings {}, busiest five minutes {:02}:{:02}-{:02}:{:02} with {:.1}%",
+            k.wakings,
+            k.busiest_minute / 60,
+            k.busiest_minute % 60,
+            k.busiest_minute / 60,
+            k.busiest_minute % 60 + 4,
+            100.0 * k.busiest_share
+        );
+        let all: u32 = k.bedtimes.iter().sum();
+        let long: u32 = k.bedtimes_long.iter().sum();
+        if all == 0 {
             continue;
         }
         println!(
-            "    {h:02}:00  {:5} {:5.1}%   {:5} {:5.1}%",
-            r.bedtimes[h],
-            100.0 * r.bedtimes[h] as f32 / all.max(1) as f32,
-            r.bedtimes_long[h],
-            100.0 * r.bedtimes_long[h] as f32 / long.max(1) as f32
+            "  {kind} bedtime by hour: all sleeps ({all}), sleeps of {NIGHT_HOURS} h or more ({long})"
         );
+        for h in 0..24 {
+            if k.bedtimes[h] + k.bedtimes_long[h] == 0 {
+                continue;
+            }
+            println!(
+                "    {h:02}:00  {:5} {:5.1}%   {:5} {:5.1}%",
+                k.bedtimes[h],
+                100.0 * k.bedtimes[h] as f32 / all.max(1) as f32,
+                k.bedtimes_long[h],
+                100.0 * k.bedtimes_long[h] as f32 / long.max(1) as f32
+            );
+        }
     }
     println!("  sleeping share per person (sampled {MIN_HOURS} h or more):");
-    for (k, s) in [("light sleepers", r.light), ("others", r.other)] {
+    for (k, s) in [
+        ("day-folk light sleepers", r.light),
+        ("other day-folk", r.other),
+        ("nocturnal", r.nocturnal_share),
+    ] {
         println!(
-            "    {k:15} people {:4} mean {:.1}% sd {:.2} points",
+            "    {k:24} people {:4} mean {:.1}% sd {:.2} points",
             s.people,
             100.0 * s.mean,
             100.0 * s.sd
