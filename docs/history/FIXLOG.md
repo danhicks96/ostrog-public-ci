@@ -8,6 +8,15 @@
 - In four matched 500-person full-day rehearsals, mean tick time fell from 6.204 to 5.383 ms
   and p99 from 13.011 to 11.385 ms. All terminal worlds and chronicles matched byte for byte.
   The shared-host timing targets remain unmet.
+## 2026-12-07 — record who laid a floor and built a roof (#952)
+
+- Successful floor work records the actual changed cell. The floor under open ground and
+  an upper floor use different cells. A rejected job does not enter the record.
+- Roofs keep their own build layer, so a roof does not replace the record of a floor or wall
+  below it. The block panel names each known builder separately.
+- Older saves keep their existing records, without assigning builders to former unrecorded
+  construction. The new construction records do not enter the simulation event stream.
+
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 
 - The exported client reported a missing plain thistle texture when a weed reached the
@@ -322,6 +331,12 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Cause: `Knowledge.map` was written only by a person's own senses and work (`perceive.rs`, the work and act sites). The end of a talk passed on beliefs, tales, accounts and opinions, never where anything was.
 - Fix: `Knowledge::note_heard` keeps told news only when the teller saw the place later than the listener did, stamped with the teller's `seen_tick`, at a given confidence. At the end of a talk warmer than 0.6, `act.rs` `tell_places` has each side tell the other the freshest `Known::FoodPlant` seen in the last two hours and the freshest `Known::Water` (not foul or salt) within 40 tiles of the listener that the listener lacks or knows less freshly, one of each at most, held at confidence 0.6. Not passed on: a plant the listener knows for a look-alike, or one they have gathered from since the teller saw it (their meal memory of the place). The two-hour limit is there because older word sends people to bushes already picked: with a six-hour limit, `tests/autonomy.rs::need_satisfaction_seeded` saw a starving event on seed 11. No rng; no save change (the beliefs are the existing type). Seeded digests move wherever a warm talk happens with a place to tell. D103.
 - Guard: `crates/hf-sim/tests/knowledge.rs::a_friend_tells_where_the_berries_are` (a warm talk passes the bush with the teller's seen tick and confidence 0.6, and the listener's next forage goes there; a cold talk passes nothing), `a_friend_tells_of_good_water_but_not_salt`, `nobody_is_told_of_a_bush_they_have_picked_since` and `word_of_a_bush_seen_hours_ago_is_not_passed_on`; unit test `mind::knowledge::tests::heard_news_never_overwrites_a_fresher_sighting`.
+## 2026-12-04: someone dear home from the road is greeted when they are seen (OST-275)
+
+- Symptom: a partner walked in after a ten-day trading trip and the other went on sitting at the hearth; nobody went to meet them.
+- Cause: `decide::step` thinks again only for the idle or for a critical need, and nothing in `choose` knew of a homecoming, so a sitter finished their sitting first and then weighed the returner like anyone else, behind the ordinary Talk gate.
+- Fix: a return from a journey of one's own, a caravan or captivity stamps `Agent.home_from_road` (saved with `serde(default)`). For an hour after, one standing about, at the hearth, strolling or idle who sees them (their own sight radius, the same level, a clear line: `back_in_sight`) and holds them dear (partner, parent, child, sibling, or liked above 0.6) thinks again, and `choose` offers a one-off Talk with them at 1.2 plus liking. Once per homecoming (a `work_cooldowns` key), with a `Chose` row "went to greet <name>, back from the road". A return behind a wall or out of view is not known: it is greeted only when it comes into sight within the hour.
+- Guard: `crates/hf-sim/tests/journeys.rs::partner_home_from_the_road_is_greeted` (greeted within five minutes in plain view, a bystander does not; behind a wall no greeting for half an hour, then within five minutes of coming into sight).
 
 ## 2026-12-04: save recovery and docs verification (#852)
 

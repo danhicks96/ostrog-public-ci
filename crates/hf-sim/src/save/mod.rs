@@ -47,6 +47,9 @@ pub struct Prepared {
 
 /// Capture the world and copy the chronicle (both must happen on the simulation thread).
 pub fn prepare(world: &World, chronicle: &mut Chronicle, dir: &Path) -> Result<Prepared> {
+    // A caller can save immediately after a construction step, before a Session write.
+    // The order ID makes persisting the same provenance again safe.
+    chronicle.record_tick(&[], &world.surface_builds)?;
     let snap = Snapshot::capture(world);
     let world_bytes = encode(&snap)?;
     let chron = match chronicle.path() {
