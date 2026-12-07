@@ -1,5 +1,10 @@
 # Fix log
 
+## 2026-12-07 — keep unnamed wildlife out of Catch Up's named changes (#961)
+
+- Repeated wildlife deaths appeared before births and other named life changes because every visible death bypassed Catch Up's folded details. Unnamed, unkept animals now share detail rows by species and cause. Human deaths, named animals and kept animals keep individual rows.
+- The guard covers an animal named after an older death row, distinct causes, preserved anchors, and unchanged raw death counts. The same saved valley retains all named changes in the native viewer.
+
 ## 2026-12-07 — apply busy perception batches in parallel (#914)
 
 - Notes and learning belong to one person's own mind. In a busy look, workers now apply those

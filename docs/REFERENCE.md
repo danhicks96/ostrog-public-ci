@@ -1412,7 +1412,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3457 strings (click to open)</summary>
+<details><summary>3458 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4085,23 +4085,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/catch_up_census.rs:24 | arrived |
 | view/catch_up_census.rs:24 | left |
 | view/catch_up_census.rs:141 | '{k}' |
-| view/catch_up_census.rs:210 | died |
-| view/catch_up_census.rs:210 | died: |
-| view/catch_up_census.rs:211 | born |
-| view/catch_up_census.rs:211 | was born |
-| view/catch_up_census.rs:212 | paired |
-| view/catch_up_census.rs:212 | became partners |
-| view/catch_up_census.rs:213 | arrived |
-| view/catch_up_census.rs:213 | arrived. |
-| view/catch_up_census.rs:214 | left |
-| view/catch_up_census.rs:214 | left the valley |
-| view/catch_up_census.rs:258 | born |
-| view/catch_up_census.rs:259 | was born |
-| view/catch_up_census.rs:337 | unresolved_participant |
-| view/catch_up_census.rs:349 | unparsed_event |
-| view/catch_up_census.rs:384 | missing_from_bbcode |
-| view/catch_up_census.rs:386 | missing_name |
-| view/catch_up_census.rs:405 | missing_line |
+| view/catch_up_census.rs:227 | died |
+| view/catch_up_census.rs:227 | died: |
+| view/catch_up_census.rs:228 | born |
+| view/catch_up_census.rs:228 | was born |
+| view/catch_up_census.rs:229 | paired |
+| view/catch_up_census.rs:229 | became partners |
+| view/catch_up_census.rs:230 | arrived |
+| view/catch_up_census.rs:230 | arrived. |
+| view/catch_up_census.rs:231 | left |
+| view/catch_up_census.rs:231 | left the valley |
+| view/catch_up_census.rs:275 | born |
+| view/catch_up_census.rs:276 | was born |
+| view/catch_up_census.rs:354 | unresolved_participant |
+| view/catch_up_census.rs:366 | unparsed_event |
+| view/catch_up_census.rs:401 | missing_from_bbcode |
+| view/catch_up_census.rs:403 | missing_name |
+| view/catch_up_census.rs:422 | missing_line |
 | view/causes.rs:98 | [b]Why it happened[/b] / Nothing is recorded here. |
 | view/causes.rs:101 | [b]Why it happened[/b] / {}: {first} /  |
 | view/causes.rs:106 |   because, {}: {line} /  |
@@ -4728,18 +4728,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/summary.rs:92 | broke |
 | view/summary.rs:93 | craft_lost |
 | view/summary.rs:94 | role |
-| view/summary.rs:117 | '{k}' |
-| view/summary.rs:366 |  more |
-| view/summary.rs:367 | {lines}{more} {label} lines |
-| view/summary.rs:369 |  ({} events) |
-| view/summary.rs:394 |  /  /  |
-| view/summary.rs:397 | [b]What changed[/b] /  |
-| view/summary.rs:405 | [b]Also noted[/b] /  |
-| view/summary.rs:463 | {} (x{}) |
-| view/summary.rs:490 | previous_day |
-| view/summary.rs:491 | current_day |
-| view/summary.rs:492 | previous_season |
-| view/summary.rs:493 | current_season |
+| view/summary.rs:120 | wild_death:{species:?}:{cause} |
+| view/summary.rs:145 | '{k}' |
+| view/summary.rs:397 |  more |
+| view/summary.rs:398 | {lines}{more} {label} lines |
+| view/summary.rs:400 |  ({} events) |
+| view/summary.rs:425 |  /  /  |
+| view/summary.rs:428 | [b]What changed[/b] /  |
+| view/summary.rs:436 | [b]Also noted[/b] /  |
+| view/summary.rs:494 | {} (x{}) |
+| view/summary.rs:521 | previous_day |
+| view/summary.rs:522 | current_day |
+| view/summary.rs:523 | previous_season |
+| view/summary.rs:524 | current_season |
 | view/waiting.rs:20 | Planned: {} ({}) |
 | view/waiting.rs:30 | {n} has taken it |
 | view/waiting.rs:33 | set aside after {} failed tries |
