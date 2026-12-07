@@ -1073,6 +1073,12 @@ fn apply_effect(
         DesignationKind::Study(item) => {
             study(w, i, item);
         }
+        DesignationKind::Mend(sid) => {
+            // The plank is worked in and the thing is sound again (OST-308).
+            if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
+                s.condition = 1.0;
+            }
+        }
         DesignationKind::ClearRoof => {
             // Up on the roof with a board: the snow comes off this stretch of roof (the tiles
             // within reach of the ladder).

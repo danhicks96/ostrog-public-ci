@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
+
+- Every job waited on a posted order. Personal orders existed only for tending, study,
+  avenging and fire. A stockpile a bear had broken stood broken beside an industrious person
+  with nothing posted.
+- A grown-up who knows of a worn structure (condition under 0.8) within 30 tiles may now take
+  up mending it as a chore of their own: `Goal::Chore(ChoreKind::Mend)`, scored
+  `0.25 × (0.4 + 0.9 × industry) × distance`, under any posted order. The chore is
+  leisure-gated like study (rule 7): not at night, not hungry, not while a need presses. It
+  posts an owned `Mend` order that takes one plank and 20 minutes and leaves the structure at
+  1.0.
+- A structure can only be worn by a bear's raid today. Shrines wear by the day but are kept by
+  observance, so they are left out.
+
 ## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
 
 - A soak save built from one save's world and a later save's chronicle, with the manifest hash
