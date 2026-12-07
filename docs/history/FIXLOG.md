@@ -46,6 +46,23 @@
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
 
+## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
+
+- A room's dirt was always 0, so a room's care could never show. `houses::room_stats` has a
+  `dirt` term in its impressiveness, but nothing in the world ever made a floor dirty: no dirt
+  was kept anywhere.
+- People now carry mud on their feet. Stepping onto mud loads it for six more steps (water
+  washes it off). The first ground-floor tile of a built, roofed house they step onto with mud
+  on their feet gets 0.004 dirt in the new saved `World::floor_dirt`; a plot only marked out
+  takes none. A room's dirt is the sum over its floor tiles, capped at 1, so 50 muddy entries
+  make a house 0.2 dirty, and entries off dry ground leave nothing. Nothing cleans a floor yet
+  (OST-820). Dirt lowers a room's impressiveness, which the choice between equally near beds
+  reads (OST-319), so a muddy house's beds are a little less wanted.
+- Guard: `crates/hf-sim/tests/rooms.rs::muddy_feet_dirty_the_floor` (50 entries off grass leave
+  0, 50 off mud leave 0.2 ±0.01 on the first floor tile only, 50 onto an unroofed plot leave 0).
+  It does not build on the old code (no `floor_dirt`); with only the movement change taken out it
+  fails with dirt 0, and without the roof gate it fails on the plot.
+
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 
 - People ate standing where the food lay, even with a table and a free stool a few steps off,

@@ -41,20 +41,86 @@ pub fn wading_step(
     wading_kind(before, after, grid).is_some()
 }
 
+/// Dirt one person leaves on a house floor walking in off mud (OST-318): fifty muddy entries
+/// make a house a fifth dirty.
+pub const DIRT_PER_MUDDY_ENTRY: f32 = 0.004;
+/// Steps of other ground the mud stays on someone's feet after stepping off it (OST-318):
+/// enough to cross a yard and a doorway, not a walk across the valley.
+pub const MUD_STEPS: u8 = 6;
+
 pub fn step(w: &mut World) {
     let mut trodden: Vec<(i32, i32)> = Vec::new();
-    step_inner(w, &mut trodden);
+    let mut tracked: Vec<crate::ids::TilePos> = Vec::new();
+    step_inner(w, &mut trodden, &mut tracked);
     // #84: footsteps on open ground, counted toward a path.
     for k in trodden {
         let e = w.wear.entry(k).or_insert(0);
         *e = e.saturating_add(1);
     }
+    // OST-318: mud walked in onto a house floor.
+    for p in tracked {
+        let e = w.floor_dirt.entry(p).or_insert(0.0);
+        *e = (*e + DIRT_PER_MUDDY_ENTRY).min(1.0);
+    }
 }
 
-fn step_inner(w: &mut World, trodden: &mut Vec<(i32, i32)>) {
+/// Whether `p` is a ground-floor tile of a community's house with a roof over it (OST-318):
+/// the inside of a built house, not a plot only marked out, which people cross from any side.
+/// The ground floor only, the floor `houses::room_stats` reads.
+fn house_floor(
+    communities: &[crate::society::Community],
+    grid: &crate::world::WorldGrid,
+    roofs: &std::collections::BTreeMap<crate::ids::TilePos, crate::building::Roof>,
+    p: crate::ids::TilePos,
+) -> bool {
+    let roofed =
+        roofs.contains_key(&p) || grid.get(p.offset(0, 0, 1)).shape == crate::world::Shape::Wall;
+    roofed
+        && communities
+            .iter()
+            .any(|c| c.house_plans.iter().any(|h| h.floor.contains(&p)))
+}
+
+/// OST-318: what a person's step onto `next` does to the mud on their feet. Mud underfoot
+/// loads them for `MUD_STEPS` more steps; water washes it off; each step on other ground wears
+/// one off; the first house floor tile they step onto takes it all, pushed to `tracked`. Only
+/// someone with mud on their feet, or stepping onto mud, looks the house up.
+fn carry_mud(
+    a: &mut Agent,
+    next: crate::ids::TilePos,
+    grid: &crate::world::WorldGrid,
+    communities: &[crate::society::Community],
+    roofs: &std::collections::BTreeMap<crate::ids::TilePos, crate::building::Roof>,
+    tracked: &mut Vec<crate::ids::TilePos>,
+) {
+    let mud = grid.get(next.offset(0, 0, -1)).material == crate::world::Material::MUD;
+    if a.mud_on_feet == 0 && !mud {
+        return;
+    }
+    if house_floor(communities, grid, roofs, next) {
+        if a.mud_on_feet > 0 {
+            tracked.push(next);
+        }
+        a.mud_on_feet = 0;
+    } else if mud {
+        a.mud_on_feet = MUD_STEPS;
+    } else if grid.get(next).is_water() {
+        a.mud_on_feet = 0;
+    } else {
+        a.mud_on_feet -= 1;
+    }
+}
+
+fn step_inner(
+    w: &mut World,
+    trodden: &mut Vec<(i32, i32)>,
+    tracked: &mut Vec<crate::ids::TilePos>,
+) {
     let tick_now = w.meta.tick;
     let seed = w.meta.seed;
     let grid = &w.grid;
+    let communities = &w.communities;
+    let roofs = &w.roofs;
     // (#324) Falls this tick: (agent index, levels fallen, into water, cause).
     let mut falls: Vec<(usize, i32, bool, &'static str)> = Vec::new();
     for (ai, a) in w.agents.iter_mut().enumerate() {
@@ -177,6 +243,9 @@ fn step_inner(w: &mut World, trodden: &mut Vec<(i32, i32)>) {
             && next.z == grid.ground_z(next.x, next.y) + 1
         {
             trodden.push((next.x, next.y));
+        }
+        if a.species == crate::agents::Species::Person {
+            carry_mud(a, next, grid, communities, roofs, tracked);
         }
         a.move_total = cost.max(1);
         a.move_ticks = 1;

@@ -1475,9 +1475,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:531 | fur |
-| agents.rs:532 | feathers |
-| agents.rs:533 | scales |
+| agents.rs:536 | fur |
+| agents.rs:537 | feathers |
+| agents.rs:538 | scales |
 | aims.rs:40 | own_bed |
 | aims.rs:41 | win |
 | aims.rs:42 | get_even |
@@ -2199,24 +2199,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:588 | {name} is already back with the others |
-| opening.rs:589 | what became of {name} is already known |
-| opening.rs:601 | no sign of {who} here |
-| opening.rs:612 | {who} was alive, and is coming back |
-| opening.rs:619 | something |
-| opening.rs:623 | {who} had died there, of {cause} |
-| opening.rs:802 | coming through the portal |
-| opening.rs:954 | the herb-woman |
-| opening.rs:957 | apprenticed to {master} |
-| opening.rs:966 | the carpenter |
-| opening.rs:967 | apprenticed to {master} |
-| opening.rs:976 | the smith |
-| opening.rs:977 | apprenticed to {master} |
-| opening.rs:993 | the quarry |
-| opening.rs:994 | apprenticed to {master} |
-| opening.rs:998 | the baker |
-| opening.rs:999 | apprenticed to {master} |
-| opening.rs:1111 | brought through the portal |
+| opening.rs:589 | {name} is already back with the others |
+| opening.rs:590 | what became of {name} is already known |
+| opening.rs:602 | no sign of {who} here |
+| opening.rs:613 | {who} was alive, and is coming back |
+| opening.rs:620 | something |
+| opening.rs:624 | {who} had died there, of {cause} |
+| opening.rs:803 | coming through the portal |
+| opening.rs:955 | the herb-woman |
+| opening.rs:958 | apprenticed to {master} |
+| opening.rs:967 | the carpenter |
+| opening.rs:968 | apprenticed to {master} |
+| opening.rs:977 | the smith |
+| opening.rs:978 | apprenticed to {master} |
+| opening.rs:994 | the quarry |
+| opening.rs:995 | apprenticed to {master} |
+| opening.rs:999 | the baker |
+| opening.rs:1000 | apprenticed to {master} |
+| opening.rs:1112 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2454,14 +2454,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:468 | scenario |
-| scenario.rs:509 | brought by the founders |
-| scenario.rs:875 | scenario |
-| scenario.rs:882 | scenario |
-| scenario.rs:890 | scenario |
-| scenario.rs:909 | scenario |
-| scenario.rs:929 | scenario |
-| scenario.rs:1099 | scenario |
+| scenario.rs:470 | scenario |
+| scenario.rs:511 | brought by the founders |
+| scenario.rs:877 | scenario |
+| scenario.rs:884 | scenario |
+| scenario.rs:892 | scenario |
+| scenario.rs:911 | scenario |
+| scenario.rs:931 | scenario |
+| scenario.rs:1101 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -2831,7 +2831,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:230 | over {} at {:.2} |
 | why.rs:241 | {}: put off until food and shelter are secure |
 | why.rs:243 | {}: put off while the arrival is fresh |
-| world_state.rs:670 | returned |
+| world_state.rs:674 | returned |
 | mind/attention.rs:42 | the ground |
 | mind/attention.rs:43 | animal sign |
 | mind/attention.rs:44 | a stuck building |
@@ -3570,9 +3570,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:95 | remembering {name}, who died of {cause} |
 | systems/moods.rs:333 | made in a fey mood, {} |
 | systems/moods.rs:335 | a figure of {}, made in a fey mood, {} |
-| systems/movement.rs:93 | fell through the floor |
-| systems/movement.rs:170 | slipped going down and fell |
-| systems/movement.rs:218 | fell |
+| systems/movement.rs:159 | fell through the floor |
+| systems/movement.rs:236 | slipped going down and fell |
+| systems/movement.rs:287 | fell |
 | systems/moving.rs:31 | old age |
 | systems/moving.rs:45 | strangers from {} took from the store |
 | systems/moving.rs:50 | the rock came down |
