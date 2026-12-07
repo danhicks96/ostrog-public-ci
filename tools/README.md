@@ -17,3 +17,10 @@
 [release CLI](../crates/hf-release/src/) and [release helpers](release/) have distinct entry points.
 Use [the release reference](../docs/REFERENCE.md) and [contributor policy](../CONTRIBUTING.md);
 a local build, green CI job or git tag does not itself publish anything.
+
+For code pull requests, hosted Linux Rust tests use three disjoint nextest
+slices with the same default profile. The `rust` check is the combined verdict.
+A green individual slice is not the whole suite. Test fixtures are generated
+on each runner, and formatting, Clippy, provenance, documentation tests and
+generated-reference checks run once. Linux/Windows digest parity remains a
+separate check.
