@@ -591,11 +591,13 @@ func _agent(i: int) -> void:
 	]
 	for l in layers:
 		var s: Sprite2D = p.get_node(l[0])
-		s.texture = v._swapped(l[1], l[2], l[3])
 		if l[0] == "hair" and not art.get("hair", true):
-			# #485: a kind without hair wears its head marking in this slot instead, one of
-			# three chosen by the inherited hair-style gene, in the person's own skin colours.
-			s.texture = v._swapped(Rules.marking_sheet(body_set, A[i + 8], ba), "skin", A[i + 7])
+			# #485: use the inherited head marking where this family has one, in the owner's
+			# skin colours. A body with neither hair nor marking uses no overlay.
+			var marking := Rules.marking_sheet(body_set, A[i + 8], ba)
+			s.texture = null if marking.is_empty() else v._swapped(marking, "skin", A[i + 7])
+		else:
+			s.texture = v._swapped(l[1], l[2], l[3])
 		s.visible = s.texture != null
 	var band: Sprite2D = p.get_node("band")
 	band.texture = v._tex("people/overlay_bandage_%s.png" % plan_ba) if A[i + 17] == 1 else null
