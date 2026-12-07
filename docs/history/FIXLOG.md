@@ -14,6 +14,11 @@
 - A rendered Linux Settings click held a local connection open for 3.65 seconds while the
   valley advanced 70 ticks without a pause. The client offered no update when it failed.
   An unattended run using the same launch settings made no connection.
+## 2026-12-06 — grow one plant stripe without whole-map temporary arrays (#914)
+
+- Growth runs for one stripe every tick, but its hollow, watering and crop-fit scratch arrays were sized for every plant. Prepare these values only for the active stripe and apply them in the same vector order. Keep the existing water, soil, crowding, shade, hollow and weed rules.
+- In the shared Linux 500-person fixture on the #912 tree, four alternating 4,800-tick pipeline samples measured 0.492 ms baseline versus 0.412 ms after the change in the plants stage. The census and final world digest matched all four times. This isolates one stage, not the final 10× timing verdict.
+
 ## 2026-12-06 — check only beliefs that can go missing in a look (#914)
 
 - The correction sweep forgot stale items, plants and structures but still added people to its temporary noted set and checked people and water already remembered. Limit that set and scan to the three corrected kinds. Actual sensing, note and eviction order, and forgetting rules do not change.
