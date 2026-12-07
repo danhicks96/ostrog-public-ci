@@ -624,3 +624,29 @@ fn water_near_matches_a_tile_by_tile_scan() {
     }
     assert!(wet > 0, "the test world has some water to find");
 }
+
+/// A sparse final stripe keeps vector indices even when one slot is dead. An
+/// off-stripe neighbour stays put and the living last slot still advances.
+#[test]
+fn growth_keeps_plant_order_across_a_partial_stripe() {
+    let mut w = World::generate(204, GenParams::small());
+    w.flatten(4, 4, 56, 56, 1);
+    w.meta.tick = 3;
+    w.weather.growth_factor = 1.0;
+    w.plants = (0..124)
+        .map(|i| {
+            let at = TilePos::new(8 + i % 20, 8 + i / 20, 2);
+            let mut p = Plant::new(at, PlantKind::BerryBush, 0.2, i as u32);
+            p.alive = matches!(i, 3 | 4 | 123);
+            p
+        })
+        .collect();
+    hf_sim::systems::plants::step(&mut w);
+    let grew: Vec<_> = w
+        .plants
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| (p.growth > 0.2).then_some(i))
+        .collect();
+    assert_eq!(grew, [3, 123]);
+}
