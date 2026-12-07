@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-07 — draw thistles at each growth stage (#937)
+
+- The exported client reported a missing plain thistle texture when a weed reached the
+  view. All six numbered sheets were packed, but the renderer did not route thistles to them.
+- Use the staged plant path so growth selects the sheet and winter selects its dormant
+  variant. A guard checks every family generated with staged sheets is in that route.
+
 ## 2026-12-07 — move cold character palette swaps out of the script loop (#932)
 
 - A new view of a crowded valley created hundreds of unseen palette variants on the frame
