@@ -24,6 +24,11 @@
 - Growth runs for one stripe every tick, but its hollow, watering and crop-fit scratch arrays were sized for every plant. Prepare these values only for the active stripe and apply them in the same vector order. Keep the existing water, soil, crowding, shade, hollow and weed rules.
 - In the shared Linux 500-person fixture on the #912 tree, four alternating 4,800-tick pipeline samples measured 0.492 ms baseline versus 0.412 ms after the change in the plants stage. The census and final world digest matched all four times. This isolates one stage, not the final 10× timing verdict.
 
+## 2026-12-06 — check only beliefs that can go missing in a look (#914)
+
+- The correction sweep forgot stale items, plants and structures but still added people to its temporary noted set and checked people and water already remembered. Limit that set and scan to the three corrected kinds. Actual sensing, note and eviction order, and forgetting rules do not change.
+- A mixed-kind guard checks that visible missing items, food plants and structures are forgotten, while people and water are retained. The headless alternating runs on the #912 tree gave matching world digests and note counts. Timing differences included host variance and do not establish the final tick target.
+
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
 - A terrain change could move a walkable region to a new local ID while an incoming link still pointed to its old ID. If an isolated region reused that ID, the live world marked it reachable while a fresh navigation index did not.
@@ -13355,3 +13360,27 @@ about (`Thought.about`, `#[serde(default)]`, read with `Thoughts::about_of`). Ot
 their old weights.
 Guard: `tests/feelings.rs::grief_for_a_friend_outweighs_a_good_meal` fails without the heavier
 weight; `a_feeling_thought_names_its_object` fails without `about`.
+
+## 2026-12-07 — recover the death of a partner in a biography (#758)
+
+- Death rows name the person who died. A life page found only rows naming its subject, so it
+  could omit the death of someone they were still paired with.
+- A recorded partnership ending in death now links the original chronicle row at that tick.
+  The survivor's entry or the dead partner's matching entry is sufficient. An old pairing
+  alone is not evidence, and row order rules out the reverse loss when two people die on
+  the same tick. The view does not change saves or simulation.
+- The same three 120-day opening saves went from four confirmed omissions to zero, with all
+  other named life events retained across 62 biographies. The line-count target is separate
+  and remains unmet.
+
+## 2026-12-07 — fit a long biography on a page without losing milestones (#758)
+
+- Ordinary repetition folding still left long lives with hundreds of lines, led by hearth tales,
+  disputes and other recurring events. Only 31 of 62 qualifying lives fit within 60 lines.
+- When the first fold leaves more than 60 lines, summarize recurring kinds, starting with common
+  day-to-day events. Include a count, span and the other original history IDs. Births, pairings,
+  deaths and other milestones stay on their own lines. If there are too many distinct lines to
+  fold, keep them. The world, raw chronicle and save format are unchanged.
+- On the same three 120-day opening saves, all 62 qualifying lives fit, and every audited birth,
+  pairing and death is retained. The original slot hashes are unchanged. This measures seeds 1–3,
+  not the full eight-seed biography feature gate.
