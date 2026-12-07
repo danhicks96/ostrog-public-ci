@@ -384,3 +384,12 @@ Simulation digests change: `Agent` gains a saved `aims` field (new encoded key, 
 moves once), and a daily `aims` stage after `projects` now records `AimTaken` events (a want for a
 bed after two nights on the ground, and the RNG-gated `GetEven`, `Win` and `MakeFine` wants drawn
 from their own `AIMS` stream). No other system reads wants yet, so nothing else people do changes.
+
+## 2026-12-07 — Where the ice gave way (OST-606, #158)
+
+A drowning through the ice now pushes the appended `EventKind::WentThroughIce` (at the water tile)
+before the `Died` row; nothing reads it yet, so what people do is unchanged. `tools/ci_digests.py`
+on main at `c5ea682` and on this branch gives the same four digests (seed 3 day 3
+`e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b`, seed 7 day 3
+`cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`, tick-0 digests as before):
+nobody goes through the ice in the first three days, so the new row does not appear.

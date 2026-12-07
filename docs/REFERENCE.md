@@ -670,6 +670,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Unbound | unbound | Major | {by} lifted {condition} from {agent}. |
 | Suspected | suspected | Notable | {by} has come to suspect {of}: {because}. |
 | ValleyFallow | valley_fallow | Notable | The valley lies empty. |
+| WentThroughIce | through_ice | Notable | {agent} went through the ice. |
 | AimTaken | aim_taken | Minor | {agent} has set their mind on {what}: {because}. |
 | RaisedAlarm | raised_alarm | Notable | {by} was keeping watch and called out: {what} at the stores. |
 | WidelySuspected | widely_suspected | Notable | {of} is whispered about: {count} now say {because}. |
@@ -1882,8 +1883,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | feuds.rs:270 | a marriage between the two families |
 | feuds.rs:326 | nobody of one side is left in the valley |
 | feuds.rs:330 | five years without a new grievance, and let go |
-| fish.rs:130 | drowned through the ice |
-| fish.rs:139 | fish |
+| fish.rs:141 | drowned through the ice |
+| fish.rs:150 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
 | flight_recorder.rs:66 | {v} /  |
 | flight_recorder.rs:68 | summary budget exhausted |
@@ -4725,27 +4726,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1852 | It was over {}. |
-| view/narrate.rs:1858 | because they were  |
-| view/narrate.rs:1859 | the missing |
-| view/narrate.rs:1860 | They were worried about the people still missing. |
-| view/narrate.rs:1862 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1863 | They broke down {cause}. |
-| view/narrate.rs:1866 | No one could name the cause. |
-| view/narrate.rs:1898 | some {} |
-| view/narrate.rs:1899 | a torch |
-| view/narrate.rs:1900 | a sheaf of grain |
-| view/narrate.rs:1901 | a stone block |
-| view/narrate.rs:1920 | aeiouAEIOU |
-| view/narrate.rs:1921 | {} {what} |
-| view/narrate.rs:1921 | an |
-| view/narrate.rs:1921 | a |
-| view/narrate.rs:1927 | first |
-| view/narrate.rs:1928 | second |
-| view/narrate.rs:1929 | third |
-| view/narrate.rs:1930 | fourth |
-| view/narrate.rs:1931 | fifth |
-| view/narrate.rs:1932 | {n}th |
+| view/narrate.rs:1855 | It was over {}. |
+| view/narrate.rs:1861 | because they were  |
+| view/narrate.rs:1862 | the missing |
+| view/narrate.rs:1863 | They were worried about the people still missing. |
+| view/narrate.rs:1865 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1866 | They broke down {cause}. |
+| view/narrate.rs:1869 | No one could name the cause. |
+| view/narrate.rs:1901 | some {} |
+| view/narrate.rs:1902 | a torch |
+| view/narrate.rs:1903 | a sheaf of grain |
+| view/narrate.rs:1904 | a stone block |
+| view/narrate.rs:1923 | aeiouAEIOU |
+| view/narrate.rs:1924 | {} {what} |
+| view/narrate.rs:1924 | an |
+| view/narrate.rs:1924 | a |
+| view/narrate.rs:1930 | first |
+| view/narrate.rs:1931 | second |
+| view/narrate.rs:1932 | third |
+| view/narrate.rs:1933 | fourth |
+| view/narrate.rs:1934 | fifth |
+| view/narrate.rs:1935 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |
