@@ -1272,7 +1272,8 @@ wider world after the arrival until news comes by caravan. Every read model must
   `Snapshot`), `chronicle.sqlite`, and `manifest.json` (magic `OSTROG-SAVE`, format version,
   game version, seed, tick, SHA-256 of both files).
 - Writes are atomic: capture on the simulation thread, write a temp directory on a worker, rename
-  over the slot. `verify` checks the manifest and both hashes.
+  over the slot. `verify` checks the manifest, both hashes, and that the chronicle records nothing
+  after the manifest's tick (a save stitched from two saves fails it). It does not decode the world.
 - `FORMAT_VERSION` is 2 (D14). Format 1 is refused with a message.
 - The rule (top of `save/snapshot.rs`): a new field with `#[serde(default)]` is backward compatible.
   Removing, renaming or changing the meaning of a field needs a format bump, a migration step in

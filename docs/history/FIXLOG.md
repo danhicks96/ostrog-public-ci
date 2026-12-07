@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
+
+- A soak save built from one save's world and a later save's chronicle, with the manifest hash
+  edited to match, passed `verify` and was then refused by `resume`: "chronicle is ahead of the
+  world". Verify checked hashes only. The tick cross-check ran only on the load path.
+- Verify now reads the chronicle's last recorded tick in place (one indexed lookup, no sidecar
+  files) and refuses a chronicle ahead of the manifest's tick. The guard stitches two real saves:
+  both originals verify and load, the stitched one fails verify and load, and the ring skips it.
+  Verify still does not decode the world, so a seed-only manifest edit is refused on load.
+
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 
 - In Relentless seed 6, four people later recorded as leavers were already parched in their

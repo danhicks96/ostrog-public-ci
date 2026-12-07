@@ -264,7 +264,7 @@ no neighbours. With `--opening` they run the game as it is played, from the arri
 | `director` | `--seed 7`, `--start 288000`, `--every 1200`, `--frames 30`, `--agents 12` | the camera director's suggestion at each frame, with who is in frame |
 | `digest` | `--seed 1`, `--small` | digest of a freshly generated world at tick 0 |
 | `resume` | `PATH`, `--ticks 0` | load a save, run more ticks, print the digest |
-| `verify` | `PATH` | check a save's manifest and hashes; prints `ok format N game V seed S tick T` |
+| `verify` | `PATH` | check a save's manifest, its hashes, and that its chronicle records nothing after its tick; prints `ok format N game V seed S tick T` |
 | `stage` | `--seed 1` | digest of the staged demo scene (art review only) |
 | `bench-save` | `--seed 1`, `--ticks 160000` | time the parts of a save |
 | `fixture` | `PATH` | write a small save fixture for the migration test |
@@ -1412,7 +1412,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3485 strings (click to open)</summary>
+<details><summary>3488 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3218,28 +3218,31 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:92 | world.bin |
 | save/mod.rs:93 | chronicle.sqlite |
 | save/mod.rs:109 | manifest.json |
-| save/mod.rs:157 | manifest.json |
-| save/mod.rs:157 | manifest missing |
-| save/mod.rs:159 | not an Ostrog save |
-| save/mod.rs:163 | save format {} is newer than this game understands ({}); update the game |
-| save/mod.rs:169 | world.bin |
-| save/mod.rs:169 | world.bin missing |
-| save/mod.rs:171 | chronicle.sqlite |
-| save/mod.rs:171 | chronicle missing |
-| save/mod.rs:173 | world.bin does not match manifest (corrupt or interrupted write) |
-| save/mod.rs:176 | chronicle.sqlite does not match manifest (corrupt or interrupted write) |
-| save/mod.rs:192 | world.bin |
-| save/mod.rs:198 | manifest seed {} disagrees with world seed {} |
-| save/mod.rs:205 | manifest tick {} disagrees with world tick {} |
-| save/mod.rs:213 | chronicle.sqlite |
-| save/mod.rs:214 | the save's chronicle could not be read |
-| save/mod.rs:221 | chronicle is ahead of the world ({} > {}) |
-| save/mod.rs:254 | the chronicle stayed locked for a second |
-| save/mod.rs:265 | the save's path is not valid Unicode |
-| save/mod.rs:267 | file:// |
-| save/mod.rs:276 | %{b:02X} |
-| save/mod.rs:279 | ?mode=ro&immutable=1 |
-| save/mod.rs:286 | {}.{i}.hfsave |
+| save/mod.rs:162 | manifest.json |
+| save/mod.rs:162 | manifest missing |
+| save/mod.rs:164 | not an Ostrog save |
+| save/mod.rs:168 | save format {} is newer than this game understands ({}); update the game |
+| save/mod.rs:174 | world.bin |
+| save/mod.rs:174 | world.bin missing |
+| save/mod.rs:176 | chronicle.sqlite |
+| save/mod.rs:176 | chronicle missing |
+| save/mod.rs:178 | world.bin does not match manifest (corrupt or interrupted write) |
+| save/mod.rs:181 | chronicle.sqlite does not match manifest (corrupt or interrupted write) |
+| save/mod.rs:183 | chronicle.sqlite |
+| save/mod.rs:184 | the save's chronicle could not be read |
+| save/mod.rs:188 | chronicle is ahead of the world ({} > {}): the files are from different saves |
+| save/mod.rs:229 | world.bin |
+| save/mod.rs:235 | manifest seed {} disagrees with world seed {} |
+| save/mod.rs:242 | manifest tick {} disagrees with world tick {} |
+| save/mod.rs:250 | chronicle.sqlite |
+| save/mod.rs:251 | the save's chronicle could not be read |
+| save/mod.rs:258 | chronicle is ahead of the world ({} > {}) |
+| save/mod.rs:291 | the chronicle stayed locked for a second |
+| save/mod.rs:302 | the save's path is not valid Unicode |
+| save/mod.rs:304 | file:// |
+| save/mod.rs:313 | %{b:02X} |
+| save/mod.rs:316 | ?mode=ro&immutable=1 |
+| save/mod.rs:323 | {}.{i}.hfsave |
 | systems/act.rs:50 | path blocked |
 | systems/act.rs:58 | did not arrive |
 | systems/act.rs:120 | selected water is unavailable |
