@@ -4,6 +4,18 @@
 
 - A leaver still marked as a band member knew food they could reach. The normal band radius rejected every candidate, so the person went to sleep without eating.
 - A critically hungry person leaving without a community can forage a remembered, reachable plant beyond that radius. Raiders and ordinary camp members keep their old choices.
+## 2026-12-07 — load a valid save from a read-only folder (#978)
+
+- A rendered Linux rehearsal stalled at startup on a read-only copy of a save with journal and
+  shared-memory files beside it. Without them, loading failed with "not an error". The saved
+  chronicle keeps the working chronicle's WAL flag. Opening it as an ordinary read-only database
+  needs those files in the save's folder: it cannot make them in a read-only folder, and it
+  retried for ever on stale ones. In a writable folder the read also added them to the save.
+- The chronicle is now opened as an immutable file once its checksum passes, and the copy gives
+  up after a bounded wait. On the rehearsal snapshot (seed 1, tick 289160607), all four copies
+  loaded in 0.2 s with the same world digest, history rows, last tick and favourite. No save file
+  changed. Three guards fail on the old reader: a read-only folder, stale sidecars, and an
+  unchanged folder after a read.
 
 ## 2026-12-07 — keep unnamed wildlife out of Catch Up's named changes (#961)
 
