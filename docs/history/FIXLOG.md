@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
+
+- In Relentless seed 6, four people later recorded as leavers were already parched in their
+  settlement. Local open water had frozen and the only winter hearth offered a stand on an
+  isolated ledge, despite dry, reachable ground against the same hearth one level below.
+- A finished hearth keeps its usual stand order, but passes over a stand outside the drinker's
+  navigation region. The focused winter guard fails on the old stand and verifies an actual
+  drink from the lower side. Departure and death rules are unchanged.
+
 ## 2026-12-07 — let starving leavers use forage they know beyond camp (#49)
 
 - A leaver still marked as a band member knew food they could reach. The normal band radius rejected every candidate, so the person went to sleep without eating.

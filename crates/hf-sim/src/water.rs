@@ -129,6 +129,10 @@ pub fn fresh(w: &World, p: TilePos) -> bool {
 /// Somewhere beside `p` a person can stand to drink: a walkable tile next to it, at its level
 /// or one above (a lake lies a level under the grass of its shore).
 fn stand_by(w: &World, p: TilePos) -> Option<TilePos> {
+    stand_by_where(w, p, |_| true)
+}
+
+fn stand_by_where(w: &World, p: TilePos, usable: impl Fn(TilePos) -> bool) -> Option<TilePos> {
     for dz in [1, 0] {
         for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
             let q = p.offset(dx, dy, dz);
@@ -136,6 +140,7 @@ fn stand_by(w: &World, p: TilePos) -> Option<TilePos> {
                 && w.grid.walkable(q)
                 && !w.grid.get(q).is_water()
                 && !w.grid.get(q.offset(0, 0, -1)).is_water()
+                && usable(q)
             {
                 debug_assert!(reaches(q, p));
                 return Some(q);
@@ -170,7 +175,11 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
         {
             let d = s.pos.dist(near);
             if d <= radius {
-                if let Some(stand) = stand_by(w, s.pos) {
+                // A hearth can serve the people below it even if the ledge
+                // above it belongs to a different navigation region.
+                if let Some(stand) = stand_by_where(w, s.pos, |p| {
+                    p == near || w.nav.as_ref().is_none_or(|nav| nav.reach(near, p))
+                }) {
                     out.push((d, spot(stand, DrinkSource::Hearth(s.pos))));
                 }
             }
