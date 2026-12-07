@@ -112,6 +112,38 @@ fn gone_beliefs_on_one_tile_share_the_live_sight_line() {
     );
 }
 
+#[test]
+fn gone_beliefs_only_sweep_missing_items_plants_and_structures() {
+    let (mut w, li, me) = meadow();
+    w.items.clear();
+    w.structures.clear();
+    let at = me.offset(2, 0, 0);
+    assert!(!w.grid.get(at).flags.has(TileFlags::WATER));
+    let forget = [
+        Known::Item(ItemId(u32::MAX)),
+        Known::FoodPlant(at),
+        Known::Structure(StructureId(u32::MAX)),
+    ];
+    let keep = [Known::Agent(AgentId(u32::MAX)), Known::Water(at)];
+    let memory = &mut w.agents[li].knowledge;
+    for k in forget.into_iter().chain(keep) {
+        memory.note(k, at, 3, 0);
+    }
+
+    one_look(&mut w);
+
+    let memory = &w.agents[li].knowledge;
+    for k in forget {
+        assert!(memory.get(k).is_none(), "{k:?} was not forgotten");
+    }
+    for k in keep {
+        let b = memory
+            .get(k)
+            .expect("not considered by the gone-belief sweep");
+        assert_eq!((b.pos, b.seen_tick, b.tag), (at, 3, 0));
+    }
+}
+
 /// The shared-store gather must run once a tick however many people look (#238,
 /// fix-238-perceive-growth): on master it ran per looker, walking every structure and every
 /// item each time.
