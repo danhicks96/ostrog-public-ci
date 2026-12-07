@@ -9,6 +9,7 @@
   files) and refuses a chronicle ahead of the manifest's tick. The guard stitches two real saves:
   both originals verify and load, the stitched one fails verify and load, and the ring skips it.
   Verify still does not decode the world, so a seed-only manifest edit is refused on load.
+
 ## 2026-12-07 — find why the industrious stand about with work open to them (#979)
 
 - The OST-497 census showed orders open in reach during almost every standing hour. The extended
@@ -21,6 +22,15 @@
   and 37% of decisions to work started, most failing on hauls whose stack had been eaten or
   gathered before the hourly sweep (#998). The census is read-only: the digest is the same
   traced and untraced.
+
+## 2026-12-07 — take the better room's bed when the walk is the same (OST-319)
+
+- A tired person weighed a free bed by distance and how they felt about the place only. Between
+  two beds the same walk away, the one met first won, whatever room it stood in.
+- A bed's score now carries `1 + 0.2 ×` the impressiveness of the house whose floor it stands
+  on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
+  once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
+  first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
 
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 

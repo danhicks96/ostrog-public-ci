@@ -149,3 +149,96 @@ fn a_body_awaiting_rites_on_the_floor_counts_as_clutter() {
     w.rites_due[0].away = true;
     assert_eq!(room_stats(&w, &plan, 2).clutter, 0.0);
 }
+
+/// OST-319: two free beds the same walk away, one in a bare room and one in a furnished, lit
+/// room. The tired person takes the better room's bed. The bare one is placed and listed
+/// first, so before the room counted it won the tie.
+#[test]
+fn the_better_room_wins_at_equal_distance() {
+    use hf_sim::agents::Species;
+    use hf_sim::ids::CommunityId;
+    use hf_sim::mind::{Activity, Known};
+    use hf_sim::society::Community;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    let mut p = GenParams::small();
+    p.width = 96;
+    p.height = 96;
+    let mut w = World::generate(9, p);
+    w.flatten(2, 2, 92, 92, 1);
+    w.structures.clear();
+    w.items.clear();
+    w.meta.tick = TICKS_PER_DAY + 23 * TICKS_PER_HOUR;
+    w.rebuild_caches();
+    let room_round = |c: TilePos| {
+        let mut floor = Vec::new();
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                floor.push(c.offset(dx, dy, 0));
+            }
+        }
+        HousePlan {
+            floor,
+            ..HousePlan::default()
+        }
+    };
+    let (bare, fine) = (TilePos::new(14, 12, 2), TilePos::new(26, 12, 2));
+    w.place_structure(StructureKind::Bed, bare, Material::WOOD, false);
+    w.place_structure(StructureKind::Bed, fine, Material::WOOD, false);
+    for (dx, dy, kind) in [
+        (-1, -1, StructureKind::Table),
+        (1, -1, StructureKind::Stool),
+        (-1, 1, StructureKind::Stool),
+    ] {
+        w.place_structure(kind, fine.offset(dx, dy, 0), Material::WOOD, false);
+    }
+    w.place_structure(
+        StructureKind::Lamp,
+        fine.offset(1, 1, 0),
+        Material::AIR,
+        true,
+    );
+    let cid = CommunityId(w.next_community_id);
+    w.next_community_id += 1;
+    let mut c = Community::new(cid, "Twohouses".into(), TilePos::new(20, 12, 2), 0);
+    c.house_sites = vec![bare.offset(-1, -1, 0), fine.offset(-1, -1, 0)];
+    c.house_plans = vec![room_round(bare), room_round(fine)];
+    w.communities.push(c);
+    let (bare_room, fine_room) = (
+        room_stats(&w, &w.communities[0].house_plans[0], 1).impressiveness(),
+        room_stats(&w, &w.communities[0].house_plans[1], 1).impressiveness(),
+    );
+    assert!(fine_room > bare_room, "{fine_room} vs {bare_room}");
+
+    let spot = TilePos::new(20, 12, 2);
+    assert_eq!(spot.dist(bare), spot.dist(fine));
+    let id = w.spawn_agent(Species::Person, spot);
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    let now = w.meta.tick;
+    let beds: Vec<_> = w
+        .structures
+        .iter()
+        .filter(|s| s.kind == StructureKind::Bed)
+        .map(|s| (s.id, s.pos))
+        .collect();
+    let a = &mut w.agents[i];
+    a.activity = Activity::Idle;
+    a.idle_ticks = 0;
+    a.needs.rest = 0.1;
+    a.needs.hunger = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.warmth = 1.0;
+    a.needs.social = 1.0;
+    for (sid, at) in &beds {
+        a.knowledge
+            .note(Known::Structure(*sid), *at, now, StructureKind::Bed as u16);
+    }
+    let fine_id = beds.iter().find(|(_, at)| *at == fine).unwrap().0;
+
+    w.step();
+
+    assert!(
+        matches!(&w.agents[i].activity, Activity::Going { then, .. } if matches!(**then, Activity::Sleeping { bed: Some(b), .. } if b == fine_id)),
+        "went to {:?}",
+        w.agents[i].activity
+    );
+}
