@@ -85,7 +85,7 @@ pub fn fold(rows: &[(i64, u64, Event)], w: &World) -> Vec<Folded> {
 }
 
 /// ", over 3 days" / ", over 5 hours"; nothing within the hour.
-fn span(ticks: u64) -> String {
+pub(super) fn span(ticks: u64) -> String {
     let days = ticks / TICKS_PER_DAY;
     let hours = ticks / TICKS_PER_HOUR;
     if days >= 1 {

@@ -13363,3 +13363,15 @@ weight; `a_feeling_thought_names_its_object` fails without `about`.
 - The same three 120-day opening saves went from four confirmed omissions to zero, with all
   other named life events retained across 62 biographies. The line-count target is separate
   and remains unmet.
+
+## 2026-12-07 — fit a long biography on a page without losing milestones (#758)
+
+- Ordinary repetition folding still left long lives with hundreds of lines, led by hearth tales,
+  disputes and other recurring events. Only 31 of 62 qualifying lives fit within 60 lines.
+- When the first fold leaves more than 60 lines, summarize recurring kinds, starting with common
+  day-to-day events. Include a count, span and the other original history IDs. Births, pairings,
+  deaths and other milestones stay on their own lines. If there are too many distinct lines to
+  fold, keep them. The world, raw chronicle and save format are unchanged.
+- On the same three 120-day opening saves, all 62 qualifying lives fit, and every audited birth,
+  pairing and death is retained. The original slot hashes are unchanged. This measures seeds 1–3,
+  not the full eight-seed biography feature gate.

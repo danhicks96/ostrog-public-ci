@@ -39,3 +39,8 @@ and [expeditions](src/expedition.rs) operate on the live world. [Events](src/eve
 and the [chronicle](src/chronicle/README.md); [viewer projections](src/view/) turn evidence into player-facing read models.
 For any new feedback path, verify which observers read an event and when; a new screen line is not evidence of a
 new simulation effect.
+
+[Biographies](src/view/biography.rs) keep births, pairings and deaths on individually linked lines.
+Long pages also summarize recurring kinds of recorded events, with the original history IDs of
+the summarized entries. This is a read-only projection; no chronicle rows are removed. The
+[biography guards](tests/biography.rs) cover both the shorter page and retention of milestones.
