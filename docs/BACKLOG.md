@@ -3516,7 +3516,7 @@ Living world and inner life. People notice rotting food by smell and throw it ou
 
 **Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
 
-Merged in #799 with its guard tests; the `crisis_census` measurement is not yet run, so the entry stays in review.
+Code landed in #799 with its guard test. Acceptance is not verified: the 600-day seed 1–4 measurement ([receipt](https://github.com/danhicks96/ostrog-public-ci/issues/535#issuecomment-7472679430)) lowered pooled `mood_hi` (0.0029 to 0.0027), but seeds 3 (0.0013 to 0.0014) and 4 (0.0005 to 0.0038) rose. "Unchanged or lower on seeds 1-4" is not met. Tracked in [#984](https://github.com/danhicks96/ostrog-public-ci/issues/984).
 
 Inner life. Relief that the beast is dead is the end of a story the watcher has followed; it is also the release that lets mood come back up honestly after a related item. Tracking issue: [#535](https://github.com/danhicks96/ostrog-public-ci/issues/535).
 
@@ -3528,7 +3528,7 @@ Inner life. Relief that the beast is dead is the end of a story the watcher has 
 
 **Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
-Merged in #843 (which replaced #824). The `Inspired` rows per 100 person-days on seeds 1-4 and the soak check of `mood_hi` are not yet run.
+Merged in #843 (which replaced #824). Measured ([receipt](https://github.com/danhicks96/ostrog-public-ci/issues/537#issuecomment-7472680264)): the alive report on seeds 1–4 over 600 days is identical before and after #843, so `mood_hi` is unchanged. `examples/inspired_census.rs` (#945) saw 2 transitions in 57,520 person-days on seeds 1–4, 0.0035 per 100. Limit: the census looks hourly. The rule grants `Inspired` at 05:00:13 and the census first looks at 06:00, so a grant lost before then (for example by a death) is not counted. The rate is a lower bound.
 
 Inner life and story. RimWorld's inspirations are what a good mood is for: a watcher sees a contented smith turn out fine work for a day. Here it would come from a cause, a week of good days, and only to someone with the skill to use it. Tracking issue: [#537](https://github.com/danhicks96/ostrog-public-ci/issues/537).
 
@@ -3539,6 +3539,8 @@ Inner life and story. RimWorld's inspirations are what a good mood is for: a wat
 **Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#944](https://github.com/danhicks96/ostrog-public-ci/pull/944)
 
 Living world and rule 3 (knowledge belongs to people and moves by telling). "The blackberries by the ford are ripe" is the commonest thing people tell each other, and it makes foragers' paths follow talk, which a watcher can see. Tracking issue: [#556](https://github.com/danhicks96/ostrog-public-ci/issues/556).
+
+Code landed in #944. Acceptance is not verified: over seeds 1–4 together, "nothing to gather" per person-day fell from 2.353 to 1.610 and starvation deaths from 31 to 5 ([receipt](https://github.com/danhicks96/ostrog-public-ci/pull/944)). But "nothing to gather" rose on seed 2 (1.852 to 2.933) and seed 4 (0.972 to 1.297), so "neither worse" is not established on every seed. Tracked in [#985](https://github.com/danhicks96/ostrog-public-ci/issues/985).
 
 **Acceptance:** Test `crates/hf-sim/tests/knowledge.rs::a_friend_tells_where_the_berries_are`: A has seen a fruiting bush 25 tiles away; B has not. After one warm talk B holds `Known::FoodPlant` for it with A's seen tick and confidence 0.6, and B's next forage goes there; a cold talk passes nothing. Measured: "nothing to gather" per person-day (a related item's tally) and starvation deaths on seeds 1-4 before and after; neither worse. development-history entry.
 
