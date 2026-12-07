@@ -682,7 +682,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | CaveIn | cave_in | (computed at the push site) | The rock came down on {agent}; they are hurt. / The rock came down near {agent}; they got clear. |
 | CaravanFormed | caravan_formed | Major | {leader} gathers {members} of {community} {purpose}. |
 | CaravanLeft | caravan_left | Major | {leader}'s party of {members} walks out past the edge of the valley. |
-| CaravanReturned | caravan_returned | Major | bringing {received} / {leader}'s party of {members} is back from {site} after {days} days, {goods}. / nothing to show for it |
+| CaravanReturned | caravan_returned | Major | , bringing {received} / {leader}'s party of {members} is back from {site} after {days} days{cargo}. |
 | Crafted | crafted | Minor | {agent} made {tier} {kind}. |
 | ToolBroke | tool_broke | Minor | {agent}'s {tier} tool broke. / {agent}'s {what} broke{history}. |
 | DrankTogether | drank_together | Minor | {join(", ")} and {names} / Over {what} at the hearth: {who}. |

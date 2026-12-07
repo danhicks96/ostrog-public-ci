@@ -45,6 +45,48 @@ fn founded(seed: u64) -> (World, hf_sim::ids::CommunityId) {
 }
 
 #[test]
+fn a_scouting_return_without_cargo_does_not_claim_failure() {
+    use hf_sim::{events::Event, ids::EventId, view::narrate};
+    let (w, cid) = founded(1001);
+    let leader = &w.agents.iter().find(|a| a.community == Some(cid)).unwrap();
+    let story = "set out to find Tollmoor; reached Tollmoor, a village: they have logs and hides";
+    let event = |received: &str| Event {
+        id: EventId(1),
+        tick: w.tick(),
+        at: None,
+        severity: Severity::Notable,
+        kind: EventKind::CaravanReturned {
+            caravan: 3,
+            community: cid,
+            leader: leader.id,
+            members: 3,
+            days: 9,
+            site: "Tollmoor".into(),
+            received: received.into(),
+            story: story.into(),
+        },
+    };
+    assert_eq!(
+        narrate::line(&w, &event("")),
+        format!(
+            "{}'s party of 3 is back from Tollmoor after 9 days.",
+            leader.name
+        )
+    );
+    assert_eq!(
+        narrate::line(&w, &event("two hides")),
+        format!(
+            "{}'s party of 3 is back from Tollmoor after 9 days, bringing two hides.",
+            leader.name
+        )
+    );
+    assert_eq!(
+        narrate::detail(&event("")),
+        Some(format!("On the road: {story}."))
+    );
+}
+
+#[test]
 fn caravan_returns_with_outcome() {
     let (w, cid) = founded(1001);
     let mut s = Session::new(w, Chronicle::in_memory().unwrap());
