@@ -81,6 +81,18 @@ pub fn inspect(a: &Agent) -> ExperienceReadout {
     inspect_with_tellers(a, |_| None)
 }
 
+/// Name a recorded teller only when the viewer is already allowed to know the person.
+pub fn teller_name(w: &crate::World, id: AgentId) -> Option<&str> {
+    if crate::view::known::is_unfound(w, id) {
+        return None;
+    }
+    w.agents
+        .iter()
+        .chain(&w.overworld.away)
+        .find(|a| a.id == id)
+        .map(|a| a.name.as_str())
+}
+
 /// Resolve labels for recorded tellers without rethinking the person’s evidence.
 pub fn inspect_with_tellers<'a>(
     a: &Agent,
@@ -385,6 +397,38 @@ mod tests {
             },
         );
         assert_eq!(inspect(agent).reaction_trace[0].outcome, "pending");
+    }
+
+    #[test]
+    fn teller_name_leaves_the_unfound_anonymous_on_both_rosters() {
+        use crate::opening::{SurvivorSlot, SurvivorState};
+        let mut w = crate::World::stage_demo(1);
+        let i = w
+            .agents
+            .iter()
+            .position(|a| a.species == crate::agents::Species::Person)
+            .unwrap();
+        let id = w.agents[i].id;
+        let name = w.agents[i].name.clone();
+        assert_eq!(teller_name(&w, id), Some(name.as_str()));
+        w.survivor_pool.push(SurvivorSlot {
+            index: 0,
+            rerolls: 0,
+            state: SurvivorState::Lost {
+                agent: id,
+                found: false,
+            },
+            past_events: Vec::new(),
+        });
+        assert_eq!(teller_name(&w, id), None);
+        w.overworld.away.push(w.agents.remove(i));
+        assert_eq!(teller_name(&w, id), None);
+        w.survivor_pool.last_mut().unwrap().state = SurvivorState::Lost {
+            agent: id,
+            found: true,
+        };
+        assert_eq!(teller_name(&w, id), Some(name.as_str()));
+        assert_eq!(teller_name(&w, AgentId(u32::MAX)), None);
     }
 
     fn readout_for(learning: Learning, problems: Problems) -> ExperienceReadout {

@@ -91,7 +91,7 @@
 - Seed 373 (Steady, 12 agents, one worker) diverged between continuous and saved-and-resumed runs at day 20 on both the frozen RC and current main. With this fix, each pin's continuous run matches its resumed run. The format-2 day-10 checkpoint digest is unchanged on both pins.
 ## 2026-12-07 — name the source of a personal warning (#963)
 
-- Inspect showed an internal agent number after “told by” or “misled by.” Use the recorded teller’s name from the local or away roster when available. If no name is available, show “someone.” Direct observation and reported knowledge remain distinct.
+- Inspect showed an internal agent number after “told by” or “misled by.” Use the recorded teller’s name from the local or away roster when available. If the person is still unfound or no name is available, show “someone.” Direct observation and reported knowledge remain distinct.
 - The guard keeps the same observation, reaction and lesson records with or without a name. Save and simulation behavior are unchanged.
 
 ## 2026-12-07 — render a breakdown's thought as a thought (#928)

@@ -2272,13 +2272,7 @@ impl SimHost {
 
         // E16: use this person’s bounded records. Resolve only the name of a recorded teller,
         // even if the teller is away. Their knowledge is not part of this readout.
-        let experience = experience::inspect_with_tellers(a, |id| {
-            w.agents
-                .iter()
-                .chain(&w.overworld.away)
-                .find(|other| other.id == id)
-                .map(|other| other.name.as_str())
-        });
+        let experience = experience::inspect_with_tellers(a, |id| experience::teller_name(w, id));
         let mut observations = VarArray::new();
         for o in experience.observations {
             let mut row = VarDictionary::new();
