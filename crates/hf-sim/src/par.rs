@@ -1,8 +1,8 @@
 //! Work spread across threads, with the result the same as one thread would give (#428, D55).
 //!
-//! The rule for every parallel part of the sim: the inputs are gathered in a fixed order, each
-//! is worked out from a shared read-only view of the world (no RNG draws, no writes to shared
-//! state), and the results are applied in that same order on the calling thread. The thread
+//! Inputs are gathered in a fixed order. Workers read shared inputs or update exclusively
+//! owned, disjoint parts of the world, without drawing RNG or writing to shared state.
+//! Shared consequences are applied in input order on the calling thread. The thread
 //! count then changes only how long a tick takes, never what happens in it;
 //! `tests/threads.rs` checks that 1 thread and several give the same digest.
 //!
@@ -76,6 +76,19 @@ pub fn map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync + Send) -> 
     }
     SPREAD.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     install(|| items.par_iter().map(f).collect())
+}
+
+/// Owned jobs in, results in the same order. A job may own an exclusive reference to a
+/// disjoint part of the world. The closure must not write shared state.
+pub(crate) fn map_owned<T: Send, R: Send>(
+    items: Vec<T>,
+    f: impl Fn(T) -> R + Sync + Send,
+) -> Vec<R> {
+    if items.len() <= 1 || (rayon::current_thread_index().is_none() && threads() == 1) {
+        return items.into_iter().map(f).collect();
+    }
+    SPREAD.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    install(|| items.into_par_iter().map(f).collect())
 }
 
 thread_local! {

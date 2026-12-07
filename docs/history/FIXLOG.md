@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-07 — apply busy perception batches in parallel (#914)
+
+- Notes and learning belong to one person's own mind. In a busy look, workers now apply those
+  updates to distinct people. Community exploration, the inspect trace, and hazard observations
+  still apply in roster order. Small batches stay on the main thread.
+- In four matched 500-person full-day rehearsals, mean tick time fell from 6.204 to 5.383 ms
+  and p99 from 13.011 to 11.385 ms. All terminal worlds and chronicles matched byte for byte.
+  The shared-host timing targets remain unmet.
+
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 
 - The exported client reported a missing plain thistle texture when a weed reached the
