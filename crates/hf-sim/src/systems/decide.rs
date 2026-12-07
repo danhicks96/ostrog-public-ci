@@ -16,10 +16,15 @@ use crate::mind::{Activity, MemKind, Subject};
 use crate::rng::{purpose, stream};
 use crate::structures::StructureKind;
 use crate::time::{Calendar, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE};
+use crate::work::{DesignationKind, Step};
 use crate::world_state::World;
 
 /// Minimum ticks between re-decisions when nothing finished (oscillation guard).
 pub const RETHINK_TICKS: u32 = 200;
+
+// Work burns hunger faster than ordinary motion. Wait no more than two game minutes
+// to check for a break once a need turns critical, while keeping the normal rethink guard.
+const WORK_BREAK_CHECK_TICKS: u64 = 2 * TICKS_PER_MINUTE;
 
 /// Knowledge of a structure keeps only its kind's tag (`Known::Structure`'s `b.tag`), so this
 /// checks a known tag against `StructureKind::is_sleeping_place` without an unsafe cast
@@ -337,12 +342,14 @@ pub fn step(w: &mut World) {
             && !crate::systems::hazards::indoors(w, a.pos)
             && a.needs.warmth < 0.4;
         // Interrupt: critical hunger or exhaustion while doing something non-essential.
-        let critical = (a.needs.hunger < 0.08
+        let hungry = a.needs.hunger < 0.08;
+        let thirsty = a.needs.thirst < 0.15;
+        let critical = (hungry
             && !matches!(
                 a.activity,
                 Activity::Eating { .. } | Activity::Foraging { .. }
             ))
-            || (a.needs.thirst < 0.15 && !matches!(a.activity, Activity::Drinking { .. }))
+            || (thirsty && !matches!(a.activity, Activity::Drinking { .. }))
             || (a.needs.rest < 0.05 && !a.activity.is_asleep())
             || (a.needs.warmth < 0.25 && a.activity.is_asleep())
             || freezing;
@@ -382,7 +389,16 @@ pub fn step(w: &mut World) {
             }
         }
         let idle = matches!(a.activity, Activity::Idle);
-        let may_rethink = idle || (critical && interruptible && a.activity_ticks > RETHINK_TICKS);
+        // Check a possible break at most once every two game minutes. A worker with no
+        // usable meal or drink keeps working, rather than reconsidering every tick.
+        let interval = WORK_BREAK_CHECK_TICKS;
+        let work_break = (hungry || thirsty)
+            && a.activity_ticks > RETHINK_TICKS
+            && tick % interval == u64::from(a.id.0) % interval
+            && pausable_work(w, a)
+            && (thirsty || knows_food(w, a));
+        let may_rethink =
+            idle || work_break || (critical && interruptible && a.activity_ticks > RETHINK_TICKS);
         if !may_rethink {
             continue;
         }
@@ -431,7 +447,19 @@ pub fn step(w: &mut World) {
                 put_off: Vec::new(),
             }
         });
-        let goal = choose(w, i, &mut r, stores, &mut sleeping_places, cycle.as_mut());
+        let need_break = work_break.then_some(BreakNeeds { hungry, thirsty });
+        let goal = choose(
+            w,
+            i,
+            &mut r,
+            stores,
+            &mut sleeping_places,
+            cycle.as_mut(),
+            need_break,
+        );
+        if need_break.is_some_and(|needs| !goal.as_ref().is_some_and(|g| needs.permits(w, g))) {
+            continue;
+        }
         if let Some(g) = &goal {
             observe_knowing(w, i, g);
         }
@@ -804,13 +832,83 @@ pub fn step(w: &mut World) {
                 ticks_left: r.gen_range(3..12) * TICKS_PER_MINUTE as u32,
             },
         };
-        commit_later(w, i, next, gate_walk, &mut walks);
+        if work_break {
+            commit_work_break(w, i, next);
+        } else {
+            commit_later(w, i, next, gate_walk, &mut walks);
+        }
         if let Some(places) = sleeping_places.as_mut() {
             let new_claim = SleepingPlaces::claim_of(&w.agents[i].activity);
             places.replace_claim(a_id, old_claim, new_claim);
         }
     }
     finish_walks(w, walks);
+}
+
+#[derive(Clone, Copy)]
+struct BreakNeeds {
+    hungry: bool,
+    thirsty: bool,
+}
+
+impl BreakNeeds {
+    fn permits(self, w: &World, goal: &Goal) -> bool {
+        match *goal {
+            Goal::EatItem(..) => self.hungry,
+            // A remembered bush can already be picked bare. Do not leave a job to
+            // try it. This still scores only plants the worker actually knows about.
+            Goal::Forage(at) => {
+                self.hungry
+                    && w.plants
+                        .iter()
+                        .any(|p| p.pos == at && p.alive && p.fruit > 0.3)
+            }
+            Goal::Drink(..) => self.thirsty,
+            _ => false,
+        }
+    }
+}
+
+fn pausable_work(w: &World, a: &crate::agents::Agent) -> bool {
+    let Activity::Working { plan } = &a.activity else {
+        return false;
+    };
+    // Pause at the work itself, not while fetching or delivering materials. Keep urgent
+    // aid, fire fighting, hunts and fey work on their existing interruption rules.
+    matches!(plan.current(), Some(Step::Work { .. }))
+        && !crate::systems::moods::is_fey_work(w, plan.designation)
+        && w.designations.iter().any(|d| {
+            d.id == plan.designation
+                && !d.done
+                && !matches!(
+                    d.kind,
+                    DesignationKind::Douse
+                        | DesignationKind::BeatOut
+                        | DesignationKind::Tend(_)
+                        | DesignationKind::Hunt(_)
+                )
+        })
+}
+
+fn commit_work_break(w: &mut World, i: usize, next: Activity) {
+    let Activity::Going { to, .. } = &next else {
+        return;
+    };
+    // Navigation reachability is only a coarse gate. Keep the work and its leases if
+    // there is no actual route to the need. A successful break leaves work_left and
+    // the delivered inputs on the designation for the next worker.
+    if *to != w.agents[i].pos && !w.path_agent_to(i, *to) {
+        return;
+    }
+    let a = &mut w.agents[i];
+    if *to == a.pos {
+        a.path.clear();
+    }
+    w.reservations.release_all(a.id);
+    a.activity = next;
+    a.path_blocked = false;
+    a.activity_ticks = 0;
+    a.switches += 1;
 }
 
 /// What cut into an activity for a rethink (#567): the same tests as `critical` in `step`.
@@ -1461,6 +1559,7 @@ fn choose(
     stores: &[(crate::ids::CommunityId, f32)],
     sleeping_places: &mut Option<SleepingPlaces>,
     mut trace: Option<&mut crate::why::Cycle>,
+    need_break: Option<BreakNeeds>,
 ) -> Option<Goal> {
     if w.agents[i].band.is_some() {
         let g = choose_band(w, i, r);
@@ -1674,6 +1773,9 @@ fn choose(
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
     let mut log: Option<Vec<(f32, bool, String)>> = crate::debuglog::enabled().then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
+        if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
+            return;
+        }
         let (emotion, held, taught, mood, disposition) = (
             lean(&g),
             gate(&g),
