@@ -194,6 +194,9 @@ struct SleepingPlaces {
     /// The sleeping places within 40 of each community's home, in structure order, gathered
     /// on the first sleepy decision of one of its people (#469, FIXLOG 2026-11-02).
     homes: std::collections::BTreeMap<crate::ids::CommunityId, Vec<(StructureId, TilePos)>>,
+    /// What a bed's room adds to choosing it (OST-319), by the house it stands in, worked out
+    /// on the first sleepy decision that weighs a bed there in this tick.
+    rooms: std::cell::RefCell<std::collections::BTreeMap<TilePos, f32>>,
 }
 
 impl SleepingPlaces {
@@ -262,6 +265,41 @@ impl SleepingPlaces {
             },
             _ => None,
         }
+    }
+
+    /// How much better a bed at `at` is to choose for its room (OST-319): `1 + 0.2 ×` the
+    /// impressiveness of the house whose floor it stands on (`houses::room_stats`, for as many
+    /// sleepers as the house has sleeping places), so between two beds the same walk away the
+    /// one in the better room wins. A bed in no house's floor is 1.
+    fn room_factor(&self, w: &World, at: TilePos) -> f32 {
+        let Some(origin) = w.communities.iter().find_map(|c| {
+            c.house_sites
+                .iter()
+                .enumerate()
+                .find(|(k, o)| {
+                    c.house_plans
+                        .get(*k)
+                        .filter(|p| !p.floor.is_empty())
+                        .map_or_else(
+                            || crate::houses::old_plan(**o).floor.contains(&at),
+                            |p| p.floor.contains(&at),
+                        )
+                })
+                .map(|(_, o)| *o)
+        }) else {
+            return 1.0;
+        };
+        *self.rooms.borrow_mut().entry(origin).or_insert_with(|| {
+            let plan = crate::houses::plan(w, origin);
+            let sleepers = w
+                .structures
+                .iter()
+                .filter(|s| {
+                    s.progress >= 1.0 && s.kind.is_sleeping_place() && plan.floor.contains(&s.pos)
+                })
+                .count() as u32;
+            1.0 + 0.2 * crate::houses::room_stats(w, &plan, sleepers).impressiveness()
+        })
     }
 
     fn is_taken(&self, id: StructureId, by: AgentId) -> bool {
@@ -2333,8 +2371,10 @@ fn choose(
                 return false;
             }
             let feel = a.place_multiplier(at, now);
+            // The better room's bed, when the walk is the same (OST-319).
+            let room = sleeping_places.room_factor(w, at);
             consider(
-                urgency * 1.2 * dist_discount(at) * feel,
+                urgency * 1.2 * dist_discount(at) * feel * room,
                 Goal::SleepBed(id, at),
             );
             true
