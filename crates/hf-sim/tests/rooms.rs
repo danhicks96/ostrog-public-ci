@@ -243,6 +243,97 @@ fn the_better_room_wins_at_equal_distance() {
     );
 }
 
+/// OST-318 (#494): a person who walks in off mud tracks it onto the house floor; off dry
+/// grass they bring nothing in. Each entry walks the same four steps: onto the ground outside,
+/// onto the doorway, onto the first floor tile, and one more inside. Only the first floor tile
+/// takes the mud, and only in a built (roofed) house: a plot only marked out stays clean.
+#[test]
+fn muddy_feet_dirty_the_floor() {
+    use hf_sim::setup::WorldSetup;
+    use hf_sim::world::Tile;
+    let mut w = World::from_setup(&WorldSetup::new(1));
+    w.flatten(2, 2, 60, 60, 1);
+    w.structures.clear();
+    w.items.clear();
+    let dry = plan_of(3, 2, 20);
+    let muddy = plan_of(3, 2, 40);
+    let plot = plan_of(3, 2, 50);
+    w.communities[0].house_plans = vec![dry.clone(), muddy.clone(), plot.clone()];
+    // The two houses are built and roofed; the plot is only marked out.
+    for p in dry.floor.iter().chain(muddy.floor.iter()) {
+        w.roofs.insert(
+            *p,
+            hf_sim::building::Roof {
+                material: Material::THATCH,
+                quality: 0.7,
+                built: 0,
+                snow: 0.0,
+            },
+        );
+    }
+    // Mud on the ground just outside the second house's way in, and the plot's.
+    w.grid
+        .set(TilePos::new(38, 20, 1), Tile::solid(Material::MUD));
+    w.grid
+        .set(TilePos::new(48, 20, 1), Tile::solid(Material::MUD));
+    let walk_in = |w: &mut World, x0: i32| {
+        let start = TilePos::new(x0 - 3, 20, 2);
+        let a = &mut w.agents[0];
+        a.pos = start;
+        a.from = start;
+        a.move_ticks = 0;
+        a.move_total = 0;
+        // Paths are walked from the back.
+        a.path = vec![
+            TilePos::new(x0 + 1, 20, 2),
+            TilePos::new(x0, 20, 2),
+            TilePos::new(x0 - 1, 20, 2),
+            TilePos::new(x0 - 2, 20, 2),
+        ];
+        for _ in 0..200 {
+            hf_sim::systems::movement::step(w);
+            if w.agents[0].path.is_empty() && !w.agents[0].is_moving() {
+                break;
+            }
+        }
+        assert_eq!(w.agents[0].pos, TilePos::new(x0 + 1, 20, 2));
+    };
+    for _ in 0..50 {
+        walk_in(&mut w, 20);
+    }
+    assert_eq!(
+        room_stats(&w, &dry, 1).dirt,
+        0.0,
+        "dry grass brings nothing in"
+    );
+    for _ in 0..50 {
+        walk_in(&mut w, 40);
+    }
+    let dirt = room_stats(&w, &muddy, 1).dirt;
+    assert!((dirt - 0.2).abs() <= 0.01, "50 muddy entries: {dirt}");
+    assert_eq!(
+        w.floor_dirt
+            .get(&TilePos::new(41, 20, 2))
+            .copied()
+            .unwrap_or(0.0),
+        0.0,
+        "the mud is left on the first floor tile, not carried on inside"
+    );
+    assert_eq!(
+        room_stats(&w, &dry, 1).dirt,
+        0.0,
+        "the other house stays clean"
+    );
+    for _ in 0..50 {
+        walk_in(&mut w, 50);
+    }
+    assert_eq!(
+        room_stats(&w, &plot, 1).dirt,
+        0.0,
+        "a plot only marked out, with no roof, is not a floor to dirty"
+    );
+}
+
 /// OST-317: the room a bed stands in is felt in the morning. One sleeper wakes in a 4-tile hut
 /// with beds for 3 and feels cramped; the other wakes in a furnished, lit 16-tile house with beds
 /// for 2 and feels it was a fine room.
