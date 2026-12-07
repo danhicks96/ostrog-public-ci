@@ -27,3 +27,7 @@ against the sole copy of an active world. See the [save-memory guard](../../test
 If an overwrite is interrupted, the client can load the last readable `.old` copy. It never uses an
 uncommitted `.tmp` copy. If a hard stop leaves a stale `.ostrog-save-writing` marker, close any running
 game or launcher first and remove only the marker from the save directory before resuming writes.
+
+Loading reads only the three recorded files and writes nothing beside them. The chronicle is opened
+as an immutable read-only file after its checksum passes, so a save loads from a read-only folder and
+ignores any journal or shared-memory file left beside it. See the [read-only save guards](../../tests/save_read_only.rs).
