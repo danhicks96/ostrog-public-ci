@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
+
+- Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where
+  they ate touched their mood. A table gave nobody anything they could feel.
+- Cause: `EventKind::Ate` did not say where the meal was eaten, and `strain::observe` read only
+  its quality (`AteWell`).
+- Fix: `Ate` gains `at_table` (eaten on a stool or chair with a table orthogonally beside it) and
+  `starving` (hunger under 0.08 when the meal was finished), both appended with serde defaults.
+  In a community with a finished table within 40 tiles of its home, a meal at the table gives the
+  appended `AteAtTable` (+0.05, half a day) and a meal anywhere else `AteWithoutTable` (−0.05,
+  half a day). A starving eater, and a community without a table, get neither.
+- Guard: `crates/hf-sim/tests/furniture.rs::ate_without_table_stings_only_where_tables_exist`
+  (four camps: no table; a table close by; a table 25 tiles off; starving beside a table). With
+  the new thoughts but without the check it fails: "a table close by", `(false, false)`.
+
 ## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
 
 - A soak save built from one save's world and a later save's chronicle, with the manifest hash

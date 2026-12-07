@@ -289,6 +289,13 @@ pub enum EventKind {
         agent: AgentId,
         item: Option<ItemId>,
         quality: f32,
+        /// Appended (OST-313): eaten sitting on a seat with a table beside it.
+        #[serde(default)]
+        at_table: bool,
+        /// Appended (OST-313): they were starving when they sat down to it (hunger under
+        /// 0.08), too hungry to mind where they ate.
+        #[serde(default)]
+        starving: bool,
     },
     Slept {
         agent: AgentId,
