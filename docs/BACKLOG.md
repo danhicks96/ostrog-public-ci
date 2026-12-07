@@ -3690,7 +3690,7 @@ The prodigal's return, welcomed or turned away, closes an exile's story; it also
 
 ### OST-606 · A fisher who drowns through the ice leaves no record of where the ice gave way
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A death needs a place before it can become a warning, a lesson or a taboo. Tracking issue: [#158](https://github.com/danhicks96/ostrog-public-ci/issues/158).
 
