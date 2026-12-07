@@ -12,6 +12,7 @@ const HistoryPanel := preload("res://scripts/history_panel.gd")
 const DawnLetters := preload("res://scripts/dawn_letters.gd")
 ## The key list, shown on [?] (and once, on a first launch) instead of on every HUD line (#181).
 const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
+const UPDATE_NOTICE_INTERVAL_S := 30.0 * 60.0
 const TICKS_PER_SEC := 20.0
 const SPEEDS := [0, 1, 3, 10]
 
@@ -2502,6 +2503,7 @@ func _process(d: float) -> void:
 	# Nothing to run until a world exists: the arrival screen can be up, asking its questions.
 	if view == null or cam == null:
 		return
+	_poll_release_check()
 	# Announcements start under the HUD and wait while a reading panel is open (D91).
 	if toaster != null:
 		toaster.set_top(hud.position.y + hud.size.y + 8.0)
@@ -2979,6 +2981,73 @@ func _on_director_toggled(on: bool) -> void:
 		director_cb.set_pressed_no_signal(on)
 	persist.save_settings()
 
+var release_check: ReleaseCheck
+var release_check_timer: Timer
+var release_check_button: Button
+var release_check_status: Label
+var release_check_pending := false
+var announced_release := ""
+
+func _add_release_check() -> void:
+	# A review or an unattended CLI run must not contact a release feed.
+	if DisplayServer.get_name() == "headless" or shot_path != "" or footage_dir != "" \
+			or stage != "" or wizard_shot_path != "" or save_at_end != "" or automation_json_path != "":
+		return
+	release_check = ReleaseCheck.new()
+	if not release_check.configured():
+		release_check = null
+		return
+	release_check_button = _make_btn("Check for updates", "Check the configured release feed without downloading or installing anything", _start_release_check)
+	settings_box.add_child(release_check_button)
+	release_check_status = Label.new()
+	release_check_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	release_check_status.text = "Checks do not pause the valley or install updates."
+	settings_box.add_child(release_check_status)
+	release_check_timer = Timer.new()
+	release_check_timer.one_shot = true
+	release_check_timer.wait_time = UPDATE_NOTICE_INTERVAL_S
+	release_check_timer.timeout.connect(_start_release_check)
+	add_child(release_check_timer)
+	# The launcher already checked at startup. Check again only in a long session or on request.
+	release_check_timer.start()
+
+func _start_release_check() -> void:
+	if release_check == null or release_check_pending:
+		return
+	if not release_check.start():
+		release_check_status.text = "The check could not start."
+		release_check_timer.start()
+		return
+	release_check_timer.stop()
+	release_check_pending = true
+	release_check_button.disabled = true
+	release_check_status.text = "Checking the release feed…"
+
+func _poll_release_check() -> void:
+	if not release_check_pending:
+		return
+	var result: Dictionary = release_check.poll_result()
+	if result.is_empty():
+		return
+	release_check_pending = false
+	release_check_button.disabled = false
+	release_check_timer.start()
+	match String(result["state"]):
+		"available":
+			var version: String = result["version"]
+			release_check_status.text = "Ostrog %s is available. Save and exit before installing an update." % version
+			if announced_release != version:
+				announced_release = version
+				_note("Ostrog %s is available. See Settings." % version, 12.0)
+		"current":
+			release_check_status.text = "This release is up to date."
+		"deferred":
+			release_check_status.text = "Update checks are deferred in the launcher settings."
+		"rejected":
+			release_check_status.text = "The release feed could not be verified."
+		_:
+			release_check_status.text = "The release feed is unavailable. Try again later."
+
 func _build_settings() -> void:
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer)
 	settings_panel = PanelContainer.new()
@@ -3022,6 +3091,7 @@ func _build_settings() -> void:
 	settings_box.add_child(debug_log_hint)
 	var hint := Label.new(); hint.text = "Saves: " + persist.save_dir(); hint.add_theme_font_size_override("font_size", 11)
 	settings_box.add_child(hint)
+	_add_release_check()
 	# WP-09 9.12: every file Ostrog makes, from the files register (files_page.gd).
 	settings_box.add_child(_make_btn("Your files and data", "Every file Ostrog keeps on this computer, its size, and whether it is ever sent", func():
 		files_page.debug_log_on = sim.debug_log_path() != ""

@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-06 — check for a release while the valley is running (#901)
+
+- The launcher checked only on entry, so a watcher with a long-running valley had to close it to
+  learn whether another release was available.
+- An enabled launcher now passes its public release settings and the installed version to the
+  exported client. Settings can check on demand, and long sessions check every 30 minutes. One
+  worker reads only the manifest and offers only a newer signed release for the same channel and
+  target. It never fetches a package, installs anything or pauses the valley.
+- Signed fixtures reject wrong keys, channels, platforms and architectures. The worker tests keep
+  a deliberately held check pending while the caller continues, and verify that no second check
+  can start. Deferred and unknown-version checks do not fetch.
+- A rendered Linux Settings click held a local connection open for 3.65 seconds while the
+  valley advanced 70 ticks without a pause. The client offered no update when it failed.
+  An unattended run using the same launch settings made no connection.
+
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
 - A terrain change could move a walkable region to a new local ID while an incoming link still pointed to its old ID. If an isolated region reused that ID, the live world marked it reachable while a fresh navigation index did not.
