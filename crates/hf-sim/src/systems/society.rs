@@ -235,6 +235,19 @@ pub fn leaver_target(w: &World, p: TilePos) -> TilePos {
     .unwrap()
 }
 
+/// Route retries must not cut off a need action that the leaver has already chosen.
+/// Include the approach so the stripe at the end of the walk can start the action.
+fn leaver_tending_need(activity: &Activity) -> bool {
+    match activity {
+        Activity::Eating { .. }
+        | Activity::Foraging { .. }
+        | Activity::Drinking { .. }
+        | Activity::Sleeping { .. } => true,
+        Activity::Going { then, .. } => leaver_tending_need(then),
+        _ => false,
+    }
+}
+
 fn leavers(w: &mut World) {
     let tick = w.meta.tick;
     let (wd, ht) = (w.grid.width, w.grid.height);
@@ -318,7 +331,7 @@ fn leavers(w: &mut World) {
             );
             continue;
         }
-        if a.path.is_empty() && !a.is_moving() {
+        if a.path.is_empty() && !a.is_moving() && !leaver_tending_need(&a.activity) {
             let target = leaver_target(w, p);
             w.agents[i].activity = Activity::Wandering { to: target };
             w.agents[i].idle_ticks = 0;

@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-07 — finish a need break before walking out (#49)
+
+- The 200-tick check for an exit could replace eating with a new walk before the
+  300-tick meal finished. It could also discard gathering, drinking or sleeping.
+- Let the person finish the action before trying an exit again. An approach that is
+  just about to start the action also belongs to the break. Departure at the edge,
+  parent escorts, and turning back from a blocked route retain their existing rules.
+- The focused guard fails on the previous simulation and verifies a carried meal is
+  eaten through two route checks before the person leaves. The long-run death
+  attribution and 24-case acceptance are tracked separately in #49.
+
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 
 - The exported client reported a missing plain thistle texture when a weed reached the

@@ -233,3 +233,82 @@ fn a_small_child_cannot_leave_with_a_parent_on_another_level() {
     departure_check(&mut w);
     assert!(w.agents[child].alive && !w.agents[child].leaving);
 }
+
+#[test]
+fn a_leavers_meal_survives_two_route_checks_and_then_they_go_on() {
+    use hf_sim::{
+        items::{ItemKind, ItemPlace},
+        mind::Activity,
+    };
+
+    let (mut w, idx) = leavers(4106, 1);
+    let i = idx[0];
+    let id = w.agents[i].id;
+    let p = w.agents[i].pos;
+    let food = w.create_item(ItemKind::Meal, 1, ItemPlace::Carried(id), 0.6, "test");
+    w.agents[i].needs.hunger = 0.04;
+    w.agents[i].activity = Activity::Eating {
+        item: food,
+        ticks_left: 300,
+    };
+    // Place the next route check one tick into the meal. Eating needs 300
+    // action ticks, while the path check runs every 200.
+    w.meta.tick += 199;
+    for _ in 0..305 {
+        w.step();
+        if w.agents[i].last_meal.is_some() {
+            break;
+        }
+        assert_eq!(w.agents[i].pos, p, "the route check cut off the meal");
+    }
+    assert!(
+        w.agents[i].last_meal.is_some(),
+        "the leaver never finished eating"
+    );
+    assert!(w.agents[i].needs.hunger > 0.04);
+    assert!(!w.items.iter().any(|it| it.id == food));
+    assert!(w.agents[i].alive && w.agents[i].leaving);
+    walk_out(&mut w, id);
+}
+
+#[test]
+fn active_food_water_and_rest_actions_are_not_replaced_by_an_exit_route() {
+    use hf_sim::{ids::ItemId, mind::Activity};
+
+    let (mut w, idx) = leavers(4107, 1);
+    let i = idx[0];
+    let p = w.agents[i].pos;
+    let water = Activity::Drinking {
+        ticks_left: 200,
+        back: None,
+        source: None,
+    };
+    let actions = [
+        Activity::Eating {
+            item: ItemId(42),
+            ticks_left: 300,
+        },
+        Activity::Going {
+            to: p,
+            then: Box::new(water.clone()),
+        },
+        water,
+        Activity::Foraging {
+            plant: p,
+            ticks_left: 400,
+        },
+        Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_HOUR,
+        },
+    ];
+    for activity in actions {
+        w.agents[i].activity = activity.clone();
+        w.agents[i].stuck_leaving = 9;
+        departure_check(&mut w);
+        assert!(w.agents[i].leaving);
+        assert_eq!(w.agents[i].activity, activity);
+        assert_eq!(w.agents[i].stuck_leaving, 9);
+        assert!(w.agents[i].path.is_empty());
+    }
+}

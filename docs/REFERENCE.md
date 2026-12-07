@@ -3689,23 +3689,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:4262 | a need for another room |
 | systems/settlement.rs:4264 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
 | systems/settlement.rs:4329 | We {label}, as our first house was built. |
-| systems/society.rs:304 | stay in the valley |
-| systems/society.rs:305 | no parent is leaving with them |
-| systems/society.rs:342 | stay in the valley |
-| systems/society.rs:343 | found no way out |
-| systems/society.rs:366 | carried off |
-| systems/society.rs:491 | they hold that other kinds are best kept apart, and most here are {plural} |
-| systems/society.rs:503 | strangers are not taken in |
-| systems/society.rs:521 | there is not enough food to share |
-| systems/society.rs:682 | hunger and bad blood |
-| systems/society.rs:684 | bad blood between the factions |
-| systems/society.rs:803 | {:?} a{} b{} |
-| systems/society.rs:860 | trade |
-| systems/society.rs:862 | nothing |
+| systems/society.rs:317 | stay in the valley |
+| systems/society.rs:318 | no parent is leaving with them |
+| systems/society.rs:355 | stay in the valley |
+| systems/society.rs:356 | found no way out |
+| systems/society.rs:379 | carried off |
+| systems/society.rs:504 | they hold that other kinds are best kept apart, and most here are {plural} |
+| systems/society.rs:516 | strangers are not taken in |
+| systems/society.rs:534 | there is not enough food to share |
+| systems/society.rs:695 | hunger and bad blood |
+| systems/society.rs:697 | bad blood between the factions |
+| systems/society.rs:816 | {:?} a{} b{} |
 | systems/society.rs:873 | trade |
-| systems/society.rs:875 | {back} {} |
-| systems/society.rs:903 | {moved} {} |
-| systems/society.rs:959 | trade |
+| systems/society.rs:875 | nothing |
+| systems/society.rs:886 | trade |
+| systems/society.rs:888 | {back} {} |
+| systems/society.rs:916 | {moved} {} |
+| systems/society.rs:972 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
 | systems/strain.rs:404 | hunger |
