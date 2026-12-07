@@ -474,8 +474,35 @@ pub fn step(w: &mut World) {
         Vec::new()
     };
     let outs = crate::par::map(&lookers, |&i| look(w, i, tick, &index, &stores, &stuck));
-    for (&i, out) in lookers.iter().zip(outs) {
-        apply(w, i, tick, out);
+    // Small batches are cheaper to apply directly. For a crowd, no two jobs own the
+    // same looking agent. Keep exploration, the inspect trace, and hazards ordered.
+    let notes: usize = outs.iter().map(|out| out.notes.len()).sum();
+    if lookers.len() < 4 || notes < 256 {
+        for (&i, out) in lookers.iter().zip(outs) {
+            let shared = apply_agent(&mut w.agents[i], tick, out);
+            apply_shared(w, i, shared);
+        }
+        return;
+    }
+    let mut tail = &mut w.agents[..];
+    let mut next = 0;
+    let jobs: Vec<_> = lookers
+        .iter()
+        .copied()
+        .zip(outs)
+        .map(|(i, out)| {
+            // Lookers are in ascending roster index and contain no duplicates.
+            let (a, rest) = std::mem::take(&mut tail)[i - next..]
+                .split_first_mut()
+                .expect("looker's roster index");
+            tail = rest;
+            next = i + 1;
+            (a, out)
+        })
+        .collect();
+    let shared = crate::par::map_owned(jobs, |(a, out)| apply_agent(a, tick, out));
+    for (i, out) in lookers.into_iter().zip(shared) {
+        apply_shared(w, i, out);
     }
 }
 
@@ -831,9 +858,42 @@ fn look(
     out
 }
 
-/// The calling-thread half of a look: `out`, computed in parallel by `look`, applied in
-/// looker order, so every write lands exactly where the serial pass put it.
-fn apply(w: &mut World, i: usize, tick: u64, out: LookOut) {
+struct SharedLook {
+    community: Option<crate::ids::CommunityId>,
+    percepts: Vec<crate::why::Percept>,
+    wet: Option<TilePos>,
+}
+
+/// These writes concern only one person's own knowledge and learning.
+fn apply_agent(a: &mut crate::agents::Agent, tick: u64, out: LookOut) -> SharedLook {
+    for o in out.expert {
+        a.learning.observe(o);
+    }
+    for (k, p, tag) in out.notes {
+        a.knowledge.note(k, p, tick, tag);
+    }
+    if let Some((p, tag)) = out.water_note {
+        a.knowledge.note(Known::Water(p), p, tick, tag);
+    }
+    if let Some(obs) = out.water_obs {
+        a.learning.observe(obs);
+    }
+    for p in out.foul {
+        a.knowledge
+            .note(Known::Water(p), p, tick, crate::floods::TAG_WATER_FOUL);
+    }
+    for k in out.forgets {
+        a.knowledge.forget(k);
+    }
+    SharedLook {
+        community: out.community,
+        percepts: out.percepts,
+        wet: out.wet,
+    }
+}
+
+/// Apply shared consequences in roster order, after the independent personal updates.
+fn apply_shared(w: &mut World, i: usize, out: SharedLook) {
     let me = w.agents[i].pos;
     // What the community has seen of the map: the cell stood in and its neighbours.
     if let Some(cid) = out.community {
@@ -853,26 +913,6 @@ fn apply(w: &mut World, i: usize, tick: u64, out: LookOut) {
                 t.perceive(p);
             }
         }
-    }
-    let a = &mut w.agents[i];
-    for o in out.expert {
-        a.learning.observe(o);
-    }
-    for (k, p, tag) in out.notes {
-        a.knowledge.note(k, p, tick, tag);
-    }
-    if let Some((p, tag)) = out.water_note {
-        a.knowledge.note(Known::Water(p), p, tick, tag);
-    }
-    if let Some(obs) = out.water_obs {
-        a.learning.observe(obs);
-    }
-    for p in out.foul {
-        a.knowledge
-            .note(Known::Water(p), p, tick, crate::floods::TAG_WATER_FOUL);
-    }
-    for k in out.forgets {
-        a.knowledge.forget(k);
     }
     if let Some(p) = out.wet {
         crate::systems::hazards::observe_water(w, i, p);
