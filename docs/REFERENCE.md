@@ -2767,28 +2767,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:794 | very thin |
 | thin.rs:795 | worn almost through |
 | thin.rs:798 |  For {days} days the air about it has been {how}. |
-| threat.rs:323 | a stranger |
-| threat.rs:532 | the last of them went to {} |
-| threat.rs:542 | their family's memory in {} |
-| threat.rs:820 | raided |
-| threat.rs:820 | carried off |
-| threat.rs:966 | raided |
-| threat.rs:1241 | in a fight with a stranger |
-| threat.rs:1261 | in a fight with a stranger |
-| threat.rs:1423 | here |
-| threat.rs:1427 | east |
-| threat.rs:1428 | north-east |
-| threat.rs:1429 | north |
-| threat.rs:1430 | north-west |
-| threat.rs:1431 | west |
-| threat.rs:1432 | south-west |
-| threat.rs:1433 | south |
-| threat.rs:1434 | south-east |
-| threat.rs:1445 | near |
-| threat.rs:1447 | The strangers from {} are leaving. |
-| threat.rs:1450 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1454 | , told they may eat |
-| threat.rs:1456 | , and have taken {} from the stores |
+| threat.rs:356 | a stranger |
+| threat.rs:565 | the last of them went to {} |
+| threat.rs:575 | their family's memory in {} |
+| threat.rs:853 | raided |
+| threat.rs:853 | carried off |
+| threat.rs:999 | raided |
+| threat.rs:1274 | in a fight with a stranger |
+| threat.rs:1294 | in a fight with a stranger |
+| threat.rs:1456 | here |
+| threat.rs:1460 | east |
+| threat.rs:1461 | north-east |
+| threat.rs:1462 | north |
+| threat.rs:1463 | north-west |
+| threat.rs:1464 | west |
+| threat.rs:1465 | south-west |
+| threat.rs:1466 | south |
+| threat.rs:1467 | south-east |
+| threat.rs:1478 | near |
+| threat.rs:1480 | The strangers from {} are leaving. |
+| threat.rs:1483 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1487 | , told they may eat |
+| threat.rs:1489 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traps.rs:26 | took from the store |
 | traps.rs:109 | caught in a snare |
@@ -3244,8 +3244,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:249 | forage |
 | systems/act.rs:326 | {oname} was in the bed |
 | systems/act.rs:328 | the bed was taken |
-| systems/act.rs:421 | they left |
-| systems/act.rs:597 | a poisoning from {} |
+| systems/act.rs:424 | they left |
+| systems/act.rs:600 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |
