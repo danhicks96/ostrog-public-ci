@@ -12,6 +12,15 @@
   three views. The native transform removed most of their synchronous preparation time.
   Texture creation still takes time and this result is not the GPU frame-time gate.
 
+## 2026-12-07 — keep newcomers out of submerged edge tiles (#940)
+
+- The edge search checked a single arrival anchor, then spread the group onto different
+  surface tiles. A seed-3 newcomer appeared already submerged and drowned without moving.
+- Check the actual spread positions for dry, walkable ground and a route to the community.
+  Keep valid choices, move unsafe ones to nearby dry ground, and admit nobody when there is
+  not room for the entire party. Refugees use the same check. Founders and cavern arrivals
+  still use their original placement rules.
+
 ## 2026-12-07 — generated hairless people no longer ask for unmade head markings (#924)
 
 - A packaged save of Ashcross requested a Grisk marking sheet that does not exist. Generated people can be hairless even when their body family was drawn for hair.
