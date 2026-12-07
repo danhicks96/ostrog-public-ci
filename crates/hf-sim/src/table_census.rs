@@ -1,7 +1,8 @@
 //! OST-1304: why most houses never get a table. A read-only census of every house site, applying
 //! the same tests as step 6b of `systems::settlement` (complete walls, no table standing or
 //! ordered on the floor yet, an open `houses::table_spot`, fewer than 4 open build orders, fewer
-//! than 2 floor orders posted in the pass) and naming the first one that stops the table. It changes nothing and draws no randomness.
+//! than 2 floor orders posted in the pass, no other order on the spot) and naming the first one
+//! that stops the table. It changes nothing and draws no randomness.
 
 use crate::houses;
 use crate::ids::TilePos;
@@ -12,8 +13,8 @@ use crate::world::{Material, Shape};
 use crate::world_state::World;
 
 /// The first reason a house gets no new table from step 6b. Tested in the order walls, a
-/// table already there, a spot for one, then the gates (declaration order is kept for saves
-/// of the census output and `tools/enum_order.py`).
+/// table already there, a spot for one, the gates, an order on the spot, then planks; new
+/// causes are added at the end.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Cause {
     /// Walls not closed yet, so 6b skips the house.
@@ -30,13 +31,17 @@ pub enum Cause {
     NoPlanks,
     /// Nothing stops the order and planks exist: it should be posted next pass.
     ReadyToPost,
+    /// Another order (a roof, a floor, clearing snow) is on the table spot; 6b posts the
+    /// table once it is done (OST-315).
+    SpotBusy,
 }
 
 #[derive(Debug)]
 pub struct HouseRow {
     pub community: u32,
     pub origin: TilePos,
-    pub table_spots: usize,
+    /// Where 6b would set the first table, if there is room for one (OST-315).
+    pub table_spot: Option<TilePos>,
     pub floor_wanting: usize,
     pub cause: Cause,
 }
@@ -111,6 +116,8 @@ pub fn census(w: &World) -> Census {
                 Cause::OpenBuildGate
             } else if floor_wanting >= 2 {
                 Cause::FloorBlocks
+            } else if spot.is_some_and(|p| w.designations.iter().any(|d| d.pos == p)) {
+                Cause::SpotBusy
             } else if planks == 0 {
                 Cause::NoPlanks
             } else {
@@ -119,7 +126,7 @@ pub fn census(w: &World) -> Census {
             rows.push(HouseRow {
                 community: c.id.0,
                 origin,
-                table_spots: usize::from(spot.is_some()),
+                table_spot: spot,
                 floor_wanting,
                 cause,
             });

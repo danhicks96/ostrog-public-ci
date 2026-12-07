@@ -526,36 +526,49 @@ fn a_stool_away_from_the_table_is_not_a_seat_at_it() {
     assert_eq!(stools.len(), 2, "two seats at the table for two: {next:?}");
 }
 
-/// A floor order on a tile beside the table is soon done: it does not make the planner think
-/// the table has no room and order a second.
+/// An order that is soon done (a floor, clearing snow) on a tile beside the table does not
+/// make the planner think the table has no room and order a second.
 #[test]
-fn a_floor_order_beside_the_table_is_no_reason_for_a_second() {
-    let (mut w, plan, gap) = a_lived_in_house(1);
-    furnish(&mut w, &plan, gap);
-    let (tables, _) = tables_and_stools(&w, &plan, gap);
-    let t = tables[0];
-    let ground = layout(&plan, gap).ground;
-    let open: Vec<TilePos> = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-        .iter()
-        .map(|(x, y)| t.offset(*x, *y, 0))
-        .filter(|q| ground.contains(q) && !w.structures.iter().any(|s| s.pos == *q))
-        .collect();
-    assert!(!open.is_empty(), "room beside the table");
-    // As many more sleepers as the table has open sides, and a floor order on one of them.
-    let want = (1 + open.len()).min(layout(&plan, gap).beds.len());
-    make_beds(&mut w, &plan, gap, want);
-    let d = hf_sim::systems::settlement::make(
-        &mut w,
+fn a_passing_order_beside_the_table_is_no_reason_for_a_second() {
+    for kind in [
         DesignationKind::BuildFloor(Material::WOOD),
-        open[0],
-        4,
-    );
-    w.designations.push(d);
-    let next = hf_sim::houses::fittings_to_post(&w, &plan, gap);
-    if want - 1 <= open.len() {
+        DesignationKind::ClearRoof,
+    ] {
+        let (mut w, plan, gap) = a_lived_in_house(1);
+        furnish(&mut w, &plan, gap);
+        let (tables, _) = tables_and_stools(&w, &plan, gap);
+        let t = tables[0];
+        let lay = layout(&plan, gap);
+        let open: Vec<TilePos> = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            .iter()
+            .map(|(x, y)| t.offset(*x, *y, 0))
+            .filter(|q| lay.ground.contains(q) && !w.structures.iter().any(|s| s.pos == *q))
+            .collect();
+        // As many sleepers as the table has seats, counting the one set for the first; the
+        // order sits on one of the open sides.
+        let want = 1 + open.len();
+        assert!(
+            !open.is_empty() && lay.beds.len() >= want,
+            "room for the test"
+        );
+        make_beds(&mut w, &plan, gap, want);
+        let d = hf_sim::systems::settlement::make(&mut w, kind, open[0], 4);
+        w.designations.push(d);
+        let next = hf_sim::houses::fittings_to_post(&w, &plan, gap);
         assert!(
             next.iter().all(|(k, _)| *k != StructureKind::Table),
-            "no second table while the table has room: {next:?}"
+            "no second table while the table has room ({kind:?}): {next:?}"
         );
     }
+}
+
+/// The beds of an upper room are sleepers of the house, and want seats at its table.
+#[test]
+fn the_upper_room_sleepers_are_seated_too() {
+    let (mut w, mut plan, _) = a_lived_in_house(1);
+    let up = plan.floor[0].offset(0, 0, 1);
+    plan.upper_floor = vec![up, up.offset(1, 0, 0)];
+    put(&mut w, StructureKind::Bed, up);
+    put(&mut w, StructureKind::Bed, up.offset(1, 0, 0));
+    assert_eq!(hf_sim::houses::sleepers_in(&w, &plan), 3);
 }

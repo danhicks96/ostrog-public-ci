@@ -40,6 +40,7 @@
 - A finished hearth keeps its usual stand order, but passes over a stand outside the drinker's
   navigation region. The focused winter guard fails on the old stand and verifies an actual
   drink from the lower side. Departure and death rules are unchanged.
+
 ## 2026-12-07 — seat each household at its table (OST-315, #491)
 
 - Every house got one table, two stools and a chest on the four tiles nearest the door,
@@ -47,18 +48,19 @@
   zipped four fixed spots with Table, Stool, Stool, Chest.
 - Step 6b now asks `houses::fittings_to_post` for what is missing, counting what stands or is
   ordered on the floor: a first table on the open tile with the most room for seats, then a
-  stool beside a table for each bed (up to six), a second table only when the first cannot
-  seat everyone (never a third), and the chest last. Only stools beside a table count as
-  seats. Nothing but a bed takes a bed spot, so a house keeps its bed capacity; floor and roof
-  orders do not count as taken. A new house is grown until its layout also seats its
-  household. Existing houses keep their floor and grow only through the annex path, wall by
-  wall. The table census tests the same first-table spot and counts any table on the floor.
+  stool beside a table for each bed of the house, upper room included (up to six), a second
+  table only when the first cannot seat everyone (never a third), and the chest last. Only
+  stools beside a table count as seats. Nothing but a bed takes a bed spot, so a house keeps
+  its bed capacity. A passing order on a tile (a floor, a roof, clearing snow) does not move
+  the plan; 6b waits for it to clear, and the table census names that wait `SpotBusy`. A new
+  house is grown until its layout also seats its household; an annex is still sized by its
+  beds alone, and existing houses grow only through it, wall by wall. The table census tests
+  the same first-table spot and counts any table on the floor.
 - Guards in `tests/grown_houses.rs`: `a_household_of_four_gets_four_seats` (two stools on
   the base; four beside a table within three game-days with the fix),
-  `a_growing_household_is_not_seated_twice`, `a_stool_away_from_the_table_is_not_a_seat_at_it`
-  and `a_floor_order_beside_the_table_is_no_reason_for_a_second`. The first room census of
-  this branch found a house of one with ten stools round three tables before the planner
-  counted what was there.
+  `a_growing_household_is_not_seated_twice`, `a_stool_away_from_the_table_is_not_a_seat_at_it`,
+  `a_passing_order_beside_the_table_is_no_reason_for_a_second` and
+  `the_upper_room_sleepers_are_seated_too`; `houses::tests::an_annex_is_not_grown_for_seats`.
 
 ## 2026-12-07 — let starving leavers use forage they know beyond camp (#49)
 

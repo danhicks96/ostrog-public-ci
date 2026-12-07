@@ -142,24 +142,25 @@ impl Layout {
     }
 }
 
-/// The seats a household of `sleepers` wants: one each, up to six (OST-315).
+/// The seats a household of `sleepers` wants: one each, up to six, and one at an empty house's
+/// table (OST-315).
 pub fn seats_wanted(sleepers: usize) -> usize {
     sleepers.clamp(1, 6)
 }
 
-/// Who sleeps in a house: its beds, standing or ordered (OST-315).
+/// Who sleeps in a house: its beds, standing or ordered, on the ground floor and the upper
+/// room both (OST-315).
 pub fn sleepers_in(w: &World, plan: &HousePlan) -> usize {
     use crate::structures::StructureKind as K;
     use crate::work::DesignationKind as D;
+    let inside = |p: &TilePos| plan.floor.contains(p) || plan.upper_floor.contains(p);
     w.structures
         .iter()
-        .filter(|s| s.kind == K::Bed && plan.floor.contains(&s.pos))
+        .filter(|s| s.kind == K::Bed && inside(&s.pos))
         .count()
         + w.designations
             .iter()
-            .filter(|d| {
-                matches!(d.kind, D::BuildStructure(K::Bed, _)) && plan.floor.contains(&d.pos)
-            })
+            .filter(|d| matches!(d.kind, D::BuildStructure(K::Bed, _)) && inside(&d.pos))
             .count()
 }
 
@@ -251,8 +252,9 @@ pub fn table_spot(w: &World, plan: &HousePlan, gap: i32) -> Option<TilePos> {
 /// What stands or is ordered on a house's floor, as step 6b sees it (OST-315).
 struct Fittings {
     lay: Layout,
-    /// Tiles nothing more can go on: a structure, or any order but a floor's or a roof's (those
-    /// are soon done, and the tile is free again for a stool or a table).
+    /// Tiles a fitting cannot be planned on: a structure, or an order to build one. Any other
+    /// order (a floor, a roof, clearing snow, a haul) is soon done; step 6b waits for it to
+    /// clear before posting on that tile, but it does not move the plan.
     taken: BTreeSet<TilePos>,
     tables: Vec<TilePos>,
     seats: Vec<TilePos>,
@@ -268,23 +270,21 @@ impl Fittings {
         let mut tables = Vec::new();
         let mut seats = Vec::new();
         let mut chests = 0;
-        let mut note = |k: Option<K>, p: TilePos| {
+        let mut note = |k: K, p: TilePos| {
             taken.insert(p);
             match k {
-                Some(K::Table) => tables.push(p),
-                Some(K::Stool | K::Chair) => seats.push(p),
-                Some(K::Chest) => chests += 1,
+                K::Table => tables.push(p),
+                K::Stool | K::Chair => seats.push(p),
+                K::Chest => chests += 1,
                 _ => {}
             }
         };
         for s in w.structures.iter().filter(|s| floor.contains(&s.pos)) {
-            note(Some(s.kind), s.pos);
+            note(s.kind, s.pos);
         }
         for d in w.designations.iter().filter(|d| floor.contains(&d.pos)) {
-            match d.kind {
-                D::BuildFloor(_) | D::BuildRoof(_) => {}
-                D::BuildStructure(k, _) => note(Some(k), d.pos),
-                _ => note(None, d.pos),
+            if let D::BuildStructure(k, _) = d.kind {
+                note(k, d.pos);
             }
         }
         tables.sort();
@@ -512,13 +512,16 @@ fn taken_ground(w: &World) -> BTreeSet<TilePos> {
 }
 
 /// Whether a floor beds `sleepers` at `gap` with room about them: two tiles a sleeper and four
-/// for the table and the way in, or twice that for a big folk; and whether it seats them at
-/// table, one stool each up to six, each beside a table (OST-315).
-fn enough(plan: &HousePlan, sleepers: u32, gap: i32) -> bool {
+/// for the table and the way in, or twice that for a big folk. A new house (`seat`) must also
+/// seat them at table, one stool each up to six, each beside a table (OST-315); an annex adds
+/// beds to a house whose table is in the old room, and is sized by its beds alone.
+fn enough(plan: &HousePlan, sleepers: u32, gap: i32, seat: bool) -> bool {
     let n = sleepers as usize;
-    floor_enough(plan.floor.len(), sleepers, gap)
-        && layout(plan, gap).beds.len() >= n
-        && layout(plan, gap).seats_for(seats_wanted(n)).len() >= seats_wanted(n)
+    if !floor_enough(plan.floor.len(), sleepers, gap) {
+        return false;
+    }
+    let lay = layout(plan, gap);
+    lay.beds.len() >= n && (!seat || lay.seats_for(seats_wanted(n)).len() >= seats_wanted(n))
 }
 
 /// The floor-size half of `enough`, which needs no door or layout.
@@ -529,7 +532,8 @@ fn floor_enough(tiles: usize, sleepers: u32, gap: i32) -> bool {
 
 /// Claim floor outward from `from`, nearest the middle first (felling trees last), until the
 /// household has room or the ground runs out. `own` is the house's own wall line, which an
-/// annex may stand against.
+/// annex may stand against. `seat`: the room must also seat them at table (a new house; see
+/// `enough`).
 #[allow(clippy::too_many_arguments)]
 fn grow(
     w: &World,
@@ -539,6 +543,7 @@ fn grow(
     ground: &Ground,
     own: &BTreeSet<TilePos>,
     home: TilePos,
+    seat: bool,
 ) -> HousePlan {
     let (z, mid) = (from.z, from);
     let trees = &ground.trees;
@@ -579,7 +584,7 @@ fn grow(
         if floor.len() >= 4 && floor_enough(floor.len(), sleepers, gap) {
             plan.floor = floor.clone();
             plan.doors = door(w, &plan.floor, home).into_iter().collect();
-            if !plan.doors.is_empty() && enough(&plan, sleepers, gap) {
+            if !plan.doors.is_empty() && enough(&plan, sleepers, gap, seat) {
                 return plan;
             }
         }
@@ -650,13 +655,13 @@ pub fn new_house(
     let seeds: Vec<TilePos> = seeds.collect();
     for chunk in seeds.chunks(batch) {
         let grown = crate::par::map(chunk, |seed| {
-            grow(w, *seed, sleepers, gap, &ground, &none, home)
+            grow(w, *seed, sleepers, gap, &ground, &none, home, true)
         });
         for p in grown {
             if p.doors.is_empty() {
                 continue;
             }
-            if enough(&p, sleepers, gap) {
+            if enough(&p, sleepers, gap, true) {
                 return Some(p);
             }
             let beds = layout(&p, gap).beds.len();
@@ -727,7 +732,7 @@ pub fn annex(
         if room < 8 || !can_floor(w, start, start.z, &ground, &own) {
             continue;
         }
-        let mut p = grow(w, start, sleepers, gap, &ground, &own, home);
+        let mut p = grow(w, start, sleepers, gap, &ground, &own, home, false);
         // The annex's own wall line must not cut through the old floor, nor the room or its
         // walls take the step outside a door.
         let ring = walls(&p.floor);
@@ -1096,7 +1101,8 @@ pub fn free_seat(
 
 #[cfg(test)]
 mod tests {
-    use super::{a_room_could_sleep, floor_enough, MAX_ROOM};
+    use super::{a_room_could_sleep, enough, floor_enough, HousePlan, MAX_ROOM};
+    use crate::ids::TilePos;
 
     #[test]
     fn room_search_is_skipped_only_when_no_maximum_room_can_fit() {
@@ -1113,5 +1119,33 @@ mod tests {
         assert!(floor_enough(6, 1, 2));
         assert!(!floor_enough(7, 1, 3));
         assert!(floor_enough(8, 1, 3));
+    }
+
+    /// OST-315: a new house must seat its household at table; an annex, whose household eats
+    /// at the table in the old room, is sized by its beds alone. Some small rooms bed two
+    /// without room for a table and two seats besides.
+    #[test]
+    fn an_annex_is_not_grown_for_seats() {
+        let mut found = false;
+        for w in 2..7 {
+            for h in 2..7 {
+                let o = TilePos::new(10, 10, 2);
+                let floor: Vec<TilePos> = (0..h)
+                    .flat_map(|y| (0..w).map(move |x| o.offset(x, y, 0)))
+                    .collect();
+                let plan = HousePlan {
+                    floor,
+                    doors: vec![o.offset(w / 2, h, 0)],
+                    ..HousePlan::default()
+                };
+                for n in 1..4 {
+                    if enough(&plan, n, 2, true) {
+                        assert!(enough(&plan, n, 2, false), "{w}x{h} for {n}");
+                    }
+                    found |= enough(&plan, n, 2, false) && !enough(&plan, n, 2, true);
+                }
+            }
+        }
+        assert!(found, "a room that beds them but cannot seat them");
     }
 }
