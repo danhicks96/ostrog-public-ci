@@ -902,17 +902,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 // the seats are sized by the beds (up to six) and stand beside the table they
                 // serve; a second table is wanted only when a needed seat is beside it.
                 let gap = crate::houses::bed_gap(w, cid);
-                let lay = crate::houses::furnishing_for(w, &plan, gap);
-                let sleepers = crate::houses::sleepers_in(w, &plan);
-                let seats = lay.seats_for(crate::houses::seats_wanted(sleepers));
-                let mut furnish: Vec<(StructureKind, TilePos)> = Vec::new();
-                for (t, p) in lay.table.iter().enumerate() {
-                    if t == 0 || seats.iter().any(|(st, _)| *st == t) {
-                        furnish.push((StructureKind::Table, *p));
-                    }
-                }
-                furnish.extend(seats.iter().map(|(_, p)| (StructureKind::Stool, *p)));
-                furnish.extend(lay.chest.map(|p| (StructureKind::Chest, p)));
+                let furnish = crate::houses::fittings_to_post(w, &plan, gap);
                 for (kind, p) in furnish {
                     let has = w.structures.iter().any(|s| s.pos == p)
                         || w.designations.iter().any(|d| d.pos == p);

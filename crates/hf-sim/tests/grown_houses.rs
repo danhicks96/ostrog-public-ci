@@ -334,14 +334,10 @@ fn a_lamp_by_the_door_even_when_the_flanks_are_taken() {
     assert!(!near.is_empty(), "no lamp within 3 of the door at {door}");
 }
 
-/// OST-315: a house seats its household. With four beds made and planks in store, the planner
-/// posts a stool for each sleeper, each one orthogonally beside a table, and the household
-/// makes and sets them within three game-days. Before, every house got one table and two
-/// stools on the four tiles nearest the door, whoever lived there and wherever the table stood.
-#[test]
-fn a_household_of_four_gets_four_seats() {
+/// A finished, floored house of the first site with its door open and planks by the home,
+/// and `beds` beds made on its first bed spots.
+fn a_lived_in_house(beds: usize) -> (World, hf_sim::society::HousePlan) {
     use hf_sim::items::ItemKind;
-    use hf_sim::time::TICKS_PER_DAY;
     use hf_sim::world::TileFlags;
     let (mut w, cid) = valley(6707, 4);
     a_morning(&mut w, cid);
@@ -359,13 +355,25 @@ fn a_household_of_four_gets_four_seats() {
         t.flags = TileFlags(TileFlags::DOOR);
         w.grid.set(*d, t);
     }
-    // The floor is laid and four beds are made.
+    // The floor is laid.
     for p in &plan.floor {
         w.grid.set(p.offset(0, 0, -1), Tile::solid(Material::WOOD));
     }
-    let beds = layout(&plan, 2).beds;
-    assert!(beds.len() >= 4, "room for four beds: {}", beds.len());
-    for p in beds.into_iter().take(4) {
+    make_beds(&mut w, &plan, beds);
+    // Planks enough for the tables, the stools and the chest, by the home.
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    w.drop_item(ItemKind::Plank, 40, home);
+    (w, plan)
+}
+
+/// Beds made on the house's first `n` bed spots, the ones not made yet.
+fn make_beds(w: &mut World, plan: &hf_sim::society::HousePlan, n: usize) {
+    let beds = layout(plan, 2).beds;
+    assert!(beds.len() >= n, "room for {n} beds: {}", beds.len());
+    for p in beds.into_iter().take(n) {
+        if w.structures.iter().any(|s| s.pos == p) {
+            continue;
+        }
         let id = w.alloc_structure_id();
         w.structures.push(hf_sim::structures::Structure {
             id,
@@ -382,13 +390,17 @@ fn a_household_of_four_gets_four_seats() {
     w.rebuild_caches();
     w.nav = None;
     w.ensure_nav();
-    // Planks enough for the tables, four stools and the chest, by the home.
-    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
-    w.drop_item(ItemKind::Plank, 40, home);
-    let end = w.meta.tick + 3 * TICKS_PER_DAY;
+}
+
+fn run_days(w: &mut World, days: u64) {
+    let end = w.meta.tick + days * hf_sim::time::TICKS_PER_DAY;
     while w.meta.tick < end {
         w.step();
     }
+}
+
+/// The tables and stools standing on the house's floor, and every stool beside a table.
+fn tables_and_stools(w: &World, plan: &hf_sim::society::HousePlan) -> (Vec<TilePos>, Vec<TilePos>) {
     let built = |k: StructureKind| -> Vec<TilePos> {
         w.structures
             .iter()
@@ -398,11 +410,6 @@ fn a_household_of_four_gets_four_seats() {
     };
     let tables = built(StructureKind::Table);
     let stools = built(StructureKind::Stool);
-    assert!(!tables.is_empty(), "a table is set");
-    assert!(
-        stools.len() >= 4,
-        "four stools for four sleepers: {stools:?}"
-    );
     for s in &stools {
         assert!(
             tables
@@ -411,4 +418,77 @@ fn a_household_of_four_gets_four_seats() {
             "the stool at {s:?} stands beside a table {tables:?}"
         );
     }
+    (tables, stools)
+}
+
+/// OST-315: a house seats its household. With four beds made and planks in store, the planner
+/// posts a stool for each sleeper, each one orthogonally beside a table, and the household
+/// makes and sets them within three game-days. Before, every house got one table and two
+/// stools on the four tiles nearest the door, whoever lived there and wherever the table stood.
+#[test]
+fn a_household_of_four_gets_four_seats() {
+    let (mut w, plan) = a_lived_in_house(4);
+    run_days(&mut w, 3);
+    let (tables, stools) = tables_and_stools(&w, &plan);
+    assert!(!tables.is_empty(), "a table is set");
+    assert_eq!(stools.len(), 4, "four stools for four sleepers: {stools:?}");
+}
+
+/// OST-315 census follow-up: when a household grows, the seats it already has are counted.
+/// The layout's spots move as beds take the spare bed spots, and ordering at every new spot
+/// left a house of one with ten stools round three tables (seed 2, day 200).
+#[test]
+fn a_growing_household_is_not_seated_twice() {
+    let (mut w, plan) = a_lived_in_house(1);
+    // Furnished for one: the table and its stool where the layout for one put them.
+    let one = hf_sim::houses::furnishing(&plan, 2, 1);
+    let t = one.table[0];
+    let s = one.seats[0][0];
+    put(&mut w, StructureKind::Table, t);
+    put(&mut w, StructureKind::Stool, s);
+    // Three more come to sleep there.
+    make_beds(&mut w, &plan, 4);
+    let next = hf_sim::houses::fittings_to_post(&w, &plan, 2);
+    for (k, p) in &next {
+        put(&mut w, *k, *p);
+    }
+    let (tables, stools) = tables_and_stools(&w, &plan);
+    assert!(tables.contains(&t), "the first table stays: {tables:?}");
+    assert!(tables.len() <= 2, "never more than two tables: {tables:?}");
+    let more = hf_sim::houses::fittings_to_post(&w, &plan, 2);
+    assert!(
+        more.iter().all(|(k, _)| *k != StructureKind::Table),
+        "no third table: {more:?}"
+    );
+    for (k, p) in &more {
+        put(&mut w, *k, *p);
+    }
+    let (tables, stools2) = tables_and_stools(&w, &plan);
+    assert!(tables.len() <= 2, "never more than two tables: {tables:?}");
+    assert!(
+        stools.len() <= 4 && stools2.len() == 4,
+        "a stool each for four, no more: {stools:?} then {stools2:?}"
+    );
+    assert!(
+        hf_sim::houses::fittings_to_post(&w, &plan, 2)
+            .iter()
+            .all(|(k, _)| *k == StructureKind::Chest),
+        "a seated household orders no more seats or tables"
+    );
+}
+
+/// A finished piece of furniture set down at `p`.
+fn put(w: &mut World, kind: StructureKind, p: TilePos) {
+    let id = w.alloc_structure_id();
+    w.structures.push(hf_sim::structures::Structure {
+        id,
+        kind,
+        pos: p,
+        material: Material::WOOD,
+        progress: 1.0,
+        active: false,
+        condition: 1.0,
+        owner: None,
+        quality: 0.5,
+    });
 }

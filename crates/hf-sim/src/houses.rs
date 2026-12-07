@@ -124,6 +124,9 @@ pub struct Layout {
     pub seats: Vec<Vec<TilePos>>,
     /// Where the chest goes: the nearest free tile to the door left over.
     pub chest: Option<TilePos>,
+    /// The floor a table, a seat or the chest may stand on, nearest the door first: not a held
+    /// bed spot, the stair or a tile just inside a door (OST-315).
+    pub ground: Vec<TilePos>,
 }
 
 impl Layout {
@@ -253,7 +256,92 @@ pub fn furnishing(plan: &HousePlan, gap: i32, sleepers: usize) -> Layout {
         table,
         seats,
         chest,
+        ground: near,
     }
+}
+
+/// What step 6b of the settlement should order next to furnish a house: a table, a seat
+/// beside it for each who sleeps there (up to six) and a chest (OST-315). A house with no
+/// table yet takes `furnishing_for` whole. Once a table stands or is ordered, only what is
+/// missing is added, beside the tables already there, so nothing is ordered twice when the
+/// household grows and the layout's spots move: more seats round the tables, a second table
+/// only when they cannot seat everyone, and never a third.
+pub fn fittings_to_post(
+    w: &World,
+    plan: &HousePlan,
+    gap: i32,
+) -> Vec<(crate::structures::StructureKind, TilePos)> {
+    use crate::structures::StructureKind as K;
+    use crate::work::DesignationKind as D;
+    let lay = furnishing_for(w, plan, gap);
+    let want = seats_wanted(sleepers_in(w, plan));
+    let on_floor = |kind: K| -> Vec<TilePos> {
+        let mut v: Vec<TilePos> = w
+            .structures
+            .iter()
+            .filter(|s| s.kind == kind && plan.floor.contains(&s.pos))
+            .map(|s| s.pos)
+            .chain(
+                w.designations
+                    .iter()
+                    .filter(|d| {
+                        matches!(d.kind, D::BuildStructure(k, _) if k == kind)
+                            && plan.floor.contains(&d.pos)
+                    })
+                    .map(|d| d.pos),
+            )
+            .collect();
+        v.sort();
+        v.dedup();
+        v
+    };
+    let taken = |q: TilePos| {
+        w.structures.iter().any(|s| s.pos == q) || w.designations.iter().any(|d| d.pos == q)
+    };
+    let mut out: Vec<(K, TilePos)> = Vec::new();
+    let tables = on_floor(K::Table);
+    if tables.is_empty() {
+        let seats = lay.seats_for(want);
+        for (t, p) in lay.table.iter().enumerate() {
+            if t == 0 || seats.iter().any(|(st, _)| *st == t) {
+                out.push((K::Table, *p));
+            }
+        }
+        out.extend(seats.iter().map(|(_, p)| (K::Stool, *p)));
+    } else {
+        let have = on_floor(K::Stool).len() + on_floor(K::Chair).len();
+        let need = want.saturating_sub(have);
+        let ground: BTreeSet<TilePos> = lay.ground.iter().copied().collect();
+        let open = |q: TilePos| ground.contains(&q) && !taken(q);
+        let mut spots: Vec<TilePos> = Vec::new();
+        for t in &tables {
+            for (x, y) in N4 {
+                let q = t.offset(x, y, 0);
+                if open(q) && !spots.contains(&q) {
+                    spots.push(q);
+                }
+            }
+        }
+        spots.truncate(need);
+        if spots.len() < need && tables.len() < 2 {
+            // The next open tile, nearest the door, with an open seat of its own beside it.
+            let spare = |q: TilePos| open(q) && !spots.contains(&q);
+            let second = lay
+                .ground
+                .iter()
+                .copied()
+                .find(|t| spare(*t) && N4.iter().any(|(x, y)| spare(t.offset(*x, *y, 0))));
+            out.extend(second.map(|t| (K::Table, t)));
+        }
+        out.extend(spots.into_iter().map(|p| (K::Stool, p)));
+    }
+    if on_floor(K::Chest).is_empty() {
+        if let Some(p) = lay.chest.filter(|p| !out.iter().any(|(_, q)| q == p)) {
+            out.push((K::Chest, p));
+        }
+    }
+    out.retain(|(_, p)| !taken(*p));
+    out
 }
 
 /// Floor a house can take at `p`: open, flat, dry ground on the level `z` that no flood has
