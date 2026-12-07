@@ -4,7 +4,7 @@
 //! that mark one (the first of each role taken, a craft learned, a ring given). Every line is
 //! narrated from a recorded `real_history` row, never invented (D9).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 
@@ -12,7 +12,10 @@ use crate::agents::Parted;
 use crate::chronicle::Chronicle;
 use crate::events::{Event, EventKind, Severity};
 use crate::ids::AgentId;
+use crate::view::fold;
 use crate::world_state::World;
+
+const PAGE_LINES: usize = 60;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct BioLine {
@@ -20,6 +23,9 @@ pub struct BioLine {
     pub history_id: i64,
     pub tick: u64,
     pub line: String,
+    /// Other representative rows summarized here in a long life. Their full
+    /// entries remain in History.
+    pub related_history_ids: Vec<i64>,
 }
 
 /// The story of `agent`, oldest first: rows of Notable severity or above, plus the first
@@ -77,14 +83,98 @@ pub fn biography(w: &World, c: &Chronicle, agent: AgentId) -> Result<Vec<BioLine
     }
     // OST-137: a thing told over and over is one line with a count and its span, keeping the
     // first row's history id (`view::fold`, the same rule the feed and History use).
-    Ok(crate::view::fold::fold(&kept, w)
+    Ok(page(&kept, fold::fold(&kept, w)))
+}
+
+/// When the ordinary exact-repeat fold is not enough, summarize further
+/// entries of a recurring kind. Keep as much detail as fits, and never
+/// group life milestones or silently lop entries off the end.
+fn page(kept: &[(i64, u64, Event)], folded: Vec<fold::Folded>) -> Vec<BioLine> {
+    let mut groups = Vec::new();
+    if folded.len() > PAGE_LINES {
+        let by_id: BTreeMap<_, _> = kept.iter().map(|(id, _, e)| (*id, e)).collect();
+        let mut by_kind = BTreeMap::<_, Vec<usize>>::new();
+        for (i, line) in folded.iter().enumerate() {
+            let e = by_id[&line.first_id];
+            if let Some(priority) = fold_priority(&e.kind) {
+                by_kind
+                    .entry((priority, e.kind_name()))
+                    .or_default()
+                    .push(i);
+            }
+        }
+        groups.extend(by_kind.into_iter().filter(|(_, group)| group.len() > 1));
+        groups.sort_unstable_by_key(|((priority, kind), ids)| {
+            (*priority, std::cmp::Reverse(ids.len()), *kind)
+        });
+    }
+
+    let mut remaining = folded.len();
+    let mut omitted_into_summary = BTreeSet::new();
+    let mut summary = BTreeMap::new();
+    for (_, group) in groups {
+        if remaining <= PAGE_LINES {
+            break;
+        }
+        let take = (remaining - PAGE_LINES).min(group.len() - 1);
+        let (first, rest) = (group[0], &group[1..=take]);
+        let last = group[..=take]
+            .iter()
+            .map(|&i| folded[i].last_tick)
+            .max()
+            .unwrap();
+        let count = rest
+            .iter()
+            .map(|&i| u64::from(folded[i].count))
+            .sum::<u64>();
+        let ids = rest.iter().map(|&i| folded[i].first_id).collect();
+        summary.insert(first, (count, last - folded[first].first_tick, ids));
+        omitted_into_summary.extend(rest.iter().copied());
+        remaining -= rest.len();
+    }
+    folded
         .into_iter()
-        .map(|f| BioLine {
-            history_id: f.first_id,
-            tick: f.first_tick,
-            line: f.line,
+        .enumerate()
+        .filter(|(i, _)| !omitted_into_summary.contains(i))
+        .map(|(i, f)| {
+            let mut line = f.line;
+            let related_history_ids = if let Some((count, span, ids)) = summary.remove(&i) {
+                line.push_str(&format!(
+                    " (+{count} more {} of this kind{})",
+                    if count == 1 { "entry" } else { "entries" },
+                    fold::span(span)
+                ));
+                ids
+            } else {
+                Vec::new()
+            };
+            BioLine {
+                history_id: f.first_id,
+                tick: f.first_tick,
+                line,
+                related_history_ids,
+            }
         })
-        .collect())
+        .collect()
+}
+
+fn fold_priority(kind: &EventKind) -> Option<u8> {
+    use EventKind::*;
+    Some(match kind {
+        Arrived { .. }
+        | Born { .. }
+        | Died { .. }
+        | Paired { .. }
+        | RoleTaken { .. }
+        | GaveRing { .. } => return None,
+        HearthTale { .. }
+        | Observance { .. }
+        | SharedDream { .. }
+        | Chose { .. }
+        | Suspected { .. }
+        | Talked { .. } => 0,
+        _ => 1,
+    })
 }
 
 /// Recover a partner's actual death row for existing saves. A historical pairing by

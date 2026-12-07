@@ -212,3 +212,99 @@ fn biography_does_not_invent_a_loss_after_the_partnership_ended() {
         .unwrap();
     assert!(!history_ids(&w, &c, a).contains(&c.history_id(death.id).unwrap().unwrap()));
 }
+
+#[test]
+fn long_biography_summarizes_routine_without_hiding_milestones_or_sources() {
+    use std::collections::BTreeSet;
+
+    let mut w = World::generate(5, GenParams::small());
+    let ids = w.found_party(4);
+    let (a, b) = (ids[0], ids[1]);
+    let mut c = Chronicle::in_memory().unwrap();
+    let mut evs = Vec::new();
+    let mut add = |kind| {
+        let n = evs.len() as u32 + 1;
+        evs.push(Event {
+            id: EventId(n),
+            tick: u64::from(n) * hf_sim::time::TICKS_PER_DAY,
+            at: None,
+            severity: Severity::Notable,
+            kind,
+        });
+    };
+    add(EventKind::Paired { a, b });
+    for child in &ids[2..] {
+        add(EventKind::Born {
+            agent: *child,
+            mother: a,
+            father: Some(b),
+        });
+    }
+    for n in 0..64 {
+        add(EventKind::HearthTale {
+            teller: b,
+            listeners: vec![a],
+            what: format!("tale {n}"),
+        });
+    }
+    for name in ["Dawnmantle", "Trailcloak"] {
+        add(EventKind::ItemNamed {
+            agent: a,
+            name: name.into(),
+            what: "cloak".into(),
+            because: "fey work".into(),
+        });
+    }
+    c.record(&evs).unwrap();
+    let bio = hf_sim::view::biography::biography(&w, &c, a).unwrap();
+    assert_eq!(bio.len(), 60);
+    let id = |e: &Event| c.history_id(e.id).unwrap().unwrap();
+    let represented = bio
+        .iter()
+        .flat_map(|l| std::iter::once(l.history_id).chain(l.related_history_ids.iter().copied()))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(represented, evs.iter().map(id).collect());
+    for e in evs
+        .iter()
+        .filter(|e| !matches!(e.kind, EventKind::HearthTale { .. }))
+    {
+        assert!(bio
+            .iter()
+            .any(|l| l.history_id == id(e) && l.related_history_ids.is_empty()));
+    }
+    let summary = bio
+        .iter()
+        .find(|l| !l.related_history_ids.is_empty())
+        .unwrap();
+    assert_eq!(summary.history_id, id(&evs[3]));
+    assert_eq!(summary.related_history_ids.len(), evs.len() - bio.len());
+    assert!(summary.line.contains("more entries of this kind"));
+    assert!(bio.windows(2).all(|p| p[0].tick < p[1].tick));
+}
+
+#[test]
+fn a_page_never_drops_births_to_meet_the_line_target() {
+    let mut w = World::generate(5, GenParams::small());
+    let parent = w.found_party(1)[0];
+    let mut c = Chronicle::in_memory().unwrap();
+    let evs: Vec<_> = (1..=61)
+        .map(|n| Event {
+            id: EventId(n),
+            tick: u64::from(n) * hf_sim::time::TICKS_PER_DAY,
+            at: None,
+            severity: Severity::Major,
+            kind: EventKind::Born {
+                agent: AgentId(parent.0 + n),
+                mother: parent,
+                father: None,
+            },
+        })
+        .collect();
+    c.record(&evs).unwrap();
+    let bio = hf_sim::view::biography::biography(&w, &c, parent).unwrap();
+    assert_eq!(bio.len(), evs.len());
+    for (line, event) in bio.iter().zip(evs) {
+        assert_eq!(line.history_id, c.history_id(event.id).unwrap().unwrap());
+        assert!(line.related_history_ids.is_empty());
+    }
+}
