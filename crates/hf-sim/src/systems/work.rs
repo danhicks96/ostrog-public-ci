@@ -35,8 +35,29 @@ pub fn sweep(w: &mut World) {
             .filter(|a| a.alive && matches!(a.activity, Activity::Working { .. }))
             .map(|a| a.id)
             .collect();
+        // One at a meal keeps the seat they took for it (OST-312), and only that.
+        let eating: std::collections::BTreeSet<crate::ids::AgentId> = w
+            .agents
+            .iter()
+            .filter(|a| a.alive && crate::systems::act::at_a_meal(&a.activity))
+            .map(|a| a.id)
+            .collect();
         for who in w.reservations.holders() {
-            if !working.contains(&who) {
+            if working.contains(&who) {
+                continue;
+            }
+            if eating.contains(&who) {
+                let drop: Vec<_> = w
+                    .reservations
+                    .held_by(who)
+                    .into_iter()
+                    .filter(|k| !crate::systems::act::is_seat_key(w, *k))
+                    .collect();
+                for k in drop {
+                    w.reservations.release(who, k);
+                    w.reservations.expired_total += 1;
+                }
+            } else {
                 w.reservations.revoke_all(who);
             }
         }
