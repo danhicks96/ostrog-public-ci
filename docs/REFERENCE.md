@@ -1412,7 +1412,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3488 strings (click to open)</summary>
+<details><summary>3494 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3824,121 +3824,127 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:62 | drowned |
 | view/alive.rs:69 | thirst |
 | view/alive.rs:70 | froze |
-| view/alive.rs:132 | sociability |
-| view/alive.rs:133 | industry |
-| view/alive.rs:134 | curiosity |
-| view/alive.rs:135 | caution |
-| view/alive.rs:136 | warmth |
-| view/alive.rs:137 | cheerfulness |
-| view/alive.rs:138 | order |
-| view/alive.rs:139 | independence |
-| view/alive.rs:204 | idle |
-| view/alive.rs:205 | stand loop with a glance |
-| view/alive.rs:206 | walk |
-| view/alive.rs:210 | going |
-| view/alive.rs:211 | stand loop with a glance |
-| view/alive.rs:212 | walk |
-| view/alive.rs:216 | eating |
-| view/alive.rs:217 | eating cycle |
-| view/alive.rs:218 | walk |
-| view/alive.rs:222 | foraging |
-| view/alive.rs:223 | stoop cycle |
-| view/alive.rs:224 | walk |
-| view/alive.rs:228 | sleeping |
-| view/alive.rs:229 | sleep, breathing and stirring |
-| view/alive.rs:230 | walk |
-| view/alive.rs:234 | talking |
-| view/alive.rs:235 | talking cycle |
-| view/alive.rs:236 | walk |
-| view/alive.rs:240 | loitering |
-| view/alive.rs:241 | stand loop with a glance |
-| view/alive.rs:242 | walk |
-| view/alive.rs:246 | wandering |
-| view/alive.rs:247 | stand loop with a glance |
-| view/alive.rs:248 | walk |
-| view/alive.rs:252 | working |
-| view/alive.rs:253 | see `work_drawn`; stand loop when not at the work step |
-| view/alive.rs:254 | walk, or carry cycle |
-| view/alive.rs:258 | drinking |
-| view/alive.rs:259 | drinking cycle |
-| view/alive.rs:260 | walk |
-| view/alive.rs:276 | swing |
-| view/alive.rs:276 | tool |
-| view/alive.rs:277 | swing |
-| view/alive.rs:277 | sledgehammer |
-| view/alive.rs:283 | tap |
-| view/alive.rs:283 | hammer |
-| view/alive.rs:284 | tap |
-| view/alive.rs:284 | saw |
-| view/alive.rs:285 | tap |
-| view/alive.rs:285 | vessel |
-| view/alive.rs:286 | stoop |
-| view/alive.rs:286 | tool |
-| view/alive.rs:287 | stoop |
-| view/alive.rs:287 | bucket |
-| view/alive.rs:288 | stoop |
-| view/alive.rs:288 | bucket |
-| view/alive.rs:289 | tend cycle |
-| view/alive.rs:289 | poultice |
-| view/alive.rs:290 | stoop |
-| view/alive.rs:290 | weapon |
-| view/alive.rs:291 | stoop |
-| view/alive.rs:291 | record |
-| view/alive.rs:299 | stoop |
-| view/alive.rs:299 | none |
-| view/alive.rs:1020 | mood_median |
-| view/alive.rs:1021 | mood_p10 |
-| view/alive.rs:1022 | mood_hi |
-| view/alive.rs:1023 | mood_lo |
-| view/alive.rs:1024 | mood_clamped |
-| view/alive.rs:1025 | mood_spread |
-| view/alive.rs:1026 | mood_p25 |
-| view/alive.rs:1027 | mood_p75 |
-| view/alive.rs:1028 | mood_below_m03 |
-| view/alive.rs:1029 | mood_term_needs |
-| view/alive.rs:1030 | mood_term_recent |
-| view/alive.rs:1031 | mood_term_long |
-| view/alive.rs:1032 | mood_term_thoughts |
-| view/alive.rs:1033 | standing_share |
-| view/alive.rs:1034 | unreadable_share |
-| view/alive.rs:1035 | work_share |
-| view/alive.rs:1036 | talk_share |
-| view/alive.rs:1037 | child_standing_share |
-| view/alive.rs:1038 | child_unreadable_share |
-| view/alive.rs:1039 | child_work_share |
-| view/alive.rs:1040 | child_talk_share |
-| view/alive.rs:1041 | adult_standing_share |
-| view/alive.rs:1042 | adult_unreadable_share |
-| view/alive.rs:1043 | adult_work_share |
-| view/alive.rs:1044 | adult_talk_share |
-| view/alive.rs:1045 | day_distance |
-| view/alive.rs:1046 | act_entropy_sd |
-| view/alive.rs:1048 | ties_saturated |
-| view/alive.rs:1052 | ties_hostile |
-| view/alive.rs:1055 | ties_frozen |
-| view/alive.rs:1056 | ties_frozen_max_days |
-| view/alive.rs:1058 | ties_to_dead_share |
-| view/alive.rs:1061 | grief_drop_2d |
-| view/alive.rs:1062 | grief_drop_10d |
-| view/alive.rs:1063 | grief_days |
-| view/alive.rs:1064 | grief_n |
-| view/alive.rs:1065 | cause_repeat |
-| view/alive.rs:1066 | lesson_ignored |
-| view/alive.rs:1067 | glance_major_n |
-| view/alive.rs:1068 | glance_missed_major |
-| view/alive.rs:1069 | feed_lines_day |
-| view/alive.rs:1070 | feed_folded_day |
-| view/alive.rs:1073 | glance_missed_major_died |
-| view/alive.rs:1074 | glance_missed_major_captured |
-| view/alive.rs:1075 | glance_missed_major_broke |
-| view/alive.rs:1076 | glance_missed_major_exiled |
-| view/alive.rs:1077 | glance_missed_major_born |
-| view/alive.rs:1078 | glance_missed_major_paired |
-| view/alive.rs:1079 | glance_missed_major_returned |
-| view/alive.rs:1130 | children |
-| view/alive.rs:1135 | adults |
-| view/alive.rs:1156 | {name}_bottom |
-| view/alive.rs:1158 | {name}_top |
+| view/alive.rs:114 | through the ice |
+| view/alive.rs:139 | sociability |
+| view/alive.rs:140 | industry |
+| view/alive.rs:141 | curiosity |
+| view/alive.rs:142 | caution |
+| view/alive.rs:143 | warmth |
+| view/alive.rs:144 | cheerfulness |
+| view/alive.rs:145 | order |
+| view/alive.rs:146 | independence |
+| view/alive.rs:211 | idle |
+| view/alive.rs:212 | stand loop with a glance |
+| view/alive.rs:213 | walk |
+| view/alive.rs:217 | going |
+| view/alive.rs:218 | stand loop with a glance |
+| view/alive.rs:219 | walk |
+| view/alive.rs:223 | eating |
+| view/alive.rs:224 | eating cycle |
+| view/alive.rs:225 | walk |
+| view/alive.rs:229 | foraging |
+| view/alive.rs:230 | stoop cycle |
+| view/alive.rs:231 | walk |
+| view/alive.rs:235 | sleeping |
+| view/alive.rs:236 | sleep, breathing and stirring |
+| view/alive.rs:237 | walk |
+| view/alive.rs:241 | talking |
+| view/alive.rs:242 | talking cycle |
+| view/alive.rs:243 | walk |
+| view/alive.rs:247 | loitering |
+| view/alive.rs:248 | stand loop with a glance |
+| view/alive.rs:249 | walk |
+| view/alive.rs:253 | wandering |
+| view/alive.rs:254 | stand loop with a glance |
+| view/alive.rs:255 | walk |
+| view/alive.rs:259 | working |
+| view/alive.rs:260 | see `work_drawn`; stand loop when not at the work step |
+| view/alive.rs:261 | walk, or carry cycle |
+| view/alive.rs:265 | drinking |
+| view/alive.rs:266 | drinking cycle |
+| view/alive.rs:267 | walk |
+| view/alive.rs:283 | swing |
+| view/alive.rs:283 | tool |
+| view/alive.rs:284 | swing |
+| view/alive.rs:284 | sledgehammer |
+| view/alive.rs:290 | tap |
+| view/alive.rs:290 | hammer |
+| view/alive.rs:291 | tap |
+| view/alive.rs:291 | saw |
+| view/alive.rs:292 | tap |
+| view/alive.rs:292 | vessel |
+| view/alive.rs:293 | stoop |
+| view/alive.rs:293 | tool |
+| view/alive.rs:294 | stoop |
+| view/alive.rs:294 | bucket |
+| view/alive.rs:295 | stoop |
+| view/alive.rs:295 | bucket |
+| view/alive.rs:296 | tend cycle |
+| view/alive.rs:296 | poultice |
+| view/alive.rs:297 | stoop |
+| view/alive.rs:297 | weapon |
+| view/alive.rs:298 | stoop |
+| view/alive.rs:298 | record |
+| view/alive.rs:306 | stoop |
+| view/alive.rs:306 | none |
+| view/alive.rs:1226 | mood_median |
+| view/alive.rs:1227 | mood_p10 |
+| view/alive.rs:1228 | mood_hi |
+| view/alive.rs:1229 | mood_lo |
+| view/alive.rs:1230 | mood_clamped |
+| view/alive.rs:1231 | mood_spread |
+| view/alive.rs:1232 | mood_p25 |
+| view/alive.rs:1233 | mood_p75 |
+| view/alive.rs:1234 | mood_below_m03 |
+| view/alive.rs:1235 | mood_term_needs |
+| view/alive.rs:1236 | mood_term_recent |
+| view/alive.rs:1237 | mood_term_long |
+| view/alive.rs:1238 | mood_term_thoughts |
+| view/alive.rs:1239 | standing_share |
+| view/alive.rs:1240 | unreadable_share |
+| view/alive.rs:1241 | work_share |
+| view/alive.rs:1242 | talk_share |
+| view/alive.rs:1243 | child_standing_share |
+| view/alive.rs:1244 | child_unreadable_share |
+| view/alive.rs:1245 | child_work_share |
+| view/alive.rs:1246 | child_talk_share |
+| view/alive.rs:1247 | adult_standing_share |
+| view/alive.rs:1248 | adult_unreadable_share |
+| view/alive.rs:1249 | adult_work_share |
+| view/alive.rs:1250 | adult_talk_share |
+| view/alive.rs:1251 | day_distance |
+| view/alive.rs:1252 | act_entropy_sd |
+| view/alive.rs:1254 | ties_saturated |
+| view/alive.rs:1258 | ties_hostile |
+| view/alive.rs:1261 | ties_frozen |
+| view/alive.rs:1262 | ties_frozen_max_days |
+| view/alive.rs:1264 | ties_to_dead_share |
+| view/alive.rs:1267 | grief_drop_2d |
+| view/alive.rs:1268 | grief_drop_10d |
+| view/alive.rs:1269 | grief_days |
+| view/alive.rs:1270 | grief_n |
+| view/alive.rs:1271 | cause_repeat |
+| view/alive.rs:1272 | lesson_ignored |
+| view/alive.rs:1273 | ice_deaths |
+| view/alive.rs:1274 | ice_witnesses |
+| view/alive.rs:1275 | ice_witness_return |
+| view/alive.rs:1276 | ice_witness_before |
+| view/alive.rs:1277 | ice_fish |
+| view/alive.rs:1278 | glance_major_n |
+| view/alive.rs:1279 | glance_missed_major |
+| view/alive.rs:1280 | feed_lines_day |
+| view/alive.rs:1281 | feed_folded_day |
+| view/alive.rs:1284 | glance_missed_major_died |
+| view/alive.rs:1285 | glance_missed_major_captured |
+| view/alive.rs:1286 | glance_missed_major_broke |
+| view/alive.rs:1287 | glance_missed_major_exiled |
+| view/alive.rs:1288 | glance_missed_major_born |
+| view/alive.rs:1289 | glance_missed_major_paired |
+| view/alive.rs:1290 | glance_missed_major_returned |
+| view/alive.rs:1341 | children |
+| view/alive.rs:1346 | adults |
+| view/alive.rs:1367 | {name}_bottom |
+| view/alive.rs:1369 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |

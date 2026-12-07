@@ -11,6 +11,9 @@ use hf_sim::work::Plan;
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
+#[path = "support/alive.rs"]
+mod alive;
+
 /// The party of `tests/feelings.rs`: a flat site and `n` founders standing in a row.
 fn party(n: usize) -> (World, Vec<usize>) {
     let mut w = World::generate(5101, GenParams::small());
@@ -169,6 +172,11 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "grief_n",
             "cause_repeat",
             "lesson_ignored",
+            "ice_deaths",
+            "ice_witnesses",
+            "ice_witness_return",
+            "ice_witness_before",
+            "ice_fish",
             "glance_major_n",
             "glance_missed_major",
             "feed_lines_day",
@@ -2411,4 +2419,47 @@ fn disposition_quartiles_split_the_grown() {
     assert!((share("curiosity_bottom", 8) - 1.0).abs() < TOL);
     assert!((share("curiosity_top", 6) - 1.0).abs() < TOL);
     assert_eq!(table.len(), 2 + 2 * 8);
+}
+
+/// OST-348: a death through the ice is kept with its water tile and who saw it. The fisher dies
+/// on the bank beside the pond (`fish::caught` kills where they stand) and the record names the
+/// water tile they fished, not the bank. A death that is not through the ice is no ice death, and
+/// before the window after has run out the return keys read nothing yet.
+#[test]
+fn an_ice_death_keeps_its_water_tile_and_its_witnesses() {
+    let alive::ThinIce {
+        mut w,
+        fisher,
+        witness,
+        hidden,
+        water,
+    } = alive::thin_ice(5348);
+    let mut tally = AliveTally::default();
+    let hidden_id = w.agents[hidden].id;
+    // A death of another cause in sight of the pond opens nothing.
+    w.meta.tick = alive::morning(39, 0);
+    hf_sim::systems::life::die(&mut w, hidden_id, "bled out".into());
+    hf_sim::systems::flush::step(&mut w);
+    tally.observe_events(&w, &w.last_events);
+    assert!(tally.ice_deaths().is_empty());
+
+    let died = alive::drown(&mut w, &mut tally, fisher, water, alive::morning(40, 0));
+    let deaths = tally.ice_deaths();
+    assert_eq!(deaths.len(), 1);
+    assert_eq!(deaths[0].tick, died);
+    assert_eq!(deaths[0].dead, w.agents[fisher].id);
+    assert_ne!(w.agents[fisher].pos, water, "the fisher died on the bank");
+    assert_eq!(deaths[0].water, water, "the water tile is recorded");
+    assert_eq!(
+        deaths[0].witnesses().collect::<Vec<_>>(),
+        [w.agents[witness].id]
+    );
+    let r = tally.report();
+    assert_eq!(r.get("ice_deaths"), Some(1.0));
+    assert_eq!(r.get("ice_witnesses"), Some(1.0));
+    assert_eq!(
+        r.get("ice_witness_return"),
+        Some(0.0),
+        "nothing is read until the 20 days after have run out"
+    );
 }
