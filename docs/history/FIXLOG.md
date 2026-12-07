@@ -97,6 +97,13 @@
 - On a Windows checkout with `core.autocrlf=true`, 65 pinned art recipes and species plans acquired CRLF bytes. `ci_source_assets.py` rejected the unchanged source files because `ci-inputs.json` pins their LF hashes.
 - `.gitattributes` now forces LF throughout `tools/art/` and `data/peoples/`; the pinned hashes are unchanged. The guard creates a temporary repository, checks out with Windows conversion enabled, proves a control file becomes CRLF, and requires both pinned trees to remain byte-for-byte LF.
 
+## 2026-12-06 — drink from the selected water source (#900)
+
+- Symptom — a thirsty person could walk to the chosen stand and drink from a different tile beside it, bypassing the knowledge they used to choose.
+- Cause — the water search returned a stand and a source, but the committed activity kept only the stand. On arrival the drink code searched nearby water again.
+- Fix — carry the chosen open-water tile, well, hearth, or barrel store through the walk. If it no longer serves, make a new decision instead of taking other water under the old one. Keep the existing thirst, water-knowledge, and flux rules. The optional source fits format 2, and an older in-flight drink with no saved source replans.
+- Guard — `crates/hf-sim/tests/drink_source.rs` uses the real planner and walk to reach one stand beside two sources. It checks which tile was tasted, removal during the walk, desperate choices, well and barrel service, and save/resume with and without a recorded source.
+
 ## 2026-12-05 — repeat foul-water illness trace (OST-609)
 
 - Current Steady seed 7 through day 300 on 3fb48dc recorded 416 foul drinks and 56 new flux cases in 36 people. Twenty were repeat cases, with at most four cases for one person.

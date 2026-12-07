@@ -4312,6 +4312,7 @@ mod tests {
             a.activity = Activity::Drinking {
                 ticks_left: 20,
                 back: None,
+                source: None,
             };
         }
         let row = agent_row(&w, &w.agents[0], None);

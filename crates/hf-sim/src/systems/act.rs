@@ -80,9 +80,19 @@ pub fn step(w: &mut World) {
                     finish(w, i, 20);
                 }
             }
-            Activity::Drinking { ticks_left, back } => {
+            Activity::Drinking {
+                ticks_left,
+                back,
+                source,
+            } => {
+                let Some(source) = source else {
+                    // A legacy save contains the stand but not the chosen source. Plan again
+                    // instead of treating whatever water is next to it as the old choice.
+                    finish(w, i, 0);
+                    continue;
+                };
                 if ticks_left <= 1 {
-                    if crate::water::drink(w, i) {
+                    if crate::water::drink_from(w, i, source) {
                         // Back to where they were, the work or the company they left for it
                         // (#433: one who walked off to the water stayed there).
                         let here = w.agents[i].pos;
@@ -98,15 +108,16 @@ pub fn step(w: &mut World) {
                             _ => finish(w, i, 10),
                         }
                     } else {
-                        // FIXLOG 2026-11-03 #608: a stand where no drink was had is not
-                        // offered to them again for a while (water.rs `dry_key`), so they go
-                        // to other water instead of standing there thirsty until they die.
+                        // Keep the dry-stand cooldown (#608), but a different water source
+                        // at this stand is eligible for a subsequent choice, not this drink.
                         let here = w.agents[i].pos;
-                        let until = w.meta.tick + crate::water::DRY_STAND_TICKS;
-                        w.agents[i]
-                            .work_cooldowns
-                            .insert(crate::water::dry_key(here), until);
-                        fail(w, i, "no water here");
+                        if !crate::water::has_drink_at(w, here) {
+                            let until = w.meta.tick + crate::water::DRY_STAND_TICKS;
+                            w.agents[i]
+                                .work_cooldowns
+                                .insert(crate::water::dry_key(here), until);
+                        }
+                        fail(w, i, "selected water is unavailable");
                     }
                 } else if let Activity::Drinking { ticks_left, .. } = &mut w.agents[i].activity {
                     *ticks_left -= 1;

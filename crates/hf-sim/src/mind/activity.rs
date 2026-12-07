@@ -50,6 +50,9 @@ pub enum Activity {
         ticks_left: u32,
         #[serde(default)]
         back: Option<TilePos>,
+        /// Older named-field saves lack a source and replan this drink instead of guessing.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source: Option<crate::water::DrinkSource>,
     },
     /// Appended (OST-217): standing at the grave of someone they lost, for an hour.
     Mourning {

@@ -2798,8 +2798,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | underground.rs:257 | buried under the fallen rock |
 | underground.rs:610 | since they touched the underworld's rock in {} |
 | underground.rs:659 | deep_caverns |
-| water.rs:74 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:389 | the flux from foul water |
+| water.rs:96 | a stand at {stand} does not reach {source} (#608) |
+| water.rs:463 | the flux from foul water |
 | wells.rs:96 | found no place by home to dig it |
 | wells.rs:134 | dug {MAX_DEPTH} levels down and found no water |
 | wells.rs:150 | dug {depth} levels down to the hard rock and found it dry |
@@ -3236,16 +3236,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:236 | {}.{i}.hfsave |
 | systems/act.rs:50 | path blocked |
 | systems/act.rs:58 | did not arrive |
-| systems/act.rs:109 | no water here |
-| systems/act.rs:143 | food gone |
-| systems/act.rs:153 | food moved |
-| systems/act.rs:159 | eat |
-| systems/act.rs:203 | nothing to gather |
-| systems/act.rs:238 | forage |
-| systems/act.rs:315 | {oname} was in the bed |
-| systems/act.rs:317 | the bed was taken |
-| systems/act.rs:410 | they left |
-| systems/act.rs:586 | a poisoning from {} |
+| systems/act.rs:120 | selected water is unavailable |
+| systems/act.rs:154 | food gone |
+| systems/act.rs:164 | food moved |
+| systems/act.rs:170 | eat |
+| systems/act.rs:214 | nothing to gather |
+| systems/act.rs:249 | forage |
+| systems/act.rs:326 | {oname} was in the bed |
+| systems/act.rs:328 | the bed was taken |
+| systems/act.rs:421 | they left |
+| systems/act.rs:597 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |
@@ -3419,46 +3419,46 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:574 | someone |
 | systems/decide.rs:581 | set out to look for {name} |
 | systems/decide.rs:582 | word came they were seen that way |
-| systems/decide.rs:699 | nobody else was doing anything |
-| systems/decide.rs:701 | they knew how, and believe {} |
-| systems/decide.rs:704 | they knew how |
-| systems/decide.rs:721 | went to fight the fire by {} |
-| systems/decide.rs:758 | went after {bname} |
-| systems/decide.rs:759 | it has hurt {hurt} people |
-| systems/decide.rs:818 | starving |
-| systems/decide.rs:820 | parched |
-| systems/decide.rs:822 | exhausted |
-| systems/decide.rs:824 | cold in their sleep |
-| systems/decide.rs:826 | freezing |
-| systems/decide.rs:828 | a pressing need |
-| systems/decide.rs:843 | {}h {:02}m from now |
-| systems/decide.rs:850 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:855 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:860 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:933 | found |
-| systems/decide.rs:935 | wet_route_rejected |
-| systems/decide.rs:937 | no_path |
-| systems/decide.rs:963 | wet_route_rejected |
-| systems/decide.rs:965 | no path |
-| systems/decide.rs:1024 | the stores are ours |
-| systems/decide.rs:1265 | found |
-| systems/decide.rs:1265 | no_path |
-| systems/decide.rs:1270 | no path |
-| systems/decide.rs:1542 | no way there they know of |
-| systems/decide.rs:1544 | in the flood's way |
-| systems/decide.rs:1550 | found no way there lately |
-| systems/decide.rs:1691 | the ground there is under water |
-| systems/decide.rs:1692 | someone else is already at it |
-| systems/decide.rs:1695 | off work since they broke down |
-| systems/decide.rs:1697 | weighs nothing now |
-| systems/decide.rs:2694 | hunger |
-| systems/decide.rs:2699 | thirst |
-| systems/decide.rs:2704 | tiredness |
-| systems/decide.rs:2709 | days of food in store |
-| systems/decide.rs:2714 | night near with no bed or roof |
-| systems/decide.rs:2719 | arrival urge |
-| systems/decide.rs:2724 | leisure weight |
-| systems/decide.rs:2733 | nothing |
+| systems/decide.rs:700 | nobody else was doing anything |
+| systems/decide.rs:702 | they knew how, and believe {} |
+| systems/decide.rs:705 | they knew how |
+| systems/decide.rs:722 | went to fight the fire by {} |
+| systems/decide.rs:759 | went after {bname} |
+| systems/decide.rs:760 | it has hurt {hurt} people |
+| systems/decide.rs:819 | starving |
+| systems/decide.rs:821 | parched |
+| systems/decide.rs:823 | exhausted |
+| systems/decide.rs:825 | cold in their sleep |
+| systems/decide.rs:827 | freezing |
+| systems/decide.rs:829 | a pressing need |
+| systems/decide.rs:844 | {}h {:02}m from now |
+| systems/decide.rs:851 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:856 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:861 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:934 | found |
+| systems/decide.rs:936 | wet_route_rejected |
+| systems/decide.rs:938 | no_path |
+| systems/decide.rs:964 | wet_route_rejected |
+| systems/decide.rs:966 | no path |
+| systems/decide.rs:1025 | the stores are ours |
+| systems/decide.rs:1266 | found |
+| systems/decide.rs:1266 | no_path |
+| systems/decide.rs:1271 | no path |
+| systems/decide.rs:1543 | no way there they know of |
+| systems/decide.rs:1545 | in the flood's way |
+| systems/decide.rs:1551 | found no way there lately |
+| systems/decide.rs:1692 | the ground there is under water |
+| systems/decide.rs:1693 | someone else is already at it |
+| systems/decide.rs:1696 | off work since they broke down |
+| systems/decide.rs:1698 | weighs nothing now |
+| systems/decide.rs:2698 | hunger |
+| systems/decide.rs:2703 | thirst |
+| systems/decide.rs:2708 | tiredness |
+| systems/decide.rs:2713 | days of food in store |
+| systems/decide.rs:2718 | night near with no bed or roof |
+| systems/decide.rs:2723 | arrival urge |
+| systems/decide.rs:2728 | leisure weight |
+| systems/decide.rs:2737 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |

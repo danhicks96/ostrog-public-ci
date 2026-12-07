@@ -64,11 +64,33 @@ pub struct Spot {
     pub stand: TilePos,
     pub source: TilePos,
     pub well: bool,
+    pub(crate) drink_from: DrinkSource,
+}
+
+/// A committed drink source. Only open water leaves a water belief or can bring the flux.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
+pub enum DrinkSource {
+    OpenWater(TilePos),
+    Well(TilePos),
+    Hearth(TilePos),
+    Barrel {
+        at: TilePos,
+        community: crate::ids::CommunityId,
+    },
+}
+
+impl DrinkSource {
+    fn tile(self) -> TilePos {
+        match self {
+            Self::OpenWater(at) | Self::Well(at) | Self::Hearth(at) | Self::Barrel { at, .. } => at,
+        }
+    }
 }
 
 /// A spot, checked (#608): its stand reaches its source, or the stand is a place where no drink
 /// can be had and whoever is sent there stands thirsty.
-fn spot(stand: TilePos, source: TilePos, well: bool) -> Spot {
+fn spot(stand: TilePos, drink_from: DrinkSource) -> Spot {
+    let source = drink_from.tile();
     debug_assert!(
         reaches(stand, source),
         "a stand at {stand} does not reach {source} (#608)"
@@ -76,7 +98,8 @@ fn spot(stand: TilePos, source: TilePos, well: bool) -> Spot {
     Spot {
         stand,
         source,
-        well,
+        well: matches!(drink_from, DrinkSource::Well(_)),
+        drink_from,
     }
 }
 
@@ -134,7 +157,7 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
         let d = s.pos.dist(near);
         if d <= radius {
             if let Some(stand) = stand_by(w, s.pos).or(Some(s.pos)) {
-                out.push((d, spot(stand, s.pos, true)));
+                out.push((d, spot(stand, DrinkSource::Well(s.pos))));
             }
         }
     }
@@ -148,7 +171,7 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
             let d = s.pos.dist(near);
             if d <= radius {
                 if let Some(stand) = stand_by(w, s.pos) {
-                    out.push((d, spot(stand, s.pos, false)));
+                    out.push((d, spot(stand, DrinkSource::Hearth(s.pos))));
                 }
             }
         }
@@ -180,7 +203,7 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
                     if b.high && w.waters.flooded_once(stand.x, stand.y) {
                         continue;
                     }
-                    out.push((d, spot(stand, p, false)));
+                    out.push((d, spot(stand, DrinkSource::OpenWater(p))));
                 }
             }
         }
@@ -197,7 +220,16 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
                 let d = b.dist(near);
                 if d <= radius {
                     if let Some(stand) = stand_by(w, b) {
-                        out.push((d, spot(stand, b, false)));
+                        out.push((
+                            d,
+                            spot(
+                                stand,
+                                DrinkSource::Barrel {
+                                    at: b,
+                                    community: c.id,
+                                },
+                            ),
+                        ));
                     }
                 }
             }
@@ -322,15 +354,52 @@ pub fn can_drink_at(w: &World, at: TilePos) -> bool {
     })
 }
 
+fn barrel_store_at(w: &World, at: TilePos) -> Option<usize> {
+    w.communities.iter().position(|c| {
+        !c.dissolved && c.water > 0 && barrel(w, c.home).is_some_and(|b| reaches(at, b))
+    })
+}
+
+pub(crate) fn has_drink_at(w: &World, at: TilePos) -> bool {
+    can_drink_at(w, at) || barrel_store_at(w, at).is_some()
+}
+
+/// Finish the chosen drink, with no substitution if its source changed while walking.
+pub(crate) fn drink_from(w: &mut World, i: usize, source: DrinkSource) -> bool {
+    let p = source.tile();
+    if !reaches(w.agents[i].pos, p) {
+        return false;
+    }
+    let finished = |kind| {
+        w.structures
+            .iter()
+            .any(|s| s.pos == p && s.kind == kind && s.progress >= 1.0)
+    };
+    let open_water = match source {
+        DrinkSource::OpenWater(_) if w.grid.in_bounds(p) && fresh(w, p) => Some(p),
+        DrinkSource::Well(_) if finished(StructureKind::Well) => None,
+        DrinkSource::Hearth(_) if frozen(w) && finished(StructureKind::Hearth) => None,
+        DrinkSource::Barrel { community, .. } => {
+            let Some(k) = w.communities.iter().position(|c| {
+                c.id == community && !c.dissolved && c.water > 0 && barrel(w, c.home) == Some(p)
+            }) else {
+                return false;
+            };
+            w.communities[k].water -= 1;
+            None
+        }
+        _ => return false,
+    };
+    receive_drink(w, i, open_water);
+    true
+}
+
 /// Agent `i` drinks from what is beside them (#433): fresh water or a well, else a
 /// household's barrel with water in it. True if they drank.
 pub fn drink(w: &mut World, i: usize) -> bool {
     let at = w.agents[i].pos;
     if !can_drink_at(w, at) {
-        let store = w.communities.iter().position(|c| {
-            !c.dissolved && c.water > 0 && barrel(w, c.home).is_some_and(|b| reaches(at, b))
-        });
-        let Some(k) = store else {
+        let Some(k) = barrel_store_at(w, at) else {
             return false;
         };
         w.communities[k].water -= 1;
@@ -343,6 +412,11 @@ pub fn drink(w: &mut World, i: usize) -> bool {
             .map(|(dx, dy)| at.offset(*dx, *dy, dz))
             .find(|q| w.grid.in_bounds(*q) && fresh(w, *q))
     });
+    receive_drink(w, i, source);
+    true
+}
+
+fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
     let tick = w.meta.tick;
     // Tagged with what the drink taught them (#453 part 4): a fouled tile tasted is
     // remembered foul.
@@ -391,7 +465,6 @@ pub fn drink(w: &mut World, i: usize) -> bool {
             }
         }
     }
-    true
 }
 
 /// The planner's part (systems/settlement.rs): a household whose water is more than a few

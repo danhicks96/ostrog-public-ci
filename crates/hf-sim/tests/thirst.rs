@@ -732,6 +732,7 @@ fn a_stand_where_no_drink_was_had_is_passed_over_for_other_water() {
     w.agents[i].activity = hf_sim::mind::Activity::Drinking {
         ticks_left: 1,
         back: None,
+        source: Some(hf_sim::water::DrinkSource::OpenWater(dry)),
     };
     hf_sim::systems::act::step(&mut w);
     assert!(w.agents[i]
