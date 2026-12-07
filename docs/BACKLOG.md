@@ -4574,7 +4574,7 @@ RimWorld's cleanliness is the most visible room stat, and the one people can fix
 
 ### OST-319 · With two free beds at the same distance, people pick by id, not by which room is better
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 A normal person takes the better bed when it costs nothing. Envy and ownership come later (the audit's wants and possessions item). Tracking issue: [#495](https://github.com/danhicks96/ostrog-public-ci/issues/495).
 
