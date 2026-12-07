@@ -4514,7 +4514,7 @@ Inner life, living world and watcher. - In RimWorld, eating without a table is a
 
 ### OST-312 · People eat standing where the food lies even with a table and stools beside them
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1003](https://github.com/danhicks96/ostrog-public-ci/pull/1003)
 
 The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) becomes the place furniture shows (OST-311). Tracking issue: [#488](https://github.com/danhicks96/ostrog-public-ci/issues/488).
 
