@@ -505,15 +505,17 @@ func test_person_inspection_renders_body_layers_and_treatment() -> void:
 	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(main_source.contains("Rules.format_body_summary"), "person inspector uses the body formatter")
 
-# OST-142: a stand-in for SimHost.history_year with a built two-page Year 1 and nothing in
+# OST-142 and OST-143: a stand-in for the bridge with a built two-page Year 1 and nothing in
 # any other year; like the simulation, it answers a page past the last with the last.
 class YearSim:
 	extends RefCounted
-	func history_year(year: int, page: int) -> Dictionary:
-		if year != 0:
+	func history_year_in(year: int, page: int, group: String) -> Dictionary:
+		if year != 0 or group == "world":
 			return {"year": year, "label": "Year %d" % (year + 1), "page": 0, "pages": 0, "total": 0, "lines": PackedStringArray()}
 		var p := clampi(page, 0, 1)
 		var lines := PackedStringArray(["first-page line  [url=why:7]why?[/url]"] if p == 0 else ["second-page line"])
+		if group == "lives":
+			lines = PackedStringArray(["life page %d" % (p + 1)])
 		return {"year": 0, "label": "Year 1", "page": p, "pages": 2, "total": 31, "lines": lines}
 
 # OST-142: a colony year opens in History, pages later and earlier, and closes; the rest of
@@ -566,6 +568,56 @@ func test_history_year_expands_and_pages() -> void:
 	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(main_source.contains("history_panel.follow(page)"), "the History panel's links reach the year view")
 	real.free()
+
+# OST-143: only the open year's group changes. Paging keeps it, and an empty group still has a way back.
+func test_history_year_group_links_preserve_page_scope() -> void:
+	const HistoryPanel := preload("res://scripts/history_panel.gd")
+	var panel := HistoryPanel.new()
+	var fixture := YearSim.new()
+	var d := {"colony": [["Year 1", "", 0], ["Year 2", "", 1]], "lines": ["recent line"],
+		"customs": [], "valley": [], "world": []}
+	check(panel.follow("year:0") and panel.follow("year:0:1"), "an unfiltered second page")
+	var unfiltered := panel.text(d, fixture)
+	for group in ["lives", "troubles", "customs", "building", "world"]:
+		check(unfiltered.contains("[url=year-group:0:%s]" % group), "the open year has a %s link" % group)
+	check(panel.follow("year-group:0:lives") and panel.open_page == 0, "choosing a group starts on page 1")
+	var first := panel.text(d, fixture)
+	check(first.contains("life page 1") and not first.contains("first-page line") and first.contains("recent line"),
+		"the native request's group changes only the opened year")
+	check(panel.follow("year:0:1") and panel.text(d, fixture).contains("life page 2")
+		and panel.open_group == "lives", "Later stays in the selected group")
+	check(not panel.follow("year-group:1:world") and not panel.follow("year-group:0:unknown")
+		and panel.open_group == "lives" and panel.open_page == 1, "stale and unknown group links change nothing")
+	check(panel.follow("year-group:0:world"), "choose an empty group")
+	var empty := panel.text(d, fixture)
+	check(empty.contains(HistoryPanel.EMPTY_GROUP) and empty.contains("[url=year-group:0:all]")
+		and not empty.contains("later >"), "empty group keeps the filters and needs no page")
+	check(panel.follow("year-group:0:all") and panel.text(d, fixture).contains("first-page line"), "All resets to first page")
+	check(panel.follow("year-group:0:lives") and panel.follow("year:1") and panel.open_group == "all",
+		"another year opens unfiltered")
+
+func test_history_group_crosses_the_native_bridge() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var plants: PackedInt32Array = sim.plants()
+	var lit := false
+	for i in range(0, plants.size(), 6):
+		if sim.ignite_at(plants[i], plants[i + 1]):
+			lit = true
+			break
+	check(lit, "fixture lights a told native fire")
+	# Native history reads the chronicle. The next step records the ignition there.
+	sim.step(1)
+	sim.sync()
+	var all: Dictionary = sim.history_year(0, 0)
+	var world: Dictionary = sim.history_year_in(0, 0, "world")
+	var lives: Dictionary = sim.history_year_in(0, 0, "lives")
+	check(sim.history_year_in(0, 0, "all") == all, "legacy All stays the default")
+	check("\n".join(world.get("lines", [])).contains("Fire set for a review!"), "World keeps the real told fire")
+	check(not "\n".join(lives.get("lines", [])).contains("Fire set for a review!")
+		and int(lives.get("total", -1)) < int(all.get("total", -1)), "Lives excludes the fire and has its own total")
+	check(sim.history_year_in(0, 0, "unknown").is_empty(), "the bridge rejects unknown group keys")
+	sim.free()
 
 # #561: the history reel plays the realm's years in order within a bounded time, hurries to its
 # end on the first press and comes into the world on the next; it shows the recorded lines.

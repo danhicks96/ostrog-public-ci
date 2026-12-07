@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-06 — check for a release while the valley is running (#901)
+
+- The launcher checked only on entry, so a watcher with a long-running valley had to close it to
+  learn whether another release was available.
+- An enabled launcher now passes its public release settings and the installed version to the
+  exported client. Settings can check on demand, and long sessions check every 30 minutes. One
+  worker reads only the manifest and offers only a newer signed release for the same channel and
+  target. It never fetches a package, installs anything or pauses the valley.
+- Signed fixtures reject wrong keys, channels, platforms and architectures. The worker tests keep
+  a deliberately held check pending while the caller continues, and verify that no second check
+  can start. Deferred and unknown-version checks do not fetch.
+- A rendered Linux Settings click held a local connection open for 3.65 seconds while the
+  valley advanced 70 ticks without a pause. The client offered no update when it failed.
+  An unattended run using the same launch settings made no connection.
+
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
 - A terrain change could move a walkable region to a new local ID while an incoming link still pointed to its old ID. If an isolated region reused that ID, the live world marked it reachable while a fresh navigation index did not.
@@ -209,6 +224,15 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Fix: `history::RecordGroup` (All, Lives, Troubles, Customs, Building, World) with a kind list for each, and `year_record_in` takes a group; `year_record` is the same call for All. The five filter links in the History panel are the client's part and are not done here.
 - Guard: `crates/hf-sim/tests/history.rs::year_record_filters_by_group` (a death, a raid, a custom and a house: each group keeps its own one, World keeps none).
 
+## 2026-12-06 — filter the open colony year in History (OST-143, #60)
+
+- The open year offers Lives, Troubles, Customs, Building and World. All restores the full year.
+  A filter starts at page one, and Earlier and Later keep that filter. Empty groups still offer
+  the other filters. The recent record and its links are unchanged.
+- The bridge asks for the group before folding and paging so page counts and rows agree.
+  The checks cover filtered totals and earlier/later navigation. In a rendered Linux client,
+  all five group links and the All reset worked on a 39-row native chronicle.
+
 ## 2026-11-30: the Legends world page lists the valley's communities (OST-144)
 
 - Symptom: the Legends world page told of peoples, realms and wars but never of the valley the game is about.
@@ -243,7 +267,8 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
 - Symptom: `Site.grudge` and the siege module header said a host is sent at a grudge of two, while `threat::GRUDGE_HOST` is four.
 - Fix: both comments now say four and name the constant.
 - Guard: `crates/hf-sim/tests/grudge_rule.rs::the_grudge_docs_name_the_host_rule` (fails on the old wording).
-- Not done: the per-site table of hosts, sizes and endings in `examples/threat_census.rs`; OST-117 stays open for it.
+- Follow-up (2026-12-05): `examples/town_host_census.rs` reports host counts, sizes and endings by site ID. Unknown and ongoing endings stay separate, and the band loss counter is not treated as deaths. The 600-day Steady seed 8 census recorded 20 Nis hosts, all size 10, below the target of 26. The target remains open in #34. No simulation change.
+- Follow-up (2026-12-06): the census also reports the longest series of confirmed host dispatches from each site with every consecutive interval under 20 days. Missing starts or gaps leave it unknown. The earlier count-only run did not retain dispatch ticks, so the natural-run cadence is not yet measured.
 
 ## 2026-11-30: verify all incoming commit identities
 

@@ -533,3 +533,55 @@ fn year_record_filters_by_group() {
         .0;
     assert!(lives[0].line.to_lowercase().contains("died") || !lives[0].line.is_empty());
 }
+
+/// OST-143: the page and its count are both from the selected group, not the whole year.
+#[test]
+fn history_group_pages_use_filtered_totals_before_slicing() {
+    use hf_sim::events::{Event, EventKind};
+    use hf_sim::ids::{AgentId, EventId};
+    use hf_sim::time::TICKS_PER_YEAR;
+    use hf_sim::view::history::{RecordGroup, YEAR_PAGE};
+    let w = hf_sim::World::opening_world(7);
+    let mut c = Chronicle::in_memory().unwrap();
+    let lives = YEAR_PAGE + 3;
+    let evs: Vec<Event> = (0..2 * lives)
+        .map(|n| Event {
+            id: EventId(n as u32 + 1),
+            tick: w.meta.epoch + TICKS_PER_YEAR + 100 + n as u64 * 10,
+            at: None,
+            severity: Severity::Notable,
+            kind: if n % 2 == 0 {
+                EventKind::Died {
+                    agent: AgentId(1000 + n as u32),
+                    cause: format!("lives fixture {n:03}"),
+                }
+            } else {
+                EventKind::Raided {
+                    band: 1,
+                    what: format!("troubles fixture {n:03}"),
+                    count: 3,
+                    open: false,
+                }
+            },
+        })
+        .collect();
+    c.record(&evs).unwrap();
+    let page = |g, p| history::year_page_in(&w, &c, 1, g, p).unwrap();
+    let first = page(RecordGroup::Lives, 0);
+    assert_eq!((first.page, first.pages, first.total), (0, 2, lives));
+    assert_eq!(first.lines.len(), YEAR_PAGE);
+    assert!(first.lines[0].contains("lives fixture 000"));
+    assert!(first.lines.iter().all(|l| l.contains("lives fixture")));
+    let later = page(RecordGroup::Lives, 1);
+    assert_eq!((later.page, later.total, later.lines.len()), (1, lives, 3));
+    assert!(later.lines[0].contains("lives fixture 060"));
+    assert_eq!(page(RecordGroup::Lives, usize::MAX), later);
+    assert_eq!(page(RecordGroup::Lives, 0), first);
+    let empty = page(RecordGroup::Building, 1);
+    assert_eq!((empty.page, empty.pages, empty.total), (0, 0, 0));
+    assert!(empty.lines.is_empty());
+    assert_eq!(
+        page(RecordGroup::All, 0),
+        history::year_page(&w, &c, 1, 0).unwrap()
+    );
+}
