@@ -324,6 +324,10 @@ pub fn watch_post(w: &World, a: &crate::agents::Agent, now: u64) -> Option<TileP
 
 /// A watcher near a raider calls out: sleepers wake, the raider drops what they carry and runs.
 fn alarm(w: &mut World, k: usize) {
+    // Permission takes effect immediately, even while an earlier watch is still on duty.
+    if w.bands[k].welcomed {
+        return;
+    }
     let tick = w.meta.tick;
     let band_id = w.bands[k].id;
     let camp = w.bands[k].camp;
