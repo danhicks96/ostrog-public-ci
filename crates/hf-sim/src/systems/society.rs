@@ -104,21 +104,29 @@ fn newcomers(w: &mut World) {
     }
     // From an edge tile the camp can be reached from (#254: four arrivals on a rim a house
     // had shut off stood for days, starved, ate their dead and froze).
-    let nearest_home = w
+    let Some(nearest_home) = w
         .communities
         .iter()
         .filter(|c| !c.dissolved)
         .map(|c| c.home)
-        .min_by_key(|h| h.dist(p));
-    let p = match nearest_home {
-        Some(home) => match arrival_tile(w, p, side, home) {
-            Some(q) => q,
-            None => return,
-        },
-        None => p,
+        .min_by_key(|h| h.dist(p))
+    else {
+        return;
     };
+    let Some(p) = arrival_tile(w, p, side, nearest_home) else {
+        return;
+    };
+    let home = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .map(|c| c.home)
+        .min_by_key(|h| h.dist(p))
+        .unwrap_or(nearest_home);
     let n = if r.gen::<f32>() < 0.25 { 2 } else { 1 };
-    let ids = w.arrive_party(n, p, None);
+    let Some(ids) = w.arrive_party_from_edge(n, p, home) else {
+        return;
+    };
     // From a settlement on that side of the valley, of its people and species (P3); from
     // nowhere the world knows, human.
     let edge = [
@@ -162,32 +170,16 @@ fn newcomers(w: &mut World) {
     crate::lore::newcomers(w, &ids);
     // They tell what they passed on the way in, if anything: word of the lost comes only from
     // someone who was near them.
-    let home = w
-        .communities
-        .iter()
-        .filter(|c| !c.dissolved)
-        .map(|c| c.home)
-        .min_by_key(|h| h.dist(p));
-    if let Some(home) = home {
-        crate::opening::passed_on_the_way(w, &ids, p, home);
-    }
+    crate::opening::passed_on_the_way(w, &ids, p, home);
     // Head for the nearest community home.
-    if let Some(home) = w
-        .communities
-        .iter()
-        .filter(|c| !c.dissolved)
-        .map(|c| c.home)
-        .min_by_key(|h| h.dist(p))
-    {
-        for id in ids {
-            if let Some(i) = w.agents.iter().position(|a| a.id == id) {
-                w.agents[i].needs.hunger = 0.5;
-                if w.path_agent_to(i, home) {
-                    w.agents[i].activity = Activity::Wandering { to: home };
-                } else {
-                    // No way in after all: back the way they came (#254).
-                    w.agents[i].leaving = true;
-                }
+    for id in ids {
+        if let Some(i) = w.agents.iter().position(|a| a.id == id) {
+            w.agents[i].needs.hunger = 0.5;
+            if w.path_agent_to(i, home) {
+                w.agents[i].activity = Activity::Wandering { to: home };
+            } else {
+                // No way in after all: back the way they came (#254).
+                w.agents[i].leaving = true;
             }
         }
     }
