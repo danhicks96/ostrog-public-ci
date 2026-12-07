@@ -460,6 +460,55 @@ fn an_unfound_subject_does_not_hide_the_break_or_leak_the_explanation() {
     assert_eq!(shown[0].3, None);
 }
 
+#[test]
+fn thought_explanations_read_as_thoughts_in_the_feed_and_saved_history() {
+    use hf_sim::view::{history, narrate};
+
+    let w = pair_at_the_end_of_a_rope(3323);
+    for (cause, expected) in [
+        (
+            "because they were the missing",
+            "They were worried about the people still missing.",
+        ),
+        (
+            "because they were a broken night",
+            "The thought weighing most on them was “a broken night”.",
+        ),
+        ("from thirst", "They broke down from thirst."),
+    ] {
+        let event = Event {
+            id: EventId(8),
+            tick: w.meta.tick,
+            at: Some(w.agents[0].pos),
+            severity: Severity::Major,
+            kind: EventKind::Broke {
+                agent: w.agents[0].id,
+                kind: "a daze".into(),
+                explanation: Some(BreakExplanation::Known {
+                    about: None,
+                    cause: cause.into(),
+                }),
+            },
+        };
+        assert_eq!(
+            narrate::contextual_detail(&w, &event).as_deref(),
+            Some(expected)
+        );
+
+        let mut chronicle = hf_sim::chronicle::Chronicle::in_memory().unwrap();
+        chronicle.record(std::slice::from_ref(&event)).unwrap();
+        let (_, _, raw) = chronicle.row(event.id).unwrap().unwrap();
+        assert_eq!(
+            serde_json::from_str::<EventKind>(&raw).unwrap(),
+            event.kind,
+            "rendering must not rewrite the recorded cause"
+        );
+        let shown = history::major(&w, &chronicle, 5).unwrap();
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown[0].3.as_deref(), Some(expected));
+    }
+}
+
 /// OST-241: the mood a person has `ticks` after a break day, with or without the break; the
 /// needs pass rebuilds mood from its terms every stripe, so only a lasting term can show.
 fn mood_after_break_day(broke: bool) -> (f32, bool) {

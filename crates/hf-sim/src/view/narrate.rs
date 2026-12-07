@@ -1852,7 +1852,16 @@ pub fn contextual_detail(w: &World, e: &Event) -> Option<String> {
                 Some(format!("It was over {}.", named_as(w, e.tick, *about)))
             }
             Some(BreakExplanation::Known { about: None, cause }) => {
-                Some(format!("They broke down {cause}."))
+                // Thought explanations are stored with this prefix, but an
+                // inspection label is not always an adjective. Leave the
+                // recorded cause intact so this also repairs old history.
+                Some(match cause.strip_prefix("because they were ") {
+                    Some("the missing") => {
+                        "They were worried about the people still missing.".into()
+                    }
+                    Some(thought) => format!("The thought weighing most on them was “{thought}”."),
+                    None => format!("They broke down {cause}."),
+                })
             }
             Some(BreakExplanation::Unknown) => Some("No one could name the cause.".into()),
             // A hidden subject hides only the explanation; a legacy event had none.

@@ -1412,7 +1412,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3447 strings (click to open)</summary>
+<details><summary>3451 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4690,22 +4690,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
 | view/narrate.rs:1852 | It was over {}. |
-| view/narrate.rs:1855 | They broke down {cause}. |
-| view/narrate.rs:1857 | No one could name the cause. |
-| view/narrate.rs:1889 | some {} |
-| view/narrate.rs:1890 | a torch |
-| view/narrate.rs:1891 | a sheaf of grain |
-| view/narrate.rs:1892 | a stone block |
-| view/narrate.rs:1911 | aeiouAEIOU |
-| view/narrate.rs:1912 | {} {what} |
-| view/narrate.rs:1912 | an |
-| view/narrate.rs:1912 | a |
-| view/narrate.rs:1918 | first |
-| view/narrate.rs:1919 | second |
-| view/narrate.rs:1920 | third |
-| view/narrate.rs:1921 | fourth |
-| view/narrate.rs:1922 | fifth |
-| view/narrate.rs:1923 | {n}th |
+| view/narrate.rs:1858 | because they were  |
+| view/narrate.rs:1859 | the missing |
+| view/narrate.rs:1860 | They were worried about the people still missing. |
+| view/narrate.rs:1862 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1863 | They broke down {cause}. |
+| view/narrate.rs:1866 | No one could name the cause. |
+| view/narrate.rs:1898 | some {} |
+| view/narrate.rs:1899 | a torch |
+| view/narrate.rs:1900 | a sheaf of grain |
+| view/narrate.rs:1901 | a stone block |
+| view/narrate.rs:1920 | aeiouAEIOU |
+| view/narrate.rs:1921 | {} {what} |
+| view/narrate.rs:1921 | an |
+| view/narrate.rs:1921 | a |
+| view/narrate.rs:1927 | first |
+| view/narrate.rs:1928 | second |
+| view/narrate.rs:1929 | third |
+| view/narrate.rs:1930 | fourth |
+| view/narrate.rs:1931 | fifth |
+| view/narrate.rs:1932 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |
