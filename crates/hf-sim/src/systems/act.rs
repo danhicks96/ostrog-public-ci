@@ -346,7 +346,10 @@ pub fn step(w: &mut World) {
                     let n = &w.agents[i].needs;
                     n.hunger < 0.15 || n.thirst < 0.15
                 };
-                let done = (tick >= until && !night)
+                // A fit sleeper has a reason to get up when the camp names them
+                // for the watch. Decide then chooses a way to the post.
+                let done = crate::threat::just_named_for_watch(w, &w.agents[i], tick)
+                    || (tick >= until && !night)
                     || (rested && slept > TICKS_PER_HOUR && (!night || needs_up))
                     || tick >= until + TICKS_PER_HOUR * 6;
                 if done {

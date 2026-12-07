@@ -206,7 +206,9 @@ pub fn refugees(w: &mut World, rows: &[super::sites::RealmEvent]) {
             })
             .unwrap_or(*people);
         let n = (*count as usize / 10).clamp(2, 4);
-        let ids = w.arrive_party(n, edge, None);
+        let Some(ids) = w.arrive_party_from_edge(n, edge, home) else {
+            continue;
+        };
         for id in &ids {
             crate::species::give(w, *id, sp, Some(*people as usize));
             crate::species::raise_in(w, *id, culture);

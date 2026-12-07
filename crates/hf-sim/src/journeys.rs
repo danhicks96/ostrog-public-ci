@@ -147,6 +147,7 @@ fn back(w: &mut World) {
         a.path.clear();
         a.activity = Activity::Idle;
         a.needs.hunger = a.needs.hunger.min(0.5);
+        a.home_from_road = tick;
         w.agents.push(a);
         let i = w.agents.len() - 1;
         if w.path_agent_to(i, home) {
