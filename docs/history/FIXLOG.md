@@ -1,5 +1,10 @@
 # Fix log
 
+## 2026-12-07 — let starving leavers use forage they know beyond camp (#49)
+
+- A leaver still marked as a band member knew food they could reach. The normal band radius rejected every candidate, so the person went to sleep without eating.
+- A critically hungry person leaving without a community can forage a remembered, reachable plant beyond that radius. Raiders and ordinary camp members keep their old choices.
+
 ## 2026-12-07 — keep unnamed wildlife out of Catch Up's named changes (#961)
 
 - Repeated wildlife deaths appeared before births and other named life changes because every visible death bypassed Catch Up's folded details. Unnamed, unkept animals now share detail rows by species and cause. Human deaths, named animals and kept animals keep individual rows.

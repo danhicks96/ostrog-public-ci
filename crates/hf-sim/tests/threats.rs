@@ -142,6 +142,51 @@ fn an_exhausted_raider_or_leaver_does_not_take_a_camp_sleep_goal() {
     ));
 }
 
+#[test]
+fn a_starving_leaver_can_forage_known_food_beyond_the_band_camp() {
+    use hf_sim::mind::knowledge::Known;
+    use hf_sim::plants::{Plant, PlantKind};
+
+    for (leaving, hunger, remembers, raiding, expected) in [
+        (true, 0.01, true, false, true),
+        (false, 0.01, true, false, false),
+        (true, 0.25, true, false, false),
+        (true, 0.01, false, false, false),
+        (true, 0.01, true, true, false),
+    ] {
+        let mut w = hungry_camped_member();
+        let bush = TilePos::new(58, 34, 2);
+        w.plants
+            .push(Plant::new(bush, PlantKind::BerryBush, 1.0, 1));
+        let tick = w.meta.tick;
+        let a = &mut w.agents[0];
+        let member = a.id;
+        a.leaving = leaving;
+        a.needs.hunger = hunger;
+        assert!(bush.dist(w.bands[0].camp) > 25);
+        assert!(w.nav.as_ref().unwrap().reach(a.pos, bush));
+        if remembers {
+            a.knowledge.note(
+                Known::FoodPlant(bush),
+                bush,
+                tick,
+                PlantKind::BerryBush as u16,
+            );
+        }
+        if raiding {
+            w.bands[0].raiders.push((member, ItemId(0)));
+        }
+        decide::step(&mut w);
+        assert_eq!(
+            matches!(&w.agents[0].activity, Activity::Going { to, then }
+                if *to == bush && matches!(**then, Activity::Foraging { plant, .. } if plant == bush)),
+            expected,
+            "leaving={leaving} hunger={hunger} remembers={remembers} raiding={raiding}: {:?}",
+            w.agents[0].activity
+        );
+    }
+}
+
 /// An opened world four days in (past the grace after arrival), with one inhabited place beyond the valley gone hungry.
 fn hungry_neighbour(seed: u64) -> World {
     let mut w = World::opening_world(seed);
