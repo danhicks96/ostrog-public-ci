@@ -4070,7 +4070,7 @@ Inner life without breaking rule 7: temperament must never kill anyone. Tracking
 
 ### OST-261 · No census reports how bunched waking and bedtimes are, or the spread of sleep between people
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Inner life and the watcher. OST-262 to a related item need these as the before numbers. Tracking issue: [#409](https://github.com/danhicks96/ostrog-public-ci/issues/409).
 
