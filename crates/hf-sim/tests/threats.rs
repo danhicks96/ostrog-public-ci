@@ -1116,7 +1116,10 @@ fn the_acceptance_check_passes_for_a_band_that_comes_in_by_the_east_edge() {
 }
 
 /// OST-539: run a hungry-neighbour world until strangers are camped, then watch the nights.
-/// Returns the world's watchers per night and every alarm raised.
+/// Returns the world's watchers per night and every alarm raised. A night counts only when a
+/// band the valley has not welcomed is camped within 40 tiles of a community's home: the
+/// nights `threat::set_watch` names a watcher for. A welcomed band's camp is not watched, so
+/// counting it read a correct "no watch" as nobody taking a turn (seed 4 after OST-275).
 fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize) {
     let mut w = hungry_neighbour(seed);
     let mut watchers = Vec::new();
@@ -1125,10 +1128,13 @@ fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize
         w.step();
         let hour = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
         if w.meta.tick % TICKS_PER_HOUR == 40 && hour == 22 {
-            let camped = w
-                .bands
-                .iter()
-                .any(|b| matches!(b.state, hf_sim::threat::BandState::Camped(_)));
+            let camped = w.bands.iter().any(|b| {
+                matches!(b.state, hf_sim::threat::BandState::Camped(_))
+                    && !b.welcomed
+                    && w.communities
+                        .iter()
+                        .any(|c| !c.dissolved && b.camp.dist(c.home) <= 40)
+            });
             if camped {
                 watchers.push(w.communities.iter().find_map(|c| c.watch.map(|x| x.0)));
             }
