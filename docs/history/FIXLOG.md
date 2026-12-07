@@ -8,7 +8,9 @@
 - At such a step, a worker can choose a reachable meal or drink using their existing knowledge.
   A remembered but picked-bare plant is not a reason to stop. A successful break releases the
   old leases and leaves the designation's progress and delivered materials available. Fetching
-  inputs, emergency aid and fey work keep their existing interruption rules.
+  inputs, emergency aid and fey work keep their existing interruption rules. Once a need
+  turns critical, check for a break every two game minutes, sooner than the ordinary rethink
+  interval. On the ten-day fixture, tanning could cross the starvation line before that interval.
 
 ## 2026-12-07 — move cold character palette swaps out of the script loop (#932)
 

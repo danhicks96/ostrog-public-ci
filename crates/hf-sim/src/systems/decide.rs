@@ -22,6 +22,10 @@ use crate::world_state::World;
 /// Minimum ticks between re-decisions when nothing finished (oscillation guard).
 pub const RETHINK_TICKS: u32 = 200;
 
+// Work burns hunger faster than ordinary motion. Wait no more than two game minutes
+// to check for a break once a need turns critical, while keeping the normal rethink guard.
+const WORK_BREAK_CHECK_TICKS: u64 = 2 * TICKS_PER_MINUTE;
+
 /// Knowledge of a structure keeps only its kind's tag (`Known::Structure`'s `b.tag`), so this
 /// checks a known tag against `StructureKind::is_sleeping_place` without an unsafe cast
 /// (#1081, correction on #1081: three hard-coded `Bed | Tent | Nest` lists here missed the
@@ -385,9 +389,9 @@ pub fn step(w: &mut World) {
             }
         }
         let idle = matches!(a.activity, Activity::Idle);
-        // Check a possible break at most once per rethink interval. A worker with no
+        // Check a possible break at most once every two game minutes. A worker with no
         // usable meal or drink keeps working, rather than reconsidering every tick.
-        let interval = u64::from(RETHINK_TICKS);
+        let interval = WORK_BREAK_CHECK_TICKS;
         let work_break = (hungry || thirsty)
             && a.activity_ticks > RETHINK_TICKS
             && tick % interval == u64::from(a.id.0) % interval

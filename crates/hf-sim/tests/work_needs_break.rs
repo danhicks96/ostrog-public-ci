@@ -200,6 +200,21 @@ fn a_parched_worker_takes_a_break_for_the_selected_source() {
 }
 
 #[test]
+fn a_break_does_not_wait_for_the_next_regular_rethink_interval() {
+    let mut f = at_work();
+    // Two game minutes after the normal 200-tick check. A real tanning replay
+    // fell from the critical line to starvation before that longer interval.
+    f.world.meta.tick += 2 * hf_sim::time::TICKS_PER_MINUTE;
+    f.world.agents[f.i].needs.hunger = 0.075;
+    decide::step(&mut f.world);
+    assert!(
+        matches!(&f.world.agents[f.i].activity, Activity::Going {then, ..}
+        if matches!(**then,Activity::Eating { item,.. } if item==f.food))
+    );
+    progress_and_leases(&f);
+}
+
+#[test]
 fn emergency_work_or_no_known_food_or_no_urgent_need_keeps_the_work() {
     let mut unknown = at_work();
     unknown.world.agents[unknown.i]
