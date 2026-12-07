@@ -2590,10 +2590,19 @@ impl SimHost {
         if let Some(un) = Self::upper_house_note(w, TilePos::new(x, y, z)) {
             notes.push(un.as_str());
         }
-        // Who built it, from the chronicle's built record (#292 item 2, WP-08 8.6).
+        // Attribution is separate for the cell, the paving under it and the roof above.
         if let Some(s) = self.session.as_ref() {
-            if let Some(b) = hf_sim::view::built::line(w, &s.chronicle, TilePos::new(x, y, z)) {
-                notes.push(b.as_str());
+            use hf_sim::view::built;
+            let at = TilePos::new(x, y, z);
+            for line in [
+                built::line(w, &s.chronicle, at),
+                built::floor_below_line(w, &s.chronicle, at),
+                built::roof_line(w, &s.chronicle, at),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                notes.push(line.as_str());
             }
         }
         d.set("notes", &notes);

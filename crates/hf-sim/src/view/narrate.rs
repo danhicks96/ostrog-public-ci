@@ -469,6 +469,8 @@ pub fn line(w: &World, e: &Event) -> String {
             }
             None => format!("{} finished building.", named_as(w, e.tick, *agent)),
         },
+        FloorBuilt { agent, .. } => format!("{} laid a floor.", named_as(w, e.tick, *agent)),
+        RoofBuilt { agent, .. } => format!("{} put up a roof.", named_as(w, e.tick, *agent)),
         Mined { agent, found, .. } => match found {
             Some(f) => format!("{} struck {} while mining.", named_as(w, e.tick, *agent), f),
             None => format!("{} mined rock.", named_as(w, e.tick, *agent)),

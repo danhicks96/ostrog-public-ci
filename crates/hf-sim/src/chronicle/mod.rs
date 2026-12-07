@@ -22,6 +22,9 @@ pub struct Chronicle {
 
 pub const SCHEMA_VERSION: i64 = 1;
 
+const FLOOR_LAYER: i64 = 1;
+const ROOF_LAYER: i64 = 2;
+
 impl Chronicle {
     pub fn open(path: &str) -> Result<Self> {
         let conn = Connection::open(path)?;
@@ -107,12 +110,14 @@ impl Chronicle {
                 intensity   REAL NOT NULL
             );
             -- Who built what where (#292 item 2, WP-08 8.6): one row per finished wall, door,
-            -- floor or structure. Its own table, not real_history: the Built event is Trace
-            -- (one wall is not news), and the history views count every real_history row.
+            -- floor, roof or structure. Its own table: most construction isn't real_history
+            -- news. Roofs and floors use a typed layer and a stable event ID for replay.
             CREATE TABLE IF NOT EXISTS built_record (
                 tick INTEGER NOT NULL,
                 x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL,
-                agent INTEGER NOT NULL
+                agent INTEGER NOT NULL,
+                layer INTEGER NOT NULL DEFAULT 0,
+                event_id INTEGER
             );
             CREATE INDEX IF NOT EXISTS built_record_at ON built_record(x, y, z);
             CREATE TABLE IF NOT EXISTS era_summary (
@@ -121,6 +126,30 @@ impl Chronicle {
                 kind TEXT NOT NULL, count INTEGER NOT NULL
             );
             "#,
+        )?;
+        // Preserve untyped older rows. No floor or roof attribution can be inferred for them.
+        for (column, alter) in [
+            (
+                "layer",
+                "ALTER TABLE built_record ADD COLUMN layer INTEGER NOT NULL DEFAULT 0",
+            ),
+            (
+                "event_id",
+                "ALTER TABLE built_record ADD COLUMN event_id INTEGER",
+            ),
+        ] {
+            let present = self.conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('built_record') WHERE name = ?1)",
+                [column],
+                |r| r.get::<_, bool>(0),
+            )?;
+            if !present {
+                self.conn.execute(alter, [])?;
+            }
+        }
+        self.conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS built_record_event ON built_record(event_id) WHERE event_id IS NOT NULL",
+            [],
         )?;
         self.conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?1)",
@@ -136,7 +165,8 @@ impl Chronicle {
         self.init_schema()
     }
 
-    /// Record a batch of events in one transaction. Trace-severity events are not persisted.
+    /// Record a batch of events in one transaction. Trace does not enter real history,
+    /// but construction traces still go into the build record.
     pub fn record(&mut self, events: &[Event]) -> Result<usize> {
         let tx = self.conn.transaction()?;
         let mut n = 0;
@@ -153,9 +183,27 @@ impl Chronicle {
             let mut built = tx.prepare_cached(
                 "INSERT INTO built_record(tick, x, y, z, agent) VALUES (?1,?2,?3,?4,?5)",
             )?;
+            use crate::events::EventKind::{Built, FloorBuilt, RoofBuilt};
             for e in events {
-                if let crate::events::EventKind::Built { agent, at, .. } = &e.kind {
-                    built.execute(params![e.tick, at.x, at.y, at.z, agent.0])?;
+                match &e.kind {
+                    Built { agent, at, .. } => {
+                        built.execute(params![e.tick, at.x, at.y, at.z, agent.0])?;
+                    }
+                    FloorBuilt { agent, at } | RoofBuilt { agent, at } => {
+                        let layer = if matches!(e.kind, RoofBuilt { .. }) {
+                            ROOF_LAYER
+                        } else {
+                            FLOOR_LAYER
+                        };
+                        // Surface jobs are infrequent. Leave this statement untouched on the common path.
+                        tx.prepare_cached(
+                            "INSERT INTO built_record(tick, x, y, z, agent, layer, event_id)
+                             VALUES (?1,?2,?3,?4,?5,?6,?7)
+                             ON CONFLICT(event_id) WHERE event_id IS NOT NULL DO NOTHING",
+                        )?
+                        .execute(params![e.tick, at.x, at.y, at.z, agent.0, layer, e.id.0])?;
+                    }
+                    _ => {}
                 }
                 if e.severity == Severity::Trace {
                     continue;
@@ -189,21 +237,56 @@ impl Chronicle {
         Ok(n)
     }
 
-    /// Who last built what stands at `p`, and when (#292 item 2): the newest `built_record` row
-    /// for the tile. None for things that stood before the record began or were never built.
+    /// Who last built what stands in the cell (#292 item 2), excluding the roof layer overhead.
+    /// None for things that stood before the record began or were never built.
     pub fn built_at(&self, p: crate::ids::TilePos) -> Result<Option<(u64, crate::ids::AgentId)>> {
+        Ok(self.tile_build_at(p)?.map(|(tick, who, _)| (tick, who)))
+    }
+
+    /// The latest build at this cell is a floor, not a later wall or piece of furniture.
+    pub fn floor_built_at(
+        &self,
+        p: crate::ids::TilePos,
+    ) -> Result<Option<(u64, crate::ids::AgentId)>> {
+        Ok(self
+            .tile_build_at(p)?
+            .and_then(|(tick, who, layer)| (layer == FLOOR_LAYER).then_some((tick, who))))
+    }
+
+    fn tile_build_at(
+        &self,
+        p: crate::ids::TilePos,
+    ) -> Result<Option<(u64, crate::ids::AgentId, i64)>> {
         let mut st = self.conn.prepare_cached(
-            "SELECT tick, agent FROM built_record WHERE x = ?1 AND y = ?2 AND z = ?3 \
+            "SELECT tick, agent, layer FROM built_record WHERE x = ?1 AND y = ?2 AND z = ?3 AND layer != ?4
              ORDER BY rowid DESC LIMIT 1",
         )?;
-        let mut rows = st.query(params![p.x, p.y, p.z])?;
-        Ok(match rows.next()? {
-            Some(r) => Some((
-                r.get::<_, i64>(0)? as u64,
-                crate::ids::AgentId(r.get::<_, i64>(1)? as u32),
-            )),
-            None => None,
-        })
+        let mut rows = st.query(params![p.x, p.y, p.z, ROOF_LAYER])?;
+        rows.next()?
+            .map(|r| {
+                Ok((
+                    r.get::<_, i64>(0)? as u64,
+                    crate::ids::AgentId(r.get::<_, i64>(1)? as u32),
+                    r.get(2)?,
+                ))
+            })
+            .transpose()
+    }
+
+    /// The builder of the current roof. A record for an older roof does not name this one.
+    pub fn roof_builder_at(
+        &self,
+        p: crate::ids::TilePos,
+        built: u64,
+    ) -> Result<Option<crate::ids::AgentId>> {
+        let mut st = self.conn.prepare_cached(
+            "SELECT agent FROM built_record WHERE x = ?1 AND y = ?2 AND z = ?3 AND layer = ?4 AND tick = ?5
+             ORDER BY rowid DESC LIMIT 1",
+        )?;
+        let mut rows = st.query(params![p.x, p.y, p.z, ROOF_LAYER, built])?;
+        rows.next()?
+            .map(|r| Ok(crate::ids::AgentId(r.get::<_, i64>(0)? as u32)))
+            .transpose()
     }
 
     /// The real_history row id of a recorded event, if it was persisted.

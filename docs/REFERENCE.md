@@ -602,6 +602,8 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Harvested | harvested | Minor | {agent} harvested a crop. |
 | Hauled | hauled | Trace, Minor | {agent} carried goods to the stockpile. |
 | Built | built | Trace | {k} / {agent} finished the {what}. / {agent} finished building. / cooking pot / carpenter's bench |
+| FloorBuilt | floor_built | Trace | {agent} laid a floor. |
+| RoofBuilt | roof_built | Trace | {agent} put up a roof. |
 | Mined | mined | Notable | {agent} struck {f} while mining. / {agent} mined rock. |
 | Cooked | cooked | Minor | {agent} cooked a meal. |
 | Talked | talked | Minor | {a} and {b} talked {how}. / warmly / a while |
@@ -1412,7 +1414,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3451 strings (click to open)</summary>
+<details><summary>3454 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3766,42 +3768,42 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:487 | digging |
 | systems/work.rs:563 | the old valley |
 | systems/work.rs:589 | studying the {what} left at {site} |
-| systems/work.rs:1088 | chop |
-| systems/work.rs:1170 | mine |
-| systems/work.rs:1172 | iron ore |
-| systems/work.rs:1181 | mine |
-| systems/work.rs:1183 | copper ore |
+| systems/work.rs:1104 | chop |
 | systems/work.rs:1186 | mine |
-| systems/work.rs:1196 | mine |
-| systems/work.rs:1198 | coal |
-| systems/work.rs:1218 | mine |
-| systems/work.rs:1226 | mine |
-| systems/work.rs:1228 | rough gems |
-| systems/work.rs:1239 | mine |
-| systems/work.rs:1268 | {f} here |
-| systems/work.rs:1287 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1289 |  around a still pool |
-| systems/work.rs:1292 | a cave |
-| systems/work.rs:1367 | dig |
-| systems/work.rs:1383 | a way down |
-| systems/work.rs:1419 | dig |
-| systems/work.rs:1476 | harvest |
-| systems/work.rs:1578 | beating at a fire |
-| systems/work.rs:1590 | poultice |
-| systems/work.rs:1694 | {n} {} |
-| systems/work.rs:1696 |  and  |
-| systems/work.rs:1766 | craft |
-| systems/work.rs:1775 | craft |
-| systems/work.rs:1802 | set with a {gem_name} |
-| systems/work.rs:1856 | cook |
-| systems/work.rs:1869 | cook |
-| systems/work.rs:1932 | from a boar's tusk |
-| systems/work.rs:1934 | from a wolf's bite |
-| systems/work.rs:1950 | hunted |
-| systems/work.rs:1974 | hunt |
-| systems/work.rs:1982 | hunt |
-| systems/work.rs:2115 | set about putting a lamp where they work below |
-| systems/work.rs:2116 | because it is too dark down there to see the rock |
+| systems/work.rs:1188 | iron ore |
+| systems/work.rs:1197 | mine |
+| systems/work.rs:1199 | copper ore |
+| systems/work.rs:1202 | mine |
+| systems/work.rs:1212 | mine |
+| systems/work.rs:1214 | coal |
+| systems/work.rs:1234 | mine |
+| systems/work.rs:1242 | mine |
+| systems/work.rs:1244 | rough gems |
+| systems/work.rs:1255 | mine |
+| systems/work.rs:1284 | {f} here |
+| systems/work.rs:1303 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1305 |  around a still pool |
+| systems/work.rs:1308 | a cave |
+| systems/work.rs:1383 | dig |
+| systems/work.rs:1399 | a way down |
+| systems/work.rs:1435 | dig |
+| systems/work.rs:1492 | harvest |
+| systems/work.rs:1594 | beating at a fire |
+| systems/work.rs:1606 | poultice |
+| systems/work.rs:1710 | {n} {} |
+| systems/work.rs:1712 |  and  |
+| systems/work.rs:1782 | craft |
+| systems/work.rs:1791 | craft |
+| systems/work.rs:1818 | set with a {gem_name} |
+| systems/work.rs:1872 | cook |
+| systems/work.rs:1885 | cook |
+| systems/work.rs:1948 | from a boar's tusk |
+| systems/work.rs:1950 | from a wolf's bite |
+| systems/work.rs:1966 | hunted |
+| systems/work.rs:1990 | hunt |
+| systems/work.rs:1998 | hunt |
+| systems/work.rs:2131 | set about putting a lamp where they work below |
+| systems/work.rs:2132 | because it is too dark down there to see the rock |
 | view/alive.rs:46 | died |
 | view/alive.rs:46 | captured |
 | view/alive.rs:46 | broke |
@@ -4071,8 +4073,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:688 | Snare set here |
 | view/block.rs:722 | died here |
 | view/block.rs:723 | Body of {} ({how}) |
-| view/built.rs:22 | someone no longer remembered |
-| view/built.rs:24 | Built by {name}, {} |
+| view/built.rs:17 | Built |
+| view/built.rs:30 | Floor laid |
+| view/built.rs:37 | Roof built |
+| view/built.rs:47 | someone no longer remembered |
+| view/built.rs:49 | {action} by {name}, {} |
 | view/catch_up_census.rs:24 | died |
 | view/catch_up_census.rs:24 | born |
 | view/catch_up_census.rs:24 | paired |
@@ -4689,27 +4694,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1852 | It was over {}. |
-| view/narrate.rs:1858 | because they were  |
-| view/narrate.rs:1859 | the missing |
-| view/narrate.rs:1860 | They were worried about the people still missing. |
-| view/narrate.rs:1862 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1863 | They broke down {cause}. |
-| view/narrate.rs:1866 | No one could name the cause. |
-| view/narrate.rs:1898 | some {} |
-| view/narrate.rs:1899 | a torch |
-| view/narrate.rs:1900 | a sheaf of grain |
-| view/narrate.rs:1901 | a stone block |
-| view/narrate.rs:1920 | aeiouAEIOU |
-| view/narrate.rs:1921 | {} {what} |
-| view/narrate.rs:1921 | an |
-| view/narrate.rs:1921 | a |
-| view/narrate.rs:1927 | first |
-| view/narrate.rs:1928 | second |
-| view/narrate.rs:1929 | third |
-| view/narrate.rs:1930 | fourth |
-| view/narrate.rs:1931 | fifth |
-| view/narrate.rs:1932 | {n}th |
+| view/narrate.rs:1854 | It was over {}. |
+| view/narrate.rs:1860 | because they were  |
+| view/narrate.rs:1861 | the missing |
+| view/narrate.rs:1862 | They were worried about the people still missing. |
+| view/narrate.rs:1864 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1865 | They broke down {cause}. |
+| view/narrate.rs:1868 | No one could name the cause. |
+| view/narrate.rs:1900 | some {} |
+| view/narrate.rs:1901 | a torch |
+| view/narrate.rs:1902 | a sheaf of grain |
+| view/narrate.rs:1903 | a stone block |
+| view/narrate.rs:1922 | aeiouAEIOU |
+| view/narrate.rs:1923 | {} {what} |
+| view/narrate.rs:1923 | an |
+| view/narrate.rs:1923 | a |
+| view/narrate.rs:1929 | first |
+| view/narrate.rs:1930 | second |
+| view/narrate.rs:1931 | third |
+| view/narrate.rs:1932 | fourth |
+| view/narrate.rs:1933 | fifth |
+| view/narrate.rs:1934 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |

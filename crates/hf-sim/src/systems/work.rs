@@ -909,17 +909,24 @@ fn apply_effect(
             let below = pos.offset(0, 0, -1);
             let under = w.grid.get(below);
             let stair = current.shape.connects_up() || current.shape.connects_down();
-            if under.shape == Shape::Wall && !under.flags.has(TileFlags::DOOR) {
+            let at = if under.shape == Shape::Wall && !under.flags.has(TileFlags::DOOR) {
                 w.grid.set(below, Tile::solid(m));
-                w.built_of.insert(below, built_of(&d, m));
+                below
             } else if stair {
                 return;
             } else if crate::building::floor_supported(w, pos) {
                 w.grid.set(pos, Tile::floor(m));
-                w.built_of.insert(pos, built_of(&d, m));
+                pos
             } else {
                 return;
-            }
+            };
+            w.built_of.insert(at, built_of(&d, m));
+            w.events.push(
+                tick,
+                Some(at),
+                Severity::Trace,
+                EventKind::FloorBuilt { agent: who, at },
+            );
         }
         DesignationKind::BuildRoof(m) => {
             // How well it is made decides how much snow it will bear (building.rs).
@@ -963,6 +970,15 @@ fn apply_effect(
                     quality,
                     built: tick,
                     snow: 0.0,
+                },
+            );
+            w.events.push(
+                tick,
+                Some(pos),
+                Severity::Trace,
+                EventKind::RoofBuilt {
+                    agent: who,
+                    at: pos,
                 },
             );
         }
@@ -2285,4 +2301,147 @@ fn built_of(d: &crate::work::Designation, named: Material) -> Material {
         .map(|q| q.material)
         .filter(|m| *m != Material::AIR)
         .unwrap_or(named)
+}
+
+#[cfg(test)]
+mod construction_history_tests {
+    use super::*;
+    use crate::agents::Species;
+    use crate::chronicle::Chronicle;
+    use crate::ids::TilePos;
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+    use crate::Session;
+
+    fn world() -> Session {
+        let mut w = World::generate(952, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.meta.tick = 123;
+        w.spawn_agent(Species::Person, TilePos::new(30, 30, 2));
+        let mut s = Session::new(w, Chronicle::in_memory().unwrap());
+        s.write_pending().unwrap();
+        s
+    }
+
+    fn finish(w: &mut World, kind: DesignationKind, pos: TilePos) {
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        apply_effect(w, w.agents.len() - 1, id, None);
+    }
+
+    #[test]
+    fn completed_floors_are_recorded_at_the_cell_that_changed() {
+        let mut s = world();
+        let builder = s.world.agents.last().unwrap().id;
+        let ground_order = TilePos::new(31, 31, 2);
+        let ground = ground_order.offset(0, 0, -1);
+        let upper = TilePos::new(36, 36, 3);
+        let rejected = TilePos::new(40, 40, 3);
+        s.world
+            .grid
+            .set(upper.offset(1, 0, -1), Tile::solid(Material::WOOD));
+        assert!(crate::building::floor_supported(&s.world, upper));
+        assert!(!crate::building::floor_supported(&s.world, rejected));
+        let before = s.chronicle.count().unwrap();
+        let tick = s.world.tick();
+        finish(
+            &mut s.world,
+            DesignationKind::BuildFloor(Material::STONE_BLOCK),
+            ground_order,
+        );
+        finish(
+            &mut s.world,
+            DesignationKind::BuildFloor(Material::WOOD),
+            upper,
+        );
+        finish(
+            &mut s.world,
+            DesignationKind::BuildFloor(Material::WOOD),
+            rejected,
+        );
+        assert_eq!(s.world.grid.get(ground).material, Material::STONE_BLOCK);
+        assert_eq!(s.world.grid.get(upper).shape, Shape::Floor);
+        assert!(!s.world.built_of.contains_key(&rejected));
+        s.write_pending().unwrap();
+        assert_eq!(s.chronicle.built_at(ground).unwrap(), Some((tick, builder)));
+        assert_eq!(s.chronicle.built_at(upper).unwrap(), Some((tick, builder)));
+        assert_eq!(s.chronicle.built_at(ground_order).unwrap(), None);
+        assert!(
+            crate::view::built::floor_below_line(&s.world, &s.chronicle, ground_order)
+                .unwrap()
+                .starts_with("Floor laid by ")
+        );
+        assert_eq!(s.chronicle.built_at(rejected).unwrap(), None);
+        assert_eq!(s.chronicle.count().unwrap(), before);
+    }
+
+    #[test]
+    fn roofs_keep_their_builder_separate_from_the_floor_and_stop_showing_after_removal() {
+        let mut s = world();
+        let floor_builder = s.world.agents.last().unwrap().id;
+        let upper = TilePos::new(36, 36, 3);
+        s.world
+            .grid
+            .set(upper.offset(1, 0, -1), Tile::solid(Material::WOOD));
+        s.world
+            .grid
+            .set(upper.offset(1, 0, 0), Tile::solid(Material::WOOD));
+        assert!(crate::building::floor_supported(&s.world, upper));
+        assert!(crate::building::supported(&s.world, upper));
+        let floor_tick = s.world.tick();
+        finish(
+            &mut s.world,
+            DesignationKind::BuildFloor(Material::WOOD),
+            upper,
+        );
+        s.world.meta.tick += 20;
+        let roof_tick = s.world.tick();
+        let roof_builder = s
+            .world
+            .spawn_agent(Species::Person, TilePos::new(30, 30, 2));
+        let roof_name = s.world.agents.last().unwrap().name.clone();
+        let before = s.chronicle.count().unwrap();
+        finish(
+            &mut s.world,
+            DesignationKind::BuildRoof(Material::THATCH),
+            upper,
+        );
+        s.write_pending().unwrap();
+
+        assert_eq!(
+            s.chronicle.built_at(upper).unwrap(),
+            Some((floor_tick, floor_builder))
+        );
+        assert_eq!(
+            s.chronicle.roof_builder_at(upper, roof_tick).unwrap(),
+            Some(roof_builder)
+        );
+        assert_eq!(
+            s.chronicle.roof_builder_at(upper, floor_tick).unwrap(),
+            None
+        );
+        let roof_line = crate::view::built::roof_line(&s.world, &s.chronicle, upper).unwrap();
+        assert!(
+            roof_line.starts_with(&format!("Roof built by {roof_name},")),
+            "{roof_line}"
+        );
+        assert_eq!(s.chronicle.count().unwrap(), before);
+        s.world.roofs.remove(&upper);
+        assert!(crate::view::built::roof_line(&s.world, &s.chronicle, upper).is_none());
+        assert!(crate::view::built::line(&s.world, &s.chronicle, upper).is_some());
+    }
 }
