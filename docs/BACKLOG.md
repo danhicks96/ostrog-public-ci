@@ -3554,7 +3554,7 @@ Inner life. When the stores run short, the hard workers should be the first out 
 
 ### OST-553 · Nobody can say whether a person sticks to one kind of work: add work hours by family to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 Inner life. Sibling items need a before number for "the carpenter mostly saws". Tracking issue: [#562](https://github.com/danhicks96/ostrog-public-ci/issues/562).
 
@@ -3770,7 +3770,7 @@ The slices before this one change the shape of the formula with first-cut consta
 
 ### OST-209 · Ten quarrels in two days weigh −3.0 but four ghost sightings weigh one: stack thoughts with limits
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 RimWorld gives each thought def a stack limit and a multiplier for each extra copy, so a run of the same misfortune hurts more than one, but not without bound. Without it a bad day of squabbles reads as a catastrophe and a haunting reads as nothing. Tracking issue: [#254](https://github.com/danhicks96/ostrog-public-ci/issues/254).
 
@@ -4574,7 +4574,7 @@ RimWorld's cleanliness is the most visible room stat, and the one people can fix
 
 ### OST-319 · With two free beds at the same distance, people pick by id, not by which room is better
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 A normal person takes the better bed when it costs nothing. Envy and ownership come later (the audit's wants and possessions item). Tracking issue: [#495](https://github.com/danhicks96/ostrog-public-ci/issues/495).
 
@@ -4896,7 +4896,7 @@ A hoard is a story only when someone notices it. Tracking issue: [#270](https://
 
 ### OST-383 · The dead's named clothes are set on the ground beside the heir, who then puts on someone else's
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 Wearing a dead partner's coat is a quiet, visible act of grief. Tracking issue: [#276](https://github.com/danhicks96/ostrog-public-ci/issues/276).
 
@@ -5420,7 +5420,7 @@ Measurement. If each inner-life fix writes its own bereavement scene, the scenes
 
 ### OST-499 · Add the shared "partner dies" scene and print today's grief curve on it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 Inner life: a related item will claim "grief lasts"; they need the same scene and a printed before. Tracking issue: [#228](https://github.com/danhicks96/ostrog-public-ci/issues/228).
 

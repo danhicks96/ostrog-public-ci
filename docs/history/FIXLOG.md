@@ -1,5 +1,27 @@
 # Fix log
 
+## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
+
+- A soak save built from one save's world and a later save's chronicle, with the manifest hash
+  edited to match, passed `verify` and was then refused by `resume`: "chronicle is ahead of the
+  world". Verify checked hashes only. The tick cross-check ran only on the load path.
+- Verify now reads the chronicle's last recorded tick in place (one indexed lookup, no sidecar
+  files) and refuses a chronicle ahead of the manifest's tick. The guard stitches two real saves:
+  both originals verify and load, the stitched one fails verify and load, and the ring skips it.
+  Verify still does not decode the world, so a seed-only manifest edit is refused on load.
+## 2026-12-07 — find why the industrious stand about with work open to them (#979)
+
+- The OST-497 census showed orders open in reach during almost every standing hour. The extended
+  `work_supply` census now gives each such hour the first reason the work loop gives. Outscored
+  is 71% (seed 5) and 69% (seed 8) of the industrious's hours. Pressing need is about 20%,
+  hunger and withdrawal the rest, and skipped orders under 1%.
+- Following the industrious through the Why? lens, a day each, shows two causes. Resting a
+  moment beat work in 49% and 37% of those hours, with the best work at a median 0.68 and 0.77 of
+  Loiter's score (#997). Decisions to work that never started account for about 21%: only 18%
+  and 37% of decisions to work started, most failing on hauls whose stack had been eaten or
+  gathered before the hourly sweep (#998). The census is read-only: the digest is the same
+  traced and untraced.
+
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 
 - People ate standing where the food lay, even with a table and a free stool a few steps off,
