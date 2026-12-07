@@ -14,7 +14,7 @@ const HUD_MAX := 900.0
 const INSPECT_W := 340.0
 ## The panels read in the middle of the screen: announcements wait while one is open (D91,
 ## FIXLOG 2026-11-14). The inspect, block and help panels sit at the edges, clear of them.
-const TOAST_HOLDING_PANELS := [&"summary", &"legends", &"people", &"waiting", &"favourites", &"timelapse"]
+const TOAST_HOLDING_PANELS := [&"summary", &"legends", &"people", &"waiting", &"favourites", &"timelapse", &"feedlog"]
 
 static func toasts_held(open_ids: Array, settings_open: bool) -> bool:
 	if settings_open:
@@ -170,6 +170,20 @@ static func catch_up_rect(view: Vector2, hud_bottom: float, content_h: float) ->
 	var top := hud_bottom + 8.0
 	var room := maxf(160.0, view.y - HELP_BAR_ROOM - top)
 	return Rect2(10.0, top, minf(CATCH_UP_W, view.x - 20.0), minf(content_h, room))
+
+## The feed log's width (#411, OST-865): wider than Catch Up, since its lines are the feed's own.
+const FEED_LOG_W := 560.0
+
+## Where the feed log goes: at the left edge under the HUD like Catch Up, but the full room down
+## to the bottom bar, since it is a scrollback to read through rather than a card as tall as
+## its text.
+static func feed_log_rect(view: Vector2, hud_bottom: float, beside_catch_up := false) -> Rect2:
+	var top := hud_bottom + 8.0
+	var room := maxf(160.0, view.y - HELP_BAR_ROOM - top)
+	var left := 10.0
+	if beside_catch_up and view.x >= CATCH_UP_W + FEED_LOG_W + 30.0:
+		left += CATCH_UP_W + 10.0
+	return Rect2(left, top, minf(FEED_LOG_W, view.x - 20.0), room)
 
 # People sheet columns for the dead (entity_layer.gd P_FALL, P_LYING).
 const P_FALL := 32
@@ -458,6 +472,7 @@ const BAR_ITEMS := [
 	{"id": "announce", "group": "views", "label": "Alerts", "key": "N", "tip": "Cycle which events appear as top-screen announcements [N]"},
 	{"id": "pause_major", "group": "views", "label": "Pause!", "key": "Shift+N", "tip": "Toggle pausing automatically when a major event happens [Shift+N]"},
 	{"id": "catchup", "group": "views", "label": "Catch Up", "key": "U", "tip": "What happened while you were away; pick a span [U]"},
+	{"id": "feedlog", "group": "views", "label": "Feed log", "key": "E", "tip": "Feed log: scroll back through the last 400 feed lines, filter them, click one to look where it happened [E]"},
 	{"id": "waiting", "group": "views", "label": "Waiting", "key": "K", "tip": "Work nobody has taken, and why [K]"},
 	{"id": "bookmarks", "group": "views", "label": "Marks", "key": "F1–F8", "tip": "Camera bookmarks: jump to F1–F8 or save with Ctrl+F1–F8 [F1–F8]"},
 	{"id": "save", "group": "system", "label": "Save", "key": "F5", "tip": "Save the valley to the manual slot [F5]"},
@@ -694,6 +709,76 @@ static func feed_fold(lines: Array, line: Dictionary) -> Array:
 	var out2 := lines.duplicate()
 	out2.append(line)
 	return out2
+
+# ---------------------------------------------------------------- feed log (#411, OST-865)
+## The showing feed forgets: it caps at a handful of lines and each expires by its hold, so a
+## line a watcher missed is gone for good. The log keeps the same folded lines, bounded, to
+## scroll back through. It is the client's own memory only: nothing here is saved, and the
+## chronicle and Catch Up keep their own records untouched.
+const FEED_LOG_MAX := 400
+## The "lives and deaths" filter keeps the rows the sim kinds as a birth or a death.
+const FEED_LOG_LIFE_KINDS := ["born", "died"]
+const FEED_LOG_BUILDING_KINDS := ["built", "house_stage", "walled", "moved_camp", "propped"]
+const FEED_LOG_TROUBLE_KINDS := [
+	"raided", "attacked", "starving", "parched", "cave_in", "collapse", "roof_fell",
+	"upper_floor_fell", "festered", "vermin_bite", "exhausted", "bitten", "raised_alarm",
+	"caravan_lost", "community_ended", "plan_failed", "breached", "would_not_stay",
+	"fire_started", "burned", "water_broke_in", "stores_failed", "fell_ill", "besieged",
+]
+const FEED_LOG_FILTERS := [
+	{"id": "all", "label": "Everything"},
+	{"id": "lives", "label": "Lives and deaths"},
+	{"id": "troubles", "label": "Troubles"},
+	{"id": "building", "label": "Building"},
+]
+
+## Add one feed line to the log: it folds exactly as the showing feed folds (feed_fold), and
+## the oldest lines fall off so the log never holds more than FEED_LOG_MAX.
+static func feed_log_push(log: Array, line: Dictionary) -> Array:
+	var out := feed_fold(log, line)
+	while out.size() > FEED_LOG_MAX:
+		out.pop_front()
+	return out
+
+## Whether one log line survives a category filter and a name search. The search reads the raw
+## line, so a name is found however the line was folded or coloured.
+static func feed_log_keeps(line: Dictionary, filter_id: String, name_query: String) -> bool:
+	var kind := str(line.get("kind", ""))
+	match filter_id:
+		"lives":
+			if not FEED_LOG_LIFE_KINDS.has(kind): return false
+		"troubles":
+			if not FEED_LOG_TROUBLE_KINDS.has(kind): return false
+		"building":
+			if not FEED_LOG_BUILDING_KINDS.has(kind): return false
+	var q := name_query.strip_edges().to_lower()
+	if q != "" and not str(line.get("raw", "")).to_lower().contains(q):
+		return false
+	return true
+
+## The lines the log panel shows: those the filter and the search keep, newest first.
+static func feed_log_filter(log: Array, filter_id: String, name_query: String) -> Array:
+	var out := []
+	for i in range(log.size() - 1, -1, -1):
+		if feed_log_keeps(log[i], filter_id, name_query):
+			out.append(log[i])
+	return out
+
+## Format each event as one paragraph with its own link, or plain text when it has no place.
+## Escape the content, so only the renderer can introduce a link or a paragraph break.
+static func feed_log_text(lines: Array) -> String:
+	if lines.is_empty():
+		return "[color=#b8b09a]No matching feed lines yet.[/color]"
+	var paragraphs := PackedStringArray()
+	for l in lines:
+		var p: Vector3i = l["pos"]
+		var raw := str(l["raw"]).replace("[", "[lb]").replace("\n", " ").replace("\r", " ")
+		var because := str(l["because"]).replace("[", "[lb]").replace("\n", " ").replace("\r", " ")
+		var txt := format_feed_line(raw, because, l["col"], l["fav"], l["sev"])
+		if p.x >= 0:
+			txt = "[url=%d]%s[/url]" % [l["serial"], txt]
+		paragraphs.append(txt)
+	return "\n".join(paragraphs)
 
 ## Which time this is that `key` is toasted within ten game-days (288 000 ticks): records `tick` in
 ## `key_counts` (key -> ticks, oldest first) and returns 1 for news, 2 and 3 for "again", 4 and on

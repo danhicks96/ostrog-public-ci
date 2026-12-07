@@ -12,6 +12,7 @@ const TimelapsePanel := preload("res://scripts/timelapse_panel.gd")
 const Effects := preload("res://scripts/render/effects.gd")
 const WorldView := preload("res://scripts/world_view.gd")
 const LightLayer := preload("res://scripts/render/light_layer.gd")
+const DawnLetters := preload("res://scripts/dawn_letters.gd")
 
 class EffectsView:
 	extends RefCounted
@@ -503,6 +504,120 @@ func test_person_inspection_renders_body_layers_and_treatment() -> void:
 	check(Rules.format_body_summary("") == "", "empty body summary adds no empty section")
 	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(main_source.contains("Rules.format_body_summary"), "person inspector uses the body formatter")
+
+# OST-142 and OST-143: a stand-in for the bridge with a built two-page Year 1 and nothing in
+# any other year; like the simulation, it answers a page past the last with the last.
+class YearSim:
+	extends RefCounted
+	func history_year_in(year: int, page: int, group: String) -> Dictionary:
+		if year != 0 or group == "world":
+			return {"year": year, "label": "Year %d" % (year + 1), "page": 0, "pages": 0, "total": 0, "lines": PackedStringArray()}
+		var p := clampi(page, 0, 1)
+		var lines := PackedStringArray(["first-page line  [url=why:7]why?[/url]"] if p == 0 else ["second-page line"])
+		if group == "lives":
+			lines = PackedStringArray(["life page %d" % (p + 1)])
+		return {"year": 0, "label": "Year 1", "page": p, "pages": 2, "total": 31, "lines": lines}
+
+# OST-142: a colony year opens in History, pages later and earlier, and closes; the rest of
+# the panel stays. The links followed are the ones the panel's own text holds.
+func test_history_year_expands_and_pages() -> void:
+	const HistoryPanel := preload("res://scripts/history_panel.gd")
+	var d := {
+		"colony": [["Year 2", "", 1], ["Year 1", "born 1, died 2", 0]],
+		"lines": ["a record line"], "customs": ["a custom line"],
+		"valley": [["3 years before the portal", "lives lived 2"]],
+		"world": [["Up to 99 years before the portal", "realms rose 1", PackedStringArray(["a realm rose"])]],
+	}
+	var panel = HistoryPanel.new()
+	var sim := YearSim.new()
+	var closed: String = panel.text(d, sim)
+	check(closed.contains("[url=year:0][b]Year 1[/b][/url]  born 1, died 2"), "a colony year is a link beside its counts")
+	check(closed.contains("[b]Year 2[/b][/url]  quiet") and not closed.contains("first-page line"), "years start closed")
+	check(panel.follow("year:0"), "the year's link is taken")
+	var one: String = panel.text(d, sim)
+	check(one.contains("first-page line  [url=why:7]why?[/url]") and not one.contains("second-page line"), "page 1 shows")
+	check(one.contains("page 1 of 2 (31 entries)"), "and says which page it is")
+	check(one.contains("[url=year:0:1]later >[/url]") and not one.contains("< earlier"), "with a later link only")
+	check(one.split("\n")[panel.open_line].contains("[b]Year 1[/b]"), "the opened year's line is known")
+	for kept in ["a record line", "a custom line", "lives lived 2", "a realm rose"]:
+		check(one.contains(kept) and closed.contains(kept), "the panel keeps %s" % kept)
+	check(panel.follow("year:0:1"), "later is taken")
+	var two: String = panel.text(d, sim)
+	check(two.contains("second-page line") and not two.contains("first-page line"), "page 2 shows")
+	check(two.contains("[url=year:0:0]< earlier[/url]") and not two.contains("later >"), "with an earlier link only")
+	check(panel.follow("year:0:0") and panel.text(d, sim) == one, "earlier returns to page 1")
+	check(panel.follow("year:0:99") and panel.text(d, sim) == two and panel.open_page == 1, "a page past the end is the last")
+	for bad in ["why:7", "year", "year:", "year:x", "year:-1", "year:0:-1", "year:0:1:2"]:
+		check(not panel.follow(bad) and panel.open_year == 0 and panel.open_page == 1, "'%s' is no year link" % bad)
+	check(panel.follow("year:1"), "another year opens")
+	var empty: String = panel.text(d, sim)
+	check(empty.contains(HistoryPanel.EMPTY_YEAR) and not empty.contains("page 1 of") and not empty.contains("second-page line"), "an empty year says so, and only it is open")
+	check(panel.follow("year:1") and panel.text(d, sim) == closed, "its link again closes it")
+	# The real bridge: a colony year row carries the year that history_year opens.
+	var real := SimHost.new()
+	check(real.opening(5, [0, 1, 2], PackedInt64Array([]), "steady") == "", "a new world")
+	var h: Dictionary = real.history(14)
+	check(h["colony"].size() > 0, "the new world has its first year")
+	if h["colony"].size() > 0:
+		var year := int(h["colony"][0][2])
+		var y: Dictionary = real.history_year(year, 0)
+		check(year == 0 and y["label"] == "Year 1", "it is Year 1")
+		check(y["total"] > 0 and y["lines"].size() == mini(int(y["total"]), 30), "its first page has the arrival's lines")
+		check(int(real.history_year(-1, 0)["pages"]) == 0, "a negative year has no pages")
+		check(real.history_year(year, -5) == y, "a negative page is the first")
+	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(main_source.contains("history_panel.follow(page)"), "the History panel's links reach the year view")
+	real.free()
+
+# OST-143: only the open year's group changes. Paging keeps it, and an empty group still has a way back.
+func test_history_year_group_links_preserve_page_scope() -> void:
+	const HistoryPanel := preload("res://scripts/history_panel.gd")
+	var panel := HistoryPanel.new()
+	var fixture := YearSim.new()
+	var d := {"colony": [["Year 1", "", 0], ["Year 2", "", 1]], "lines": ["recent line"],
+		"customs": [], "valley": [], "world": []}
+	check(panel.follow("year:0") and panel.follow("year:0:1"), "an unfiltered second page")
+	var unfiltered := panel.text(d, fixture)
+	for group in ["lives", "troubles", "customs", "building", "world"]:
+		check(unfiltered.contains("[url=year-group:0:%s]" % group), "the open year has a %s link" % group)
+	check(panel.follow("year-group:0:lives") and panel.open_page == 0, "choosing a group starts on page 1")
+	var first := panel.text(d, fixture)
+	check(first.contains("life page 1") and not first.contains("first-page line") and first.contains("recent line"),
+		"the native request's group changes only the opened year")
+	check(panel.follow("year:0:1") and panel.text(d, fixture).contains("life page 2")
+		and panel.open_group == "lives", "Later stays in the selected group")
+	check(not panel.follow("year-group:1:world") and not panel.follow("year-group:0:unknown")
+		and panel.open_group == "lives" and panel.open_page == 1, "stale and unknown group links change nothing")
+	check(panel.follow("year-group:0:world"), "choose an empty group")
+	var empty := panel.text(d, fixture)
+	check(empty.contains(HistoryPanel.EMPTY_GROUP) and empty.contains("[url=year-group:0:all]")
+		and not empty.contains("later >"), "empty group keeps the filters and needs no page")
+	check(panel.follow("year-group:0:all") and panel.text(d, fixture).contains("first-page line"), "All resets to first page")
+	check(panel.follow("year-group:0:lives") and panel.follow("year:1") and panel.open_group == "all",
+		"another year opens unfiltered")
+
+func test_history_group_crosses_the_native_bridge() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var plants: PackedInt32Array = sim.plants()
+	var lit := false
+	for i in range(0, plants.size(), 6):
+		if sim.ignite_at(plants[i], plants[i + 1]):
+			lit = true
+			break
+	check(lit, "fixture lights a told native fire")
+	# Native history reads the chronicle. The next step records the ignition there.
+	sim.step(1)
+	sim.sync()
+	var all: Dictionary = sim.history_year(0, 0)
+	var world: Dictionary = sim.history_year_in(0, 0, "world")
+	var lives: Dictionary = sim.history_year_in(0, 0, "lives")
+	check(sim.history_year_in(0, 0, "all") == all, "legacy All stays the default")
+	check("\n".join(world.get("lines", [])).contains("Fire set for a review!"), "World keeps the real told fire")
+	check(not "\n".join(lives.get("lines", [])).contains("Fire set for a review!")
+		and int(lives.get("total", -1)) < int(all.get("total", -1)), "Lives excludes the fire and has its own total")
+	check(sim.history_year_in(0, 0, "unknown").is_empty(), "the bridge rejects unknown group keys")
+	sim.free()
 
 # #561: the history reel plays the realm's years in order within a bounded time, hurries to its
 # end on the first press and comes into the world on the next; it shows the recorded lines.
@@ -2239,6 +2354,257 @@ func test_unreadable_autosaves_are_not_reused_by_a_new_valley() -> void:
 
 # OST-011: Catch Up has its own panel at the left edge under the HUD, as tall as its text, clear of
 # the middle where the reading panels (History among them) open, and clear of the bottom bar.
+# OST-861: a stand-in for `catch_up_span("previous_day")` answered on day `day`.
+func _yesterday_card(epoch: int, day: int, has_news: bool, text := "news") -> Dictionary:
+	var d: Dictionary = DawnLetters.yesterday_window(epoch, day)
+	d["text"] = text
+	d["has_news"] = has_news
+	return d
+
+func _dawn_tick(epoch: int, day: int) -> int:
+	return epoch + day * DawnLetters.TICKS_PER_DAY + DawnLetters.DAWN_TICKS
+
+func _ignite_dawn_news(sim: SimHost) -> bool:
+	var plants: PackedInt32Array = sim.plants()
+	for i in range(0, plants.size(), 6):
+		if sim.ignite_at(plants[i], plants[i + 1]):
+			return true
+	return false
+
+# OST-861: three dawns with news give three letters; a dawn without news (routine counts only)
+# adds none and is not asked about again.
+func test_dawn_letter_stacks_and_never_pauses() -> void:
+	var q := DawnLetters.new()
+	q.reset(0, 0)
+	var asked := [0]
+	for day in [1, 2, 3, 4]:
+		var news: bool = day != 3
+		var fetch := func():
+			asked[0] += 1
+			# A card of routine counts has text and no news.
+			return _yesterday_card(0, day, news, "news" if news else "hauled 40")
+		check(not q.observe(0, _dawn_tick(0, day) - 1, fetch), "day %d: nothing before dawn" % day)
+		check(q.observe(0, _dawn_tick(0, day), fetch) == news, "day %d: a letter only with news" % day)
+		check(not q.observe(0, _dawn_tick(0, day), fetch), "day %d: not twice at one tick" % day)
+		check(not q.observe(0, _dawn_tick(0, day) + 400, fetch), "day %d: not twice that day" % day)
+	check(asked[0] == 4, "each dawn asked once, news or not: %d" % asked[0])
+	check(q.letters.size() == 3 and q.unrendered == 0, "three letters, none lost: %d" % q.letters.size())
+	# Use the native bridge too. The staged world has no previous-day rows to letter
+	# at first. Then stage one real, told chronicle row before each of three midnights.
+	var main := preload("res://scripts/main.gd").new()
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(1)
+	main.sim = sim
+	main.speed_idx = 3
+	var catchup := PanelContainer.new()
+	catchup.visible = false
+	main.panels.register(&"catchup", catchup)
+	main.letter_box = VBoxContainer.new()
+	var epoch: int = sim.epoch()
+	var today: int = DawnLetters.day_of(epoch, sim.tick())
+	var quiet: Dictionary = sim.catch_up_span("previous_day")
+	var quiet_window: Dictionary = DawnLetters.yesterday_window(epoch, today)
+	check(not quiet.is_empty() and int(quiet.get("from", -1)) == int(quiet_window["from"])
+		and int(quiet.get("to", -1)) == int(quiet_window["to"])
+		and not bool(quiet.get("has_news", true)), "fixture: real previous-day card, without news")
+	main.dawn_letters.reset(epoch, _dawn_tick(epoch, today) - 1)
+	main._observe_dawn_letters()
+	check(main.dawn_letters.letters.is_empty() and main.letter_box.get_child_count() == 0
+		and main.dawn_letters.unrendered == 0, "native quiet dawn added no letter and was not lost")
+	for i in 3:
+		var day: int = today + 1 + i
+		var before_midnight: int = epoch + day * DawnLetters.TICKS_PER_DAY - 20
+		sim.step(before_midnight - sim.tick())
+		check(sim.tick() == before_midnight and _ignite_dawn_news(sim), "fixture: day %d has a told review fire" % day)
+		sim.step(_dawn_tick(epoch, day) - sim.tick())
+		var window: Dictionary = DawnLetters.yesterday_window(epoch, day)
+		var card: Dictionary = sim.catch_up_span("previous_day")
+		check(sim.tick() == _dawn_tick(epoch, day) and bool(card.get("has_news", false))
+			and str(card.get("text", "")).contains("Fire set for a review!")
+			and int(card.get("from", -1)) == int(window["from"])
+			and int(card.get("to", -1)) == int(window["to"]), "fixture: native news in the expected dawn window %s" % [window])
+		main._observe_dawn_letters()
+		main._observe_dawn_letters()
+		var waiting: Array = main.dawn_letters.letters
+		check(waiting.size() == i + 1 and main.letter_box.get_child_count() == i + 1,
+			"exactly one new letter and button for each native news dawn: expected %d" % (i + 1))
+		if waiting.size() == i + 1:
+			check(waiting.back() == {"day": day, "from": window["from"], "to": window["to"], "text": card["text"]},
+				"the letter retains the actual bridge card")
+		check(main.speed_idx == 3 and not main.panels.is_open(&"catchup"), "dawn never pauses or opens Catch Up")
+	check(main.dawn_letters.unrendered == 0, "the native cards match every dawn")
+	for b in main.letter_box.get_children():
+		check(b.focus_mode == Control.FOCUS_NONE, "a letter takes no focus")
+	check(not Rules.toasts_held([], false), "waiting letters hold no toasts")
+	main.letter_box.free()
+	catchup.free()
+	main.free()
+	sim.free()
+
+# OST-861: a batch that lands past dawn still counts; one that jumps further never gets another
+# day's card.
+func test_dawn_letter_batches_crossing_dawn() -> void:
+	var q := DawnLetters.new()
+	q.reset(0, _dawn_tick(0, 1) - 7)
+	check(q.observe(0, _dawn_tick(0, 1) + 393, func(): return _yesterday_card(0, 1, true)), "a batch across dawn")
+	# Two dawns in one jump, seen after the second: only the second day's yesterday can be told.
+	check(q.observe(0, _dawn_tick(0, 3) + 5, func(): return _yesterday_card(0, 3, true)), "the newest dawn")
+	check(q.letters.size() == 2 and q.unrendered == 1, "the skipped dawn is counted, not invented")
+	# Seen only after the next midnight: the bridge would now answer for a later day.
+	var asked := [0]
+	var late := func():
+		asked[0] += 1
+		return _yesterday_card(0, 5, true)
+	check(not q.observe(0, 5 * DawnLetters.TICKS_PER_DAY + 100, late), "past midnight: no letter")
+	check(asked[0] == 0 and q.unrendered == 2, "and the bridge is not asked")
+	# A card whose bounds are not this dawn's yesterday is refused.
+	check(not q.observe(0, _dawn_tick(0, 5), func(): return _yesterday_card(0, 4, true)), "wrong bounds")
+	check(not q.observe(0, _dawn_tick(0, 6), func(): return {}), "no answer")
+	check(q.letters.size() == 2 and q.unrendered == 4, "neither is shown: %d" % q.unrendered)
+
+# OST-861: loading tells no history; before today's dawn, today's dawn is still to come.
+func test_dawn_letter_load_replays_nothing() -> void:
+	var fetch4 := func(): return _yesterday_card(0, 4, true)
+	var q := DawnLetters.new()
+	q.reset(0, 4 * DawnLetters.TICKS_PER_DAY + 100)  # day 4, before dawn
+	check(not q.observe(0, 4 * DawnLetters.TICKS_PER_DAY + 101, fetch4), "no replay of day 3's dawn")
+	check(q.observe(0, _dawn_tick(0, 4), fetch4), "today's dawn still fires")
+	q.reset(0, _dawn_tick(0, 4))  # loaded exactly at dawn: already passed
+	check(q.letters.is_empty(), "a load empties the queue")
+	check(not q.observe(0, _dawn_tick(0, 4) + 20, fetch4), "no letter for a dawn passed before the load")
+	check(not q.observe(0, 100, fetch4), "time gone backwards starts over")
+	var fresh := DawnLetters.new()
+	check(not fresh.observe(0, _dawn_tick(0, 4), fetch4), "never reset: the first look only arms")
+	# The first day's dawn has no yesterday.
+	fresh.reset(0, 0)
+	var asked := [0]
+	var count := func():
+		asked[0] += 1
+		return {}
+	check(not fresh.observe(0, _dawn_tick(0, 0), count), "no letter on the first day")
+	check(asked[0] == 0 and fresh.unrendered == 0, "and nothing counted as lost")
+
+# OST-861: days and dawns count from the epoch, not from tick zero.
+func test_dawn_letter_counts_from_the_epoch() -> void:
+	var epoch := 12345
+	check(DawnLetters.last_elapsed_dawn(epoch, epoch + DawnLetters.DAWN_TICKS - 1) == -1, "before the first dawn")
+	check(DawnLetters.last_elapsed_dawn(epoch, epoch + DawnLetters.DAWN_TICKS) == 0, "the first dawn")
+	check(DawnLetters.yesterday_window(epoch, 0).is_empty(), "day 0 has no yesterday")
+	check(DawnLetters.yesterday_window(0, 1) == {"from": 0, "to": 28799}, "from never below zero")
+	check(DawnLetters.yesterday_window(epoch, 2) == {"from": epoch + 28799, "to": epoch + 57599}, "the previous calendar day")
+	var q := DawnLetters.new()
+	q.reset(epoch, epoch)
+	var fetch := func(): return _yesterday_card(epoch, 1, true)
+	check(not q.observe(epoch, 28800 + DawnLetters.DAWN_TICKS, fetch), "06:00 by raw ticks is not dawn")
+	check(q.observe(epoch, _dawn_tick(epoch, 1), fetch), "06:00 from the epoch is")
+	check(DawnLetters.title(1) == "Year 1 Spring day 1", DawnLetters.title(1))
+	check(DawnLetters.title(22) == "Year 2 Spring day 2", DawnLetters.title(22))
+
+# OST-861: at most five wait; a letter picked up later is the card as it was written.
+func test_dawn_letter_cap_and_delayed_click() -> void:
+	var q := DawnLetters.new()
+	q.reset(0, 0)
+	for day in range(1, 8):
+		q.observe(0, _dawn_tick(0, day), func(): return _yesterday_card(0, day, true, "card %d" % day))
+	var days := []
+	for letter in q.letters:
+		days.append(letter["day"])
+	check(days == [3, 4, 5, 6, 7], "the five newest: %s" % [days])
+	q.observe(0, _dawn_tick(0, 8) - 1, func(): return {})
+	var picked: Dictionary = q.take(4)
+	check(picked == {"day": 4, "from": 86399, "to": 115199, "text": "card 4"}, "as written: %s" % [picked])
+	check(q.take(4).is_empty() and q.letters.size() == 4, "picked up once")
+	# The client reads the kept card: opening a letter asks the bridge for nothing.
+
+# OST-861: test double for the one layout call of opening a letter. `_place_catchup` needs a
+# viewport and the built UI; the rest of the click path is main.gd's own.
+class _LetterMain extends "res://scripts/main.gd":
+	var placed := 0
+	func _place_catchup() -> void:
+		placed += 1
+
+# OST-861: real news through the real bridge, so a letter is due whatever the demo world does. A
+# fire lit through the `--ignite` hook just before midnight is a Major row told in fixed words.
+func test_dawn_letter_real_news_is_kept_and_read_once() -> void:
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(1)
+	var epoch: int = sim.epoch()
+	# The first midnight more than 20 ticks ahead; its dawn tells of the day it ends.
+	var day: int = DawnLetters.day_of(epoch, sim.tick() + 20) + 1
+	sim.step(epoch + day * DawnLetters.TICKS_PER_DAY - 20 - sim.tick())
+	var lit := _ignite_dawn_news(sim)
+	check(lit, "fixture: a plant in the demo catches fire")
+	if not lit:
+		sim.free()
+		return
+	var main := _LetterMain.new()
+	main.sim = sim
+	main.speed_idx = 3
+	main.look_anchor_tick = 17
+	var catchup := PanelContainer.new()
+	catchup.visible = false
+	main.panels.register(&"catchup", catchup)
+	main.catchup_title = Label.new()
+	main.catchup_box = RichTextLabel.new()
+	main.letter_box = VBoxContainer.new()
+	main._reset_dawn_letters()
+	check(main.dawn_letters.letters.is_empty(), "fixture: nothing waits before the dawn")
+
+	sim.step(_dawn_tick(epoch, day) - sim.tick())
+	var window: Dictionary = DawnLetters.yesterday_window(epoch, day)
+	var due: Dictionary = sim.catch_up_span("previous_day")
+	var is_due: bool = bool(due.get("has_news", false)) \
+		and str(due.get("text", "")).contains("Fire set for a review!") \
+		and int(due.get("from", -1)) == int(window["from"]) and int(due.get("to", -1)) == int(window["to"])
+	check(is_due, "fixture: the bridge tells the fire in yesterday's window %s: %s" % [window, due])
+	main._observe_dawn_letters()
+	check(main.dawn_letters.unrendered == 0, "the dawn was rendered")
+	var queued: int = main.dawn_letters.letters.size()
+	check(queued == 1 and main.letter_box.get_child_count() == 1, "one letter and one button: %d" % queued)
+	if is_due and queued == 1:
+		var kept: Dictionary = main.dawn_letters.letters[0].duplicate()
+		check(kept == {"day": day, "from": int(window["from"]), "to": int(window["to"]), "text": str(due["text"])},
+			"the card as the bridge told it: %s" % [kept])
+
+		# A day on, the bridge's yesterday is another span, without the fire's lighting.
+		sim.step(_dawn_tick(epoch, day + 1) - sim.tick())
+		main._observe_dawn_letters()
+		var later: Dictionary = sim.catch_up_span("previous_day")
+		check(later.has("text") and int(later.get("from", -1)) != int(kept["from"])
+			and not str(later.get("text", "")).contains("Fire set for a review!"), "the live card has moved on: %s" % [later])
+		var waiting: int = main.dawn_letters.letters.size()
+		check(waiting >= 1 and main.dawn_letters.letters[0] == kept, "the waiting letter has not")
+
+		var button: Button = null
+		for b in main.letter_box.get_children():
+			if b.text == "✉ " + DawnLetters.title(day):
+				button = b
+		check(button != null, "the older letter still has its button")
+		if button != null:
+			button.pressed.emit()
+			var shown: String = str(kept["text"]) + "\n[color=#9a9a9a]Esc to close[/color]"
+			check(main.catchup_box.text == shown, "the click shows the stored card: %s" % main.catchup_box.text)
+			check(main.catchup_title.text == "Dawn letter: " + DawnLetters.title(day), main.catchup_title.text)
+			check(main.panels.is_open(&"catchup") and main.placed == 1, "Catch Up opened and placed once")
+			check(main.dawn_letters.letters.size() == waiting - 1 and main.letter_box.get_child_count() == waiting - 1,
+				"that letter and its button are gone")
+			check(main.speed_idx == 3 and main.look_anchor_tick == 17, "speed and since-look untouched")
+			# The same button again, before it is freed: the letter was used up.
+			main.panels.close(&"catchup")
+			main.catchup_box.text = "untouched"
+			button.pressed.emit()
+			check(main.catchup_box.text == "untouched" and not main.panels.is_open(&"catchup") and main.placed == 1,
+				"a letter is read only once")
+			check(main.dawn_letters.letters.size() == waiting - 1, "and takes no other with it")
+	main.letter_box.free()
+	main.catchup_title.free()
+	main.catchup_box.free()
+	catchup.free()
+	main.free()
+	sim.free()
+
 func test_catch_up_panel_sits_at_the_edge_clear_of_the_reading_panels() -> void:
 	for view in [Vector2(1600, 900), Vector2(1280, 720)]:
 		var r: Rect2 = Rules.catch_up_rect(view, 90.0, 400.0)
@@ -2412,3 +2778,111 @@ func test_since_you_looked_button_opens_spans() -> void:
 
 	main.free()
 	sim.free()
+
+# OST-865 (#411): the feed log keeps the last 400 folded lines, newest first, and filters them
+# by category and by name, so a line a watcher missed can be scrolled back to.
+func test_feed_log_scrolls_and_filters() -> void:
+	var line := func(i: int, kind: String, raw: String, sev: int, key: String) -> Dictionary:
+		return {"t": i, "hold": 45000, "text": Rules.format_feed_line(raw, "", "#cfcfcf", false, sev),
+			"pos": Vector3i(i, i, 0), "serial": i + 1, "key": key, "count": 1, "raw": raw, "because": "",
+			"col": "#cfcfcf", "fav": false, "sev": sev, "kind": kind}
+	# 450 pushed rows keep 400: the oldest 50 fall off, the newest stays.
+	var log: Array = []
+	for i in 450:
+		log = Rules.feed_log_push(log, line.call(i, "taught", "Lesson %d" % i, 1, ""))
+	check(log.size() == 400, "450 pushed rows keep 400, kept %d" % log.size())
+	check(str(log[0]["raw"]) == "Lesson 50", "the oldest kept is row 50: %s" % log[0]["raw"])
+	check(str(log[399]["raw"]) == "Lesson 449", "the newest kept is row 449: %s" % log[399]["raw"])
+	# The panel reads newest first.
+	var shown := Rules.feed_log_filter(log, "all", "")
+	check(shown.size() == 400 and str(shown[0]["raw"]) == "Lesson 449" and str(shown[399]["raw"]) == "Lesson 50", "the log shows newest first")
+	# A repeat folds in the log as it folds in the feed: one row, counted.
+	var folded: Array = []
+	for i in 3:
+		folded = Rules.feed_log_push(folded, line.call(i, "dreamed", "Ada dreamed of rain", 1, "dream:ada"))
+	check(folded.size() == 1 and int(folded[0]["count"]) == 3, "a repeated line folds to one counted row: %s" % [folded])
+	# The "lives and deaths" filter keeps the died and born rows, and only those.
+	var mixed: Array = []
+	mixed = Rules.feed_log_push(mixed, line.call(0, "died", "Ada died", 3, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(1, "taught", "Ben was taught to swim", 1, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(2, "born", "Cil was born", 2, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(3, "ate", "Ben ate a stew", 1, ""))
+	var lives := Rules.feed_log_filter(mixed, "lives", "")
+	check(lives.size() == 2, "lives and deaths keeps two rows: %d" % lives.size())
+	check(str(lives[0]["raw"]) == "Cil was born" and str(lives[1]["raw"]) == "Ada died", "the born and died rows, newest first")
+	var lives_label := ""
+	for f in Rules.FEED_LOG_FILTERS:
+		if str(f["id"]) == "lives":
+			lives_label = str(f["label"])
+	check(lives_label == "Lives and deaths", "the filter is named as the backlog names it: %s" % lives_label)
+	# Troubles and building use the event kind, not severity or a word in the text.
+	mixed = Rules.feed_log_push(mixed, line.call(4, "fire_started", "The roof caught fire", 2, ""))
+	mixed = Rules.feed_log_push(mixed, line.call(5, "house_stage", "The building gained a roof", 2, ""))
+	var troubles := Rules.feed_log_filter(mixed, "troubles", "")
+	check(troubles.size() == 1 and troubles[0]["kind"] == "fire_started", "Troubles keeps the fire and does not keep building")
+	var building := Rules.feed_log_filter(mixed, "building", "")
+	check(building.size() == 1 and building[0]["kind"] == "house_stage", "Building keeps the roof and does not keep the fire")
+	# The link belongs to the event, even when markup could look like part of an event's name.
+	var linked: Dictionary = line.call(48, "born", "A [url=999] literal name\n on a second line", 2, "")
+	var rendered := Rules.feed_log_text([linked])
+	check(rendered.begins_with("[url=49]"), "the event owns its stable link")
+	check(rendered.contains("[lb]url=999]") and rendered.count("[url=") == 1, "event data cannot introduce its own link")
+	check(not rendered.contains("\n"), "one event is one paragraph even when text contains a newline")
+	# A name search keeps rows naming that person, whatever their kind, case aside.
+	var bens := Rules.feed_log_filter(mixed, "all", "ben")
+	check(bens.size() == 2, "the name search keeps Ben's two rows: %d" % bens.size())
+	for r in bens:
+		check(str(r["raw"]).to_lower().contains("ben"), "a kept row names Ben: %s" % r["raw"])
+	check(Rules.feed_log_filter(mixed, "all", "Nobody").is_empty(), "a name nobody has keeps nothing")
+	# The search and the category compose.
+	check(Rules.feed_log_filter(mixed, "lives", "Ben").is_empty(), "no life row names Ben")
+	check(Rules.feed_log_filter(mixed, "lives", "ada").size() == 1, "Ada's death survives both")
+	# The panel's placement: left edge under the HUD, clear of the bottom bar, at any size.
+	for view in [Vector2(1600, 900), Vector2(1280, 720)]:
+		var r: Rect2 = Rules.feed_log_rect(view, 90.0)
+		check(r.position.x == 10.0 and r.position.y >= 90.0, "%s: at the left edge under the HUD" % view)
+		check(r.end.y <= view.y - Rules.HELP_BAR_ROOM, "%s: clear of the bottom bar" % view)
+		check(r.size.y >= 160.0, "%s: room to read" % view)
+		var beside := Rules.feed_log_rect(view, 90.0, true)
+		check(beside.position.x > Rules.catch_up_rect(view, 90.0, 100.0).end.x,
+			"%s: both cards fit without obscuring one another" % view)
+
+# OST-865 (#411): the log is a reading panel like History: opening it pauses nothing, the
+# toasts wait while it is read, and a row with no retained place is read, not jumped to.
+func test_feed_log_is_nonmodal_and_locationless_rows_do_not_jump() -> void:
+	var pm := PanelManager.new()
+	var feedlog := PanelContainer.new()
+	var summary := PanelContainer.new()
+	pm.register(&"feedlog", feedlog, &"reading")
+	pm.register(&"summary", summary, &"reading")
+	pm.open(&"feedlog")
+	check(pm.is_open(&"feedlog"), "the log opens")
+	pm.open(&"summary")
+	check(not pm.is_open(&"feedlog") and pm.is_open(&"summary"), "another reading panel replaces it (D92)")
+	pm.close_all()
+	for n in [feedlog, summary]:
+		n.free()
+	# While it is read, announcements wait, as they do over History (D91).
+	check(Rules.toasts_held([&"feedlog"], false), "toasts wait while the log is open")
+	check(not Rules.toasts_held([&"catchup"], false), "Catch Up alone does not hold them")
+	# One control: the bar's Feed log button, and only it, owns E; main.gd binds KEY_E once
+	# and E is not a held movement key.
+	var with_e := 0
+	for b in Rules.BAR_ITEMS:
+		if str(b.get("key", "")) == "E":
+			with_e += 1
+			check(str(b["id"]) == "feedlog", "the Feed log button owns E")
+	check(with_e == 1, "one button has E: %d" % with_e)
+	var src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(src.count("KEY_E:") == 1, "KEY_E is bound once in main.gd: %d" % src.count("KEY_E:"))
+	check(src.count("is_key_pressed(KEY_E)") == 0, "E is not a held movement key")
+	# A row with no retained location stays in the log to be read; the click guard is the
+	# feed's own rule (pos.x < 0 means no jump), shared by feed, toast and log clicks.
+	var nowhere := {"t": 0, "hold": 45000, "text": "A bell rang somewhere", "pos": Vector3i(-1, -1, 0),
+		"key": "", "count": 1, "raw": "A bell rang somewhere", "because": "", "col": "#cfcfcf",
+		"fav": false, "sev": 2, "kind": "bell"}
+	var log := Rules.feed_log_push([], nowhere)
+	var shown := Rules.feed_log_filter(log, "all", "")
+	check(shown.size() == 1, "a locationless row is kept and shown")
+	check(int(shown[0]["pos"].x) < 0, "and it carries no place to jump to")
+	check(not Rules.feed_log_text(shown).contains("[url="), "a locationless line is read, not linked")

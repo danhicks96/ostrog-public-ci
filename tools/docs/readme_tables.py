@@ -701,7 +701,7 @@ GD_SKIP_BEFORE = re.compile(r'(\[|\bget\(|\bhas\(|begins_with\(|ends_with\(|prel
 
 def strings_client():
     rows_screen, rows_console = [], []
-    for name in ['main.gd', 'setup.gd', 'world_view.gd', 'persist.gd', 'audio/sound.gd',
+    for name in ['main.gd', 'history_panel.gd', 'setup.gd', 'world_view.gd', 'persist.gd', 'audio/sound.gd',
                  'render/entity_layer.gd', 'render/light_layer.gd', 'render/weather_layer.gd',
                  'render/fire_fx.gd', 'render/overlay_layer.gd']:
         p = os.path.join(ROOT, 'godot', 'scripts', name)

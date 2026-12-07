@@ -8,8 +8,11 @@ const Timelapse := preload("res://scripts/timelapse.gd")
 const TimelapsePanel := preload("res://scripts/timelapse_panel.gd")
 const HistoryReel := preload("res://scripts/history_reel.gd")
 const AwayMap := preload("res://scripts/away_map.gd")
+const HistoryPanel := preload("res://scripts/history_panel.gd")
+const DawnLetters := preload("res://scripts/dawn_letters.gd")
 ## The key list, shown on [?] (and once, on a first launch) instead of on every HUD line (#181).
-const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
+const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
+const UPDATE_NOTICE_INTERVAL_S := 30.0 * 60.0
 const TICKS_PER_SEC := 20.0
 const SPEEDS := [0, 1, 3, 10]
 
@@ -92,6 +95,11 @@ var tick_accum := 0.0
 var hud: Label
 var feed_box: RichTextLabel
 var feed_lines: Array = []
+## The feed log's retained lines (#411, OST-865): every folded line the feed showed, bounded
+## by Rules.FEED_LOG_MAX, kept after the showing feed itself has let them expire.
+var feed_log_lines: Array = []
+# Never reuse link identities, not even after a load or a restart.
+var feed_log_serial := 0
 ## Fold key -> the ticks it was toasted at in the last ten game-days (#1487, Rules.toast_repeat).
 var toast_seen: Dictionary = {}
 ## Every panel on screen by id: which are open, and which is on top (#351).
@@ -156,7 +164,25 @@ var look_tick := 0
 var look_anchor_tick := 0
 var catchup_span := "since_look"
 var catchup_span_btns := {}
+## Dawn Letters (OST-861): waiting letters and their buttons at the screen edge. Not a panel: it
+## holds no toasts, takes no focus and Esc does not know it.
+var dawn_letters := DawnLetters.new()
+var letter_box: VBoxContainer
+
+## The feed log panel (#411, OST-865): a reading panel like History, holding the retained
+## feed lines with a category filter and a name search; clicking a line looks where it
+## happened, when the line kept a place.
+var feedlog_panel: PanelContainer
+var feedlog_box: RichTextLabel
+var feedlog_search: LineEdit
+var feedlog_filter := "all"
+var feedlog_filter_btns := {}
+## Rendered rows and link destinations, rebuilt together from the active filter.
+var feedlog_shown: Array = []
+var feedlog_positions := {}
 var summary_panel: PanelContainer
+## The History text and the colony year opened in it (OST-142); shown in summary_box.
+var history_panel := HistoryPanel.new()
 ## The valley's ending (C60): shown once, when nobody of any community is left in it.
 var ending_shown := false
 var ending_accum := 0.0
@@ -582,6 +608,7 @@ func _world_ready() -> void:
 	_build_ui()
 	_build_settings()
 	_build_audio()
+	_reset_dawn_letters()
 	get_viewport().gui_embed_subwindows = true
 	# `centre` is where the people live now; `founding` the landing (#221: the centre was
 	# printed as "founding", and an --at= placed from it landed wrong).
@@ -625,6 +652,13 @@ func _world_replaced() -> void:
 	autosave_retry_at = 0
 	focus_lost_tick = -1
 	feed_lines.clear()
+	feed_log_lines.clear()
+	feedlog_shown.clear()
+	feedlog_positions.clear()
+	panels.close(&"feedlog")
+	feedlog_box.clear()
+	feedlog_search.clear()
+	feedlog_filter = "all"
 	feed_box.text = ""
 	selected_id = -1
 	follow_id = -1
@@ -638,6 +672,7 @@ func _world_replaced() -> void:
 	look_time = 0.0
 	look_tick = sim.tick()
 	look_anchor_tick = look_tick
+	_reset_dawn_letters()
 	panels.close(&"block")
 	panels.close(&"favourites")
 	ending_shown = false
@@ -809,6 +844,20 @@ func _build_ui() -> void:
 	feed_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	feed_box.gui_input.connect(_on_feed_input)
 	layer.add_child(feed_box)
+
+	# Dawn Letters wait at the bottom right, left of where the inspect panel opens, growing up.
+	# Added before the panels, so an open panel lies over them.
+	letter_box = VBoxContainer.new()
+	letter_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	letter_box.offset_left = -590
+	letter_box.offset_right = -360
+	letter_box.offset_top = -54
+	letter_box.offset_bottom = -54
+	letter_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	letter_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	letter_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	letter_box.visible = false
+	layer.add_child(letter_box)
 
 	# Inspect panel (#413): person or animal details with clickable Follow, Favourite, Go to, Close.
 	inspect_panel = PanelContainer.new()
@@ -1112,6 +1161,48 @@ func _build_ui() -> void:
 	catchup_vbox.add_child(catchup_box)
 	layer.add_child(catchup_panel)
 
+	# Feed log (#411, OST-865): History or People opening replaces it, and the toasts
+	# wait while it is read (Rules.TOAST_HOLDING_PANELS).
+	feedlog_panel = PanelContainer.new()
+	feedlog_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	feedlog_panel.add_theme_stylebox_override("panel", _panel_bg())
+	feedlog_panel.visible = false
+	var feedlog_vbox := VBoxContainer.new()
+	feedlog_panel.add_child(feedlog_vbox)
+	var feedlog_hdr := HBoxContainer.new()
+	feedlog_vbox.add_child(feedlog_hdr)
+	var feedlog_title := Label.new()
+	feedlog_title.text = "Feed log"
+	_style_text(feedlog_title, 14)
+	feedlog_hdr.add_child(feedlog_title)
+	var feedlog_sp := Control.new()
+	feedlog_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feedlog_hdr.add_child(feedlog_sp)
+	feedlog_hdr.add_child(_make_btn("Close [Esc]", "Close feed log [E or Esc]", func():
+		panels.close(&"feedlog")
+		_fx("ui_click")
+	))
+	var feedlog_filters := HBoxContainer.new()
+	feedlog_vbox.add_child(feedlog_filters)
+	for f in Rules.FEED_LOG_FILTERS:
+		var fid: String = f["id"]
+		var fb := _make_btn(str(f["label"]), "Feed log: show " + str(f["label"]).to_lower(), func(): _set_feed_log_filter(fid))
+		feedlog_filters.add_child(fb)
+		feedlog_filter_btns[fid] = fb
+	feedlog_search = LineEdit.new()
+	feedlog_search.placeholder_text = "Name…"
+	feedlog_search.tooltip_text = "Keep only the lines naming this person"
+	feedlog_search.text_changed.connect(func(_t: String): _refresh_feed_log())
+	feedlog_vbox.add_child(feedlog_search)
+	feedlog_box = RichTextLabel.new()
+	feedlog_box.bbcode_enabled = true
+	feedlog_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_text(feedlog_box, 13)
+	feedlog_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	feedlog_box.meta_clicked.connect(_on_feed_log_meta)
+	feedlog_vbox.add_child(feedlog_box)
+	layer.add_child(feedlog_panel)
+
 	legends_panel = PanelContainer.new()
 	legends_panel.set_anchors_preset(Control.PRESET_CENTER)
 	legends_panel.offset_left = -600; legends_panel.offset_right = 600
@@ -1199,6 +1290,8 @@ func _build_ui() -> void:
 	panels.register(&"summary", summary_panel, &"reading")
 	# No group: Catch Up stays open beside History and the other reading panels (OST-011).
 	panels.register(&"catchup", catchup_panel)
+	# A reading panel (D92): one is read at a time, and Catch Up stays open beside it.
+	panels.register(&"feedlog", feedlog_panel, &"reading")
 	panels.register(&"legends", legends_panel, &"reading")
 	panels.register(&"timelapse", timelapse_panel, &"reading")
 	# Its own layer above the panels, so a toast is never hidden behind one.
@@ -1445,6 +1538,9 @@ func _on_bar_pressed(id: String) -> void:
 		"catchup":
 			if panels.is_open(&"catchup"): panels.close(&"catchup"); _fx("ui_click")
 			else: _show_catch_up("since_look")
+		"feedlog":
+			if panels.is_open(&"feedlog"): panels.close(&"feedlog"); _fx("ui_click")
+			else: _show_feed_log()
 		"waiting":
 			if panels.is_open(&"waiting"): panels.close(&"waiting"); _fx("ui_click")
 			else: _show_waiting()
@@ -1670,6 +1766,7 @@ var minor_dropped: Array = []
 
 func _push_feed(rows: Array) -> void:
 	var now_ms := Time.get_ticks_msec()
+	var log_changed := false
 	for r in rows:
 		var sev: int = r[4]
 		var fav: bool = bool(r[7]) if r.size() > 7 else false
@@ -1691,9 +1788,17 @@ func _push_feed(rows: Array) -> void:
 		var toast_txt := ("★ " + raw_txt) if (fav and sev >= 2) else raw_txt
 		# How long it stays depends on what it says and how fast the valley runs (#1485).
 		# The same news again joins the line already showing, "(x14)" (#1484, the key from #1483).
-		feed_lines = Rules.feed_fold(feed_lines, {"t": now_ms, "hold": Rules.feed_hold_ms(sev, SPEEDS[speed_idx]),
+		var entry := {"t": now_ms, "hold": Rules.feed_hold_ms(sev, SPEEDS[speed_idx]),
 			"text": formatted_line, "pos": Vector3i(r[1], r[2], r[3]), "key": String(r[9]) if r.size() > 9 else "",
-			"count": 1, "raw": raw_txt, "because": because_txt, "col": col, "fav": fav, "sev": sev})
+			"count": 1, "raw": raw_txt, "because": because_txt, "col": col, "fav": fav, "sev": sev,
+			"kind": String(r[6]) if r.size() > 6 else ""}
+		feed_lines = Rules.feed_fold(feed_lines, entry)
+		# The log keeps the same folded line after the showing feed lets it expire (#411).
+		feed_log_serial += 1
+		var retained := entry.duplicate()
+		retained["serial"] = feed_log_serial
+		feed_log_lines = Rules.feed_log_push(feed_log_lines, retained)
+		log_changed = true
 		# What the viewer chose to be told is said where the eye is (#329).
 		var kind: String = r[6] if r.size() > 6 else ""
 		if toaster != null and (Rules.announce(announce_mode, sev, kind) or (fav and sev >= 2)):
@@ -1715,6 +1820,9 @@ func _push_feed(rows: Array) -> void:
 			if pause_on_major and sev >= 3 and speed_idx != 0 and nth == 1:
 				speed_idx = 0
 				_note("paused: " + toast_txt)
+	# One refresh per drained batch, not one full layout per event.
+	if log_changed and feedlog_panel.visible:
+		_refresh_feed_log(true)
 	var max_lines := Rules.feed_max_lines(feed_rate)
 	while feed_lines.size() > max_lines:
 		feed_lines.pop_front()
@@ -1742,6 +1850,11 @@ func _on_feed_input(e: InputEvent) -> void:
 	var p: Vector3i = feed_lines[k]["pos"]
 	if p.x < 0:
 		return
+	_look_at(p)
+
+## Look at where a line happened, on its level: the one camera move behind a feed click, a
+## toast click and a feed log click.
+func _look_at(p: Vector3i) -> void:
 	follow_id = -1
 	last_input_time = Time.get_ticks_msec() / 1000.0
 	cam.position = Vector2(p.x, p.y) * TILE + Vector2(16, 16)
@@ -1749,6 +1862,86 @@ func _on_feed_input(e: InputEvent) -> void:
 		view.view_z = clampi(p.z, view.zmin, view.zmax)
 		view.refresh()
 	_fx("ui_click")
+
+## Open the feed log (#411, OST-865): the retained lines, newest first, under the current
+## filter and search. Opening and closing never pause or modal the valley: it is a reading
+## panel like History, and the sim keeps running behind it.
+func _show_feed_log() -> void:
+	panels.open(&"feedlog")
+	_place_feed_log()
+	_refresh_feed_log()
+	_fx("ui_page")
+
+func _refresh_feed_log(preserve_scroll := false) -> void:
+	var shown := Rules.feed_log_filter(feed_log_lines, feedlog_filter, feedlog_search.text)
+	var scroll := feedlog_box.get_v_scroll_bar()
+	if not preserve_scroll:
+		scroll.value = 0.0
+		_sync_feed_log_buttons()
+	if shown == feedlog_shown:
+		return
+	var anchor := -1
+	var offset := 0.0
+	var indexes := {}
+	for i in shown.size():
+		indexes[shown[i]["serial"]] = i
+	if preserve_scroll and scroll.value > 0.0:
+		# Use paragraph offsets, not rendered line counts: an event can wrap over many lines.
+		# Find the topmost visible event, then a nearby surviving one if it was folded or evicted.
+		var top := 0
+		for i in range(1, feedlog_shown.size()):
+			if feedlog_box.get_paragraph_offset(i) > scroll.value:
+				break
+			top = i
+		var nearest := feedlog_shown.size() + 1
+		for i in feedlog_shown.size():
+			var distance := absi(i - top)
+			var serial: int = feedlog_shown[i]["serial"]
+			if distance < nearest and indexes.has(serial):
+				nearest = distance
+				anchor = indexes[serial]
+				offset = scroll.value - feedlog_box.get_paragraph_offset(i)
+	feedlog_shown = shown
+	feedlog_positions.clear()
+	for l in shown:
+		var p: Vector3i = l["pos"]
+		if p.x >= 0:
+			feedlog_positions[l["serial"]] = p
+	feedlog_box.text = Rules.feed_log_text(shown)
+	if anchor >= 0:
+		scroll.value = feedlog_box.get_paragraph_offset(anchor) + offset
+	else:
+		scroll.value = 0.0
+
+func _set_feed_log_filter(fid: String) -> void:
+	feedlog_filter = fid
+	_refresh_feed_log()
+	_fx("ui_click")
+
+func _sync_feed_log_buttons() -> void:
+	for fid in feedlog_filter_btns.keys():
+		var b: Button = feedlog_filter_btns[fid]
+		var label := ""
+		for f in Rules.FEED_LOG_FILTERS:
+			if f["id"] == fid:
+				label = str(f["label"])
+		b.text = ("[%s]" % label) if fid == feedlog_filter else label
+
+## Under the HUD, beside Catch Up when both fit across the window.
+func _place_feed_log() -> void:
+	var beside := panels.is_open(&"catchup")
+	var r := Rules.feed_log_rect(get_viewport().get_visible_rect().size, hud.position.y + hud.size.y, beside)
+	feedlog_panel.position = r.position
+	feedlog_panel.size = r.size
+
+## RichTextLabel emits the link actually clicked, including wrapped text below the scroll.
+func _on_feed_log_meta(meta: Variant) -> void:
+	var link := String(meta)
+	if not panels.is_open(&"feedlog") or not link.is_valid_int():
+		return
+	var serial := link.to_int()
+	if feedlog_positions.has(serial):
+		_look_at(feedlog_positions[serial])
 
 func _agent_row(id: int) -> Array:
 	var A: PackedInt32Array = view.agents
@@ -1933,6 +2126,48 @@ func _sync_catchup_buttons() -> void:
 				label = str(sp["label"])
 		b.text = ("[%s]" % label) if sid == catchup_span else label
 
+func _reset_dawn_letters() -> void:
+	dawn_letters.reset(sim.epoch(), sim.tick())
+	_refresh_letter_box()
+
+## After stepping: a dawn newly passed leaves yesterday's card waiting, if it holds news. Opens
+## nothing and leaves speed alone. Shots and footage get no letters.
+func _observe_dawn_letters() -> void:
+	if shot_path != "" or footage_dir != "":
+		return
+	var missed := dawn_letters.unrendered
+	if dawn_letters.observe(sim.epoch(), sim.tick(), func(): return sim.catch_up_span("previous_day")):
+		_refresh_letter_box()
+	if dawn_letters.unrendered > missed:
+		print("DAWN_LETTER not rendered for %d dawn(s) at tick %d" % [dawn_letters.unrendered - missed, sim.tick()])
+
+func _refresh_letter_box() -> void:
+	if letter_box == null:
+		return
+	for c in letter_box.get_children():
+		letter_box.remove_child(c)
+		c.queue_free()
+	for letter in dawn_letters.letters:
+		var day: int = int(letter["day"])
+		letter_box.add_child(_make_btn("✉ " + DawnLetters.title(day), "Read the dawn letter about this day",
+			func(): _open_dawn_letter(day)))
+	letter_box.visible = not dawn_letters.letters.is_empty()
+
+## A click on a letter shows the card as it was written, in the Catch Up panel; the bridge is not
+## asked again, and "Since I looked" keeps its place.
+func _open_dawn_letter(day: int) -> void:
+	var letter: Dictionary = dawn_letters.take(day)
+	if letter.is_empty():
+		return
+	_refresh_letter_box()
+	catchup_span = "dawn_letter"
+	catchup_title.text = "Dawn letter: " + DawnLetters.title(day)
+	catchup_box.text = str(letter["text"]) + "\n[color=#9a9a9a]Esc to close[/color]"
+	panels.open(&"catchup")
+	_sync_catchup_buttons()
+	_place_catchup()
+	_fx("ui_page")
+
 ## Back at the game after a long real-time gap with news opens Catch Up (OST-012). Watches input
 ## over the whole window, since a second-monitor viewer's focus is never on the game. At most
 ## once a second; the bridge is only asked after more than Rules.CATCH_UP_IDLE_S idle.
@@ -2010,9 +2245,17 @@ func _on_legends_year(v: float) -> void:
 		when = "now"
 	legends_year_label.text = "The world %s (the valley in white, ruins dark%s)" % [when, ", ringed: where those away are" if away.size() > 0 else ""]
 
-## A link in the History text: "why:ID" opens that event's chain of causes.
+## A link in the History text: "year:..." opens, pages or closes a colony year (OST-142);
+## "why:ID" opens that event's chain of causes.
 func _on_history_link(meta) -> void:
 	var page := str(meta)
+	if history_panel.follow(page):
+		if _render_history():
+			# Bring the opened year to the top; closing one leaves the panel at its start.
+			if history_panel.open_line >= 0:
+				summary_box.scroll_to_paragraph.call_deferred(history_panel.open_line)
+			_fx("ui_click")
+		return
 	if not page.begins_with("why:"):
 		return
 	legends_back.clear()
@@ -2020,36 +2263,20 @@ func _on_history_link(meta) -> void:
 	_show_legends(page)
 	_fx("ui_click")
 
+## Opens History with every year closed.
 func _show_history() -> void:
-	var d: Dictionary = sim.history(14)
-	if d.is_empty():
+	history_panel.reset()
+	if not _render_history():
 		return
-	# The colony's own years first, newest first, then the record and its customs, then the
-	# past (#203: it opened on "501 years before the portal" and ~150 rows of the wider world).
-	var s := "[b]History[/b]\n\n"
-	for e in d["colony"]:
-		s += "[b]%s[/b]  %s\n" % [e[0], e[1] if e[1] != "" else "quiet"]
-	s += "\n[b]The record[/b]\n"
-	for l in d["lines"]:
-		s += l + "\n"
-	if d["customs"].size() > 0:
-		s += "\n[b]Why they do what they do[/b]\n"
-		for c in d["customs"]:
-			s += c + "\n"
-	if d["valley"].size() > 0:
-		s += "\n[b]The valley before the portal[/b]\n"
-		for e in d["valley"]:
-			s += "[b]%s[/b]  %s\n" % [e[0], e[1]]
-	if d["world"].size() > 0:
-		s += "\n[b]The wider world[/b]  [color=#9a9a9a][L] Legends has every year[/color]\n"
-		for e in d["world"]:
-			s += "[b]%s[/b]  %s\n" % [e[0], e[1]]
-			for n in e[2]:
-				s += "    %s\n" % n
-	s += "\n[color=#9a9a9a]H or Esc to close   [V] toggles the view to what the community has seen[/color]"
-	summary_box.text = s
 	panels.open(&"summary")
 	_fx("ui_page")
+
+func _render_history() -> bool:
+	var d: Dictionary = sim.history(30)
+	if d.is_empty():
+		return false
+	summary_box.text = history_panel.text(d, sim)
+	return true
 
 # ---------------------------------------------------------------- timelapse (#484)
 func _sync_timelapse_panel() -> void:
@@ -2267,6 +2494,8 @@ func _process(d: float) -> void:
 		_place_help()
 	if catchup_panel != null and catchup_panel.visible:
 		_place_catchup()
+	if feedlog_panel != null and feedlog_panel.visible:
+		_place_feed_log()
 	if view:
 		view.focus_id = follow_id if follow_id >= 0 else selected_id
 		if view.name_tags != null:
@@ -2274,6 +2503,7 @@ func _process(d: float) -> void:
 	# Nothing to run until a world exists: the arrival screen can be up, asking its questions.
 	if view == null or cam == null:
 		return
+	_poll_release_check()
 	# Announcements start under the HUD and wait while a reading panel is open (D91).
 	if toaster != null:
 		toaster.set_top(hud.position.y + hud.size.y + 8.0)
@@ -2299,6 +2529,8 @@ func _process(d: float) -> void:
 	if timelapse_recording and Timelapse.sample_due(sim.tick(), timelapse_next_tick):
 		_capture_timelapse()
 	_push_feed(sim.drain_feed())
+	# After drain_feed, which collects a finished batch, so the tick is the newest (OST-861).
+	_observe_dawn_letters()
 	if save_at_end == "":
 		var st := _poll_save_result()
 		var now := Time.get_ticks_msec()
@@ -2483,6 +2715,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_U:
 				if panels.is_open(&"catchup"): panels.close(&"catchup"); _fx("ui_click")
 				else: _show_catch_up("since_look")
+			KEY_E:
+				if panels.is_open(&"feedlog"): panels.close(&"feedlog"); _fx("ui_click")
+				else: _show_feed_log()
 			KEY_K:
 				if panels.is_open(&"waiting"): panels.close(&"waiting"); _fx("ui_click")
 				else: _show_waiting()
@@ -2746,6 +2981,73 @@ func _on_director_toggled(on: bool) -> void:
 		director_cb.set_pressed_no_signal(on)
 	persist.save_settings()
 
+var release_check: ReleaseCheck
+var release_check_timer: Timer
+var release_check_button: Button
+var release_check_status: Label
+var release_check_pending := false
+var announced_release := ""
+
+func _add_release_check() -> void:
+	# A review or an unattended CLI run must not contact a release feed.
+	if DisplayServer.get_name() == "headless" or shot_path != "" or footage_dir != "" \
+			or stage != "" or wizard_shot_path != "" or save_at_end != "" or automation_json_path != "":
+		return
+	release_check = ReleaseCheck.new()
+	if not release_check.configured():
+		release_check = null
+		return
+	release_check_button = _make_btn("Check for updates", "Check the configured release feed without downloading or installing anything", _start_release_check)
+	settings_box.add_child(release_check_button)
+	release_check_status = Label.new()
+	release_check_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	release_check_status.text = "Checks do not pause the valley or install updates."
+	settings_box.add_child(release_check_status)
+	release_check_timer = Timer.new()
+	release_check_timer.one_shot = true
+	release_check_timer.wait_time = UPDATE_NOTICE_INTERVAL_S
+	release_check_timer.timeout.connect(_start_release_check)
+	add_child(release_check_timer)
+	# The launcher already checked at startup. Check again only in a long session or on request.
+	release_check_timer.start()
+
+func _start_release_check() -> void:
+	if release_check == null or release_check_pending:
+		return
+	if not release_check.start():
+		release_check_status.text = "The check could not start."
+		release_check_timer.start()
+		return
+	release_check_timer.stop()
+	release_check_pending = true
+	release_check_button.disabled = true
+	release_check_status.text = "Checking the release feed…"
+
+func _poll_release_check() -> void:
+	if not release_check_pending:
+		return
+	var result: Dictionary = release_check.poll_result()
+	if result.is_empty():
+		return
+	release_check_pending = false
+	release_check_button.disabled = false
+	release_check_timer.start()
+	match String(result["state"]):
+		"available":
+			var version: String = result["version"]
+			release_check_status.text = "Ostrog %s is available. Save and exit before installing an update." % version
+			if announced_release != version:
+				announced_release = version
+				_note("Ostrog %s is available. See Settings." % version, 12.0)
+		"current":
+			release_check_status.text = "This release is up to date."
+		"deferred":
+			release_check_status.text = "Update checks are deferred in the launcher settings."
+		"rejected":
+			release_check_status.text = "The release feed could not be verified."
+		_:
+			release_check_status.text = "The release feed is unavailable. Try again later."
+
 func _build_settings() -> void:
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer)
 	settings_panel = PanelContainer.new()
@@ -2789,6 +3091,7 @@ func _build_settings() -> void:
 	settings_box.add_child(debug_log_hint)
 	var hint := Label.new(); hint.text = "Saves: " + persist.save_dir(); hint.add_theme_font_size_override("font_size", 11)
 	settings_box.add_child(hint)
+	_add_release_check()
 	# WP-09 9.12: every file Ostrog makes, from the files register (files_page.gd).
 	settings_box.add_child(_make_btn("Your files and data", "Every file Ostrog keeps on this computer, its size, and whether it is ever sent", func():
 		files_page.debug_log_on = sim.debug_log_path() != ""
@@ -2836,11 +3139,5 @@ func _save_announce() -> void:
 
 ## A click on a toast looks where it happened (#329), as a click on a feed line does.
 func _on_toast_looked(p: Vector3i) -> void:
-	follow_id = -1
-	last_input_time = Time.get_ticks_msec() / 1000.0
-	cam.position = Vector2(p.x, p.y) * TILE + Vector2(16, 16)
-	if p.z != view.view_z:
-		view.view_z = clampi(p.z, view.zmin, view.zmax)
-		view.refresh()
-	_fx("ui_click")
+	_look_at(p)
 

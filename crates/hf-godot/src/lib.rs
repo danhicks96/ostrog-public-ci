@@ -11,6 +11,7 @@ use hf_sim::world::gen::biome::Character;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
+mod release_check;
 mod sim_thread;
 mod world_renderer;
 
@@ -1656,7 +1657,8 @@ impl SimHost {
         };
         // The history panel's three parts (#203): the colony's years newest first, the
         // valley's own past newest first, and the wider world a line per century, each as
-        // [label, summary] ([label, summary, named lines] for a century).
+        // [label, summary] ([label, summary, year] for a colony year, which `history_year`
+        // opens; [label, summary, named lines] for a century).
         let row = |label: &str, summary: String| {
             let mut r = VarArray::new();
             r.push(&GString::from(label).to_variant());
@@ -1668,7 +1670,9 @@ impl SimHost {
         let mut world = VarArray::new();
         if let Ok(o) = hf_sim::view::history::overview(&s.world, &s.chronicle) {
             for e in &o.colony {
-                colony.push(&row(&e.label, hf_sim::view::history::summary(&e.counts)).to_variant());
+                let mut r = row(&e.label, hf_sim::view::history::summary(&e.counts));
+                r.push(&e.year.to_variant());
+                colony.push(&r.to_variant());
             }
             for e in &o.valley {
                 valley.push(&row(&e.label, hf_sim::view::history::summary(&e.counts)).to_variant());
@@ -1694,11 +1698,9 @@ impl SimHost {
             hf_sim::view::history::major(&s.world, &s.chronicle, limit.max(1) as usize)
         {
             for (hid, tick, line, detail) in list {
-                let mut text = format!("{}  {}", hf_sim::view::history::when(&s.world, tick), line);
                 // An event the record gives a cause for opens its chain.
-                if hf_sim::view::causes::has_cause(&s.chronicle, hid) {
-                    text.push_str(&format!("  [url=why:{hid}]why?[/url]"));
-                }
+                let mut text =
+                    hf_sim::view::history::record_text(&s.world, &s.chronicle, hid, tick, &line);
                 if let Some(dd) = detail {
                     text.push_str("\n    ");
                     text.push_str(&dd);
@@ -1724,6 +1726,63 @@ impl SimHost {
             }
         }
         d.set("customs", &customs);
+        d
+    }
+
+    /// One page of an opened colony year (OST-142, view::history::year_page): "year", "label",
+    /// "page" (from 0, the earliest), "pages" (0 when nothing notable is recorded), "total" and
+    /// "lines". `year` counts as the colony rows of `history` do. Read-only.
+    #[func]
+    fn history_year(&mut self, year: i64, page: i64) -> VarDictionary {
+        self.history_year_page(year, page, hf_sim::view::history::RecordGroup::All)
+    }
+
+    /// The same page shape as `history_year`, filtered before paging (OST-143).
+    #[func]
+    fn history_year_in(&mut self, year: i64, page: i64, group: GString) -> VarDictionary {
+        use hf_sim::view::history::RecordGroup;
+        let group = match group.to_string().as_str() {
+            "all" => RecordGroup::All,
+            "lives" => RecordGroup::Lives,
+            "troubles" => RecordGroup::Troubles,
+            "customs" => RecordGroup::Customs,
+            "building" => RecordGroup::Building,
+            "world" => RecordGroup::World,
+            _ => return VarDictionary::new(),
+        };
+        self.history_year_page(year, page, group)
+    }
+
+    fn history_year_page(
+        &mut self,
+        year: i64,
+        page: i64,
+        group: hf_sim::view::history::RecordGroup,
+    ) -> VarDictionary {
+        self.settle();
+        let mut d = VarDictionary::new();
+        let Some(s) = self.session.as_ref() else {
+            return d;
+        };
+        match hf_sim::view::history::year_page_in(
+            &s.world,
+            &s.chronicle,
+            year,
+            group,
+            page.max(0) as usize,
+        ) {
+            Ok(p) => {
+                d.set("year", p.year);
+                d.set("label", &GString::from(p.label.as_str()));
+                d.set("page", p.page as i64);
+                d.set("pages", p.pages as i64);
+                d.set("total", p.total as i64);
+                let lines: PackedStringArray =
+                    p.lines.iter().map(|x| GString::from(x.as_str())).collect();
+                d.set("lines", &lines);
+            }
+            Err(e) => godot_error!("history year failed: {e}"),
+        }
         d
     }
 
