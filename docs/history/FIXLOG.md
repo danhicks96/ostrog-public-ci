@@ -13500,3 +13500,13 @@ weight; `a_feeling_thought_names_its_object` fails without `about`.
 - On the same three 120-day opening saves, all 62 qualifying lives fit, and every audited birth,
   pairing and death is retained. The original slot hashes are unchanged. This measures seeds 1–3,
   not the full eight-seed biography feature gate.
+
+## 2026-12-07 — keep Favourites buttons clickable across refreshes (#976)
+
+- Pressing a Favourites action sometimes did nothing. The live half-second refresh
+  could replace the button between press and release.
+- The periodic refresh waits while a Favourites row button is pressed. The action
+  runs on release as before, and the panel continues to refresh afterwards.
+- The rendered click checklist holds Follow for longer than a refresh interval
+  and checks that releasing it follows the person. The same checklist confirms
+  the Load prompt before checking restore of the saved favourite.

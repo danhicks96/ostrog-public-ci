@@ -2568,9 +2568,18 @@ func _process(d: float) -> void:
 		inspect_accum = 0.0
 		_update_inspect()
 	fav_accum += d
-	if fav_accum >= 0.5 and panels.is_open(&"favourites"):
+	if fav_accum >= 0.5 and panels.is_open(&"favourites") and not _favourite_button_held():
 		fav_accum = 0.0
 		_refresh_favourites()
+
+## The live list recreates its rows. Leave the pressed button in the tree until its
+## action can finish on release, even if a refresh becomes due during the click.
+func _favourite_button_held() -> bool:
+	for row in fav_list_box.get_children():
+		for control in row.get_children():
+			if control is BaseButton and control.button_pressed:
+				return true
+	return false
 
 func _camera(d: float) -> void:
 	var v := Vector2.ZERO

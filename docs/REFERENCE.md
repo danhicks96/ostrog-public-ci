@@ -5063,47 +5063,47 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:2487 | _capture_timelapse | timelapse snapshot failed (error %d) |
 | godot/scripts/main.gd:2488 | _capture_timelapse | TIMELAPSE_FAILED tick %d error %d |
 | godot/scripts/main.gd:2555 | _process | [b]The valley's story has ended.[/b] /  / %s /  / The valley goes on without them. [Esc] to close. |
-| godot/scripts/main.gd:2658 | _do_load_manual | loaded manual save |
-| godot/scripts/main.gd:2659 | _do_load_manual | load failed:  |
-| godot/scripts/main.gd:2699 | _unhandled_input | pause on major events:  |
-| godot/scripts/main.gd:2702 | _unhandled_input | announce:  |
-| godot/scripts/main.gd:2713 | _unhandled_input | relationship lines:  |
-| godot/scripts/main.gd:2747 | _unhandled_input | world:0 |
-| godot/scripts/main.gd:2748 | _unhandled_input | world:0 |
-| godot/scripts/main.gd:2758 | _unhandled_input | view: %s |
-| godot/scripts/main.gd:2758 | _unhandled_input | what the community has seen |
-| godot/scripts/main.gd:2773 | _unhandled_input | bookmark %d set |
-| godot/scripts/main.gd:2864 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
-| godot/scripts/main.gd:2923 | _do_shot | SHOT_FAILED %s (error %d) |
-| godot/scripts/main.gd:3000 | _add_release_check | Check for updates |
-| godot/scripts/main.gd:3000 | _add_release_check | Check the configured release feed without downloading or installing anything |
-| godot/scripts/main.gd:3004 | _add_release_check | Checks do not pause the valley or install updates. |
-| godot/scripts/main.gd:3018 | _start_release_check | The check could not start. |
-| godot/scripts/main.gd:3024 | _start_release_check | Checking the release feed… |
-| godot/scripts/main.gd:3038 | _poll_release_check | Ostrog %s is available. Save and exit before installing an update. |
-| godot/scripts/main.gd:3041 | _poll_release_check | Ostrog %s is available. See Settings. |
-| godot/scripts/main.gd:3043 | _poll_release_check | This release is up to date. |
-| godot/scripts/main.gd:3045 | _poll_release_check | Update checks are deferred in the launcher settings. |
-| godot/scripts/main.gd:3047 | _poll_release_check | The release feed could not be verified. |
-| godot/scripts/main.gd:3049 | _poll_release_check | The release feed is unavailable. Try again later. |
-| godot/scripts/main.gd:3063 | _build_settings | Settings |
-| godot/scripts/main.gd:3064 | _build_settings | Close [Esc] |
-| godot/scripts/main.gd:3064 | _build_settings | Close settings [O or Esc] |
-| godot/scripts/main.gd:3068 | _build_settings | Master volume |
-| godot/scripts/main.gd:3069 | _build_settings | Ambient volume |
-| godot/scripts/main.gd:3070 | _build_settings | Effects volume |
-| godot/scripts/main.gd:3071 | _build_settings | Music volume |
-| godot/scripts/main.gd:3072 | _build_settings | Autosave |
-| godot/scripts/main.gd:3073 | _build_settings | Feed rate:  |
-| godot/scripts/main.gd:3073 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
-| godot/scripts/main.gd:3077 | _build_settings | Name tags:  |
-| godot/scripts/main.gd:3077 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
-| godot/scripts/main.gd:3082 | _build_settings | Camera director |
-| godot/scripts/main.gd:3086 | _build_settings | Debug decision log (writes every decision to a file) |
-| godot/scripts/main.gd:3090 | _build_settings | Decision log:  |
-| godot/scripts/main.gd:3092 | _build_settings | Saves:  |
-| godot/scripts/main.gd:3096 | _build_settings | Your files and data |
-| godot/scripts/main.gd:3096 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
+| godot/scripts/main.gd:2667 | _do_load_manual | loaded manual save |
+| godot/scripts/main.gd:2668 | _do_load_manual | load failed:  |
+| godot/scripts/main.gd:2708 | _unhandled_input | pause on major events:  |
+| godot/scripts/main.gd:2711 | _unhandled_input | announce:  |
+| godot/scripts/main.gd:2722 | _unhandled_input | relationship lines:  |
+| godot/scripts/main.gd:2756 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:2757 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:2767 | _unhandled_input | view: %s |
+| godot/scripts/main.gd:2767 | _unhandled_input | what the community has seen |
+| godot/scripts/main.gd:2782 | _unhandled_input | bookmark %d set |
+| godot/scripts/main.gd:2873 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
+| godot/scripts/main.gd:2932 | _do_shot | SHOT_FAILED %s (error %d) |
+| godot/scripts/main.gd:3009 | _add_release_check | Check for updates |
+| godot/scripts/main.gd:3009 | _add_release_check | Check the configured release feed without downloading or installing anything |
+| godot/scripts/main.gd:3013 | _add_release_check | Checks do not pause the valley or install updates. |
+| godot/scripts/main.gd:3027 | _start_release_check | The check could not start. |
+| godot/scripts/main.gd:3033 | _start_release_check | Checking the release feed… |
+| godot/scripts/main.gd:3047 | _poll_release_check | Ostrog %s is available. Save and exit before installing an update. |
+| godot/scripts/main.gd:3050 | _poll_release_check | Ostrog %s is available. See Settings. |
+| godot/scripts/main.gd:3052 | _poll_release_check | This release is up to date. |
+| godot/scripts/main.gd:3054 | _poll_release_check | Update checks are deferred in the launcher settings. |
+| godot/scripts/main.gd:3056 | _poll_release_check | The release feed could not be verified. |
+| godot/scripts/main.gd:3058 | _poll_release_check | The release feed is unavailable. Try again later. |
+| godot/scripts/main.gd:3072 | _build_settings | Settings |
+| godot/scripts/main.gd:3073 | _build_settings | Close [Esc] |
+| godot/scripts/main.gd:3073 | _build_settings | Close settings [O or Esc] |
+| godot/scripts/main.gd:3077 | _build_settings | Master volume |
+| godot/scripts/main.gd:3078 | _build_settings | Ambient volume |
+| godot/scripts/main.gd:3079 | _build_settings | Effects volume |
+| godot/scripts/main.gd:3080 | _build_settings | Music volume |
+| godot/scripts/main.gd:3081 | _build_settings | Autosave |
+| godot/scripts/main.gd:3082 | _build_settings | Feed rate:  |
+| godot/scripts/main.gd:3082 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
+| godot/scripts/main.gd:3086 | _build_settings | Name tags:  |
+| godot/scripts/main.gd:3086 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
+| godot/scripts/main.gd:3091 | _build_settings | Camera director |
+| godot/scripts/main.gd:3095 | _build_settings | Debug decision log (writes every decision to a file) |
+| godot/scripts/main.gd:3099 | _build_settings | Decision log:  |
+| godot/scripts/main.gd:3101 | _build_settings | Saves:  |
+| godot/scripts/main.gd:3105 | _build_settings | Your files and data |
+| godot/scripts/main.gd:3105 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
 | godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
 | godot/scripts/history_panel.gd:7 |  | Nothing notable is recorded in this group for this year. |
 | godot/scripts/history_panel.gd:8 |  | All |
@@ -5230,12 +5230,12 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:615 | _world_ready | world %s view_z %d centre %s founding %s missing_assets %s |
 | godot/scripts/main.gd:2142 | _observe_dawn_letters | DAWN_LETTER not rendered for %d dawn(s) at tick %d |
 | godot/scripts/main.gd:2467 | _capture_timelapse | TIMELAPSE_FRAME tick %d seed %d bytes %d retained %d replay %s |
-| godot/scripts/main.gd:2868 | _write_automation_json | AUTOMATION_JSON %s |
-| godot/scripts/main.gd:2895 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
-| godot/scripts/main.gd:2914 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
-| godot/scripts/main.gd:2926 | _do_shot | SHOT_SAVED %s |
-| godot/scripts/main.gd:2954 | _do_footage | FOOTAGE_FRAME %d %s |
-| godot/scripts/main.gd:2956 | _do_footage | FOOTAGE_DONE |
+| godot/scripts/main.gd:2877 | _write_automation_json | AUTOMATION_JSON %s |
+| godot/scripts/main.gd:2904 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
+| godot/scripts/main.gd:2923 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
+| godot/scripts/main.gd:2935 | _do_shot | SHOT_SAVED %s |
+| godot/scripts/main.gd:2963 | _do_footage | FOOTAGE_FRAME %d %s |
+| godot/scripts/main.gd:2965 | _do_footage | FOOTAGE_DONE |
 | godot/scripts/world_view.gd:189 | setup | Using layered world art; experimental batches are available in the frame-prep benchmark. |
 
 <!-- END GENERATED: strings-client -->

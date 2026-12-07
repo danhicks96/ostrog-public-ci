@@ -52,7 +52,7 @@ func _move_mouse(pos: Vector2) -> void:
 	root.push_input(mm, true)
 	await process_frame
 
-func _click_at(pos: Vector2, label: String) -> void:
+func _click_at(pos: Vector2, label: String, hold: float = 0.0) -> void:
 	await _move_mouse(pos)
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_LEFT
@@ -60,7 +60,10 @@ func _click_at(pos: Vector2, label: String) -> void:
 	down.position = pos
 	down.global_position = pos
 	root.push_input(down, true)
-	await process_frame
+	if hold > 0.0:
+		await create_timer(hold).timeout
+	else:
+		await process_frame
 	var up := InputEventMouseButton.new()
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.pressed = false
@@ -266,8 +269,13 @@ func _run() -> void:
 	await _click_button(main.bar_buttons["favs"], "Bottom bar Favs button")
 	_check(main.panels.is_open(&"favourites"), "clicking Favs on bottom bar opens Favourites panel")
 	var fav_follow_btn := _find_button(main.fav_list_box, "Follow")
-	await _click_button(fav_follow_btn, "Favourites row Follow button")
-	_check(main.follow_id == target_id, "clicking Follow on Favourites row follows the settler")
+	_check(main.follow_id != target_id, "not already following the favourite")
+	_check(fav_follow_btn != null and fav_follow_btn.is_visible_in_tree(), "Favourites Follow button is visible")
+	if fav_follow_btn != null and fav_follow_btn.is_visible_in_tree():
+		# Start one periodic interval from the press and keep it down past a refresh.
+		main.fav_accum = 0.0
+		await _click_at(fav_follow_btn.get_global_rect().get_center(), "Hold Favourites Follow through a refresh", 0.75)
+	_check(main.follow_id == target_id, "releasing Follow after a refresh still follows the settler")
 	await _save_shot("06_favourites_panel_and_save_load.png")
 
 	var close_fav := _find_button(main.fav_panel, "Close")
@@ -284,6 +292,9 @@ func _run() -> void:
 	main.sim.toggle_favourite(target_id)
 	_check(not main.sim.is_favourite(target_id), "cleared favourite in memory before Load")
 	await _click_button(main.bar_buttons["load"], "Bottom bar Load button")
+	_check(main.load_popup.visible, "Load asks for confirmation before replacing the valley")
+	await _click_button(_find_button(main.load_popup, "Load"), "Confirm Load")
+	_check(not main.load_popup.visible and str(main.save_note).begins_with("loaded"), "Manual load completed")
 	_check(main.sim.is_favourite(target_id), "clicking Load restores favourited settler from manual save")
 
 	# 7. Click History, Legends, Timelapse, Known, Alerts, Pause!, and Marks on bottom bar (07_history_and_legends_panels.png).
