@@ -211,6 +211,17 @@
 - Fix — carry the chosen open-water tile, well, hearth, or barrel store through the walk. If it no longer serves, make a new decision instead of taking other water under the old one. Keep the existing thirst, water-knowledge, and flux rules. The optional source fits format 2, and an older in-flight drink with no saved source replans.
 - Guard — `crates/hf-sim/tests/drink_source.rs` uses the real planner and walk to reach one stand beside two sources. It checks which tile was tasted, removal during the walk, desperate choices, well and barrel service, and save/resume with and without a recorded source.
 
+## 2026-12-07 — finish a need break before walking out (#49)
+
+- The 200-tick check for an exit could replace eating with a new walk before the
+  300-tick meal finished. It could also discard gathering, drinking or sleeping.
+- Let the person finish the action before trying an exit again. An approach that is
+  just about to start the action also belongs to the break. Departure at the edge,
+  parent escorts, and turning back from a blocked route retain their existing rules.
+- The focused guard fails on the previous simulation and verifies a carried meal is
+  eaten through two route checks before the person leaves. The long-run death
+  attribution and 24-case acceptance are tracked separately in #49.
+
 ## 2026-12-05 — repeat foul-water illness trace (OST-609)
 
 - Current Steady seed 7 through day 300 on 3fb48dc recorded 416 foul drinks and 56 new flux cases in 36 people. Twenty were repeat cases, with at most four cases for one person.
