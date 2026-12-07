@@ -11,6 +11,17 @@
   inputs, emergency aid and fey work keep their existing interruption rules. Once a need
   turns critical, check for a break every two game minutes, sooner than the ordinary rethink
   interval. On the ten-day fixture, tanning could cross the starvation line before that interval.
+## 2026-12-07 — relieve a vacant night watch when someone has rested (#947)
+
+- Seed 2 had a nearby uninvited camp, but none of eight adults met the existing rest threshold
+  at 21:00. An hour later all did, with no second opportunity until 02:00. Some named sleepers
+  also stayed in bed after their watch began.
+- Retry vacant shifts at quarter-hour intervals without replacing an active watcher. Keep the
+  food and rest thresholds, check thirst and reachability, and let a fit named sleeper get up
+  for their usual choice to keep the watch. Welcomed camps do not call a watch.
+- Guard the missed first call, resumed eligibility, waking and undisturbed assignment. The
+  seeded rotation count measures nights exposed to an uninvited camp at a call.
+
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 
 - The exported client reported a missing plain thistle texture when a weed reached the

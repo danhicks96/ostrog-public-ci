@@ -12,7 +12,7 @@ use hf_sim::mind::beliefs::{Source, Topic};
 use hf_sim::mind::Activity;
 use hf_sim::systems::decide::{self, RETHINK_TICKS};
 use hf_sim::threat::{Band, BandState};
-use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE, TICKS_PER_YEAR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Shape, Tile, TileFlags};
 use hf_sim::World;
@@ -1132,19 +1132,25 @@ fn threatened_watch_communities(w: &World) -> BTreeSet<hf_sim::ids::CommunityId>
         .collect()
 }
 
-#[test]
-fn a_welcomed_camp_does_not_count_as_a_missed_watch() {
+fn watch_test_party() -> (World, Vec<hf_sim::ids::AgentId>) {
     let mut w = hungry_camped_member();
     let members = w.found_party(3);
-    let camp = w.bands[0].camp;
-    let c = w.communities.first_mut().unwrap();
-    let community = c.id;
-    c.home = camp.offset(20, 0, 0);
+    let home = w.bands[0].camp.offset(20, 0, 0);
+    w.communities[0].home = home;
     for a in w.agents.iter_mut().filter(|a| members.contains(&a.id)) {
+        a.pos = home;
+        a.from = home;
         a.needs.hunger = 1.0;
         a.needs.rest = 1.0;
+        a.needs.thirst = 1.0;
     }
+    (w, members)
+}
 
+#[test]
+fn a_welcomed_camp_does_not_count_as_a_missed_watch() {
+    let (mut w, _) = watch_test_party();
+    let community = w.communities[0].id;
     w.meta.tick = 21 * TICKS_PER_HOUR + 29;
     assert!(threatened_watch_communities(&w).contains(&community));
     hf_sim::threat::step(&mut w);
@@ -1163,6 +1169,58 @@ fn a_welcomed_camp_does_not_count_as_a_missed_watch() {
     );
 }
 
+#[test]
+fn a_vacant_watch_retries_once_someone_has_rested() {
+    let (mut w, members) = watch_test_party();
+    w.meta.tick = 21 * TICKS_PER_HOUR + 29;
+    for a in w.agents.iter_mut().filter(|a| members.contains(&a.id)) {
+        a.needs.rest = 0.1;
+        a.activity = Activity::Sleeping {
+            bed: None,
+            until: 30 * TICKS_PER_HOUR,
+        };
+    }
+    hf_sim::threat::step(&mut w);
+    assert_eq!(w.communities[0].watch, None);
+
+    w.meta.tick += 15 * TICKS_PER_MINUTE;
+    let first = members[0];
+    w.agents
+        .iter_mut()
+        .find(|a| a.id == first)
+        .unwrap()
+        .needs
+        .rest = 0.22;
+    hf_sim::threat::step(&mut w);
+    assert_eq!(w.communities[0].watch, Some((first, 26 * TICKS_PER_HOUR)));
+    hf_sim::systems::act::step(&mut w);
+    assert!(!w
+        .agents
+        .iter()
+        .find(|a| a.id == first)
+        .unwrap()
+        .activity
+        .is_asleep());
+
+    w.meta.tick += 15 * TICKS_PER_MINUTE;
+    let other = members[1];
+    w.agents
+        .iter_mut()
+        .find(|a| a.id == other)
+        .unwrap()
+        .needs
+        .rest = 0.5;
+    hf_sim::threat::step(&mut w);
+    assert_eq!(w.communities[0].watch, Some((first, 26 * TICKS_PER_HOUR)));
+    assert!(w
+        .agents
+        .iter()
+        .find(|a| a.id == other)
+        .unwrap()
+        .activity
+        .is_asleep());
+}
+
 fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize) {
     let mut w = hungry_neighbour(seed);
     let mut watchers = Vec::new();
@@ -1173,13 +1231,16 @@ fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize
         let hour = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
         let minute_tick = w.meta.tick % TICKS_PER_HOUR;
         if hour == 21 && minute_tick == 29 {
-            at_roll_call = threatened_watch_communities(&w);
+            at_roll_call.clear();
+        }
+        if matches!(hour, 21 | 22) && minute_tick % (15 * TICKS_PER_MINUTE) == 29 {
+            at_roll_call.extend(threatened_watch_communities(&w));
         }
         if hour == 22 && minute_tick == 40 {
             // A band welcomed by the settlers takes food openly in daylight. It does
-            // not need a night watch. A camp that arrived after roll call has not yet
-            // had a chance to get one. A still-threatened community without a named
-            // watcher is a genuine missing assignment and still records None.
+            // not need a night watch. Confirm that a still-threatened community has
+            // a watcher if it was exposed at any call before this sample. A genuine
+            // missing assignment still records None.
             let threatened = threatened_watch_communities(&w);
             if let Some(c) = w
                 .communities
