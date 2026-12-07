@@ -9,7 +9,9 @@
 - Fix: the appended `EventKind::WentThroughIce { agent, at, survived }` (Notable, kind name
   "through_ice", the agent its participant) is pushed with `at` the water tile just before the
   death; `survived` is false until a fall can be lived through. Narrated "{name} went through the
-  ice." What people do is unchanged.
+  ice.", so the feed shows two lines for one drowning (where, then the death), and History files
+  it under Troubles. Nothing reads it yet, but it takes an event id, so later ids, and the
+  learning rolls seeded by them, shift after the first drowning through the ice.
 - Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
   −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
   tile, then `Died`). It does not build on the old code, which has no such event.

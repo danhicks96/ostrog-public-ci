@@ -84,6 +84,15 @@ fn an_ice_death_is_recorded_at_the_water() {
         w.meta.tick += 1;
         hf_sim::fish::caught(&mut w, i, spot);
     }
+    // The row is placed at the water and kept (Notable), so the feed and the chronicle show it.
+    let row = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::WentThroughIce { .. }))
+        .expect("a WentThroughIce row");
+    assert_eq!(row.at, Some(spot));
+    assert_eq!(row.severity, hf_sim::events::Severity::Notable);
     let rows: Vec<&EventKind> = w
         .events
         .pending
