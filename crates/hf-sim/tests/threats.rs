@@ -1304,3 +1304,55 @@ fn the_watch_passes_round() {
     }
     assert!(best >= 2, "the watch never passed to a second person");
 }
+
+#[test]
+fn an_existing_watch_does_not_sound_the_alarm_for_invited_guests() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+
+    for invited in [false, true] {
+        let (mut w, people) = watch_test_party();
+        let watcher = people[0];
+        let guest = w.bands[0].members[0];
+        let home = w.communities[0].home;
+        let band_id = w.bands[0].id;
+        let until = 26 * TICKS_PER_HOUR;
+        // The camp has already been noticed and the watcher is awake by the food.
+        w.meta.tick = 22 * TICKS_PER_HOUR + 13;
+        w.communities[0].watch = Some((watcher, until));
+        w.agents.iter_mut().find(|a| a.id == guest).unwrap().pos = home;
+        let food = w.create_item(ItemKind::Root, 1, ItemPlace::Carried(guest), 0.6, "test");
+        w.bands[0].raiders.push((guest, food));
+        if invited {
+            // Permission arrives between watch checks. Another camp could also keep the
+            // watch in force, so the alarm itself must distinguish the invited band.
+            hf_sim::threat::welcome(&mut w, people[1], band_id);
+        }
+        hf_sim::threat::step(&mut w);
+        assert_eq!(w.communities[0].watch, Some((watcher, until)));
+        let called = w
+            .events
+            .pending
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::RaisedAlarm { by, .. } if by == watcher));
+        assert_eq!(
+            called, !invited,
+            "invited={invited}: raised the wrong alarm"
+        );
+        assert_eq!(
+            w.bands[0]
+                .pursuits
+                .iter()
+                .any(|(s, r, _)| (*s, *r) == (watcher, guest)),
+            !invited,
+        );
+        let item = w.items.iter().find(|it| it.id == food).unwrap();
+        assert_eq!(
+            item.place,
+            if invited {
+                ItemPlace::Carried(guest)
+            } else {
+                ItemPlace::Ground(home)
+            }
+        );
+    }
+}
