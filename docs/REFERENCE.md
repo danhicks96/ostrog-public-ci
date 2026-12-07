@@ -1412,7 +1412,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3454 strings (click to open)</summary>
+<details><summary>3457 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1545,22 +1545,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:528 | {} scar{} |
 | body.rs:530 | s |
 | body.rs:538 | sound |
-| building.rs:160 | with nothing left to hold it |
-| building.rs:162 | under the weight of the snow |
-| building.rs:200 | when the roof came down |
-| building.rs:216 | roof fell |
-| building.rs:346 | when the upper room came down |
-| building.rs:358 | when its lower support gave way |
-| building.rs:435 | stone |
-| building.rs:435 | timber |
-| building.rs:437 | An |
-| building.rs:442 | {a} {built} house |
-| building.rs:443 | {a} {built} house with thatch |
-| building.rs:444 | {a} {built} house with shingles |
-| building.rs:447 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:451 | {kind}: walls up, roof {} of {}. |
-| building.rs:460 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:464 | {kind}, roofed. |
+| building.rs:179 | with nothing left to hold it |
+| building.rs:181 | under the weight of the snow |
+| building.rs:219 | when the roof came down |
+| building.rs:235 | roof fell |
+| building.rs:365 | when the upper room came down |
+| building.rs:377 | when its lower support gave way |
+| building.rs:454 | stone |
+| building.rs:454 | timber |
+| building.rs:456 | An |
+| building.rs:461 | {a} {built} house |
+| building.rs:462 | {a} {built} house with thatch |
+| building.rs:463 | {a} {built} house with shingles |
+| building.rs:466 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:470 | {kind}: walls up, roof {} of {}. |
+| building.rs:479 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:483 | {kind}, roofed. |
 | cascade.rs:161 | {count} {what} |
 | cascade.rs:169 | drenched |
 | cascade.rs:219 | roof |
@@ -2829,7 +2829,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:230 | over {} at {:.2} |
 | why.rs:241 | {}: put off until food and shelter are secure |
 | why.rs:243 | {}: put off while the arrival is fresh |
-| world_state.rs:666 | returned |
+| world_state.rs:670 | returned |
 | mind/attention.rs:42 | the ground |
 | mind/attention.rs:43 | animal sign |
 | mind/attention.rs:44 | a stuck building |
@@ -3215,25 +3215,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/migrate.rs:14 | format 1 saves come from the pre-release build and cannot be loaded |
 | save/migrate.rs:19 | cannot migrate downward from {from} to {to} |
 | save/migrate.rs:25 | no migration step from format {v} to {} |
-| save/mod.rs:89 | world.bin |
-| save/mod.rs:90 | chronicle.sqlite |
-| save/mod.rs:106 | manifest.json |
-| save/mod.rs:154 | manifest.json |
-| save/mod.rs:154 | manifest missing |
-| save/mod.rs:156 | not an Ostrog save |
-| save/mod.rs:160 | save format {} is newer than this game understands ({}); update the game |
-| save/mod.rs:166 | world.bin |
-| save/mod.rs:166 | world.bin missing |
-| save/mod.rs:168 | chronicle.sqlite |
-| save/mod.rs:168 | chronicle missing |
-| save/mod.rs:170 | world.bin does not match manifest (corrupt or interrupted write) |
-| save/mod.rs:173 | chronicle.sqlite does not match manifest (corrupt or interrupted write) |
-| save/mod.rs:189 | world.bin |
-| save/mod.rs:195 | manifest seed {} disagrees with world seed {} |
-| save/mod.rs:202 | manifest tick {} disagrees with world tick {} |
-| save/mod.rs:212 | chronicle.sqlite |
-| save/mod.rs:224 | chronicle is ahead of the world ({} > {}) |
-| save/mod.rs:236 | {}.{i}.hfsave |
+| save/mod.rs:92 | world.bin |
+| save/mod.rs:93 | chronicle.sqlite |
+| save/mod.rs:109 | manifest.json |
+| save/mod.rs:157 | manifest.json |
+| save/mod.rs:157 | manifest missing |
+| save/mod.rs:159 | not an Ostrog save |
+| save/mod.rs:163 | save format {} is newer than this game understands ({}); update the game |
+| save/mod.rs:169 | world.bin |
+| save/mod.rs:169 | world.bin missing |
+| save/mod.rs:171 | chronicle.sqlite |
+| save/mod.rs:171 | chronicle missing |
+| save/mod.rs:173 | world.bin does not match manifest (corrupt or interrupted write) |
+| save/mod.rs:176 | chronicle.sqlite does not match manifest (corrupt or interrupted write) |
+| save/mod.rs:192 | world.bin |
+| save/mod.rs:198 | manifest seed {} disagrees with world seed {} |
+| save/mod.rs:205 | manifest tick {} disagrees with world tick {} |
+| save/mod.rs:215 | chronicle.sqlite |
+| save/mod.rs:227 | chronicle is ahead of the world ({} > {}) |
+| save/mod.rs:239 | {}.{i}.hfsave |
 | systems/act.rs:50 | path blocked |
 | systems/act.rs:58 | did not arrive |
 | systems/act.rs:120 | selected water is unavailable |
@@ -3769,42 +3769,42 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:487 | digging |
 | systems/work.rs:563 | the old valley |
 | systems/work.rs:589 | studying the {what} left at {site} |
-| systems/work.rs:1088 | chop |
-| systems/work.rs:1170 | mine |
-| systems/work.rs:1172 | iron ore |
-| systems/work.rs:1181 | mine |
-| systems/work.rs:1183 | copper ore |
-| systems/work.rs:1186 | mine |
-| systems/work.rs:1196 | mine |
-| systems/work.rs:1198 | coal |
-| systems/work.rs:1218 | mine |
-| systems/work.rs:1226 | mine |
-| systems/work.rs:1228 | rough gems |
-| systems/work.rs:1239 | mine |
-| systems/work.rs:1268 | {f} here |
-| systems/work.rs:1287 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1289 |  around a still pool |
-| systems/work.rs:1292 | a cave |
-| systems/work.rs:1367 | dig |
-| systems/work.rs:1383 | a way down |
-| systems/work.rs:1419 | dig |
-| systems/work.rs:1476 | harvest |
-| systems/work.rs:1578 | beating at a fire |
-| systems/work.rs:1590 | poultice |
-| systems/work.rs:1694 | {n} {} |
-| systems/work.rs:1696 |  and  |
-| systems/work.rs:1766 | craft |
-| systems/work.rs:1775 | craft |
-| systems/work.rs:1802 | set with a {gem_name} |
-| systems/work.rs:1856 | cook |
-| systems/work.rs:1869 | cook |
-| systems/work.rs:1932 | from a boar's tusk |
-| systems/work.rs:1934 | from a wolf's bite |
-| systems/work.rs:1950 | hunted |
-| systems/work.rs:1974 | hunt |
-| systems/work.rs:1982 | hunt |
-| systems/work.rs:2115 | set about putting a lamp where they work below |
-| systems/work.rs:2116 | because it is too dark down there to see the rock |
+| systems/work.rs:1105 | chop |
+| systems/work.rs:1187 | mine |
+| systems/work.rs:1189 | iron ore |
+| systems/work.rs:1198 | mine |
+| systems/work.rs:1200 | copper ore |
+| systems/work.rs:1203 | mine |
+| systems/work.rs:1213 | mine |
+| systems/work.rs:1215 | coal |
+| systems/work.rs:1235 | mine |
+| systems/work.rs:1243 | mine |
+| systems/work.rs:1245 | rough gems |
+| systems/work.rs:1256 | mine |
+| systems/work.rs:1285 | {f} here |
+| systems/work.rs:1304 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1306 |  around a still pool |
+| systems/work.rs:1309 | a cave |
+| systems/work.rs:1384 | dig |
+| systems/work.rs:1400 | a way down |
+| systems/work.rs:1436 | dig |
+| systems/work.rs:1493 | harvest |
+| systems/work.rs:1595 | beating at a fire |
+| systems/work.rs:1607 | poultice |
+| systems/work.rs:1711 | {n} {} |
+| systems/work.rs:1713 |  and  |
+| systems/work.rs:1783 | craft |
+| systems/work.rs:1792 | craft |
+| systems/work.rs:1819 | set with a {gem_name} |
+| systems/work.rs:1873 | cook |
+| systems/work.rs:1886 | cook |
+| systems/work.rs:1949 | from a boar's tusk |
+| systems/work.rs:1951 | from a wolf's bite |
+| systems/work.rs:1967 | hunted |
+| systems/work.rs:1991 | hunt |
+| systems/work.rs:1999 | hunt |
+| systems/work.rs:2132 | set about putting a lamp where they work below |
+| systems/work.rs:2133 | because it is too dark down there to see the rock |
 | view/alive.rs:46 | died |
 | view/alive.rs:46 | captured |
 | view/alive.rs:46 | broke |
@@ -4074,8 +4074,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:688 | Snare set here |
 | view/block.rs:722 | died here |
 | view/block.rs:723 | Body of {} ({how}) |
-| view/built.rs:22 | someone no longer remembered |
-| view/built.rs:24 | Built by {name}, {} |
+| view/built.rs:17 | Built |
+| view/built.rs:30 | Floor laid |
+| view/built.rs:37 | Roof built |
+| view/built.rs:47 | someone no longer remembered |
+| view/built.rs:49 | {action} by {name}, {} |
 | view/catch_up_census.rs:24 | died |
 | view/catch_up_census.rs:24 | born |
 | view/catch_up_census.rs:24 | paired |
