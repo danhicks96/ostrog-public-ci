@@ -6,8 +6,9 @@
 //!
 //! `Inspired` is a thought with no event of its own, so each hour the census looks at every
 //! living person and counts the hours where they hold it and did not at the last look. The
-//! thought lasts a day and the run of good days starts again once it is given, so an hourly look
-//! sees every one. Person-days are counted at each midnight: every living person (`person_days`)
+//! thought lasts a day and the run of good days starts again once it is given. The rule gives it
+//! at 05:00:13 and the first look after is at 06:00, so a grant lost in between (a death, say) is
+//! not counted: the rate is a lower bound. Person-days are counted at each midnight: every living person (`person_days`)
 //! and those of age (`adult_days`), the only ones the rule considers. `skilled_days` are adult
 //! days at making or building level 8 or more (`moods::INSPIRED_SKILL`).
 //!
