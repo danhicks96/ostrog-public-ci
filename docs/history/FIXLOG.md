@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
+
+- The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for
+  days, and each grief fix would have built its own scene.
+- `tests/support/alive.rs::bereaved(seed)` is `party(6, seed)` with two people made partners (+0.9
+  opinion each way), one killed ("bled out") at hour 0, and autoplan on. A tally has to take
+  `observe_hour` on the returned world first, or no bereavement is counted. Tests only.
+- Today on seed 5101 over 20 days: `grief_n` 1, `grief_drop_2d` 0.980, `grief_drop_10d` 0.469,
+  `grief_days` 1.75.
+- Read these with care. The survivor is at the -1.0 mood floor at hour 1 and at every daily look
+  while still in the colony, so the figures move with the others' moods. `grief_days` 1.75 is not
+  a recovery: at hour 42 the survivor's mood terms still sum to about -2.45. The baseline look is
+  taken before any mood has been worked out (everyone reads 0.0). The survivor is exiled for
+  fighting at hour 464 and leaves at hour 474.
+- Guard: `tests/alive_scenarios.rs::a_bereaved_partner_is_measured`.
+
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 
 - In Relentless seed 6, four people later recorded as leavers were already parched in their
