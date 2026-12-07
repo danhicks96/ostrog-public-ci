@@ -1595,16 +1595,6 @@ pub enum EventKind {
         what: String,
         because: String,
     },
-    /// Appended (#952): the actual cell changed by a completed floor order.
-    FloorBuilt {
-        agent: AgentId,
-        at: TilePos,
-    },
-    /// Appended (#952): the separate roof layer above the given cell.
-    RoofBuilt {
-        agent: AgentId,
-        at: TilePos,
-    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1628,8 +1618,6 @@ impl Event {
             | Harvested { agent, .. }
             | Hauled { agent, .. }
             | Built { agent, .. }
-            | FloorBuilt { agent, .. }
-            | RoofBuilt { agent, .. }
             | Mined { agent, .. }
             | Cooked { agent, .. }
             | PlanFailed { agent, .. }
@@ -1942,8 +1930,6 @@ impl Event {
             Harvested { .. } => "harvested",
             Hauled { .. } => "hauled",
             Built { .. } => "built",
-            FloorBuilt { .. } => "floor_built",
-            RoofBuilt { .. } => "roof_built",
             Mined { .. } => "mined",
             Cooked { .. } => "cooked",
             Talked { .. } => "talked",

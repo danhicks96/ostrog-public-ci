@@ -8,6 +8,7 @@
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
+use crate::building::{SurfaceBuild, SurfaceLayer};
 use crate::events::{Event, Severity};
 
 /// (history_id, community, version, narrative, real kind, real tick)
@@ -24,6 +25,22 @@ pub const SCHEMA_VERSION: i64 = 1;
 
 const FLOOR_LAYER: i64 = 1;
 const ROOF_LAYER: i64 = 2;
+
+fn insert_surface(tx: &rusqlite::Transaction<'_>, b: &SurfaceBuild) -> Result<()> {
+    let layer = match b.layer {
+        SurfaceLayer::Floor => FLOOR_LAYER,
+        SurfaceLayer::Roof => ROOF_LAYER,
+    };
+    tx.prepare_cached(
+        "INSERT INTO built_record(tick, x, y, z, agent, layer, surface_order)
+         VALUES (?1,?2,?3,?4,?5,?6,?7)
+         ON CONFLICT(surface_order) WHERE surface_order IS NOT NULL DO NOTHING",
+    )?
+    .execute(params![
+        b.tick, b.at.x, b.at.y, b.at.z, b.agent.0, layer, b.order.0
+    ])?;
+    Ok(())
+}
 
 impl Chronicle {
     pub fn open(path: &str) -> Result<Self> {
@@ -111,13 +128,13 @@ impl Chronicle {
             );
             -- Who built what where (#292 item 2, WP-08 8.6): one row per finished wall, door,
             -- floor, roof or structure. Its own table: most construction isn't real_history
-            -- news. Roofs and floors use a typed layer and a stable event ID for replay.
+            -- news. Roofs and floors use a typed layer and their finished order ID for replay.
             CREATE TABLE IF NOT EXISTS built_record (
                 tick INTEGER NOT NULL,
                 x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL,
                 agent INTEGER NOT NULL,
                 layer INTEGER NOT NULL DEFAULT 0,
-                event_id INTEGER
+                surface_order INTEGER
             );
             CREATE INDEX IF NOT EXISTS built_record_at ON built_record(x, y, z);
             CREATE TABLE IF NOT EXISTS era_summary (
@@ -134,8 +151,8 @@ impl Chronicle {
                 "ALTER TABLE built_record ADD COLUMN layer INTEGER NOT NULL DEFAULT 0",
             ),
             (
-                "event_id",
-                "ALTER TABLE built_record ADD COLUMN event_id INTEGER",
+                "surface_order",
+                "ALTER TABLE built_record ADD COLUMN surface_order INTEGER",
             ),
         ] {
             let present = self.conn.query_row(
@@ -148,7 +165,7 @@ impl Chronicle {
             }
         }
         self.conn.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS built_record_event ON built_record(event_id) WHERE event_id IS NOT NULL",
+            "CREATE UNIQUE INDEX IF NOT EXISTS built_record_surface_order ON built_record(surface_order) WHERE surface_order IS NOT NULL",
             [],
         )?;
         self.conn.execute(
@@ -168,6 +185,19 @@ impl Chronicle {
     /// Record a batch of events in one transaction. Trace does not enter real history,
     /// but construction traces still go into the build record.
     pub fn record(&mut self, events: &[Event]) -> Result<usize> {
+        self.record_tick(events, &[])
+    }
+
+    /// Keep building provenance in the same transaction and order as ordinary build rows
+    /// without passing it through the simulation's event stream.
+    pub(crate) fn record_tick(
+        &mut self,
+        events: &[Event],
+        builds: &[SurfaceBuild],
+    ) -> Result<usize> {
+        if events.is_empty() && builds.is_empty() {
+            return Ok(0);
+        }
         let tx = self.conn.transaction()?;
         let mut n = 0;
         {
@@ -183,27 +213,13 @@ impl Chronicle {
             let mut built = tx.prepare_cached(
                 "INSERT INTO built_record(tick, x, y, z, agent) VALUES (?1,?2,?3,?4,?5)",
             )?;
-            use crate::events::EventKind::{Built, FloorBuilt, RoofBuilt};
+            let mut builds = builds.iter().peekable();
             for e in events {
-                match &e.kind {
-                    Built { agent, at, .. } => {
-                        built.execute(params![e.tick, at.x, at.y, at.z, agent.0])?;
-                    }
-                    FloorBuilt { agent, at } | RoofBuilt { agent, at } => {
-                        let layer = if matches!(e.kind, RoofBuilt { .. }) {
-                            ROOF_LAYER
-                        } else {
-                            FLOOR_LAYER
-                        };
-                        // Surface jobs are infrequent. Leave this statement untouched on the common path.
-                        tx.prepare_cached(
-                            "INSERT INTO built_record(tick, x, y, z, agent, layer, event_id)
-                             VALUES (?1,?2,?3,?4,?5,?6,?7)
-                             ON CONFLICT(event_id) WHERE event_id IS NOT NULL DO NOTHING",
-                        )?
-                        .execute(params![e.tick, at.x, at.y, at.z, agent.0, layer, e.id.0])?;
-                    }
-                    _ => {}
+                while builds.peek().is_some_and(|b| b.before_event <= e.id.0) {
+                    insert_surface(&tx, builds.next().expect("next surface build"))?;
+                }
+                if let crate::events::EventKind::Built { agent, at, .. } = &e.kind {
+                    built.execute(params![e.tick, at.x, at.y, at.z, agent.0])?;
                 }
                 if e.severity == Severity::Trace {
                     continue;
@@ -231,6 +247,9 @@ impl Chronicle {
                     kref.execute(params![hid, kind, id as i64])?;
                 }
                 n += 1;
+            }
+            for b in builds {
+                insert_surface(&tx, b)?;
             }
         }
         tx.commit()?;
@@ -491,5 +510,47 @@ mod tests {
             .is_err());
         assert!(c.conn.execute("DELETE FROM real_history", []).is_err());
         assert_eq!(c.count().unwrap(), 1);
+    }
+}
+
+#[cfg(test)]
+mod surface_order_tests {
+    use super::*;
+    use crate::events::EventKind;
+    use crate::ids::{AgentId, EventId, StructureId, TilePos};
+    use crate::work::DesignationId;
+
+    #[test]
+    fn same_tick_floor_does_not_replace_a_later_tile_record() {
+        let mut c = Chronicle::in_memory().unwrap();
+        let at = TilePos::new(4, 9, 2);
+        let b = SurfaceBuild {
+            order: DesignationId(4),
+            tick: 123,
+            at,
+            agent: AgentId(1),
+            layer: SurfaceLayer::Floor,
+            before_event: 75,
+        };
+        let later = Event {
+            id: EventId(75),
+            tick: 123,
+            at: Some(at),
+            severity: Severity::Trace,
+            kind: EventKind::Built {
+                agent: AgentId(2),
+                structure: StructureId(1),
+                at,
+            },
+        };
+        c.record_tick(&[later], &[b]).unwrap();
+        c.record_tick(&[], &[b]).unwrap();
+        assert_eq!(c.built_at(at).unwrap(), Some((123, AgentId(2))));
+        assert_eq!(c.floor_built_at(at).unwrap(), None);
+        let n: i64 = c
+            .conn
+            .query_row("SELECT COUNT(*) FROM built_record", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 2);
     }
 }

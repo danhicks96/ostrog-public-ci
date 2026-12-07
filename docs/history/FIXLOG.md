@@ -7,7 +7,7 @@
 - Roofs keep their own build layer, so a roof does not replace the record of a floor or wall
   below it. The block panel names each known builder separately.
 - Older saves keep their existing records, without assigning builders to former unrecorded
-  construction. The new trace records do not add news to real history.
+  construction. The new construction records do not enter the simulation event stream.
 
 ## 2026-12-07 — draw thistles at each growth stage (#937)
 

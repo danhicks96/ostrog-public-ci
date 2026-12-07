@@ -15,6 +15,25 @@ use crate::world::{Material, Shape};
 use crate::World;
 use serde::{Deserialize, Serialize};
 
+/// Construction layers that do not replace one another in the Chronicle.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum SurfaceLayer {
+    Floor,
+    Roof,
+}
+
+/// A finished order for the attached Chronicle, not a simulation event or save field.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SurfaceBuild {
+    pub order: crate::work::DesignationId,
+    pub tick: u64,
+    pub at: TilePos,
+    pub agent: AgentId,
+    pub layer: SurfaceLayer,
+    /// Position among existing ordinary events without taking an event ID.
+    pub before_event: u32,
+}
+
 /// How far a roof reaches from the wall that holds it.
 pub const SPAN: i32 = 3;
 

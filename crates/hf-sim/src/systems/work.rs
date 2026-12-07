@@ -921,12 +921,14 @@ fn apply_effect(
                 return;
             };
             w.built_of.insert(at, built_of(&d, m));
-            w.events.push(
+            w.surface_builds.push(crate::building::SurfaceBuild {
+                order: did,
                 tick,
-                Some(at),
-                Severity::Trace,
-                EventKind::FloorBuilt { agent: who, at },
-            );
+                at,
+                agent: who,
+                layer: crate::building::SurfaceLayer::Floor,
+                before_event: w.events.next_id,
+            });
         }
         DesignationKind::BuildRoof(m) => {
             // How well it is made decides how much snow it will bear (building.rs).
@@ -972,15 +974,14 @@ fn apply_effect(
                     snow: 0.0,
                 },
             );
-            w.events.push(
+            w.surface_builds.push(crate::building::SurfaceBuild {
+                order: did,
                 tick,
-                Some(pos),
-                Severity::Trace,
-                EventKind::RoofBuilt {
-                    agent: who,
-                    at: pos,
-                },
-            );
+                at: pos,
+                agent: who,
+                layer: crate::building::SurfaceLayer::Roof,
+                before_event: w.events.next_id,
+            });
         }
         DesignationKind::BuildStructure(kind, material) => {
             // Made of what was brought for it (C32): an oak table, a granite well.
@@ -2358,6 +2359,8 @@ mod construction_history_tests {
         assert!(!crate::building::floor_supported(&s.world, rejected));
         let before = s.chronicle.count().unwrap();
         let tick = s.world.tick();
+        let event_cursor = s.world.events.next_id;
+        let event_count = s.world.events.pending.len();
         finish(
             &mut s.world,
             DesignationKind::BuildFloor(Material::STONE_BLOCK),
@@ -2376,7 +2379,29 @@ mod construction_history_tests {
         assert_eq!(s.world.grid.get(ground).material, Material::STONE_BLOCK);
         assert_eq!(s.world.grid.get(upper).shape, Shape::Floor);
         assert!(!s.world.built_of.contains_key(&rejected));
+        assert_eq!(s.world.events.next_id, event_cursor);
+        assert_eq!(s.world.events.pending.len(), event_count);
+        assert_eq!(s.world.surface_builds.len(), 2);
+
+        // A save and an ordinary writer call may see the same finished order. Both must
+        // preserve attribution, and the same order must not create another row.
+        let folder = tempfile::tempdir().unwrap();
+        let slot = folder.path().join("before-flush.hfsave");
+        crate::save::write(&s.world, &mut s.chronicle, &slot).unwrap();
+        let (_, saved) = crate::save::read(&slot).unwrap();
+        assert_eq!(saved.built_at(ground).unwrap(), Some((tick, builder)));
         s.write_pending().unwrap();
+        s.write_pending().unwrap();
+        let rows: i64 = s
+            .chronicle
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM built_record WHERE surface_order IS NOT NULL",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(rows, 2);
         assert_eq!(s.chronicle.built_at(ground).unwrap(), Some((tick, builder)));
         assert_eq!(s.chronicle.built_at(upper).unwrap(), Some((tick, builder)));
         assert_eq!(s.chronicle.built_at(ground_order).unwrap(), None);
