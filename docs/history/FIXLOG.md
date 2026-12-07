@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-07 — record where the ice gave way (OST-606, #158)
+
+- Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the
+  bank. Nothing named the water, so no witness, lesson or fear could point at that ice.
+- Cause: `fish::caught` called `life::die` on the 1% roll and returned; the trip's `Fished` row is
+  never pushed for that morning.
+- Fix: the appended `EventKind::WentThroughIce { agent, at, survived }` (Notable, kind name
+  "through_ice", the agent its participant) is pushed with `at` the water tile just before the
+  death; `survived` is false until a fall can be lived through. Narrated "{name} went through the
+  ice.", so the feed shows two lines for one drowning (where, then the death), and History files
+  it under Troubles. Nothing reads it yet, but it takes an event id, so later ids, and the
+  learning rolls seeded by them, shift after the first drowning through the ice.
+- Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
+  −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
+  tile, then `Died`). It does not build on the old code, which has no such event.
 ## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
 
 - Every job waited on a posted order. Personal orders existed only for tending, study,
