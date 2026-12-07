@@ -413,7 +413,9 @@ before the `Died` row. Nothing reads it yet, but it takes an event id, so after 
 through the ice every later event id is one higher than before, and the rolls seeded by an event
 id (learning by watching, `systems/learn.rs`) come out differently: a long run diverges from the
 old one from that first drowning on. `tools/ci_digests.py`
-on main at `c5ea682` and on this branch gives the same four digests (seed 3 day 3
-`e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b`, seed 7 day 3
-`cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`, tick-0 digests as before):
+gives the same four digests on main and on this branch: at `c5ea682` seed 3 day 3
+`e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b` and seed 7 day 3
+`cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`, and with OST-318 merged
+(`efdadbf`) seed 3 day 3 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` and
+seed 7 day 3 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`; tick-0 as before:
 nobody goes through the ice in the first three days, so the new row does not appear.
