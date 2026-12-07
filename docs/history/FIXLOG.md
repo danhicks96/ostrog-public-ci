@@ -29,6 +29,17 @@
 - The correction sweep forgot stale items, plants and structures but still added people to its temporary noted set and checked people and water already remembered. Limit that set and scan to the three corrected kinds. Actual sensing, note and eviction order, and forgetting rules do not change.
 - A mixed-kind guard checks that visible missing items, food plants and structures are forgotten, while people and water are retained. The headless alternating runs on the #912 tree gave matching world digests and note counts. Timing differences included host variance and do not establish the final tick target.
 
+## 2026-12-07 — copy renderer levels a chunk at a time (#914)
+
+- Refreshing the view looked up the same 32×32 tile chunk separately for every cell and
+  went through a Godot array write for every packed value.
+- Pack a level with one lookup per chunk and write directly into the Godot array's native
+  slice. Keep row order, partial edges, the synthesized air and rock rules, and exact
+  material, shape and flag bits. Copy the ground-height array in one call.
+- A 64-sample headless comparison on the frozen 500-person fixture reduced the terrain
+  transfer mean from 22.83 ms to 1.46 ms. Every level and the ground map had the same byte
+  digest. This checks the renderer bridge, not complete rendered frame time.
+
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
 - A terrain change could move a walkable region to a new local ID while an incoming link still pointed to its old ID. If an isolated region reused that ID, the live world marked it reachable while a fresh navigation index did not.

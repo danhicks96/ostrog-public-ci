@@ -11,6 +11,7 @@ use hf_sim::world::gen::biome::Character;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
+mod packed_map;
 mod release_check;
 mod sim_thread;
 mod world_renderer;
@@ -3207,13 +3208,7 @@ impl SimHost {
         if let Some(w) = self.world() {
             let g = &w.grid;
             out.resize((g.width * g.height) as usize);
-            let mut i = 0;
-            for y in 0..g.height {
-                for x in 0..g.width {
-                    out[i] = g.get(TilePos::new(x, y, z)).pack() as i32;
-                    i += 1;
-                }
-            }
+            packed_map::write_level(g, z, out.as_mut_slice());
         }
         out
     }
@@ -3328,14 +3323,9 @@ impl SimHost {
 
     #[func]
     fn ground(&self) -> PackedInt32Array {
-        let mut out = PackedInt32Array::new();
-        if let Some(w) = self.world() {
-            out.resize(w.grid.ground.len());
-            for (i, g) in w.grid.ground.iter().enumerate() {
-                out[i] = *g;
-            }
-        }
-        out
+        self.world()
+            .map(|w| PackedInt32Array::from(w.grid.ground.as_slice()))
+            .unwrap_or_default()
     }
 
     /// Plants as [x, y, z, kind, growth*100, variant] groups of 6.
