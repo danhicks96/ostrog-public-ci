@@ -303,6 +303,11 @@ pub fn step(w: &mut World) {
     // decides in it.
     let mut stores: Option<Vec<(crate::ids::CommunityId, f32)>> = None;
     let mut sleeping_places: Option<SleepingPlaces> = None;
+    // Anyone home from the road within the hour (OST-275). Almost always nobody, so the sight
+    // checks for a greeting run only when there is a homecoming to see.
+    let homecoming = w.agents.iter().any(|o| {
+        o.alive && o.home_from_road > 0 && tick.saturating_sub(o.home_from_road) < GREET_WINDOW
+    });
     for k in 0..n {
         let i = (start + k) % n;
         if !w.agents[i].alive {
@@ -382,11 +387,15 @@ pub fn step(w: &mut World) {
             }
         }
         let idle = matches!(a.activity, Activity::Idle);
-        let may_rethink = idle || (critical && interruptible && a.activity_ticks > RETHINK_TICKS);
+        let pressed = critical && interruptible && a.activity_ticks > RETHINK_TICKS;
+        // One standing about, at the hearth or strolling who sees someone dear walk in from
+        // the road thinks again, and may go to greet them (OST-275, `back_in_sight`).
+        let greeting = homecoming && at_ease(&a.activity) && back_in_sight(w, a).is_some();
+        let may_rethink = idle || pressed || greeting;
         if !may_rethink {
             continue;
         }
-        if idle && a.idle_ticks > 0 {
+        if idle && a.idle_ticks > 0 && !greeting {
             w.agents[i].idle_ticks -= 1;
             continue;
         }
@@ -406,9 +415,14 @@ pub fn step(w: &mut World) {
                 .map(|c| (c.id, crate::systems::settlement::food_days(w, c.id)))
                 .collect()
         });
+        let by = if greeting && !pressed {
+            "someone dear home from the road"
+        } else {
+            interrupted_by(&w.agents[i], freezing)
+        };
         if crate::debuglog::enabled() && !idle {
             let a = &w.agents[i];
-            let reason = format!("interrupted by {}", interrupted_by(a, freezing));
+            let reason = format!("interrupted by {by}");
             crate::debuglog::abandoned(w, a.id.0, a.activity.name(), &reason);
         }
         // The Why? lens (#567): the traced person's cycle is written down as it is weighed.
@@ -421,7 +435,7 @@ pub fn step(w: &mut World) {
                 } else {
                     crate::why::Mode::Interrupted {
                         was: a.activity.describe(),
-                        by: interrupted_by(a, freezing).to_string(),
+                        by: by.to_string(),
                     }
                 },
                 conditions: Vec::new(),
@@ -476,7 +490,30 @@ pub fn step(w: &mut World) {
                 }
             }
         }
-        if let Some(Goal::Talk(who, _)) = &goal {
+        // Seen home from the road (OST-275): thought of once, whatever they chose; and if
+        // they went to greet them, that is on record.
+        let mut greeted = false;
+        if let Some(j) = homecoming.then(|| back_in_sight(w, &w.agents[i])).flatten() {
+            let (them, name) = (w.agents[j].id, w.agents[j].name.clone());
+            w.agents[i]
+                .work_cooldowns
+                .insert(greet_key(them), tick + TICKS_PER_DAY);
+            if matches!(&goal, Some(Goal::Talk(who, _)) if *who == them) {
+                greeted = true;
+                let (pos, id) = (w.agents[i].pos, w.agents[i].id);
+                w.events.push(
+                    tick,
+                    Some(pos),
+                    Severity::Minor,
+                    EventKind::Chose {
+                        agent: id,
+                        what: format!("went to greet {name}, back from the road"),
+                        because: "glad to see them home".into(),
+                    },
+                );
+            }
+        }
+        if let Some(Goal::Talk(who, _)) = goal.as_ref().filter(|_| !greeted) {
             let a = &w.agents[i];
             let op = a.opinion_of(*who);
             // Said once a day, not on every decision pass of the walk there (#212: a quarter
@@ -1281,6 +1318,75 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
     a.activity = next;
     a.activity_ticks = 0;
     a.switches += 1;
+}
+
+/// How long a homecoming stays news to greet (OST-275): an hour from when they came back.
+const GREET_WINDOW: u64 = TICKS_PER_HOUR;
+
+/// What greeting someone dear back from the road weighs before liking (OST-275): above an
+/// ordinary talk, so they break off sitting about for it.
+const GREET_BASE: f32 = 1.2;
+
+/// The `work_cooldowns` key for "went to greet this one, back from the road" (OST-275), so one
+/// homecoming is greeted once (0xA marks it).
+fn greet_key(who: AgentId) -> u32 {
+    0xA000_0000 | (who.0 & 0x0FFF_FFFF)
+}
+
+/// What a person may break off when someone dear walks in from the road (OST-275): standing
+/// about, sitting at the hearth, strolling, or idle. Not work, meals, sleep or a talk.
+fn at_ease(act: &Activity) -> bool {
+    match act {
+        Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. } => true,
+        Activity::Going { then, .. } => {
+            matches!(
+                **then,
+                Activity::Loitering { .. } | Activity::Wandering { .. }
+            )
+        }
+        _ => false,
+    }
+}
+
+/// Someone dear to `a` (partner, parent, child, sibling, or liked above 0.6) who came home
+/// from the road within the hour and whom `a` can see now (OST-275): their index, if `a` has
+/// not gone to greet them already. Sight is the chooser's own (`perceive::sight_radius`, the
+/// same level, a clear line), so a return behind a wall or past the light is not known until
+/// it comes into view; the return itself is never read from afar. Index order, deterministic.
+fn back_in_sight(w: &World, a: &crate::agents::Agent) -> Option<usize> {
+    let now = w.meta.tick;
+    if a.activity.is_asleep() {
+        return None;
+    }
+    let mut sight = None;
+    w.agents.iter().position(|o| {
+        if o.id == a.id
+            || !o.alive
+            || o.species != crate::agents::Species::Person
+            || o.home_from_road == 0
+            || now.saturating_sub(o.home_from_road) >= GREET_WINDOW
+            || o.pos.z != a.pos.z
+        {
+            return false;
+        }
+        let dear = a.partner == Some(o.id)
+            || a.mother == Some(o.id)
+            || a.father == Some(o.id)
+            || a.children.contains(&o.id)
+            || (a.mother.is_some() && a.mother == o.mother)
+            || (a.father.is_some() && a.father == o.father)
+            || a.opinion_of(o.id) > 0.6;
+        if !dear
+            || a.work_cooldowns
+                .get(&greet_key(o.id))
+                .is_some_and(|t| *t > now)
+        {
+            return false;
+        }
+        let r = *sight.get_or_insert_with(|| crate::systems::perceive::sight_radius(w, a, now));
+        (o.pos.x - a.pos.x).abs().max((o.pos.y - a.pos.y).abs()) <= r
+            && crate::mind::perception::line_of_sight(&w.grid, a.pos, o.pos)
+    })
 }
 
 /// How far a survivor is from wanting that person's company: 0 seeks them out, 1 keeps away.
@@ -2220,6 +2326,18 @@ fn choose(
                 );
             }
         }
+    }
+    // Greet someone dear just home from the road, in sight now (OST-275): a one-off Talk,
+    // ahead of the ordinary Talk gate, as the birth visit is. A return out of sight is greeted
+    // when it comes into view, within the hour.
+    if let Some(j) = back_in_sight(w, a) {
+        let o = &w.agents[j];
+        let adj = TilePos::new(o.pos.x, o.pos.y + 1, o.pos.z);
+        let target = if w.grid.walkable(adj) { adj } else { o.pos };
+        consider(
+            GREET_BASE + a.opinion_of(o.id).max(0.0),
+            Goal::Talk(o.id, target),
+        );
     }
     // Talk: someone known nearby who is awake.
     if social_p > 0.3 {
