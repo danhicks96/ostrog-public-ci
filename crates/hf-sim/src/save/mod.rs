@@ -152,6 +152,11 @@ pub fn write(world: &World, chronicle: &mut Chronicle, dir: &Path) -> Result<()>
 }
 
 /// Verify a save directory without loading it. Returns the manifest.
+///
+/// Checks the manifest, both file hashes, and that the chronicle records nothing after the
+/// manifest's tick: two saves stitched together pass the hashes once the manifest is edited to
+/// match, yet resume refuses the pair (#981). The world is not decoded, so a manifest whose seed
+/// or tick alone was edited still passes here and is refused on load.
 pub fn verify(dir: &Path) -> Result<Manifest> {
     let m: Manifest =
         serde_json::from_slice(&fs::read(dir.join("manifest.json")).context("manifest missing")?)?;
@@ -175,7 +180,39 @@ pub fn verify(dir: &Path) -> Result<Manifest> {
     if chron_sha != m.chronicle_sha256 {
         bail!("chronicle.sqlite does not match manifest (corrupt or interrupted write)");
     }
+    if let Some(mt) = recorded_last_tick(&dir.join("chronicle.sqlite"))
+        .context("the save's chronicle could not be read")?
+    {
+        if mt > m.tick {
+            bail!(
+                "chronicle is ahead of the world ({} > {}): the files are from different saves",
+                mt,
+                m.tick
+            );
+        }
+    }
     Ok(m)
+}
+
+/// The last tick a save's chronicle file records, read in place without sidecar files (one
+/// indexed lookup). A chronicle with no history table yet, as the load path would create it,
+/// records nothing.
+fn recorded_last_tick(path: &Path) -> Result<Option<u64>> {
+    use rusqlite::OpenFlags;
+    let c = rusqlite::Connection::open_with_flags(
+        immutable_uri(path)?,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+    )?;
+    let has_history: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'real_history')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_history {
+        return Ok(None);
+    }
+    let last: Option<i64> = c.query_row("SELECT MAX(tick) FROM real_history", [], |r| r.get(0))?;
+    Ok(last.map(|t| t.max(0) as u64))
 }
 
 /// Load a save. Runs the migration chain if the format is older. The chronicle is opened
