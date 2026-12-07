@@ -93,6 +93,11 @@
 - Growth runs for one stripe every tick, but its hollow, watering and crop-fit scratch arrays were sized for every plant. Prepare these values only for the active stripe and apply them in the same vector order. Keep the existing water, soil, crowding, shade, hollow and weed rules.
 - In the shared Linux 500-person fixture on the #912 tree, four alternating 4,800-tick pipeline samples measured 0.492 ms baseline versus 0.412 ms after the change in the plants stage. The census and final world digest matched all four times. This isolates one stage, not the final 10× timing verdict.
 
+## 2026-12-07 — share tile blocking reads inside each look (#914)
+
+- Rays aimed at different places often walked through the same tiles, each asking the grid whether they blocked sight. Remember that answer for the current look without changing the existing ray or its endpoint rule.
+- The guard sees the wall but not what is behind it, in either visit order, and sees through once the wall is removed. Two four-run 500-person comparisons kept the census, world, and Chronicle identical. Mean tick time improved by 2.3% and 1.8%, with p99 down 5.9% and 3.2%. These are shared-host measurements. The release timing targets remain open.
+
 ## 2026-12-06 — check only beliefs that can go missing in a look (#914)
 
 - The correction sweep forgot stale items, plants and structures but still added people to its temporary noted set and checked people and water already remembered. Limit that set and scan to the three corrected kinds. Actual sensing, note and eviction order, and forgetting rules do not change.
