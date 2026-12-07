@@ -312,3 +312,54 @@ fn active_food_water_and_rest_actions_are_not_replaced_by_an_exit_route() {
         assert!(w.agents[i].path.is_empty());
     }
 }
+
+#[test]
+fn a_critical_adult_at_the_edge_waits_for_the_departure_poll() {
+    use hf_sim::{
+        items::{ItemKind, ItemPlace},
+        mind::{knowledge::Known, Activity},
+    };
+    let (mut w, idx) = leavers(4108, 2);
+    let adult = idx[0];
+    let child = idx[1];
+    let adult_id = w.agents[adult].id;
+    let child_id = w.agents[child].id;
+    let edge = TilePos::new(30, 2, 2);
+    let food_at = TilePos::new(30, 4, 2);
+    w.meta.tick += 165;
+    w.agents[adult].children.push(child_id);
+    w.agents[child].born = w.meta.tick as i64 - 8 * TICKS_PER_YEAR as i64;
+    assert!(w.agents[adult].of_age(w.meta.tick));
+    assert!(!w.agents[child].of_age(w.meta.tick));
+    let tick = w.meta.tick;
+    let meal = w.create_item(ItemKind::Meal, 2, ItemPlace::Ground(food_at), 0.6, "test");
+    for i in [adult, child] {
+        w.agents[i].pos = edge;
+        w.agents[i].activity = Activity::Idle;
+        w.agents[i].idle_ticks = 0;
+        w.agents[i].needs.hunger = 0.01;
+        w.agents[i]
+            .knowledge
+            .note(Known::Item(meal), food_at, tick, ItemKind::Meal as u16);
+    }
+    hf_sim::systems::decide::step(&mut w);
+    assert_eq!(
+        w.agents[adult].activity,
+        Activity::Idle,
+        "the adult was sent back inland"
+    );
+    assert!(w.agents[adult].path.is_empty());
+    assert_ne!(
+        w.agents[child].activity,
+        Activity::Idle,
+        "children must be able to meet needs while waiting for kin"
+    );
+    assert_eq!(
+        left_on(&w, adult_id),
+        None,
+        "no new departure path outside the existing poll"
+    );
+    w.meta.tick += 35;
+    hf_sim::systems::society::step(&mut w);
+    assert_eq!(left_on(&w, adult_id), Some(w.meta.tick));
+}

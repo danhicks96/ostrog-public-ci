@@ -41,6 +41,11 @@
 - A packaged save of Ashcross requested a Grisk marking sheet that does not exist. Generated people can be hairless even when their body family was drawn for hair.
 - The renderer now leaves this overlay empty when no marking set exists. Marked families still use their inherited pattern. No art, generated traits or save format changed.
 
+## 2026-12-07 — let an adult finish leaving after they reach the edge (#49)
+
+- A person who had reached the edge could select an inland need goal before the 200-tick departure poll saw them. Adults already at the edge wait for that existing poll. Inland need decisions and the child escort rule are unchanged.
+- The guard puts a hungry adult and child at the same edge with food inland. The adult waits for the poll, and the child can still respond to hunger. On the exact edge-arrival replay the adult leaves where they already stood. An earlier checkpoint still has a separate starvation failure.
+
 ## 2026-12-06 — check for a release while the valley is running (#901)
 
 - The launcher checked only on entry, so a watcher with a long-running valley had to close it to

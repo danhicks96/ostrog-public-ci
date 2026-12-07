@@ -323,11 +323,15 @@ pub fn step(w: &mut World) {
         // Unless a need has turned critical: someone on the road who is parched, starving or
         // out on their feet drinks, eats or sleeps first, and goes on once it is met (OST-1313,
         // six leavers died of thirst on one tile).
-        if a.leaving
-            && a.community.is_none()
-            && !(a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05)
-        {
-            continue;
+        if a.leaving && a.community.is_none() {
+            let critical = a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05;
+            // An adult already at the edge can depart at the next poll. Don't send them
+            // back inland between polls. Children may still need to wait for kin.
+            let ready_to_leave = a.of_age(tick)
+                && super::society::at_departure_edge(a.pos, w.grid.width, w.grid.height);
+            if !critical || ready_to_leave {
+                continue;
+            }
         }
         // In a beast's shape under the full moon they go where the hunger takes them
         // (systems/combat.rs, `shifted`), not where they would choose.
