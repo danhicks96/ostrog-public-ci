@@ -58,6 +58,12 @@
 - A 64-sample headless comparison on the frozen 500-person fixture reduced the terrain
   transfer mean from 22.83 ms to 1.46 ms. Every level and the ground map had the same byte
   digest. This checks the renderer bridge, not complete rendered frame time.
+## 2026-12-06 — a bereaved partner is kin of the dead when a camp moves (OST-888, #463)
+
+- `life::die` clears the survivor's `partner` before anyone asks, so `moving::consider`'s two partner checks (`a.partner == Some(dead)` for who is most touched, and a partner among the dead for the graves that hold someone) could never be true. A widow or widower counted as untouched by the death, was never the one to propose the move as kin of the dead, and was never held by the partner's grave.
+- Both checks now read the survivor's `former` record of a pairing that ended in death (`Parted::Died`), which `die` writes. The dead person's own `partner` field was not used, because someone who leaves the valley is also kept as not alive and keeps that field.
+- Guards: `tests/moving.rs::a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves` (the widow, not the lowest id, proposes) and `a_bereaved_partner_stays_for_the_grave` (with low regard for another leader, the widow stays for "the graves of their own", not "does not trust"). Both fail on main.
+- Behaviour change: who proposes a move and who stays. Seeded digests move where a camp considers moving after a partner's death.
 
 ## 2026-12-05 — refresh incoming navigation links when a chunk is relabelled
 
