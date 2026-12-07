@@ -181,3 +181,77 @@ fn free_seat_finds_the_stool_beside_the_table() {
     assert_ne!(got, Some(far));
     assert!(got.is_none());
 }
+
+// OST-312: a meal is taken to the table when there is one, unless they are starving.
+
+/// A person, one portion of food on the ground at `food`, and a table with a free stool
+/// beside it five tiles off. Nobody else is about.
+fn a_meal_and_a_table(seed: u64, hunger: f32) -> (World, usize, TilePos, TilePos) {
+    let mut w = World::generate(seed, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(20, 20, 2);
+    w.meta.tick = TICKS_PER_HOUR * 12;
+    w.rebuild_caches();
+    let ids = w.found_party(1);
+    w.items.clear();
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let food = TilePos::new(20, 20, 2);
+    let table = TilePos::new(25, 20, 2);
+    let stool = TilePos::new(25, 21, 2);
+    put_seat_piece(&mut w, StructureKind::Table, table);
+    put_seat_piece(&mut w, StructureKind::Stool, stool);
+    let item = w.create_item(ItemKind::Berries, 3, ItemPlace::Ground(food), 0.6, "test");
+    w.ensure_nav();
+    let a = &mut w.agents[i];
+    a.pos = food;
+    a.path.clear();
+    a.needs.hunger = hunger;
+    a.needs.thirst = 1.0;
+    a.needs.rest = 1.0;
+    a.activity = hf_sim::mind::Activity::Eating {
+        item,
+        ticks_left: 15 * hf_sim::time::TICKS_PER_MINUTE as u32,
+    };
+    a.activity_ticks = 0;
+    (w, i, food, stool)
+}
+
+fn until_fed(w: &mut World, i: usize) -> Option<TilePos> {
+    let before = w.agents[i].last_meal;
+    for _ in 0..TICKS_PER_HOUR {
+        w.step();
+        if w.agents[i].last_meal != before {
+            return Some(w.agents[i].pos);
+        }
+    }
+    None
+}
+
+#[test]
+fn hungry_but_not_starving_eats_at_the_table() {
+    let (mut w, i, food, stool) = a_meal_and_a_table(3121, 0.4);
+    let at = until_fed(&mut w, i).expect("the meal is eaten within the hour");
+    assert_eq!(
+        at, stool,
+        "the meal ends with them on the stool, not at {food:?}"
+    );
+    // The portion went with them: the stack they took it from is one short, not gone.
+    let left: u32 = w
+        .items
+        .iter()
+        .filter(|it| it.kind == ItemKind::Berries && it.place == ItemPlace::Ground(food))
+        .map(|it| it.count)
+        .sum();
+    assert_eq!(left, 2, "one portion taken to the table, two left");
+    // The seat is let go once the meal is done.
+    let seat = w.structures.iter().find(|s| s.pos == stool).unwrap().id;
+    assert!(w.reservations.holder(ResKey::Station(seat)).is_none());
+}
+
+#[test]
+fn a_starving_person_eats_where_they_stand() {
+    let (mut w, i, food, _) = a_meal_and_a_table(3122, 0.05);
+    let at = until_fed(&mut w, i).expect("the meal is eaten within the hour");
+    assert_eq!(at, food, "no walk to the table when starving");
+}

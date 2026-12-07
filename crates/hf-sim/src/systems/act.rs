@@ -164,6 +164,10 @@ pub fn step(w: &mut World) {
                     fail(w, i, "food moved");
                     continue;
                 }
+                // A meal is taken to the table when one has a free seat in reach (OST-312).
+                if ticks_left == MEAL_TICKS && to_the_table(w, i, ix) {
+                    continue;
+                }
                 if ticks_left <= 1 {
                     let kind = w.items[ix].kind;
                     let quality = w.items[ix].quality;
@@ -199,6 +203,7 @@ pub fn step(w: &mut World) {
                         salience,
                         Some(eid),
                     );
+                    leave_seat(w, i);
                     finish(w, i, 10);
                 } else if let Activity::Eating { ticks_left, .. } = &mut w.agents[i].activity {
                     *ticks_left -= 1;
@@ -703,7 +708,125 @@ fn finish(w: &mut World, i: usize, idle: u32) {
     a.path.clear();
 }
 
+/// How long a meal from the store takes (decide.rs `Goal::EatItem`). Only a meal at its very
+/// start, not one already carried to a seat, is taken to the table.
+pub const MEAL_TICKS: u32 = 15 * crate::time::TICKS_PER_MINUTE as u32;
+
+/// Below this fullness a person is starving and eats where they stand (decide.rs interrupts
+/// anything but eating below it).
+const STARVING: f32 = 0.08;
+
+/// Is the activity a meal, or the walk to one?
+pub fn at_a_meal(act: &Activity) -> bool {
+    match act {
+        Activity::Eating { .. } => true,
+        Activity::Going { then, .. } => matches!(**then, Activity::Eating { .. }),
+        _ => false,
+    }
+}
+
+/// Is this seat lease one taken for a meal: a stool or chair's station?
+pub fn is_seat_key(w: &World, k: crate::work::ResKey) -> bool {
+    use crate::structures::StructureKind as K;
+    match k {
+        crate::work::ResKey::Station(sid) => w
+            .structures
+            .iter()
+            .any(|s| s.id == sid && matches!(s.kind, K::Stool | K::Chair)),
+        _ => false,
+    }
+}
+
+/// Let go of any seat held for a meal.
+fn leave_seat(w: &mut World, i: usize) {
+    let who = w.agents[i].id;
+    let held: Vec<_> = w
+        .reservations
+        .held_by(who)
+        .into_iter()
+        .filter(|k| is_seat_key(w, *k))
+        .collect();
+    for k in held {
+        w.reservations.release(who, k);
+    }
+}
+
+/// OST-312: one who is hungry but not starving takes a portion to a free seat at a table
+/// within 8 tiles, if the way there keeps off unsafe ground, and eats it there. The seat is
+/// held for the meal. Returns true if they set off.
+fn to_the_table(w: &mut World, i: usize, ix: usize) -> bool {
+    let a = &w.agents[i];
+    if a.needs.hunger < STARVING {
+        return false;
+    }
+    let who = a.id;
+    let here = a.pos;
+    let seated = w.structures.iter().any(|s| {
+        s.pos == here
+            && s.progress >= 1.0
+            && matches!(
+                s.kind,
+                crate::structures::StructureKind::Stool | crate::structures::StructureKind::Chair
+            )
+    });
+    if seated {
+        return false;
+    }
+    let Some((seat, at)) = crate::houses::free_seat(w, here, 8, true, who) else {
+        return false;
+    };
+    let key = crate::work::ResKey::Station(seat);
+    let until = w.meta.tick + TICKS_PER_HOUR;
+    if !w.reservations.acquire_all(who, &[key], until) {
+        return false;
+    }
+    if !w.path_agent_to(i, at)
+        || w.agents[i]
+            .path
+            .iter()
+            .any(|p| crate::systems::decide::unsafe_ground(w, *p))
+    {
+        w.agents[i].path.clear();
+        w.reservations.release(who, key);
+        return false;
+    }
+    // One portion goes with them; the rest stays where it was.
+    let item = if w.items[ix].count > 1 && !matches!(w.items[ix].place, ItemPlace::Carried(_)) {
+        w.items[ix].count -= 1;
+        let src = &w.items[ix];
+        let (kind, quality, material, rot) = (src.kind, src.quality, src.material, src.rot);
+        let nid = w.alloc_item_id();
+        w.items.push(crate::items::Item {
+            id: nid,
+            kind,
+            count: 1,
+            place: ItemPlace::Carried(who),
+            quality,
+            material,
+            story: None,
+            rot,
+        });
+        nid
+    } else {
+        w.items[ix].place = ItemPlace::Carried(who);
+        w.items[ix].id
+    };
+    let a = &mut w.agents[i];
+    a.activity = Activity::Going {
+        to: at,
+        then: Box::new(Activity::Eating {
+            item,
+            ticks_left: MEAL_TICKS - 1,
+        }),
+    };
+    a.activity_ticks = 0;
+    true
+}
+
 fn fail(w: &mut World, i: usize, reason: &str) {
+    if at_a_meal(&w.agents[i].activity) {
+        leave_seat(w, i);
+    }
     let a = &mut w.agents[i];
     let goal = a.activity.name().to_string();
     a.activity = Activity::Idle;
