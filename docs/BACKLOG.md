@@ -5402,7 +5402,7 @@ Inner life. Dwarf Fortress's personality facets and The Sims' traits each visibl
 
 ### OST-497 · Find out why the industrious work no more than the idle (r +0.12): too few orders, or a weight that cannot win
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#975](https://github.com/danhicks96/ostrog-public-ci/pull/975)
 
 Inner life and the "people are the players" rule. If the cause is supply (the planner posts too little), no weight change will make industry show; if it is the score, a weight change will. The two lead to different issues. Tracking issue: [#226](https://github.com/danhicks96/ostrog-public-ci/issues/226).
 
