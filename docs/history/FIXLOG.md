@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-07 — keep a way through between an annexed house's rooms upstairs (#1006)
+
+- A house grown by an annex has a door between its two rooms. When it grew an upper storey,
+  every tile of the upper ring was walled, including the one over that door, so the annex half
+  of the upper floor was cut off from the stair. Its remaining walls were posted to builders who
+  could not reach them. On seed 5 they were 95% of the failing person-order pairs for build
+  orders in 60 days (#997), and they sat at 8-9 failures, weighed and lost at every decision.
+- Over a door with the house's floor on both sides, the upper ring is now a door. A wall order
+  already posted there is withdrawn, and a wall already standing there is given a door. The
+  storey's walls count as done only when that door stands.
+
 ## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
 
 - A soak save built from one save's world and a later save's chronicle, with the manifest hash
