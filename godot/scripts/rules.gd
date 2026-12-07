@@ -538,14 +538,19 @@ static func format_why(d: Dictionary) -> String:
 		s += "    because %s\n" % b
 	var options: Array = c.get("options", [])
 	if options.size() > 0:
-		s += "  weighed (score = base x feelings x secured gate x learned):\n"
+		s += "  weighed (rounded: base x feelings x secured gate x learned, with spirits and temperament where they apply):\n"
 		for o in options:
 			var rejected: String = String(o.get("rejected", ""))
 			if rejected != "":
 				s += "    [color=#9a8a8a]x %s: %s[/color]\n" % [o["what"], rejected]
 				continue
 			var mark := "> " if bool(o.get("chosen", false)) else "  "
-			s += "    %s[color=#8a9aa8]%s:[/color] %s  %.2f = %.2f x %.2f x %.2f x %.2f\n" % [mark, o["cycle"], o["what"], float(o["score"]), float(o["base"]), float(o["emotion"]), float(o["gate"]), float(o.get("learned", 1.0))]
+			var terms := "%.2f x %.2f x %.2f x %.2f" % [float(o["base"]), float(o["emotion"]), float(o["gate"]), float(o.get("learned", 1.0))]
+			for factor in ["spirits", "temperament"]:
+				var weight := float(o.get(factor, 1.0))
+				if absf(weight - 1.0) > 0.005:
+					terms += " x %.2f (%s)" % [weight, factor]
+			s += "    %s[color=#8a9aa8]%s:[/color] %s  %.2f = %s\n" % [mark, o["cycle"], o["what"], float(o["score"]), terms]
 	var put_off: PackedStringArray = c.get("put_off", PackedStringArray())
 	if put_off.size() > 0:
 		s += "  put off:\n"

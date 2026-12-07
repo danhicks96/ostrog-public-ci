@@ -7,6 +7,15 @@
 - Use the staged plant path so growth selects the sheet and winter selects its dormant
   variant. A guard checks every family generated with staged sheets is in that route.
 
+## 2026-12-07 — show every term that moves a Why? score (#948)
+
+- The native inspect panel said a rest score of 0.23 came from a base of 0.20 and
+  temperament ×1.15, then omitted temperament from the weighed-options equation.
+- Pass the existing spirits and temperament terms through the inspect bridge and spell
+  out non-neutral values in each option. Neutral terms don't take another line.
+  Decisions and saved state are unchanged. The GDScript guard contrasts the old and
+  repaired equation with both factors active.
+
 ## 2026-12-07 — move cold character palette swaps out of the script loop (#932)
 
 - A new view of a crowded valley created hundreds of unseen palette variants on the frame

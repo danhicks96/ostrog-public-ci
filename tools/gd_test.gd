@@ -435,7 +435,7 @@ func test_why_lens_renders_the_traced_cycle() -> void:
 		"put_off": PackedStringArray(["talk with Ash: put off until food and shelter are secure"]),
 		"conditions": [{"name": "hunger", "value": 0.1, "ok": true}],
 		"options": [
-			{"cycle": "stock_the_store", "what": "gather for the store at (26,22,2)", "base": 0.8, "emotion": 1.0, "gate": 1.0, "score": 0.8, "rejected": "", "chosen": true},
+			{"cycle": "stock_the_store", "what": "gather for the store at (26,22,2)", "base": 0.8, "emotion": 1.0, "gate": 1.0, "spirits": 0.75, "temperament": 1.25, "score": 0.75, "rejected": "", "chosen": true},
 			{"cycle": "talk", "what": "talk with Ash", "base": 1.2, "emotion": 1.0, "gate": 0.05, "score": 0.06, "rejected": "", "chosen": false},
 			{"cycle": "tend", "what": "tend Rowan", "base": 0.5, "emotion": 1.0, "gate": 1.0, "learned": 1.3, "score": 0.65, "rejected": "", "chosen": false},
 			{"cycle": "go_for_meals", "what": "eat the meal at (9,9,2)", "base": 2.0, "emotion": 1.0, "gate": 1.0, "score": 2.0, "rejected": "no way there they know of", "chosen": false},
@@ -452,6 +452,8 @@ func test_why_lens_renders_the_traced_cycle() -> void:
 	check(text.contains("chose [color=#e8d8a0]gather for the store"), "the lens names the choice")
 	check(text.contains("because the store holds 0.0 days"), "the lens gives the reasons")
 	check(text.contains("talk:[/color] talk with Ash  0.06 = 1.20 x 1.00 x 0.05 x 1.00"), "an option shows its cycle and score terms")
+	check(text.contains("gather for the store at (26,22,2)  0.75 = 0.80 x 1.00 x 1.00 x 1.00 x 0.75 (spirits) x 1.25 (temperament)"), "an option shows both non-neutral terms that change its score")
+	check(not text.contains("1.00 (spirits)") and not text.contains("1.00 (temperament)"), "neutral or missing extra terms do not crowd the option")
 	check(text.contains("tend Rowan  0.65 = 0.50 x 1.00 x 1.00 x 1.30"), "a learned term from a judged quarrel is shown (#568)")
 	check(text.contains("x eat the meal at (9,9,2): no way there they know of"), "a rejected option says why")
 	check(text.contains("put off:") and text.contains("talk with Ash: put off"), "what was put off is listed")
