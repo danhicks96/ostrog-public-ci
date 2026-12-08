@@ -420,6 +420,28 @@ gives the same four digests on main and on this branch: at `c5ea682` seed 3 day 
 seed 7 day 3 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`; tick-0 as before:
 nobody goes through the ice in the first three days, so the new row does not appear.
 
+## 2026-12-07 — A meal at the table is felt (OST-313, #489)
+
+`Ate` now says whether the meal was at a table and whether the eater was starving, and
+`strain::observe` gives `AteAtTable` or `AteWithoutTable` where the community has a table. The
+watch-rotation test now counts only nights with a choice of watcher (FIXLOG). `tools/ci_digests.py`
+on this branch, merged with main at `db7e233`, gives main's digests: seed 3 day 3
+`41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`, seed 7 day 3
+`f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`, tick 0 unchanged. No
+community finishes a table in the first three days.
+
+## 2026-12-07 — A fear of the ice from a drowning seen (OST-350, #104)
+
+`Agent` gains a saved `fears` field, not written while empty, and a `fears_observe` stage after
+`feel_observe` reads `WentThroughIce`. `tools/ci_digests.py` on this branch gives the same day-3
+digests as main: at `c5ea682` seed 3 `e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b`, seed 7
+`cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`, and with OST-318 and OST-606 merged seed 3
+`41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`, seed 7
+`f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`: nobody goes through the ice
+in three days, and an empty `fears` adds no key. Tick 0 here is seed 3 `eb46de5b…f183`, seed 7
+`81374043…cee5`; main's were not rebuilt, but day 3 matching means the agents encode as before. After the first fall seen, each first fear records a `CameToFear` row, which takes an event
+id, so later ids (and rolls seeded by them) shift. Nothing reads a fear yet (OST-351).
+
 ## 2026-12-07 — Those who saw the ice give way learn it (OST-448, #155)
 
 `systems/learn.rs::observe` now reads `WentThroughIce`: the grown, awake people in sight within

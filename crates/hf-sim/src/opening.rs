@@ -553,6 +553,7 @@ impl Identity {
             named_at: None,
             told: Vec::new(),
             home_from_road: 0,
+            fears: Default::default(),
             conscience: Default::default(),
         }
     }

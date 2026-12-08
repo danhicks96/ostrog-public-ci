@@ -117,6 +117,7 @@ pub const PIPELINE: &[Stage] = &[
     ("justice_observe", crate::justice::observe), // deeds seen, deference given (C77)
     ("feuds_observe", crate::feuds::observe),     // feuds passed on, kept alive, ended (#404)
     ("feel_observe", feel::observe),              // events felt by those they touch
+    ("fears_observe", crate::fears::observe), // a fear of the ice in who saw or survived a fall (OST-350)
     ("beliefs_observe", beliefs::observe),
     ("learn_observe", learn::observe),
     ("hardship_observe", moving::observe),
