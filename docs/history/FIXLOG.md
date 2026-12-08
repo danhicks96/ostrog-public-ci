@@ -15,6 +15,15 @@
 - Guard: `crates/hf-sim/tests/furniture.rs::ate_without_table_stings_only_where_tables_exist`
   (four camps: no table; a table close by; a table 25 tiles off; starving beside a table). With
   the new thoughts but without the strain addition it fails: "a table close by", `(false, false)`.
+- Also: `threats::the_watch_passes_round` failed in CI at seed 6 (`[147, 147, 5, 5]`). The meal
+  thoughts move seed 6 onto a tired path: at three of its four nightfall calls only one grown member
+  was rested enough (rest above 0.15) and was not coming off the 02:00 watch, so `set_watch` rightly
+  named the same person. The filter is now `threat::watch_candidates` (same rule and order), and
+  the test counts rotation only on nights with two or more fit; so that a bar nobody can clear at
+  nightfall (OST-1314) is still caught, more than half of all sampled nights must have a choice.
+  Main 37 of 45, this branch 29 of 43; with OST-1314's 0.3 bar restored at nightfall, 13 of 50,
+  which fails.
+
 ## 2026-12-07 — record where the ice gave way (OST-606, #158)
 
 - Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the

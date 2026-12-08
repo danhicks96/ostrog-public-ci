@@ -2772,28 +2772,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:794 | very thin |
 | thin.rs:795 | worn almost through |
 | thin.rs:798 |  For {days} days the air about it has been {how}. |
-| threat.rs:360 | a stranger |
-| threat.rs:569 | the last of them went to {} |
-| threat.rs:579 | their family's memory in {} |
-| threat.rs:857 | raided |
-| threat.rs:857 | carried off |
-| threat.rs:1003 | raided |
-| threat.rs:1278 | in a fight with a stranger |
-| threat.rs:1298 | in a fight with a stranger |
-| threat.rs:1460 | here |
-| threat.rs:1464 | east |
-| threat.rs:1465 | north-east |
-| threat.rs:1466 | north |
-| threat.rs:1467 | north-west |
-| threat.rs:1468 | west |
-| threat.rs:1469 | south-west |
-| threat.rs:1470 | south |
-| threat.rs:1471 | south-east |
-| threat.rs:1482 | near |
-| threat.rs:1484 | The strangers from {} are leaving. |
-| threat.rs:1487 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1491 | , told they may eat |
-| threat.rs:1493 | , and have taken {} from the stores |
+| threat.rs:378 | a stranger |
+| threat.rs:587 | the last of them went to {} |
+| threat.rs:597 | their family's memory in {} |
+| threat.rs:875 | raided |
+| threat.rs:875 | carried off |
+| threat.rs:1021 | raided |
+| threat.rs:1296 | in a fight with a stranger |
+| threat.rs:1316 | in a fight with a stranger |
+| threat.rs:1478 | here |
+| threat.rs:1482 | east |
+| threat.rs:1483 | north-east |
+| threat.rs:1484 | north |
+| threat.rs:1485 | north-west |
+| threat.rs:1486 | west |
+| threat.rs:1487 | south-west |
+| threat.rs:1488 | south |
+| threat.rs:1489 | south-east |
+| threat.rs:1500 | near |
+| threat.rs:1502 | The strangers from {} are leaving. |
+| threat.rs:1505 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1509 | , told they may eat |
+| threat.rs:1511 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traps.rs:26 | took from the store |
 | traps.rs:109 | caught in a snare |
