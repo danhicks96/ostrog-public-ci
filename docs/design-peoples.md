@@ -99,9 +99,10 @@ Senses:
 - Sight only: radius 12, line of sight on one z-level (`mind/perception.rs:7`).
 - Darkness does not reduce sight. In the dark, work is slower and people have the Dark thought
   (`underground.rs:285-375`).
-- There is no ordinary hearing or smell yet. Decided (D110, OST-838): every kind with ears will
-  hear loud sounds and every kind with a nose will smell strong smells, each to the sound's or
-  smell's own reach; the species stats are keen senses on top (11.2).
+- Decided (D110, OST-838): every kind with ears hears loud sounds and every kind with a nose
+  smells strong smells, each to the sound's or smell's own reach; the species stats are keen
+  senses on top (11.2). Hearing is built for screams (OST-462, D111: `perceive::hear`, a
+  scream carries 16 tiles, each wall tile on the line costs 6). There is no ordinary smell yet.
 
 The depths:
 - Three strata (`world/gen/strata.rs`), worm caves, and two-level caverns in the middle stratum

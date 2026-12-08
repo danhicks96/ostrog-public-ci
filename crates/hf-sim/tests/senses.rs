@@ -242,3 +242,76 @@ fn each_feels_heat_and_cold_by_its_comfort() {
     assert!(w.agents[s].needs.warmth < warmth_before[2]);
     assert!(w.agents[h].needs.warmth >= warmth_before[0]);
 }
+
+/// OST-462 (#178), D111: a scream is heard by everyone with ears, cut by the walls between.
+/// A wound at T makes a scream (loudness 16); each wall tile on the line costs 6 tiles of
+/// reach, and keen hearing adds its radius. At 8 tiles: one wall leaves 10 tiles of reach
+/// (heard), three leave none (not heard), and a Murrow's 14 brings it back to 12 (heard).
+#[test]
+fn a_scream_is_heard_through_one_wall_not_three() {
+    use hf_sim::body::{Part, WoundKind};
+    use hf_sim::mind::{Evidence, ObservationKind};
+    let mut w = flat(4206);
+    // One wall west of the scream, three east of it.
+    wall(&mut w, 26, 20, 40);
+    for x in [32, 34, 36] {
+        wall(&mut w, x, 20, 40);
+    }
+    let at = TilePos::new(30, 30, 2);
+    let victim = person(&mut w, SpeciesId::HUMAN, at);
+    let one = person(&mut w, SpeciesId::HUMAN, TilePos::new(22, 30, 2));
+    let three = person(&mut w, SpeciesId::HUMAN, TilePos::new(38, 30, 2));
+    let murrow = person(&mut w, sp("murrow"), TilePos::new(38, 34, 2));
+    // In the open, 12 tiles off along the gap between the walls' ends.
+    let open = person(&mut w, SpeciesId::HUMAN, TilePos::new(30, 18, 2));
+    // Out of reach in the open: 17 tiles.
+    let far = person(&mut w, SpeciesId::HUMAN, TilePos::new(30, 47, 2));
+    for (i, d) in [(one, 8), (three, 8), (murrow, 8), (open, 12), (far, 17)] {
+        assert_eq!(w.agents[i].pos.dist(at), d);
+    }
+    w.meta.tick = 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    hf_sim::systems::health::wound(
+        &mut w,
+        victim,
+        Part::TORSO,
+        WoundKind::Cut,
+        0.6,
+        0.2,
+        "test",
+        None,
+    );
+    hf_sim::systems::flush::step(&mut w);
+    hf_sim::systems::perceive::hear(&mut w);
+    let heard = |w: &World, i: usize| {
+        w.agents[i].learning.observations.iter().any(|o| {
+            o.kind == ObservationKind::Noise
+                && o.pos == at
+                && o.evidence == Evidence::Direct
+                && o.event.is_some()
+        })
+    };
+    assert!(
+        heard(&w, one),
+        "a human behind one wall at 8 tiles hears the scream"
+    );
+    assert!(
+        !heard(&w, three),
+        "a human behind three walls at 8 tiles does not"
+    );
+    assert!(
+        heard(&w, murrow),
+        "a Murrow behind three walls at 8 tiles does"
+    );
+    assert!(heard(&w, open), "a human in the open at 12 tiles does");
+    assert!(!heard(&w, far), "a human in the open at 17 tiles does not");
+    assert!(
+        !heard(&w, victim),
+        "the one who screams does not hear it as a noise"
+    );
+    // The buffer is the tick's own: the next tick's pass hears nothing new.
+    let before = w.agents[one].learning.observations.len();
+    w.meta.tick += 1;
+    hf_sim::systems::flush::step(&mut w);
+    hf_sim::systems::perceive::hear(&mut w);
+    assert_eq!(w.agents[one].learning.observations.len(), before);
+}
