@@ -28,8 +28,10 @@ pub fn step(w: &mut World) {
 /// A set with a story (legend.rs) is not used up when it is put on: it is worn (held by its
 /// wearer, `ItemPlace::Held`), wears as they do, and is kept as rags while there is nothing to
 /// replace it. It ends when a new set replaces it, and the feed says what it was.
-/// A dead partner's or parent's set left to them (OST-383) is put on when they are beside it,
-/// whatever the state of their own, which is set down there.
+/// A sound set left to someone by their dead partner or parent (OST-383) is put on when they are
+/// beside it, even if their own is sound too, and their own is set down there; but someone already
+/// in such a keepsake keeps it on until it is rags. In rags, they take a set left to them from
+/// afar only when there is no other.
 fn clothes(w: &mut World) {
     use crate::items::{ItemKind, ItemPlace};
     let tick = w.meta.tick;
@@ -104,16 +106,19 @@ fn clothes(w: &mut World) {
                     // install rags that cold_step treats as unclothed (wear <= 0.2).
                     && (it.count != 1 || it.story.as_ref().is_none_or(|s| s.wear > 0.2))
                     && matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 45)
-                    // A set left to them they put on beside it, not from afar (OST-383).
-                    && !crate::legend::clothes_left_to(it, who)
                     // Not a set someone holds a lease on (#177).
                     && w.reservations
                         .is_free_for(crate::work::ResKey::Item(it.id), who)
             })
+            // The best made; but one left to them (OST-383), which they put on beside it, only
+            // when there is no other, rather than go unclothed.
             .max_by(|a, b| {
-                a.quality
-                    .partial_cmp(&b.quality)
-                    .unwrap_or(std::cmp::Ordering::Equal)
+                let other = |it| !crate::legend::clothes_left_to(it, who);
+                other(a).cmp(&other(b)).then_with(|| {
+                    a.quality
+                        .partial_cmp(&b.quality)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
             })
             .map(|it| (it.id, it.quality));
         let Some((id, q)) = set else { continue };

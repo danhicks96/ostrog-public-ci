@@ -858,25 +858,46 @@ fn an_heir_beside_the_coat_gets_it_before_someone_in_rags() {
     assert_eq!(item(&w, own).place, ItemPlace::Held(w.agents[other].id));
 }
 
-/// OST-383: the heir does not pick the coat up from across the valley; anyone else may wear it,
-/// and it is then no keepsake of theirs.
+/// OST-383: in rags and away from the coat, the heir takes any other set first, though the coat
+/// is the better made; anyone else may wear the coat, and it is then no keepsake of theirs.
 #[test]
-fn anyone_but_a_distant_heir_may_take_the_coat() {
+fn a_distant_heir_takes_another_set_and_others_may_take_the_coat() {
     let (mut w, p) = party_without_spare_clothes(3832);
     let (dead, heir, other) = (p[0], p[1], p[2]);
     pair(&mut w, dead, heir);
     let (coat, lies) = dies_in_a_coat(&mut w, dead);
+    let mark = Some((w.agents[dead].id, w.agents[dead].name.clone()));
+    let spare = w.create_item(ItemKind::Clothes, 1, ItemPlace::Ground(lies), 0.3, "test");
     w.agents[heir].pos = lies.offset(20, 0, 0);
     w.agents[heir].clothes_wear = 0.1;
     dawn(&mut w, 1);
+    assert!(w.items.iter().all(|it| it.id != spare));
+    assert_eq!(w.agents[heir].clothes_wear, 1.0);
     assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
-    assert_eq!(w.agents[heir].clothes_wear, 0.1f32 - 0.01);
+    assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, mark);
 
     w.agents[other].clothes_wear = 0.1;
     dawn(&mut w, 2);
     assert_eq!(item(&w, coat).place, ItemPlace::Held(w.agents[other].id));
     assert_eq!(w.agents[other].clothes_wear, 0.7);
     assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, None);
+}
+
+/// OST-383: with nothing else to wear, an heir in rags takes the coat from afar rather than go
+/// unclothed, and it is still their keepsake.
+#[test]
+fn a_distant_heir_with_nothing_else_takes_the_coat() {
+    let (mut w, p) = party_without_spare_clothes(3836);
+    let (dead, heir) = (p[0], p[1]);
+    pair(&mut w, dead, heir);
+    let (coat, lies) = dies_in_a_coat(&mut w, dead);
+    let mark = Some((w.agents[dead].id, w.agents[dead].name.clone()));
+    w.agents[heir].pos = lies.offset(20, 0, 0);
+    w.agents[heir].clothes_wear = 0.1;
+    dawn(&mut w, 1);
+    assert_eq!(item(&w, coat).place, ItemPlace::Held(w.agents[heir].id));
+    assert_eq!(w.agents[heir].clothes_wear, 0.7);
+    assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, mark);
 }
 
 /// OST-383: beside means within a tile; rags and a set someone holds a lease on are left, and an

@@ -755,7 +755,8 @@ pub fn step(w: &mut World) {
 }
 
 /// OST-383: a set of clothes left to `who` by their dead partner or parent, theirs to put on
-/// where it lies (life.rs). Anyone else may take it up, and then it is no keepsake of theirs.
+/// where it lies, or from afar if there is nothing else to wear (life.rs). Anyone else may take
+/// it up, and then it is no keepsake of theirs.
 pub fn clothes_left_to(it: &crate::items::Item, who: AgentId) -> bool {
     it.kind == ItemKind::Clothes
         && it

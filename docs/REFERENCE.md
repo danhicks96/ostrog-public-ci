@@ -3546,14 +3546,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:720 | a wooden leg |
 | systems/health.rs:722 | a wooden hand |
 | systems/learn.rs:203 | from watching {dname} |
-| systems/life.rs:125 | worn out |
-| systems/life.rs:181 | worn |
-| systems/life.rs:208 | starvation |
-| systems/life.rs:266 | thirst |
-| systems/life.rs:399 | of unknown make |
-| systems/life.rs:407 | was given at a pairing |
-| systems/life.rs:570 | old age |
-| systems/life.rs:706 | none of their own people |
+| systems/life.rs:130 | worn out |
+| systems/life.rs:186 | worn |
+| systems/life.rs:213 | starvation |
+| systems/life.rs:271 | thirst |
+| systems/life.rs:404 | of unknown make |
+| systems/life.rs:412 | was given at a pairing |
+| systems/life.rs:575 | old age |
+| systems/life.rs:711 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
