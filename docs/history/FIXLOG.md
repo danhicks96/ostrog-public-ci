@@ -28,6 +28,43 @@
   but `decide.rs` as on the base, both fail: the share test with "their share of the ice mornings
   fell from 11/196 to 11/196, less than 60%", and the starving one with `left: "rest a moment"`,
   `right: "work: fishing"`. The share test takes about 160 s (the two twins on two threads).
+## 2026-12-07 — those who saw the ice give way learn it (OST-448, #155)
+
+- Symptom: a neighbour drowning through the ice in plain sight taught nobody anything about that
+  water. Witnesses got an account and a `SawDeath` thought but no observation and no lesson, and
+  `ObservationKind::Cold` was never written.
+- Cause: the outcome hooks in `systems/learn.rs::observe` read collapses, fallen floors and
+  struck water, but not `EventKind::WentThroughIce` (OST-606).
+- Fix: `observe` now reads `WentThroughIce`. Its witnesses come from
+  `mind::perception::witnesses` around the one who fell, as `accounts::witnessed` chooses a
+  death's (awake, grown, same level, within `WITNESS_WITHIN` = 8 tiles, in sight), less the one
+  who fell. Each gets a `Cold` observation at the water tile (Direct, the event's id) and
+  `learn(Cold, Death, Some(at), true, e.tick, Some(e.id))`, which starts at 0.35. The one who
+  fell gets the same only if `survived`, which nothing sets yet. `Cold` joins the hand-kept list
+  of written kinds in `mind/learning.rs`. Lessons are personal state, so a run's digest moves
+  only after someone has watched a drowning through the ice.
+- Guard: `crates/hf-sim/tests/fishing.rs::those_who_saw_the_ice_give_way_learn_it` (the frozen
+  pond of `an_ice_death_is_recorded_at_the_water`; the fisher on the bank, a watcher in sight,
+  a third within 8 tiles but walled in by stone; `fish::caught` until the roll hits, then one
+  `World::step`: only the watcher holds `Cold`/`Death` at the water tile). The issue asks for
+  the shared `thin_ice` scene from OST-348; that has not landed on main, so the test builds on
+  the frozen pond already in `fishing.rs`. It fails on the old code at the watcher's lesson.
+## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
+
+- The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
+  their own until it wore out, then took the best set about, wherever the dead's lay.
+- When the heir is a partner or child, the set is now marked as theirs (`keepsake_of`). At the
+  five o'clock clothes step, an heir within one tile of it puts it on, as worn as it was, and
+  their own storied set is left in its place. This comes before anyone in rags looks for a set.
+  Rags (a quarter or less) and a set under a lease are left, and someone already in a keepsake
+  keeps it on until it is rags. Other kin: set down as before.
+- Anyone else may still take the set when their own is rags, and the mark is then dropped. An
+  heir in rags takes any other usable set first, and the one left to them from a distance only
+  when there is no other, so they are not left unclothed; the mark stays.
+- Nothing walks the heir to the set (OST-387, not yet landed), so for now the swap out of sound
+  clothes happens only when they are already beside it at that hour.
+- Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
+  OST-383 cases beside it.
 ## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
 
 - No test put two people of opposite disposition in the same circumstances and compared their days.
@@ -85,6 +122,7 @@
   is read from the water tile, not the faller's bank tile where `Died` is placed. Not changed here:
   `strain.rs`'s `SawDeath` still goes to anyone within 10 tiles, asleep or behind walls (#104's
   "what happens now"); `feel.rs`'s fear at a death already needs sight and wakefulness.
+
 ## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
 
 - Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where

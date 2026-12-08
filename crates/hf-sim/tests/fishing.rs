@@ -105,3 +105,141 @@ fn an_ice_death_is_recorded_at_the_water() {
         "rows for the fisher: {rows:?}"
     );
 }
+
+/// OST-448 (#155): those who saw a neighbour go through the ice hold a lesson about that water.
+/// Three grown people by a frozen pond: the fisher on the bank, a watcher in sight, and one
+/// within eight tiles but walled in. After a forced fall, only the watcher learns it.
+#[test]
+fn those_who_saw_the_ice_give_way_learn_it() {
+    use hf_sim::mind::perception::{line_of_sight, witnesses};
+    use hf_sim::mind::{Evidence, ObservationKind, OutcomeKind};
+    use hf_sim::world::{Material, Tile};
+
+    let mut found = None;
+    for seed in 0..20u64 {
+        let w = World::opening_world(seed);
+        let home = w.communities[0].home;
+        if let Some(spot) = hf_sim::fish::spot(&w, home) {
+            found = Some((w, spot));
+            break;
+        }
+    }
+    let (mut w, spot) = found.expect("water near a landing in twenty seeds");
+    // A forced winter: the pond is frozen over.
+    w.weather.temperature_c = -8.0;
+    assert!(w.temp_at(spot) < -2.0, "ice at {:.1} C", w.temp_at(spot));
+    let tick = w.meta.tick;
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| {
+            let a = &w.agents[i];
+            a.alive && a.community.is_some() && !a.is_child(tick)
+        })
+        .collect();
+    assert!(grown.len() >= 3, "three grown people in the party");
+    let (fisher, watcher, walled) = (grown[0], grown[1], grown[2]);
+    for &i in &[fisher, watcher, walled] {
+        w.agents[i].activity = hf_sim::mind::Activity::Idle;
+    }
+
+    // Ground a person can stand on at the pond's level.
+    let dry = |w: &World, p: TilePos| w.grid.walkable(p) && !w.grid.get(p).is_water();
+    let bank = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .iter()
+        .map(|(x, y)| spot.offset(*x, *y, 0))
+        .find(|p| dry(&w, *p))
+        .expect("a bank beside the water");
+    w.agents[fisher].pos = bank;
+    let near = |w: &World, lo: i32, hi: i32| -> Vec<TilePos> {
+        let mut out = Vec::new();
+        for dy in -hi..=hi {
+            for dx in -hi..=hi {
+                let p = bank.offset(dx, dy, 0);
+                let d = p.dist(bank).min(p.dist(spot));
+                if d >= lo && p.dist(bank).max(p.dist(spot)) <= hi && dry(w, p) {
+                    out.push(p);
+                }
+            }
+        }
+        out
+    };
+
+    // The walled one: within eight tiles, shut in on every side by stone at their level.
+    let shut = near(&w, 4, 6)
+        .into_iter()
+        .find(|p| line_of_sight(&w.grid, *p, bank))
+        .expect("open ground for the walled one");
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            if (dx, dy) != (0, 0) {
+                w.grid
+                    .set(shut.offset(dx, dy, 0), Tile::solid(Material::STONE_BLOCK));
+            }
+        }
+    }
+    w.agents[walled].pos = shut;
+    // The watcher: in plain sight of the fisher and the water.
+    let open = near(&w, 2, 6)
+        .into_iter()
+        .find(|p| {
+            p.dist(shut) > 1 && line_of_sight(&w.grid, *p, bank) && line_of_sight(&w.grid, *p, spot)
+        })
+        .expect("open ground in sight for the watcher");
+    w.agents[watcher].pos = open;
+    let seen = witnesses(&w, bank, 8, true);
+    assert!(seen.contains(&watcher), "set up: the watcher sees the bank");
+    assert!(!seen.contains(&walled), "set up: the wall hides the bank");
+
+    // Morning after morning (a new tick, a new roll) until the 1% roll takes the fisher.
+    let fell = w.agents[fisher].id;
+    let mut mornings = 0;
+    while w.agents[fisher].alive {
+        mornings += 1;
+        assert!(mornings < 5_000, "the ice never gave way");
+        w.meta.tick += 1;
+        hf_sim::fish::caught(&mut w, fisher, spot);
+    }
+    let row = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::WentThroughIce { agent, .. } if agent == fell))
+        .map(|e| (e.id, e.tick))
+        .expect("a WentThroughIce row");
+    // One tick of the world: the rows are flushed and the outcome hooks read them.
+    w.step();
+
+    let lesson = |w: &World, i: usize| {
+        w.agents[i]
+            .learning
+            .lesson(ObservationKind::Cold, OutcomeKind::Death, Some(spot))
+            .cloned()
+    };
+    assert!(!w.agents[fisher].alive, "the fisher is gone");
+    assert!(lesson(&w, fisher).is_none(), "the dead learn nothing");
+    let l = lesson(&w, watcher).expect("the watcher learned that the ice kills");
+    assert_eq!(l.formed, row.1);
+    assert!(l.origins.contains(&row.0), "the lesson names the fall");
+    assert!(w.agents[watcher].learning.observations.iter().any(|o| {
+        o.kind == ObservationKind::Cold
+            && o.pos == spot
+            && o.evidence == Evidence::Direct
+            && o.event == Some(row.0)
+    }));
+    // Still awake, on the bank's level and within 8 after the step, so only the wall kept them
+    // from being a witness.
+    let wa = &w.agents[walled];
+    assert!(
+        wa.alive && !wa.activity.is_asleep() && wa.pos.z == bank.z && wa.pos.dist(bank) <= 8,
+        "the walled one is still an awake neighbour in range: {:?}",
+        wa.pos
+    );
+    assert!(
+        lesson(&w, walled).is_none(),
+        "the one behind the wall saw nothing"
+    );
+    assert!(!w.agents[walled]
+        .learning
+        .observations
+        .iter()
+        .any(|o| o.kind == ObservationKind::Cold));
+}

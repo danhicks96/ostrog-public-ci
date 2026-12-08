@@ -1418,7 +1418,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3500 strings (click to open)</summary>
+<details><summary>3503 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1888,8 +1888,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | feuds.rs:270 | a marriage between the two families |
 | feuds.rs:326 | nobody of one side is left in the valley |
 | feuds.rs:330 | five years without a new grievance, and let go |
-| fish.rs:141 | drowned through the ice |
-| fish.rs:150 | fish |
+| fish.rs:148 | drowned through the ice |
+| fish.rs:157 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
 | flight_recorder.rs:66 | {v} /  |
 | flight_recorder.rs:68 | summary budget exhausted |
@@ -2810,31 +2810,32 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | wells.rs:134 | dug {MAX_DEPTH} levels down and found no water |
 | wells.rs:150 | dug {depth} levels down to the hard rock and found it dry |
 | wells.rs:258 | gave up on the well |
-| why.rs:175 | nothing (rest a moment) |
-| why.rs:178 | {by}, so they stopped {was} |
-| why.rs:182 | hunger |
-| why.rs:182 | hungry ({:.0}% empty) |
-| why.rs:183 | thirst |
-| why.rs:183 | thirsty ({:.0}% dry) |
-| why.rs:184 | tiredness |
-| why.rs:184 | worn out |
-| why.rs:185 | days of food in store |
-| why.rs:186 | the store holds {:.1} days of food, under the two that secure tomorrow |
-| why.rs:189 | night near with no bed or roof |
-| why.rs:190 | night is near and they know no bed or roof |
-| why.rs:192 | arrival urge |
-| why.rs:193 | fresh from the arrival: food, warmth and shelter weigh x{:.2} |
-| why.rs:196 | leisure weight |
-| why.rs:197 | talk, wandering and rest weigh x{:.2} until safe and settled |
-| why.rs:204 | {} won at {:.2}: base {:.2} |
-| why.rs:206 | , feelings x{:.2} |
-| why.rs:209 | , held back x{:.2} |
-| why.rs:212 | , learned x{:.2} |
-| why.rs:216 | , spirits x{:.2} |
-| why.rs:221 | , temperament x{:.2} |
-| why.rs:230 | over {} at {:.2} |
-| why.rs:241 | {}: put off until food and shelter are secure |
-| why.rs:243 | {}: put off while the arrival is fresh |
+| why.rs:179 | nothing (rest a moment) |
+| why.rs:182 | {by}, so they stopped {was} |
+| why.rs:186 | hunger |
+| why.rs:186 | hungry ({:.0}% empty) |
+| why.rs:187 | thirst |
+| why.rs:187 | thirsty ({:.0}% dry) |
+| why.rs:188 | tiredness |
+| why.rs:188 | worn out |
+| why.rs:189 | days of food in store |
+| why.rs:190 | the store holds {:.1} days of food, under the two that secure tomorrow |
+| why.rs:193 | night near with no bed or roof |
+| why.rs:194 | night is near and they know no bed or roof |
+| why.rs:196 | arrival urge |
+| why.rs:197 | fresh from the arrival: food, warmth and shelter weigh x{:.2} |
+| why.rs:200 | leisure weight |
+| why.rs:201 | talk, wandering and rest weigh x{:.2} until safe and settled |
+| why.rs:208 | {} won at {:.2}: base {:.2} |
+| why.rs:210 | , feelings x{:.2} |
+| why.rs:213 | , held back x{:.2} |
+| why.rs:216 | , learned x{:.2} |
+| why.rs:220 | , afraid x{:.2} |
+| why.rs:224 | , spirits x{:.2} |
+| why.rs:229 | , temperament x{:.2} |
+| why.rs:238 | over {} at {:.2} |
+| why.rs:249 | {}: put off until food and shelter are secure |
+| why.rs:251 | {}: put off while the arrival is fresh |
 | world_state.rs:674 | returned |
 | mind/attention.rs:42 | the ground |
 | mind/attention.rs:43 | animal sign |
@@ -3435,58 +3436,60 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:188 | stand at {}'s grave at {at} |
 | systems/decide.rs:503 | someone dear home from the road |
 | systems/decide.rs:509 | interrupted by {by} |
-| systems/decide.rs:571 | went for {} |
-| systems/decide.rs:573 | remembering good meals of it |
-| systems/decide.rs:575 | though not fond of it |
-| systems/decide.rs:609 | went to greet {name}, back from the road |
-| systems/decide.rs:610 | glad to see them home |
-| systems/decide.rs:639 | sought out {name} |
-| systems/decide.rs:640 | a good friend |
-| systems/decide.rs:666 | went after the strangers |
-| systems/decide.rs:680 | went out to the strangers' camp |
-| systems/decide.rs:710 | someone |
-| systems/decide.rs:717 | set out to look for {name} |
-| systems/decide.rs:718 | word came they were seen that way |
-| systems/decide.rs:836 | nobody else was doing anything |
-| systems/decide.rs:838 | they knew how, and believe {} |
-| systems/decide.rs:841 | they knew how |
-| systems/decide.rs:858 | went to fight the fire by {} |
-| systems/decide.rs:895 | went after {bname} |
-| systems/decide.rs:896 | it has hurt {hurt} people |
-| systems/decide.rs:1050 | starving |
-| systems/decide.rs:1052 | parched |
-| systems/decide.rs:1054 | exhausted |
-| systems/decide.rs:1056 | cold in their sleep |
-| systems/decide.rs:1058 | freezing |
-| systems/decide.rs:1060 | a pressing need |
-| systems/decide.rs:1075 | {}h {:02}m from now |
-| systems/decide.rs:1082 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1087 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1092 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1165 | found |
-| systems/decide.rs:1167 | wet_route_rejected |
-| systems/decide.rs:1169 | no_path |
-| systems/decide.rs:1195 | wet_route_rejected |
-| systems/decide.rs:1197 | no path |
-| systems/decide.rs:1256 | the stores are ours |
-| systems/decide.rs:1499 | found |
-| systems/decide.rs:1499 | no_path |
-| systems/decide.rs:1504 | no path |
-| systems/decide.rs:1850 | no way there they know of |
-| systems/decide.rs:1852 | in the flood's way |
-| systems/decide.rs:1858 | found no way there lately |
-| systems/decide.rs:2003 | the ground there is under water |
-| systems/decide.rs:2004 | someone else is already at it |
-| systems/decide.rs:2007 | off work since they broke down |
-| systems/decide.rs:2009 | weighs nothing now |
-| systems/decide.rs:3066 | hunger |
-| systems/decide.rs:3071 | thirst |
-| systems/decide.rs:3076 | tiredness |
-| systems/decide.rs:3081 | days of food in store |
-| systems/decide.rs:3086 | night near with no bed or roof |
-| systems/decide.rs:3091 | arrival urge |
-| systems/decide.rs:3096 | leisure weight |
-| systems/decide.rs:3105 | nothing |
+| systems/decide.rs:581 | fished the ice |
+| systems/decide.rs:582 | though afraid of it, with nothing else to eat |
+| systems/decide.rs:600 | went for {} |
+| systems/decide.rs:602 | remembering good meals of it |
+| systems/decide.rs:604 | though not fond of it |
+| systems/decide.rs:638 | went to greet {name}, back from the road |
+| systems/decide.rs:639 | glad to see them home |
+| systems/decide.rs:668 | sought out {name} |
+| systems/decide.rs:669 | a good friend |
+| systems/decide.rs:695 | went after the strangers |
+| systems/decide.rs:709 | went out to the strangers' camp |
+| systems/decide.rs:739 | someone |
+| systems/decide.rs:746 | set out to look for {name} |
+| systems/decide.rs:747 | word came they were seen that way |
+| systems/decide.rs:865 | nobody else was doing anything |
+| systems/decide.rs:867 | they knew how, and believe {} |
+| systems/decide.rs:870 | they knew how |
+| systems/decide.rs:887 | went to fight the fire by {} |
+| systems/decide.rs:924 | went after {bname} |
+| systems/decide.rs:925 | it has hurt {hurt} people |
+| systems/decide.rs:1079 | starving |
+| systems/decide.rs:1081 | parched |
+| systems/decide.rs:1083 | exhausted |
+| systems/decide.rs:1085 | cold in their sleep |
+| systems/decide.rs:1087 | freezing |
+| systems/decide.rs:1089 | a pressing need |
+| systems/decide.rs:1104 | {}h {:02}m from now |
+| systems/decide.rs:1111 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1116 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1121 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1199 | found |
+| systems/decide.rs:1201 | wet_route_rejected |
+| systems/decide.rs:1203 | no_path |
+| systems/decide.rs:1229 | wet_route_rejected |
+| systems/decide.rs:1231 | no path |
+| systems/decide.rs:1290 | the stores are ours |
+| systems/decide.rs:1533 | found |
+| systems/decide.rs:1533 | no_path |
+| systems/decide.rs:1538 | no path |
+| systems/decide.rs:1884 | no way there they know of |
+| systems/decide.rs:1886 | in the flood's way |
+| systems/decide.rs:1892 | found no way there lately |
+| systems/decide.rs:2048 | the ground there is under water |
+| systems/decide.rs:2049 | someone else is already at it |
+| systems/decide.rs:2052 | off work since they broke down |
+| systems/decide.rs:2054 | weighs nothing now |
+| systems/decide.rs:3120 | hunger |
+| systems/decide.rs:3125 | thirst |
+| systems/decide.rs:3130 | tiredness |
+| systems/decide.rs:3135 | days of food in store |
+| systems/decide.rs:3140 | night near with no bed or roof |
+| systems/decide.rs:3145 | arrival urge |
+| systems/decide.rs:3150 | leisure weight |
+| systems/decide.rs:3159 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -3564,15 +3567,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:718 | a made limb |
 | systems/health.rs:720 | a wooden leg |
 | systems/health.rs:722 | a wooden hand |
-| systems/learn.rs:203 | from watching {dname} |
-| systems/life.rs:91 | worn out |
-| systems/life.rs:112 | worn |
-| systems/life.rs:160 | starvation |
-| systems/life.rs:218 | thirst |
-| systems/life.rs:351 | of unknown make |
-| systems/life.rs:359 | was given at a pairing |
-| systems/life.rs:522 | old age |
-| systems/life.rs:658 | none of their own people |
+| systems/learn.rs:259 | from watching {dname} |
+| systems/life.rs:130 | worn out |
+| systems/life.rs:186 | worn |
+| systems/life.rs:213 | starvation |
+| systems/life.rs:271 | thirst |
+| systems/life.rs:404 | of unknown make |
+| systems/life.rs:412 | was given at a pairing |
+| systems/life.rs:575 | old age |
+| systems/life.rs:711 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |

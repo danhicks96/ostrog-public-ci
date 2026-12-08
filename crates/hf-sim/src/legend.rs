@@ -754,9 +754,21 @@ pub fn step(w: &mut World) {
     }
 }
 
+/// OST-383: a set of clothes left to `who` by their dead partner or parent, theirs to put on
+/// where it lies, or from afar if there is nothing else to wear (life.rs). Anyone else may take
+/// it up, and then it is no keepsake of theirs.
+pub fn clothes_left_to(it: &crate::items::Item, who: AgentId) -> bool {
+    it.kind == ItemKind::Clothes
+        && it
+            .story
+            .as_ref()
+            .is_some_and(|s| s.keepsake_of.is_some() && s.owners.last().is_some_and(|o| o.0 == who))
+}
+
 /// What the dead wore that has a story (a ring given at a pairing, clothes with a name) goes to
 /// their nearest living kin as an heirloom, a ring on the hand, clothes set down beside them; with
 /// no kin it is left where they fell. The tool is `step`'s, weapons and armour arms.rs's.
+/// Clothes left to a partner or child are marked as theirs to put on (OST-383, life.rs).
 /// FIXLOG 2026-10-20 #168, C62: such pieces stayed held by the dead for good, out of reach.
 fn pieces_of_the_dead(w: &mut World, who: AgentId, at: Option<TilePos>) {
     let Some(di) = w.agents.iter().position(|a| a.id == who) else {
@@ -778,6 +790,9 @@ fn pieces_of_the_dead(w: &mut World, who: AgentId, at: Option<TilePos>) {
     }
     let mut kin: Vec<AgentId> = a.children.clone();
     kin.extend(a.partner);
+    // Partner and children: the kin who would put the clothes on.
+    let close = kin.clone();
+    let dead_name = a.name.clone();
     kin.extend(a.mother);
     kin.extend(a.father);
     let heir = kin.into_iter().find_map(|k| {
@@ -808,6 +823,9 @@ fn pieces_of_the_dead(w: &mut World, who: AgentId, at: Option<TilePos>) {
         if let Some(s) = it.story.as_mut() {
             s.heirloom = true;
             s.owners.push((h, hname, tick));
+            if it.kind == ItemKind::Clothes {
+                s.keepsake_of = close.contains(&h).then(|| (who, dead_name.clone()));
+            }
         }
         w.events.push(
             tick,
