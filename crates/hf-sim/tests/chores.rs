@@ -1,0 +1,162 @@
+//! OST-308 (#483): a chore nobody posted. With no planner order, an industrious person mends the
+//! worn stockpile they know of; an easygoing one rests first; nobody mends while hungry.
+
+use hf_sim::ids::{StructureId, TilePos};
+use hf_sim::items::ItemKind;
+use hf_sim::mind::knowledge::Known;
+use hf_sim::mind::{Activity, Dispositions};
+use hf_sim::structures::StructureKind;
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::work::DesignationKind;
+use hf_sim::world::gen::GenParams;
+use hf_sim::world::Material;
+use hf_sim::World;
+
+/// A secure camp at 10:00 on day 30: one fed, rested grown-up of `industry`, meals in store, a
+/// stockpile at 0.4 with planks lying on the store tile beside it, and no planner orders.
+fn camp(industry: f32, hunger: f32, meals: bool) -> (World, usize, StructureId) {
+    let mut w = World::generate(4830, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.items.clear();
+    w.meta.founding_site = TilePos::new(20, 20, 2);
+    w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+    w.rebuild_caches();
+    let ids = w.found_party(1);
+    w.meta.autoplan = false;
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    {
+        let a = &mut w.agents[i];
+        a.pos = TilePos::new(20, 20, 2);
+        a.from = a.pos;
+        a.activity = Activity::Idle;
+        a.idle_ticks = 0;
+        a.needs.hunger = hunger;
+        a.needs.rest = 0.9;
+        a.needs.social = 1.0;
+        a.needs.warmth = 1.0;
+        a.needs.thirst = 1.0;
+        a.mood = 0.0;
+        a.stress = 0.0;
+        a.thoughts = Default::default();
+        a.feelings = Default::default();
+        a.knowledge.map.clear();
+        a.traits.list.clear();
+        a.dispositions = Some(Dispositions {
+            industry,
+            ..Dispositions::default()
+        });
+    }
+    if meals {
+        w.drop_item(ItemKind::Meal, 30, TilePos::new(22, 18, 2));
+    } else {
+        // The party arrives with food of its own: none here.
+        w.items.retain(|it| !it.kind.is_food());
+    }
+    let worn = TilePos::new(26, 20, 2);
+    let store = TilePos::new(27, 20, 2);
+    w.place_structure(StructureKind::Stockpile, worn, Material::AIR, false);
+    w.place_structure(StructureKind::Stockpile, store, Material::AIR, false);
+    let sid = w.structures.iter().find(|s| s.pos == worn).unwrap().id;
+    w.structures
+        .iter_mut()
+        .find(|s| s.id == sid)
+        .unwrap()
+        .condition = 0.4;
+    w.drop_item(ItemKind::Plank, 4, store);
+    let now = w.meta.tick;
+    let known: Vec<_> = w
+        .items
+        .iter()
+        .map(|it| (it.id, it.kind, it.place))
+        .collect();
+    let a = &mut w.agents[i];
+    for (id, kind, place) in known {
+        if let hf_sim::items::ItemPlace::Ground(p) = place {
+            a.knowledge.note(Known::Item(id), p, now, kind as u16);
+        }
+    }
+    for s in &w.structures {
+        a.knowledge
+            .note(Known::Structure(s.id), s.pos, now, s.kind as u16);
+    }
+    w.ensure_nav();
+    (w, i, sid)
+}
+
+fn mending(w: &World, i: usize) -> bool {
+    matches!(&w.agents[i].activity, Activity::Working { plan }
+        if w.designations.iter().any(|d| d.id == plan.designation
+            && matches!(d.kind, DesignationKind::Mend(_))))
+}
+
+fn condition(w: &World, sid: StructureId) -> f32 {
+    w.structures.iter().find(|s| s.id == sid).unwrap().condition
+}
+
+#[test]
+fn an_industrious_person_mends_the_broken_stockpile() {
+    // The easygoing one, given the same morning, rests first.
+    let (mut w, i, _) = camp(0.1, 0.95, true);
+    hf_sim::systems::decide::step(&mut w);
+    assert!(
+        !mending(&w, i),
+        "industry 0.1 took up the mending first: {:?}",
+        w.agents[i].activity
+    );
+
+    // The industrious one takes it up of their own, and it is sound within the day.
+    let (mut w, i, sid) = camp(0.9, 0.95, true);
+    assert!(w.designations.is_empty(), "no planner order is posted");
+    let mut taken = None;
+    for _ in 0..TICKS_PER_DAY {
+        w.step();
+        if taken.is_none() && mending(&w, i) {
+            let Activity::Working { plan } = &w.agents[i].activity else {
+                unreachable!()
+            };
+            let d = w
+                .designations
+                .iter()
+                .find(|d| d.id == plan.designation)
+                .unwrap();
+            taken = Some((d.kind, d.owner, w.meta.tick));
+        }
+        if condition(&w, sid) >= 1.0 {
+            break;
+        }
+    }
+    let (kind, owner, _) = taken.expect("industry 0.9 never took up the mending");
+    assert_eq!(kind, DesignationKind::Mend(sid));
+    assert_eq!(owner, Some(w.agents[i].id), "a chore of their own");
+    assert_eq!(condition(&w, sid), 1.0, "the stockpile was not mended");
+    assert!(
+        w.items
+            .iter()
+            .filter(|it| it.kind == ItemKind::Plank)
+            .map(|it| it.count)
+            .sum::<u32>()
+            < 4,
+        "a plank went into the mending"
+    );
+}
+
+#[test]
+fn nobody_mends_while_hungry() {
+    // Rule 7: a chore is leisure-gated. Hungry, with nothing to eat in reach, the industrious
+    // one never takes up the mending.
+    let (mut w, i, sid) = camp(0.9, 0.3, false);
+    for _ in 0..(TICKS_PER_HOUR * 6) {
+        w.step();
+        assert!(
+            !w.designations
+                .iter()
+                .any(|d| matches!(d.kind, DesignationKind::Mend(_))),
+            "a hungry person took up the mending at tick {} (hunger {:.2}): {:?}",
+            w.meta.tick,
+            w.agents[i].needs.hunger,
+            w.agents[i].activity
+        );
+    }
+    assert_eq!(condition(&w, sid), 0.4);
+}
