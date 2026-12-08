@@ -168,7 +168,7 @@ fn seeing_a_neighbour_drown_through_the_ice_leaves_a_fear_of_ice() {
         .events
         .pending
         .iter()
-        .find(|e| matches!(e.kind, EventKind::CameToFear { .. }))
+        .find(|e| matches!(e.kind, EventKind::CameToFear { agent, .. } if agent == a.id))
         .unwrap();
     assert_eq!(line.kind_name(), "came_to_fear");
     assert!(hf_sim::view::history::RecordGroup::Troubles.keeps(line.kind_name()));

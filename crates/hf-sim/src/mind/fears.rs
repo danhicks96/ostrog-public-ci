@@ -64,7 +64,10 @@ pub enum Formed {
     New,
     /// Held, and now stronger.
     Stronger,
-    /// Held as strongly already, or too weak to displace one of `MAX_FEARS` held.
+    /// Held as strongly already: the strength stands, but the new harm becomes its `cause` and
+    /// `since` and its count of times faced starts again (OST-347: new harm resets `faced`).
+    Renewed,
+    /// Not held, and too weak to displace one of `MAX_FEARS` held.
     Unchanged,
 }
 
@@ -92,7 +95,8 @@ impl Fears {
     }
 
     /// A fear of `of` at `strength` (clamped to 0..1) from the event `cause` at `tick`. One
-    /// already held is raised to it, never lowered, and its count of times faced starts again;
+    /// already held is raised to it, never lowered, and either way the new harm becomes its
+    /// `cause` and `since` and its count of times faced starts again;
     /// one not held is added, and when `MAX_FEARS` are held it takes the place of the weakest
     /// if it is stronger (the earlier on a tie).
     pub fn form(&mut self, of: FearOf, strength: f32, tick: u64, cause: EventId) -> Formed {
@@ -109,7 +113,10 @@ impl Fears {
         };
         if let Some(f) = self.0.iter_mut().find(|f| f.of == of) {
             if strength <= f.strength {
-                return Formed::Unchanged;
+                f.since = tick;
+                f.cause = cause;
+                f.faced = 0;
+                return Formed::Renewed;
             }
             *f = new;
             return Formed::Stronger;
@@ -138,10 +145,21 @@ mod tests {
     fn a_fear_is_raised_never_lowered_and_four_are_kept() {
         let mut f = Fears::default();
         assert_eq!(f.form(FearOf::Ice, 0.3, 1, EventId(1)), Formed::New);
-        assert_eq!(f.form(FearOf::Ice, 0.2, 2, EventId(2)), Formed::Unchanged);
+        // A weaker new harm keeps the strength but restarts the count of times faced.
+        f.0[0].faced = 3;
+        assert_eq!(f.form(FearOf::Ice, 0.2, 2, EventId(2)), Formed::Renewed);
+        let ice = f.get(FearOf::Ice).unwrap();
+        assert_eq!(
+            (ice.strength, ice.since, ice.cause, ice.faced),
+            (0.3, 2, EventId(2), 0)
+        );
+        f.0[0].faced = 2;
         assert_eq!(f.form(FearOf::Ice, 1.4, 3, EventId(3)), Formed::Stronger);
         let ice = f.get(FearOf::Ice).unwrap();
-        assert_eq!((ice.strength, ice.since, ice.cause), (1.0, 3, EventId(3)));
+        assert_eq!(
+            (ice.strength, ice.since, ice.cause, ice.faced),
+            (1.0, 3, EventId(3), 0)
+        );
         for (k, of) in [FearOf::Dark, FearOf::Fire, FearOf::Heights]
             .into_iter()
             .enumerate()
