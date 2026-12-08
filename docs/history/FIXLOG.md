@@ -1,5 +1,38 @@
 # Fix log
 
+## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
+
+- No test put two people of opposite disposition in the same circumstances and compared their days.
+- `tests/support/alive.rs`: `opposite()` (0.1 in every disposition against 0.9, with caution and
+  independence the other way round) and `two_temperaments(seed, a, b)`, which is `party(2, seed)`
+  with those dispositions, six meals dropped behind each, one finished well and a steady rain.
+  `days_apart` is half the L1 distance between two people's shares of hours by activity.
+  `AliveTally::person_hours` reads those hours. No simulation change.
+- Setting `w.weather` alone does not hold the rain, because the weather step writes it afresh. The
+  scene sets `force_weather`, which also holds the temperature at 12 C day and night.
+- The well is an addition to the entry's list. `party` flattens the ground, and without a well both
+  people on seed 5101 ended 48 hours parched (36,900 and 32,420 ticks; 43,200 kills), and on seed
+  5107 both were dead. An open pool in its place still left people parched on five of six seeds
+  tried. With the well, nobody was parched on seeds 5101 to 5120.
+- Today on seed 5101 over 48 hours: the opposite pair is 27.1 points apart, and a pair with
+  identical dispositions (all 0.5) is 12.5.
+- This does not measure temperament alone. The two people also differ in trait list (which parts of
+  the simulation read whatever the dispositions say), skills, age, starting needs and place. Over
+  seeds 5101 to 5120, as median (lowest to highest):
+  - identical pairs: all 0.5, 11.5 (6.3 to 27.1); both low, 8.3 (4.2 to 14.6); both high, 10.4
+    (4.2 to 27.1);
+  - opposite pairs: 36.5 (22.9 to 41.7); with the profiles swapped between the two, 34.4 (22.9 to
+    41.7).
+- The ranges overlap, so a fix should compare several seeds. One hourly look moved from one
+  activity to another is about 2 points, and what happens between looks is not seen.
+- Autoplan is off, as `party` leaves it, so no work is posted. With it on, the same seeds read
+  opposite 32.3 (14.6 to 41.7) and all 0.5 12.5 (6.2 to 22.9). There is no dry day to compare
+  with, so nothing here says what the rain does.
+- Guard: `tests/alive_scenarios.rs::two_temperaments_in_the_same_rain_are_measured` checks the
+  profiles, the meals, the well, autoplan off, the rain after every hour, that neither went
+  parched, and that both (and nobody else) were sampled 48 times. It prints the two distances and
+  does not pin them.
+
 ## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
 
 - The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for
