@@ -94,8 +94,13 @@ pub fn observe(w: &mut World) {
                 }
             }
             EventKind::Quarrelled { a, b } => {
-                add(w, *a, ThoughtKind::Quarrel, src);
-                add(w, *b, ThoughtKind::Quarrel, src);
+                // OST-209: a quarrel names the other side, so repeats with one person tell.
+                for (who, with) in [(*a, *b), (*b, *a)] {
+                    if let Some(me) = w.agents.iter_mut().find(|x| x.id == who && x.alive) {
+                        me.thoughts
+                            .add_about(ThoughtKind::Quarrel, Some(with), tick, src);
+                    }
+                }
             }
             EventKind::Talked { a, b, warmth } if *warmth > 0.6 => {
                 add(w, *a, ThoughtKind::GoodTalk, src);
@@ -540,14 +545,16 @@ pub fn step(w: &mut World) {
         // bad, plus a fifth of the bad on its own (a hard thing still weighs on a good day).
         // From the gross bad alone, a contented village broke once a head every four days:
         // the build always beat the ease, and someone sleeping rough carried it for good.
+        // OST-209: a stack counts here as it does in the net, not as that many troubles.
         let gross: f32 = a
             .thoughts
             .list
             .iter()
-            .filter(|t| {
+            .enumerate()
+            .filter(|(_, t)| {
                 t.weight < 0.0 && !matches!(t.kind, ThoughtKind::Arrival | ThoughtKind::Broke)
             })
-            .map(|t| -t.weight)
+            .map(|(i, t)| -t.weight * a.thoughts.share(i, tick))
             .sum::<f32>();
         // The arrival's stress came all at once (`arrival_shock`); its thought weighs on mood.
         // OST-241: the `Broke` thought weighs on mood only; as stress it would feed the next break.
