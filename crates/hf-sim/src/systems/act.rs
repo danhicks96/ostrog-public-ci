@@ -368,60 +368,7 @@ pub fn step(w: &mut World) {
                     if let Some(bid) = bed {
                         remove_sleeping_bed(&mut sleeping_beds, bid);
                     }
-                    let a = &mut w.agents[i];
-                    let hours = a.activity_ticks as f32 / TICKS_PER_HOUR as f32;
-                    let in_bed = bed.is_some();
-                    let here_p = a.pos;
-                    a.remember(
-                        tick,
-                        MemKind::Rest,
-                        Subject::Place(here_p),
-                        if in_bed { 0.4 } else { -0.3 },
-                        0.25,
-                        None,
-                    );
-                    let anxious = a.traits.has(crate::mind::Trait::Cautious);
-                    let curious = a.traits.has(crate::mind::Trait::Curious);
-                    let settled = a.memories.consolidate(tick, anxious, curious);
-                    if settled > 0 {
-                        let id = a.id;
-                        w.events.push(
-                            tick,
-                            Some(here_p),
-                            Severity::Trace,
-                            EventKind::Dreamt {
-                                agent: id,
-                                consolidated: settled,
-                            },
-                        );
-                    }
-                    let a = &mut w.agents[i];
-                    if std::env::var("HF_TRACE_SLEEP").is_ok() {
-                        eprintln!(
-                            "SLEEP {} tick {} until {} ticks {} rest {:.2} hunger {:.2}",
-                            a.name, tick, until, a.activity_ticks, a.needs.rest, a.needs.hunger
-                        );
-                    }
-                    // OST-242: a night cut short, after a day awake, is felt the next day. A nap soon
-                    // after a full night is not a broken night.
-                    if hours < 6.0 && tick.saturating_sub(a.last_sleep) >= 8 * TICKS_PER_HOUR {
-                        a.thoughts
-                            .add(crate::mind::thoughts::ThoughtKind::SleptBadly, tick, None);
-                    }
-                    a.last_sleep = tick;
-                    let id = a.id;
-                    let here = a.pos;
-                    w.events.push(
-                        tick,
-                        Some(here),
-                        Severity::Minor,
-                        EventKind::Slept {
-                            agent: id,
-                            hours,
-                            in_bed,
-                        },
-                    );
-                    finish(w, i, 20);
+                    rise(w, i, until, bed.is_some());
                 }
             }
             Activity::Talking { with, ticks_left } => {
@@ -705,6 +652,67 @@ fn ate_look_alike(
         }
     }
     finish(w, i, 10);
+}
+
+/// A sleeper gets up (#587): the night's rest remembered, the day's memories settled, a night
+/// cut short felt, `Slept` on record, and standing a minute before choosing again. Called when
+/// the sleep runs its course (`step`) and when a scream wakes them (OST-463,
+/// `perceive::hear`). A bed they held is theirs no longer once they are up.
+pub fn rise(w: &mut World, i: usize, until: u64, in_bed: bool) {
+    let tick = w.meta.tick;
+    let a = &mut w.agents[i];
+    let hours = a.activity_ticks as f32 / TICKS_PER_HOUR as f32;
+    let here_p = a.pos;
+    a.remember(
+        tick,
+        MemKind::Rest,
+        Subject::Place(here_p),
+        if in_bed { 0.4 } else { -0.3 },
+        0.25,
+        None,
+    );
+    let anxious = a.traits.has(crate::mind::Trait::Cautious);
+    let curious = a.traits.has(crate::mind::Trait::Curious);
+    let settled = a.memories.consolidate(tick, anxious, curious);
+    if settled > 0 {
+        let id = a.id;
+        w.events.push(
+            tick,
+            Some(here_p),
+            Severity::Trace,
+            EventKind::Dreamt {
+                agent: id,
+                consolidated: settled,
+            },
+        );
+    }
+    let a = &mut w.agents[i];
+    if std::env::var("HF_TRACE_SLEEP").is_ok() {
+        eprintln!(
+            "SLEEP {} tick {} until {} ticks {} rest {:.2} hunger {:.2}",
+            a.name, tick, until, a.activity_ticks, a.needs.rest, a.needs.hunger
+        );
+    }
+    // OST-242: a night cut short, after a day awake, is felt the next day. A nap soon
+    // after a full night is not a broken night.
+    if hours < 6.0 && tick.saturating_sub(a.last_sleep) >= 8 * TICKS_PER_HOUR {
+        a.thoughts
+            .add(crate::mind::thoughts::ThoughtKind::SleptBadly, tick, None);
+    }
+    a.last_sleep = tick;
+    let id = a.id;
+    let here = a.pos;
+    w.events.push(
+        tick,
+        Some(here),
+        Severity::Minor,
+        EventKind::Slept {
+            agent: id,
+            hours,
+            in_bed,
+        },
+    );
+    finish(w, i, 20);
 }
 
 fn finish(w: &mut World, i: usize, idle: u32) {

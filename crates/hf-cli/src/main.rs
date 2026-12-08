@@ -1547,7 +1547,7 @@ fn gather_reachable(world: &mut World, party: &[hf_sim::ids::AgentId]) {
 }
 
 /// Event kinds the soak counts for its report: the peoples milestone's, in the valley.
-const TALLIED: [&str; 46] = [
+const TALLIED: [&str; 47] = [
     "proposed",
     "laid_to_rest",
     "tree_felled",
@@ -1599,7 +1599,32 @@ const TALLIED: [&str; 46] = [
     // Not an event: a feud taken up by a child of the one it passed from (the M5 gate, "a feud
     // across two generations").
     "feud_to_a_child",
+    // Not an event: a breakdown put down to weariness or a bad night (`broke_over_rest`), for
+    // OST-463's bar that waking at screams leaves these within 10% of main.
+    "broke_rest",
 ];
+
+/// A breakdown put down to rest (OST-463): weariness, or a bad night's thought (cut short,
+/// on the ground, by the stone, crowded) as the heaviest thing on them.
+fn broke_over_rest(kind: &hf_sim::events::EventKind) -> bool {
+    use hf_sim::mind::ThoughtKind as T;
+    let hf_sim::events::EventKind::Broke {
+        explanation: Some(hf_sim::events::BreakExplanation::Known { cause, .. }),
+        ..
+    } = kind
+    else {
+        return false;
+    };
+    cause == "from weariness"
+        || [
+            T::SleptBadly,
+            T::SleptRough,
+            T::SleptUneasy,
+            T::SleptCramped,
+        ]
+        .iter()
+        .any(|t| *cause == format!("because they were {}", t.label()))
+}
 
 /// Stockpiles by the landing for provisioned runs (`profile --provision`, `soak --provision`):
 /// the tiles, with a stockpile placed on each when `place` is set.
@@ -1770,6 +1795,9 @@ fn soak(
                 for e in &s.world.last_events {
                     if TALLIED.contains(&e.kind_name()) {
                         *tally.entry(e.kind_name()).or_insert(0u32) += 1;
+                    }
+                    if broke_over_rest(&e.kind) {
+                        *tally.entry("broke_rest").or_insert(0u32) += 1;
                     }
                     if let hf_sim::events::EventKind::FeudInherited { agent, from, .. } = &e.kind {
                         let child = s.world.agents.iter().any(|a| {

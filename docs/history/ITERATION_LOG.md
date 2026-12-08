@@ -496,3 +496,24 @@ between ticks and not saved. `tools/ci_digests.py`: tick 0 is main's (seed 3
 run with and without the stage, the worlds' digests with every observation cleared are equal and
 the event counts match (seed 3: one `Noise` in one person; seed 7: 20 in 9 people). Nothing reads
 `Noise` yet, so what people do is unchanged until OST-463 to OST-465.
+
+## 2026-12-08 — A scream wakes the house, and a parent goes to a child's cry (OST-463, #180; OST-464, #181)
+
+The hearing pass (OST-462) now has a reaction step, `perceive::react`, run on the tick's heard
+screams. A sleeper wakes when the scream comes to them at a heard strength of at least their sleep
+depth: any scream they hear for one with the existing light-sleeper trait (0.05), 0.25 for anyone
+else (12 tiles in the open, 6 behind one wall). They get up as from any sleep (`act::rise`, the old
+end-of-sleep block made a function) and choose again; at night most lie down again. One awake, or
+woken by it, who hears someone of their own cry out (their child, partner, parent, brother or
+sister, or anyone liked above 0.6) keeps the cry ten minutes with a pull of bond x warmth x
+loudness; `decide` breaks off what they are at (not sleep or urgent work) and weighs the new
+`Goal::Answer` at 4 x pull: a walk to where the cry came from. D117 (proposed). By scenario
+(OST-837's measure), 14 of 16 parents asleep 3 to 9 tiles from a child wounded at night wake and go
+toward the child (0 of 16 before); the two who do not are nights 7 and 9 tiles off behind a wall,
+where the scream comes at 0.24 and 0.06, under the 0.25 that wakes all but light sleepers. `tools/ci_digests.py` gives main's digests at `--threads 1` and
+`--threads 8` alike (seed 3 tick 0 `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`,
+day 3 `0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7`; seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633`): in the first three days of
+seeds 3 and 7 no scream wakes anyone and no one hears one of their own cry out, and an empty
+`heard_cry` is not written, so nothing in the snapshot moves.

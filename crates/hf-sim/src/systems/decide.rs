@@ -97,6 +97,8 @@ enum Goal {
     Watch(TilePos),
     /// Appended (OST-308, #483): a chore nobody posted, taken up of their own.
     Chore(ChoreKind, TilePos),
+    /// Appended (OST-464): go toward where one of their own was heard to cry out.
+    Answer(AgentId, TilePos),
 }
 
 /// A chore someone takes up without an order (OST-308, D29). Append-only.
@@ -177,6 +179,7 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
             ("chore", format!("mend the worn {what} at {at}"))
         }
         Goal::Avenge(id, _) => ("avenge", format!("go after {}", who(*id))),
+        Goal::Answer(id, _) => ("answer_a_cry", format!("go toward {}'s cry", who(*id))),
         Goal::Gather(at) => ("hearth", format!("sit at the hearth at {at}")),
         Goal::StudyThin(at) => (
             "study_the_stone",
@@ -383,6 +386,13 @@ pub fn step(w: &mut World) {
         if !w.agents[i].alive {
             continue;
         }
+        // A cry not answered in its window is let go (OST-464).
+        if w.agents[i]
+            .heard_cry
+            .is_some_and(|c| tick.saturating_sub(c.tick) > crate::systems::perceive::CRY_WINDOW)
+        {
+            w.agents[i].heard_cry = None;
+        }
         let a = &w.agents[i];
         if a.species != crate::agents::Species::Person {
             continue;
@@ -463,10 +473,14 @@ pub fn step(w: &mut World) {
             }
         }
         let idle = matches!(a.activity, Activity::Idle);
+        // One who heard someone of their own cry out thinks again at once, whatever they were
+        // at but sleep or urgent work (OST-464, `answerable`).
+        let crying = answerable(w, a);
         // Check a possible break at most once every two game minutes. A worker with no
         // usable meal or drink keeps working, rather than reconsidering every tick.
         let interval = WORK_BREAK_CHECK_TICKS;
-        let work_break = (hungry || thirsty)
+        let work_break = !crying
+            && (hungry || thirsty)
             && a.activity_ticks > RETHINK_TICKS
             && tick % interval == u64::from(a.id.0) % interval
             && pausable_work(w, a)
@@ -475,11 +489,11 @@ pub fn step(w: &mut World) {
         // One standing about, at the hearth or strolling who sees someone dear walk in from
         // the road thinks again, and may go to greet them (OST-275, `back_in_sight`).
         let greeting = homecoming && at_ease(&a.activity) && back_in_sight(w, a).is_some();
-        let may_rethink = idle || work_break || pressed || greeting;
+        let may_rethink = idle || work_break || pressed || greeting || crying;
         if !may_rethink {
             continue;
         }
-        if idle && a.idle_ticks > 0 && !greeting {
+        if idle && a.idle_ticks > 0 && !greeting && !crying {
             w.agents[i].idle_ticks -= 1;
             continue;
         }
@@ -499,7 +513,9 @@ pub fn step(w: &mut World) {
                 .map(|c| (c.id, crate::systems::settlement::food_days(w, c.id)))
                 .collect()
         });
-        let by = if greeting && !pressed && !work_break {
+        let by = if crying && !pressed {
+            "a cry from one of their own"
+        } else if greeting && !pressed && !work_break {
             "someone dear home from the road"
         } else {
             interrupted_by(&w.agents[i], freezing)
@@ -544,6 +560,12 @@ pub fn step(w: &mut World) {
         );
         if need_break.is_some_and(|needs| !goal.as_ref().is_some_and(|g| needs.permits(w, g))) {
             continue;
+        }
+        // A cry weighed is a cry answered or let go (OST-464).
+        if w.agents[i].heard_cry.take().is_some() {
+            if let Some(Goal::Answer(who, _)) = &goal {
+                answer_cry(w, i, *who, tick);
+            }
         }
         if let Some(g) = &goal {
             observe_knowing(w, i, g);
@@ -947,6 +969,14 @@ pub fn step(w: &mut World) {
             Some(Goal::Flee(to)) => Activity::Going {
                 to,
                 then: Box::new(Activity::Loitering { ticks_left: 120 }),
+            },
+            // To where the cry came from, and a look about there (OST-464): seeing them hurt,
+            // the next choice is to tend them.
+            Some(Goal::Answer(_, to)) => Activity::Going {
+                to,
+                then: Box::new(Activity::Loitering {
+                    ticks_left: 2 * TICKS_PER_MINUTE as u32,
+                }),
             },
             Some(Goal::Confront(_, to)) => Activity::Going {
                 to,
@@ -1529,6 +1559,80 @@ fn greet_key(who: AgentId) -> u32 {
     0xA000_0000 | (who.0 & 0x0FFF_FFFF)
 }
 
+/// What a cry from one of their own weighs before its pull (OST-464, D117): a child's cry
+/// heard loud by a parent of middling warmth scores 3 to 4, over a tired night's sleep (about
+/// 2 to 3); heard at the edge of hearing, about 2.
+const CRY_BASE: f32 = 4.0;
+
+/// Whether this person, holding a cry heard from one of their own, breaks off what they are
+/// at to weigh it (OST-464): not asleep (a scream loud enough has woken them already,
+/// `perceive::react`), not already on the way there, and not at urgent work (a fire, tending
+/// the hurt, a hunt) or a fey mood's.
+fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
+    let Some(c) = a.heard_cry else {
+        return false;
+    };
+    match &a.activity {
+        Activity::Sleeping { .. } => false,
+        Activity::Going { to, .. } => to.dist(c.at) > 1,
+        Activity::Working { plan } => {
+            !crate::systems::moods::is_fey_work(w, plan.designation)
+                && !w.designations.iter().any(|d| {
+                    d.id == plan.designation
+                        && matches!(
+                            d.kind,
+                            DesignationKind::Douse
+                                | DesignationKind::BeatOut
+                                | DesignationKind::Tend(_)
+                                | DesignationKind::Hunt(_)
+                        )
+                })
+        }
+        _ => true,
+    }
+}
+
+/// Going toward a cry (OST-464): work is dropped where it stands (what they carried for it put
+/// down, its leases given up), and the choice is on record.
+fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
+    let me = w.agents[i].id;
+    if matches!(w.agents[i].activity, Activity::Working { .. }) {
+        let here = w.agents[i].pos;
+        for it in w.items.iter_mut() {
+            if it.place == ItemPlace::Carried(me) && !it.kind.is_food() {
+                it.place = ItemPlace::Ground(here);
+            }
+        }
+        w.reservations.release_all(me);
+    }
+    let a = &w.agents[i];
+    let theirs = a.children.contains(&who)
+        || w.agents
+            .iter()
+            .any(|o| o.id == who && (o.mother == Some(me) || o.father == Some(me)));
+    let name = w
+        .agents
+        .iter()
+        .find(|o| o.id == who)
+        .map(|o| o.name.clone())
+        .unwrap_or_default();
+    let pos = a.pos;
+    w.events.push(
+        tick,
+        Some(pos),
+        Severity::Minor,
+        EventKind::Chose {
+            agent: me,
+            what: format!("ran toward {name}'s cry"),
+            because: if theirs {
+                "their child cried out".into()
+            } else {
+                "someone dear to them cried out".into()
+            },
+        },
+    );
+}
+
 /// What a person may break off when someone dear walks in from the road (OST-275): standing
 /// about, sitting at the hearth, strolling, or idle. Not work, meals, sleep or a talk.
 fn at_ease(act: &Activity) -> bool {
@@ -1845,6 +1949,7 @@ fn choose(
             | Goal::Drink(t, _)
             | Goal::VisitGrave(t, _)
             | Goal::Chore(_, t)
+            | Goal::Answer(_, t)
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
@@ -2053,6 +2158,14 @@ fn choose(
     let cold_trip = |to: TilePos| 1.0 / (1.0 + cold * me.dist(to) as f32 / 60.0);
     if !w.bands.is_empty() {
         consider_bands(w, i, &mut consider);
+    }
+    // A cry from one of their own (OST-464, D117): toward it, by how hard it pulls (their own
+    // child, their warmth, how loud it came; `perceive::cry_pull`). Above a night's sleep for
+    // a child's cry near at hand, and above most of a day's work for any.
+    if let Some(c) = a.heard_cry {
+        if now.saturating_sub(c.tick) <= crate::systems::perceive::CRY_WINDOW {
+            consider(CRY_BASE * c.pull, Goal::Answer(c.who, c.at));
+        }
     }
 
     // Eat: known food items on the ground (or carried), else a known fruiting plant. The

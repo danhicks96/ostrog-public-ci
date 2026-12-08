@@ -1,5 +1,52 @@
 # Fix log
 
+## 2026-12-08 — a parent who hears their child cry out goes to them (OST-464, #181)
+
+- Symptom: a child wounded behind a wall was heard (OST-462's `Noise`) and nobody did anything
+  about it. A parent nine tiles off went on with what they were doing.
+- Cause: nothing read the heard scream, and `decide::choose` had no option to go toward one.
+  Tending a hurt child of one's own (`Goal::Tend`) needs the parent to choose again first, and
+  only those idle or pressed by a need did.
+- Fix: the hearing pass's new reaction step (`perceive::react`, end of `perceive::hear`) keeps a
+  cry heard by one awake (or woken by it: a sleeper it did not wake has not heard it as a call)
+  from someone of their own as `Agent::heard_cry` (appended, `serde(default)`, not
+  written while empty) with a pull (`perceive::cry_pull`): bond (own child 1; partner, parent,
+  brother or sister 0.8; anyone liked above 0.6 by the liking) x (0.5 + the warmth disposition,
+  new reader `Agent::warmth`) x (0.5 + 0.5 x heard strength). Children and those with no such
+  bond keep nothing. The same voice again moves the held cry to where it now comes from; another
+  voice replaces it only by pulling harder. In `decide::step` one holding a cry (`answerable`: not asleep, not already
+  on the way, not at a fire, a tending, a hunt or fey work) thinks again at once, and `choose`
+  weighs the appended `Goal::Answer(who, tile)` at `CRY_BASE` (4) x pull: a walk to the tile the
+  cry came from and two minutes' look about. Chosen, work in hand is put down and its leases
+  given up, and a `Chose` event says "ran toward X's cry". Weighed or not, the cry is spent; one
+  not weighed in ten minutes (`CRY_WINDOW`) is dropped. D117.
+- Guards: `tests/senses.rs::a_parent_goes_toward_a_childs_cry` (a child wounded at noon behind
+  a wall 9 tiles from an awake parent: the parent is `Going` toward the child's tile within 100
+  ticks; an unrelated adult of warmth 0.1 at the same distance is not). It fails on the old code
+  (the parent never goes). `tests/night_sleep.rs::a_parent_wakes_and_goes_to_a_child_hurt_at_night`
+  is OST-837's measure by scenario: 14 of 16 parents asleep 3 to 9 tiles off, in the open or
+  behind a wall, wake and go (OST-837 asks 70%); 0 of 16 on the old code.
+
+## 2026-12-08 — a scream in the night wakes the house, the light sleepers first (OST-463, #180)
+
+- Symptom: a scream next door at night was heard (OST-462) and woke no one. Sleepers slept on
+  through a neighbour's fall or wound however near.
+- Cause: nothing read the heard `Noise`; a sleep ended only on its own clock, a need, the cold
+  or the watch (`act.rs`).
+- Fix: `perceive::react`, run at the end of the hearing pass on the tick's heard sounds, wakes a
+  sleeper the scream comes to at a heard strength of at least their sleep depth
+  (`perceive::wakes_at`): `LIGHT_SLEEP_WAKES` = 0.05 for one with the existing
+  `Trait::LightSleeper` (any scream they hear), `SOUND_SLEEP_WAKES` = 0.25 for anyone else (12
+  tiles in the open, 6 behind one wall). Getting up is `act::rise`, the end-of-sleep block of
+  `act::step` moved into a function unchanged (rest remembered, memories settled, a short night
+  felt as `SleptBadly`, `Slept` on record, a minute standing), so a woken sleeper gets up as any
+  sleeper does and chooses again; at night most lie down again. D117.
+- Guards: `tests/night_sleep.rs::a_scream_wakes_the_light_sleeper_first` (a wound at 23:00 behind
+  one wall: at 9 tiles, strength 1/17, the light sleeper wakes and the sound sleeper sleeps on; at
+  4 tiles, 7/17, both wake). It fails on the old code (nobody wakes). The soak bar (seeds 1-4,
+  breaks put down to rest within 10% of main) is counted by `ostrog soak`'s new `broke_rest`
+  tally; its numbers go in the ITERATION_LOG entry when the runs are in.
+
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 
 - Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing

@@ -112,3 +112,205 @@ fn wake_bunching_census_runs() {
         "nobody sampled a day"
     );
 }
+
+/// OST-463 (#180, rule 7): a scream in the night wakes the house, the light sleepers first.
+/// A wound at 23:00 behind one wall (D111: a scream carries 16 tiles, a wall costs 6). At 9
+/// tiles it comes faint (felt 15 of 16, strength 1/17): the light sleeper wakes and the sound
+/// sleeper sleeps on. At 4 tiles it comes loud (felt 10, strength 7/17): both wake.
+#[test]
+fn a_scream_wakes_the_light_sleeper_first() {
+    use hf_sim::body::{Part, WoundKind};
+    use hf_sim::ids::TilePos;
+    use hf_sim::mind::{Trait, Traits};
+    use hf_sim::world::{Material as M, Shape, Tile, TileFlags};
+
+    /// Who is still asleep, (light, sound), a tick after a scream `d` tiles off behind a wall.
+    fn after_a_scream(d: i32) -> (bool, bool) {
+        let mut p = GenParams::small();
+        p.width = 64;
+        p.height = 64;
+        let mut w = World::generate(33, p);
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.items.clear();
+        w.agents.clear();
+        w.meta.tick = 10 * TICKS_PER_DAY + 23 * TICKS_PER_HOUR;
+        let at = w.grid.surface(30, 30);
+        // One wall, two tiles west of the scream, across every line from it to the sleepers.
+        for y in 20..=40 {
+            for z in [at.z, at.z + 1] {
+                w.grid.set(
+                    TilePos::new(28, y, z),
+                    Tile {
+                        material: M::STONE_BLOCK,
+                        shape: Shape::Wall,
+                        flags: TileFlags::NONE,
+                    },
+                );
+            }
+        }
+        w.rebuild_caches();
+        let victim = w.spawn_agent(Species::Person, at);
+        let victim = w.agents.iter().position(|a| a.id == victim).unwrap();
+        let now = w.meta.tick;
+        let sleeper = |w: &mut World, y: i32, light: bool| {
+            let id = w.spawn_agent(Species::Person, TilePos::new(30 - d, y, at.z));
+            let i = w.agents.iter().position(|a| a.id == id).unwrap();
+            let a = &mut w.agents[i];
+            a.traits = Traits {
+                list: if light {
+                    vec![Trait::LightSleeper]
+                } else {
+                    vec![]
+                },
+            };
+            a.needs.rest = 0.5;
+            a.needs.hunger = 1.0;
+            a.needs.thirst = 1.0;
+            a.needs.warmth = 1.0;
+            a.needs.social = 1.0;
+            a.activity = Activity::Sleeping {
+                bed: None,
+                until: now + 8 * TICKS_PER_HOUR,
+            };
+            a.activity_ticks = 2 * TICKS_PER_HOUR as u32;
+            i
+        };
+        let light = sleeper(&mut w, 30, true);
+        let sound = sleeper(&mut w, 31, false);
+        for i in [light, sound] {
+            assert_eq!(w.agents[i].pos.dist(at), d);
+        }
+        hf_sim::systems::health::wound(
+            &mut w,
+            victim,
+            Part::TORSO,
+            WoundKind::Cut,
+            0.6,
+            0.2,
+            "test",
+            None,
+        );
+        w.step();
+        (
+            w.agents[light].activity.is_asleep(),
+            w.agents[sound].activity.is_asleep(),
+        )
+    }
+
+    let (light, sound) = after_a_scream(9);
+    assert!(!light, "a light sleeper 9 tiles off behind a wall wakes");
+    assert!(sound, "a sound sleeper 9 tiles off behind a wall sleeps on");
+    let (light, sound) = after_a_scream(4);
+    assert!(
+        !light && !sound,
+        "at 4 tiles both wake (light asleep {light}, sound asleep {sound})"
+    );
+}
+
+/// OST-837's measure (#334), by scenario: when a child is wounded at night, a parent asleep
+/// within hearing wakes and goes toward the child in at least 70% of cases. Sixteen nights: the
+/// parent 3, 5, 7 or 9 tiles off, in the open or behind one wall, each a different person (their
+/// own traits and dispositions, so some sleep soundly and some are cool). Within hearing is
+/// every case here (the farthest, 9 behind a wall, is felt 15 of 16).
+#[test]
+fn a_parent_wakes_and_goes_to_a_child_hurt_at_night() {
+    use hf_sim::body::{Part, WoundKind};
+    use hf_sim::ids::TilePos;
+    use hf_sim::time::TICKS_PER_YEAR;
+    use hf_sim::world::{Material as M, Shape, Tile, TileFlags};
+
+    /// Whether the parent woke and was going toward the child within 100 ticks.
+    fn night(seed: u64, d: i32, walled: bool) -> bool {
+        let mut p = GenParams::small();
+        p.width = 64;
+        p.height = 64;
+        let mut w = World::generate(seed, p);
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.items.clear();
+        w.agents.clear();
+        let now = 10 * TICKS_PER_DAY + 23 * TICKS_PER_HOUR;
+        w.meta.tick = now;
+        let at = w.grid.surface(30, 30);
+        if walled {
+            for y in 20..=40 {
+                for z in [at.z, at.z + 1] {
+                    w.grid.set(
+                        TilePos::new(29, y, z),
+                        Tile {
+                            material: M::STONE_BLOCK,
+                            shape: Shape::Wall,
+                            flags: TileFlags::NONE,
+                        },
+                    );
+                }
+            }
+        }
+        w.rebuild_caches();
+        let cid = w.spawn_agent(Species::Person, at);
+        let pid = w.spawn_agent(Species::Person, TilePos::new(30 - d, 30, at.z));
+        let c = w.agents.iter().position(|a| a.id == cid).unwrap();
+        let p = w.agents.iter().position(|a| a.id == pid).unwrap();
+        w.agents[c].born = now as i64 - 6 * TICKS_PER_YEAR as i64;
+        w.agents[c].mother = Some(pid);
+        w.agents[c].activity = Activity::Sleeping {
+            bed: None,
+            until: now + 8 * TICKS_PER_HOUR,
+        };
+        let a = &mut w.agents[p];
+        a.born = now as i64 - 30 * TICKS_PER_YEAR as i64;
+        a.children.push(cid);
+        a.needs.rest = 0.5;
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.warmth = 1.0;
+        a.needs.social = 1.0;
+        a.activity = Activity::Sleeping {
+            bed: None,
+            until: now + 8 * TICKS_PER_HOUR,
+        };
+        a.activity_ticks = 2 * TICKS_PER_HOUR as u32;
+        hf_sim::systems::health::wound(
+            &mut w,
+            c,
+            Part::TORSO,
+            WoundKind::Cut,
+            0.6,
+            0.2,
+            "test",
+            None,
+        );
+        for _ in 0..100 {
+            w.step();
+            if matches!(w.agents[p].activity, Activity::Going { to, .. } if to.dist(at) <= 1) {
+                return true;
+            }
+        }
+        false
+    }
+
+    let mut went = 0;
+    let mut cases = Vec::new();
+    for (k, (d, walled)) in [3, 5, 7, 9]
+        .into_iter()
+        .flat_map(|d| [(d, false), (d, true)])
+        .cycle()
+        .take(16)
+        .enumerate()
+    {
+        let ok = night(4630 + k as u64, d, walled);
+        went += ok as u32;
+        cases.push(format!("{d}{}:{}", if walled { "w" } else { "" }, ok as u8));
+    }
+    let share = went as f32 / 16.0;
+    eprintln!(
+        "OST-837 measure: {went}/16 = {share:.2} ({})",
+        cases.join(" ")
+    );
+    assert!(
+        share >= 0.7,
+        "a parent woke and went toward the child in {went} of 16 nights ({})",
+        cases.join(" ")
+    );
+}

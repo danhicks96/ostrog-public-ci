@@ -315,3 +315,126 @@ fn a_scream_is_heard_through_one_wall_not_three() {
     hf_sim::systems::perceive::hear(&mut w);
     assert_eq!(w.agents[one].learning.observations.len(), before);
 }
+
+/// OST-464 (#181): a parent who hears their child cry out goes to them. A child is wounded at
+/// noon behind a wall 9 tiles from an awake parent (felt 15 of 16, the faintest scream heard):
+/// within 100 ticks the parent is `Going` toward the child's tile. An unrelated adult of little
+/// warmth, at the same distance behind the same wall, hears it as well and does not go.
+#[test]
+fn a_parent_goes_toward_a_childs_cry() {
+    use hf_sim::body::{Part, WoundKind};
+    use hf_sim::mind::{Activity, Dispositions};
+    use hf_sim::time::TICKS_PER_YEAR;
+    let mut w = flat(4207);
+    wall(&mut w, 26, 20, 40);
+    let at = TilePos::new(30, 30, 2);
+    let now = 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    w.meta.tick = now;
+    let child = person(&mut w, SpeciesId::HUMAN, at);
+    let parent = person(&mut w, SpeciesId::HUMAN, TilePos::new(21, 30, 2));
+    let stranger = person(&mut w, SpeciesId::HUMAN, TilePos::new(21, 32, 2));
+    let (cid, pid) = (w.agents[child].id, w.agents[parent].id);
+    w.agents[child].born = now as i64 - 8 * TICKS_PER_YEAR as i64;
+    w.agents[child].mother = Some(pid);
+    for (i, warmth) in [(parent, 0.6), (stranger, 0.1)] {
+        let a = &mut w.agents[i];
+        a.born = now as i64 - 30 * TICKS_PER_YEAR as i64;
+        a.dispositions = Some(Dispositions {
+            warmth,
+            ..Dispositions::default()
+        });
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 1.0;
+        a.needs.warmth = 1.0;
+        a.needs.social = 1.0;
+    }
+    w.agents[parent].children.push(cid);
+    assert!(w.agents[child].is_child(now));
+    for i in [parent, stranger] {
+        assert_eq!(w.agents[i].pos.dist(at), 9);
+        assert!(!w.agents[i].relationships.contains_key(&cid) || i == parent);
+    }
+    hf_sim::systems::health::wound(
+        &mut w,
+        child,
+        Part::TORSO,
+        WoundKind::Cut,
+        0.6,
+        0.2,
+        "test",
+        None,
+    );
+    let toward = |w: &World, i: usize| matches!(w.agents[i].activity, Activity::Going { to, .. } if to.dist(at) <= 1);
+    let (mut parent_went, mut stranger_went) = (None, None);
+    for t in 0..100 {
+        w.step();
+        if parent_went.is_none() && toward(&w, parent) {
+            parent_went = Some(t);
+        }
+        if stranger_went.is_none() && toward(&w, stranger) {
+            stranger_went = Some(t);
+        }
+    }
+    assert!(
+        parent_went.is_some(),
+        "the parent did not go toward the cry: {:?}",
+        w.agents[parent].activity
+    );
+    assert_eq!(
+        stranger_went, None,
+        "an unrelated adult of little warmth went toward the cry"
+    );
+}
+
+/// OST-464: the cry a parent holds between hearing it and weighing it is saved state
+/// (`Agent::heard_cry`). Saved and loaded in that tick, the world goes on as it would have: the
+/// same digest at once and after the parent has set off.
+#[test]
+fn a_cry_held_over_a_save_is_answered_the_same() {
+    use hf_sim::body::{Part, WoundKind};
+    use hf_sim::save::{self, snapshot::Snapshot};
+    use hf_sim::time::TICKS_PER_YEAR;
+    let mut w = flat(4208);
+    wall(&mut w, 26, 20, 40);
+    let now = 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    w.meta.tick = now;
+    let child = person(&mut w, SpeciesId::HUMAN, TilePos::new(30, 30, 2));
+    let parent = person(&mut w, SpeciesId::HUMAN, TilePos::new(24, 30, 2));
+    let cid = w.agents[child].id;
+    w.agents[child].born = now as i64 - 8 * TICKS_PER_YEAR as i64;
+    w.agents[child].mother = Some(w.agents[parent].id);
+    w.agents[parent].born = now as i64 - 30 * TICKS_PER_YEAR as i64;
+    w.agents[parent].children.push(cid);
+    hf_sim::systems::health::wound(
+        &mut w,
+        child,
+        Part::TORSO,
+        WoundKind::Cut,
+        0.6,
+        0.2,
+        "test",
+        None,
+    );
+    w.step();
+    assert!(
+        w.agents[parent].heard_cry.is_some_and(|c| c.who == cid),
+        "the parent holds the child's cry at the end of the tick it was heard"
+    );
+    let bytes = save::encode(&Snapshot::capture(&w)).unwrap();
+    let mut restored = save::decode(&bytes).unwrap().restore();
+    assert_eq!(
+        hf_sim::digest::digest(&restored),
+        hf_sim::digest::digest(&w)
+    );
+    w.run(60);
+    restored.run(60);
+    assert_eq!(
+        hf_sim::digest::digest(&restored),
+        hf_sim::digest::digest(&w)
+    );
+    assert!(
+        w.agents[parent].heard_cry.is_none(),
+        "weighed, the cry is spent"
+    );
+}
