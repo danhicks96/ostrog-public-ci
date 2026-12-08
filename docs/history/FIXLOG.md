@@ -24,6 +24,29 @@
   Main 37 of 45, this branch 29 of 43; with OST-1314's 0.3 bar restored at nightfall, 13 of 50,
   which fails.
 
+## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
+
+- The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for
+  days, and each grief fix would have built its own scene.
+- `tests/support/alive.rs::bereaved(seed)` is `party(6, seed)` with two people made partners (+0.9
+  opinion each way), one killed ("bled out") at hour 0, and autoplan on. It returns the tally with
+  its baseline look already taken. `AliveTally::grief_points` reads which looks each curve has.
+  No simulation change.
+- Today on seed 5101 over 20 days: `grief_n` 1, `grief_drop_2d` 0.980, `grief_drop_10d` 0.469,
+  `grief_days` 1.75.
+- These do not measure grief alone. The baseline look is taken before any mood has been worked
+  out (everyone reads 0.0). With the death's three writes of grief turned off (the hardship memory
+  in `life.rs`, the kin loop in `strain.rs`, the feeling in `feel.rs`) the same scene read
+  `grief_drop_2d` 0.446, `grief_drop_10d` -0.750 and `grief_days` 0.875. So a scene with no grief
+  still reads a 2-day drop. The two runs diverge, so the figures do not subtract.
+- `grief_days` is not a recovery time here. The survivor is at the -1.0 mood floor at hour 1 and
+  at every daily look while still in the colony; at hour 42 the mood terms still sum to about
+  -2.45. The figure is when the others had sunk to within 0.10 of the floor. The survivor is
+  exiled for fighting at hour 464 and leaves at hour 474.
+- Guard: `tests/alive_scenarios.rs::a_bereaved_partner_is_measured` checks the scene's setup, that
+  the survivor carries the loss and that one curve was followed from hour 1 with a day-10 point.
+  It holds the three figures only to be finite, so a grief fix has to state its own threshold
+  against a baseline measured on its own commit.
 ## 2026-12-07 — record where the ice gave way (OST-606, #158)
 
 - Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the
