@@ -152,6 +152,62 @@ pub fn observe(w: &mut World) {
                 .learn(cue, outcome, Some(at), true, event_tick, Some(event));
         }
     }
+
+    // OST-448: a fall through the ice is learned by those who saw it, chosen as
+    // `accounts::witnessed` chooses a death's witnesses (awake, grown, same level, within
+    // `WITNESS_WITHIN` tiles and in sight of the one who fell). The lesson is about this water:
+    // its tile, the event's tick and the event itself. The one who fell learns it only if they
+    // lived. Nobody else does: kin who are told learn by talk.
+    let falls: Vec<(
+        crate::ids::AgentId,
+        crate::ids::TilePos,
+        bool,
+        u64,
+        crate::ids::EventId,
+    )> = w
+        .last_events
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::WentThroughIce {
+                agent,
+                at,
+                survived,
+            } => Some((*agent, *at, *survived, e.tick, e.id)),
+            _ => None,
+        })
+        .collect();
+    for (fell, at, survived, event_tick, event) in falls {
+        let from = w.agents.iter().find(|a| a.id == fell).map_or(at, |a| a.pos);
+        let mut saw =
+            crate::mind::perception::witnesses(w, from, crate::accounts::WITNESS_WITHIN, true);
+        saw.retain(|&i| w.agents[i].id != fell);
+        if survived {
+            if let Some(i) = w.agents.iter().position(|a| a.id == fell && a.alive) {
+                saw.push(i);
+            }
+        }
+        for i in saw {
+            let a = &mut w.agents[i];
+            a.learning.observe(crate::mind::Observation {
+                tick: event_tick,
+                pos: at,
+                kind: crate::mind::ObservationKind::Cold,
+                strength: 1.0,
+                evidence: crate::mind::Evidence::Direct,
+                event: Some(event),
+                full: false,
+                reading: None,
+            });
+            a.learning.learn(
+                crate::mind::ObservationKind::Cold,
+                crate::mind::OutcomeKind::Death,
+                Some(at),
+                true,
+                event_tick,
+                Some(event),
+            );
+        }
+    }
 }
 
 /// Agent `i` just did work with a craft technique they know (C13): it gets better with use,

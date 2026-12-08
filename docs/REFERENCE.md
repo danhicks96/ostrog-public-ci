@@ -1115,6 +1115,8 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | LovedOneExiled | someone dear was sent away | -0.4 | 8.0 |
 | AteAtTable | ate at a table | 0.05 | 0.5 |
 | AteWithoutTable | ate without a table | -0.05 | 0.5 |
+| SleptCramped | slept crowded in a cramped room | -0.1 | 1.0 |
+| SleptInAFineRoom | slept in a fine room | 0.15 | 1.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -1419,7 +1421,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3500 strings (click to open)</summary>
+<details><summary>3510 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3565,15 +3567,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:718 | a made limb |
 | systems/health.rs:720 | a wooden leg |
 | systems/health.rs:722 | a wooden hand |
-| systems/learn.rs:203 | from watching {dname} |
-| systems/life.rs:91 | worn out |
-| systems/life.rs:112 | worn |
-| systems/life.rs:160 | starvation |
-| systems/life.rs:218 | thirst |
-| systems/life.rs:351 | of unknown make |
-| systems/life.rs:359 | was given at a pairing |
-| systems/life.rs:522 | old age |
-| systems/life.rs:658 | none of their own people |
+| systems/learn.rs:259 | from watching {dname} |
+| systems/life.rs:130 | worn out |
+| systems/life.rs:186 | worn |
+| systems/life.rs:213 | starvation |
+| systems/life.rs:271 | thirst |
+| systems/life.rs:404 | of unknown make |
+| systems/life.rs:412 | was given at a pairing |
+| systems/life.rs:575 | old age |
+| systems/life.rs:711 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
@@ -3737,25 +3739,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:447 | hunger |
-| systems/strain.rs:448 | thirst |
-| systems/strain.rs:449 | weariness |
-| systems/strain.rs:450 | cold |
-| systems/strain.rs:451 | loneliness |
-| systems/strain.rs:452 | discomfort |
-| systems/strain.rs:662 | hunger |
-| systems/strain.rs:700 | from {} |
-| systems/strain.rs:704 | because they were {} |
-| systems/strain.rs:708 | from {n} |
-| systems/strain.rs:787 | eaten in a binge |
-| systems/strain.rs:855 | set by {name} in a rage |
-| systems/strain.rs:935 | wondered where {who} is |
-| systems/strain.rs:936 | the rest of the party is not here |
-| systems/strain.rs:959 | starting a fight |
-| systems/strain.rs:1007 | in a fight |
-| systems/strain.rs:1032 | in a fight |
-| systems/strain.rs:1102 | {}'s {} |
-| systems/strain.rs:1144 | breaking the {label} |
+| systems/strain.rs:471 | hunger |
+| systems/strain.rs:472 | thirst |
+| systems/strain.rs:473 | weariness |
+| systems/strain.rs:474 | cold |
+| systems/strain.rs:475 | loneliness |
+| systems/strain.rs:476 | discomfort |
+| systems/strain.rs:686 | hunger |
+| systems/strain.rs:724 | from {} |
+| systems/strain.rs:728 | because they were {} |
+| systems/strain.rs:732 | from {n} |
+| systems/strain.rs:811 | eaten in a binge |
+| systems/strain.rs:879 | set by {name} in a rage |
+| systems/strain.rs:959 | wondered where {who} is |
+| systems/strain.rs:960 | the rest of the party is not here |
+| systems/strain.rs:983 | starting a fight |
+| systems/strain.rs:1031 | in a fight |
+| systems/strain.rs:1056 | in a fight |
+| systems/strain.rs:1126 | {}'s {} |
+| systems/strain.rs:1168 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -3903,59 +3905,69 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:294 | record |
 | view/alive.rs:302 | stoop |
 | view/alive.rs:302 | none |
-| view/alive.rs:1041 | mood_median |
-| view/alive.rs:1042 | mood_p10 |
-| view/alive.rs:1043 | mood_hi |
-| view/alive.rs:1044 | mood_lo |
-| view/alive.rs:1045 | mood_clamped |
-| view/alive.rs:1046 | mood_spread |
-| view/alive.rs:1047 | mood_p25 |
-| view/alive.rs:1048 | mood_p75 |
-| view/alive.rs:1049 | mood_below_m03 |
-| view/alive.rs:1050 | mood_term_needs |
-| view/alive.rs:1051 | mood_term_recent |
-| view/alive.rs:1052 | mood_term_long |
-| view/alive.rs:1053 | mood_term_thoughts |
-| view/alive.rs:1054 | standing_share |
-| view/alive.rs:1055 | unreadable_share |
-| view/alive.rs:1056 | work_share |
-| view/alive.rs:1057 | talk_share |
-| view/alive.rs:1058 | child_standing_share |
-| view/alive.rs:1059 | child_unreadable_share |
-| view/alive.rs:1060 | child_work_share |
-| view/alive.rs:1061 | child_talk_share |
-| view/alive.rs:1062 | adult_standing_share |
-| view/alive.rs:1063 | adult_unreadable_share |
-| view/alive.rs:1064 | adult_work_share |
-| view/alive.rs:1065 | adult_talk_share |
-| view/alive.rs:1066 | day_distance |
-| view/alive.rs:1067 | act_entropy_sd |
-| view/alive.rs:1069 | ties_saturated |
-| view/alive.rs:1073 | ties_hostile |
-| view/alive.rs:1076 | ties_frozen |
-| view/alive.rs:1077 | ties_frozen_max_days |
-| view/alive.rs:1079 | ties_to_dead_share |
-| view/alive.rs:1082 | grief_drop_2d |
-| view/alive.rs:1083 | grief_drop_10d |
-| view/alive.rs:1084 | grief_days |
-| view/alive.rs:1085 | grief_n |
-| view/alive.rs:1086 | cause_repeat |
-| view/alive.rs:1087 | lesson_ignored |
-| view/alive.rs:1088 | glance_major_n |
-| view/alive.rs:1089 | glance_missed_major |
-| view/alive.rs:1090 | feed_lines_day |
-| view/alive.rs:1091 | feed_folded_day |
-| view/alive.rs:1094 | glance_missed_major_died |
-| view/alive.rs:1095 | glance_missed_major_captured |
-| view/alive.rs:1096 | glance_missed_major_broke |
-| view/alive.rs:1097 | glance_missed_major_exiled |
-| view/alive.rs:1098 | glance_missed_major_born |
-| view/alive.rs:1099 | glance_missed_major_paired |
-| view/alive.rs:1100 | glance_missed_major_returned |
-| view/alive.rs:1151 | children |
-| view/alive.rs:1156 | adults |
-| view/alive.rs:1177 | {name}_bottom |
-| view/alive.rs:1179 | {name}_top |
+| view/alive.rs:323 | work_hours_build |
+| view/alive.rs:324 | work_hours_farm |
+| view/alive.rs:325 | work_hours_cook |
+| view/alive.rs:326 | work_hours_craft |
+| view/alive.rs:327 | work_hours_haul |
+| view/alive.rs:328 | work_hours_hunt_fish |
+| view/alive.rs:329 | work_hours_mine |
+| view/alive.rs:330 | work_hours_tend |
+| view/alive.rs:1114 | mood_median |
+| view/alive.rs:1115 | mood_p10 |
+| view/alive.rs:1116 | mood_hi |
+| view/alive.rs:1117 | mood_lo |
+| view/alive.rs:1118 | mood_clamped |
+| view/alive.rs:1119 | mood_spread |
+| view/alive.rs:1120 | mood_p25 |
+| view/alive.rs:1121 | mood_p75 |
+| view/alive.rs:1122 | mood_below_m03 |
+| view/alive.rs:1123 | mood_term_needs |
+| view/alive.rs:1124 | mood_term_recent |
+| view/alive.rs:1125 | mood_term_long |
+| view/alive.rs:1126 | mood_term_thoughts |
+| view/alive.rs:1127 | standing_share |
+| view/alive.rs:1128 | unreadable_share |
+| view/alive.rs:1129 | work_share |
+| view/alive.rs:1130 | talk_share |
+| view/alive.rs:1131 | child_standing_share |
+| view/alive.rs:1132 | child_unreadable_share |
+| view/alive.rs:1133 | child_work_share |
+| view/alive.rs:1134 | child_talk_share |
+| view/alive.rs:1135 | adult_standing_share |
+| view/alive.rs:1136 | adult_unreadable_share |
+| view/alive.rs:1137 | adult_work_share |
+| view/alive.rs:1138 | adult_talk_share |
+| view/alive.rs:1139 | day_distance |
+| view/alive.rs:1140 | act_entropy_sd |
+| view/alive.rs:1142 | ties_saturated |
+| view/alive.rs:1146 | ties_hostile |
+| view/alive.rs:1149 | ties_frozen |
+| view/alive.rs:1150 | ties_frozen_max_days |
+| view/alive.rs:1152 | ties_to_dead_share |
+| view/alive.rs:1155 | grief_drop_2d |
+| view/alive.rs:1156 | grief_drop_10d |
+| view/alive.rs:1157 | grief_days |
+| view/alive.rs:1158 | grief_n |
+| view/alive.rs:1159 | cause_repeat |
+| view/alive.rs:1160 | lesson_ignored |
+| view/alive.rs:1161 | glance_major_n |
+| view/alive.rs:1162 | glance_missed_major |
+| view/alive.rs:1163 | feed_lines_day |
+| view/alive.rs:1164 | feed_folded_day |
+| view/alive.rs:1167 | glance_missed_major_died |
+| view/alive.rs:1168 | glance_missed_major_captured |
+| view/alive.rs:1169 | glance_missed_major_broke |
+| view/alive.rs:1170 | glance_missed_major_exiled |
+| view/alive.rs:1171 | glance_missed_major_born |
+| view/alive.rs:1172 | glance_missed_major_paired |
+| view/alive.rs:1173 | glance_missed_major_returned |
+| view/alive.rs:1177 | work_top_family_share |
+| view/alive.rs:1178 | work_top_family_n |
+| view/alive.rs:1258 | children |
+| view/alive.rs:1263 | adults |
+| view/alive.rs:1284 | {name}_bottom |
+| view/alive.rs:1286 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
