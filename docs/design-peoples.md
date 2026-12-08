@@ -99,9 +99,9 @@ Senses:
 - Sight only: radius 12, line of sight on one z-level (`mind/perception.rs:7`).
 - Darkness does not reduce sight. In the dark, work is slower and people have the Dark thought
   (`underground.rs:285-375`).
-- There is no ordinary hearing or smell yet. Decided (D110, OST-838): every kind with ears will hear loud
-  sounds and every kind with a nose will smell strong smells, each to the sound's or smell's own
-  reach; the species stats are keen senses on top (11.2).
+- There is no ordinary hearing or smell yet. Decided (D110, OST-838): every kind with ears will
+  hear loud sounds and every kind with a nose will smell strong smells, each to the sound's or
+  smell's own reach; the species stats are keen senses on top (11.2).
 
 The depths:
 - Three strata (`world/gen/strata.rs`), worm caves, and two-level caverns in the middle stratum
