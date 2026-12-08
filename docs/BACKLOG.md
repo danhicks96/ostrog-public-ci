@@ -2424,7 +2424,7 @@ Standing that cannot be seen cannot be followed. Tracking issue: [#330](https://
 
 ### OST-838 · Decided: every kind with ears hears loud sounds and every kind with a nose smells strong smells; keen senses add range
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1031](https://github.com/danhicks96/ostrog-public-ci/pull/1031)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1031](https://github.com/danhicks96/ostrog-public-ci/pull/1031)
 
 OST-837 and OST-839 need a ruling. Either the stat changes for humans, which reshapes every human's look and the P4 tests, or a second notion, ordinary senses for loud sounds and strong smells, sits beside it. Tracking issue: [#337](https://github.com/danhicks96/ostrog-public-ci/issues/337).
 
@@ -3554,7 +3554,7 @@ Inner life. When the stores run short, the hard workers should be the first out 
 
 ### OST-553 · Nobody can say whether a person sticks to one kind of work: add work hours by family to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1029](https://github.com/danhicks96/ostrog-public-ci/pull/1029) · **Public PR:** None
 
 Inner life. Sibling items need a before number for "the carpenter mostly saws". Tracking issue: [#562](https://github.com/danhicks96/ostrog-public-ci/issues/562).
 
@@ -4558,7 +4558,7 @@ Inner life and living world. - RimWorld's room stats (space, wealth, beauty, cle
 
 ### OST-317 · Sleeping in a cramped, bare hut and in a fine roomy house give the same night's feeling
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1014](https://github.com/danhicks96/ostrog-public-ci/pull/1014)
 
 This is the felt result of building well, and the RimWorld bedroom-impressiveness thought (OST-316). Tracking issue: [#493](https://github.com/danhicks96/ostrog-public-ci/issues/493).
 
@@ -5000,7 +5000,7 @@ Living world and story. Dwarf Fortress families keep grudges, friendships and lo
 
 ### OST-448 · Nobody who sees a neighbour go through the ice learns anything about that ice
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1019](https://github.com/danhicks96/ostrog-public-ci/pull/1019)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1019](https://github.com/danhicks96/ostrog-public-ci/pull/1019)
 
 Seeing someone go through the ice is the oldest lesson there is. It is the first step from a death to a changed choice (OST-449). Tracking issue: [#155](https://github.com/danhicks96/ostrog-public-ci/issues/155).
 

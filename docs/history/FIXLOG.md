@@ -26,6 +26,32 @@
   `tests/perceive_cost.rs::hearing_pass_is_bounded` (20 sounds, 500 people: at most 10,000
   distance checks and exactly one wall trace per in-range pair). Both fail to compile on the old
   code (`ObservationKind::Noise`, `perceive::hear`, `World::sounds` do not exist).
+## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
+
+- Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
+  lit house gave the same thought, `SleptInBed`. Only a house walled with fine stone added
+  anything (`FineHouse`), so building better had no felt result.
+- Cause: the `Slept` handler in `systems/strain.rs` never read the room the bed stood in. The
+  room score (`houses::room_stats`, OST-1402) had no reader.
+- Fix: `houses::room_at(w, p)` gives the room stats of the house whose floor holds `p`, for as
+  many sleepers as it has finished beds (at least one; nobody keeps a bed). After a night of six
+  hours or more in a bed inside a house, `space` below 0.025 (about three floor tiles a sleeper
+  or fewer) adds the appended `SleptCramped` (-0.1, one day, "slept crowded in a cramped room"),
+  and `impressiveness()` above 0.2 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
+  in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
+  a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
+- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of nights in a house cramped and 5.5%
+  fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
+  needs. The cut-offs are set from `examples/sleep_room_census.rs` on seeds 1-8 with floor dirt
+  (OST-318) counted: at 200 days (23,345 bed nights) 49.6% cramped, 43.7% fine, a room thought on
+  79.9% of bed nights and +0.016 a bed night; at 600 days (97,045 bed nights) 47.2%, 42.3%, 78.9%
+  and +0.016. A first calibration before dirt had fine above 0.25 (+0.000 a bed night then); with
+  dirt that gave -0.019 at 200 days and -0.009 at 600, so fine moved to 0.2 (D105, proposed).
+  The 0.2 shares are read from the per-night room scores of census runs made at 0.25.
+- Guard: `tests/rooms.rs` `a_cramped_night_and_a_fine_night_feel_different` (a 4-tile room with
+  beds for 3 gives `SleptCramped`; a furnished, lit 16-tile room with beds for 2 gives
+  `SleptInAFineRoom`).
+
 ## 2026-12-07 — those who saw the ice give way learn it (OST-448, #155)
 
 - Symptom: a neighbour drowning through the ice in plain sight taught nobody anything about that
@@ -47,6 +73,7 @@
   `World::step`: only the watcher holds `Cold`/`Death` at the water tile). The issue asks for
   the shared `thin_ice` scene from OST-348; that has not landed on main, so the test builds on
   the frozen pond already in `fishing.rs`. It fails on the old code at the watcher's lesson.
+
 ## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
 
 - The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
@@ -63,6 +90,7 @@
   clothes happens only when they are already beside it at that hour.
 - Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
   OST-383 cases beside it.
+
 ## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
 
 - No test put two people of opposite disposition in the same circumstances and compared their days.
@@ -95,6 +123,7 @@
   profiles, the meals, the well, autoplan off, the rain after every hour, that neither went
   parched, and that both (and nobody else) were sampled 48 times. It prints the two distances and
   does not pin them.
+
 ## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
 
 - Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
@@ -188,6 +217,7 @@
 - Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
   −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
   tile, then `Died`). It does not build on the old code, which has no such event.
+
 ## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
 
 - Every job waited on a posted order. Personal orders existed only for tending, study,

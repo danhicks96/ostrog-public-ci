@@ -1012,6 +1012,28 @@ pub fn room_stats(w: &World, plan: &HousePlan, sleepers: u32) -> RoomStats {
     }
 }
 
+/// OST-317: the room stats of the house whose floor holds `p`, for as many sleepers as it has
+/// finished beds on its floor (at least one), or None when `p` is in no house. Nobody keeps a
+/// bed, so the beds stand for the household the room is shared with.
+pub fn room_at(w: &World, p: TilePos) -> Option<RoomStats> {
+    use crate::structures::StructureKind as K;
+    for c in &w.communities {
+        for o in &c.house_sites {
+            let plan = plan(w, *o);
+            if !plan.floor.contains(&p) {
+                continue;
+            }
+            let beds = w
+                .structures
+                .iter()
+                .filter(|s| s.kind == K::Bed && s.progress >= 1.0 && plan.floor.contains(&s.pos))
+                .count() as u32;
+            return Some(room_stats(w, &plan, beds.max(1)));
+        }
+    }
+    None
+}
+
 /// Where one person could put up a lean-to: the nearest tile to `home` within 12 tiles
 /// that is flat, walkable, dry (not water, mud or a flood's way), unbuilt, not ordered, not in a
 /// house plan or on or inside a palisade, and a place `who` does not fear (`place_multiplier`
