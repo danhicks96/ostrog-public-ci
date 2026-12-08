@@ -4522,7 +4522,7 @@ The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) bec
 
 ### OST-313 · Eating off the ground in a house with a table costs nothing, and a meal at table gives nothing
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1009](https://github.com/danhicks96/ostrog-public-ci/pull/1009)
 
 RimWorld's small "ate without table" thought is the bar: small, frequent, and the reason a table matters. Tracking issue: [#489](https://github.com/danhicks96/ostrog-public-ci/issues/489).
 
@@ -5420,7 +5420,7 @@ Measurement. If each inner-life fix writes its own bereavement scene, the scenes
 
 ### OST-499 · Add the shared "partner dies" scene and print today's grief curve on it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1016](https://github.com/danhicks96/ostrog-public-ci/pull/1016)
 
 Inner life: a related item will claim "grief lasts"; they need the same scene and a printed before. Tracking issue: [#228](https://github.com/danhicks96/ostrog-public-ci/issues/228).
 

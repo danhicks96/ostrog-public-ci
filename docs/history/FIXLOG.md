@@ -25,6 +25,29 @@
   is read from the water tile, not the faller's bank tile where `Died` is placed. Not changed here:
   `strain.rs`'s `SawDeath` still goes to anyone within 10 tiles, asleep or behind walls (#104's
   "what happens now"); `feel.rs`'s fear at a death already needs sight and wakefulness.
+## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
+
+- Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where
+  they ate touched their mood. A table gave nobody anything they could feel.
+- Cause: `EventKind::Ate` did not say where the meal was eaten, and `strain::observe` read only
+  its quality (`AteWell`).
+- Fix: `Ate` gains `at_table` (eaten on a stool or chair with a table orthogonally beside it) and
+  `starving` (a meal off a table finished with hunger under 0.08; never set at a table, where
+  OST-312 takes only those not starving), both appended with serde defaults.
+  In a community with a finished table within 40 tiles of its home, a meal at the table gives the
+  appended `AteAtTable` (+0.05, half a day) and a meal anywhere else `AteWithoutTable` (−0.05,
+  half a day). A starving eater, and a community without a table, get neither.
+- Guard: `crates/hf-sim/tests/furniture.rs::ate_without_table_stings_only_where_tables_exist`
+  (four camps: no table; a table close by; a table 25 tiles off; starving beside a table). With
+  the new thoughts but without the strain addition it fails: "a table close by", `(false, false)`.
+- Also: `threats::the_watch_passes_round` failed in CI at seed 6 (`[147, 147, 5, 5]`). The meal
+  thoughts move seed 6 onto a tired path: at three of its four nightfall calls only one grown member
+  was rested enough (rest above 0.15) and was not coming off the 02:00 watch, so `set_watch` rightly
+  named the same person. The filter is now `threat::watch_candidates` (same rule and order), and
+  the test counts rotation only on nights with two or more fit; so that a bar nobody can clear at
+  nightfall (OST-1314) is still caught, more than half of all sampled nights must have a choice.
+  Main 37 of 45, this branch 29 of 43; with OST-1314's 0.3 bar restored at nightfall, 13 of 50,
+  which fails.
 
 ## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
 
