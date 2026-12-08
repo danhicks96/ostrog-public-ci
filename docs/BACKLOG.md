@@ -2416,7 +2416,7 @@ Standing that cannot be seen cannot be followed. Tracking issue: [#330](https://
 
 ### OST-837 · People cannot hear: a scream, a fight or a roof falling in next door goes unheard by everyone
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Inner life and the living world. - In Dwarf Fortress, noise and screams carry. In RimWorld, sleep is disturbed by noise. In The Sims, a crash or a crying baby next door draws people. - A watcher should see a house wake at a scream, a parent run towards a cry, and people drift to the hearth where singing is. - Humans being deaf is not a design statement. It is an unbuilt one: the design doc's own reason for hearing ("hear a fight or a collapse they cannot see") applies to people most of all. Tracking issue: [#334](https://github.com/danhicks96/ostrog-public-ci/issues/334).
 
@@ -2424,7 +2424,7 @@ Standing that cannot be seen cannot be followed. Tracking issue: [#330](https://
 
 ### OST-838 · Decided: every kind with ears hears loud sounds and every kind with a nose smells strong smells; keen senses add range
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 OST-837 and OST-839 need a ruling. Either the stat changes for humans, which reshapes every human's look and the P4 tests, or a second notion, ordinary senses for loud sounds and strong smells, sits beside it. Tracking issue: [#337](https://github.com/danhicks96/ostrog-public-ci/issues/337).
 
@@ -2442,7 +2442,7 @@ OST-837 and OST-839 need a ruling. Either the stat changes for humans, which res
 
 ### OST-840 · The inspect panel cannot tell a watcher that someone is soaked to the skin
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Rule 10: a visual clue must have a physical cause. Once `wet` exists, the panel and later a sprite tint can show it truthfully. Tracking issue: [#343](https://github.com/danhicks96/ostrog-public-ci/issues/343).
 
@@ -5130,7 +5130,7 @@ The channel must pay for itself in watched behaviour and must not cost the tick 
 
 ### OST-462 · A scream next door enters nobody's mind: there is no pass that hears sounds
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is the pass itself. Waking, going towards a cry and feelings (OST-463-OST-465) read what it writes. Tracking issue: [#178](https://github.com/danhicks96/ostrog-public-ci/issues/178).
 
@@ -5168,7 +5168,7 @@ The Sims' environment-driven emotion: what you hear colours your mood. It also g
 
 ### OST-466 · A body left lying for a day sickens the people nearby, and none of them notices the smell
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 In RimWorld, a rotting corpse nearby is a strong negative thought and a reason to haul it away. Here the danger is real but has no sign. Burying the dead sooner is also what a normal person does. Tracking issue: [#183](https://github.com/danhicks96/ostrog-public-ci/issues/183).
 
@@ -5176,7 +5176,7 @@ In RimWorld, a rotting corpse nearby is a strong negative thought and a reason t
 
 ### OST-467 · A hungry person beside a wall cannot smell the meal cooking on the other side
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A small, legible behaviour: the hungry drift toward the smell of supper. Tracking issue: [#184](https://github.com/danhicks96/ostrog-public-ci/issues/184).
 
@@ -5184,7 +5184,7 @@ A small, legible behaviour: the hungry drift toward the smell of supper. Trackin
 
 ### OST-468 · Rain does not exist for a person: nobody gets wet, minds a storm, enjoys a shower or shelters from it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Inner life and the living world. - In The Sims, the environment drives emotions: a downpour makes most people uncomfortable, while a few love it. In Dwarf Fortress, rain and weather are things a creature experiences, and some dwarves are noted as liking rain. - A watcher who sees rain should see people react: some run for a roof, some turn their faces up, and the soaked shiver by the fire afterwards. Today the rain falls on a colony that does not notice it. Tracking issue: [#185](https://github.com/danhicks96/ostrog-public-ci/issues/185).
 
@@ -5192,7 +5192,7 @@ A small, legible behaviour: the hungry drift toward the smell of supper. Trackin
 
 ### OST-469 · People stand about in the rain until they are cold enough to need a fire
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 It is the visible half of OST-468: rain sends some people indoors and leaves others out. Personality shows in a single shower. Tracking issue: [#187](https://github.com/danhicks96/ostrog-public-ci/issues/187).
 
@@ -5200,7 +5200,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-470 · Nothing anyone knows ever grows stale: a berry bush seen last summer is trusted like one seen this morning
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Living world and rule 8 ("each with source, confidence and age"). - In Dwarf Fortress, information about the world arrives, ages and can be out of date. Old rumours are treated as old. - A person here walks across the valley to a bush they saw in spring, finds nothing, and does it again tomorrow. A watcher reads that as a machine. Tracking issue: [#188](https://github.com/danhicks96/ostrog-public-ci/issues/188).
 
