@@ -856,6 +856,14 @@ pub fn line(w: &World, e: &Event) -> String {
         WentThroughIce { agent, .. } => {
             format!("{} went through the ice.", named_as(w, e.tick, *agent))
         }
+        CameToFear { agent, of } => {
+            let what = match of {
+                crate::mind::fears::FearOf::Person(p) => named_as(w, e.tick, *p),
+                crate::mind::fears::FearOf::Place(_) => "the place where it happened".to_string(),
+                _ => of.noun().unwrap_or("it").to_string(),
+            };
+            format!("{} has come to fear {what}.", named_as(w, e.tick, *agent))
+        }
         AimTaken {
             agent,
             what,

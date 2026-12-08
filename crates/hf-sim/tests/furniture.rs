@@ -284,3 +284,54 @@ fn the_seat_is_held_through_the_meal() {
         "a meal at the table spans sweeps: {seated_ticks} ticks"
     );
 }
+
+/// OST-313: one person with a meal of berries at their feet by the camp's home (20, 20), and
+/// maybe a table with a stool at `table`. Hunger as given. Run until the meal is eaten; the
+/// table thoughts they then hold.
+fn table_thoughts(seed: u64, hunger: f32, table: Option<TilePos>) -> (bool, bool) {
+    use hf_sim::mind::ThoughtKind;
+    let (mut w, i, _, _) = a_meal_and_a_table(seed, hunger);
+    // The helper's table and stool at (25, 20) and (25, 21): moved, or taken away.
+    w.structures
+        .retain(|s| !matches!(s.kind, StructureKind::Table | StructureKind::Stool));
+    if let Some(t) = table {
+        put_seat_piece(&mut w, StructureKind::Table, t);
+        put_seat_piece(&mut w, StructureKind::Stool, t.offset(0, 1, 0));
+    }
+    let home = w.communities[0].home;
+    assert!(
+        home.x.abs_diff(20) <= 2 && home.y.abs_diff(20) <= 2,
+        "camp home {home:?}"
+    );
+    until_fed(&mut w, i).expect("the meal is eaten within the hour");
+    let t = &w.agents[i].thoughts;
+    (
+        t.has(ThoughtKind::AteAtTable),
+        t.has(ThoughtKind::AteWithoutTable),
+    )
+}
+
+#[test]
+fn ate_without_table_stings_only_where_tables_exist() {
+    // A camp with no table: a meal off the ground is nothing to mind.
+    assert_eq!(table_thoughts(3131, 0.4, None), (false, false), "no table");
+    // A table beside the meal: they take it there and sit down to it.
+    assert_eq!(
+        table_thoughts(3131, 0.4, Some(TilePos::new(25, 20, 2))),
+        (true, false),
+        "a table close by"
+    );
+    // The camp's table is 25 tiles off, too far to carry a bowl to: they eat where they
+    // stand, and mind it, for the camp has a table.
+    assert_eq!(
+        table_thoughts(3131, 0.4, Some(TilePos::new(45, 20, 2))),
+        (false, true),
+        "a table too far to take the meal to"
+    );
+    // Starving: they eat where they stand and do not mind where.
+    assert_eq!(
+        table_thoughts(3131, 0.05, Some(TilePos::new(25, 20, 2))),
+        (false, false),
+        "starving"
+    );
+}

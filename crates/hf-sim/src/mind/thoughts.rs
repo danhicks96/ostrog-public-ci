@@ -120,6 +120,10 @@ pub enum ThoughtKind {
     Inspired,
     /// Appended (OST-431): someone dear was sent out of the valley.
     LovedOneExiled,
+    /// Appended (OST-313): sat down to a meal at a table.
+    AteAtTable,
+    /// Appended (OST-313): ate off the ground though the community has a table.
+    AteWithoutTable,
 }
 
 impl ThoughtKind {
@@ -191,6 +195,8 @@ impl ThoughtKind {
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
             ThoughtKind::LovedOneExiled => (-0.4, 8.0),
+            ThoughtKind::AteAtTable => (0.05, 0.5),
+            ThoughtKind::AteWithoutTable => (-0.05, 0.5),
         }
     }
     pub fn label(self) -> &'static str {
@@ -260,6 +266,8 @@ impl ThoughtKind {
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",
             ThoughtKind::LovedOneExiled => "someone dear was sent away",
+            ThoughtKind::AteAtTable => "ate at a table",
+            ThoughtKind::AteWithoutTable => "ate without a table",
         }
     }
 }

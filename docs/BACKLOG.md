@@ -3690,7 +3690,7 @@ The prodigal's return, welcomed or turned away, closes an exile's story; it also
 
 ### OST-606 · A fisher who drowns through the ice leaves no record of where the ice gave way
 
-**Milestone:** Fill in the living world · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1012](https://github.com/danhicks96/ostrog-public-ci/pull/1012)
+**Milestone:** Fill in the living world · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1012](https://github.com/danhicks96/ostrog-public-ci/pull/1012)
 
 A death needs a place before it can become a warning, a lesson or a taboo. Tracking issue: [#158](https://github.com/danhicks96/ostrog-public-ci/issues/158).
 
@@ -4522,7 +4522,7 @@ The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) bec
 
 ### OST-313 · Eating off the ground in a house with a table costs nothing, and a meal at table gives nothing
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1009](https://github.com/danhicks96/ostrog-public-ci/pull/1009)
 
 RimWorld's small "ate without table" thought is the bar: small, frequent, and the reason a table matters. Tracking issue: [#489](https://github.com/danhicks96/ostrog-public-ci/issues/489).
 
@@ -4566,7 +4566,7 @@ This is the felt result of building well, and the RimWorld bedroom-impressivenes
 
 ### OST-318 · Floors never get dirty, so a room's care can never show
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1005](https://github.com/danhicks96/ostrog-public-ci/pull/1005)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1005](https://github.com/danhicks96/ostrog-public-ci/pull/1005)
 
 RimWorld's cleanliness is the most visible room stat, and the one people can fix themselves. Tracking issue: [#494](https://github.com/danhicks96/ostrog-public-ci/issues/494).
 
@@ -4832,7 +4832,7 @@ A near miss is the most natural source of fear, and a story beat in its own righ
 
 ### OST-350 · Watching a neighbour drown through the ice leaves no fear: form fear of ice from what was seen or survived
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1015](https://github.com/danhicks96/ostrog-public-ci/pull/1015)
 
 This is the source the watcher can follow: someone saw it happen, and now won't go there. Tracking issue: [#104](https://github.com/danhicks96/ostrog-public-ci/issues/104).
 
@@ -4840,7 +4840,7 @@ This is the source the watcher can follow: someone saw it happen, and now won't 
 
 ### OST-351 · People afraid of the ice still take every ice-fishing order: weigh fear against it, unless starving
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is where the watcher sees the fear: the ice gets left to those who did not see. Tracking issue: [#120](https://github.com/danhicks96/ostrog-public-ci/issues/120).
 
@@ -5420,7 +5420,7 @@ Measurement. If each inner-life fix writes its own bereavement scene, the scenes
 
 ### OST-499 · Add the shared "partner dies" scene and print today's grief curve on it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1016](https://github.com/danhicks96/ostrog-public-ci/pull/1016)
 
 Inner life: a related item will claim "grief lasts"; they need the same scene and a printed before. Tracking issue: [#228](https://github.com/danhicks96/ostrog-public-ci/issues/228).
 
