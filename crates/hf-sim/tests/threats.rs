@@ -1266,7 +1266,7 @@ fn a_vacant_watch_retries_once_someone_has_rested() {
 }
 
 /// One sampled night: who kept the watch, and how many could have been named at the
-/// nightfall call (21:29) that chose them.
+/// nightfall call (21:00, 29 ticks past the hour) that chose them.
 type Night = (Option<hf_sim::ids::AgentId>, usize);
 
 /// Run until strangers camp nearby, then sample threatened nights and record every alarm.
@@ -1277,7 +1277,7 @@ fn nights_with_strangers(seed: u64) -> (Vec<Night>, usize) {
     let mut at_roll_call = BTreeSet::new();
     let mut pools = std::collections::BTreeMap::new();
     for _ in 0..30 * TICKS_PER_DAY {
-        // The pipeline runs at the tick `step` moves to, so read the pool the 21:29 call will
+        // The pipeline runs at the tick `step` moves to, so read the pool the nightfall call will
         // choose from just before that step, with the 02:00 watcher coming off as `prev`.
         let next = w.meta.tick + 1;
         if next % TICKS_PER_DAY == 21 * TICKS_PER_HOUR + 29 {
@@ -1353,7 +1353,7 @@ fn the_watch_passes_round() {
     // seed passes the watch to a second person (OST-1314: a 21:00 bar nobody tired at nightfall
     // could clear kept naming the same two). A night with one fit person names that person, so
     // a tired valley that repeats them is the rule working, not a stuck watch (OST-313 review:
-    // seed 6, where two of four nights had one fit member each).
+    // seed 6, where three of four nights had one fit member each).
     let mut best = 0;
     let (mut sampled, mut with_choice) = (0, 0);
     for seed in 1u64..=10 {
