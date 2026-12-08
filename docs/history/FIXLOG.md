@@ -56,6 +56,11 @@
   the survivor carries the loss and that one curve was followed from hour 1 with a day-10 point.
   It holds the three figures only to be finite, so a grief fix has to state its own threshold
   against a baseline measured on its own commit.
+- Found afterwards: the figures are fragile. By days 2 and 3 the whole party is near the mood
+  floor (held thoughts, and comfort near 0), and the colony empties within the 20 days. Nobody is
+  parched, but one well added to the scene read `grief_drop_2d` 1.007, `grief_drop_10d` -0.278 and
+  `grief_days` 2.33. Do not read one seed's 10-day figure as an effect of grief.
+
 ## 2026-12-07 — record where the ice gave way (OST-606, #158)
 
 - Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the

@@ -100,8 +100,8 @@ fn a_bereaved_partner_is_measured() {
     }
 }
 
-/// 48 hours of the "two temperaments" scene. Holds that the rain stayed, that neither went short
-/// of water, and that both were looked at every hour and nobody else was.
+/// 48 hours of the "two temperaments" scene. Holds that the rain stayed, that neither was parched
+/// at any hourly look, and that both were looked at every hour and nobody else was.
 fn two_days(w: &mut World, first: usize, second: usize) -> AliveTally {
     let rain = Weather {
         temperature_c: 12.0,
@@ -226,6 +226,10 @@ fn two_temperaments_in_the_same_rain_are_measured() {
     let middle = Dispositions::default();
     let (mut w, first, second) = alive::two_temperaments(5101, middle, middle);
     let (x, y) = (w.agents[first].id, w.agents[second].id);
+    assert_eq!(
+        (w.agents[first].dispositions, w.agents[second].dispositions),
+        (Some(middle), Some(middle))
+    );
     let same = two_days(&mut w, first, second);
 
     for (id, hours) in t.person_hours() {
