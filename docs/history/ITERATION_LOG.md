@@ -496,3 +496,17 @@ between ticks and not saved. `tools/ci_digests.py`: tick 0 is main's (seed 3
 run with and without the stage, the worlds' digests with every observation cleared are equal and
 the event counts match (seed 3: one `Noise` in one person; seed 7: 20 in 9 people). Nothing reads
 `Noise` yet, so what people do is unchanged until OST-463 to OST-465.
+
+## 2026-12-08 — A fear is told to the trusted and taken up by a child (OST-352, #123)
+
+Fears now pass person to person (D120). In talk, a person tells the strongest thing they fear at
+0.5 or more to a listener who trusts them to 0.65 (`telling::trust`), and it is taken up at 0.45
+x their strength x trust. A stranger, one at feud, or one the teller thinks ill of is not told.
+Each evening a child past infancy within 8 tiles of a parent comes to fear what the parent fears,
+0.05 an evening up to 0.6 x the parent's. A passed fear names its passer in the appended,
+serde-defaulted `Fear::from` and points at the harm the passer feared. The new stage is
+`fears_children`, after `childhood`. Day-3 digests are main's, at `--threads 8` and
+`--threads 1`: seed 3 `0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7`, seed 7
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633`. No fear is passed in the
+first three days, and an empty `from` is not saved. A longer run
+moves once someone fears the ice and talks with a friend or spends an evening with their child.

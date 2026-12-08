@@ -4850,7 +4850,7 @@ This is where the watcher sees the fear: the ice gets left to those who did not 
 
 ### OST-352 · Warnings pass between people but fears do not: fears told by the trusted, and taken up by children
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** Pending
 
 A parent's dread of the river shaping a child is how fears become family and culture. Tracking issue: [#123](https://github.com/danhicks96/ostrog-public-ci/issues/123).
 

@@ -1,5 +1,34 @@
 # Fix log
 
+## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
+
+- Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
+  witness could fear the ice for life while their friends and their own children went on to the
+  pond as if nothing had happened.
+- Cause: fears (OST-350, `mind/fears.rs`) had one source, a fall through the ice seen or lived
+  through. Neither talk (`social::observe`) nor childhood (`systems/childhood.rs`) read them.
+- Fix: `fears::told(w, a, b)`, called from `social::observe` on each `Talked` (both ways, after
+  making up). It runs when the teller is willing (`telling::willing`), the families are not at
+  feud, and the listener's trust (`telling::trust`) is 0.65 or more (`FEAR_TRUST`). Then the
+  teller's strongest fear held at 0.5 or more (`TELL_AT`) is taken up at strength x 0.45 x trust
+  (at most 1), unless the listener already fears it as much. `fears::children`, a new
+  stage `fears_children` after `childhood`, runs once a day at 8 pm. A child past infancy within
+  8 tiles of a living parent on the same level comes to fear each of that parent's fears held at
+  0.3 or more, 0.05 more an evening, up to 0.6 x the parent's. Both go through `Fears::pass`, which
+  never lowers or renews a fear (hearing of a harm is not a new harm). A fear of one person is not
+  passed. A passed fear points at the passer's `cause` and names the passer in the appended
+  `Fear::from` (serde-defaulted and skipped when empty; a later lived harm of the kind clears it).
+  `CameToFear` is said when it is first held. No rng. D120.
+- Guards: `tests/fears.rs::a_trusted_teller_passes_a_fear_and_a_stranger_does_not` covers a friend
+  told at 0.55 x 0.45 x trust, naming the teller and the harm. A stranger, even a fully communal
+  one, and one at feud with a warm teller take up nothing, and the friend's told fear is too weak
+  to be told on. `tests/fears.rs::a_child_takes_up_a_parents_fear_of_the_ice` covers a child
+  beside the parent at 0.05, 0.15 and then 0.33 (0.6 x 0.55) after one, three and ten evenings. A
+  neighbour's child beside them takes up nothing, and a child apart from the parent stops growing.
+  Both fail to compile on the old code (`Fear::from` and `fears::CHILD_AT` do not exist). With
+  those lines taken out, both still fail on the old code: the friend fears nothing after the
+  talk, and the child fears nothing after an evening.
+
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 
 - Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing
