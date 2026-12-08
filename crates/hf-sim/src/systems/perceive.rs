@@ -972,11 +972,15 @@ pub const CARRION_REACH: i32 = 8;
 /// How far the smell of a meal carries in the open, in tiles (D116).
 pub const COOKING_REACH: i32 = 4;
 /// Tiles of reach a smell loses for each solid tile on the line (D116): air gets through the
-/// cracks of a built wall and under a shut door, and a hill of rock stops it.
+/// cracks of a built wall and under a shut door. Rock and soil cost the same, so only distance
+/// and the count of solid tiles stop a smell; there is no cost by material.
 pub const SMELL_WALL_COST: i32 = 1;
-/// A body smells once it has lain this long: the hour the dead lie before their rite (#255).
-pub const STINK_AFTER: u64 = crate::time::TICKS_PER_HOUR;
-/// Fullness below which a person heeds the smell of food (decide's `hungry`, OST-467).
+/// A body smells once it has lain this long: half an hour, so it smells before the hour the
+/// dead lie ahead of their rite is up (#255) and anyone comes for it.
+pub const STINK_AFTER: u64 = crate::time::TICKS_PER_HOUR / 2;
+/// Fullness below which a person heeds the smell of food (OST-467). Mirrors the literal 0.5 of
+/// `hungry` in `systems/decide.rs` (the scoring context's `a.needs.hunger < 0.5`); change both
+/// together.
 pub const HEEDS_FOOD_BELOW: f32 = 0.5;
 
 /// Does a smell at `from` with `reach` reach `to`: same level, Chebyshev distance plus
@@ -986,7 +990,7 @@ fn smells(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, reach: i32
     if from.z != to.z || d > reach {
         return false;
     }
-    let most = (reach - d) / SMELL_WALL_COST;
+    let most = (reach - d) / SMELL_WALL_COST.max(1);
     d + SMELL_WALL_COST * walls_between(grid, from, to, most) <= reach
 }
 
@@ -1015,7 +1019,7 @@ fn stench(
         .map(|&(_, death)| death)
 }
 
-/// The dead lying in the valley waiting for their rite, an hour or more (the same bodies whose
+/// The dead lying in the valley waiting for their rite, half an hour or more (the same bodies whose
 /// lying a day sickens those near, `health.rs`), with their deaths, in rite order. Gone to
 /// their rite or left unrested, they are off the list and smell no more.
 fn lying(w: &World, tick: u64) -> Vec<(TilePos, crate::ids::EventId)> {

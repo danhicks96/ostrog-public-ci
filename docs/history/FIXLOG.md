@@ -15,16 +15,18 @@
 - Guards: `tests/senses.rs::a_hungry_person_smells_the_cooking` (a meal 3 tiles behind a wall:
   the hungry human, fullness 0.3, knows it after one look; the fed one, 0.9, does not). Fails on
   the old code ("a hungry human smells the meal behind the wall"). `tests/perceive_cost.rs`
-  passes.
+  passes. `tests/senses.rs::a_wall_costs_a_meals_smell_a_tile` (a hungry human: a meal 3 tiles
+  and one wall off smelled, one 4 tiles and one wall off not, one on the level above not) fails
+  with the wall cost 0.
 
 ## 2026-12-08 — a body left lying is smelled (OST-466, #183)
 
 - Symptom: a body waiting for its rite near a house sickened people within 6 tiles once it had
   lain a day (`health.rs`, the flux), and nobody noticed it: no thought, no sign.
 - Cause: no ordinary smell, and nothing that smelled of death.
-- Fix: `perceive::step` lists the tick's bodies lying in the valley (`rites_due`, not away, an
-  hour or more since the death: `STINK_AFTER`, the hour the dead lie before their rite) with their
-  deaths. On each looker's striped look, the nearest one whose smell reaches them
+- Fix: `perceive::step` lists the tick's bodies lying in the valley (`rites_due`, not away, half
+  an hour or more since the death: `STINK_AFTER`, before the hour the dead lie ahead of their
+  rite is up, so a body smells before anyone is called to it) with their deaths. On each looker's striped look, the nearest one whose smell reaches them
   (`CARRION_REACH` = 8 tiles plus keen smell, less 1 for each solid tile on the line, same level;
   D116) gives the appended `ThoughtKind::Stench` (-0.1, a quarter day, "a stench") with the death
   as its source. `Thoughts::add` refreshes it while it is smelled, so a body smelled for hours is
@@ -32,10 +34,14 @@
   nearest awake member who can reach the body once it has lain its hour.
 - Guards: `tests/senses.rs::the_unburied_dead_are_smelled_and_found` (a body 4 tiles out from a
   closed house holding one adult who cannot see it: within a day the adult has `Stench` from that
-  death and the body's rite has begun). Fails to compile on the old code (`ThoughtKind::Stench`);
-  with the thought checked by label instead it fails on the smell ("within a day the adult
-  smells the body (begun: Some(1200))": the rite part already held). `tools/enum_order.py` is
-  green.
+  death, first smelled from inside the house and before the rite calls them, and the body's rite
+  has begun). Fails to compile on the old code (`ThoughtKind::Stench`); with the thought checked
+  by label instead it fails on the smell ("within a day the adult smells the body (begun:
+  Some(1200))": the rite part already held).
+  `tests/senses.rs::a_body_smells_to_its_reach_less_the_walls` (8 tiles in the open smelled, 9
+  not; 7 and one wall smelled, 8 and one wall not, 6 and three walls not; not from the level
+  above, not in the first minute, not a body lying away) fails with the wall cost 0.
+  `tools/enum_order.py` is green.
 
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 

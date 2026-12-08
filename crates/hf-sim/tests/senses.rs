@@ -320,7 +320,8 @@ fn a_scream_is_heard_through_one_wall_not_three() {
 /// closed house (wooden walls all round and a shut door, which blocks sight) with one adult
 /// inside. Within a game-day the adult smells it through the house's wall (the `Stench`
 /// thought, caused by the death) and the body's rite has begun: they are named to give it,
-/// or have given it there.
+/// or have given it there. The smell comes first (a body smells after half an hour, the rite
+/// calls someone after an hour), while the adult is still inside.
 #[test]
 fn the_unburied_dead_are_smelled_and_found() {
     use hf_sim::events::EventKind;
@@ -393,16 +394,97 @@ fn the_unburied_dead_are_smelled_and_found() {
             begun = Some(w.meta.tick - start);
         }
     }
-    let Some((_, at)) = stench else {
+    let Some((smelled, at)) = stench else {
         panic!("within a day the adult smells the body (begun: {begun:?})");
+    };
+    let Some(called) = begun else {
+        panic!("within a day the body's rite has begun (stench: {stench:?})");
     };
     assert!(
         inside_house(at) && !hf_sim::mind::perception::line_of_sight(&w.grid, at, body),
         "smelled from inside the house, through its wall: {stench:?}"
     );
     assert!(
-        begun.is_some(),
-        "within a day the body's rite has begun (stench: {stench:?})"
+        smelled < called,
+        "smelled before the rite began: smelled at {smelled}, rite at {called}"
+    );
+}
+
+/// D116's rule, case by case: what a body's smell reaches. One adult and the body of one of
+/// their people, dead `lain` ticks before a minute of looking. Whether the adult has `Stench`.
+fn smells_the_body(nose: TilePos, body: TilePos, lain: u64, walls: &[i32], away: bool) -> bool {
+    use hf_sim::mind::ThoughtKind;
+    let mut w = flat(4209);
+    for &x in walls {
+        wall(&mut w, x, 20, 40);
+    }
+    w.meta.founding_site = TilePos::new(48, 48, 2);
+    let ids = w.found_party(2);
+    w.agents.retain(|a| a.species == Species::Person);
+    w.rebuild_caches();
+    let idx = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (d, a) = (idx(&w, ids[0]), idx(&w, ids[1]));
+    w.agents[d].pos = body;
+    w.agents[a].pos = nose;
+    w.agents[a].activity = hf_sim::mind::Activity::Idle;
+    let start = 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    w.meta.tick = start;
+    if away {
+        hf_sim::systems::life::die_away(&mut w, ids[0], "fever".into());
+    } else {
+        hf_sim::systems::life::die(&mut w, ids[0], "fever".into());
+    }
+    assert_eq!(
+        w.rites_due.iter().filter(|r| r.away == away).count(),
+        1,
+        "their rite is due"
+    );
+    look(&mut w, start + lain);
+    w.agents[a]
+        .thoughts
+        .list
+        .iter()
+        .any(|t| t.kind == ThoughtKind::Stench)
+}
+
+/// D116: a body smells to 8 tiles, each solid tile on the line costs 1, on one level only,
+/// from half an hour after the death, and only while it lies in the valley.
+#[test]
+fn a_body_smells_to_its_reach_less_the_walls() {
+    use hf_sim::systems::perceive::STINK_AFTER;
+    let nose = TilePos::new(20, 30, 2);
+    let at = |dx: i32| TilePos::new(20 + dx, 30, 2);
+    assert!(
+        smells_the_body(nose, at(8), STINK_AFTER, &[], false),
+        "8 tiles in the open"
+    );
+    assert!(
+        !smells_the_body(nose, at(9), STINK_AFTER, &[], false),
+        "9 tiles in the open is beyond the reach"
+    );
+    assert!(
+        smells_the_body(nose, at(7), STINK_AFTER, &[24], false),
+        "7 tiles and one wall: 8"
+    );
+    assert!(
+        !smells_the_body(nose, at(8), STINK_AFTER, &[24], false),
+        "8 tiles and one wall: 9, beyond the reach"
+    );
+    assert!(
+        !smells_the_body(nose, at(6), STINK_AFTER, &[22, 23, 24], false),
+        "6 tiles and three walls: 9"
+    );
+    assert!(
+        !smells_the_body(nose, TilePos::new(20, 31, 3), STINK_AFTER, &[], false),
+        "not from the level above"
+    );
+    assert!(
+        !smells_the_body(nose, at(2), 0, &[], false),
+        "not in the first minute after the death"
+    );
+    assert!(
+        !smells_the_body(nose, at(2), STINK_AFTER, &[], true),
+        "not a body lying away from the valley"
     );
 }
 
@@ -435,5 +517,50 @@ fn a_hungry_person_smells_the_cooking() {
     assert!(
         !knows(&w, fed, Known::Item(meal)),
         "a fed human pays it no heed"
+    );
+}
+
+/// D116: the wall costs a meal's smell a tile. A meal 4 tiles away behind one wall (4 + 1 > 4)
+/// is not smelled by a hungry human, and neither is one on the level above; one 3 tiles away
+/// behind the same wall is (3 + 1 = 4).
+#[test]
+fn a_wall_costs_a_meals_smell_a_tile() {
+    let mut w = flat(4210);
+    wall(&mut w, 25, 20, 40);
+    let i = person(&mut w, SpeciesId::HUMAN, TilePos::new(23, 30, 2));
+    let far = w.create_item(
+        K::Meal,
+        1,
+        ItemPlace::Ground(TilePos::new(27, 30, 2)),
+        0.5,
+        "test",
+    );
+    let near = w.create_item(
+        K::Meal,
+        1,
+        ItemPlace::Ground(TilePos::new(26, 33, 2)),
+        0.5,
+        "test",
+    );
+    let above = w.create_item(
+        K::Meal,
+        1,
+        ItemPlace::Ground(TilePos::new(23, 31, 3)),
+        0.5,
+        "test",
+    );
+    w.agents[i].needs.hunger = 0.3;
+    look(&mut w, 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR);
+    assert!(
+        knows(&w, i, Known::Item(near)),
+        "3 tiles and one wall: smelled"
+    );
+    assert!(
+        !knows(&w, i, Known::Item(far)),
+        "4 tiles and one wall: not smelled"
+    );
+    assert!(
+        !knows(&w, i, Known::Item(above)),
+        "not from the level above"
     );
 }
