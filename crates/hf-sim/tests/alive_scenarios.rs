@@ -32,8 +32,9 @@ fn a_party_is_sampled_every_hour() {
 /// The figures do not measure grief alone. The death is at hour 0, as OST-499 sets the scene, so
 /// the baseline is read before any mood has been worked out. With the death's three writes of
 /// grief turned off (the hardship memory, the kin's bereavement, the mourners' feeling) the scene
-/// still read `grief_drop_2d` 0.446 against 0.980 with them: about 46% of that drop is not grief.
-/// It read `grief_drop_10d` -0.750 against 0.469, and `grief_days` 0.875 against 1.75.
+/// still read `grief_drop_2d` 0.446, against 0.980 with them. The two runs diverge, so the
+/// figures do not subtract. It read `grief_drop_10d` -0.750 against 0.469, and `grief_days` 0.875
+/// against 1.75.
 ///
 /// `grief_days` is not a recovery time here. The survivor stays at the -1.0 mood floor, so it is
 /// the hour by which the others' moods had sunk to within 0.10 of that.

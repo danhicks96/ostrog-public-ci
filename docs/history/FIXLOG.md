@@ -13,8 +13,8 @@
 - These do not measure grief alone. The baseline look is taken before any mood has been worked
   out (everyone reads 0.0). With the death's three writes of grief turned off (the hardship memory
   in `life.rs`, the kin loop in `strain.rs`, the feeling in `feel.rs`) the same scene read
-  `grief_drop_2d` 0.446, `grief_drop_10d` -0.750 and `grief_days` 0.875. So about 46% of the
-  2-day drop appears with no grief.
+  `grief_drop_2d` 0.446, `grief_drop_10d` -0.750 and `grief_days` 0.875. So a scene with no grief
+  still reads a 2-day drop. The two runs diverge, so the figures do not subtract.
 - `grief_days` is not a recovery time here. The survivor is at the -1.0 mood floor at hour 1 and
   at every daily look while still in the colony; at hour 42 the mood terms still sum to about
   -2.45. The figure is when the others had sunk to within 0.10 of the floor. The survivor is
