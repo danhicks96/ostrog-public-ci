@@ -33,6 +33,30 @@ pub fn party(n: usize, seed: u64) -> (World, Vec<usize>) {
     (w, idx)
 }
 
+/// The "partner dies" scene (OST-499): `party(6, seed)` with the first two people made partners
+/// both ways, each thinking +0.9 of the other, and the second killed ("bled out") before any tick
+/// has run. Autoplan is then on, so the colony gets on with its life. Returns the world, the
+/// survivor's index in `w.agents`, the dead partner's, and the tally to feed to `run_hours`.
+///
+/// The tally has already taken its first look: the death's event is still pending (the first step
+/// carries it into `last_events`), and the grief keys read their baseline from a look made before
+/// the tally sees it. That look is at hour 0, before any mood has been worked out.
+pub fn bereaved(seed: u64) -> (World, usize, usize, AliveTally) {
+    let (mut w, idx) = party(6, seed);
+    let (survivor, dead) = (idx[0], idx[1]);
+    let (survivor_id, dead_id) = (w.agents[survivor].id, w.agents[dead].id);
+    let tick = w.meta.tick;
+    w.agents[survivor].partner = Some(dead_id);
+    w.agents[dead].partner = Some(survivor_id);
+    w.agents[survivor].relate(dead_id, 0.9, 0.5, tick);
+    w.agents[dead].relate(survivor_id, 0.9, 0.5, tick);
+    hf_sim::systems::life::die(&mut w, dead_id, "bled out".into());
+    w.meta.autoplan = true;
+    let mut tally = AliveTally::default();
+    tally.observe_hour(&w);
+    (w, survivor, dead, tally)
+}
+
 /// Step `w` for `hours` game-hours, feeding `t` the events of every step and a sample of the
 /// people at the end of every hour.
 pub fn run_hours(w: &mut World, hours: u64, t: &mut AliveTally) {

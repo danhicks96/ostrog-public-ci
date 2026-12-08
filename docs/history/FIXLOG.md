@@ -21,6 +21,57 @@
   `fish::caught`'s own roll, one neighbour in sight and one as close behind a wall). On the base
   it fails at `ice_witnesses` (`None`, not `Some(1.0)`). `tests/alive_report.rs::
   an_ice_death_keeps_its_water_tile_and_its_witnesses` pins the record.
+## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
+
+- The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for
+  days, and each grief fix would have built its own scene.
+- `tests/support/alive.rs::bereaved(seed)` is `party(6, seed)` with two people made partners (+0.9
+  opinion each way), one killed ("bled out") at hour 0, and autoplan on. It returns the tally with
+  its baseline look already taken. `AliveTally::grief_points` reads which looks each curve has.
+  No simulation change.
+- Today on seed 5101 over 20 days: `grief_n` 1, `grief_drop_2d` 0.980, `grief_drop_10d` 0.469,
+  `grief_days` 1.75.
+- These do not measure grief alone. The baseline look is taken before any mood has been worked
+  out (everyone reads 0.0). With the death's three writes of grief turned off (the hardship memory
+  in `life.rs`, the kin loop in `strain.rs`, the feeling in `feel.rs`) the same scene read
+  `grief_drop_2d` 0.446, `grief_drop_10d` -0.750 and `grief_days` 0.875. So a scene with no grief
+  still reads a 2-day drop. The two runs diverge, so the figures do not subtract.
+- `grief_days` is not a recovery time here. The survivor is at the -1.0 mood floor at hour 1 and
+  at every daily look while still in the colony; at hour 42 the mood terms still sum to about
+  -2.45. The figure is when the others had sunk to within 0.10 of the floor. The survivor is
+  exiled for fighting at hour 464 and leaves at hour 474.
+- Guard: `tests/alive_scenarios.rs::a_bereaved_partner_is_measured` checks the scene's setup, that
+  the survivor carries the loss and that one curve was followed from hour 1 with a day-10 point.
+  It holds the three figures only to be finite, so a grief fix has to state its own threshold
+  against a baseline measured on its own commit.
+## 2026-12-07 — record where the ice gave way (OST-606, #158)
+
+- Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the
+  bank. Nothing named the water, so no witness, lesson or fear could point at that ice.
+- Cause: `fish::caught` called `life::die` on the 1% roll and returned; the trip's `Fished` row is
+  never pushed for that morning.
+- Fix: the appended `EventKind::WentThroughIce { agent, at, survived }` (Notable, kind name
+  "through_ice", the agent its participant) is pushed with `at` the water tile just before the
+  death; `survived` is false until a fall can be lived through. Narrated "{name} went through the
+  ice.", so the feed shows two lines for one drowning (where, then the death), and History files
+  it under Troubles. Nothing reads it yet, but it takes an event id, so later ids, and the
+  learning rolls seeded by them, shift after the first drowning through the ice.
+- Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
+  −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
+  tile, then `Died`). It does not build on the old code, which has no such event.
+## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
+
+- Every job waited on a posted order. Personal orders existed only for tending, study,
+  avenging and fire. A stockpile a bear had broken stood broken beside an industrious person
+  with nothing posted.
+- A grown-up who knows of a worn structure (condition under 0.8) within 30 tiles may now take
+  up mending it as a chore of their own: `Goal::Chore(ChoreKind::Mend)`, scored
+  `0.25 × (0.4 + 0.9 × industry) × distance`, under any posted order. The chore is
+  leisure-gated like study (rule 7): not at night, not hungry, not while a need presses. It
+  posts an owned `Mend` order that takes one plank and 20 minutes and leaves the structure at
+  1.0.
+- A structure can only be worn by a bear's raid today. Shrines wear by the day but are kept by
+  observance, so they are left out.
 
 ## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
 
@@ -53,6 +104,23 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+
+## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
+
+- A room's dirt was always 0, so a room's care could never show. `houses::room_stats` has a
+  `dirt` term in its impressiveness, but nothing in the world ever made a floor dirty: no dirt
+  was kept anywhere.
+- People now carry mud on their feet. Stepping onto mud loads it for six more steps (water
+  washes it off). The first ground-floor tile of a built, roofed house they step onto with mud
+  on their feet gets 0.004 dirt in the new saved `World::floor_dirt`; a plot only marked out
+  takes none. A room's dirt is the sum over its floor tiles, capped at 1, so 50 muddy entries
+  make a house 0.2 dirty, and entries off dry ground leave nothing. Nothing cleans a floor yet
+  (OST-820). Dirt lowers a room's impressiveness, which the choice between equally near beds
+  reads (OST-319), so a muddy house's beds are a little less wanted.
+- Guard: `crates/hf-sim/tests/rooms.rs::muddy_feet_dirty_the_floor` (50 entries off grass leave
+  0, 50 off mud leave 0.2 ±0.01 on the first floor tile only, 50 onto an unroofed plot leave 0).
+  It does not build on the old code (no `floor_dirt`); with only the movement change taken out it
+  fails with dirt 0, and without the roof gate it fails on the plot.
 
 ## 2026-12-07 — take a meal to the table (OST-312, #488)
 

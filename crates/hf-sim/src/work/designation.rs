@@ -72,6 +72,9 @@ pub enum DesignationKind {
     DigChannel,
     /// Appended (#286): pull the weed on this tile out by the root; nothing of it is kept.
     Uproot,
+    /// Appended (OST-308, #483): mend the worn structure here with a plank: a chore someone
+    /// takes up of their own, not a posted order.
+    Mend(crate::ids::StructureId),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -189,6 +192,7 @@ impl Designation {
             DesignationKind::BeatOut => "beating out the fire".into(),
             DesignationKind::FetchWater => "fetching water".into(),
             DesignationKind::Uproot => "pulling weeds".into(),
+            DesignationKind::Mend(_) => "mending".into(),
         }
     }
 }
@@ -224,6 +228,8 @@ pub mod times {
     pub const POUR: u32 = 2 * TICKS_PER_MINUTE as u32;
     /// Pulling a weed, root and all (#286).
     pub const UPROOT: u32 = 3 * TICKS_PER_MINUTE as u32;
+    /// Mending a worn stockpile, bench or bed with a plank (OST-308).
+    pub const MEND: u32 = 20 * TICKS_PER_MINUTE as u32;
     pub const BEAT: u32 = TICKS_PER_MINUTE as u32;
     pub fn structure(kind: crate::structures::StructureKind) -> u32 {
         use crate::structures::StructureKind as K;
