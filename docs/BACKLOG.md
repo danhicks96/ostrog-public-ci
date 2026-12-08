@@ -2812,7 +2812,7 @@ Outcomes must be readable lines, not spam. Tracking issue: [#19](https://github.
 
 ### OST-107 · The feed never says that two people became close friends or sworn enemies
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
 A watcher learns who matters to whom from the feed. Tracking issue: [#24](https://github.com/danhicks96/ostrog-public-ci/issues/24).
 
@@ -3698,7 +3698,7 @@ A death needs a place before it can become a warning, a lesson or a taboo. Track
 
 ### OST-607 · Going through the ice is a flat 1% roll, whether the ice is one night old or a whole winter thick
 
-**Milestone:** Fill in the living world · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 New ice and rotten spring ice kill. Midwinter ice does not. Once ice has a thickness, the danger sits where a person could learn to see it. Tracking issue: [#168](https://github.com/danhicks96/ostrog-public-ci/issues/168).
 
@@ -4850,7 +4850,7 @@ This is where the watcher sees the fear: the ice gets left to those who did not 
 
 ### OST-352 · Warnings pass between people but fears do not: fears told by the trusted, and taken up by children
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A parent's dread of the river shaping a child is how fears become family and culture. Tracking issue: [#123](https://github.com/danhicks96/ostrog-public-ci/issues/123).
 
@@ -5008,7 +5008,7 @@ Seeing someone go through the ice is the oldest lesson there is. It is the first
 
 ### OST-449 · A person who saw the ice take someone still takes the next fishing order on that ice
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is where a lesson finally changes a choice that a watcher can see. Tracking issue: [#161](https://github.com/danhicks96/ostrog-public-ci/issues/161).
 
@@ -5044,7 +5044,7 @@ People soften old frights unless the danger shows itself again. That also lets a
 
 ### OST-453 · Talk can pass on a technique or a bad plant, but never a lesson like "the ice on that pond kills"
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is the first channel by which one person's lesson reaches another. Tracking issue: [#169](https://github.com/danhicks96/ostrog-public-ci/issues/169).
 
@@ -5064,7 +5064,7 @@ Rule 9 asks for this explicitly: "another person may share, withhold, distort or
 
 ### OST-455 · A death told truly as "drowned" warns nobody, while the same death retold as "taken" makes the place feared
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 The truth should warn at least as well as the rumour. A drowning heard of is how most people in a village learn about the ice. Tracking issue: [#171](https://github.com/danhicks96/ostrog-public-ci/issues/171).
 
@@ -5130,7 +5130,7 @@ The channel must pay for itself in watched behaviour and must not cost the tick 
 
 ### OST-462 · A scream next door enters nobody's mind: there is no pass that hears sounds
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1036](https://github.com/danhicks96/ostrog-public-ci/pull/1036)
 
 This is the pass itself. Waking, going towards a cry and feelings (OST-463-OST-465) read what it writes. Tracking issue: [#178](https://github.com/danhicks96/ostrog-public-ci/issues/178).
 
@@ -5138,7 +5138,7 @@ This is the pass itself. Waking, going towards a cry and feelings (OST-463-OST-4
 
 ### OST-463 · A scream or a falling roof in the night wakes no one
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Rule 7: a scream in the night wakes the house. A watcher sees lights and figures stir: an unmissable beat. Tracking issue: [#180](https://github.com/danhicks96/ostrog-public-ci/issues/180).
 
@@ -5148,7 +5148,7 @@ Rule 7: a scream in the night wakes the house. A watcher sees lights and figures
 
 ### OST-464 · A parent who hears their child cry out does not go to them
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is the most recognisable human reaction there is. Who goes toward a scream and who stays put shows personality and ties at a glance. Tracking issue: [#181](https://github.com/danhicks96/ostrog-public-ci/issues/181).
 
@@ -5158,7 +5158,7 @@ This is the most recognisable human reaction there is. Who goes toward a scream 
 
 ### OST-465 · A scream through the wall frightens nobody and singing at the hearth cheers nobody out of sight
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 The Sims' environment-driven emotion: what you hear colours your mood. It also gives the feelings model (OST-459) a second input besides sight. Tracking issue: [#182](https://github.com/danhicks96/ostrog-public-ci/issues/182).
 

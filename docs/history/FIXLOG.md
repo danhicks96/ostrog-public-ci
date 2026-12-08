@@ -14,6 +14,33 @@
   anger at a person; the 5 that set off all broke something. This was counted with a temporary
   probe, because the table the entry names (OST-223) does not exist yet.
 - Guard: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things`.
+## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
+
+- Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing
+  at all (species `hearing` 0), and the keen hearing other peoples have only picked up people
+  moving and working on the striped look, never a sound. Nothing for waking, going toward a cry
+  or being frightened by one (OST-463 to OST-465) to read.
+- Cause: there was no hearing pass and nothing that made a sound (D110 decided ordinary hearing;
+  nothing built it).
+- Fix: `World::sounds`, a per-tick buffer of loud sounds (`perceive::Sound`: source tile,
+  loudness in tiles, `SoundKind`, who made it, the event), empty between ticks and not saved.
+  `perceive::hear`, a new stage `hear_observe` right after `flush`, adds the tick's screams from
+  `last_events` (a person's `Wounded` of any kind but frostbite, or a `Died` with a body here and a
+  sudden cause; one a person a tick), then checks every living person, awake or asleep, against
+  every sound: same level and Chebyshev distance within loudness plus keen radius first, and only
+  then a Bresenham wall count. Each solid tile on the line costs `WALL_COST` = 6 tiles; a scream
+  is 16 (D111). A heard sound is a `Noise` observation (appended to `ObservationKind`) at the
+  source tile, Evidence Direct, with the event id, `Reading::Heard(SoundKind)` (appended) and a
+  strength falling from 1 at the source to near 0 at the edge of reach. The screamer does not hear
+  their own. Serial: most ticks have no sound and 20 sounds over 500 people is 10,000 distance
+  checks. `Noise` joins the hand-kept list of written kinds in `mind/learning.rs`.
+- Guards: `tests/senses.rs::a_scream_is_heard_through_one_wall_not_three` (a wound at T; at 8
+  tiles one wall heard, three walls not, a Murrow through three walls heard; 12 tiles in the open
+  heard, 17 not; the buffer does not carry into the next tick) and
+  `tests/perceive_cost.rs::hearing_pass_is_bounded` (20 sounds, 500 people: at most 10,000
+  distance checks and exactly one wall trace per in-range pair). Both fail to compile on the old
+  code (`ObservationKind::Noise`, `perceive::hear`, `World::sounds` do not exist).
+
 ## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
 
 - Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
