@@ -5,8 +5,8 @@
 - Symptom: one who had come to fear the ice (OST-350) took an ice-fishing order as readily as
   anyone. The 2026-11 audit counted 1,058 ice-fishing mornings on seed 8 after the first drowning.
 - Cause: a work order is chosen by score in `decide.rs` `choose`, and no term in it read a fear.
-  And a person whose hunger fell under 0.55 full never weighed a work order at all, so a
-  starving person could not take the one order that feeds them.
+  And a person whose hunger fell to 0.45 full or below (`hunger_p` 0.55 or more) never weighed a
+  work order at all, so a starving person could not take the one order that feeds them.
 - Fix: `fish::is_ice` (below -2 C at the water) is factored out of `fish::caught` and read by both,
   so a later change to what counts as ice moves the catch and the fear together.
   `fears::lean` weighs a `Fish` order on ice at `1 - 0.7 * strength` of the fear of the ice,
@@ -28,6 +28,7 @@
   but `decide.rs` as on the base, both fail: the share test with "their share of the ice mornings
   fell from 11/196 to 11/196, less than 60%", and the starving one with `left: "rest a moment"`,
   `right: "work: fishing"`. The share test takes about 160 s (the two twins on two threads).
+
 ## 2026-12-07 — those who saw the ice give way learn it (OST-448, #155)
 
 - Symptom: a neighbour drowning through the ice in plain sight taught nobody anything about that
