@@ -1,5 +1,77 @@
 # Fix log
 
+## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
+
+- Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
+  in a day and a `SawDeath` thought, and nothing lasting about ice. The 2026-11 audit counted
+  hundreds of ice-fishing mornings by the same community after a drowning (seeds 5-8).
+- Cause: there was no lasting fear of a kind of thing at all; the only one, the trait
+  `FearsTheDark`, comes from captivity in the deep. `WentThroughIce` (OST-606) was read by nobody.
+- Fix: a new saved `Agent.fears` (`mind/fears.rs`: `Fear { of, strength, since, cause, faced }`, at
+  most four, `FearOf` with all nine kinds of OST-347; not written while empty, so old saves and
+  the digests are untouched) and a `fears_observe` stage after `feel_observe` (`fears.rs`). On
+  `WentThroughIce`, one who climbed out gains Ice 0.7; each person `perception::witnesses` finds at
+  the water tile within 12 (alive, awake, in line of sight) gains 0.5 if the faller drowned, 0.3
+  if not, +0.2 for kin or opinion above 0.5; times (0.6 + caution), times 1.2 under 0.3 cheer;
+  `cause` is the fall's row. A first fear records the appended `EventKind::CameToFear { agent, of }`
+  (Minor, "came_to_fear", filed under Troubles in History, "{name} has come to fear the ice."). How fears of one kind meet and a
+  full set: D106. Nothing reads a fear yet (OST-351 weighs it against fishing the ice).
+- Guard: `crates/hf-sim/tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_leaves_a_fear_of_ice`
+  and `::a_sleeper_in_the_house_does_not_see_it` drive the real path: `fish::caught` on a pond at
+  −8 °C until the roll hits, then one `World::step`. A sleeper lies in plain sight of the ice, so
+  sleep, not a wall, is what is tested. `::one_who_climbs_out_of_the_ice_fears_it_more_than_those_who_saw`
+  pushes a survived fall by hand (none can happen until OST-349). They do not build on the old code.
+- Matching neighbours: the faller is dead when the stage runs and `witnesses` skips the dead; sight
+  is read from the water tile, not the faller's bank tile where `Died` is placed. Not changed here:
+  `strain.rs`'s `SawDeath` still goes to anyone within 10 tiles, asleep or behind walls (#104's
+  "what happens now"); `feel.rs`'s fear at a death already needs sight and wakefulness.
+## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
+
+- Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where
+  they ate touched their mood. A table gave nobody anything they could feel.
+- Cause: `EventKind::Ate` did not say where the meal was eaten, and `strain::observe` read only
+  its quality (`AteWell`).
+- Fix: `Ate` gains `at_table` (eaten on a stool or chair with a table orthogonally beside it) and
+  `starving` (a meal off a table finished with hunger under 0.08; never set at a table, where
+  OST-312 takes only those not starving), both appended with serde defaults.
+  In a community with a finished table within 40 tiles of its home, a meal at the table gives the
+  appended `AteAtTable` (+0.05, half a day) and a meal anywhere else `AteWithoutTable` (−0.05,
+  half a day). A starving eater, and a community without a table, get neither.
+- Guard: `crates/hf-sim/tests/furniture.rs::ate_without_table_stings_only_where_tables_exist`
+  (four camps: no table; a table close by; a table 25 tiles off; starving beside a table). With
+  the new thoughts but without the strain addition it fails: "a table close by", `(false, false)`.
+- Also: `threats::the_watch_passes_round` failed in CI at seed 6 (`[147, 147, 5, 5]`). The meal
+  thoughts move seed 6 onto a tired path: at three of its four nightfall calls only one grown member
+  was rested enough (rest above 0.15) and was not coming off the 02:00 watch, so `set_watch` rightly
+  named the same person. The filter is now `threat::watch_candidates` (same rule and order), and
+  the test counts rotation only on nights with two or more fit; so that a bar nobody can clear at
+  nightfall (OST-1314) is still caught, more than half of all sampled nights must have a choice.
+  Main 37 of 45, this branch 29 of 43; with OST-1314's 0.3 bar restored at nightfall, 13 of 50,
+  which fails.
+
+## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
+
+- The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for
+  days, and each grief fix would have built its own scene.
+- `tests/support/alive.rs::bereaved(seed)` is `party(6, seed)` with two people made partners (+0.9
+  opinion each way), one killed ("bled out") at hour 0, and autoplan on. It returns the tally with
+  its baseline look already taken. `AliveTally::grief_points` reads which looks each curve has.
+  No simulation change.
+- Today on seed 5101 over 20 days: `grief_n` 1, `grief_drop_2d` 0.980, `grief_drop_10d` 0.469,
+  `grief_days` 1.75.
+- These do not measure grief alone. The baseline look is taken before any mood has been worked
+  out (everyone reads 0.0). With the death's three writes of grief turned off (the hardship memory
+  in `life.rs`, the kin loop in `strain.rs`, the feeling in `feel.rs`) the same scene read
+  `grief_drop_2d` 0.446, `grief_drop_10d` -0.750 and `grief_days` 0.875. So a scene with no grief
+  still reads a 2-day drop. The two runs diverge, so the figures do not subtract.
+- `grief_days` is not a recovery time here. The survivor is at the -1.0 mood floor at hour 1 and
+  at every daily look while still in the colony; at hour 42 the mood terms still sum to about
+  -2.45. The figure is when the others had sunk to within 0.10 of the floor. The survivor is
+  exiled for fighting at hour 464 and leaves at hour 474.
+- Guard: `tests/alive_scenarios.rs::a_bereaved_partner_is_measured` checks the scene's setup, that
+  the survivor carries the loss and that one curve was followed from hour 1 with a day-10 point.
+  It holds the three figures only to be finite, so a grief fix has to state its own threshold
+  against a baseline measured on its own commit.
 ## 2026-12-07 — record where the ice gave way (OST-606, #158)
 
 - Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the
