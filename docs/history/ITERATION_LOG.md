@@ -457,3 +457,18 @@ trims them at the next add of that kind. `tools/ci_digests.py` before (main at `
 | seed 3 day 3 | `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` | `a4e4a66dc9623311f9a9773fc45c6b5f76aa021c9f1275694b5950e26b035a51` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` |
+
+## 2026-12-08 — Routine good thoughts wear off (OST-210)
+
+Simulation digests change for any world with routine good thoughts: eating well, a night in a bed,
+good company, a shared drink and a night under fine stone count less the longer they are held, and
+every thought saves when its run began (`held_since`). A save from before loads with the field
+absent and is read as held from its last renewal. `tools/ci_digests.py` before (the OST-209 branch
+at `feec0e7`) and after (this change on it):
+
+| run | before | after |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `a4e4a66dc9623311f9a9773fc45c6b5f76aa021c9f1275694b5950e26b035a51` | `c67960acb7270961f4efaabdb186c0e6f21d40f197da69974850ad4d8ee03412` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` | `7adcc6389440526e4c7a8b387b233f270fa3c5cb64acc90420a1e5cbf2179a9d` |

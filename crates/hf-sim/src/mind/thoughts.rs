@@ -201,6 +201,17 @@ impl ThoughtKind {
             ThoughtKind::AteWithoutTable => (-0.05, 0.5),
         }
     }
+    /// The everyday good things, which count for less the longer they go on (OST-210).
+    pub fn routine(self) -> bool {
+        matches!(
+            self,
+            ThoughtKind::AteWell
+                | ThoughtKind::SleptInBed
+                | ThoughtKind::GoodTalk
+                | ThoughtKind::SharedDrink
+                | ThoughtKind::FineHouse
+        )
+    }
     /// (copies held at once, what each further copy counts against the one before) (OST-209).
     /// A kind that holds one is refreshed by a repeat. `SawFire` holds one: it is added again
     /// on every fire step in sight, so its copies would be one fire counted over.
@@ -302,6 +313,10 @@ pub struct Thought {
     /// other side of a quarrel, OST-209).
     #[serde(default)]
     pub about: Option<crate::ids::AgentId>,
+    /// When this run of the thought began (OST-210): a repeat before it runs out moves `since`
+    /// and leaves this. `None` in a save from before the field, and then read as `since`.
+    #[serde(default)]
+    pub held_since: Option<u64>,
 }
 
 impl Thought {
@@ -310,6 +325,15 @@ impl Thought {
         let life = (self.until - self.since).max(1) as f32;
         let left = self.until.saturating_sub(now) as f32 / life;
         self.weight * (0.4 + 0.6 * left)
+    }
+    /// What a routine thought still counts for (OST-210): a sixth less for each day it has been
+    /// held without running out, never under 0.3. Any other kind counts in full.
+    fn habituation(&self, now: u64) -> f32 {
+        if !self.kind.routine() {
+            return 1.0;
+        }
+        let held = now.saturating_sub(self.held_since.unwrap_or(self.since));
+        (1.0 - held as f32 / (6 * TICKS_PER_DAY) as f32).max(0.3)
     }
 }
 
@@ -345,6 +369,12 @@ impl Thoughts {
         let limit = usize::from(kind.stacking().0);
         if limit == 1 {
             if let Some(t) = self.list.iter_mut().find(|t| t.kind == kind) {
+                // OST-210: one that had run out, but is not yet pruned, starts a new run.
+                t.held_since = Some(if t.until < now {
+                    now
+                } else {
+                    t.held_since.unwrap_or(t.since)
+                });
                 t.until = until;
                 t.since = now;
                 t.source = source.or(t.source);
@@ -374,6 +404,7 @@ impl Thoughts {
             until,
             source,
             about,
+            held_since: Some(now),
         });
     }
     /// Drop the oldest of the thoughts `of` picks until one more fits under `limit`. A loop,
@@ -413,6 +444,7 @@ impl Thoughts {
             until: now + (days * TICKS_PER_DAY as f32) as u64,
             source: None,
             about: None,
+            held_since: Some(now),
         });
     }
     /// Name who a held thought is about.
@@ -505,13 +537,23 @@ impl Thoughts {
             .map(|(i, t)| t.faded(now).abs() * self.share_among_own(i, now))
             .sum()
     }
-    /// Sum of weights, each fading linearly over its life and counted by its `share`.
+    /// What the thought at `i` adds with no habituation.
+    fn unworn(&self, i: usize, now: u64) -> f32 {
+        self.list[i].faded(now) * self.share(i, now)
+    }
+    /// What the thought at `i` adds to `sum`.
+    fn counted(&self, i: usize, now: u64) -> f32 {
+        self.unworn(i, now) * self.list[i].habituation(now)
+    }
+    /// Sum of weights, each fading linearly over its life and counted by its `share`; a
+    /// routine good thought also wears off the longer it has been held (OST-210).
     pub fn sum(&self, now: u64) -> f32 {
-        self.list
-            .iter()
-            .enumerate()
-            .map(|(i, t)| t.faded(now) * self.share(i, now))
-            .sum()
+        (0..self.list.len()).map(|i| self.counted(i, now)).sum()
+    }
+    /// `sum` with the routine good thoughts not worn off. Stress reads this (OST-210): a meal
+    /// or a bed that mood has tired of still offsets a trouble (#237).
+    pub fn sum_unworn(&self, now: u64) -> f32 {
+        (0..self.list.len()).map(|i| self.unworn(i, now)).sum()
     }
     /// What the held thoughts of one kind add to `sum`.
     pub fn sum_of(&self, kind: ThoughtKind, now: u64) -> f32 {
@@ -519,7 +561,7 @@ impl Thoughts {
             .iter()
             .enumerate()
             .filter(|(_, t)| t.kind == kind)
-            .map(|(i, t)| t.faded(now) * self.share(i, now))
+            .map(|(i, _)| self.counted(i, now))
             .sum()
     }
     /// The recorded event behind a thought they hold, if it has one.

@@ -534,7 +534,9 @@ pub fn step(w: &mut World) {
             .sum::<f32>();
         // The arrival's stress came all at once (`arrival_shock`); its thought weighs on mood.
         // OST-241: the `Broke` thought weighs on mood only; as stress it would feed the next break.
-        let net = a.thoughts.sum(tick)
+        // OST-210: routine good thoughts offset trouble here in full, however ordinary mood finds
+        // them; worn off, a contented person with one daily quarrel broke every few days.
+        let net = a.thoughts.sum_unworn(tick)
             - a.thoughts.sum_of(ThoughtKind::Arrival, tick)
             - a.thoughts.sum_of(ThoughtKind::Broke, tick);
         let hardship: f32 = ((-net).max(0.0) + HARD_SHARE * gross).min(2.0);

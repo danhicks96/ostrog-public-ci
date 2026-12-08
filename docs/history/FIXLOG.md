@@ -1,5 +1,33 @@
 # Fix log
 
+## 2026-12-08 — let routine good thoughts wear off (OST-210, #258)
+
+- A repeat put a thought back to full weight, so a good meal every day kept a full +0.15 for
+  life, and a bed and warm talk did the same.
+- `ThoughtKind::routine` names eating well, a night in a bed, good company, a shared drink and a
+  night under fine stone. A thought now saves `held_since`, when its run began. In `Thoughts::sum`
+  and `sum_of` a routine one counts `max(0.3, 1 - days held / 6)` of its weight. A repeat after it
+  has run out starts a new run. One saved before the field is read as held from its last renewal.
+- Stress reads `Thoughts::sum_unworn`, the full weights. With the worn ones,
+  `tests/stress.rs::a_contented_person_with_one_trouble_does_not_break` broke 4 times in 20 days
+  (at most 1 allowed), and breaks per head-year on seeds 1-4 went from 0.963 to 1.761.
+- Not every daily routine is renewed in time. On seeds 1 and 2 over 60 days (before this change),
+  30% of bed thought renewals came after it had run out, over four in five of those by three hours
+  or less. Each starts a new run, so a nightly bed wears off less than a meal does.
+- Guards: `tests/mood.rs::a_good_meal_every_day_wears_off`,
+  `the_first_bed_after_rough_nights_feels_good`, `only_routine_thoughts_wear_off`,
+  `a_lapsed_routine_starts_afresh`, `worn_routine_still_offsets_stress` and
+  `an_old_routine_thought_is_held_from_its_last_renewal`.
+- Measured with `HF_SIM_THREADS=1 ostrog soak --opening --alive --seed N --days 120`, before at
+  `feec0e7` (the OST-209 branch) and after with this change on it. Mean of `mood_term_thoughts`
+  over the seeds: seeds 1-4, -0.021 and -0.125; seeds 1-8, -0.010 and -0.117. Median mood, seeds
+  1-8: +0.195 and +0.083; share below -0.3: 10.4% and 15.3%. Breaks per head-year: seeds 1-4,
+  0.963 and 1.026 (+7%); seeds 1-8, 1.022 and 1.038 (+2%).
+- Seed 3 ended with 1 person where it had 34 before: after a siege, drownings through the ice and
+  a raid on the store, the community left the valley on day 36. Low mood counts toward following
+  such a move (`systems/moving.rs`); whether this change tipped it was not isolated. Seeds 1, 2
+  and 4-8 ended with 28 to 37 people. The 600-day soak has not been run here.
+
 ## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
 
 - No test put two people of opposite disposition in the same circumstances and compared their days.

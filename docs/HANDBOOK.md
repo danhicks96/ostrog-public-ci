@@ -1443,6 +1443,11 @@ A repeat of a thought refreshes it, except for a few kinds that stack to a limit
 counting for less (`ThoughtKind::stacking`). Quarrels fall off so among those with one person, and
 again from one person to the next.
 
+The routine good things (eating well, a night in a bed, good company, a shared drink, a night
+under fine stone) wear off (`ThoughtKind::routine`): each day one has been held it counts a sixth
+of its weight less, down to 0.3 of it. Once it has run out, the next counts in full. Mood and the
+reason shown for it read the worn weight; stress reads the full one.
+
 Mood combines needs, recent memories and thoughts; stress rises with hardship and breaks a person
 past their threshold.
 
