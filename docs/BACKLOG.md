@@ -3222,7 +3222,7 @@ A person silently outside every community loses feuds, roles and the welcome rul
 
 ### OST-500 · Add the shared "two temperaments in the same rain" scene and print how far apart their days are today
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 Inner life: the audit's roadmap says "two people in the same rain do different things"; related items need that as a test, not a hope. Tracking issue: [#91](https://github.com/danhicks96/ostrog-public-ci/issues/91).
 
@@ -3690,7 +3690,7 @@ The prodigal's return, welcomed or turned away, closes an exile's story; it also
 
 ### OST-606 · A fisher who drowns through the ice leaves no record of where the ice gave way
 
-**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1012](https://github.com/danhicks96/ostrog-public-ci/pull/1012)
 
 A death needs a place before it can become a warning, a lesson or a taboo. Tracking issue: [#158](https://github.com/danhicks96/ostrog-public-ci/issues/158).
 
@@ -3864,7 +3864,7 @@ A sulk is the commonest real-life reaction to a grievance and the easiest for a 
 
 ### OST-226 · A tantrum breaks whatever is nearest: aim it at the resented person's things
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 A tantrum at the bed of the one you resent is a scene with two people in it, and a grievance for the other to carry. Tracking issue: [#309](https://github.com/danhicks96/ostrog-public-ci/issues/309).
 

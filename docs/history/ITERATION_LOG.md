@@ -406,6 +406,20 @@ seed 7 have mud on their feet. Clearing every `mud_on_feet` at day 3 gives back 
 digest on both seeds, so by day 3 the new key is the whole difference and what people do is
 unchanged.
 
+## 2026-12-07 — Where the ice gave way (OST-606, #158)
+
+A drowning through the ice now pushes the appended `EventKind::WentThroughIce` (at the water tile)
+before the `Died` row. Nothing reads it yet, but it takes an event id, so after the first drowning
+through the ice every later event id is one higher than before, and the rolls seeded by an event
+id (learning by watching, `systems/learn.rs`) come out differently: a long run diverges from the
+old one from that first drowning on. `tools/ci_digests.py`
+gives the same four digests on main and on this branch: at `c5ea682` seed 3 day 3
+`e1727e0a57a68f63ca90dae70d238d8f3d7c72119790dec017df5cfbd9285e5b` and seed 7 day 3
+`cce2b2bf64c10e896ffac6683ef8e307d2cd91dff40515a7e9eac72dd1b1bd8b`, and with OST-318 merged
+(`efdadbf`) seed 3 day 3 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` and
+seed 7 day 3 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`; tick-0 as before:
+nobody goes through the ice in the first three days, so the new row does not appear.
+
 ## 2026-12-07 — Same-kind thoughts stack with limits (OST-209)
 
 Simulation digests change for any world where thoughts repeat: quarrels, grief and seen deaths

@@ -670,6 +670,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Unbound | unbound | Major | {by} lifted {condition} from {agent}. |
 | Suspected | suspected | Notable | {by} has come to suspect {of}: {because}. |
 | ValleyFallow | valley_fallow | Notable | The valley lies empty. |
+| WentThroughIce | through_ice | Notable | {agent} went through the ice. |
 | AimTaken | aim_taken | Minor | {agent} has set their mind on {what}: {because}. |
 | RaisedAlarm | raised_alarm | Notable | {by} was keeping watch and called out: {what} at the stores. |
 | WidelySuspected | widely_suspected | Notable | {of} is whispered about: {count} now say {because}. |
@@ -1414,7 +1415,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3491 strings (click to open)</summary>
+<details><summary>3492 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1884,8 +1885,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | feuds.rs:270 | a marriage between the two families |
 | feuds.rs:326 | nobody of one side is left in the valley |
 | feuds.rs:330 | five years without a new grievance, and let go |
-| fish.rs:130 | drowned through the ice |
-| fish.rs:139 | fish |
+| fish.rs:141 | drowned through the ice |
+| fish.rs:150 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
 | flight_recorder.rs:66 | {v} /  |
 | flight_recorder.rs:68 | summary budget exhausted |
@@ -3891,59 +3892,59 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:292 | record |
 | view/alive.rs:300 | stoop |
 | view/alive.rs:300 | none |
-| view/alive.rs:1021 | mood_median |
-| view/alive.rs:1022 | mood_p10 |
-| view/alive.rs:1023 | mood_hi |
-| view/alive.rs:1024 | mood_lo |
-| view/alive.rs:1025 | mood_clamped |
-| view/alive.rs:1026 | mood_spread |
-| view/alive.rs:1027 | mood_p25 |
-| view/alive.rs:1028 | mood_p75 |
-| view/alive.rs:1029 | mood_below_m03 |
-| view/alive.rs:1030 | mood_term_needs |
-| view/alive.rs:1031 | mood_term_recent |
-| view/alive.rs:1032 | mood_term_long |
-| view/alive.rs:1033 | mood_term_thoughts |
-| view/alive.rs:1034 | standing_share |
-| view/alive.rs:1035 | unreadable_share |
-| view/alive.rs:1036 | work_share |
-| view/alive.rs:1037 | talk_share |
-| view/alive.rs:1038 | child_standing_share |
-| view/alive.rs:1039 | child_unreadable_share |
-| view/alive.rs:1040 | child_work_share |
-| view/alive.rs:1041 | child_talk_share |
-| view/alive.rs:1042 | adult_standing_share |
-| view/alive.rs:1043 | adult_unreadable_share |
-| view/alive.rs:1044 | adult_work_share |
-| view/alive.rs:1045 | adult_talk_share |
-| view/alive.rs:1046 | day_distance |
-| view/alive.rs:1047 | act_entropy_sd |
-| view/alive.rs:1049 | ties_saturated |
-| view/alive.rs:1053 | ties_hostile |
-| view/alive.rs:1056 | ties_frozen |
-| view/alive.rs:1057 | ties_frozen_max_days |
-| view/alive.rs:1059 | ties_to_dead_share |
-| view/alive.rs:1062 | grief_drop_2d |
-| view/alive.rs:1063 | grief_drop_10d |
-| view/alive.rs:1064 | grief_days |
-| view/alive.rs:1065 | grief_n |
-| view/alive.rs:1066 | cause_repeat |
-| view/alive.rs:1067 | lesson_ignored |
-| view/alive.rs:1068 | glance_major_n |
-| view/alive.rs:1069 | glance_missed_major |
-| view/alive.rs:1070 | feed_lines_day |
-| view/alive.rs:1071 | feed_folded_day |
-| view/alive.rs:1074 | glance_missed_major_died |
-| view/alive.rs:1075 | glance_missed_major_captured |
-| view/alive.rs:1076 | glance_missed_major_broke |
-| view/alive.rs:1077 | glance_missed_major_exiled |
-| view/alive.rs:1078 | glance_missed_major_born |
-| view/alive.rs:1079 | glance_missed_major_paired |
-| view/alive.rs:1080 | glance_missed_major_returned |
-| view/alive.rs:1131 | children |
-| view/alive.rs:1136 | adults |
-| view/alive.rs:1157 | {name}_bottom |
-| view/alive.rs:1159 | {name}_top |
+| view/alive.rs:1030 | mood_median |
+| view/alive.rs:1031 | mood_p10 |
+| view/alive.rs:1032 | mood_hi |
+| view/alive.rs:1033 | mood_lo |
+| view/alive.rs:1034 | mood_clamped |
+| view/alive.rs:1035 | mood_spread |
+| view/alive.rs:1036 | mood_p25 |
+| view/alive.rs:1037 | mood_p75 |
+| view/alive.rs:1038 | mood_below_m03 |
+| view/alive.rs:1039 | mood_term_needs |
+| view/alive.rs:1040 | mood_term_recent |
+| view/alive.rs:1041 | mood_term_long |
+| view/alive.rs:1042 | mood_term_thoughts |
+| view/alive.rs:1043 | standing_share |
+| view/alive.rs:1044 | unreadable_share |
+| view/alive.rs:1045 | work_share |
+| view/alive.rs:1046 | talk_share |
+| view/alive.rs:1047 | child_standing_share |
+| view/alive.rs:1048 | child_unreadable_share |
+| view/alive.rs:1049 | child_work_share |
+| view/alive.rs:1050 | child_talk_share |
+| view/alive.rs:1051 | adult_standing_share |
+| view/alive.rs:1052 | adult_unreadable_share |
+| view/alive.rs:1053 | adult_work_share |
+| view/alive.rs:1054 | adult_talk_share |
+| view/alive.rs:1055 | day_distance |
+| view/alive.rs:1056 | act_entropy_sd |
+| view/alive.rs:1058 | ties_saturated |
+| view/alive.rs:1062 | ties_hostile |
+| view/alive.rs:1065 | ties_frozen |
+| view/alive.rs:1066 | ties_frozen_max_days |
+| view/alive.rs:1068 | ties_to_dead_share |
+| view/alive.rs:1071 | grief_drop_2d |
+| view/alive.rs:1072 | grief_drop_10d |
+| view/alive.rs:1073 | grief_days |
+| view/alive.rs:1074 | grief_n |
+| view/alive.rs:1075 | cause_repeat |
+| view/alive.rs:1076 | lesson_ignored |
+| view/alive.rs:1077 | glance_major_n |
+| view/alive.rs:1078 | glance_missed_major |
+| view/alive.rs:1079 | feed_lines_day |
+| view/alive.rs:1080 | feed_folded_day |
+| view/alive.rs:1083 | glance_missed_major_died |
+| view/alive.rs:1084 | glance_missed_major_captured |
+| view/alive.rs:1085 | glance_missed_major_broke |
+| view/alive.rs:1086 | glance_missed_major_exiled |
+| view/alive.rs:1087 | glance_missed_major_born |
+| view/alive.rs:1088 | glance_missed_major_paired |
+| view/alive.rs:1089 | glance_missed_major_returned |
+| view/alive.rs:1140 | children |
+| view/alive.rs:1145 | adults |
+| view/alive.rs:1166 | {name}_bottom |
+| view/alive.rs:1168 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
@@ -4403,80 +4404,81 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:202 | widely_suspected |
 | view/history.rs:202 | turned_away |
 | view/history.rs:202 | would_not_stay |
-| view/history.rs:205 | custom_formed |
-| view/history.rs:205 | custom_adopted |
-| view/history.rs:205 | custom_lapsed |
-| view/history.rs:205 | identity_formed |
-| view/history.rs:206 | identity_lapsed |
-| view/history.rs:206 | rest_day |
-| view/history.rs:206 | hearth_tale |
-| view/history.rs:207 | built |
-| view/history.rs:207 | house_stage |
-| view/history.rs:207 | walled |
-| view/history.rs:207 | moved_camp |
-| view/history.rs:207 | propped |
-| view/history.rs:319 |   [url=why:{id}]why?[/url] |
-| view/history.rs:409 | realm_ |
-| view/history.rs:425 | Up to 99 years before the portal |
-| view/history.rs:427 | {} to {} years before the portal |
-| view/history.rs:494 | born |
-| view/history.rs:494 | born |
-| view/history.rs:495 | died |
-| view/history.rs:495 | old_died |
-| view/history.rs:495 | died |
-| view/history.rs:496 | arrived |
-| view/history.rs:496 | arrived |
-| view/history.rs:497 | left |
-| view/history.rs:497 | left |
-| view/history.rs:498 | joined |
-| view/history.rs:498 | joined |
-| view/history.rs:499 | turned_away |
-| view/history.rs:499 | turned away |
-| view/history.rs:500 | built |
-| view/history.rs:500 | built |
-| view/history.rs:501 | split |
-| view/history.rs:501 | split |
-| view/history.rs:502 | trade |
-| view/history.rs:502 | trade |
-| view/history.rs:503 | custom_formed |
-| view/history.rs:503 | custom formed |
-| view/history.rs:504 | caravan_returned |
-| view/history.rs:504 | caravan returned |
-| view/history.rs:505 | caravan_lost |
-| view/history.rs:505 | caravan lost |
-| view/history.rs:506 | hunted |
-| view/history.rs:506 | hunted |
-| view/history.rs:507 | cave_in |
-| view/history.rs:507 | cave in |
-| view/history.rs:508 | collapse |
-| view/history.rs:508 | collapse |
-| view/history.rs:509 | paired |
-| view/history.rs:509 | paired |
-| view/history.rs:510 | old_founded |
-| view/history.rs:510 | founded |
-| view/history.rs:511 | old_trouble |
-| view/history.rs:511 | trouble |
-| view/history.rs:512 | old_ended |
-| view/history.rs:512 | left empty |
-| view/history.rs:513 | old_answered |
-| view/history.rs:513 | answered |
-| view/history.rs:514 | lived |
-| view/history.rs:514 | lives lived |
-| view/history.rs:517 | realm_founded |
-| view/history.rs:517 | settlements founded |
-| view/history.rs:518 | realm_ended |
-| view/history.rs:518 | settlements emptied |
-| view/history.rs:519 | realm_polity_founded |
-| view/history.rs:519 | realms rose |
-| view/history.rs:520 | realm_polity_ended |
-| view/history.rs:520 | realms fell |
-| view/history.rs:521 | realm_succeeded |
-| view/history.rs:521 | new rulers |
-| view/history.rs:522 | realm_plague |
-| view/history.rs:522 | plague |
-| view/history.rs:523 | realm_famine |
-| view/history.rs:523 | famine |
-| view/history.rs:531 | {w} {n} |
+| view/history.rs:203 | through_ice |
+| view/history.rs:204 | custom_formed |
+| view/history.rs:204 | custom_adopted |
+| view/history.rs:204 | custom_lapsed |
+| view/history.rs:204 | identity_formed |
+| view/history.rs:205 | identity_lapsed |
+| view/history.rs:205 | rest_day |
+| view/history.rs:205 | hearth_tale |
+| view/history.rs:206 | built |
+| view/history.rs:206 | house_stage |
+| view/history.rs:206 | walled |
+| view/history.rs:206 | moved_camp |
+| view/history.rs:206 | propped |
+| view/history.rs:318 |   [url=why:{id}]why?[/url] |
+| view/history.rs:408 | realm_ |
+| view/history.rs:424 | Up to 99 years before the portal |
+| view/history.rs:426 | {} to {} years before the portal |
+| view/history.rs:493 | born |
+| view/history.rs:493 | born |
+| view/history.rs:494 | died |
+| view/history.rs:494 | old_died |
+| view/history.rs:494 | died |
+| view/history.rs:495 | arrived |
+| view/history.rs:495 | arrived |
+| view/history.rs:496 | left |
+| view/history.rs:496 | left |
+| view/history.rs:497 | joined |
+| view/history.rs:497 | joined |
+| view/history.rs:498 | turned_away |
+| view/history.rs:498 | turned away |
+| view/history.rs:499 | built |
+| view/history.rs:499 | built |
+| view/history.rs:500 | split |
+| view/history.rs:500 | split |
+| view/history.rs:501 | trade |
+| view/history.rs:501 | trade |
+| view/history.rs:502 | custom_formed |
+| view/history.rs:502 | custom formed |
+| view/history.rs:503 | caravan_returned |
+| view/history.rs:503 | caravan returned |
+| view/history.rs:504 | caravan_lost |
+| view/history.rs:504 | caravan lost |
+| view/history.rs:505 | hunted |
+| view/history.rs:505 | hunted |
+| view/history.rs:506 | cave_in |
+| view/history.rs:506 | cave in |
+| view/history.rs:507 | collapse |
+| view/history.rs:507 | collapse |
+| view/history.rs:508 | paired |
+| view/history.rs:508 | paired |
+| view/history.rs:509 | old_founded |
+| view/history.rs:509 | founded |
+| view/history.rs:510 | old_trouble |
+| view/history.rs:510 | trouble |
+| view/history.rs:511 | old_ended |
+| view/history.rs:511 | left empty |
+| view/history.rs:512 | old_answered |
+| view/history.rs:512 | answered |
+| view/history.rs:513 | lived |
+| view/history.rs:513 | lives lived |
+| view/history.rs:516 | realm_founded |
+| view/history.rs:516 | settlements founded |
+| view/history.rs:517 | realm_ended |
+| view/history.rs:517 | settlements emptied |
+| view/history.rs:518 | realm_polity_founded |
+| view/history.rs:518 | realms rose |
+| view/history.rs:519 | realm_polity_ended |
+| view/history.rs:519 | realms fell |
+| view/history.rs:520 | realm_succeeded |
+| view/history.rs:520 | new rulers |
+| view/history.rs:521 | realm_plague |
+| view/history.rs:521 | plague |
+| view/history.rs:522 | realm_famine |
+| view/history.rs:522 | famine |
+| view/history.rs:530 | {w} {n} |
 | view/knowing.rs:28 | talk |
 | view/knowing.rs:29 | tend |
 | view/knowing.rs:30 | forage |
@@ -4730,27 +4732,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1852 | It was over {}. |
-| view/narrate.rs:1858 | because they were  |
-| view/narrate.rs:1859 | the missing |
-| view/narrate.rs:1860 | They were worried about the people still missing. |
-| view/narrate.rs:1862 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1863 | They broke down {cause}. |
-| view/narrate.rs:1866 | No one could name the cause. |
-| view/narrate.rs:1898 | some {} |
-| view/narrate.rs:1899 | a torch |
-| view/narrate.rs:1900 | a sheaf of grain |
-| view/narrate.rs:1901 | a stone block |
-| view/narrate.rs:1920 | aeiouAEIOU |
-| view/narrate.rs:1921 | {} {what} |
-| view/narrate.rs:1921 | an |
-| view/narrate.rs:1921 | a |
-| view/narrate.rs:1927 | first |
-| view/narrate.rs:1928 | second |
-| view/narrate.rs:1929 | third |
-| view/narrate.rs:1930 | fourth |
-| view/narrate.rs:1931 | fifth |
-| view/narrate.rs:1932 | {n}th |
+| view/narrate.rs:1855 | It was over {}. |
+| view/narrate.rs:1861 | because they were  |
+| view/narrate.rs:1862 | the missing |
+| view/narrate.rs:1863 | They were worried about the people still missing. |
+| view/narrate.rs:1865 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1866 | They broke down {cause}. |
+| view/narrate.rs:1869 | No one could name the cause. |
+| view/narrate.rs:1901 | some {} |
+| view/narrate.rs:1902 | a torch |
+| view/narrate.rs:1903 | a sheaf of grain |
+| view/narrate.rs:1904 | a stone block |
+| view/narrate.rs:1923 | aeiouAEIOU |
+| view/narrate.rs:1924 | {} {what} |
+| view/narrate.rs:1924 | an |
+| view/narrate.rs:1924 | a |
+| view/narrate.rs:1930 | first |
+| view/narrate.rs:1931 | second |
+| view/narrate.rs:1932 | third |
+| view/narrate.rs:1933 | fourth |
+| view/narrate.rs:1934 | fifth |
+| view/narrate.rs:1935 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |
