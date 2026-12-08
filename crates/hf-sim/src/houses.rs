@@ -920,7 +920,7 @@ pub struct RoomStats {
     pub light: f32,
     pub beauty: f32,
     pub clutter: f32,
-    /// Zero until a dirt source exists.
+    /// Dirt tracked onto the floor (OST-318): the sum over its tiles of `World::floor_dirt`.
     pub dirt: f32,
 }
 
@@ -1004,7 +1004,11 @@ pub fn room_stats(w: &World, plan: &HousePlan, sleepers: u32) -> RoomStats {
         light: f32::from(light),
         beauty,
         clutter: ((loose + bodies) as f32 / 4.0).clamp(0.0, 1.0),
-        dirt: 0.0,
+        dirt: floor
+            .iter()
+            .filter_map(|p| w.floor_dirt.get(p))
+            .sum::<f32>()
+            .clamp(0.0, 1.0),
     }
 }
 

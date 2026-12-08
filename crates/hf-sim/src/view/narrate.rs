@@ -853,6 +853,9 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *of)
         ),
         ValleyFallow { .. } => "The valley lies empty.".to_string(),
+        WentThroughIce { agent, .. } => {
+            format!("{} went through the ice.", named_as(w, e.tick, *agent))
+        }
         AimTaken {
             agent,
             what,

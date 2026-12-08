@@ -199,9 +199,8 @@ impl RecordGroup {
             | "parched" | "cave_in" | "collapse" | "roof_fell" | "upper_floor_fell"
             | "refugees" | "festered" | "vermin_bite" | "exhausted" | "cursed" | "bitten"
             | "raised_alarm" | "caravan_lost" | "community_ended" | "plan_failed" | "breached"
-            | "restless" | "suspected" | "widely_suspected" | "turned_away" | "would_not_stay" => {
-                RecordGroup::Troubles
-            }
+            | "restless" | "suspected" | "widely_suspected" | "turned_away" | "would_not_stay"
+            | "through_ice" => RecordGroup::Troubles,
             "custom_formed" | "custom_adopted" | "custom_lapsed" | "identity_formed"
             | "identity_lapsed" | "rest_day" | "hearth_tale" => RecordGroup::Customs,
             "built" | "house_stage" | "walled" | "moved_camp" | "propped" => RecordGroup::Building,

@@ -280,7 +280,8 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         | K::BuildStairs(_)
         | K::BuildFloor(_)
         | K::BuildRoof(_)
-        | K::BuildStructure(..) => ("tap", "hammer"),
+        | K::BuildStructure(..)
+        | K::Mend(_) => ("tap", "hammer"),
         K::Craft(_) => ("tap", "saw"),
         K::Cook => ("tap", "vessel"),
         K::Sow | K::Harvest => ("stoop", "tool"),

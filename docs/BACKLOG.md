@@ -3690,7 +3690,7 @@ The prodigal's return, welcomed or turned away, closes an exile's story; it also
 
 ### OST-606 · A fisher who drowns through the ice leaves no record of where the ice gave way
 
-**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1012](https://github.com/danhicks96/ostrog-public-ci/pull/1012)
 
 A death needs a place before it can become a warning, a lesson or a taboo. Tracking issue: [#158](https://github.com/danhicks96/ostrog-public-ci/issues/158).
 
@@ -4478,7 +4478,7 @@ Inner life and watcher. In The Sims, neat sims clean up unasked and lazy ones le
 
 ### OST-308 · An industrious person with no posted order stands about beside a broken stockpile
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#1007](https://github.com/danhicks96/ostrog-public-ci/pull/1007)
 
 This is the first self-chosen chore: the clearest way industry can show (OST-307). Tracking issue: [#483](https://github.com/danhicks96/ostrog-public-ci/issues/483).
 
@@ -4566,7 +4566,7 @@ This is the felt result of building well, and the RimWorld bedroom-impressivenes
 
 ### OST-318 · Floors never get dirty, so a room's care can never show
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1005](https://github.com/danhicks96/ostrog-public-ci/pull/1005)
 
 RimWorld's cleanliness is the most visible room stat, and the one people can fix themselves. Tracking issue: [#494](https://github.com/danhicks96/ostrog-public-ci/issues/494).
 

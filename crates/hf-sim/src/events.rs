@@ -1602,6 +1602,13 @@ pub enum EventKind {
         what: String,
         because: String,
     },
+    /// Appended (OST-606): someone fishing went through the ice at the water tile `at`.
+    /// `survived` is always false until a fall can be lived through; a death follows.
+    WentThroughIce {
+        agent: AgentId,
+        at: TilePos,
+        survived: bool,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1852,6 +1859,7 @@ impl Event {
             RaisedAlarm { by, .. } => vec![*by],
             ValleyFallow { .. } => vec![],
             AimTaken { agent, .. } => vec![*agent],
+            WentThroughIce { agent, .. } => vec![*agent],
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -1995,6 +2003,7 @@ impl Event {
             RaisedAlarm { .. } => "raised_alarm",
             ValleyFallow { .. } => "valley_fallow",
             AimTaken { .. } => "aim_taken",
+            WentThroughIce { .. } => "through_ice",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",
