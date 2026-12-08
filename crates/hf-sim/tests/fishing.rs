@@ -225,6 +225,14 @@ fn those_who_saw_the_ice_give_way_learn_it() {
             && o.evidence == Evidence::Direct
             && o.event == Some(row.0)
     }));
+    // Still awake, on the bank's level and within 8 after the step, so only the wall kept them
+    // from being a witness.
+    let wa = &w.agents[walled];
+    assert!(
+        wa.alive && !wa.activity.is_asleep() && wa.pos.z == bank.z && wa.pos.dist(bank) <= 8,
+        "the walled one is still an awake neighbour in range: {:?}",
+        wa.pos
+    );
     assert!(
         lesson(&w, walled).is_none(),
         "the one behind the wall saw nothing"
