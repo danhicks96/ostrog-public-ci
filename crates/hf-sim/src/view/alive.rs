@@ -385,6 +385,24 @@ impl AliveTally {
     pub fn mood_samples(&self) -> usize {
         self.mood.len()
     }
+
+    /// Each sampled person's hours in each activity, in id order and `READABLE` order, for a test
+    /// that compares named people's days or checks how often each of them was sampled.
+    pub fn person_hours(&self) -> Vec<(AgentId, [u32; ACTIVITIES])> {
+        self.activity_hours
+            .iter()
+            .map(|(&id, &h)| (id, h))
+            .collect()
+    }
+
+    /// Each bereavement followed, as (who, whom they lost, ticks since the death of every point
+    /// on its curve), for a test that checks the grief keys rest on looks that were really taken.
+    pub fn grief_points(&self) -> Vec<(AgentId, AgentId, Vec<u64>)> {
+        self.grief
+            .iter()
+            .map(|t| (t.who, t.dead, t.curve.iter().map(|p| p.0).collect()))
+            .collect()
+    }
 }
 
 impl Default for AliveTally {

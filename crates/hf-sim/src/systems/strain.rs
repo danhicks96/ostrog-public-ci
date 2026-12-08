@@ -15,11 +15,12 @@ use crate::world_state::World;
 
 /// A night in a room with less space than this (`houses::RoomStats::space`) is cramped (OST-317,
 /// D105): about three floor tiles a sleeper or fewer. Set from `examples/sleep_room_census.rs`
-/// (seeds 1-8, 200 days): 44% of bed nights.
+/// (seeds 1-8, with floor dirt): 50% of bed nights at 200 days, 47% at 600.
 pub const CRAMPED_SPACE: f32 = 0.025;
-/// A night in a room more impressive than this is a night in a fine room (OST-317, D105): about
-/// the better third of houses; 30% of bed nights in the same census.
-pub const FINE_ROOM: f32 = 0.25;
+/// A night in a room more impressive than this is a night in a fine room (OST-317, D105): 44% of
+/// bed nights at 200 days and 42% at 600 in the same census, so that with dirt counted the room
+/// thoughts come to about +0.016 a bed night (above 0.25 they came to -0.019 and -0.009).
+pub const FINE_ROOM: f32 = 0.2;
 
 /// Thoughts from the events of this tick. Runs after flush, like culture::observe.
 pub fn observe(w: &mut World) {
@@ -28,8 +29,26 @@ pub fn observe(w: &mut World) {
     for e in &events {
         let src = Some(e.id);
         match &e.kind {
-            EventKind::Ate { agent, quality, .. } if *quality >= 0.6 => {
-                add(w, *agent, ThoughtKind::AteWell, src);
+            EventKind::Ate {
+                agent,
+                quality,
+                at_table,
+                starving,
+                ..
+            } => {
+                if *quality >= 0.6 {
+                    add(w, *agent, ThoughtKind::AteWell, src);
+                }
+                // OST-313: where the meal was eaten is felt only in a community with a table
+                // (`community_has_a_table`), and not by one too hungry to wait.
+                if !*starving && community_has_a_table(w, *agent) {
+                    let kind = if *at_table {
+                        ThoughtKind::AteAtTable
+                    } else {
+                        ThoughtKind::AteWithoutTable
+                    };
+                    add(w, *agent, kind, src);
+                }
             }
             EventKind::Slept {
                 agent,
@@ -291,6 +310,30 @@ pub(crate) fn loved_by(w: &World, who: AgentId) -> Vec<(AgentId, f32, bool)> {
     }
     out.sort_by_key(|x| x.0);
     out
+}
+
+/// How far from a community's home its table can stand and still count as theirs (OST-313).
+pub const TABLE_REACH: i32 = 40;
+
+/// OST-313: whether `who`'s community has a finished table within `TABLE_REACH` tiles of its
+/// home (across the ground, any level).
+fn community_has_a_table(w: &World, who: AgentId) -> bool {
+    let Some(cid) = w
+        .agents
+        .iter()
+        .find(|a| a.id == who)
+        .and_then(|a| a.community)
+    else {
+        return false;
+    };
+    let Some(home) = w.communities.iter().find(|c| c.id == cid).map(|c| c.home) else {
+        return false;
+    };
+    w.structures.iter().any(|t| {
+        t.kind == crate::structures::StructureKind::Table
+            && t.progress >= 1.0
+            && (t.pos.x - home.x).abs().max((t.pos.y - home.y).abs()) <= TABLE_REACH
+    })
 }
 
 fn add(w: &mut World, who: AgentId, kind: ThoughtKind, src: Option<crate::ids::EventId>) {

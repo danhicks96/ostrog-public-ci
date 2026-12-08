@@ -1263,6 +1263,8 @@ fn deaths_that_are_not_a_persons_loss_open_nothing() {
         agent: x,
         item: None,
         quality: 0.5,
+        at_table: false,
+        starving: false,
     };
     let tick = w.meta.tick;
     w.events.push(tick, None, Severity::Minor, kind);

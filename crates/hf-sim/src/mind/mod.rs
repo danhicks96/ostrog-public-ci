@@ -8,6 +8,7 @@ pub mod beliefs;
 pub mod bereavement;
 pub mod conscience;
 pub mod dispositions;
+pub mod fears;
 pub mod feelings;
 pub mod fragment;
 pub mod intentions;

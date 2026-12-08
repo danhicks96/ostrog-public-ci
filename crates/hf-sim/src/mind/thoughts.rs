@@ -120,6 +120,10 @@ pub enum ThoughtKind {
     Inspired,
     /// Appended (OST-431): someone dear was sent out of the valley.
     LovedOneExiled,
+    /// Appended (OST-313): sat down to a meal at a table.
+    AteAtTable,
+    /// Appended (OST-313): ate off the ground though the community has a table.
+    AteWithoutTable,
     /// Appended (OST-317): woke in a bed in a house with too little floor for the beds in it
     /// (`RoomStats::space` below `strain::CRAMPED_SPACE`, beds counted as sleepers).
     SleptCramped,
@@ -197,6 +201,8 @@ impl ThoughtKind {
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
             ThoughtKind::LovedOneExiled => (-0.4, 8.0),
+            ThoughtKind::AteAtTable => (0.05, 0.5),
+            ThoughtKind::AteWithoutTable => (-0.05, 0.5),
             ThoughtKind::SleptCramped => (-0.1, 1.0),
             ThoughtKind::SleptInAFineRoom => (0.15, 1.0),
         }
@@ -268,6 +274,8 @@ impl ThoughtKind {
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",
             ThoughtKind::LovedOneExiled => "someone dear was sent away",
+            ThoughtKind::AteAtTable => "ate at a table",
+            ThoughtKind::AteWithoutTable => "ate without a table",
             ThoughtKind::SleptCramped => "slept crowded in a cramped room",
             ThoughtKind::SleptInAFineRoom => "slept in a fine room",
         }

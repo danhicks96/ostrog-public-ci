@@ -1,5 +1,155 @@
 # Fix log
 
+## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
+
+- Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
+  lit house gave the same thought, `SleptInBed`. Only a house walled with fine stone added
+  anything (`FineHouse`), so building better had no felt result.
+- Cause: the `Slept` handler in `systems/strain.rs` never read the room the bed stood in. The
+  room score (`houses::room_stats`, OST-1402) had no reader.
+- Fix: `houses::room_at(w, p)` gives the room stats of the house whose floor holds `p`, for as
+  many sleepers as it has finished beds (at least one; nobody keeps a bed). After a night of six
+  hours or more in a bed inside a house, `space` below 0.025 (about three floor tiles a sleeper
+  or fewer) adds the appended `SleptCramped` (-0.1, one day, "slept crowded in a cramped room"),
+  and `impressiveness()` above 0.2 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
+  in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
+  a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
+- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of nights in a house cramped and 5.5%
+  fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
+  needs. The cut-offs are set from `examples/sleep_room_census.rs` on seeds 1-8 with floor dirt
+  (OST-318) counted: at 200 days (23,345 bed nights) 49.6% cramped, 43.7% fine, a room thought on
+  79.9% of bed nights and +0.016 a bed night; at 600 days (97,045 bed nights) 47.2%, 42.3%, 78.9%
+  and +0.016. A first calibration before dirt had fine above 0.25 (+0.000 a bed night then); with
+  dirt that gave -0.019 at 200 days and -0.009 at 600, so fine moved to 0.2 (D105, proposed).
+  The 0.2 shares are read from the per-night room scores of census runs made at 0.25.
+- Guard: `tests/rooms.rs` `a_cramped_night_and_a_fine_night_feel_different` (a 4-tile room with
+  beds for 3 gives `SleptCramped`; a furnished, lit 16-tile room with beds for 2 gives
+  `SleptInAFineRoom`).
+
+## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
+
+- No test put two people of opposite disposition in the same circumstances and compared their days.
+- `tests/support/alive.rs`: `opposite()` (0.1 in every disposition against 0.9, with caution and
+  independence the other way round) and `two_temperaments(seed, a, b)`, which is `party(2, seed)`
+  with those dispositions, six meals dropped behind each, one finished well and a steady rain.
+  `days_apart` is half the L1 distance between two people's shares of hours by activity.
+  `AliveTally::person_hours` reads those hours. No simulation change.
+- Setting `w.weather` alone does not hold the rain, because the weather step writes it afresh. The
+  scene sets `force_weather`, which also holds the temperature at 12 C day and night.
+- The well is an addition to the entry's list. `party` flattens the ground, and without a well both
+  people on seed 5101 ended 48 hours parched (36,900 and 32,420 ticks; 43,200 kills), and on seed
+  5107 both were dead. An open pool in its place still left people parched on five of six seeds
+  tried. With the well, nobody was parched on seeds 5101 to 5120.
+- Today on seed 5101 over 48 hours: the opposite pair is 27.1 points apart, and a pair with
+  identical dispositions (all 0.5) is 12.5.
+- This does not measure temperament alone. The two people also differ in trait list (which parts of
+  the simulation read whatever the dispositions say), skills, age, starting needs and place. Over
+  seeds 5101 to 5120, as median (lowest to highest):
+  - identical pairs: all 0.5, 11.5 (6.3 to 27.1); both low, 8.3 (4.2 to 14.6); both high, 10.4
+    (4.2 to 27.1);
+  - opposite pairs: 36.5 (22.9 to 41.7); with the profiles swapped between the two, 34.4 (22.9 to
+    41.7).
+- The ranges overlap, so a fix should compare several seeds. One hourly look moved from one
+  activity to another is about 2 points, and what happens between looks is not seen.
+- Autoplan is off, as `party` leaves it, so no work is posted. With it on, the same seeds read
+  opposite 32.3 (14.6 to 41.7) and all 0.5 12.5 (6.2 to 22.9). There is no dry day to compare
+  with, so nothing here says what the rain does.
+- Guard: `tests/alive_scenarios.rs::two_temperaments_in_the_same_rain_are_measured` checks the
+  profiles, the meals, the well, autoplan off, the rain after every hour, that neither went
+  parched, and that both (and nobody else) were sampled 48 times. It prints the two distances and
+  does not pin them.
+## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
+
+- Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
+  in a day and a `SawDeath` thought, and nothing lasting about ice. The 2026-11 audit counted
+  hundreds of ice-fishing mornings by the same community after a drowning (seeds 5-8).
+- Cause: there was no lasting fear of a kind of thing at all; the only one, the trait
+  `FearsTheDark`, comes from captivity in the deep. `WentThroughIce` (OST-606) was read by nobody.
+- Fix: a new saved `Agent.fears` (`mind/fears.rs`: `Fear { of, strength, since, cause, faced }`, at
+  most four, `FearOf` with all nine kinds of OST-347; not written while empty, so old saves and
+  the digests are untouched) and a `fears_observe` stage after `feel_observe` (`fears.rs`). On
+  `WentThroughIce`, one who climbed out gains Ice 0.7; each person `perception::witnesses` finds at
+  the water tile within 12 (alive, awake, in line of sight) gains 0.5 if the faller drowned, 0.3
+  if not, +0.2 for kin or opinion above 0.5; times (0.6 + caution), times 1.2 under 0.3 cheer;
+  `cause` is the fall's row. A first fear records the appended `EventKind::CameToFear { agent, of }`
+  (Minor, "came_to_fear", filed under Troubles in History, "{name} has come to fear the ice."). How fears of one kind meet and a
+  full set: D106. Nothing reads a fear yet (OST-351 weighs it against fishing the ice).
+- Guard: `crates/hf-sim/tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_leaves_a_fear_of_ice`
+  and `::a_sleeper_in_the_house_does_not_see_it` drive the real path: `fish::caught` on a pond at
+  −8 °C until the roll hits, then one `World::step`. A sleeper lies in plain sight of the ice, so
+  sleep, not a wall, is what is tested. `::one_who_climbs_out_of_the_ice_fears_it_more_than_those_who_saw`
+  pushes a survived fall by hand (none can happen until OST-349). They do not build on the old code.
+- Matching neighbours: the faller is dead when the stage runs and `witnesses` skips the dead; sight
+  is read from the water tile, not the faller's bank tile where `Died` is placed. Not changed here:
+  `strain.rs`'s `SawDeath` still goes to anyone within 10 tiles, asleep or behind walls (#104's
+  "what happens now"); `feel.rs`'s fear at a death already needs sight and wakefulness.
+## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
+
+- Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where
+  they ate touched their mood. A table gave nobody anything they could feel.
+- Cause: `EventKind::Ate` did not say where the meal was eaten, and `strain::observe` read only
+  its quality (`AteWell`).
+- Fix: `Ate` gains `at_table` (eaten on a stool or chair with a table orthogonally beside it) and
+  `starving` (a meal off a table finished with hunger under 0.08; never set at a table, where
+  OST-312 takes only those not starving), both appended with serde defaults.
+  In a community with a finished table within 40 tiles of its home, a meal at the table gives the
+  appended `AteAtTable` (+0.05, half a day) and a meal anywhere else `AteWithoutTable` (−0.05,
+  half a day). A starving eater, and a community without a table, get neither.
+- Guard: `crates/hf-sim/tests/furniture.rs::ate_without_table_stings_only_where_tables_exist`
+  (four camps: no table; a table close by; a table 25 tiles off; starving beside a table). With
+  the new thoughts but without the strain addition it fails: "a table close by", `(false, false)`.
+- Also: `threats::the_watch_passes_round` failed in CI at seed 6 (`[147, 147, 5, 5]`). The meal
+  thoughts move seed 6 onto a tired path: at three of its four nightfall calls only one grown member
+  was rested enough (rest above 0.15) and was not coming off the 02:00 watch, so `set_watch` rightly
+  named the same person. The filter is now `threat::watch_candidates` (same rule and order), and
+  the test counts rotation only on nights with two or more fit; so that a bar nobody can clear at
+  nightfall (OST-1314) is still caught, more than half of all sampled nights must have a choice.
+  Main 37 of 45, this branch 29 of 43; with OST-1314's 0.3 bar restored at nightfall, 13 of 50,
+  which fails.
+
+## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
+
+- The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for
+  days, and each grief fix would have built its own scene.
+- `tests/support/alive.rs::bereaved(seed)` is `party(6, seed)` with two people made partners (+0.9
+  opinion each way), one killed ("bled out") at hour 0, and autoplan on. It returns the tally with
+  its baseline look already taken. `AliveTally::grief_points` reads which looks each curve has.
+  No simulation change.
+- Today on seed 5101 over 20 days: `grief_n` 1, `grief_drop_2d` 0.980, `grief_drop_10d` 0.469,
+  `grief_days` 1.75.
+- These do not measure grief alone. The baseline look is taken before any mood has been worked
+  out (everyone reads 0.0). With the death's three writes of grief turned off (the hardship memory
+  in `life.rs`, the kin loop in `strain.rs`, the feeling in `feel.rs`) the same scene read
+  `grief_drop_2d` 0.446, `grief_drop_10d` -0.750 and `grief_days` 0.875. So a scene with no grief
+  still reads a 2-day drop. The two runs diverge, so the figures do not subtract.
+- `grief_days` is not a recovery time here. The survivor is at the -1.0 mood floor at hour 1 and
+  at every daily look while still in the colony; at hour 42 the mood terms still sum to about
+  -2.45. The figure is when the others had sunk to within 0.10 of the floor. The survivor is
+  exiled for fighting at hour 464 and leaves at hour 474.
+- Guard: `tests/alive_scenarios.rs::a_bereaved_partner_is_measured` checks the scene's setup, that
+  the survivor carries the loss and that one curve was followed from hour 1 with a day-10 point.
+  It holds the three figures only to be finite, so a grief fix has to state its own threshold
+  against a baseline measured on its own commit.
+- Found afterwards: the figures are fragile. By days 2 and 3 the whole party is near the mood
+  floor (held thoughts, and comfort near 0), and the colony empties within the 20 days. Nobody is
+  parched, but one well added to the scene read `grief_drop_2d` 1.007, `grief_drop_10d` -0.278 and
+  `grief_days` 2.33. Do not read one seed's 10-day figure as an effect of grief.
+
+## 2026-12-07 — record where the ice gave way (OST-606, #158)
+
+- Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the
+  bank. Nothing named the water, so no witness, lesson or fear could point at that ice.
+- Cause: `fish::caught` called `life::die` on the 1% roll and returned; the trip's `Fished` row is
+  never pushed for that morning.
+- Fix: the appended `EventKind::WentThroughIce { agent, at, survived }` (Notable, kind name
+  "through_ice", the agent its participant) is pushed with `at` the water tile just before the
+  death; `survived` is false until a fall can be lived through. Narrated "{name} went through the
+  ice.", so the feed shows two lines for one drowning (where, then the death), and History files
+  it under Troubles. Nothing reads it yet, but it takes an event id, so later ids, and the
+  learning rolls seeded by them, shift after the first drowning through the ice.
+- Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
+  −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
+  tile, then `Died`). It does not build on the old code, which has no such event.
 ## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
 
 - Every job waited on a posted order. Personal orders existed only for tending, study,
@@ -45,29 +195,6 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
-
-## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
-
-- Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
-  lit house gave the same thought, `SleptInBed`. Only a house walled with fine stone added
-  anything (`FineHouse`), so building better had no felt result.
-- Cause: the `Slept` handler in `systems/strain.rs` never read the room the bed stood in. The
-  room score (`houses::room_stats`, OST-1402) had no reader.
-- Fix: `houses::room_at(w, p)` gives the room stats of the house whose floor holds `p`, for as
-  many sleepers as it has finished beds (at least one; nobody keeps a bed). After a night of six
-  hours or more in a bed inside a house, `space` below 0.025 (about three floor tiles a sleeper
-  or fewer) adds the appended `SleptCramped` (-0.1, one day, "slept crowded in a cramped room"),
-  and `impressiveness()` above 0.25 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
-  in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
-  a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
-- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of nights in a house cramped and 5.5%
-  fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
-  needs. The cut-offs are set from `examples/sleep_room_census.rs` (seeds 1-8, 200 days, 29,089
-  bed nights): cramped 44%, fine 30%, a room thought on 69% of bed nights, and room mood +0.000 a
-  bed night on average (D105, proposed).
-- Guard: `tests/rooms.rs` `a_cramped_night_and_a_fine_night_feel_different` (a 4-tile room with
-  beds for 3 gives `SleptCramped`; a furnished, lit 16-tile room with beds for 2 gives
-  `SleptInAFineRoom`).
 
 ## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
 
