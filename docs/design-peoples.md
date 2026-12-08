@@ -102,7 +102,10 @@ Senses:
 - Decided (D110, OST-838): every kind with ears hears loud sounds and every kind with a nose
   smells strong smells, each to the sound's or smell's own reach; the species stats are keen
   senses on top (11.2). Hearing is built for screams (OST-462, D111: `perceive::hear`, a
-  scream carries 16 tiles, each wall tile on the line costs 6). There is no ordinary smell yet.
+  scream carries 16 tiles, each wall tile on the line costs 6). Smell is built for a body left
+  lying and a meal on the ground (OST-466, OST-467, D116: on the striped look, carrion 8 tiles,
+  cooking 4 and heeded only by the hungry, each wall tile on the line costs 1). Smoke and rot
+  are not yet smelled.
 
 The depths:
 - Three strata (`world/gen/strata.rs`), worm caves, and two-level caverns in the middle stratum
@@ -1307,6 +1310,12 @@ Smell:
 - A person knows strong smells (smoke, carrion, rot, cooking) within each smell's reach without
   line of sight, and with keen smell r also food items, corpses and creatures within r tiles,
   from the same index.
+- Built (D116, OST-466, OST-467): on each awake person's striped look, a smell reaches its own
+  reach in tiles, less 1 for each solid tile on the line (a built wall or a shut door leaks; rock
+  does not), plus keen smell r; same level only. A body waiting for its rite in the valley smells
+  once it has lain an hour, to 8 tiles: whoever it reaches has `Stench`, refreshed while they
+  smell it. A meal on the ground smells to 4 tiles, and a person heeds it, noting the meal as if
+  seen, only when hungry (fullness below 0.5). Smoke and rot are still to come (OST-839).
 - Cost: as hearing without the buffer, under 0.1 ms.
 
 Cycle:

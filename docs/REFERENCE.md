@@ -1116,6 +1116,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | AteWithoutTable | ate without a table | -0.05 | 0.5 |
 | SleptCramped | slept crowded in a cramped room | -0.1 | 1.0 |
 | SleptInAFineRoom | slept in a fine room | 0.15 | 1.0 |
+| Stench | a stench | -0.1 | 0.25 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -3623,14 +3624,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:617 | died out ({d}) |
 | systems/moving.rs:649 | {}: they {how}. |
 | systems/moving.rs:652 |  /  |
-| systems/perceive.rs:1002 | old age |
-| systems/perceive.rs:1002 | starvation |
-| systems/perceive.rs:1002 | thirst |
-| systems/perceive.rs:1002 | fever |
-| systems/perceive.rs:1002 | poisoning |
-| systems/perceive.rs:1002 | bled out |
-| systems/perceive.rs:1002 | froze |
-| systems/perceive.rs:1003 | turned to stone |
+| systems/perceive.rs:1096 | old age |
+| systems/perceive.rs:1096 | starvation |
+| systems/perceive.rs:1096 | thirst |
+| systems/perceive.rs:1096 | fever |
+| systems/perceive.rs:1096 | poisoning |
+| systems/perceive.rs:1096 | bled out |
+| systems/perceive.rs:1096 | froze |
+| systems/perceive.rs:1097 | turned to stone |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |

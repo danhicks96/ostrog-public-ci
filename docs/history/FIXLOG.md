@@ -1,5 +1,42 @@
 # Fix log
 
+## 2026-12-08 — a hungry person smells the meal behind the wall (OST-467, #184)
+
+- Symptom: a meal lying 3 tiles away behind a wall was unknown to a hungry person beside it.
+  Food on the ground was noted only if seen, or smelled within the keen `smell_radius`, which is
+  0 for humans (`perceive.rs` items loop).
+- Cause: there was no ordinary smell (D110 decided it; nothing built it).
+- Fix: in `perceive::look`, a looker whose fullness is below `HEEDS_FOOD_BELOW` = 0.5 (decide's
+  `hungry`) also notes a `Meal` on the ground that its smell reaches: `COOKING_REACH` = 4 tiles
+  plus keen smell, less `SMELL_WALL_COST` = 1 for each solid tile on the line, same level
+  (`smells`, D116). An ordinary `knowledge.note` through the same notes list; the wall trace runs
+  only for meals within reach of a hungry looker. The cells a look reaches (and the tick's index)
+  take in the cooking reach.
+- Guards: `tests/senses.rs::a_hungry_person_smells_the_cooking` (a meal 3 tiles behind a wall:
+  the hungry human, fullness 0.3, knows it after one look; the fed one, 0.9, does not). Fails on
+  the old code ("a hungry human smells the meal behind the wall"). `tests/perceive_cost.rs`
+  passes.
+
+## 2026-12-08 — a body left lying is smelled (OST-466, #183)
+
+- Symptom: a body waiting for its rite near a house sickened people within 6 tiles once it had
+  lain a day (`health.rs`, the flux), and nobody noticed it: no thought, no sign.
+- Cause: no ordinary smell, and nothing that smelled of death.
+- Fix: `perceive::step` lists the tick's bodies lying in the valley (`rites_due`, not away, an
+  hour or more since the death: `STINK_AFTER`, the hour the dead lie before their rite) with their
+  deaths. On each looker's striped look, the nearest one whose smell reaches them
+  (`CARRION_REACH` = 8 tiles plus keen smell, less 1 for each solid tile on the line, same level;
+  D116) gives the appended `ThoughtKind::Stench` (-0.1, a quarter day, "a stench") with the death
+  as its source. `Thoughts::add` refreshes it while it is smelled, so a body smelled for hours is
+  one thought, and no observation is written. The rite pass is unchanged: it already names the
+  nearest awake member who can reach the body once it has lain its hour.
+- Guards: `tests/senses.rs::the_unburied_dead_are_smelled_and_found` (a body 4 tiles out from a
+  closed house holding one adult who cannot see it: within a day the adult has `Stench` from that
+  death and the body's rite has begun). Fails to compile on the old code (`ThoughtKind::Stench`);
+  with the thought checked by label instead it fails on the smell ("within a day the adult
+  smells the body (begun: Some(1200))": the rite part already held). `tools/enum_order.py` is
+  green.
+
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 
 - Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing

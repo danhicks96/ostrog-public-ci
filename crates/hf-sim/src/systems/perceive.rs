@@ -429,6 +429,8 @@ struct LookOut {
     wet: Option<TilePos>,
     /// Expert cues for the traced person only.
     percepts: Vec<crate::why::Percept>,
+    /// The death of the nearest body left lying that this looker smells (OST-466, D116).
+    stench: Option<crate::ids::EventId>,
 }
 
 pub fn step(w: &mut World) {
@@ -450,12 +452,12 @@ pub fn step(w: &mut World) {
     let needed: std::collections::BTreeSet<Cell> = lookers
         .iter()
         .flat_map(|&i| {
-            // As far as any of their senses could reach (P4).
+            // As far as any of their senses could reach (P4), a meal's smell included (D116).
             let sp = w.agents[i].species_def();
             let reach = sp
                 .sight_radius(1.0)
                 .max(sp.hearing_radius())
-                .max(sp.smell_radius());
+                .max(COOKING_REACH + sp.smell_radius());
             Index::near(w.agents[i].pos, reach)
         })
         .collect();
@@ -473,7 +475,10 @@ pub fn step(w: &mut World) {
     } else {
         Vec::new()
     };
-    let outs = crate::par::map(&lookers, |&i| look(w, i, tick, &index, &stores, &stuck));
+    let bodies = lying(w, tick);
+    let outs = crate::par::map(&lookers, |&i| {
+        look(w, i, tick, &index, &stores, &stuck, &bodies)
+    });
     // Small batches are cheaper to apply directly. For a crowd, no two jobs own the
     // same looking agent. Keep exploration, the inspect trace, and hazards ordered.
     let notes: usize = outs.iter().map(|out| out.notes.len()).sum();
@@ -515,6 +520,7 @@ fn look(
     ix: &Index,
     st: &std::collections::BTreeMap<crate::ids::CommunityId, SharedStore>,
     stuck: &[StuckSite],
+    bodies: &[(TilePos, crate::ids::EventId)],
 ) -> LookOut {
     let mut out = LookOut {
         community: None,
@@ -526,6 +532,7 @@ fn look(
         forgets: Vec::new(),
         wet: None,
         percepts: Vec::new(),
+        stench: None,
     };
     let me = w.agents[i].pos;
     out.community = w.agents[i].community;
@@ -537,7 +544,9 @@ fn look(
     let sight = sight_radius(w, &w.agents[i], tick);
     let hear = sp.hearing_radius();
     let smell = sp.smell_radius();
-    let reach = sight.max(hear).max(smell);
+    // Strong smells (D110, D116): the hungry heed a meal's smell, everyone a body's.
+    let cooking = cooking_reach(&w.agents[i], smell);
+    let reach = sight.max(hear).max(smell).max(cooking);
     let grid = &w.grid;
     let d = |p: TilePos| (p.x - me.x).abs().max((p.y - me.y).abs());
     // Line of sight is most of a look's cost, and many things share a tile (a stockpile's
@@ -574,15 +583,22 @@ fn look(
         memo[at] & VISIBLE != 0
     };
     let near = |p: TilePos, r: i32| p.z == me.z && d(p) <= r;
-    // Items on the ground: seen, or food smelled.
+    // Items on the ground: seen, or food smelled (keen smell), or a meal smelled by the
+    // hungry (OST-467).
     for c in Index::near(me, reach) {
         for &(k, p, tag) in ix.items.get(&c).into_iter().flatten() {
             let food = matches!(k, Known::Item(id) if ix.food.contains(&id));
-            if (food && near(p, smell)) || sees(p) {
+            if (food && near(p, smell))
+                || sees(p)
+                || (cooking > 0
+                    && tag == crate::items::ItemKind::Meal as u16
+                    && smells(grid, p, me, cooking))
+            {
                 seen.push((k, p, tag));
             }
         }
     }
+    out.stench = stench(grid, me, smell, bodies);
     // The community's store is shared knowledge: members know what sits on their own
     // stockpile tiles, on any level, without having to look. Gathered once a tick for
     // all lookers (#238, FIXLOG 2026-10-28 fix-238-perceive-growth), not walked per
@@ -903,6 +919,11 @@ fn apply_agent(a: &mut crate::agents::Agent, tick: u64, out: LookOut) -> SharedL
     for k in out.forgets {
         a.knowledge.forget(k);
     }
+    // Refreshed while it is smelled, never stacked: one thought, not one a look.
+    if let Some(death) = out.stench {
+        a.thoughts
+            .add(crate::mind::ThoughtKind::Stench, tick, Some(death));
+    }
     SharedLook {
         community: out.community,
         percepts: out.percepts,
@@ -935,6 +956,79 @@ fn apply_shared(w: &mut World, i: usize, out: SharedLook) {
     if let Some(p) = out.wet {
         crate::systems::hazards::observe_water(w, i, p);
     }
+}
+
+// ---- Smell (OST-466, OST-467, D110, D116) ----
+//
+// Ordinary smell for every kind with a nose, humans included: a strong smell reaches out to its
+// own reach, less `SMELL_WALL_COST` tiles for each solid tile on the line from it, plus the
+// smeller's keen smell radius (`SpeciesDef::smell_radius`, 0 for humans). On one level only.
+// Smelled on each person's striped look (once a game-minute): what smells lingers, unlike a
+// scream. Two smells so far: a body left lying, and a meal on the ground, which only the hungry
+// heed.
+
+/// How far the smell of a body left lying carries in the open, in tiles (D116).
+pub const CARRION_REACH: i32 = 8;
+/// How far the smell of a meal carries in the open, in tiles (D116).
+pub const COOKING_REACH: i32 = 4;
+/// Tiles of reach a smell loses for each solid tile on the line (D116): air gets through the
+/// cracks of a built wall and under a shut door, and a hill of rock stops it.
+pub const SMELL_WALL_COST: i32 = 1;
+/// A body smells once it has lain this long: the hour the dead lie before their rite (#255).
+pub const STINK_AFTER: u64 = crate::time::TICKS_PER_HOUR;
+/// Fullness below which a person heeds the smell of food (decide's `hungry`, OST-467).
+pub const HEEDS_FOOD_BELOW: f32 = 0.5;
+
+/// Does a smell at `from` with `reach` reach `to`: same level, Chebyshev distance plus
+/// `SMELL_WALL_COST` for each solid tile between within reach. The wall trace only in range.
+fn smells(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, reach: i32) -> bool {
+    let d = (from.x - to.x).abs().max((from.y - to.y).abs());
+    if from.z != to.z || d > reach {
+        return false;
+    }
+    let most = (reach - d) / SMELL_WALL_COST;
+    d + SMELL_WALL_COST * walls_between(grid, from, to, most) <= reach
+}
+
+/// How far a meal's smell reaches this looker (OST-467): the cooking reach and their keen
+/// smell if they are hungry, else 0 (the fed pay it no heed).
+fn cooking_reach(a: &crate::agents::Agent, keen: i32) -> i32 {
+    if a.needs.hunger < HEEDS_FOOD_BELOW {
+        COOKING_REACH + keen
+    } else {
+        0
+    }
+}
+
+/// The death of the nearest body left lying whose smell reaches a looker at `me` with keen
+/// smell `keen` (OST-466), the first of equals in rite order.
+fn stench(
+    grid: &crate::world::WorldGrid,
+    me: TilePos,
+    keen: i32,
+    bodies: &[(TilePos, crate::ids::EventId)],
+) -> Option<crate::ids::EventId> {
+    bodies
+        .iter()
+        .filter(|&&(p, _)| smells(grid, p, me, CARRION_REACH + keen))
+        .min_by_key(|&&(p, _)| (p.x - me.x).abs().max((p.y - me.y).abs()))
+        .map(|&(_, death)| death)
+}
+
+/// The dead lying in the valley waiting for their rite, an hour or more (the same bodies whose
+/// lying a day sickens those near, `health.rs`), with their deaths, in rite order. Gone to
+/// their rite or left unrested, they are off the list and smell no more.
+fn lying(w: &World, tick: u64) -> Vec<(TilePos, crate::ids::EventId)> {
+    w.rites_due
+        .iter()
+        .filter(|r| !r.away && tick.saturating_sub(r.since) >= STINK_AFTER)
+        .filter_map(|r| {
+            w.agents
+                .iter()
+                .find(|a| a.id == r.dead)
+                .map(|a| (a.pos, r.death))
+        })
+        .collect()
 }
 
 // ---- Hearing (OST-462, D110, D111) ----

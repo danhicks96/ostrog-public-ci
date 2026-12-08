@@ -315,3 +315,125 @@ fn a_scream_is_heard_through_one_wall_not_three() {
     hf_sim::systems::perceive::hear(&mut w);
     assert_eq!(w.agents[one].learning.observations.len(), before);
 }
+
+/// OST-466 (#183), D116: a body left lying is a strong smell. A body lies 4 tiles south of a
+/// closed house (wooden walls all round and a shut door, which blocks sight) with one adult
+/// inside. Within a game-day the adult smells it through the house's wall (the `Stench`
+/// thought, caused by the death) and the body's rite has begun: they are named to give it,
+/// or have given it there.
+#[test]
+fn the_unburied_dead_are_smelled_and_found() {
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::ThoughtKind;
+    let mut w = flat(4207);
+    // The house: walls x 24-30, y 24-28, the door at (27, 28) on the south wall.
+    w.build_house(24, 24, 7, 5, 1, M::WOOD, M::WOOD);
+    w.meta.founding_site = TilePos::new(48, 48, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    // Only the two of them: no beasts to wander in.
+    w.agents.retain(|a| a.species == Species::Person);
+    w.rebuild_caches();
+    w.ensure_nav();
+    let idx = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (dead, adult) = (ids[0], ids[1]);
+    let body = TilePos::new(27, 32, 2);
+    let inside = TilePos::new(27, 26, 2);
+    let (d, a) = (idx(&w, dead), idx(&w, adult));
+    w.agents[d].pos = body;
+    w.agents[a].pos = inside;
+    w.agents[a].activity = hf_sim::mind::Activity::Idle;
+    assert!(
+        !hf_sim::mind::perception::line_of_sight(&w.grid, inside, body),
+        "the house is closed: the body cannot be seen from inside"
+    );
+    w.meta.tick = 10 * TICKS_PER_DAY + 8 * TICKS_PER_HOUR;
+    let start = w.meta.tick;
+    hf_sim::systems::life::die(&mut w, dead, "fever".into());
+    let death = w
+        .events
+        .pending
+        .iter()
+        .find_map(|e| match &e.kind {
+            EventKind::Died { agent, .. } if *agent == dead => Some(e.id),
+            _ => None,
+        })
+        .expect("the death is on record");
+    // The senses, the rite and walking, tick by tick: the adult keeps to the house until the
+    // rite calls them out (a whole day's wants would walk them off to the provisions first).
+    let inside_house = |p: TilePos| (25..=29).contains(&p.x) && (25..=27).contains(&p.y);
+    let (mut stench, mut begun) = (None, None);
+    while w.meta.tick < start + TICKS_PER_DAY && (stench.is_none() || begun.is_none()) {
+        w.meta.tick += 1;
+        hf_sim::systems::perceive::step(&mut w);
+        hf_sim::systems::rites::step(&mut w);
+        hf_sim::systems::movement::step(&mut w);
+        let a = idx(&w, adult);
+        if stench.is_none()
+            && w.agents[a]
+                .thoughts
+                .list
+                .iter()
+                .any(|t| t.kind == ThoughtKind::Stench && t.source == Some(death))
+        {
+            stench = Some((w.meta.tick - start, w.agents[a].pos));
+        }
+        let named = w
+            .rites_due
+            .iter()
+            .any(|r| r.dead == dead && r.doer == Some(adult));
+        let given = w.events.pending.iter().any(|e| {
+            matches!(
+                e.kind,
+                EventKind::LaidToRest { agent, by, in_absence: false, .. }
+                    if agent == dead && by == adult
+            )
+        });
+        if begun.is_none() && (named || given) {
+            begun = Some(w.meta.tick - start);
+        }
+    }
+    let Some((_, at)) = stench else {
+        panic!("within a day the adult smells the body (begun: {begun:?})");
+    };
+    assert!(
+        inside_house(at) && !hf_sim::mind::perception::line_of_sight(&w.grid, at, body),
+        "smelled from inside the house, through its wall: {stench:?}"
+    );
+    assert!(
+        begun.is_some(),
+        "within a day the body's rite has begun (stench: {stench:?})"
+    );
+}
+
+/// OST-467 (#184), D116: the smell of a meal carries 4 tiles, a wall tile on the way costing
+/// one, and only the hungry heed it. A meal lies 3 tiles away behind a wall: a hungry human
+/// knows it after one look, a fed one does not.
+#[test]
+fn a_hungry_person_smells_the_cooking() {
+    let mut w = flat(4208);
+    wall(&mut w, 25, 20, 40);
+    let hungry = person(&mut w, SpeciesId::HUMAN, TilePos::new(23, 30, 2));
+    let fed = person(&mut w, SpeciesId::HUMAN, TilePos::new(23, 31, 2));
+    let at = TilePos::new(26, 30, 2);
+    let meal = w.create_item(K::Meal, 1, ItemPlace::Ground(at), 0.5, "test");
+    for i in [hungry, fed] {
+        assert_eq!(w.agents[i].pos.dist(at), 3);
+        assert!(!hf_sim::mind::perception::line_of_sight(
+            &w.grid,
+            w.agents[i].pos,
+            at
+        ));
+    }
+    w.agents[hungry].needs.hunger = 0.3;
+    w.agents[fed].needs.hunger = 0.9;
+    look(&mut w, 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR);
+    assert!(
+        knows(&w, hungry, Known::Item(meal)),
+        "a hungry human smells the meal behind the wall"
+    );
+    assert!(
+        !knows(&w, fed, Known::Item(meal)),
+        "a fed human pays it no heed"
+    );
+}
