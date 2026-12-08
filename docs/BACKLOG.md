@@ -4814,7 +4814,7 @@ A rebuffed suitor should be less likely to try the same person again. A proud ma
 
 ### OST-348 · Nothing counts whether people go back to where they saw someone die: add witness-return keys, starting with the ice
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1028](https://github.com/danhicks96/ostrog-public-ci/pull/1028)
 
 OST-347's target (halve ice drownings without losing more than 25% of the fish) and a related item's (no second ice death within 10 days) need a repeatable number. It belongs in the alive report that every soak prints, not in a separate example. Tracking issue: [#523](https://github.com/danhicks96/ostrog-public-ci/issues/523).
 
