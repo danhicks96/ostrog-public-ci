@@ -448,3 +448,14 @@ Simulation digests change from the first death where a partner or child inherits
 the set is saved with `keepsake_of`, and the heir swaps into it when beside it at the daily clothes
 step. In rags the heir takes another set first, and that one from a distance only when there is no
 other. Others may take it as before. No new saved field and no new random draw.
+
+## 2026-12-08 — Who goes back onto the ice after seeing someone drown (OST-348, #523)
+
+The alive report gains the ice keys (`ice_deaths`, `ice_witnesses`, `ice_witness_return`,
+`ice_witness_before`, `ice_fish`), and `soak --alive` now feeds every event of the tick to the
+tally. Both only read the world, so `tools/ci_digests.py` on this branch, merged with main at
+`459afef`, gives main's four digests: seed 3 tick 0
+`eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`, day 3
+`41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`; seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
+`f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`.
