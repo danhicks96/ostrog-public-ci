@@ -1,16 +1,21 @@
-//! The shared scenes for the alive tests: the party sampled every hour (OST-162) and the
-//! bereaved partner (OST-499).
+//! The shared scenes for the alive tests: the party sampled every hour (OST-162), the bereaved
+//! partner (OST-499) and two temperaments in the same rain (OST-500).
 
 #[path = "support/alive.rs"]
 mod alive;
 
-use hf_sim::agents::Parted;
+use hf_sim::agents::{Parted, Species};
+use hf_sim::ids::TilePos;
+use hf_sim::items::{ItemKind, ItemPlace};
 use hf_sim::mind::bereavement::Tie;
 use hf_sim::mind::feelings::FeelingKind;
 use hf_sim::mind::thoughts::ThoughtKind;
-use hf_sim::mind::{MemKind, Subject};
+use hf_sim::mind::{Dispositions, MemKind, Subject};
+use hf_sim::structures::StructureKind;
+use hf_sim::systems::weather::{Sky, Weather};
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::view::alive::AliveTally;
+use hf_sim::World;
 
 #[test]
 fn a_party_is_sampled_every_hour() {
@@ -93,4 +98,143 @@ fn a_bereaved_partner_is_measured() {
         assert!(value.is_finite(), "{key} is {value}");
         println!("{key} = {value}");
     }
+}
+
+/// 48 hours of the "two temperaments" scene. Holds that the rain stayed, that neither was parched
+/// at any hourly look, and that both were looked at every hour and nobody else was.
+fn two_days(w: &mut World, first: usize, second: usize) -> AliveTally {
+    let rain = Weather {
+        temperature_c: 12.0,
+        sky: Sky::Rain,
+        growth_factor: 0.8,
+        daylight: 0.7,
+        drizzle: false,
+    };
+    assert_eq!(w.weather, rain);
+    let mut t = AliveTally::with_min_hours(24);
+    for hour in 1..=48 {
+        alive::run_hours(w, 1, &mut t);
+        assert_eq!(w.weather, rain, "the rain at hour {hour}");
+        for i in [first, second] {
+            assert_eq!(w.agents[i].needs.parched_ticks, 0, "parched at hour {hour}");
+        }
+    }
+    assert!(!w.meta.autoplan);
+    let looks: Vec<_> = t
+        .person_hours()
+        .iter()
+        .map(|(id, h)| (*id, h.iter().sum::<u32>()))
+        .collect();
+    assert_eq!(
+        looks,
+        vec![(w.agents[first].id, 48), (w.agents[second].id, 48)]
+    );
+    t
+}
+
+/// Today's distance between two opposite temperaments' days, printed (`--no-capture`) as the
+/// "before" for a fix that should widen it. The test holds the scene and the looks behind the
+/// figure to be real. It does not pin the figure, which any change to behaviour may move.
+///
+/// The figure is half the L1 distance between the two people's shares of 48 hourly looks across
+/// the ten activities, in points. One look moved from one activity to another is about 2 points.
+///
+/// It does not measure temperament alone. The two also differ in trait list, skills, age,
+/// starting needs and where they stand, so two people with identical dispositions come out apart
+/// too. Over seeds 5101 to 5120, on the commit that added the scene, identical pairs (all 0.5)
+/// read a median of 11.5 (6.3 to 27.1) and opposite pairs 36.5 (22.9 to 41.7). The ranges
+/// overlap, so compare several seeds, not this one alone. The identical pair on this seed is
+/// printed beside the figure.
+///
+/// It does not see what happens between looks, and autoplan is off, so no work is posted. There
+/// is no dry day to compare with, so it says nothing of what the rain does.
+#[test]
+fn two_temperaments_in_the_same_rain_are_measured() {
+    let low = Dispositions {
+        sociability: 0.1,
+        industry: 0.1,
+        curiosity: 0.1,
+        caution: 0.9,
+        warmth: 0.1,
+        cheerfulness: 0.1,
+        order: 0.1,
+        independence: 0.9,
+    };
+    let high = Dispositions {
+        sociability: 0.9,
+        industry: 0.9,
+        curiosity: 0.9,
+        caution: 0.1,
+        warmth: 0.9,
+        cheerfulness: 0.9,
+        order: 0.9,
+        independence: 0.1,
+    };
+    let (a, b) = alive::opposite();
+    assert_eq!((a, b), (low, high));
+    let (mut w, first, second) = alive::two_temperaments(5101, a, b);
+
+    // The scene: those two and no other people, side by side, each with their profile and six
+    // meals behind them, one well to drink from, and nobody posting work.
+    let people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|p| p.alive && p.species == Species::Person)
+        .map(|p| p.id)
+        .collect();
+    let (one, other) = (&w.agents[first], &w.agents[second]);
+    assert_eq!(people, vec![one.id, other.id]);
+    assert_eq!(
+        (one.pos, other.pos),
+        (TilePos::new(30, 30, 2), TilePos::new(31, 30, 2))
+    );
+    assert_eq!(
+        (one.dispositions, other.dispositions),
+        (Some(low), Some(high))
+    );
+    for x in [30, 31] {
+        let behind = ItemPlace::Ground(TilePos::new(x, 29, 2));
+        let meals: u32 = w
+            .items
+            .iter()
+            .filter(|it| it.kind == ItemKind::Meal && it.place == behind)
+            .map(|it| it.count)
+            .sum();
+        assert_eq!(meals, 6, "meals behind the person at x {x}");
+    }
+    let wells: Vec<_> = w
+        .structures
+        .iter()
+        .filter(|s| s.kind == StructureKind::Well)
+        .map(|s| (s.pos, s.progress))
+        .collect();
+    assert_eq!(wells, vec![(TilePos::new(30, 27, 2), 1.0)]);
+    assert!(!w.meta.autoplan);
+
+    let (one, other) = (one.id, other.id);
+    let t = two_days(&mut w, first, second);
+    let apart = alive::days_apart(&t, one, other);
+    // With two people, each stands half their distance from the mean day, which is what the
+    // report's `day_distance` reads.
+    let from_mean = t.report().get("day_distance").unwrap();
+    assert!(
+        (2.0 * from_mean - apart).abs() < 1e-4,
+        "{apart} apart, {from_mean} from the mean"
+    );
+
+    // The same seed with nothing to tell their dispositions apart.
+    let middle = Dispositions::default();
+    let (mut w, first, second) = alive::two_temperaments(5101, middle, middle);
+    let (x, y) = (w.agents[first].id, w.agents[second].id);
+    assert_eq!(
+        (w.agents[first].dispositions, w.agents[second].dispositions),
+        (Some(middle), Some(middle))
+    );
+    let same = two_days(&mut w, first, second);
+
+    for (id, hours) in t.person_hours() {
+        println!("hours by activity, {id:?}: {hours:?}");
+    }
+    println!("days_apart_opposite = {apart}");
+    println!("days_apart_identical = {}", alive::days_apart(&same, x, y));
 }
