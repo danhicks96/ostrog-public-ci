@@ -496,3 +496,19 @@ between ticks and not saved. `tools/ci_digests.py`: tick 0 is main's (seed 3
 run with and without the stage, the worlds' digests with every observation cleared are equal and
 the event counts match (seed 3: one `Noise` in one person; seed 7: 20 in 9 people). Nothing reads
 `Noise` yet, so what people do is unchanged until OST-463 to OST-465.
+
+## 2026-12-08 — A body left lying is smelled; the hungry smell supper (OST-466, OST-467)
+
+Ordinary smell (D110) on each person's striped look, as D116 sets it: a body waiting for its
+rite smells once it has lain an hour and reaches 8 tiles, a meal on the ground reaches 4, each
+solid tile on the line costs 1, keen smell adds, same level only. Whoever smells a body has the
+appended `Stench` thought (-0.1, a quarter day) from that death, refreshed while it lasts, never
+stacked and with no observation written. A hungry looker (fullness below 0.5) notes a meal its
+smell reaches, as if seen. The rite pass is unchanged. `tools/ci_digests.py` digests are main's at
+`0080efc` (the hearing pass): day 3 seed 3
+`0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7`, seed 7
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633`, the same at `--threads 1` and
+`--threads 8`. Tick 0 is world generation, which this does not touch. In the first three days no
+smell changes what anyone thinks or knows: no body lies an hour within reach of a looker, and no
+hungry looker smells a meal it does not also see. A longer run moves once one does, since
+thoughts and beliefs are saved.
