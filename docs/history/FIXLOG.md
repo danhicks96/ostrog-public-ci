@@ -1,5 +1,31 @@
 # Fix log
 
+## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
+
+- Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
+  lit house gave the same thought, `SleptInBed`. Only a house walled with fine stone added
+  anything (`FineHouse`), so building better had no felt result.
+- Cause: the `Slept` handler in `systems/strain.rs` never read the room the bed stood in. The
+  room score (`houses::room_stats`, OST-1402) had no reader.
+- Fix: `houses::room_at(w, p)` gives the room stats of the house whose floor holds `p`, for as
+  many sleepers as it has finished beds (at least one; nobody keeps a bed). After a night of six
+  hours or more in a bed inside a house, `space` below 0.025 (about three floor tiles a sleeper
+  or fewer) adds the appended `SleptCramped` (-0.1, one day, "slept crowded in a cramped room"),
+  and `impressiveness()` above 0.2 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
+  in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
+  a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
+- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of nights in a house cramped and 5.5%
+  fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
+  needs. The cut-offs are set from `examples/sleep_room_census.rs` on seeds 1-8 with floor dirt
+  (OST-318) counted: at 200 days (23,345 bed nights) 49.6% cramped, 43.7% fine, a room thought on
+  79.9% of bed nights and +0.016 a bed night; at 600 days (97,045 bed nights) 47.2%, 42.3%, 78.9%
+  and +0.016. A first calibration before dirt had fine above 0.25 (+0.000 a bed night then); with
+  dirt that gave -0.019 at 200 days and -0.009 at 600, so fine moved to 0.2 (D105, proposed).
+  The 0.2 shares are read from the per-night room scores of census runs made at 0.25.
+- Guard: `tests/rooms.rs` `a_cramped_night_and_a_fine_night_feel_different` (a 4-tile room with
+  beds for 3 gives `SleptCramped`; a furnished, lit 16-tile room with beds for 2 gives
+  `SleptInAFineRoom`).
+
 ## 2026-12-07 — those who saw the ice give way learn it (OST-448, #155)
 
 - Symptom: a neighbour drowning through the ice in plain sight taught nobody anything about that

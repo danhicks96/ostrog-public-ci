@@ -1114,6 +1114,8 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | LovedOneExiled | someone dear was sent away | -0.4 | 8.0 |
 | AteAtTable | ate at a table | 0.05 | 0.5 |
 | AteWithoutTable | ate without a table | -0.05 | 0.5 |
+| SleptCramped | slept crowded in a cramped room | -0.1 | 1.0 |
+| SleptInAFineRoom | slept in a fine room | 0.15 | 1.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -3736,25 +3738,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:446 | hunger |
-| systems/strain.rs:447 | thirst |
-| systems/strain.rs:448 | weariness |
-| systems/strain.rs:449 | cold |
-| systems/strain.rs:450 | loneliness |
-| systems/strain.rs:451 | discomfort |
-| systems/strain.rs:661 | hunger |
-| systems/strain.rs:699 | from {} |
-| systems/strain.rs:703 | because they were {} |
-| systems/strain.rs:707 | from {n} |
-| systems/strain.rs:765 | {}'s {} |
-| systems/strain.rs:798 | breaking the {label} |
-| systems/strain.rs:826 | eaten in a binge |
-| systems/strain.rs:894 | set by {name} in a rage |
-| systems/strain.rs:974 | wondered where {who} is |
-| systems/strain.rs:975 | the rest of the party is not here |
-| systems/strain.rs:998 | starting a fight |
-| systems/strain.rs:1046 | in a fight |
-| systems/strain.rs:1071 | in a fight |
+| systems/strain.rs:470 | hunger |
+| systems/strain.rs:471 | thirst |
+| systems/strain.rs:472 | weariness |
+| systems/strain.rs:473 | cold |
+| systems/strain.rs:474 | loneliness |
+| systems/strain.rs:475 | discomfort |
+| systems/strain.rs:685 | hunger |
+| systems/strain.rs:723 | from {} |
+| systems/strain.rs:727 | because they were {} |
+| systems/strain.rs:731 | from {n} |
+| systems/strain.rs:789 | {}'s {} |
+| systems/strain.rs:822 | breaking the {label} |
+| systems/strain.rs:850 | eaten in a binge |
+| systems/strain.rs:918 | set by {name} in a rage |
+| systems/strain.rs:998 | wondered where {who} is |
+| systems/strain.rs:999 | the rest of the party is not here |
+| systems/strain.rs:1022 | starting a fight |
+| systems/strain.rs:1070 | in a fight |
+| systems/strain.rs:1095 | in a fight |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
