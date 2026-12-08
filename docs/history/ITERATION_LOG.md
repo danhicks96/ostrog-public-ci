@@ -409,7 +409,8 @@ unchanged.
 ## 2026-12-07 — Same-kind thoughts stack with limits (OST-209)
 
 Simulation digests change for any world where thoughts repeat: quarrels, grief and seen deaths
-now hold a limited number of copies and weigh the further ones less, ghost sightings and seen
-breakdowns now stack, and a quarrel thought saves who it was with (the existing `about` field).
+now hold a limited number of copies and weigh the further ones less (quarrels person by person
+and then across people), ghost sightings and seen breakdowns now stack, and a quarrel thought
+saves who it was with (the existing `about` field).
 Save format is unchanged. An older save holding more copies reads them with the same falloff and
 trims them at the next add of that kind.

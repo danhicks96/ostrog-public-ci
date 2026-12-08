@@ -1440,7 +1440,8 @@ Thoughts each carry a weight and a duration, for example:
   15 days, a lost fey mood -0.4 for 5 days.
 
 A repeat of a thought refreshes it, except for a few kinds that stack to a limit, each further copy
-counting for less (`ThoughtKind::stacking`); quarrels with different people each count in full.
+counting for less (`ThoughtKind::stacking`). Quarrels fall off so among those with one person, and
+again from one person to the next.
 
 Mood combines needs, recent memories and thoughts; stress rises with hardship and breaks a person
 past their threshold.

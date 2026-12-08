@@ -201,15 +201,16 @@ impl ThoughtKind {
     pub fn stacking(self) -> (u8, f32) {
         match self {
             ThoughtKind::LostSomeone => (4, 0.7),
-            ThoughtKind::Quarrel | ThoughtKind::SawDeath | ThoughtKind::GhostSeen => (3, 0.5),
+            ThoughtKind::Quarrel => (4, 0.5),
+            ThoughtKind::SawDeath | ThoughtKind::GhostSeen => (3, 0.5),
             ThoughtKind::SawBreak => (2, 0.5),
             _ => (1, 0.0),
         }
     }
-    /// Whether copies about different people count apart, so only a repeat with the same
-    /// person counts for less.
-    fn per_subject(self) -> bool {
-        self == ThoughtKind::Quarrel
+    /// For a kind counted person by person, how many copies about one person are held. Each
+    /// person's copies fall off among themselves, and then the people's totals do.
+    fn per_person(self) -> Option<u8> {
+        (self == ThoughtKind::Quarrel).then_some(3)
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -304,6 +305,12 @@ impl Thought {
     }
 }
 
+/// What a copy counts for with `stronger` copies (or people) of its kind ahead of it.
+fn falloff_after(kind: ThoughtKind, stronger: usize) -> f32 {
+    let falloff = kind.stacking().1;
+    (0..stronger).fold(1.0, |s, _| s * falloff)
+}
+
 pub const THOUGHT_CAP: usize = 24;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -317,7 +324,7 @@ impl Thoughts {
         self.add_about(kind, None, now, source);
     }
     /// Add a thought. A kind that holds one copy is refreshed by a repeat; one that stacks
-    /// (`ThoughtKind::stacking`) keeps each copy, the oldest giving way at its limit.
+    /// (`ThoughtKind::stacking`) keeps each copy, the oldest giving way at a limit.
     pub fn add_about(
         &mut self,
         kind: ThoughtKind,
@@ -337,19 +344,10 @@ impl Thoughts {
                 return;
             }
         }
-        // A loop, because a save from before the limits may hold more.
-        while self.list.iter().filter(|t| t.kind == kind).count() >= limit {
-            let Some((i, _)) = self
-                .list
-                .iter()
-                .enumerate()
-                .filter(|(_, t)| t.kind == kind)
-                .min_by_key(|(_, t)| t.since)
-            else {
-                break;
-            };
-            self.list.remove(i);
+        if let Some(per) = kind.per_person() {
+            self.make_room(usize::from(per), |t| t.kind == kind && t.about == about);
         }
+        self.make_room(limit, |t| t.kind == kind);
         if self.list.len() >= THOUGHT_CAP {
             // Drop the weakest remaining thought.
             if let Some((i, _)) = self
@@ -369,6 +367,22 @@ impl Thoughts {
             source,
             about,
         });
+    }
+    /// Drop the oldest of the thoughts `of` picks until one more fits under `limit`. A loop,
+    /// because a save from before the limits may hold many more.
+    fn make_room(&mut self, limit: usize, of: impl Fn(&Thought) -> bool) {
+        while self.list.iter().filter(|t| of(t)).count() >= limit {
+            let Some((i, _)) = self
+                .list
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| of(t))
+                .min_by_key(|(_, t)| t.since)
+            else {
+                break;
+            };
+            self.list.remove(i);
+        }
     }
     /// Add a thought whose weight and life are the person's own rather than the kind's
     /// (#392: how hard the arrival hits and how long it lasts is temperament).
@@ -422,8 +436,39 @@ impl Thoughts {
         self.list.retain(|t| t.until > now);
     }
     /// The share of its weight the thought at `i` counts for (OST-209): all of it for the
-    /// strongest copy of a kind (and person, where per subject), less for each weaker one.
+    /// strongest copy of a kind, less for each weaker one. A kind counted person by person
+    /// falls off so among one person's copies, and again from the person whose total is
+    /// strongest to the next.
     pub fn share(&self, i: usize, now: u64) -> f32 {
+        let me = &self.list[i];
+        let own = self.share_among_own(i, now);
+        if me.kind.per_person().is_none() {
+            return own;
+        }
+        let mine = self.person_total(me.kind, me.about, now);
+        // The other people ahead of this one, each counted at their first copy in the list.
+        let ahead = self
+            .list
+            .iter()
+            .enumerate()
+            .filter(|&(j, t)| {
+                t.kind == me.kind
+                    && t.about != me.about
+                    && !self.list[..j]
+                        .iter()
+                        .any(|e| e.kind == t.kind && e.about == t.about)
+                    && match self.person_total(t.kind, t.about, now).total_cmp(&mine) {
+                        Ordering::Greater => true,
+                        Ordering::Equal => t.about < me.about,
+                        Ordering::Less => false,
+                    }
+            })
+            .count();
+        own * falloff_after(me.kind, ahead)
+    }
+    /// The share of the thought at `i` against the other copies of its kind (those about the
+    /// same person only, where the kind is counted person by person).
+    fn share_among_own(&self, i: usize, now: u64) -> f32 {
         let me = &self.list[i];
         let strength = me.faded(now).abs();
         let stronger = self
@@ -433,7 +478,7 @@ impl Thoughts {
             .filter(|&(j, t)| {
                 j != i
                     && t.kind == me.kind
-                    && (!me.kind.per_subject() || t.about == me.about)
+                    && (me.kind.per_person().is_none() || t.about == me.about)
                     && match t.faded(now).abs().total_cmp(&strength) {
                         Ordering::Greater => true,
                         Ordering::Equal => j < i,
@@ -441,8 +486,16 @@ impl Thoughts {
                     }
             })
             .count();
-        let falloff = me.kind.stacking().1;
-        (0..stronger).fold(1.0, |s, _| s * falloff)
+        falloff_after(me.kind, stronger)
+    }
+    /// What one person's copies of a kind come to, before people are set against each other.
+    fn person_total(&self, kind: ThoughtKind, about: Option<crate::ids::AgentId>, now: u64) -> f32 {
+        self.list
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.kind == kind && t.about == about)
+            .map(|(i, t)| t.faded(now).abs() * self.share_among_own(i, now))
+            .sum()
     }
     /// Sum of weights, each fading linearly over its life and counted by its `share`.
     pub fn sum(&self, now: u64) -> f32 {

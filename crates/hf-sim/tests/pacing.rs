@@ -155,11 +155,8 @@ fn hask_presses_plenty_and_lets_go_of_the_broken() {
     for _ in 0..12 {
         // Plenty is about food and mood, not company: keep the village's social need topped up
         // so a Lonely thought (OST-1101) does not push strain over the plenty gate.
-        // The gate also wants nobody ill, and who catches something in these days turns on the
-        // path the valley takes (OST-209), so keep them well too.
         for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {
             a.needs.social = 1.0;
-            a.body.illness = None;
         }
         run(&mut w, 1, &mut ev);
         if w.deity_answers

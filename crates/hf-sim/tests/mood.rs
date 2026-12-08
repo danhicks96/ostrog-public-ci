@@ -336,10 +336,112 @@ fn ten_quarrels_in_two_days_weigh_less_than_three() {
         three.abs() <= 3.0 * one.abs(),
         "three people: {three} vs {one}"
     );
-    // The three newest are kept, aged 0, 0.2 and 0.4 of a day: they count 1, 0.94 and 0.88 of
-    // their weight. With one person the second is halved and the third quartered.
+    // The newest are kept, aged 0, 0.2, 0.4 and 0.6 of a day: they count 1, 0.94, 0.88 and 0.82
+    // of their weight. With one person three are held, the second halved and the third
+    // quartered. With three people four are held: the one quarrelled with twice (1 + 0.82 / 2),
+    // then half of 0.94, then a quarter of 0.88.
     assert!((same - -0.3 * (1.0 + 0.47 + 0.22)).abs() < 1e-5, "{same}");
-    assert!((three - -0.3 * (1.0 + 0.94 + 0.88)).abs() < 1e-5, "{three}");
+    assert!(
+        (three - -0.3 * (1.41 + 0.47 + 0.22)).abs() < 1e-5,
+        "{three}"
+    );
+}
+
+/// Quarrels with these people in turn, all at once.
+fn quarrels_with(people: &[u32]) -> hf_sim::mind::thoughts::Thoughts {
+    let mut t = hf_sim::mind::thoughts::Thoughts::default();
+    for &p in people {
+        t.add_about(
+            hf_sim::mind::ThoughtKind::Quarrel,
+            Some(hf_sim::ids::AgentId(p)),
+            0,
+            None,
+        );
+    }
+    t
+}
+
+/// OST-209: at most three quarrels with one person (1, a half, a quarter), the people then
+/// counted the same way from the strongest total down, and four quarrels held in all.
+#[test]
+fn quarrels_fall_off_per_person_and_then_across_people() {
+    for (people, held, times) in [
+        (&[1; 10][..], 3, 1.75),
+        (&[1, 2, 3][..], 3, 1.75),
+        (&[1, 2, 3, 4][..], 4, 1.875),
+        // A fifth person: the oldest quarrel gives way.
+        (&[1, 2, 3, 4, 5][..], 4, 1.875),
+        // Two with one person and one each with two more: 1.5, then 1 / 2, then 1 / 4.
+        (&[1, 1, 2, 3][..], 4, 2.25),
+        // The person with the larger total leads, whoever came first: 1.5 + 1 / 2.
+        (&[1, 2, 2][..], 3, 2.0),
+        (&[1, 1, 2, 2][..], 4, 2.25),
+        // A fourth quarrel with one person takes that person's oldest, not the other's.
+        (&[2, 1, 1, 1, 1, 1][..], 4, 2.25),
+    ] {
+        let t = quarrels_with(people);
+        assert_eq!(t.list.len(), held, "{people:?}");
+        let want = -0.3 * times;
+        let got = t.sum(0);
+        assert!((got - want).abs() < 1e-5, "{people:?}: {got} vs {want}");
+        assert_eq!(
+            t.sum_of(hf_sim::mind::ThoughtKind::Quarrel, 0),
+            got,
+            "{people:?}"
+        );
+    }
+}
+
+/// OST-209: a repeat of a kind that holds one refreshes that thought where it stands, so what
+/// it came from and whom it is about are not lost.
+#[test]
+fn a_repeat_refreshes_a_single_thought_in_place() {
+    use hf_sim::ids::{AgentId, EventId};
+    use hf_sim::mind::thoughts::Thoughts;
+    use hf_sim::mind::ThoughtKind;
+    let mut t = Thoughts::default();
+    t.add_about(ThoughtKind::Angry, Some(AgentId(7)), 0, Some(EventId(3)));
+    t.add(ThoughtKind::Angry, 10, None);
+    assert_eq!(t.list.len(), 1);
+    let x = t.list[0];
+    assert_eq!(
+        (x.since, x.source, x.about),
+        (10, Some(EventId(3)), Some(AgentId(7)))
+    );
+}
+
+/// OST-209: a save from before the limits may hold many copies; the next add of the kind
+/// brings them down to the limit at once.
+#[test]
+fn an_old_stack_is_trimmed_to_the_limit_on_the_next_add() {
+    use hf_sim::ids::AgentId;
+    use hf_sim::mind::thoughts::{Thought, Thoughts};
+    use hf_sim::mind::ThoughtKind as T;
+    use hf_sim::time::TICKS_PER_DAY;
+    let held_after = |kind: T, old: &[Option<u32>], about: Option<u32>| -> Vec<u64> {
+        let mut t = Thoughts::default();
+        for (n, who) in old.iter().enumerate() {
+            t.list.push(Thought {
+                kind,
+                weight: kind.shape().0,
+                since: n as u64,
+                until: n as u64 + TICKS_PER_DAY,
+                source: None,
+                about: who.map(AgentId),
+            });
+        }
+        t.add_about(kind, about.map(AgentId), 20, None);
+        t.list.iter().map(|x| x.since).collect()
+    };
+    assert_eq!(held_after(T::SawDeath, &[None; 10], None), [8, 9, 20]);
+    // Ten with one person: three of theirs, or four in all when the new one is another's.
+    assert_eq!(held_after(T::Quarrel, &[Some(1); 10], Some(1)), [8, 9, 20]);
+    assert_eq!(
+        held_after(T::Quarrel, &[Some(1); 10], Some(2)),
+        [7, 8, 9, 20]
+    );
+    let six: Vec<Option<u32>> = (0..12).map(|n| Some(n % 6)).collect();
+    assert_eq!(held_after(T::Quarrel, &six, Some(9)), [9, 10, 11, 20]);
 }
 
 /// OST-209: repeated sightings of the dead used to refresh a single thought.
@@ -392,8 +494,8 @@ fn repeats_stack_to_the_limit_of_their_kind() {
     }
 }
 
-/// How far one strain pass moves stress for someone who has quarrelled `n` times with one person.
-fn stress_moved(n: u64) -> f32 {
+/// How far one strain pass moves stress for someone who has quarrelled with these people.
+fn stress_moved(people: &[u32]) -> f32 {
     use hf_sim::time::TICKS_PER_HOUR;
     let (mut w, i, _) = party(5106, 1);
     w.meta.tick = TICKS_PER_HOUR + 900;
@@ -402,9 +504,10 @@ fn stress_moved(n: u64) -> f32 {
     a.needs.thirst = 1.0;
     a.needs.social = 1.0;
     a.stress = 0.2;
-    for _ in 0..n {
-        a.thoughts.add(
+    for &p in people {
+        a.thoughts.add_about(
             hf_sim::mind::ThoughtKind::Quarrel,
+            Some(hf_sim::ids::AgentId(p)),
             TICKS_PER_HOUR + 900,
             None,
         );
@@ -416,7 +519,9 @@ fn stress_moved(n: u64) -> f32 {
 /// OST-209: stress reads a stack as mood does, not as that many separate troubles.
 #[test]
 fn stress_builds_from_the_stacked_weight() {
-    let (none, one, ten) = (stress_moved(0), stress_moved(1), stress_moved(10));
-    let ratio = (ten - none) / (one - none);
-    assert!((ratio - 1.75).abs() < 1e-3, "ratio {ratio}");
+    let (none, one) = (stress_moved(&[]), stress_moved(&[1]));
+    for (people, times) in [(&[1; 10][..], 1.75), (&[1, 2, 3, 4, 5][..], 1.875)] {
+        let ratio = (stress_moved(people) - none) / (one - none);
+        assert!((ratio - times).abs() < 1e-3, "{people:?}: ratio {ratio}");
+    }
 }

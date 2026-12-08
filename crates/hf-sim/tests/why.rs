@@ -60,3 +60,27 @@ fn because_names_a_stacked_thought_once() {
         "quarrelled, slept on the ground"
     );
 }
+
+/// OST-209: the reason names what adds most to mood, a stack counted whole, not the single
+/// heaviest thought: three quarrels add 0.525, more than one 0.4 or 0.35.
+#[test]
+fn because_ranks_a_kind_by_what_its_stack_adds() {
+    let mut w = World::generate(2923, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(1);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let t = w.meta.tick;
+    let a = &mut w.agents[i];
+    a.thoughts.list.clear();
+    a.thoughts.add(ThoughtKind::LostTreasure, t, None);
+    a.thoughts.add(ThoughtKind::FeyLost, t, None);
+    for _ in 0..3 {
+        a.thoughts.add(ThoughtKind::Quarrel, t, None);
+    }
+    assert_eq!(
+        hf_sim::view::why::because(&w, &w.agents[i]),
+        "quarrelled, the work that would not come"
+    );
+}
