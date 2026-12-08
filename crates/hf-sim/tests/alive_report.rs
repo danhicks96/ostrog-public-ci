@@ -2445,6 +2445,10 @@ fn an_ice_death_keeps_its_water_tile_and_its_witnesses() {
     tally.observe_events(&w, &w.last_events);
     assert!(tally.ice_deaths().is_empty());
 
+    // The fisher stands diagonal to the hole, with other ice beside them: the water tile is the
+    // one the ice gave way on (`WentThroughIce`), not the first water beside the bank.
+    w.agents[fisher].pos = TilePos::new(39, 29, 2);
+    assert!(w.grid.get(TilePos::new(40, 29, 2)).is_water());
     let died = alive::drown(&mut w, &mut tally, fisher, water, alive::morning(40, 0));
     let deaths = tally.ice_deaths();
     assert_eq!(deaths.len(), 1);

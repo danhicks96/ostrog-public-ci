@@ -2,14 +2,15 @@
 
 ## 2026-12-07 — count who goes back onto the ice after seeing someone drown (OST-348, #523)
 
-- Seeds 5-8 drowned 5, 3, 9 and 10 people through the ice, and the ice was fished hundreds of
-  times more after each community's first. Nothing in the alive report said whether the people
+- In a 2026-11 audit seeds 5-8 drowned 5, 3, 9 and 10 people through the ice (today's tree: 10,
+  7, 12 and 15 at 600 days), and the ice was fished dozens to hundreds of times more after each
+  community's first. Nothing in the alive report said whether the people
   who saw a drowning went back, so OST-347's target and its siblings had no repeatable number.
   The soak's `--alive` tally was not fed the tick's events either, so even the death keys it
   printed (`cause_repeat`, `lesson_ignored`, the grief keys) stayed at 0 in a soak.
 - `view/alive.rs`: `observe_events` now reads `Fished` rows on the ice and deaths whose cause
-  contains "through the ice". Each such death keeps its water tile (the death's tile, else the
-  first water tile beside it) and its witnesses (`perception::witnesses` on that tile: alive,
+  contains "through the ice". Each such death keeps its water tile (the `at` of the
+  `WentThroughIce` row pushed before it, OST-606, as the fear of the ice reads it) and its witnesses (`perception::witnesses` on that tile: alive,
   awake, within 12 tiles in line of sight, other than the dead). A per-person rolling list of
   ice days gives each witness's mornings on the ice in the 20 days before, and later mornings
   are counted for the 20 days after. `report()` adds `ice_deaths`, `ice_witnesses`,
@@ -19,8 +20,9 @@
 - Guards: `tests/alive_scenarios.rs::a_witness_returning_to_the_ice_is_counted` on the shared
   `thin_ice` scene (`tests/support/alive.rs`: a frozen pond, a fisher drowned by
   `fish::caught`'s own roll, one neighbour in sight and one as close behind a wall). On the base
-  it fails at `ice_witnesses` (`None`, not `Some(1.0)`). `tests/alive_report.rs::
-  an_ice_death_keeps_its_water_tile_and_its_witnesses` pins the record.
+  it fails at `ice_witnesses` (`None`, not `Some(1.0)`). `tests/alive_report.rs::an_ice_death_keeps_its_water_tile_and_its_witnesses`
+  pins the record, with the fisher diagonal to the hole and other ice beside them.
+
 ## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
 
 - The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept

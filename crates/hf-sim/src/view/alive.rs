@@ -355,6 +355,9 @@ pub struct AliveTally {
     ice_days: BTreeMap<AgentId, VecDeque<u64>>,
     /// Every death through the ice seen, in order (OST-348).
     ice_deaths: Vec<IceDeath>,
+    /// Per person: the water tile of their latest fall through the ice not yet matched to their
+    /// death (`WentThroughIce.at`, OST-606), so the death is read at the tile the ice gave way on.
+    ice_fell: BTreeMap<AgentId, TilePos>,
     /// The fish caught through the ice by anyone (OST-348: `ice_fish`).
     ice_fish: u64,
     /// The latest tick `observe_events` was called at (`w.meta.tick`), which a death's 20 days
@@ -393,8 +396,9 @@ pub struct AliveTally {
 pub struct IceDeath {
     pub tick: u64,
     pub dead: AgentId,
-    /// The water tile the ice gave way on: the death's tile if it is water, else the first
-    /// water tile beside it (`ice_water`), else the death's tile.
+    /// The water tile the ice gave way on: the `at` of the `WentThroughIce` row pushed before
+    /// the death (OST-606). Without one (a row not fed), the death's tile if it is water, else the
+    /// first water tile beside it (`ice_water`), else the death's tile.
     pub water: TilePos,
     /// Each witness and their mornings on the ice in the `ICE_WINDOW_DAYS` days before
     /// (the death's own day included, up to the death).
@@ -420,7 +424,8 @@ impl IceDeath {
     }
 }
 
-/// The water tile a death through the ice at `at` went in at: `at` if it is water, else the first
+/// A guess at the water tile a death through the ice at `at` went in at, for a death fed without
+/// its `WentThroughIce` row: `at` if it is water, else the first
 /// water tile among its eight neighbours on its level (the sides first, then the corners), else
 /// `at`. `fish::caught` kills the fisher where they stand, on the bank beside the water they fish.
 fn ice_water(w: &World, at: TilePos) -> TilePos {
@@ -581,6 +586,7 @@ impl AliveTally {
             lesson_ignored: 0,
             ice_days: BTreeMap::new(),
             ice_deaths: Vec::new(),
+            ice_fell: BTreeMap::new(),
             ice_fish: 0,
             ice_now: 0,
             term_sums: [0.0; 4],
@@ -780,6 +786,17 @@ impl AliveTally {
                 self.observe_ice_morning(*agent, e.tick, *count);
                 continue;
             }
+            // Where the ice gave way under someone (OST-606): pushed before their death, so the
+            // death below is read at this tile, the one the fear of the ice (`fears.rs`) reads.
+            if let EventKind::WentThroughIce {
+                agent,
+                at,
+                survived: false,
+            } = &e.kind
+            {
+                self.ice_fell.insert(*agent, *at);
+                continue;
+            }
             let EventKind::Died { agent, cause } = &e.kind else {
                 continue;
             };
@@ -883,17 +900,20 @@ impl AliveTally {
         }
     }
 
-    /// A death through the ice (OST-348), the `Died` row `e` of `dead`. The water tile is found
-    /// from the death's place (`ice_water`); its witnesses are the people `perception::witnesses`
+    /// A death through the ice (OST-348), the `Died` row `e` of `dead`. The water tile is the
+    /// `at` of the `WentThroughIce` row fed before it (OST-606), else a guess from the death's
+    /// place (`ice_water`); its witnesses are the people `perception::witnesses`
     /// gives for that tile at this tick (alive, awake, on its level, within 12 tiles and in line of
     /// sight; children too) other than the dead. Each witness's mornings on the ice in the
-    /// `ICE_WINDOW_DAYS` days before are read from `ice_days` now. A death with no place has no
-    /// water tile and no witnesses, and is not recorded.
+    /// `ICE_WINDOW_DAYS` days before are read from `ice_days` now. A death with neither a fall
+    /// row nor a place has no water tile and no witnesses, and is not recorded. Each row is to be
+    /// fed once: the same `Died` fed twice records the death twice, and the same `Fished` twice
+    /// counts its fish twice (the soak feeds each tick's rows once).
     fn observe_ice_death(&mut self, w: &World, e: &Event, dead: AgentId) {
-        let Some(at) = e.at else {
+        let fell = self.ice_fell.remove(&dead);
+        let Some(water) = fell.or_else(|| e.at.map(|at| ice_water(w, at))) else {
             return;
         };
-        let water = ice_water(w, at);
         let day = e.tick / TICKS_PER_DAY;
         let first = day.saturating_sub(ICE_WINDOW_DAYS);
         let mut before = BTreeMap::new();
@@ -1190,7 +1210,8 @@ impl AliveTally {
     ///   awake and in line of sight of the water tile within 12 tiles on its level at the tick of
     ///   the death, other than the dead (`perception::witnesses`).
     /// - `ice_witness_return`: the witnesses' mornings on the ice in the 20 game days after the
-    ///   death (its own day, after it, to the 20th day after), per witness.
+    ///   death (its own day, after it, to the 20th day after), per witness. A witness who dies or
+    ///   leaves in those days still counts, with the mornings they had.
     /// - `ice_witness_before`: their mornings on the ice in the 20 game days before (the 20th day
     ///   before to the death's own day, up to it), per witness.
     ///   Both read only the deaths whose 20 days after have run out by the latest
