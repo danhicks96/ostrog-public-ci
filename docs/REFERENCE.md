@@ -1111,6 +1111,8 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | FledTheWater | fled the rising water | -0.3 | 3.0 |
 | Relieved | relieved it is over | 0.3 | 2.0 |
 | LovedOneExiled | someone dear was sent away | -0.4 | 8.0 |
+| AteAtTable | ate at a table | 0.05 | 0.5 |
+| AteWithoutTable | ate without a table | -0.05 | 0.5 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -2770,28 +2772,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:794 | very thin |
 | thin.rs:795 | worn almost through |
 | thin.rs:798 |  For {days} days the air about it has been {how}. |
-| threat.rs:360 | a stranger |
-| threat.rs:569 | the last of them went to {} |
-| threat.rs:579 | their family's memory in {} |
-| threat.rs:857 | raided |
-| threat.rs:857 | carried off |
-| threat.rs:1003 | raided |
-| threat.rs:1278 | in a fight with a stranger |
-| threat.rs:1298 | in a fight with a stranger |
-| threat.rs:1460 | here |
-| threat.rs:1464 | east |
-| threat.rs:1465 | north-east |
-| threat.rs:1466 | north |
-| threat.rs:1467 | north-west |
-| threat.rs:1468 | west |
-| threat.rs:1469 | south-west |
-| threat.rs:1470 | south |
-| threat.rs:1471 | south-east |
-| threat.rs:1482 | near |
-| threat.rs:1484 | The strangers from {} are leaving. |
-| threat.rs:1487 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1491 | , told they may eat |
-| threat.rs:1493 | , and have taken {} from the stores |
+| threat.rs:378 | a stranger |
+| threat.rs:587 | the last of them went to {} |
+| threat.rs:597 | their family's memory in {} |
+| threat.rs:875 | raided |
+| threat.rs:875 | carried off |
+| threat.rs:1021 | raided |
+| threat.rs:1296 | in a fight with a stranger |
+| threat.rs:1316 | in a fight with a stranger |
+| threat.rs:1478 | here |
+| threat.rs:1482 | east |
+| threat.rs:1483 | north-east |
+| threat.rs:1484 | north |
+| threat.rs:1485 | north-west |
+| threat.rs:1486 | west |
+| threat.rs:1487 | south-west |
+| threat.rs:1488 | south |
+| threat.rs:1489 | south-east |
+| threat.rs:1500 | near |
+| threat.rs:1502 | The strangers from {} are leaving. |
+| threat.rs:1505 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1509 | , told they may eat |
+| threat.rs:1511 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traps.rs:26 | took from the store |
 | traps.rs:109 | caught in a snare |
@@ -3251,13 +3253,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:120 | selected water is unavailable |
 | systems/act.rs:154 | food gone |
 | systems/act.rs:164 | food moved |
-| systems/act.rs:174 | eat |
-| systems/act.rs:219 | nothing to gather |
-| systems/act.rs:254 | forage |
-| systems/act.rs:331 | {oname} was in the bed |
-| systems/act.rs:333 | the bed was taken |
-| systems/act.rs:429 | they left |
-| systems/act.rs:676 | a poisoning from {} |
+| systems/act.rs:179 | eat |
+| systems/act.rs:226 | nothing to gather |
+| systems/act.rs:261 | forage |
+| systems/act.rs:338 | {oname} was in the bed |
+| systems/act.rs:340 | the bed was taken |
+| systems/act.rs:436 | they left |
+| systems/act.rs:683 | a poisoning from {} |
 | systems/animals.rs:341 | brought down by wolves |
 | systems/animals.rs:348 | brought down by wolves |
 | systems/animals.rs:363 | taken by a wolf |
@@ -3726,25 +3728,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:404 | hunger |
-| systems/strain.rs:405 | thirst |
-| systems/strain.rs:406 | weariness |
-| systems/strain.rs:407 | cold |
-| systems/strain.rs:408 | loneliness |
-| systems/strain.rs:409 | discomfort |
-| systems/strain.rs:619 | hunger |
-| systems/strain.rs:657 | from {} |
-| systems/strain.rs:661 | because they were {} |
-| systems/strain.rs:665 | from {n} |
-| systems/strain.rs:723 | {}'s {} |
-| systems/strain.rs:756 | breaking the {label} |
-| systems/strain.rs:784 | eaten in a binge |
-| systems/strain.rs:852 | set by {name} in a rage |
-| systems/strain.rs:932 | wondered where {who} is |
-| systems/strain.rs:933 | the rest of the party is not here |
-| systems/strain.rs:956 | starting a fight |
-| systems/strain.rs:1004 | in a fight |
-| systems/strain.rs:1029 | in a fight |
+| systems/strain.rs:446 | hunger |
+| systems/strain.rs:447 | thirst |
+| systems/strain.rs:448 | weariness |
+| systems/strain.rs:449 | cold |
+| systems/strain.rs:450 | loneliness |
+| systems/strain.rs:451 | discomfort |
+| systems/strain.rs:661 | hunger |
+| systems/strain.rs:699 | from {} |
+| systems/strain.rs:703 | because they were {} |
+| systems/strain.rs:707 | from {n} |
+| systems/strain.rs:765 | {}'s {} |
+| systems/strain.rs:798 | breaking the {label} |
+| systems/strain.rs:826 | eaten in a binge |
+| systems/strain.rs:894 | set by {name} in a rage |
+| systems/strain.rs:974 | wondered where {who} is |
+| systems/strain.rs:975 | the rest of the party is not here |
+| systems/strain.rs:998 | starting a fight |
+| systems/strain.rs:1046 | in a fight |
+| systems/strain.rs:1071 | in a fight |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
