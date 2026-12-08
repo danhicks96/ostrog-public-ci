@@ -392,6 +392,26 @@ fn quarrels_fall_off_per_person_and_then_across_people() {
     }
 }
 
+/// OST-209: people are ranked by what their copies come to after the falloff, not by the plain
+/// sum of them. Three quarrels with one, faded to half, come to 0.2625 and one fresh quarrel
+/// with another to 0.3, so the fresh one leads: 0.3 + 0.2625 / 2. By plain sums (0.45 against
+/// 0.3) the three would lead and the total would be 0.4125.
+#[test]
+fn people_are_ranked_by_their_stacked_total() {
+    use hf_sim::ids::AgentId;
+    use hf_sim::mind::thoughts::Thoughts;
+    use hf_sim::mind::ThoughtKind;
+    // Five sixths of a quarrel's two days.
+    let now = hf_sim::time::TICKS_PER_DAY * 5 / 3;
+    let mut t = Thoughts::default();
+    for _ in 0..3 {
+        t.add_about(ThoughtKind::Quarrel, Some(AgentId(1)), 0, None);
+    }
+    t.add_about(ThoughtKind::Quarrel, Some(AgentId(2)), now, None);
+    let got = t.sum(now);
+    assert!((got + 0.43125).abs() < 1e-5, "{got}");
+}
+
 /// OST-209: a repeat of a kind that holds one refreshes that thought where it stands, so what
 /// it came from and whom it is about are not lost.
 #[test]
