@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-08 — take a tantrum over someone to their things (OST-226, #309)
+
+- A tantrum broke whatever breakable piece was nearest, whoever it was angry with.
+- A tantrum whose cause is anger at a person now walks to the bed they last slept in, or to where
+  they are, breaks a piece within three tiles of it and names them in the offence. They remember
+  it and think a little less of whoever did it, whether or not they saw. With nothing there, no
+  way there, or the person dead or gone, it breaks the nearest piece as before.
+- `Agent::last_bed` is saved (left out while empty) and `Activity::Smashing` is appended.
+  "Their own bed" is not preferred, because beds are not assigned to anyone in play yet.
+- The entry's second condition is not met. Tantrums breaking nothing on seeds 1-4 over 100 days
+  were 46 of 99 before and 45 of 97 after, against a target of 25%. Only 9 of the 97 were over
+  anger at a person; the 5 that set off all broke something. This was counted with a temporary
+  probe, because the table the entry names (OST-223) does not exist yet.
+- Guard: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things`.
+
 ## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
 
 - The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for

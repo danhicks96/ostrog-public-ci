@@ -6,10 +6,11 @@ use rand::Rng;
 
 use crate::agents::{Agent, Species};
 use crate::events::{BreakExplanation, EventKind, Severity};
-use crate::ids::AgentId;
+use crate::ids::{AgentId, TilePos};
 use crate::mind::thoughts::ThoughtKind;
 use crate::mind::{Activity, MemKind, Subject};
 use crate::rng::{purpose, stream};
+use crate::structures::Structure;
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
 
@@ -699,70 +700,30 @@ pub fn step(w: &mut World) {
             .add(ThoughtKind::Broke, tick, Some(eid));
         match kind {
             Break::Tantrum => {
-                // Break the nearest piece of furniture, if any is close.
-                if let Some((sid, skind, spos, sowner)) = w
-                    .structures
-                    .iter()
-                    .filter(|s| {
-                        s.pos.dist(here) <= 6
-                            && s.pos.z == here.z
-                            && s.progress >= 1.0
-                            && s.kind.breakable_in_anger()
-                    })
-                    .min_by_key(|s| s.pos.dist(here))
-                    .map(|s| (s.id, s.kind, s.pos, s.owner))
-                {
-                    w.structures.retain(|s| s.id != sid);
-                    let label = format!("{skind:?}").to_lowercase();
-                    // #1791: an owner who is not the breaker, and saw it, is wronged by it, not
-                    // just a stranger finding wreckage; the thing is named theirs.
-                    let owner_ix = sowner
-                        .filter(|&o| o != who)
-                        .and_then(|o| w.agents.iter().position(|a| a.id == o));
-                    let what = match owner_ix {
-                        Some(oi) => format!("{}'s {}", w.agents[oi].name, label),
-                        None => label.clone(),
-                    };
-                    let eid = w.events.push(
-                        tick,
-                        Some(spos),
-                        Severity::Notable,
-                        EventKind::FurnitureBroken { agent: who, what },
-                    );
-                    let victim = owner_ix.filter(|&oi| {
-                        // The same `seen` test `offence` applies for an unnamed accuser:
-                        // alive, awake, same z, within 8 tiles of the breaking.
-                        let o = &w.agents[oi];
-                        o.alive
-                            && o.pos.z == spos.z
-                            && o.pos.dist(spos) <= 8
-                            && !o.activity.is_asleep()
-                    });
-                    if let Some(oi) = victim {
-                        w.agents[oi].relate(who, -0.2, 0.0, tick);
-                        w.agents[oi].remember(
-                            tick,
-                            MemKind::Hardship,
-                            Subject::Person(who),
-                            -0.5,
-                            0.8,
-                            Some(eid),
-                        );
-                    }
-                    crate::justice::offence(
-                        w,
-                        i,
-                        victim.map(|oi| w.agents[oi].id),
-                        &format!("breaking the {label}"),
-                        spos,
-                    );
-                }
-                w.reservations.release_all(who);
-                w.agents[i].activity = Activity::Loitering {
-                    ticks_left: TICKS_PER_HOUR as u32,
+                // OST-226: anger at someone takes the tantrum to their things, on foot; with
+                // nothing of theirs to go for, or no way there, it is what is nearest.
+                let aim = match cause {
+                    Cause::Feeling(
+                        crate::mind::feelings::FeelingKind::Anger,
+                        Subject::Person(x),
+                    ) => aim_at(w, x).map(|at| (at, x)),
+                    _ => None,
                 };
-                w.agents[i].activity_ticks = 0;
-                w.agents[i].path.clear();
+                let mut walking = false;
+                if let Some((at, over)) = aim {
+                    w.reservations.release_all(who);
+                    w.agents[i].path.clear();
+                    let walk = Activity::Going {
+                        to: at,
+                        then: Box::new(Activity::Smashing { at, over }),
+                    };
+                    // As for the grief daze: `commit` plans the walk, or leaves them loitering.
+                    crate::systems::decide::commit(w, i, walk);
+                    walking = matches!(w.agents[i].activity, Activity::Going { .. });
+                }
+                if !walking {
+                    smash(w, i, None);
+                }
             }
             Break::Binge => {
                 // Everything to eat within six tiles, up to four helpings.
@@ -1035,6 +996,119 @@ fn struck(w: &mut World, y: usize, x: usize, r: &mut impl Rng) {
             wd.in_anger = true;
         }
     }
+}
+
+/// How far from their bed, or from where they were, a tantrum over someone reaches (OST-226).
+const AIM_REACH: i32 = 3;
+
+/// How far a tantrum aimed at nobody reaches from where it breaks out.
+const TANTRUM_REACH: i32 = 6;
+
+/// The one a tantrum can be over (OST-226): a living person of the valley who is here, not a
+/// beast, not one of a band of outsiders, not the dead or the gone.
+fn resented(w: &World, x: AgentId) -> Option<&Agent> {
+    w.agents
+        .iter()
+        .find(|o| o.id == x && o.alive && o.species == Species::Person && o.band.is_none())
+}
+
+/// The first of the nearest finished, breakable pieces within `reach` of `from`, same level.
+fn nearest_breakable(w: &World, from: TilePos, reach: i32) -> Option<&Structure> {
+    w.structures
+        .iter()
+        .filter(|s| {
+            s.pos.dist(from) <= reach
+                && s.pos.z == from.z
+                && s.progress >= 1.0
+                && s.kind.breakable_in_anger()
+        })
+        .min_by_key(|s| s.pos.dist(from))
+}
+
+/// Where a tantrum over `x` is taken (OST-226): the bed they last slept in, if it still
+/// stands, or else where they are. `None` when there is nothing there to break.
+fn aim_at(w: &World, x: AgentId) -> Option<TilePos> {
+    let o = resented(w, x)?;
+    let at = o
+        .last_bed
+        .and_then(|bed| w.structures.iter().find(|s| s.id == bed))
+        .map_or(o.pos, |s| s.pos);
+    nearest_breakable(w, at, AIM_REACH).map(|_| at)
+}
+
+/// The tantrum of `i` lands. `aim` is the place and the person it was taken to (OST-226): a
+/// piece there goes, and they are the one wronged. With no aim, or nothing left to aim at, the
+/// nearest piece to where `i` stands goes. Then `i` stands about for an hour.
+pub(crate) fn smash(w: &mut World, i: usize, aim: Option<(TilePos, AgentId)>) {
+    let tick = w.meta.tick;
+    let who = w.agents[i].id;
+    let aimed = aim
+        .filter(|&(_, x)| resented(w, x).is_some())
+        .and_then(|(at, x)| nearest_breakable(w, at, AIM_REACH).map(|s| (s, Some(x))));
+    let found = aimed
+        .or_else(|| nearest_breakable(w, w.agents[i].pos, TANTRUM_REACH).map(|s| (s, None)))
+        .map(|(s, over)| (s.id, s.kind, s.pos, s.owner, over));
+    if let Some((sid, skind, spos, sowner, over)) = found {
+        w.structures.retain(|s| s.id != sid);
+        let label = format!("{skind:?}").to_lowercase();
+        // #1791: an owner who is not the breaker, and saw it, is wronged by it, not
+        // just a stranger finding wreckage; the thing is named theirs.
+        let owner_ix = sowner
+            .filter(|&o| o != who)
+            .and_then(|o| w.agents.iter().position(|a| a.id == o));
+        let what = match owner_ix {
+            Some(oi) => format!("{}'s {}", w.agents[oi].name, label),
+            None => label.clone(),
+        };
+        let eid = w.events.push(
+            tick,
+            Some(spos),
+            Severity::Notable,
+            EventKind::FurnitureBroken { agent: who, what },
+        );
+        let victim = owner_ix.filter(|&oi| {
+            // The same `seen` test `offence` applies for an unnamed accuser:
+            // alive, awake, same z, within 8 tiles of the breaking.
+            let o = &w.agents[oi];
+            o.alive && o.pos.z == spos.z && o.pos.dist(spos) <= 8 && !o.activity.is_asleep()
+        });
+        if let Some(oi) = victim {
+            w.agents[oi].relate(who, -0.2, 0.0, tick);
+            w.agents[oi].remember(
+                tick,
+                MemKind::Hardship,
+                Subject::Person(who),
+                -0.5,
+                0.8,
+                Some(eid),
+            );
+        }
+        // OST-226: the one it was over carries it, whether or not they saw it happen.
+        if let Some(o) = over.and_then(|x| w.agents.iter_mut().find(|a| a.id == x)) {
+            o.relate(who, -0.1, 0.0, tick);
+            o.remember(
+                tick,
+                MemKind::Company,
+                Subject::Person(who),
+                -0.6,
+                0.8,
+                Some(eid),
+            );
+        }
+        crate::justice::offence(
+            w,
+            i,
+            over.or(victim.map(|oi| w.agents[oi].id)),
+            &format!("breaking the {label}"),
+            spos,
+        );
+    }
+    w.reservations.release_all(who);
+    w.agents[i].activity = Activity::Loitering {
+        ticks_left: TICKS_PER_HOUR as u32,
+    };
+    w.agents[i].activity_ticks = 0;
+    w.agents[i].path.clear();
 }
 
 enum Break {
