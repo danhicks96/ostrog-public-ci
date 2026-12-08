@@ -427,4 +427,11 @@ now hold a limited number of copies and weigh the further ones less (quarrels pe
 and then across people), ghost sightings and seen breakdowns now stack, and a quarrel thought
 saves who it was with (the existing `about` field).
 Save format is unchanged. An older save holding more copies reads them with the same falloff and
-trims them at the next add of that kind.
+trims them at the next add of that kind. `tools/ci_digests.py` before (main at `8d202e2`) and after (this branch merged with that main):
+
+| run | before | after |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` | `a4e4a66dc9623311f9a9773fc45c6b5f76aa021c9f1275694b5950e26b035a51` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` |

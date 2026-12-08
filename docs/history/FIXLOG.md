@@ -107,10 +107,12 @@
   `an_old_stack_is_trimmed_to_the_limit_on_the_next_add`,
   `tests/why.rs::because_names_a_stacked_thought_once` and
   `because_ranks_a_kind_by_what_its_stack_adds`.
-- Measured with `ostrog soak --opening --alive --seed N --days 120`, breaks per head-year before
-  and after: seeds 1-4, 1.056 and 2.185; seeds 5-8, 1.070 and 0.913; seeds 1-8, 1.063 and 1.485.
-  Single seeds moved between 0.23 and 10.9 times. The within-30% condition on seeds 1-4 is not
-  met on this run, and the 600-day soak has not been run, so #254 stays open.
+- Measured with `HF_SIM_THREADS=1 ostrog soak --opening --alive --seed N --days 120`, before on main
+  at `8d202e2` and after on this branch merged with it (`9fa0cb1`). Breaks per head-year: seeds 1-4,
+  0.842 and 1.013 (+20%, inside the 30% the item allows); seeds 1-16, 1.300 and 1.312 (+1%).
+  Seeds at 3 or more breaks per head-year: 11 and 16 before (seed 9 is 2.83), 11 after.
+- The 4-seed figure is a weak measure: single seeds moved between 0.40 and 3.74 times, and the
+  block of seeds 13-16 moved -42%. The 600-day soak has not been run here.
 
 ## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
 
