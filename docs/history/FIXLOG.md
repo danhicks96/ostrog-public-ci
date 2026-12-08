@@ -21,6 +21,22 @@
   `World::step`: only the watcher holds `Cold`/`Death` at the water tile). The issue asks for
   the shared `thin_ice` scene from OST-348; that has not landed on main, so the test builds on
   the frozen pond already in `fishing.rs`. It fails on the old code at the watcher's lesson.
+## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
+
+- The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
+  their own until it wore out, then took the best set about, wherever the dead's lay.
+- When the heir is a partner or child, the set is now marked as theirs (`keepsake_of`). At the
+  five o'clock clothes step, an heir within one tile of it puts it on, as worn as it was, and
+  their own storied set is left in its place. This comes before anyone in rags looks for a set.
+  Rags (a quarter or less) and a set under a lease are left, and someone already in a keepsake
+  keeps it on until it is rags. Other kin: set down as before.
+- Anyone else may still take the set when their own is rags, and the mark is then dropped. An
+  heir in rags takes any other usable set first, and the one left to them from a distance only
+  when there is no other, so they are not left unclothed; the mark stays.
+- Nothing walks the heir to the set (OST-387, not yet landed), so for now the swap out of sound
+  clothes happens only when they are already beside it at that hour.
+- Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
+  OST-383 cases beside it.
 ## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
 
 - No test put two people of opposite disposition in the same circumstances and compared their days.
