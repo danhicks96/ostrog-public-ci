@@ -47,6 +47,7 @@
   `World::step`: only the watcher holds `Cold`/`Death` at the water tile). The issue asks for
   the shared `thin_ice` scene from OST-348; that has not landed on main, so the test builds on
   the frozen pond already in `fishing.rs`. It fails on the old code at the watcher's lesson.
+
 ## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
 
 - The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
@@ -63,6 +64,7 @@
   clothes happens only when they are already beside it at that hour.
 - Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
   OST-383 cases beside it.
+
 ## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
 
 - No test put two people of opposite disposition in the same circumstances and compared their days.
@@ -95,6 +97,7 @@
   profiles, the meals, the well, autoplan off, the rain after every hour, that neither went
   parched, and that both (and nobody else) were sampled 48 times. It prints the two distances and
   does not pin them.
+
 ## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
 
 - Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
@@ -188,6 +191,7 @@
 - Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
   −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
   tile, then `Died`). It does not build on the old code, which has no such event.
+
 ## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
 
 - Every job waited on a posted order. Personal orders existed only for tending, study,
