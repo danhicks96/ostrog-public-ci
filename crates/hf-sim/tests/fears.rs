@@ -5,9 +5,12 @@
 use hf_sim::agents::Species;
 use hf_sim::events::{EventKind, Severity};
 use hf_sim::ids::{AgentId, EventId, TilePos};
-use hf_sim::mind::fears::FearOf;
+use hf_sim::items::{ItemKind, ItemPlace};
+use hf_sim::mind::fears::{FearOf, Fears};
 use hf_sim::mind::perception::line_of_sight;
 use hf_sim::mind::{Activity, Dispositions};
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::work::{DesignationId, DesignationKind};
 use hf_sim::World;
 
 struct Pond {
@@ -105,7 +108,7 @@ fn frozen_pond(n: usize) -> Pond {
 
 /// Asleep for days yet (no `u64::MAX`: the waking check adds hours to `until`).
 fn sleep(w: &mut World, k: usize) {
-    let until = w.meta.tick + 10 * hf_sim::time::TICKS_PER_DAY;
+    let until = w.meta.tick + 10 * TICKS_PER_DAY;
     w.agents[k].activity = Activity::Sleeping { bed: None, until };
 }
 
@@ -236,5 +239,199 @@ fn one_who_climbs_out_of_the_ice_fears_it_more_than_those_who_saw() {
     assert_eq!(
         w.agents[p.faller].fears.get(FearOf::Ice).map(|f| f.cause),
         Some(fell)
+    );
+}
+
+/// A Fish order at the pond, as the planner posts one (settlement.rs 7c).
+fn post_fishing(w: &mut World, at: TilePos) -> DesignationId {
+    let mut d = hf_sim::systems::settlement::make(w, DesignationKind::Fish, at, 7);
+    d.requirements = vec![];
+    let id = d.id;
+    w.designations.push(d);
+    id
+}
+
+/// The water at `at` stays ice whatever the day brings: the weather as it would be, held at
+/// `c` C or colder, re-forced before each step (the weather system writes it every step).
+fn hold_frozen(w: &mut World, c: f32) {
+    w.force_weather = None;
+    let mut wx = hf_sim::systems::weather::current(w);
+    wx.temperature_c = wx.temperature_c.min(c);
+    w.force_weather = Some(wx);
+    w.weather = wx;
+}
+
+/// `days` of the pond world held frozen, the stores kept full (a fed valley: rule 7's
+/// override never fires) and a Fish order always open on the ice. Each morning's ice fishing
+/// is counted: (by `who`, by anyone). `fearless` clears `who`'s fears before every step.
+fn ice_mornings(p: &mut Pond, who: usize, days: u64, fearless: bool) -> (u32, u32) {
+    let w = &mut p.w;
+    let home = w.communities[0].home;
+    let cid = w.communities[0].id;
+    let id = w.agents[who].id;
+    let (mut mine, mut all) = (0, 0);
+    for t in 0..days * TICKS_PER_DAY {
+        hold_frozen(w, -5.0);
+        if t % TICKS_PER_HOUR == 0 {
+            if hf_sim::systems::settlement::food_days(w, cid) < 5.0 {
+                w.create_item(ItemKind::Meal, 40, ItemPlace::Ground(home), 1.0, "meal");
+            }
+            if !w
+                .designations
+                .iter()
+                .any(|d| !d.done && matches!(d.kind, DesignationKind::Fish))
+            {
+                post_fishing(w, p.spot);
+            }
+        }
+        if fearless {
+            w.agents[who].fears = Fears::default();
+        }
+        w.step();
+        for e in &w.last_events {
+            if let EventKind::Fished {
+                agent, ice: true, ..
+            } = e.kind
+            {
+                all += 1;
+                mine += u32::from(agent == id);
+            }
+        }
+    }
+    (mine, all)
+}
+
+/// OST-351 (#120): one who saw a neighbour drown through the ice takes the ice-fishing order
+/// less, by twin valleys from the same moment, one where they came to fear it and one where
+/// the fear is taken from them: over twenty fed days with a Fish order always open on the ice,
+/// their share of the mornings on it falls by 60% or more. On a day without ice the same
+/// order weighs on them as on anyone.
+#[test]
+fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
+    let mut p = frozen_pond(1);
+    let seer = p.others[0];
+    through_the_ice(&mut p);
+    let fear = p.w.agents[seer].fears.strength(FearOf::Ice);
+    assert!(close(fear, 0.55), "the seer fears the ice: {fear}");
+    hold_frozen(&mut p.w, -5.0);
+    assert!(hf_sim::fish::is_ice(&p.w, p.spot), "the pond is ice");
+    let order = post_fishing(&mut p.w, p.spot);
+    let a = &p.w.agents[seer];
+    let lean = hf_sim::fears::lean(&p.w, a, order, Some(10.0));
+    // 1 - 0.7 * 0.55.
+    assert!(close(lean, 0.615), "the ice order weighs x{lean} on them");
+
+    // No ice, no fear of it: the same order on a thawed day weighs on them as on anyone.
+    let mut thaw = p.w.clone();
+    let mut wx = hf_sim::systems::weather::current(&thaw);
+    wx.temperature_c = 8.0;
+    thaw.force_weather = Some(wx);
+    thaw.weather = wx;
+    assert!(!hf_sim::fish::is_ice(&thaw, p.spot), "the pond has thawed");
+    let lean = hf_sim::fears::lean(&thaw, &thaw.agents[seer], order, Some(10.0));
+    assert_eq!(lean, 1.0, "no ice, nothing feared");
+
+    let started = std::time::Instant::now();
+    let mut calm = Pond {
+        w: p.w.clone(),
+        spot: p.spot,
+        faller: p.faller,
+        others: p.others.clone(),
+    };
+    // The twins run side by side (about two and a half minutes each, optimised).
+    let ((afraid, all_afraid), (fearless, all_fearless)) = std::thread::scope(|sc| {
+        let twin = sc.spawn(|| ice_mornings(&mut calm, seer, 20, true));
+        let mine = ice_mornings(&mut p, seer, 20, false);
+        (mine, twin.join().expect("the fearless twin ran"))
+    });
+    eprintln!(
+        "ice mornings over 20 days: afraid {afraid} of {all_afraid}, fearless {fearless} of \
+         {all_fearless} ({:.1}s)",
+        started.elapsed().as_secs_f32()
+    );
+    assert!(
+        fearless >= 5,
+        "without the fear they fish the ice often enough to measure: {fearless}"
+    );
+    let share = |mine: u32, all: u32| mine as f32 / all.max(1) as f32;
+    assert!(
+        share(afraid, all_afraid) <= 0.4 * share(fearless, all_fearless),
+        "their share of the ice mornings fell from {fearless}/{all_fearless} to \
+         {afraid}/{all_afraid}, less than 60%"
+    );
+}
+
+/// How many times `who` said they fished the ice though afraid of it.
+fn fished_afraid(w: &World, who: AgentId) -> usize {
+    w.events
+        .pending
+        .iter()
+        .filter(|e| {
+            e.severity == Severity::Minor
+                && matches!(&e.kind, EventKind::Chose { agent, what, because }
+                    if *agent == who
+                        && what == "fished the ice"
+                        && because == "though afraid of it, with nothing else to eat")
+        })
+        .count()
+}
+
+/// OST-351, rule 7 (D56): one who fears the ice and is starving, with nothing in the stores,
+/// goes out on it all the same; the fear weighs nothing on the choice, and they say why they
+/// went, once a day however often they decide it.
+#[test]
+fn the_starving_still_fish_the_ice_and_say_they_were_afraid() {
+    let mut p = frozen_pond(1);
+    let seer = p.others[0];
+    through_the_ice(&mut p);
+    let w = &mut p.w;
+    assert!(w.agents[seer].fears.strength(FearOf::Ice) > 0.0);
+    hold_frozen(w, -5.0);
+    assert!(hf_sim::fish::is_ice(w, p.spot), "the pond is ice");
+    // Nothing in the stores and nothing else to do: the ice is the one food there is.
+    w.items.retain(|it| !it.kind.is_food());
+    w.designations.clear();
+    let order = post_fishing(w, p.spot);
+    let cid = w.agents[seer].community.expect("one of the valley");
+    let days = hf_sim::systems::settlement::food_days(w, cid);
+    assert!(days < 1.0, "the stores hold {days} days");
+    let id = w.agents[seer].id;
+    w.trace_why(Some(id));
+    let day = w.meta.tick / TICKS_PER_DAY;
+    for n in 0..2 {
+        let a = &mut w.agents[seer];
+        a.needs.hunger = 0.2;
+        a.activity = Activity::Idle;
+        a.idle_ticks = 0;
+        let a = &w.agents[seer];
+        assert!(hf_sim::fears::starving(a, Some(days)));
+        assert_eq!(
+            hf_sim::fears::lean(w, a, order, Some(days)),
+            1.0,
+            "the fear weighs nothing on the starving"
+        );
+        let mut tries = 0;
+        while matches!(w.agents[seer].activity, Activity::Idle) {
+            tries += 1;
+            assert!(tries < 50, "they never decided");
+            hf_sim::systems::decide::step(w);
+            w.meta.tick += 1;
+        }
+        let c = w
+            .why
+            .as_ref()
+            .and_then(|t| t.latest())
+            .expect("the decision is traced");
+        let chosen = c.options.iter().find(|o| o.chosen).expect("a choice");
+        assert_eq!(chosen.what, "work: fishing", "decision {n}: {c:#?}");
+        assert_eq!(chosen.fear, 1.0, "not held back: {chosen:?}");
+        assert!(!c.because.join("; ").contains("afraid x"));
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    assert_eq!(w.meta.tick / TICKS_PER_DAY, day, "both on the one day");
+    assert_eq!(
+        fished_afraid(w, id),
+        1,
+        "said once that day, not at each decision"
     );
 }
