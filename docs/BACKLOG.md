@@ -3864,7 +3864,7 @@ A sulk is the commonest real-life reaction to a grievance and the easiest for a 
 
 ### OST-226 · A tantrum breaks whatever is nearest: aim it at the resented person's things
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 A tantrum at the bed of the one you resent is a scene with two people in it, and a grievance for the other to carry. Tracking issue: [#309](https://github.com/danhicks96/ostrog-public-ci/issues/309).
 
