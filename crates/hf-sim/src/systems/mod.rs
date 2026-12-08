@@ -112,6 +112,7 @@ pub const PIPELINE: &[Stage] = &[
     ("fate", crate::fate::step),             // how each community is faring (#353)
     ("arcs", crate::arcs::step),             // the troubles going on at once, told as one story
     ("flush", flush::step),
+    ("hear_observe", perceive::hear), // the tick's screams heard through walls by all with ears (OST-462)
     ("culture_observe", culture::observe),
     ("strain_observe", strain::observe),
     ("justice_observe", crate::justice::observe), // deeds seen, deference given (C77)

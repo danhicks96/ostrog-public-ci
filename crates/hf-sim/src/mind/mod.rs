@@ -30,7 +30,7 @@ pub use beliefs::Beliefs;
 pub use dispositions::{Dispositions, SurfaceTrait};
 pub use knowledge::{Knowledge, Known};
 pub use learning::{
-    Evidence, Learning, Lesson, Observation, ObservationKind, OutcomeKind, Reading,
+    Evidence, Learning, Lesson, Observation, ObservationKind, OutcomeKind, Reading, SoundKind,
 };
 pub use memory::{MemKind, Memories, Memory, Record, Relation, Subject};
 pub use needs::Needs;

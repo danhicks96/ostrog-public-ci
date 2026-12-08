@@ -27,6 +27,97 @@
   a raid on the store, the community left the valley on day 36. Low mood counts toward following
   such a move (`systems/moving.rs`); whether this change tipped it was not isolated. Seeds 1, 2
   and 4-8 ended with 28 to 37 people. The 600-day soak has not been run here.
+## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
+
+- Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing
+  at all (species `hearing` 0), and the keen hearing other peoples have only picked up people
+  moving and working on the striped look, never a sound. Nothing for waking, going toward a cry
+  or being frightened by one (OST-463 to OST-465) to read.
+- Cause: there was no hearing pass and nothing that made a sound (D110 decided ordinary hearing;
+  nothing built it).
+- Fix: `World::sounds`, a per-tick buffer of loud sounds (`perceive::Sound`: source tile,
+  loudness in tiles, `SoundKind`, who made it, the event), empty between ticks and not saved.
+  `perceive::hear`, a new stage `hear_observe` right after `flush`, adds the tick's screams from
+  `last_events` (a person's `Wounded` of any kind but frostbite, or a `Died` with a body here and a
+  sudden cause; one a person a tick), then checks every living person, awake or asleep, against
+  every sound: same level and Chebyshev distance within loudness plus keen radius first, and only
+  then a Bresenham wall count. Each solid tile on the line costs `WALL_COST` = 6 tiles; a scream
+  is 16 (D111). A heard sound is a `Noise` observation (appended to `ObservationKind`) at the
+  source tile, Evidence Direct, with the event id, `Reading::Heard(SoundKind)` (appended) and a
+  strength falling from 1 at the source to near 0 at the edge of reach. The screamer does not hear
+  their own. Serial: most ticks have no sound and 20 sounds over 500 people is 10,000 distance
+  checks. `Noise` joins the hand-kept list of written kinds in `mind/learning.rs`.
+- Guards: `tests/senses.rs::a_scream_is_heard_through_one_wall_not_three` (a wound at T; at 8
+  tiles one wall heard, three walls not, a Murrow through three walls heard; 12 tiles in the open
+  heard, 17 not; the buffer does not carry into the next tick) and
+  `tests/perceive_cost.rs::hearing_pass_is_bounded` (20 sounds, 500 people: at most 10,000
+  distance checks and exactly one wall trace per in-range pair). Both fail to compile on the old
+  code (`ObservationKind::Noise`, `perceive::hear`, `World::sounds` do not exist).
+
+## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
+
+- Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
+  lit house gave the same thought, `SleptInBed`. Only a house walled with fine stone added
+  anything (`FineHouse`), so building better had no felt result.
+- Cause: the `Slept` handler in `systems/strain.rs` never read the room the bed stood in. The
+  room score (`houses::room_stats`, OST-1402) had no reader.
+- Fix: `houses::room_at(w, p)` gives the room stats of the house whose floor holds `p`, for as
+  many sleepers as it has finished beds (at least one; nobody keeps a bed). After a night of six
+  hours or more in a bed inside a house, `space` below 0.025 (about three floor tiles a sleeper
+  or fewer) adds the appended `SleptCramped` (-0.1, one day, "slept crowded in a cramped room"),
+  and `impressiveness()` above 0.2 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
+  in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
+  a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
+- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of nights in a house cramped and 5.5%
+  fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
+  needs. The cut-offs are set from `examples/sleep_room_census.rs` on seeds 1-8 with floor dirt
+  (OST-318) counted: at 200 days (23,345 bed nights) 49.6% cramped, 43.7% fine, a room thought on
+  79.9% of bed nights and +0.016 a bed night; at 600 days (97,045 bed nights) 47.2%, 42.3%, 78.9%
+  and +0.016. A first calibration before dirt had fine above 0.25 (+0.000 a bed night then); with
+  dirt that gave -0.019 at 200 days and -0.009 at 600, so fine moved to 0.2 (D105, proposed).
+  The 0.2 shares are read from the per-night room scores of census runs made at 0.25.
+- Guard: `tests/rooms.rs` `a_cramped_night_and_a_fine_night_feel_different` (a 4-tile room with
+  beds for 3 gives `SleptCramped`; a furnished, lit 16-tile room with beds for 2 gives
+  `SleptInAFineRoom`).
+
+## 2026-12-07 — those who saw the ice give way learn it (OST-448, #155)
+
+- Symptom: a neighbour drowning through the ice in plain sight taught nobody anything about that
+  water. Witnesses got an account and a `SawDeath` thought but no observation and no lesson, and
+  `ObservationKind::Cold` was never written.
+- Cause: the outcome hooks in `systems/learn.rs::observe` read collapses, fallen floors and
+  struck water, but not `EventKind::WentThroughIce` (OST-606).
+- Fix: `observe` now reads `WentThroughIce`. Its witnesses come from
+  `mind::perception::witnesses` around the one who fell, as `accounts::witnessed` chooses a
+  death's (awake, grown, same level, within `WITNESS_WITHIN` = 8 tiles, in sight), less the one
+  who fell. Each gets a `Cold` observation at the water tile (Direct, the event's id) and
+  `learn(Cold, Death, Some(at), true, e.tick, Some(e.id))`, which starts at 0.35. The one who
+  fell gets the same only if `survived`, which nothing sets yet. `Cold` joins the hand-kept list
+  of written kinds in `mind/learning.rs`. Lessons are personal state, so a run's digest moves
+  only after someone has watched a drowning through the ice.
+- Guard: `crates/hf-sim/tests/fishing.rs::those_who_saw_the_ice_give_way_learn_it` (the frozen
+  pond of `an_ice_death_is_recorded_at_the_water`; the fisher on the bank, a watcher in sight,
+  a third within 8 tiles but walled in by stone; `fish::caught` until the roll hits, then one
+  `World::step`: only the watcher holds `Cold`/`Death` at the water tile). The issue asks for
+  the shared `thin_ice` scene from OST-348; that has not landed on main, so the test builds on
+  the frozen pond already in `fishing.rs`. It fails on the old code at the watcher's lesson.
+
+## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
+
+- The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
+  their own until it wore out, then took the best set about, wherever the dead's lay.
+- When the heir is a partner or child, the set is now marked as theirs (`keepsake_of`). At the
+  five o'clock clothes step, an heir within one tile of it puts it on, as worn as it was, and
+  their own storied set is left in its place. This comes before anyone in rags looks for a set.
+  Rags (a quarter or less) and a set under a lease are left, and someone already in a keepsake
+  keeps it on until it is rags. Other kin: set down as before.
+- Anyone else may still take the set when their own is rags, and the mark is then dropped. An
+  heir in rags takes any other usable set first, and the one left to them from a distance only
+  when there is no other, so they are not left unclothed; the mark stays.
+- Nothing walks the heir to the set (OST-387, not yet landed), so for now the swap out of sound
+  clothes happens only when they are already beside it at that hour.
+- Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
+  OST-383 cases beside it.
 
 ## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
 
@@ -60,6 +151,7 @@
   profiles, the meals, the well, autoplan off, the rain after every hour, that neither went
   parched, and that both (and nobody else) were sampled 48 times. It prints the two distances and
   does not pin them.
+
 ## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
 
 - Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
@@ -85,6 +177,7 @@
   is read from the water tile, not the faller's bank tile where `Died` is placed. Not changed here:
   `strain.rs`'s `SawDeath` still goes to anyone within 10 tiles, asleep or behind walls (#104's
   "what happens now"); `feel.rs`'s fear at a death already needs sight and wakefulness.
+
 ## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
 
 - Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where
@@ -152,6 +245,7 @@
 - Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
   −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
   tile, then `Died`). It does not build on the old code, which has no such event.
+
 ## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
 
 - Every job waited on a posted order. Personal orders existed only for tending, study,

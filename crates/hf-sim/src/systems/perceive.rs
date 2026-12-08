@@ -936,3 +936,187 @@ fn apply_shared(w: &mut World, i: usize, out: SharedLook) {
         crate::systems::hazards::observe_water(w, i, p);
     }
 }
+
+// ---- Hearing (OST-462, D110, D111) ----
+//
+// Ordinary hearing for every kind with ears, humans included: a loud sound reaches out to its
+// own loudness, less `WALL_COST` tiles for each solid tile on the line from it, plus the
+// listener's keen hearing radius (`SpeciesDef::hearing_radius`, 0 for humans). It is heard
+// whole or not at all, as a `Noise` observation at the source tile, awake or asleep: what a
+// sleeper does with it is OST-463's, what a parent does is OST-464's.
+
+/// How far a scream carries in the open, in tiles (D111).
+pub const SCREAM_LOUDNESS: i32 = 16;
+/// Tiles of reach a sound loses for each solid tile on the straight line from it (D111).
+pub const WALL_COST: i32 = 6;
+
+thread_local! {
+    static HEAR_CHECKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    static HEAR_TRACES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Sound-to-listener distance checks the hearing pass has made on this thread (cost tests).
+pub fn hear_checks() -> u64 {
+    HEAR_CHECKS.with(|c| c.get())
+}
+
+/// Wall traces the hearing pass has made on this thread: one per listener in a sound's reach.
+pub fn hear_traces() -> u64 {
+    HEAR_TRACES.with(|c| c.get())
+}
+
+/// One loud sound this tick: where it is, how far it carries in the open, and what made it.
+/// Transient (`World::sounds`), never saved.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sound {
+    pub at: TilePos,
+    pub loudness: i32,
+    pub kind: crate::mind::SoundKind,
+    /// Who made it, who then does not hear it as a noise.
+    pub source: Option<crate::ids::AgentId>,
+    /// The event it came with, kept on the observation so a later pass can tell whose cry.
+    pub event: Option<crate::ids::EventId>,
+}
+
+impl Sound {
+    pub fn scream(
+        at: TilePos,
+        source: Option<crate::ids::AgentId>,
+        event: Option<crate::ids::EventId>,
+    ) -> Sound {
+        Sound {
+            at,
+            loudness: crate::mind::SoundKind::Scream.loudness(),
+            kind: crate::mind::SoundKind::Scream,
+            source,
+            event,
+        }
+    }
+}
+
+/// Deaths that come without a cry: the body gives out. Every other death of a person in the
+/// valley is sudden (a fall, a beast, rock, water) and is screamed.
+fn quiet_death(cause: &str) -> bool {
+    matches!(
+        cause,
+        "old age" | "starvation" | "thirst" | "fever" | "poisoning" | "bled out" | "froze"
+    ) || cause.starts_with("turned to stone")
+}
+
+/// The tick's screams, from its events: a person wounded (not by frostbite, which creeps) or
+/// dying a sudden death cries out where it happened. One scream a person a tick, the first.
+fn screams(w: &World, out: &mut Vec<Sound>) {
+    use crate::events::EventKind;
+    for e in &w.last_events {
+        let agent = match &e.kind {
+            EventKind::Wounded { agent, kind, .. }
+                if kind != crate::body::WoundKind::Frostbite.label() =>
+            {
+                *agent
+            }
+            EventKind::Died { agent, cause } if !quiet_death(cause) => *agent,
+            _ => continue,
+        };
+        let Some(at) = e.at else {
+            continue;
+        };
+        if out.iter().any(|s| s.source == Some(agent)) {
+            continue;
+        }
+        let person = w
+            .agents
+            .iter()
+            .any(|a| a.id == agent && a.species == crate::agents::Species::Person);
+        if person {
+            out.push(Sound::scream(at, Some(agent), Some(e.id)));
+        }
+    }
+}
+
+/// Solid tiles on the Bresenham line between two tiles of one level, the ends not counted
+/// (the same line `line_of_sight` walks). Stops counting past `most`.
+fn walls_between(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, most: i32) -> i32 {
+    let (mut x0, mut y0) = (from.x, from.y);
+    let (x1, y1) = (to.x, to.y);
+    let dx = (x1 - x0).abs();
+    let dy = -(y1 - y0).abs();
+    let sx = if x0 < x1 { 1 } else { -1 };
+    let sy = if y0 < y1 { 1 } else { -1 };
+    let mut err = dx + dy;
+    let mut walls = 0;
+    loop {
+        if (x0, y0) == (x1, y1) {
+            return walls;
+        }
+        if (x0, y0) != (from.x, from.y) && grid.get(TilePos::new(x0, y0, from.z)).blocks_sight() {
+            walls += 1;
+            if walls > most {
+                return walls;
+            }
+        }
+        let e2 = 2 * err;
+        if e2 >= dy {
+            err += dy;
+            x0 += sx;
+        }
+        if e2 <= dx {
+            err += dx;
+            y0 += sy;
+        }
+    }
+}
+
+/// The hearing pass (OST-462), after `flush`: every living person, awake or asleep, against
+/// every sound of the tick. A distance check first (same level, within the sound's loudness
+/// plus their keen radius); only then the wall trace. Serial: a tick has at most a handful of
+/// sounds, most have none, and 20 sounds over 500 people is 10,000 subtractions, less than
+/// handing the work to the pool would cost. Heard noises are applied in roster order, each
+/// listener's in sound order.
+pub fn hear(w: &mut World) {
+    let mut sounds = std::mem::take(&mut w.sounds);
+    screams(w, &mut sounds);
+    if sounds.is_empty() {
+        return;
+    }
+    let tick = w.meta.tick;
+    let (mut checks, mut traces) = (0u64, 0u64);
+    let mut heard: Vec<(usize, Observation)> = Vec::new();
+    for (i, a) in w.agents.iter().enumerate() {
+        if !a.alive || a.species != crate::agents::Species::Person {
+            continue;
+        }
+        let keen = a.species_def().hearing_radius();
+        for s in &sounds {
+            checks += 1;
+            let reach = s.loudness + keen;
+            let d = (s.at.x - a.pos.x).abs().max((s.at.y - a.pos.y).abs());
+            if s.at.z != a.pos.z || d > reach || s.source == Some(a.id) {
+                continue;
+            }
+            traces += 1;
+            let felt = d + WALL_COST * walls_between(&w.grid, s.at, a.pos, (reach - d) / WALL_COST);
+            if felt > reach {
+                continue;
+            }
+            heard.push((
+                i,
+                Observation {
+                    tick,
+                    pos: s.at,
+                    kind: ObservationKind::Noise,
+                    // How loud it came: 1 at the source, falling to near 0 at the edge of reach.
+                    strength: 1.0 - felt as f32 / (reach + 1) as f32,
+                    evidence: Evidence::Direct,
+                    event: s.event,
+                    full: false,
+                    reading: Some(crate::mind::Reading::Heard(s.kind)),
+                },
+            ));
+        }
+    }
+    HEAR_CHECKS.with(|c| c.set(c.get() + checks));
+    HEAR_TRACES.with(|c| c.set(c.get() + traces));
+    for (i, o) in heard {
+        w.agents[i].learning.observe(o);
+    }
+}

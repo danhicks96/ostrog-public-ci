@@ -99,7 +99,10 @@ Senses:
 - Sight only: radius 12, line of sight on one z-level (`mind/perception.rs:7`).
 - Darkness does not reduce sight. In the dark, work is slower and people have the Dark thought
   (`underground.rs:285-375`).
-- There is no hearing or smell.
+- Decided (D110, OST-838): every kind with ears hears loud sounds and every kind with a nose
+  smells strong smells, each to the sound's or smell's own reach; the species stats are keen
+  senses on top (11.2). Hearing is built for screams (OST-462, D111: `perceive::hear`, a
+  scream carries 16 tiles, each wall tile on the line costs 6). There is no ordinary smell yet.
 
 The depths:
 - Three strata (`world/gen/strata.rs`), worm caves, and two-level caverns in the middle stratum
@@ -1238,7 +1241,7 @@ what a person does, not only how they look:
 |---|---|---|---|
 | diet | omnivore | what they gather, hunt, farm and eat; what famine means to them | partly (food kinds exist; no per-species nutrition) |
 | climate | comfort 2-24 °C, bare | where they settle; cold and heat stress; seasonal migration | cold only, fixed threshold |
-| senses | sight 2, no dark sight, no hearing or smell | what they perceive, and where they can live and work | sight only, darkness ignored |
+| senses | sight 2, no dark sight, no keen hearing or smell (ordinary hearing and smell, D110) | what they perceive, and where they can live and work | sight only, darkness ignored |
 | lifespan | 50-70 | generations per century; how much history one life holds; elders | yes (genome) |
 | size | 150-190 cm, 65 kg | food, carrying, doors, beds, reach, warmth (2.4) | no |
 | social structure | household, pair | who lives with whom, who raises children, group size | household and pair only |
@@ -1273,20 +1276,37 @@ Darkness and dark sight (needed first):
   (`STRIPE = 20`). At 500 people that is 25 lookups a tick against a grid already rebuilt hourly.
   Estimated under 0.02 ms a tick.
 
-Hearing:
-- Acts that make noise emit a noise row in a per-tick buffer: work by kind (mining 14, chopping
-  10, talk 4), fights 12, falls 6.
-- On each perception scan, a person with hearing r collects buffered noises within r tiles
-  through walls, from the existing 16-tile spatial index. They perceive the source as a known
-  location, not a seen thing.
-- Cost: the buffer holds at most a few hundred entries a tick. A cell query per scan is at most 9
-  cells. Estimated under 0.1 ms at 500 people.
+Ordinary and keen senses (D110, OST-838):
+- Every kind with ears hears loud sounds (screams, fights, crashes, singing) out to each sound's
+  own loudness, cut by walls. Every kind with a nose smells strong smells (smoke, carrion, rot,
+  cooking) out to each smell's own reach. Humans have both.
+- The species stats `hearing` and `smell` (0 to 3) are keen senses: quiet presence through rock,
+  faint scent trails. Their radius adds to the ordinary reach. Humans stay at 0 in data
+  (`data/peoples/species/human.toml`), so a human's keen radius adds nothing.
+- Rejected: setting human hearing to 1. Every human would then sense quiet presence through
+  walls at 6 tiles, which is not how people perceive, and the per-look cost would rise for every
+  human.
+
+Hearing (built for screams by OST-462, D111):
+- Loud sounds go into a per-tick buffer (`World::sounds`) with a loudness, their reach in the
+  open in tiles. Today only a scream (16) is made, from a person's wound or sudden death. Fights,
+  crashes and singing are to join with their own loudness (OST-465). Quiet work noise (mining,
+  chopping, talk) is keen hearing's business and is not buffered.
+- Every tick, right after `flush`, one serial pass (`perceive::hear`) checks every living person
+  against every sound on the same level, asleep or awake. A sound is heard when the distance
+  plus 6 tiles for each solid tile on the line between is no more than its loudness plus the
+  listener's keen hearing radius. It is heard as a `Noise` observation at the source, a known
+  place, not a seen thing. Not on the striped look: a one-tick sound would be missed by 19 in
+  20 people.
+- Cost: distance first, walls traced only for listeners in range. 20 sounds and 500 people is
+  10,000 distance checks; most ticks have no sounds at all.
 - Hearing gives the Murrow their world, makes Tranquility mean something, and lets people hear a
   fight or a collapse they cannot see.
 
 Smell:
-- A person with smell r knows food items, corpses and creatures within r tiles without line of
-  sight, from the same index.
+- A person knows strong smells (smoke, carrion, rot, cooking) within each smell's reach without
+  line of sight, and with keen smell r also food items, corpses and creatures within r tiles,
+  from the same index.
 - Cost: as hearing without the buffer, under 0.1 ms.
 
 Cycle:

@@ -1114,6 +1114,8 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | LovedOneExiled | someone dear was sent away | -0.4 | 8.0 |
 | AteAtTable | ate at a table | 0.05 | 0.5 |
 | AteWithoutTable | ate without a table | -0.05 | 0.5 |
+| SleptCramped | slept crowded in a cramped room | -0.1 | 1.0 |
+| SleptInAFineRoom | slept in a fine room | 0.15 | 1.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -1418,7 +1420,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3500 strings (click to open)</summary>
+<details><summary>3521 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2835,7 +2837,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:230 | over {} at {:.2} |
 | why.rs:241 | {}: put off until food and shelter are secure |
 | why.rs:243 | {}: put off while the arrival is fresh |
-| world_state.rs:674 | returned |
+| world_state.rs:681 | returned |
 | mind/attention.rs:42 | the ground |
 | mind/attention.rs:43 | animal sign |
 | mind/attention.rs:44 | a stuck building |
@@ -2889,6 +2891,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/intentions.rs:115 | abandoned |
 | mind/intentions.rs:116 | expired |
 | mind/intentions.rs:117 | superseded |
+| mind/learning.rs:98 | a scream |
 | mind/problems.rs:46 | dangerous water |
 | mind/problems.rs:47 | flooding |
 | mind/problems.rs:48 | food spoiling |
@@ -3564,15 +3567,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:718 | a made limb |
 | systems/health.rs:720 | a wooden leg |
 | systems/health.rs:722 | a wooden hand |
-| systems/learn.rs:203 | from watching {dname} |
-| systems/life.rs:91 | worn out |
-| systems/life.rs:112 | worn |
-| systems/life.rs:160 | starvation |
-| systems/life.rs:218 | thirst |
-| systems/life.rs:351 | of unknown make |
-| systems/life.rs:359 | was given at a pairing |
-| systems/life.rs:522 | old age |
-| systems/life.rs:658 | none of their own people |
+| systems/learn.rs:259 | from watching {dname} |
+| systems/life.rs:130 | worn out |
+| systems/life.rs:186 | worn |
+| systems/life.rs:213 | starvation |
+| systems/life.rs:271 | thirst |
+| systems/life.rs:404 | of unknown make |
+| systems/life.rs:412 | was given at a pairing |
+| systems/life.rs:575 | old age |
+| systems/life.rs:711 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
@@ -3620,6 +3623,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:617 | died out ({d}) |
 | systems/moving.rs:649 | {}: they {how}. |
 | systems/moving.rs:652 |  /  |
+| systems/perceive.rs:1002 | old age |
+| systems/perceive.rs:1002 | starvation |
+| systems/perceive.rs:1002 | thirst |
+| systems/perceive.rs:1002 | fever |
+| systems/perceive.rs:1002 | poisoning |
+| systems/perceive.rs:1002 | bled out |
+| systems/perceive.rs:1002 | froze |
+| systems/perceive.rs:1003 | turned to stone |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
@@ -3736,25 +3747,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:451 | hunger |
-| systems/strain.rs:452 | thirst |
-| systems/strain.rs:453 | weariness |
-| systems/strain.rs:454 | cold |
-| systems/strain.rs:455 | loneliness |
-| systems/strain.rs:456 | discomfort |
-| systems/strain.rs:670 | hunger |
-| systems/strain.rs:708 | from {} |
-| systems/strain.rs:712 | because they were {} |
-| systems/strain.rs:716 | from {n} |
-| systems/strain.rs:774 | {}'s {} |
-| systems/strain.rs:807 | breaking the {label} |
-| systems/strain.rs:835 | eaten in a binge |
-| systems/strain.rs:903 | set by {name} in a rage |
-| systems/strain.rs:983 | wondered where {who} is |
-| systems/strain.rs:984 | the rest of the party is not here |
-| systems/strain.rs:1007 | starting a fight |
-| systems/strain.rs:1055 | in a fight |
-| systems/strain.rs:1080 | in a fight |
+| systems/strain.rs:475 | hunger |
+| systems/strain.rs:476 | thirst |
+| systems/strain.rs:477 | weariness |
+| systems/strain.rs:478 | cold |
+| systems/strain.rs:479 | loneliness |
+| systems/strain.rs:480 | discomfort |
+| systems/strain.rs:694 | hunger |
+| systems/strain.rs:732 | from {} |
+| systems/strain.rs:736 | because they were {} |
+| systems/strain.rs:740 | from {n} |
+| systems/strain.rs:798 | {}'s {} |
+| systems/strain.rs:831 | breaking the {label} |
+| systems/strain.rs:859 | eaten in a binge |
+| systems/strain.rs:927 | set by {name} in a rage |
+| systems/strain.rs:1007 | wondered where {who} is |
+| systems/strain.rs:1008 | the rest of the party is not here |
+| systems/strain.rs:1031 | starting a fight |
+| systems/strain.rs:1079 | in a fight |
+| systems/strain.rs:1104 | in a fight |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -3902,59 +3913,69 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:292 | record |
 | view/alive.rs:300 | stoop |
 | view/alive.rs:300 | none |
-| view/alive.rs:1039 | mood_median |
-| view/alive.rs:1040 | mood_p10 |
-| view/alive.rs:1041 | mood_hi |
-| view/alive.rs:1042 | mood_lo |
-| view/alive.rs:1043 | mood_clamped |
-| view/alive.rs:1044 | mood_spread |
-| view/alive.rs:1045 | mood_p25 |
-| view/alive.rs:1046 | mood_p75 |
-| view/alive.rs:1047 | mood_below_m03 |
-| view/alive.rs:1048 | mood_term_needs |
-| view/alive.rs:1049 | mood_term_recent |
-| view/alive.rs:1050 | mood_term_long |
-| view/alive.rs:1051 | mood_term_thoughts |
-| view/alive.rs:1052 | standing_share |
-| view/alive.rs:1053 | unreadable_share |
-| view/alive.rs:1054 | work_share |
-| view/alive.rs:1055 | talk_share |
-| view/alive.rs:1056 | child_standing_share |
-| view/alive.rs:1057 | child_unreadable_share |
-| view/alive.rs:1058 | child_work_share |
-| view/alive.rs:1059 | child_talk_share |
-| view/alive.rs:1060 | adult_standing_share |
-| view/alive.rs:1061 | adult_unreadable_share |
-| view/alive.rs:1062 | adult_work_share |
-| view/alive.rs:1063 | adult_talk_share |
-| view/alive.rs:1064 | day_distance |
-| view/alive.rs:1065 | act_entropy_sd |
-| view/alive.rs:1067 | ties_saturated |
-| view/alive.rs:1071 | ties_hostile |
-| view/alive.rs:1074 | ties_frozen |
-| view/alive.rs:1075 | ties_frozen_max_days |
-| view/alive.rs:1077 | ties_to_dead_share |
-| view/alive.rs:1080 | grief_drop_2d |
-| view/alive.rs:1081 | grief_drop_10d |
-| view/alive.rs:1082 | grief_days |
-| view/alive.rs:1083 | grief_n |
-| view/alive.rs:1084 | cause_repeat |
-| view/alive.rs:1085 | lesson_ignored |
-| view/alive.rs:1086 | glance_major_n |
-| view/alive.rs:1087 | glance_missed_major |
-| view/alive.rs:1088 | feed_lines_day |
-| view/alive.rs:1089 | feed_folded_day |
-| view/alive.rs:1092 | glance_missed_major_died |
-| view/alive.rs:1093 | glance_missed_major_captured |
-| view/alive.rs:1094 | glance_missed_major_broke |
-| view/alive.rs:1095 | glance_missed_major_exiled |
-| view/alive.rs:1096 | glance_missed_major_born |
-| view/alive.rs:1097 | glance_missed_major_paired |
-| view/alive.rs:1098 | glance_missed_major_returned |
-| view/alive.rs:1149 | children |
-| view/alive.rs:1154 | adults |
-| view/alive.rs:1175 | {name}_bottom |
-| view/alive.rs:1177 | {name}_top |
+| view/alive.rs:321 | work_hours_build |
+| view/alive.rs:322 | work_hours_farm |
+| view/alive.rs:323 | work_hours_cook |
+| view/alive.rs:324 | work_hours_craft |
+| view/alive.rs:325 | work_hours_haul |
+| view/alive.rs:326 | work_hours_hunt_fish |
+| view/alive.rs:327 | work_hours_mine |
+| view/alive.rs:328 | work_hours_tend |
+| view/alive.rs:1112 | mood_median |
+| view/alive.rs:1113 | mood_p10 |
+| view/alive.rs:1114 | mood_hi |
+| view/alive.rs:1115 | mood_lo |
+| view/alive.rs:1116 | mood_clamped |
+| view/alive.rs:1117 | mood_spread |
+| view/alive.rs:1118 | mood_p25 |
+| view/alive.rs:1119 | mood_p75 |
+| view/alive.rs:1120 | mood_below_m03 |
+| view/alive.rs:1121 | mood_term_needs |
+| view/alive.rs:1122 | mood_term_recent |
+| view/alive.rs:1123 | mood_term_long |
+| view/alive.rs:1124 | mood_term_thoughts |
+| view/alive.rs:1125 | standing_share |
+| view/alive.rs:1126 | unreadable_share |
+| view/alive.rs:1127 | work_share |
+| view/alive.rs:1128 | talk_share |
+| view/alive.rs:1129 | child_standing_share |
+| view/alive.rs:1130 | child_unreadable_share |
+| view/alive.rs:1131 | child_work_share |
+| view/alive.rs:1132 | child_talk_share |
+| view/alive.rs:1133 | adult_standing_share |
+| view/alive.rs:1134 | adult_unreadable_share |
+| view/alive.rs:1135 | adult_work_share |
+| view/alive.rs:1136 | adult_talk_share |
+| view/alive.rs:1137 | day_distance |
+| view/alive.rs:1138 | act_entropy_sd |
+| view/alive.rs:1140 | ties_saturated |
+| view/alive.rs:1144 | ties_hostile |
+| view/alive.rs:1147 | ties_frozen |
+| view/alive.rs:1148 | ties_frozen_max_days |
+| view/alive.rs:1150 | ties_to_dead_share |
+| view/alive.rs:1153 | grief_drop_2d |
+| view/alive.rs:1154 | grief_drop_10d |
+| view/alive.rs:1155 | grief_days |
+| view/alive.rs:1156 | grief_n |
+| view/alive.rs:1157 | cause_repeat |
+| view/alive.rs:1158 | lesson_ignored |
+| view/alive.rs:1159 | glance_major_n |
+| view/alive.rs:1160 | glance_missed_major |
+| view/alive.rs:1161 | feed_lines_day |
+| view/alive.rs:1162 | feed_folded_day |
+| view/alive.rs:1165 | glance_missed_major_died |
+| view/alive.rs:1166 | glance_missed_major_captured |
+| view/alive.rs:1167 | glance_missed_major_broke |
+| view/alive.rs:1168 | glance_missed_major_exiled |
+| view/alive.rs:1169 | glance_missed_major_born |
+| view/alive.rs:1170 | glance_missed_major_paired |
+| view/alive.rs:1171 | glance_missed_major_returned |
+| view/alive.rs:1175 | work_top_family_share |
+| view/alive.rs:1176 | work_top_family_n |
+| view/alive.rs:1256 | children |
+| view/alive.rs:1261 | adults |
+| view/alive.rs:1282 | {name}_bottom |
+| view/alive.rs:1284 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
@@ -4330,34 +4351,36 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/experience.rs:241 | the ground |
 | view/experience.rs:242 | animal sign |
 | view/experience.rs:243 | a stuck building site |
-| view/experience.rs:252 | good ground: crops would do well here |
-| view/experience.rs:255 | fair ground: crops would grow at {pct}% of the pace |
-| view/experience.rs:258 | poor ground: crops would grow at {pct}% of the pace |
-| view/experience.rs:261 | a {} passed near |
-| view/experience.rs:264 | stuck for want of {count} {} |
-| view/experience.rs:271 | harm |
-| view/experience.rs:272 | illness |
-| view/experience.rs:273 | loss |
-| view/experience.rs:274 | displacement |
-| view/experience.rs:275 | death |
-| view/experience.rs:276 | safety |
-| view/experience.rs:277 | benefit |
-| view/experience.rs:278 | discovery |
-| view/experience.rs:279 | no change |
-| view/experience.rs:291 | someone |
-| view/experience.rs:294 | directly observed |
-| view/experience.rs:295 | inferred |
-| view/experience.rs:296 | told by {} |
-| view/experience.rs:297 | misled by {} |
-| view/experience.rs:298 | remembered event #{} |
-| view/experience.rs:304 | open |
-| view/experience.rs:305 | attempted |
-| view/experience.rs:306 | resolved |
-| view/experience.rs:307 | failed |
-| view/experience.rs:308 | abandoned |
-| view/experience.rs:315 | pending |
-| view/experience.rs:316 | succeeded |
-| view/experience.rs:317 | failed |
+| view/experience.rs:244 | a noise |
+| view/experience.rs:253 | good ground: crops would do well here |
+| view/experience.rs:256 | fair ground: crops would grow at {pct}% of the pace |
+| view/experience.rs:259 | poor ground: crops would grow at {pct}% of the pace |
+| view/experience.rs:262 | a {} passed near |
+| view/experience.rs:264 | heard {} |
+| view/experience.rs:266 | stuck for want of {count} {} |
+| view/experience.rs:273 | harm |
+| view/experience.rs:274 | illness |
+| view/experience.rs:275 | loss |
+| view/experience.rs:276 | displacement |
+| view/experience.rs:277 | death |
+| view/experience.rs:278 | safety |
+| view/experience.rs:279 | benefit |
+| view/experience.rs:280 | discovery |
+| view/experience.rs:281 | no change |
+| view/experience.rs:293 | someone |
+| view/experience.rs:296 | directly observed |
+| view/experience.rs:297 | inferred |
+| view/experience.rs:298 | told by {} |
+| view/experience.rs:299 | misled by {} |
+| view/experience.rs:300 | remembered event #{} |
+| view/experience.rs:306 | open |
+| view/experience.rs:307 | attempted |
+| view/experience.rs:308 | resolved |
+| view/experience.rs:309 | failed |
+| view/experience.rs:310 | abandoned |
+| view/experience.rs:317 | pending |
+| view/experience.rs:318 | succeeded |
+| view/experience.rs:319 | failed |
 | view/fold.rs:18 | suspected:{} |
 | view/fold.rs:19 | true_dream:{what} |
 | view/fold.rs:21 | carried_off:{}:{}:{} |
@@ -8652,25 +8675,26 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 67 | fate | `crate::fate::step` | how each community is faring (#353) |
 | 68 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
 | 69 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
-| 70 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
-| 71 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
-| 72 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
-| 73 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
-| 74 | feel_observe | `feel::observe` | events felt by those they touch |
-| 75 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
-| 76 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 77 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 78 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 79 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 80 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 81 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 82 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 83 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 84 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 85 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 86 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 87 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 88 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 70 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
+| 71 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
+| 72 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
+| 73 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
+| 74 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
+| 75 | feel_observe | `feel::observe` | events felt by those they touch |
+| 76 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
+| 77 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 78 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 79 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 80 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 81 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 82 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 83 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 84 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 85 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 86 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 87 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 88 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 89 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 

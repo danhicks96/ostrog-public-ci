@@ -13,6 +13,15 @@ use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
 
+/// A night in a room with less space than this (`houses::RoomStats::space`) is cramped (OST-317,
+/// D105): about three floor tiles a sleeper or fewer. Set from `examples/sleep_room_census.rs`
+/// (seeds 1-8, with floor dirt): 50% of bed nights at 200 days, 47% at 600.
+pub const CRAMPED_SPACE: f32 = 0.025;
+/// A night in a room more impressive than this is a night in a fine room (OST-317, D105): 44% of
+/// bed nights at 200 days and 42% at 600 in the same census, so that with dirt counted the room
+/// thoughts come to about +0.016 a bed night (above 0.25 they came to -0.019 and -0.009).
+pub const FINE_ROOM: f32 = 0.2;
+
 /// Thoughts from the events of this tick. Runs after flush, like culture::observe.
 pub fn observe(w: &mut World) {
     let tick = w.meta.tick;
@@ -47,7 +56,9 @@ pub fn observe(w: &mut World) {
                 in_bed,
             } => {
                 let in_bed = *in_bed;
-                // #274: a bed in a house of fine stone is a better night.
+                // #274: a bed in a house of fine stone is a better night. OST-317: the room the
+                // bed stands in is felt too: too little floor for its beds is a cramped night, a
+                // room worth being in a fine one. (FineHouse is left to OST-366 to replace.)
                 if *hours >= 6.0 && in_bed {
                     let fine = w
                         .agents
@@ -56,6 +67,19 @@ pub fn observe(w: &mut World) {
                         .is_some_and(|a| crate::houses::fine_stone(w, a.pos).is_some());
                     if fine {
                         add(w, *agent, ThoughtKind::FineHouse, src);
+                    }
+                    let room = w
+                        .agents
+                        .iter()
+                        .find(|a| a.id == *agent)
+                        .and_then(|a| crate::houses::room_at(w, a.pos));
+                    if let Some(r) = room {
+                        if r.space < CRAMPED_SPACE {
+                            add(w, *agent, ThoughtKind::SleptCramped, src);
+                        }
+                        if r.impressiveness() > FINE_ROOM {
+                            add(w, *agent, ThoughtKind::SleptInAFineRoom, src);
+                        }
                     }
                 }
                 if *hours >= 6.0 {

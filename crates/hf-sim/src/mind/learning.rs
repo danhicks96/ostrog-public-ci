@@ -45,6 +45,9 @@ pub enum ObservationKind {
     Tracks,
     /// Why a building site is stuck, read by one who knows building (#569).
     Joint,
+    /// A loud sound heard, at its source tile, through walls or not (OST-462, D111). Appended:
+    /// saved by position.
+    Noise,
 }
 
 /// Cues no code writes yet. Each wiring slice removes its kind here and from the test's
@@ -71,6 +74,30 @@ pub enum Reading {
         kind: crate::items::ItemKind,
         count: u32,
     },
+    /// What made a `Noise` that was heard (OST-462). Appended: saved by position.
+    Heard(SoundKind),
+}
+
+/// What makes a loud sound (OST-462, D111). Saved inside `Reading::Heard`: append-only.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+pub enum SoundKind {
+    /// A person cried out at a wound or a violent death.
+    Scream,
+}
+
+impl SoundKind {
+    /// How far it carries in the open, in tiles (D111).
+    pub fn loudness(self) -> i32 {
+        match self {
+            SoundKind::Scream => 16,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            SoundKind::Scream => "a scream",
+        }
+    }
 }
 
 /// How the information reached this person. A told or remembered fact is not the same as a
@@ -274,10 +301,11 @@ mod tests {
 
     #[test]
     fn reserved_cues_are_listed() {
-        // Hand-kept: the kinds that perception or learning write today. Heat, Cold, Fire, Smoke,
+        // Hand-kept: the kinds that perception or learning write today. Heat, Fire, Smoke,
         // Spoilage and ResourceDepletion are not written yet and are wired by separate slices;
-        // add each here when it is.
+        // add each here when it is. Cold is written by a fall through the ice (OST-448).
         let written = [
+            ObservationKind::Cold,
             ObservationKind::WaterDepth,
             ObservationKind::Flooding,
             ObservationKind::Wetness,
@@ -286,6 +314,7 @@ mod tests {
             ObservationKind::Soil,
             ObservationKind::Tracks,
             ObservationKind::Joint,
+            ObservationKind::Noise,
         ];
         assert_eq!(RESERVED.len(), 6);
         for k in RESERVED {
