@@ -99,7 +99,7 @@ Senses:
 - Sight only: radius 12, line of sight on one z-level (`mind/perception.rs:7`).
 - Darkness does not reduce sight. In the dark, work is slower and people have the Dark thought
   (`underground.rs:285-375`).
-- There is no hearing or smell yet. Decided (D110, OST-838): every kind with ears will hear loud
+- There is no ordinary hearing or smell yet. Decided (D110, OST-838): every kind with ears will hear loud
   sounds and every kind with a nose will smell strong smells, each to the sound's or smell's own
   reach; the species stats are keen senses on top (11.2).
 
@@ -1290,8 +1290,8 @@ Hearing:
 - Acts that make noise emit a noise row in a per-tick buffer: work by kind (mining 14, chopping
   10, talk 4), fights 12, falls 6.
 - On each perception scan, a person collects buffered noises within the noise's loudness, cut
-  by walls, plus their keen hearing radius r, from the existing 16-tile spatial index. They perceive the source as a known
-  location, not a seen thing.
+  by walls, plus their keen hearing radius r, from the existing 16-tile spatial index. They
+  perceive the source as a known location, not a seen thing.
 - Cost: the buffer holds at most a few hundred entries a tick. A cell query per scan is at most 9
   cells. Estimated under 0.1 ms at 500 people.
 - Hearing gives the Murrow their world, makes Tranquility mean something, and lets people hear a
@@ -1299,8 +1299,8 @@ Hearing:
 
 Smell:
 - A person knows strong smells (smoke, carrion, rot, cooking) within each smell's reach without
-  line of sight, and with keen smell r also food items, corpses and creatures within r tiles
-  more, from the same index.
+  line of sight, and with keen smell r also food items, corpses and creatures within r tiles,
+  from the same index.
 - Cost: as hearing without the buffer, under 0.1 ms.
 
 Cycle:
