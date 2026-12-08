@@ -4832,7 +4832,7 @@ A near miss is the most natural source of fear, and a story beat in its own righ
 
 ### OST-350 · Watching a neighbour drown through the ice leaves no fear: form fear of ice from what was seen or survived
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1015](https://github.com/danhicks96/ostrog-public-ci/pull/1015)
 
 This is the source the watcher can follow: someone saw it happen, and now won't go there. Tracking issue: [#104](https://github.com/danhicks96/ostrog-public-ci/issues/104).
 

@@ -1,5 +1,30 @@
 # Fix log
 
+## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
+
+- Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
+  in a day and a `SawDeath` thought, and nothing lasting about ice. The 2026-11 audit counted
+  hundreds of ice-fishing mornings by the same community after a drowning (seeds 5-8).
+- Cause: there was no lasting fear of a kind of thing at all; the only one, the trait
+  `FearsTheDark`, comes from captivity in the deep. `WentThroughIce` (OST-606) was read by nobody.
+- Fix: a new saved `Agent.fears` (`mind/fears.rs`: `Fear { of, strength, since, cause, faced }`, at
+  most four, `FearOf` with all nine kinds of OST-347; not written while empty, so old saves and
+  the digests are untouched) and a `fears_observe` stage after `feel_observe` (`fears.rs`). On
+  `WentThroughIce`, one who climbed out gains Ice 0.7; each person `perception::witnesses` finds at
+  the water tile within 12 (alive, awake, in line of sight) gains 0.5 if the faller drowned, 0.3
+  if not, +0.2 for kin or opinion above 0.5; times (0.6 + caution), times 1.2 under 0.3 cheer;
+  `cause` is the fall's row. A first fear records the appended `EventKind::CameToFear { agent, of }`
+  (Minor, "came_to_fear", filed under Troubles in History, "{name} has come to fear the ice."). How fears of one kind meet and a
+  full set: D106. Nothing reads a fear yet (OST-351 weighs it against fishing the ice).
+- Guard: `crates/hf-sim/tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_leaves_a_fear_of_ice`
+  and `::a_sleeper_in_the_house_does_not_see_it` drive the real path: `fish::caught` on a pond at
+  −8 °C until the roll hits, then one `World::step`. A sleeper lies in plain sight of the ice, so
+  sleep, not a wall, is what is tested. `::one_who_climbs_out_of_the_ice_fears_it_more_than_those_who_saw`
+  pushes a survived fall by hand (none can happen until OST-349). They do not build on the old code.
+- Matching neighbours: the faller is dead when the stage runs and `witnesses` skips the dead; sight
+  is read from the water tile, not the faller's bank tile where `Died` is placed. Not changed here:
+  `strain.rs`'s `SawDeath` still goes to anyone within 10 tiles, asleep or behind walls (#104's
+  "what happens now"); `feel.rs`'s fear at a death already needs sight and wakefulness.
 ## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
 
 - Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where

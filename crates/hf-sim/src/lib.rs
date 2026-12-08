@@ -31,6 +31,7 @@ pub mod events;
 pub mod expedition;
 pub mod faith;
 pub mod fate;
+pub mod fears;
 pub mod feuds;
 pub mod fish;
 mod flight_recorder;
