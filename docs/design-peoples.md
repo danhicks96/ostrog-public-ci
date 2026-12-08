@@ -1287,14 +1287,19 @@ Ordinary and keen senses (D110, OST-838):
   walls at 6 tiles, which is not how people perceive, and the per-look cost would rise for every
   human.
 
-Hearing:
-- Acts that make noise emit a noise row in a per-tick buffer: work by kind (mining 14, chopping
-  10, talk 4), fights 12, falls 6.
-- On each perception scan, a person collects buffered noises within the noise's loudness, cut
-  by walls, plus their keen hearing radius r, from the existing 16-tile spatial index. They
-  perceive the source as a known location, not a seen thing.
-- Cost: the buffer holds at most a few hundred entries a tick. A cell query per scan is at most 9
-  cells. Estimated under 0.1 ms at 500 people.
+Hearing (built for screams by OST-462, D111):
+- Loud sounds go into a per-tick buffer (`World::sounds`) with a loudness, their reach in the
+  open in tiles. Today only a scream (16) is made, from a person's wound or sudden death. Fights,
+  crashes and singing are to join with their own loudness (OST-465). Quiet work noise (mining,
+  chopping, talk) is keen hearing's business and is not buffered.
+- Every tick, right after `flush`, one serial pass (`perceive::hear`) checks every living person
+  against every sound on the same level, asleep or awake. A sound is heard when the distance
+  plus 6 tiles for each solid tile on the line between is no more than its loudness plus the
+  listener's keen hearing radius. It is heard as a `Noise` observation at the source, a known
+  place, not a seen thing. Not on the striped look: a one-tick sound would be missed by 19 in
+  20 people.
+- Cost: distance first, walls traced only for listeners in range. 20 sounds and 500 people is
+  10,000 distance checks; most ticks have no sounds at all.
 - Hearing gives the Murrow their world, makes Tranquility mean something, and lets people hear a
   fight or a collapse they cannot see.
 

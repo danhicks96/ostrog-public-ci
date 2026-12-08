@@ -26,6 +26,7 @@
   `tests/perceive_cost.rs::hearing_pass_is_bounded` (20 sounds, 500 people: at most 10,000
   distance checks and exactly one wall trace per in-range pair). Both fail to compile on the old
   code (`ObservationKind::Noise`, `perceive::hear`, `World::sounds` do not exist).
+
 ## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
 
 - Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,

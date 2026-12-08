@@ -205,7 +205,9 @@ pub struct World {
     pub last_events: Vec<crate::events::Event>,
     /// This tick's loud sounds (OST-462, D111): pushed by whatever makes them during the tick,
     /// joined by the screams read from the tick's events, heard and emptied by the hearing
-    /// pass after `flush`. Empty between ticks, so never saved.
+    /// pass after `flush`. Empty between ticks, so never saved: anything that pushes a sound
+    /// must run before the `hear_observe` stage, or the sound would outlive its tick and be
+    /// lost on a save and load.
     pub sounds: Vec<crate::systems::perceive::Sound>,
     /// Finished surface orders from this tick, handed off to Session without changing history IDs.
     /// No system reads this and the world snapshot does not contain it.
