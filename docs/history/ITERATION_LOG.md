@@ -460,3 +460,8 @@ at `c5ea682` and on this branch gives the same four digests (seed 3 day 3
 house in the first three days. With OST-318 merged (`efdadbf`) they are main's (seed 3 day 3
 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`, seed 7 day 3
 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`) for the same reason.
+
+The fine-room cut-off is now 0.2 (D105, from the 600-day census with floor dirt). Merged with
+main at `459afef` the digests are still main's: seed 3 tick 0 `eb46de5b…f183`, day 3
+`41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`; seed 7 tick 0 `81374043…cee5`,
+day 3 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`.
