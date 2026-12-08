@@ -1,5 +1,53 @@
 # Fix log
 
+## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
+
+- The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
+  their own until it wore out, then took the best set about, wherever the dead's lay.
+- When the heir is a partner or child, the set is now marked as theirs (`keepsake_of`). At the
+  five o'clock clothes step, an heir within one tile of it puts it on, as worn as it was, and
+  their own storied set is left in its place. This comes before anyone in rags looks for a set.
+  Rags (a quarter or less) and a set under a lease are left, and someone already in a keepsake
+  keeps it on until it is rags. Other kin: set down as before.
+- Anyone else may still take the set when their own is rags, and the mark is then dropped. An
+  heir in rags takes any other usable set first, and the one left to them from a distance only
+  when there is no other, so they are not left unclothed; the mark stays.
+- Nothing walks the heir to the set (OST-387, not yet landed), so for now the swap out of sound
+  clothes happens only when they are already beside it at that hour.
+- Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
+  OST-383 cases beside it.
+## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
+
+- No test put two people of opposite disposition in the same circumstances and compared their days.
+- `tests/support/alive.rs`: `opposite()` (0.1 in every disposition against 0.9, with caution and
+  independence the other way round) and `two_temperaments(seed, a, b)`, which is `party(2, seed)`
+  with those dispositions, six meals dropped behind each, one finished well and a steady rain.
+  `days_apart` is half the L1 distance between two people's shares of hours by activity.
+  `AliveTally::person_hours` reads those hours. No simulation change.
+- Setting `w.weather` alone does not hold the rain, because the weather step writes it afresh. The
+  scene sets `force_weather`, which also holds the temperature at 12 C day and night.
+- The well is an addition to the entry's list. `party` flattens the ground, and without a well both
+  people on seed 5101 ended 48 hours parched (36,900 and 32,420 ticks; 43,200 kills), and on seed
+  5107 both were dead. An open pool in its place still left people parched on five of six seeds
+  tried. With the well, nobody was parched on seeds 5101 to 5120.
+- Today on seed 5101 over 48 hours: the opposite pair is 27.1 points apart, and a pair with
+  identical dispositions (all 0.5) is 12.5.
+- This does not measure temperament alone. The two people also differ in trait list (which parts of
+  the simulation read whatever the dispositions say), skills, age, starting needs and place. Over
+  seeds 5101 to 5120, as median (lowest to highest):
+  - identical pairs: all 0.5, 11.5 (6.3 to 27.1); both low, 8.3 (4.2 to 14.6); both high, 10.4
+    (4.2 to 27.1);
+  - opposite pairs: 36.5 (22.9 to 41.7); with the profiles swapped between the two, 34.4 (22.9 to
+    41.7).
+- The ranges overlap, so a fix should compare several seeds. One hourly look moved from one
+  activity to another is about 2 points, and what happens between looks is not seen.
+- Autoplan is off, as `party` leaves it, so no work is posted. With it on, the same seeds read
+  opposite 32.3 (14.6 to 41.7) and all 0.5 12.5 (6.2 to 22.9). There is no dry day to compare
+  with, so nothing here says what the rain does.
+- Guard: `tests/alive_scenarios.rs::two_temperaments_in_the_same_rain_are_measured` checks the
+  profiles, the meals, the well, autoplan off, the rain after every hour, that neither went
+  parched, and that both (and nobody else) were sampled 48 times. It prints the two distances and
+  does not pin them.
 ## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
 
 - Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
@@ -72,6 +120,11 @@
   the survivor carries the loss and that one curve was followed from hour 1 with a day-10 point.
   It holds the three figures only to be finite, so a grief fix has to state its own threshold
   against a baseline measured on its own commit.
+- Found afterwards: the figures are fragile. By days 2 and 3 the whole party is near the mood
+  floor (held thoughts, and comfort near 0), and the colony empties within the 20 days. Nobody is
+  parched, but one well added to the scene read `grief_drop_2d` 1.007, `grief_drop_10d` -0.278 and
+  `grief_days` 2.33. Do not read one seed's 10-day figure as an effect of grief.
+
 ## 2026-12-07 — record where the ice gave way (OST-606, #158)
 
 - Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the

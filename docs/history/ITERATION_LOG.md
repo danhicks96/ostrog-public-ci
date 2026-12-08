@@ -441,3 +441,10 @@ digests as main: at `c5ea682` seed 3 `e1727e0a57a68f63ca90dae70d238d8f3d7c721197
 in three days, and an empty `fears` adds no key. Tick 0 here is seed 3 `eb46de5b…f183`, seed 7
 `81374043…cee5`; main's were not rebuilt, but day 3 matching means the agents encode as before. After the first fall seen, each first fear records a `CameToFear` row, which takes an event
 id, so later ids (and rolls seeded by them) shift. Nothing reads a fear yet (OST-351).
+
+## 2026-12-07 — Clothes left to a partner or child (OST-383)
+
+Simulation digests change from the first death where a partner or child inherits storied clothes:
+the set is saved with `keepsake_of`, and the heir swaps into it when beside it at the daily clothes
+step. In rags the heir takes another set first, and that one from a distance only when there is no
+other. Others may take it as before. No new saved field and no new random draw.
