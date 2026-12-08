@@ -3222,7 +3222,7 @@ A person silently outside every community loses feuds, roles and the welcome rul
 
 ### OST-500 · Add the shared "two temperaments in the same rain" scene and print how far apart their days are today
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1020](https://github.com/danhicks96/ostrog-public-ci/pull/1020)
 
 Inner life: the audit's roadmap says "two people in the same rain do different things"; related items need that as a test, not a hope. Tracking issue: [#91](https://github.com/danhicks96/ostrog-public-ci/issues/91).
 
