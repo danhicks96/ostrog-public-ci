@@ -1265,13 +1265,28 @@ fn a_vacant_watch_retries_once_someone_has_rested() {
         .is_asleep());
 }
 
+/// One sampled night: who kept the watch, and how many could have been named at the
+/// nightfall call (21:29) that chose them.
+type Night = (Option<hf_sim::ids::AgentId>, usize);
+
 /// Run until strangers camp nearby, then sample threatened nights and record every alarm.
-fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize) {
+fn nights_with_strangers(seed: u64) -> (Vec<Night>, usize) {
     let mut w = hungry_neighbour(seed);
     let mut watchers = Vec::new();
     let mut alarms = 0;
     let mut at_roll_call = BTreeSet::new();
+    let mut pools = std::collections::BTreeMap::new();
     for _ in 0..30 * TICKS_PER_DAY {
+        // The pipeline runs at the tick `step` moves to, so read the pool the 21:29 call will
+        // choose from just before that step, with the 02:00 watcher coming off as `prev`.
+        let next = w.meta.tick + 1;
+        if next % TICKS_PER_DAY == 21 * TICKS_PER_HOUR + 29 {
+            pools.clear();
+            for c in &w.communities {
+                let pool = hf_sim::threat::watch_candidates(&w, c.id, 21, c.watch.map(|x| x.0));
+                pools.insert(c.id, pool.len());
+            }
+        }
         w.step();
         let hour = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
         let minute_tick = w.meta.tick % TICKS_PER_HOUR;
@@ -1292,11 +1307,12 @@ fn nights_with_strangers(seed: u64) -> (Vec<Option<hf_sim::ids::AgentId>>, usize
                 .iter()
                 .find(|c| at_roll_call.contains(&c.id) && threatened.contains(&c.id))
             {
-                watchers.push(
+                watchers.push((
                     c.watch
                         .filter(|&(_, until)| until > w.meta.tick)
                         .map(|x| x.0),
-                );
+                    pools.get(&c.id).copied().unwrap_or(0),
+                ));
             }
         }
         alarms += w
@@ -1320,7 +1336,7 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
     let mut alarms = 0;
     for seed in 1u64..=10 {
         let (watchers, a) = nights_with_strangers(seed);
-        named += watchers.iter().filter(|x| x.is_some()).count();
+        named += watchers.iter().filter(|x| x.0.is_some()).count();
         alarms += a;
         if named > 0 && alarms > 0 {
             break;
@@ -1332,22 +1348,36 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
 
 #[test]
 fn the_watch_passes_round() {
-    // Over seeds 1-10, whenever four or more nights need watching at least three different
-    // people keep them, and some seed passes the watch to a second person (OST-1314: a
-    // 21:00 bar nobody tired at nightfall could clear kept naming the same two).
+    // Over seeds 1-10, whenever four or more nights each had a choice of watcher (two or more
+    // fit at the nightfall call), at least three different people keep those nights, and some
+    // seed passes the watch to a second person (OST-1314: a 21:00 bar nobody tired at nightfall
+    // could clear kept naming the same two). A night with one fit person names that person, so
+    // a tired valley that repeats them is the rule working, not a stuck watch (OST-313 review:
+    // seed 6, where two of four nights had one fit member each).
     let mut best = 0;
+    let (mut sampled, mut with_choice) = (0, 0);
     for seed in 1u64..=10 {
-        let (watchers, _) = nights_with_strangers(seed);
-        let distinct: BTreeSet<_> = watchers.iter().flatten().collect();
-        best = best.max(distinct.len().min(watchers.len()));
-        if watchers.len() >= 4 {
+        let (nights, _) = nights_with_strangers(seed);
+        let chosen: Vec<_> = nights.iter().filter(|n| n.1 >= 2).map(|n| n.0).collect();
+        sampled += nights.len();
+        with_choice += chosen.len();
+        let all: BTreeSet<_> = nights.iter().filter_map(|n| n.0).collect();
+        best = best.max(all.len().min(nights.len()));
+        let distinct: BTreeSet<_> = chosen.iter().flatten().collect();
+        if chosen.len() >= 4 {
             assert!(
                 distinct.len() >= 3,
-                "seed {seed}: the same few kept every watch: {watchers:?}"
+                "seed {seed}: the same few kept every watch with others fit: {nights:?}"
             );
         }
     }
     assert!(best >= 2, "the watch never passed to a second person");
+    // The guard above only bites on nights with a choice. A bar nobody tired at nightfall can
+    // clear (OST-1314) would leave almost no such nights, so most sampled nights must have one.
+    assert!(
+        with_choice * 2 > sampled,
+        "only {with_choice} of {sampled} sampled nights had two or more fit to watch"
+    );
 }
 
 #[test]

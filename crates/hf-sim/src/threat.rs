@@ -268,39 +268,57 @@ fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
             } else {
                 6 * TICKS_PER_HOUR
             };
-        // At nightfall nearly everyone is already tired (rest 0.17-0.36 at 21:00 in a fed
-        // valley), so the bar a rested person clears at 02:00 named nobody and the old
-        // watcher stayed on (OST-1314). The one named stays up five hours and `decide`
-        // still sends them to bed if they run down to exhaustion.
-        let rest_bar = if !(2..6).contains(&hour) { 0.15 } else { 0.3 };
-        let post = stores_of(w, home);
-        let watched = w.communities[c].watched.clone();
-        let last = |id: AgentId| watched.iter().find(|x| x.0 == id).map(|x| x.1);
         let prev = w.communities[c].watch.map(|x| x.0);
-        let pick = w
-            .agents
-            .iter()
-            .filter(|a| {
-                a.alive
-                    && a.species == crate::agents::Species::Person
-                    && a.community == Some(cid)
-                    && a.band.is_none()
-                    && !a.is_child(tick)
-                    && !a.body.needs_care()
-                    && a.needs.hunger > 0.4
-                    && a.needs.rest > rest_bar
-                    && a.needs.thirst > 0.3
-                    && (a.pos == post || w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, post)))
-                    && Some(a.id) != prev
-            })
-            .min_by_key(|a| (last(a.id).unwrap_or(0), a.id.0))
-            .map(|a| a.id);
+        let pick = watch_candidates(w, cid, hour, prev).first().copied();
         let Some(id) = pick else { continue };
         let com = &mut w.communities[c];
         com.watch = Some((id, until));
         com.watched.retain(|x| x.0 != id);
         com.watched.push((id, tick));
     }
+}
+
+/// Who could be named to the watch at a call in `hour`, best first: grown, healthy, fed and
+/// rested members who can reach the stores, other than `prev` (the one coming off), the one who
+/// watched least lately first. `set_watch` names the first; tests read the pool's size to tell a
+/// night with a choice from a night with one fit person (OST-313 review).
+pub fn watch_candidates(
+    w: &World,
+    cid: crate::ids::CommunityId,
+    hour: u64,
+    prev: Option<AgentId>,
+) -> Vec<AgentId> {
+    let tick = w.meta.tick;
+    let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
+        return Vec::new();
+    };
+    // At nightfall nearly everyone is already tired (rest 0.17-0.36 at 21:00 in a fed
+    // valley), so the bar a rested person clears at 02:00 named nobody and the old
+    // watcher stayed on (OST-1314). The one named stays up five hours and `decide`
+    // still sends them to bed if they run down to exhaustion.
+    let rest_bar = if !(2..6).contains(&hour) { 0.15 } else { 0.3 };
+    let post = stores_of(w, c.home);
+    let last = |id: AgentId| c.watched.iter().find(|x| x.0 == id).map(|x| x.1);
+    let mut pool: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive
+                && a.species == crate::agents::Species::Person
+                && a.community == Some(cid)
+                && a.band.is_none()
+                && !a.is_child(tick)
+                && !a.body.needs_care()
+                && a.needs.hunger > 0.4
+                && a.needs.rest > rest_bar
+                && a.needs.thirst > 0.3
+                && (a.pos == post || w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, post)))
+                && Some(a.id) != prev
+        })
+        .map(|a| (last(a.id).unwrap_or(0), a.id.0, a.id))
+        .collect();
+    pool.sort_unstable_by_key(|x| (x.0, x.1));
+    pool.into_iter().map(|x| x.2).collect()
 }
 
 /// A fit sleeper has a reason to wake when they are named, before choosing the watch post.
