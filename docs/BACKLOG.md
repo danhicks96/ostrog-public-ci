@@ -5130,7 +5130,7 @@ The channel must pay for itself in watched behaviour and must not cost the tick 
 
 ### OST-462 · A scream next door enters nobody's mind: there is no pass that hears sounds
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1036](https://github.com/danhicks96/ostrog-public-ci/pull/1036)
 
 This is the pass itself. Waking, going towards a cry and feelings (OST-463-OST-465) read what it writes. Tracking issue: [#178](https://github.com/danhicks96/ostrog-public-ci/issues/178).
 
