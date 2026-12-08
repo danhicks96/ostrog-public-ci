@@ -3778,7 +3778,7 @@ RimWorld gives each thought def a stack limit and a multiplier for each extra co
 
 ### OST-210 · A good meal every day keeps a full +0.15 thought for life: let routine good thoughts wear off
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
 
 The Sims and RimWorld both treat the ordinary as ordinary: RimWorld subtracts an expectation as a colony grows comfortable; a Sim's routine needs being met gives no lasting emotion. Habituation makes the absence of the routine (a night on the ground after a season in bed) felt, and its presence quiet. Tracking issue: [#258](https://github.com/danhicks96/ostrog-public-ci/issues/258).
 
@@ -4896,7 +4896,7 @@ A hoard is a story only when someone notices it. Tracking issue: [#270](https://
 
 ### OST-383 · The dead's named clothes are set on the ground beside the heir, who then puts on someone else's
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1023](https://github.com/danhicks96/ostrog-public-ci/pull/1023)
 
 Wearing a dead partner's coat is a quiet, visible act of grief. Tracking issue: [#276](https://github.com/danhicks96/ostrog-public-ci/issues/276).
 
