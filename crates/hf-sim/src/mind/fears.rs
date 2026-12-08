@@ -49,7 +49,7 @@ pub struct Fear {
     pub of: FearOf,
     /// 0..1.
     pub strength: f32,
-    /// The tick of the event that set it at its present strength.
+    /// The tick of the latest harm of this kind (a renewal moves it without changing strength).
     pub since: u64,
     /// That event.
     pub cause: EventId,
