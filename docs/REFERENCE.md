@@ -958,7 +958,7 @@ Learned by: Past, Watched, Tried, Studied, Taught. Not shown in the inspect pane
 
 #### Activities (`mind/activity.rs` `describe`)
 
-The second line of the inspect panel and the hover line in the HUD. `{name}` in "heading off to" is the next activity's short name: idle, going, eating, foraging, sleeping, talking, loitering, wandering, working, drinking, mourning, break something.
+The second line of the inspect panel and the hover line in the HUD. `{name}` in "heading off to" is the next activity's short name: idle, going, eating, foraging, sleeping, talking, loitering, wandering, working, drinking, mourning, smash.
 
 | Activity | text |
 |---|---|

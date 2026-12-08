@@ -5,6 +5,7 @@ use hf_sim::ids::{AgentId, EventId, StructureId, TilePos};
 use hf_sim::mind::{Activity, MemKind, Subject};
 use hf_sim::structures::StructureKind;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::work::{DesignationId, ResKey};
 use hf_sim::world::gen::GenParams;
 use hf_sim::world::Material;
 use hf_sim::World;
@@ -873,14 +874,13 @@ fn a_tantrum_over_someone_is_aimed_at_their_things() {
 #[test]
 fn a_tantrum_over_someone_with_no_bed_goes_to_where_they_are() {
     for last in [None, Some(StructureId(9_999))] {
-        let (mut w, stool, (lamp, b)) = tantrum(|w| {
-            w.agents[1].pos = BED_AT;
-            w.agents[1].last_bed = last;
-            let lamp = put(w, StructureKind::Lamp, BED_AT.offset(0, 1, 0));
-            let (_, b) = anger_about_other(w);
-            (lamp, b)
-        });
-        let a = w.agents[0].id;
+        let (mut w, stool) = quarrel(AIMED_SEED);
+        w.agents[1].pos = BED_AT;
+        w.agents[1].last_bed = last;
+        let lamp = put(&mut w, StructureKind::Lamp, BED_AT.offset(0, 1, 0));
+        let (a, b) = anger_about_other(&mut w);
+        hf_sim::systems::strain::step(&mut w);
+        assert_eq!(broke_as(&w), "a tantrum", "{last:?}");
         let got = walk_to_the_smashing(&mut w);
         assert_eq!(
             got,
@@ -890,7 +890,11 @@ fn a_tantrum_over_someone_with_no_bed_goes_to_where_they_are() {
         assert!(!stands(&w, lamp) && stands(&w, stool));
         assert_eq!(held_against(&w), vec![(-0.6, 0.8)]);
         assert_eq!(w.agents[1].opinion_of(a), -0.1);
-        assert!(accused(&w).iter().all(|x| x.0 == b && x.1 == a));
+        assert_eq!(
+            accused(&w),
+            vec![(b, a, a, "breaking the lamp".to_string())],
+            "{last:?}"
+        );
     }
 }
 
@@ -905,9 +909,65 @@ fn a_tantrum_reaches_three_tiles_round_their_bed() {
         (tent, chest)
     });
     let a = w.agents[0].id;
+    // They come to a stop a tile short, four from the chest: the reach is from the bed.
+    w.agents[0].pos = BED_AT.offset(-1, 0, 0);
+    w.agents[0].path.clear();
     let got = walk_to_the_smashing(&mut w);
     assert_eq!(got, vec![(a, "chest".to_string(), BED_AT.offset(3, 0, 0))]);
     assert!(!stands(&w, chest) && stands(&w, tent) && stands(&w, stool));
+    // Broken as B's, not as whatever happened to be near where they came to stand.
+    assert_eq!(held_against(&w), vec![(-0.6, 0.8)]);
+    assert_eq!(w.agents[1].opinion_of(a), -0.1);
+}
+
+/// Setting out for someone's things drops whatever was held for other work.
+#[test]
+fn a_tantrum_setting_out_lets_go_of_what_was_held() {
+    let (mut w, _) = quarrel(AIMED_SEED);
+    let bed = put(&mut w, StructureKind::Bed, BED_AT);
+    w.agents[1].last_bed = Some(bed);
+    let (a, _) = anger_about_other(&mut w);
+    let held = ResKey::Designation(DesignationId(77));
+    assert!(w
+        .reservations
+        .acquire_all(a, &[held], w.meta.tick + TICKS_PER_DAY));
+    hf_sim::systems::strain::step(&mut w);
+    assert!(matches!(w.agents[0].activity, Activity::Going { .. }));
+    assert_eq!(w.reservations.held_by(a), vec![]);
+}
+
+/// B's bed belongs to a third who sees it go: the owner is wronged as an owner is, and it is
+/// still B it was over, so B accuses.
+#[test]
+fn a_tantrum_over_someone_accuses_for_them_where_the_piece_is_anothers() {
+    let (mut w, _) = quarrel(AIMED_SEED);
+    let bed = put(&mut w, StructureKind::Bed, BED_AT);
+    w.agents[1].last_bed = Some(bed);
+    let c = w.spawn_agent(hf_sim::agents::Species::Person, BED_AT.offset(0, 2, 0));
+    // The world has beasts in it too: find the one just made.
+    let ci = w.agents.iter().position(|x| x.id == c).unwrap();
+    w.agents[ci].activity = Activity::Loitering {
+        ticks_left: 2 * TICKS_PER_HOUR as u32,
+    };
+    w.structures.iter_mut().find(|s| s.id == bed).unwrap().owner = Some(c);
+    let (a, b) = anger_about_other(&mut w);
+    hf_sim::systems::strain::step(&mut w);
+    assert_eq!(broke_as(&w), "a tantrum");
+    let got = walk_to_the_smashing(&mut w);
+    assert_eq!(
+        got,
+        vec![(a, format!("{}'s bed", w.agents[ci].name), BED_AT)]
+    );
+    assert_eq!(accused(&w), vec![(b, a, a, "breaking the bed".to_string())]);
+    assert_eq!(held_against(&w), vec![(-0.6, 0.8)]);
+    let owners: Vec<(f32, f32)> = w.agents[ci]
+        .memories
+        .short
+        .iter()
+        .filter(|m| m.kind == MemKind::Hardship && m.subject == Subject::Person(a))
+        .map(|m| (m.valence, m.salience))
+        .collect();
+    assert_eq!(owners, vec![(-0.5, 0.8)]);
 }
 
 /// Every way there is nothing of B's to go for: the stool beside A goes at once, as before,

@@ -81,8 +81,8 @@ impl Activity {
             Activity::Working { .. } => "working",
             Activity::Drinking { .. } => "drinking",
             Activity::Mourning { .. } => "mourning",
-            // Reads as "heading off to break something" on the way there.
-            Activity::Smashing { .. } => "break something",
+            // Reads as "heading off to smash" on the way there.
+            Activity::Smashing { .. } => "smash",
         }
     }
     pub fn is_asleep(&self) -> bool {
