@@ -5000,7 +5000,7 @@ Living world and story. Dwarf Fortress families keep grudges, friendships and lo
 
 ### OST-448 · Nobody who sees a neighbour go through the ice learns anything about that ice
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1019](https://github.com/danhicks96/ostrog-public-ci/pull/1019)
 
 Seeing someone go through the ice is the oldest lesson there is. It is the first step from a death to a changed choice (OST-449). Tracking issue: [#155](https://github.com/danhicks96/ostrog-public-ci/issues/155).
 
