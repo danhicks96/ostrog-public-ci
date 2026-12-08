@@ -1,5 +1,33 @@
 # Fix log
 
+## 2026-12-08 — fear of the ice holds back ice fishing, unless starving (OST-351, #120)
+
+- Symptom: one who had come to fear the ice (OST-350) took an ice-fishing order as readily as
+  anyone. The 2026-11 audit counted 1,058 ice-fishing mornings on seed 8 after the first drowning.
+- Cause: a work order is chosen by score in `decide.rs` `choose`, and no term in it read a fear.
+  And a person whose hunger fell under 0.55 full never weighed a work order at all, so a
+  starving person could not take the one order that feeds them.
+- Fix: `fish::is_ice` (below -2 C at the water) is factored out of `fish::caught` and read by both,
+  so a later change to what counts as ice moves the catch and the fear together.
+  `fears::lean` weighs a `Fish` order on ice at `1 - 0.7 * strength` of the fear of the ice,
+  clamped 0.3 to 1; every other goal 1. `choose` multiplies it in as a named term `fear`. The Why?
+  lens's `Considered` carries it and prints "afraid x0.62" when it is not 1.
+  Rule 7: when hunger is under 0.3 and the stores hold under a day, or there are none
+  (`fears::starving`), the term is 1. For them a Fish order is still weighed past the work gate,
+  the only order that is. One who fears the ice and goes anyway records
+  `Chose { "fished the ice", "though afraid of it, with nothing else to eat" }` (Minor, once a
+  day, key `0x7C1E_0000`). D107.
+- Guard: `crates/hf-sim/tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`
+  (twin worlds after the drowning seen; in one the witness's fear is cleared before every step;
+  twenty days held at -5 C or colder, stores kept full, a Fish order always open on the ice.
+  The witness's share of the ice mornings goes from 8 of 204 to 2 of 201, a 75% fall. On a thawed
+  day `lean` for the same order is 1) and `::the_starving_still_fish_the_ice_and_say_they_were_afraid`
+  (hunger 0.2, no food in the stores: `lean` is 1, the traced choice is "work: fishing" with no
+  "afraid", one `Chose` row over two decisions that day). Against the base source neither
+  test compiles (`fears::lean`, `fish::is_ice` and `Considered::fear` are new). With the new API
+  but `decide.rs` as on the base, both fail: the share test with "their share of the ice mornings
+  fell from 11/196 to 11/196, less than 60%", and the starving one with `left: "rest a moment"`,
+  `right: "work: fishing"`. The share test takes about 160 s (the two twins on two threads).
 ## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
 
 - Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone

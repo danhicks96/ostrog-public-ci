@@ -441,3 +441,14 @@ digests as main: at `c5ea682` seed 3 `e1727e0a57a68f63ca90dae70d238d8f3d7c721197
 in three days, and an empty `fears` adds no key. Tick 0 here is seed 3 `eb46de5b…f183`, seed 7
 `81374043…cee5`; main's were not rebuilt, but day 3 matching means the agents encode as before. After the first fall seen, each first fear records a `CameToFear` row, which takes an event
 id, so later ids (and rolls seeded by them) shift. Nothing reads a fear yet (OST-351).
+
+## 2026-12-08 — Fear of the ice holds back ice fishing, unless starving (OST-351, #120)
+
+`choose` gains a named `fear` term (`fears::lean`, D107): an ice-fishing order weighs
+`1 - 0.7 * fear of the ice`, never under 0.3, and 1 for the starving with stores under a day,
+who may now weigh a Fish order past the work gate. `fish::is_ice` is the one ice test.
+`tools/ci_digests.py` on this branch (based on OST-350 at `28340a3`) gives main's digests:
+seed 3 day 3 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`, seed 7 day 3
+`f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`; tick 0 seed 3
+`eb46de5b…f183`, seed 7 `81374043…cee5`, as on OST-350. Nobody fears the ice in the first three
+days, and nobody is starving with stores under a day, so no choice changes.
