@@ -176,6 +176,11 @@ pub fn step(w: &mut World) {
                 if ticks_left <= 1 {
                     let kind = w.items[ix].kind;
                     let quality = w.items[ix].quality;
+                    let at_table = seated_at_table(w, here);
+                    // Starving: too hungry to take it to a table (OST-312's line). A meal eaten at
+                    // the table was not (they were taken there only when not starving), though the
+                    // quarter hour at the table may have taken them under the line since.
+                    let starving = !at_table && w.agents[i].needs.hunger < STARVING;
                     w.consume_item(item, 1, "eat");
                     if !w.items.iter().any(|it| it.id == item) {
                         w.agents[i].knowledge.forget(Known::Item(item));
@@ -191,6 +196,8 @@ pub fn step(w: &mut World) {
                         agent: a.id,
                         item: Some(item),
                         quality,
+                        at_table,
+                        starving,
                     };
                     // A meal is not history: the systems that care see it this tick (thoughts,
                     // memory), but it is not kept (it was 42% of a 30-year chronicle).
@@ -757,6 +764,22 @@ pub fn is_seat_key(w: &World, k: crate::work::ResKey) -> bool {
             .any(|s| s.id == sid && matches!(s.kind, K::Stool | K::Chair)),
         _ => false,
     }
+}
+
+/// OST-313: whether `here` is a finished stool or chair with a finished table orthogonally
+/// beside it, on the same level: where a meal counts as eaten at a table.
+pub fn seated_at_table(w: &World, here: crate::ids::TilePos) -> bool {
+    use crate::structures::StructureKind as K;
+    let done = |s: &&crate::structures::Structure| s.progress >= 1.0;
+    w.structures
+        .iter()
+        .filter(done)
+        .any(|s| s.pos == here && matches!(s.kind, K::Stool | K::Chair))
+        && w.structures.iter().filter(done).any(|t| {
+            t.kind == K::Table
+                && t.pos.z == here.z
+                && (t.pos.x - here.x).abs() + (t.pos.y - here.y).abs() == 1
+        })
 }
 
 /// Let go of any seat held for a meal.
