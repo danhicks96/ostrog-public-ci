@@ -5,7 +5,7 @@ use rand::Rng;
 
 use crate::agents::{LifeStage, Species};
 use crate::events::{EventKind, Severity};
-use crate::ids::AgentId;
+use crate::ids::{AgentId, ItemId};
 use crate::mind::{Activity, MemKind, Subject};
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
@@ -28,26 +28,70 @@ pub fn step(w: &mut World) {
 /// A set with a story (legend.rs) is not used up when it is put on: it is worn (held by its
 /// wearer, `ItemPlace::Held`), wears as they do, and is kept as rags while there is nothing to
 /// replace it. It ends when a new set replaces it, and the feed says what it was.
+/// A sound set left to someone by their dead partner or parent (OST-383) is put on when they are
+/// beside it, even if their own is sound too, and their own is set down there; but someone already
+/// in such a keepsake keeps it on until it is rags. In rags, they take a set left to them from
+/// afar only when there is no other.
 fn clothes(w: &mut World) {
     use crate::items::{ItemKind, ItemPlace};
     let tick = w.meta.tick;
     let n = w.agents.len();
+    let worn_by = |w: &World, who: AgentId| {
+        w.items
+            .iter()
+            .position(|it| it.kind == ItemKind::Clothes && it.place == ItemPlace::Held(who))
+    };
+    // A day's wear for everyone, and an heir beside a set left to them puts it on, before
+    // anyone goes looking for clothes: someone in rags earlier in the list does not get it first.
     for i in 0..n {
         if !w.agents[i].alive || w.agents[i].species != Species::Person {
             continue;
         }
         let who = w.agents[i].id;
         w.agents[i].clothes_wear = (w.agents[i].clothes_wear - 0.01).max(0.0);
-        let worn = w
-            .items
-            .iter()
-            .position(|it| it.kind == ItemKind::Clothes && it.place == ItemPlace::Held(who));
+        let worn = worn_by(w, who);
         if let Some(s) = worn.and_then(|ix| w.items[ix].story.as_mut()) {
             s.wear = w.agents[i].clothes_wear;
         }
-        if w.agents[i].clothes_wear > 0.25 {
+        // Someone already in a keepsake keeps it on until it is rags.
+        let in_keepsake = w.agents[i].clothes_wear > 0.25
+            && worn
+                .and_then(|ix| w.items[ix].story.as_ref())
+                .is_some_and(|s| s.keepsake_of.is_some());
+        if in_keepsake {
             continue;
         }
+        let pos = w.agents[i].pos;
+        // Not rags, which the next morning would replace, nor a set under a lease (#177).
+        let left = w.items.iter().find_map(|it| match it.place {
+            ItemPlace::Ground(p)
+                if p.dist(pos) <= 1
+                    && crate::legend::clothes_left_to(it, who)
+                    && it.story.as_ref().is_some_and(|s| s.wear > 0.25)
+                    && w.reservations
+                        .is_free_for(crate::work::ResKey::Item(it.id), who) =>
+            {
+                Some((it.id, p))
+            }
+            _ => None,
+        });
+        if let Some((id, p)) = left {
+            if let Some(ix) = worn {
+                w.items[ix].place = ItemPlace::Ground(p);
+            }
+            put_on(w, i, id);
+        }
+    }
+    // Rags are replaced from what lies about.
+    for i in 0..n {
+        if !w.agents[i].alive
+            || w.agents[i].species != Species::Person
+            || w.agents[i].clothes_wear > 0.25
+        {
+            continue;
+        }
+        let who = w.agents[i].id;
+        let worn = worn_by(w, who);
         let home = w.agents[i]
             .community
             .and_then(|c| w.communities.iter().find(|x| x.id == c).map(|x| x.home))
@@ -66,23 +110,18 @@ fn clothes(w: &mut World) {
                     && w.reservations
                         .is_free_for(crate::work::ResKey::Item(it.id), who)
             })
+            // The best made; but one left to them (OST-383), which they put on beside it, only
+            // when there is no other, rather than go unclothed.
             .max_by(|a, b| {
-                a.quality
-                    .partial_cmp(&b.quality)
-                    .unwrap_or(std::cmp::Ordering::Equal)
+                let other = |it| !crate::legend::clothes_left_to(it, who);
+                other(a).cmp(&other(b)).then_with(|| {
+                    a.quality
+                        .partial_cmp(&b.quality)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
             })
             .map(|it| (it.id, it.quality));
         let Some((id, q)) = set else { continue };
-        // Leather and fur keep the cold out better than woven cloth (C34).
-        let furred = w.items.iter().find(|it| it.id == id).is_some_and(|it| {
-            w.grid.materials.get(it.material).kind == crate::world::material::MaterialKind::Hide
-        });
-        // Clothes dyed at the loom wear their dye's colour (#286).
-        let dyed = w
-            .items
-            .iter()
-            .find(|it| it.id == id)
-            .and_then(|it| dyed_colour(it.material));
         // The set they wore, if it had a story, is worn through: what it was, for the feed.
         let mut old = None;
         if let Some(ix) = worn {
@@ -94,30 +133,7 @@ fn clothes(w: &mut World) {
             }
             old = Some((crate::legend::worn_through(w, &it, &s), s));
         }
-        // The new set: one with a story is kept on them, one without is used up as before.
-        let wear = match w.items.iter().position(|it| it.id == id) {
-            Some(ix) if w.items[ix].story.is_some() && w.items[ix].count == 1 => {
-                let name = w.agents[i].name.clone();
-                let it = &mut w.items[ix];
-                it.place = ItemPlace::Held(who);
-                let s = it.story.as_mut().unwrap();
-                if s.owners.last().map(|o| o.0) != Some(who) {
-                    s.owners.push((who, name, tick));
-                    s.keeper_uses = 0;
-                    s.cherished = false;
-                }
-                s.wear.clamp(0.0, 1.0)
-            }
-            _ => {
-                w.consume_item(id, 1, "worn");
-                1.0
-            }
-        };
-        let a = &mut w.agents[i];
-        a.clothes_wear = wear;
-        a.furred = furred;
-        // In u32: as a u8 add this overflowed for ids from 245 (#161).
-        a.appearance.clothing_colour = dyed.unwrap_or((((q * 11.0) as u32 + a.id.0) % 12) as u8);
+        put_on(w, i, id);
         let notable = old
             .as_ref()
             .is_some_and(|(_, s)| s.cherished || s.name.is_some() || !s.origin.is_empty());
@@ -138,6 +154,43 @@ fn clothes(w: &mut World) {
             },
         );
     }
+}
+
+/// Person `i` puts on set `id`: one with a story is kept on them, one without is used up.
+fn put_on(w: &mut World, i: usize, id: ItemId) {
+    use crate::items::ItemPlace;
+    let tick = w.meta.tick;
+    let who = w.agents[i].id;
+    let Some(ix) = w.items.iter().position(|it| it.id == id) else {
+        return;
+    };
+    let q = w.items[ix].quality;
+    let material = w.items[ix].material;
+    // Leather and fur keep the cold out better than woven cloth (C34).
+    let furred = w.grid.materials.get(material).kind == crate::world::material::MaterialKind::Hide;
+    // Clothes dyed at the loom wear their dye's colour (#286).
+    let dyed = dyed_colour(material);
+    let wear = if w.items[ix].story.is_some() && w.items[ix].count == 1 {
+        let name = w.agents[i].name.clone();
+        let it = &mut w.items[ix];
+        it.place = ItemPlace::Held(who);
+        let s = it.story.as_mut().unwrap();
+        if s.owners.last().map(|o| o.0) != Some(who) {
+            s.owners.push((who, name, tick));
+            s.keeper_uses = 0;
+            s.cherished = false;
+            s.keepsake_of = None;
+        }
+        s.wear.clamp(0.0, 1.0)
+    } else {
+        w.consume_item(id, 1, "worn");
+        1.0
+    };
+    let a = &mut w.agents[i];
+    a.clothes_wear = wear;
+    a.furred = furred;
+    // In u32: as a u8 add this overflowed for ids from 245 (#161).
+    a.appearance.clothing_colour = dyed.unwrap_or((((q * 11.0) as u32 + a.id.0) % 12) as u8);
 }
 
 /// Hunger at zero for three days kills. Counted on the needs stripe (every 20 ticks).
