@@ -89,6 +89,9 @@ fn find_known_item(
                             | DesignationKind::BuildRoof(_)
                             | DesignationKind::ClearRoof
                             | DesignationKind::Craft(_)
+                            // A worn stockpile is mended where the planks lie (OST-308): what
+                            // is on it is the store, not material locked to the mending.
+                            | DesignationKind::Mend(_)
                     )
             })
         {
@@ -408,6 +411,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         | DesignationKind::BuildFloor(_)
         | DesignationKind::BuildRoof(_)
         | DesignationKind::BuildStructure(..)
+        | DesignationKind::Mend(_)
         | DesignationKind::Craft(_) => {
             if let DesignationKind::Craft(r) = d.kind {
                 // The workshop must stand, finished, on the order's tile.
@@ -497,6 +501,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::ClearRoof => "clearing snow off the roof".into(),
             DesignationKind::Uproot => "pulling a weed".into(),
             DesignationKind::Study(_) => "studying something from the old valley".into(),
+            DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::Mine => "quarrying stone".into(),
             DesignationKind::DigStairs => "digging the shaft".into(),
             DesignationKind::Hunt(_) => "hunting".into(),

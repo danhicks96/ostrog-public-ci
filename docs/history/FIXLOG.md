@@ -16,6 +16,119 @@
   clothes happens only when they are already beside it at that hour.
 - Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
   OST-383 cases beside it.
+## 2026-12-07 — a shared "partner dies" scene, and today's grief figures on it (OST-499, #228)
+
+- The only grief guard checks the feeling at the moment of death. Nothing followed a survivor for
+  days, and each grief fix would have built its own scene.
+- `tests/support/alive.rs::bereaved(seed)` is `party(6, seed)` with two people made partners (+0.9
+  opinion each way), one killed ("bled out") at hour 0, and autoplan on. It returns the tally with
+  its baseline look already taken. `AliveTally::grief_points` reads which looks each curve has.
+  No simulation change.
+- Today on seed 5101 over 20 days: `grief_n` 1, `grief_drop_2d` 0.980, `grief_drop_10d` 0.469,
+  `grief_days` 1.75.
+- These do not measure grief alone. The baseline look is taken before any mood has been worked
+  out (everyone reads 0.0). With the death's three writes of grief turned off (the hardship memory
+  in `life.rs`, the kin loop in `strain.rs`, the feeling in `feel.rs`) the same scene read
+  `grief_drop_2d` 0.446, `grief_drop_10d` -0.750 and `grief_days` 0.875. So a scene with no grief
+  still reads a 2-day drop. The two runs diverge, so the figures do not subtract.
+- `grief_days` is not a recovery time here. The survivor is at the -1.0 mood floor at hour 1 and
+  at every daily look while still in the colony; at hour 42 the mood terms still sum to about
+  -2.45. The figure is when the others had sunk to within 0.10 of the floor. The survivor is
+  exiled for fighting at hour 464 and leaves at hour 474.
+- Guard: `tests/alive_scenarios.rs::a_bereaved_partner_is_measured` checks the scene's setup, that
+  the survivor carries the loss and that one curve was followed from hour 1 with a day-10 point.
+  It holds the three figures only to be finite, so a grief fix has to state its own threshold
+  against a baseline measured on its own commit.
+## 2026-12-07 — record where the ice gave way (OST-606, #158)
+
+- Symptom: a fisher who drowned through the ice left only a `Died` row, at their place on the
+  bank. Nothing named the water, so no witness, lesson or fear could point at that ice.
+- Cause: `fish::caught` called `life::die` on the 1% roll and returned; the trip's `Fished` row is
+  never pushed for that morning.
+- Fix: the appended `EventKind::WentThroughIce { agent, at, survived }` (Notable, kind name
+  "through_ice", the agent its participant) is pushed with `at` the water tile just before the
+  death; `survived` is false until a fall can be lived through. Narrated "{name} went through the
+  ice.", so the feed shows two lines for one drowning (where, then the death), and History files
+  it under Troubles. Nothing reads it yet, but it takes an event id, so later ids, and the
+  learning rolls seeded by them, shift after the first drowning through the ice.
+- Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
+  −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
+  tile, then `Died`). It does not build on the old code, which has no such event.
+## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
+
+- Every job waited on a posted order. Personal orders existed only for tending, study,
+  avenging and fire. A stockpile a bear had broken stood broken beside an industrious person
+  with nothing posted.
+- A grown-up who knows of a worn structure (condition under 0.8) within 30 tiles may now take
+  up mending it as a chore of their own: `Goal::Chore(ChoreKind::Mend)`, scored
+  `0.25 × (0.4 + 0.9 × industry) × distance`, under any posted order. The chore is
+  leisure-gated like study (rule 7): not at night, not hungry, not while a need presses. It
+  posts an owned `Mend` order that takes one plank and 20 minutes and leaves the structure at
+  1.0.
+- A structure can only be worn by a bear's raid today. Shrines wear by the day but are kept by
+  observance, so they are left out.
+
+## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
+
+- A soak save built from one save's world and a later save's chronicle, with the manifest hash
+  edited to match, passed `verify` and was then refused by `resume`: "chronicle is ahead of the
+  world". Verify checked hashes only. The tick cross-check ran only on the load path.
+- Verify now reads the chronicle's last recorded tick in place (one indexed lookup, no sidecar
+  files) and refuses a chronicle ahead of the manifest's tick. The guard stitches two real saves:
+  both originals verify and load, the stitched one fails verify and load, and the ring skips it.
+  Verify still does not decode the world, so a seed-only manifest edit is refused on load.
+
+## 2026-12-07 — find why the industrious stand about with work open to them (#979)
+
+- The OST-497 census showed orders open in reach during almost every standing hour. The extended
+  `work_supply` census now gives each such hour the first reason the work loop gives. Outscored
+  is 71% (seed 5) and 69% (seed 8) of the industrious's hours. Pressing need is about 20%,
+  hunger and withdrawal the rest, and skipped orders under 1%.
+- Following the industrious through the Why? lens, a day each, shows two causes. Resting a
+  moment beat work in 49% and 37% of those hours, with the best work at a median 0.68 and 0.77 of
+  Loiter's score (#997). Decisions to work that never started account for about 21%: only 18%
+  and 37% of decisions to work started, most failing on hauls whose stack had been eaten or
+  gathered before the hourly sweep (#998). The census is read-only: the digest is the same
+  traced and untraced.
+
+## 2026-12-07 — take the better room's bed when the walk is the same (OST-319)
+
+- A tired person weighed a free bed by distance and how they felt about the place only. Between
+  two beds the same walk away, the one met first won, whatever room it stood in.
+- A bed's score now carries `1 + 0.2 ×` the impressiveness of the house whose floor it stands
+  on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
+  once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
+  first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+
+## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
+
+- A room's dirt was always 0, so a room's care could never show. `houses::room_stats` has a
+  `dirt` term in its impressiveness, but nothing in the world ever made a floor dirty: no dirt
+  was kept anywhere.
+- People now carry mud on their feet. Stepping onto mud loads it for six more steps (water
+  washes it off). The first ground-floor tile of a built, roofed house they step onto with mud
+  on their feet gets 0.004 dirt in the new saved `World::floor_dirt`; a plot only marked out
+  takes none. A room's dirt is the sum over its floor tiles, capped at 1, so 50 muddy entries
+  make a house 0.2 dirty, and entries off dry ground leave nothing. Nothing cleans a floor yet
+  (OST-820). Dirt lowers a room's impressiveness, which the choice between equally near beds
+  reads (OST-319), so a muddy house's beds are a little less wanted.
+- Guard: `crates/hf-sim/tests/rooms.rs::muddy_feet_dirty_the_floor` (50 entries off grass leave
+  0, 50 off mud leave 0.2 ±0.01 on the first floor tile only, 50 onto an unroofed plot leave 0).
+  It does not build on the old code (no `floor_dirt`); with only the movement change taken out it
+  fails with dirt 0, and without the roof gate it fails on the plot.
+
+## 2026-12-07 — take a meal to the table (OST-312, #488)
+
+- People ate standing where the food lay, even with a table and a free stool a few steps off,
+  so the commonest act of the day never touched the furniture built for it. A meal began where
+  the food was reached and nothing looked for a seat; a held seat would also have been dropped
+  by the lease sweep, which ends the leases of anyone not at work (#743).
+- At the start of a meal, one who is hungry but not starving (fullness at least 0.08) and not
+  already seated takes one portion to a free seat at a table within 8 tiles, if the way is at
+  most 12 steps and keeps off unsafe ground, and eats it there. The seat is held for the meal and let go when it ends
+  or fails; the lease sweep keeps a meal's seat and drops anything else held. A starving person
+  still eats where they stand. Guards: `tests/furniture.rs::hungry_but_not_starving_eats_at_the_table`,
+  `::a_starving_person_eats_where_they_stand` and `::the_seat_is_held_through_the_meal`.
 
 ## 2026-12-07 — let people reach the lower side of a winter hearth (#49)
 
@@ -25,6 +138,28 @@
 - A finished hearth keeps its usual stand order, but passes over a stand outside the drinker's
   navigation region. The focused winter guard fails on the old stand and verifies an actual
   drink from the lower side. Departure and death rules are unchanged.
+
+## 2026-12-07 — seat each household at its table (OST-315, #491)
+
+- Every house got one table, two stools and a chest on the four tiles nearest the door,
+  whoever slept there, so a household of four could not all sit down to eat. The planner
+  zipped four fixed spots with Table, Stool, Stool, Chest.
+- Step 6b now asks `houses::fittings_to_post` for what is missing, counting what stands or is
+  ordered on the floor: a first table on the open tile with the most room for seats, then a
+  stool beside a table for each bed of the house, upper room included (up to six), a second
+  table only when the first cannot seat everyone (never a third), and the chest last. Only
+  stools beside a table count as seats. Nothing but a bed takes a bed spot, so a house keeps
+  its bed capacity. A passing order on a tile (a floor, a roof, clearing snow) does not move
+  the plan; 6b waits for it to clear, and the table census names that wait `SpotBusy`. A new
+  house is grown until its layout also seats its household; an annex is still sized by its
+  beds alone, and existing houses grow only through it, wall by wall. The table census tests
+  the same first-table spot and counts any table on the floor.
+- Guards in `tests/grown_houses.rs`: `a_household_of_four_gets_four_seats` (on the base two
+  stools are set, one away from the table; with the fix four, each beside a table, within
+  three game-days),
+  `a_growing_household_is_not_seated_twice`, `a_stool_away_from_the_table_is_not_a_seat_at_it`,
+  `a_passing_order_beside_the_table_is_no_reason_for_a_second` and
+  `the_upper_room_sleepers_are_seated_too`; `houses::tests::an_annex_is_not_grown_for_seats`.
 
 ## 2026-12-07 — let starving leavers use forage they know beyond camp (#49)
 
