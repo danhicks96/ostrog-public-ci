@@ -448,3 +448,16 @@ Simulation digests change from the first death where a partner or child inherits
 the set is saved with `keepsake_of`, and the heir swaps into it when beside it at the daily clothes
 step. In rags the heir takes another set first, and that one from a distance only when there is no
 other. Others may take it as before. No new saved field and no new random draw.
+
+## 2026-12-07 — Those who saw the ice give way learn it (OST-448, #155)
+
+`systems/learn.rs::observe` now reads `WentThroughIce`: the grown, awake people in sight within
+8 tiles of the one who fell (the same `mind::perception::witnesses` rule as a death's witnesses)
+each get a `Cold` observation and a `Cold`/`Death` lesson at the water tile, tied to the event.
+Nobody goes through the ice in the first three days, so `tools/ci_digests.py` gives main's four
+digests at `db7e233`: seed 3 tick 0 `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`,
+seed 3 day 3 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`, seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, seed 7 day 3
+`f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`. A longer run moves only after
+someone has watched a drowning through the ice, since lessons are saved personal state. Nothing
+reads the lesson yet (OST-449 will), so what people do is unchanged.

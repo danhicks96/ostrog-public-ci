@@ -274,10 +274,11 @@ mod tests {
 
     #[test]
     fn reserved_cues_are_listed() {
-        // Hand-kept: the kinds that perception or learning write today. Heat, Cold, Fire, Smoke,
+        // Hand-kept: the kinds that perception or learning write today. Heat, Fire, Smoke,
         // Spoilage and ResourceDepletion are not written yet and are wired by separate slices;
-        // add each here when it is.
+        // add each here when it is. Cold is written by a fall through the ice (OST-448).
         let written = [
+            ObservationKind::Cold,
             ObservationKind::WaterDepth,
             ObservationKind::Flooding,
             ObservationKind::Wetness,

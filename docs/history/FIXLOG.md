@@ -1,5 +1,26 @@
 # Fix log
 
+## 2026-12-07 — those who saw the ice give way learn it (OST-448, #155)
+
+- Symptom: a neighbour drowning through the ice in plain sight taught nobody anything about that
+  water. Witnesses got an account and a `SawDeath` thought but no observation and no lesson, and
+  `ObservationKind::Cold` was never written.
+- Cause: the outcome hooks in `systems/learn.rs::observe` read collapses, fallen floors and
+  struck water, but not `EventKind::WentThroughIce` (OST-606).
+- Fix: `observe` now reads `WentThroughIce`. Its witnesses come from
+  `mind::perception::witnesses` around the one who fell, as `accounts::witnessed` chooses a
+  death's (awake, grown, same level, within `WITNESS_WITHIN` = 8 tiles, in sight), less the one
+  who fell. Each gets a `Cold` observation at the water tile (Direct, the event's id) and
+  `learn(Cold, Death, Some(at), true, e.tick, Some(e.id))`, which starts at 0.35. The one who
+  fell gets the same only if `survived`, which nothing sets yet. `Cold` joins the hand-kept list
+  of written kinds in `mind/learning.rs`. Lessons are personal state, so a run's digest moves
+  only after someone has watched a drowning through the ice.
+- Guard: `crates/hf-sim/tests/fishing.rs::those_who_saw_the_ice_give_way_learn_it` (the frozen
+  pond of `an_ice_death_is_recorded_at_the_water`; the fisher on the bank, a watcher in sight,
+  a third within 8 tiles but walled in by stone; `fish::caught` until the roll hits, then one
+  `World::step`: only the watcher holds `Cold`/`Death` at the water tile). The issue asks for
+  the shared `thin_ice` scene from OST-348; that has not landed on main, so the test builds on
+  the frozen pond already in `fishing.rs`. It fails on the old code at the watcher's lesson.
 ## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
 
 - The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
@@ -73,6 +94,7 @@
   is read from the water tile, not the faller's bank tile where `Died` is placed. Not changed here:
   `strain.rs`'s `SawDeath` still goes to anyone within 10 tiles, asleep or behind walls (#104's
   "what happens now"); `feel.rs`'s fear at a death already needs sight and wakefulness.
+
 ## 2026-12-07 — a meal at the table is felt, and a meal off the ground where a table stands (OST-313, #489)
 
 - Symptom: since OST-312, people carry a meal to a free seat at a table, but nothing about where
