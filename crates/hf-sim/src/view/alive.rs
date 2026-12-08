@@ -344,7 +344,8 @@ pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
         | K::BuildRoof(_)
         | K::BuildStructure(..)
         | K::ClearRoof
-        | K::Chop => F::Build,
+        | K::Chop
+        | K::Mend(_) => F::Build,
         K::Sow | K::Harvest | K::Uproot => F::Farm,
         K::Cook => F::Cook,
         K::Craft(_) | K::Engrave | K::Study(_) => F::Craft,

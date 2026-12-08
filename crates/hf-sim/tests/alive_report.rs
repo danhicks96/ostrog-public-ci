@@ -2589,6 +2589,7 @@ fn every_kind_of_order_has_a_family() {
         (K::BuildStructure(StructureKind::Bed, m), F::Build),
         (K::ClearRoof, F::Build),
         (K::Chop, F::Build),
+        (K::Mend(hf_sim::ids::StructureId(1)), F::Build),
         (K::Sow, F::Farm),
         (K::Harvest, F::Farm),
         (K::Uproot, F::Farm),
