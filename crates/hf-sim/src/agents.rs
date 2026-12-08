@@ -417,6 +417,10 @@ pub struct Agent {
     /// greet them (systems/decide.rs `back_in_sight`). 0: never; old saves load as 0.
     #[serde(default)]
     pub home_from_road: u64,
+    /// Appended (OST-350): what they have come to fear and why (mind/fears.rs, OST-347), at most
+    /// four. Not written while empty, so an old save and a fearless world encode as before.
+    #[serde(default, skip_serializing_if = "crate::mind::fears::Fears::is_empty")]
+    pub fears: crate::mind::fears::Fears,
 }
 
 fn one() -> f32 {

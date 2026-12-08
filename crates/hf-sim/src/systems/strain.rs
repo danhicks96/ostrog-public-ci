@@ -20,8 +20,26 @@ pub fn observe(w: &mut World) {
     for e in &events {
         let src = Some(e.id);
         match &e.kind {
-            EventKind::Ate { agent, quality, .. } if *quality >= 0.6 => {
-                add(w, *agent, ThoughtKind::AteWell, src);
+            EventKind::Ate {
+                agent,
+                quality,
+                at_table,
+                starving,
+                ..
+            } => {
+                if *quality >= 0.6 {
+                    add(w, *agent, ThoughtKind::AteWell, src);
+                }
+                // OST-313: where the meal was eaten is felt only in a community with a table
+                // (`community_has_a_table`), and not by one too hungry to wait.
+                if !*starving && community_has_a_table(w, *agent) {
+                    let kind = if *at_table {
+                        ThoughtKind::AteAtTable
+                    } else {
+                        ThoughtKind::AteWithoutTable
+                    };
+                    add(w, *agent, kind, src);
+                }
             }
             EventKind::Slept {
                 agent,
@@ -273,6 +291,30 @@ pub(crate) fn loved_by(w: &World, who: AgentId) -> Vec<(AgentId, f32, bool)> {
     }
     out.sort_by_key(|x| x.0);
     out
+}
+
+/// How far from a community's home its table can stand and still count as theirs (OST-313).
+pub const TABLE_REACH: i32 = 40;
+
+/// OST-313: whether `who`'s community has a finished table within `TABLE_REACH` tiles of its
+/// home (across the ground, any level).
+fn community_has_a_table(w: &World, who: AgentId) -> bool {
+    let Some(cid) = w
+        .agents
+        .iter()
+        .find(|a| a.id == who)
+        .and_then(|a| a.community)
+    else {
+        return false;
+    };
+    let Some(home) = w.communities.iter().find(|c| c.id == cid).map(|c| c.home) else {
+        return false;
+    };
+    w.structures.iter().any(|t| {
+        t.kind == crate::structures::StructureKind::Table
+            && t.progress >= 1.0
+            && (t.pos.x - home.x).abs().max((t.pos.y - home.y).abs()) <= TABLE_REACH
+    })
 }
 
 fn add(w: &mut World, who: AgentId, kind: ThoughtKind, src: Option<crate::ids::EventId>) {
