@@ -126,6 +126,12 @@ pub enum ThoughtKind {
     AteAtTable,
     /// Appended (OST-313): ate off the ground though the community has a table.
     AteWithoutTable,
+    /// Appended (OST-317): woke in a bed in a house with too little floor for the beds in it
+    /// (`RoomStats::space` below `strain::CRAMPED_SPACE`, beds counted as sleepers).
+    SleptCramped,
+    /// Appended (OST-317): woke in a bed in a house worth being in (`impressiveness` above
+    /// `strain::FINE_ROOM`).
+    SleptInAFineRoom,
 }
 
 impl ThoughtKind {
@@ -199,6 +205,8 @@ impl ThoughtKind {
             ThoughtKind::LovedOneExiled => (-0.4, 8.0),
             ThoughtKind::AteAtTable => (0.05, 0.5),
             ThoughtKind::AteWithoutTable => (-0.05, 0.5),
+            ThoughtKind::SleptCramped => (-0.1, 1.0),
+            ThoughtKind::SleptInAFineRoom => (0.15, 1.0),
         }
     }
     /// (copies held at once, what each further copy counts against the one before) (OST-209).
@@ -287,6 +295,8 @@ impl ThoughtKind {
             ThoughtKind::LovedOneExiled => "someone dear was sent away",
             ThoughtKind::AteAtTable => "ate at a table",
             ThoughtKind::AteWithoutTable => "ate without a table",
+            ThoughtKind::SleptCramped => "slept crowded in a cramped room",
+            ThoughtKind::SleptInAFineRoom => "slept in a fine room",
         }
     }
 }

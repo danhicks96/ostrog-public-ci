@@ -301,6 +301,61 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
     }
 }
 
+/// The kind of work a sampled `Working` hour is counted under (OST-553), in the order of the
+/// per-person counters and of `WORK_HOUR_KEYS`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkFamily {
+    Build,
+    Farm,
+    Cook,
+    Craft,
+    Haul,
+    HuntFish,
+    Mine,
+    Tend,
+}
+
+const WORK_FAMILIES: usize = 8;
+/// The report's pooled hour counts, one per `WorkFamily`.
+const WORK_HOUR_KEYS: [&str; WORK_FAMILIES] = [
+    "work_hours_build",
+    "work_hours_farm",
+    "work_hours_cook",
+    "work_hours_craft",
+    "work_hours_haul",
+    "work_hours_hunt_fish",
+    "work_hours_mine",
+    "work_hours_tend",
+];
+
+/// The family of a designation of this kind. It follows `systems::work::skill_for` where that
+/// names the work (felling is building, putting out a fire and fetching water are hauling),
+/// except that tending is its own family, pulling weeds is farming, taming goes with hunting and
+/// fishing (animal work), and carving and study go with craft. Every kind is listed so that a
+/// new one must be given a place here.
+pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
+    use crate::work::DesignationKind as K;
+    use WorkFamily as F;
+    match kind {
+        K::BuildWall(_)
+        | K::BuildDoor
+        | K::BuildStairs(_)
+        | K::BuildFloor(_)
+        | K::BuildRoof(_)
+        | K::BuildStructure(..)
+        | K::ClearRoof
+        | K::Chop
+        | K::Mend(_) => F::Build,
+        K::Sow | K::Harvest | K::Uproot => F::Farm,
+        K::Cook => F::Cook,
+        K::Craft(_) | K::Engrave | K::Study(_) => F::Craft,
+        K::Haul | K::FetchWater | K::Douse | K::BeatOut => F::Haul,
+        K::Hunt(_) | K::Fish | K::Snare | K::Tame(_) => F::HuntFish,
+        K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => F::Mine,
+        K::Tend(_) => F::Tend,
+    }
+}
+
 /// What the run has shown so far. Plain vectors, kept in the order the hours were observed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AliveTally {
@@ -367,6 +422,9 @@ pub struct AliveTally {
     /// Per person who has dispositions: their hours sampled while not a child, by activity, and
     /// their core dispositions (`DISPOSITIONS` order) at the latest such hour (OST-554).
     grown_hours: BTreeMap<AgentId, Grown>,
+    /// Per person: the hours they were sampled `Working`, by the `work_family` of the order
+    /// worked (OST-553). Nobody has a row before their first such hour.
+    family_hours: BTreeMap<AgentId, [u32; WORK_FAMILIES]>,
 }
 
 /// One Major event being watched for `glance_missed_major`.
@@ -517,6 +575,7 @@ impl AliveTally {
             stage_hours: [[0; ACTIVITIES]; 2],
             stage_people: [BTreeSet::new(), BTreeSet::new()],
             grown_hours: BTreeMap::new(),
+            family_hours: BTreeMap::new(),
         }
     }
 
@@ -554,7 +613,7 @@ impl AliveTally {
 
     /// Sample this hour: the mood of every living person who belongs to a community, and,
     /// when five or more were sampled, the s.d. of those moods; and which activity each of them
-    /// is in, kept per person (#1490).
+    /// is in, kept per person (#1490); and for those working, the family of the order (OST-553).
     pub fn observe_hour(&mut self, w: &World) {
         let people: Vec<_> = w
             .agents
@@ -564,6 +623,12 @@ impl AliveTally {
         for a in &people {
             let k = slot(&a.activity);
             self.activity_hours.entry(a.id).or_default()[k] += 1;
+            if let Activity::Working { plan } = &a.activity {
+                if let Some(d) = w.designations.iter().find(|d| d.id == plan.designation) {
+                    let f = work_family(&d.kind) as usize;
+                    self.family_hours.entry(a.id).or_default()[f] += 1;
+                }
+            }
             let child = a.is_child(w.meta.tick);
             self.stage_hours[usize::from(!child)][k] += 1;
             self.stage_people[usize::from(!child)].insert(a.id);
@@ -952,6 +1017,14 @@ impl AliveTally {
     ///   (`Agent::is_child` at the sampled tick); `adult_...`: over every other sampled hour
     ///   (OST-554). The per-activity table, children, adults and disposition quartiles, is
     ///   `activity_table`.
+    /// - `work_hours_build`, `..._farm`, `..._cook`, `..._craft`, `..._haul`, `..._hunt_fish`,
+    ///   `..._mine`, `..._tend`: the pooled sampled `Working` hours by the `work_family` of the
+    ///   order worked, the walk and the fetching for it included (OST-553). An hour whose order
+    ///   is no longer in `w.designations` is in none of them.
+    /// - `work_top_family_share`: over people sampled at least `min_hours` hours (in any
+    ///   activity) with at least one such working hour, the median share of a person's working
+    ///   hours that fall in the one family they worked most; `work_top_family_n`: how many people
+    ///   that is. Both 0.0 when none.
     /// - `day_distance`: over people sampled at least `min_hours` hours, each person's share
     ///   vector is their hours in each of the ten activities (sleeping included) over their own
     ///   sampled hours; the colony's mean day is the mean of those vectors (each person counts
@@ -1098,7 +1171,41 @@ impl AliveTally {
             "glance_missed_major_returned",
         ];
         rows.extend(GLANCE_KEYS.into_iter().zip(glance_by_kind));
+        let (top_share, top_n) = self.top_family_keys();
+        rows.push(("work_top_family_share", top_share));
+        rows.push(("work_top_family_n", top_n));
+        rows.extend(WORK_HOUR_KEYS.into_iter().zip(self.pooled_family_hours()));
         AliveReport { rows }
+    }
+
+    /// (`work_top_family_share`, `work_top_family_n`): see `report`.
+    fn top_family_keys(&self) -> (f64, f64) {
+        let mut shares: Vec<f32> = self
+            .family_hours
+            .iter()
+            .filter(|(id, _)| {
+                self.activity_hours
+                    .get(id)
+                    .is_some_and(|h| h.iter().sum::<u32>() >= self.min_hours)
+            })
+            .map(|(_, h)| {
+                let top = h.iter().copied().max().unwrap_or(0);
+                top as f32 / h.iter().sum::<u32>() as f32
+            })
+            .collect();
+        shares.sort_by(f32::total_cmp);
+        (median(&shares), shares.len() as f64)
+    }
+
+    /// Everyone's working hours in each family, added up, in `WorkFamily` order.
+    fn pooled_family_hours(&self) -> [f64; WORK_FAMILIES] {
+        let mut total = [0.0; WORK_FAMILIES];
+        for hours in self.family_hours.values() {
+            for (t, h) in total.iter_mut().zip(hours) {
+                *t += f64::from(*h);
+            }
+        }
+        total
     }
 
     /// The mean of mood term `i` over the 10-day looks; 0.0 when there is none.
