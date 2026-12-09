@@ -479,8 +479,8 @@ fn a_body_smells_to_its_reach_less_the_walls() {
         "not from the level above"
     );
     assert!(
-        !smells_the_body(nose, at(2), 0, &[], false),
-        "not in the first minute after the death"
+        !smells_the_body(nose, at(2), STINK_AFTER - 20, &[], false),
+        "not at the last look before it has lain half an hour"
     );
     assert!(
         !smells_the_body(nose, at(2), STINK_AFTER, &[], true),
