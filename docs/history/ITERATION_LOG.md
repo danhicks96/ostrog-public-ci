@@ -513,6 +513,23 @@ trims them at the next add of that kind. `tools/ci_digests.py` before (main at `
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` |
 
+## 2026-12-08 — A body left lying is smelled; the hungry smell supper (OST-466, OST-467)
+
+Ordinary smell (D110) on each person's striped look, as D116 sets it: a body waiting for its
+rite smells once it has lain half an hour (before the rite calls anyone) and reaches 8 tiles, a meal on the ground reaches 4, each
+solid tile on the line costs 1, keen smell adds, same level only. Whoever smells a body has the
+appended `Stench` thought (-0.1, a quarter day) from that death, refreshed while it lasts, never
+stacked and with no observation written. A hungry looker (fullness below 0.5) notes a meal its
+smell reaches, as if seen. The rite pass is unchanged. `tools/ci_digests.py` digests are main's at
+`0080efc` (the hearing pass): day 3 seed 3
+`0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7`, seed 7
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633`, the same at `--threads 1` and
+`--threads 8`. Tick 0 is world generation, which this does not touch. In the first three days no
+smell changes what anyone thinks or knows: no body lies half an hour within reach of a looker, and no
+hungry looker smells a meal it does not also see. A longer run moves once one does, since
+thoughts and beliefs are saved. After the review moved the smell's start to half an hour, the
+day-3 digests for seeds 3 and 7 are unchanged.
+
 ## 2026-12-08 — Fear of the ice holds back ice fishing, unless starving (OST-351, #120)
 
 `choose` gains a named `fear` term (`fears::lean`, D107): an ice-fishing order weighs

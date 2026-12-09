@@ -132,6 +132,8 @@ pub enum ThoughtKind {
     /// Appended (OST-317): woke in a bed in a house worth being in (`impressiveness` above
     /// `strain::FINE_ROOM`).
     SleptInAFineRoom,
+    /// Appended (OST-466): smelled a body left lying (`perceive`'s carrion smell, D116).
+    Stench,
 }
 
 impl ThoughtKind {
@@ -207,6 +209,7 @@ impl ThoughtKind {
             ThoughtKind::AteWithoutTable => (-0.05, 0.5),
             ThoughtKind::SleptCramped => (-0.1, 1.0),
             ThoughtKind::SleptInAFineRoom => (0.15, 1.0),
+            ThoughtKind::Stench => (-0.1, 0.25),
         }
     }
     /// (copies held at once, what each further copy counts against the one before) (OST-209).
@@ -297,6 +300,7 @@ impl ThoughtKind {
             ThoughtKind::AteWithoutTable => "ate without a table",
             ThoughtKind::SleptCramped => "slept crowded in a cramped room",
             ThoughtKind::SleptInAFineRoom => "slept in a fine room",
+            ThoughtKind::Stench => "a stench",
         }
     }
 }
