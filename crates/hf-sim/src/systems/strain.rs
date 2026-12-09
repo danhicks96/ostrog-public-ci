@@ -461,7 +461,7 @@ pub fn break_cause(a: &crate::agents::Agent, now: u64) -> Cause {
         .thoughts
         .list
         .iter()
-        .filter(|t| t.weight < 0.0 && t.kind != ThoughtKind::Arrival && t.until > now)
+        .filter(|t| t.weight < 0.0 && t.kind != ThoughtKind::Arrival && t.live(now))
         .min_by(|x, y| {
             a.thoughts
                 .sum_of(x.kind, now)
@@ -566,8 +566,9 @@ pub fn step(w: &mut World) {
         let hardship: f32 = ((-net).max(0.0) + HARD_SHARE * gross).min(2.0);
         let calm = a.genome.calm();
         let build = hardship * 0.03 * (1.3 - calm);
-        let ease =
-            0.005 * (0.5 + calm) * (1.0 + a.mood.max(0.0)) + if steadied { STEADY } else { 0.0 };
+        // OST-210: by mood with nothing worn off, as the build above reads the thoughts.
+        let spirits = crate::systems::needs::mood_unworn(a, tick).max(0.0);
+        let ease = 0.005 * (0.5 + calm) * (1.0 + spirits) + if steadied { STEADY } else { 0.0 };
         a.stress = (a.stress + build - ease).clamp(0.0, 1.0);
         let threshold = threshold(a);
         let child = a.is_child(tick);

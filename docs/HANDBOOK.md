@@ -1443,10 +1443,17 @@ A repeat of a thought refreshes it, except for a few kinds that stack to a limit
 counting for less (`ThoughtKind::stacking`). Quarrels fall off so among those with one person, and
 again from one person to the next.
 
+A thought has run out on the tick its time is up: from then on it adds nothing to mood or stress,
+takes no place under a limit, and is neither listed nor named as a reason. The plain checks for
+whether a kind is there (`Thoughts::has`) still find it until the next hourly prune.
+
 The routine good things (eating well, a night in a bed, good company, a shared drink, a night
 under fine stone) wear off (`ThoughtKind::routine`): each day one has been held it counts a sixth
-of its weight less, down to 0.3 of it. Once it has run out, the next counts in full. Mood and the
-reason shown for it read the worn weight; stress reads the full one.
+of its weight less, down to 0.3 of it. A repeat up to six game hours after it ran out carries the
+run on (`ROUTINE_GRACE`); a later one counts in full. Mood and the reason shown for it read the
+worn weight. Stress reads the full weight both ways: it builds from the unworn sum, and it eases by
+mood as it would be with nothing worn off (`needs::mood_unworn`). The inspect panel's list of
+thoughts shows each one's raw weight, not what it counts for after fading, stacking or wearing off.
 
 Mood combines needs, recent memories and thoughts; stress rises with hardship and breaks a person
 past their threshold.

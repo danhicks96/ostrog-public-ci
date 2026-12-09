@@ -647,41 +647,204 @@ fn only_routine_thoughts_wear_off() {
     }
 }
 
-/// OST-210: a repeat on the tick the thought runs out carries the run on; one tick later the
-/// run is over and the next counts in full, pruned away or not.
+fn close(got: f32, want: f32) -> bool {
+    (got - want).abs() < 1e-6
+}
+
+/// OST-210: a routine renewed partway through its life is one run, counted by the time held.
 #[test]
-fn a_lapsed_routine_starts_afresh() {
+fn a_meal_every_twenty_hours_wears_off() {
     use hf_sim::mind::thoughts::Thoughts;
     use hf_sim::mind::ThoughtKind;
-    use hf_sim::time::TICKS_PER_DAY;
-    for (late, pruned, share) in [(0, false, 4.0 / 6.0), (1, false, 1.0), (1, true, 1.0)] {
-        let mut t = Thoughts::default();
-        t.add(ThoughtKind::AteWell, 0, None);
-        t.add(ThoughtKind::AteWell, TICKS_PER_DAY, None);
-        let now = 2 * TICKS_PER_DAY + late;
-        if pruned {
-            t.prune(now);
-        }
+    use hf_sim::time::TICKS_PER_HOUR;
+    let mut t = Thoughts::default();
+    // At the k-th repeat it has been held 20k hours, so it counts 1 - 20k / 144.
+    let shares = [36.0, 31.0, 26.0, 21.0, 16.0, 11.0, 10.8, 10.8].map(|s: f32| s / 36.0);
+    for (k, share) in shares.into_iter().enumerate() {
+        let now = k as u64 * 20 * TICKS_PER_HOUR;
         t.add(ThoughtKind::AteWell, now, None);
-        let (got, want) = (t.sum(now), 0.15 * share);
-        assert!((got - want).abs() < 1e-6, "late {late}: {got} vs {want}");
+        assert_eq!(t.list.len(), 1);
+        let got = t.sum(now);
+        assert!(close(got, 0.15 * share), "repeat {k}: {got}");
+        if k == 2 {
+            // Twelve hours into its life: faded to 0.7, and held 52 hours.
+            let got = t.sum(now + 12 * TICKS_PER_HOUR);
+            assert!(close(got, 0.15 * 0.7 * 92.0 / 144.0), "{got}");
+        }
     }
 }
 
-/// OST-210: mood tires of the routine, stress does not: worn-off meals, beds and company
-/// offset a quarrel as fresh ones do.
+/// OST-210: up to six game hours after a routine thought ran out its run goes on and a tick
+/// later it is over, whether the hourly prune or the repeat gets there first.
 #[test]
-fn worn_routine_still_offsets_stress() {
+fn a_repeat_within_the_grace_carries_the_run_on() {
+    use hf_sim::mind::thoughts::{Thoughts, ROUTINE_GRACE};
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    assert_eq!(ROUTINE_GRACE, 6 * TICKS_PER_HOUR);
+    // Two meals a day apart: held since 0 and run out at two days.
+    let ran_out = 2 * TICKS_PER_DAY;
+    let two_meals = || {
+        let mut t = Thoughts::default();
+        t.add(ThoughtKind::AteWell, 0, None);
+        t.add(ThoughtKind::AteWell, TICKS_PER_DAY, None);
+        t
+    };
+    for (late, share) in [
+        (0, 96.0 / 144.0),
+        (ROUTINE_GRACE, 90.0 / 144.0),
+        (ROUTINE_GRACE + 1, 1.0),
+    ] {
+        let now = ran_out + late;
+        // No prune, one on the tick it ran out, one an hour on, one just before the repeat.
+        for pruned in [
+            None,
+            Some(ran_out),
+            Some(ran_out + TICKS_PER_HOUR),
+            Some(now),
+        ] {
+            if pruned.is_some_and(|p| p > now) {
+                continue;
+            }
+            let mut t = two_meals();
+            if let Some(p) = pruned {
+                t.prune(p);
+                assert!(t.list.is_empty() && !t.has(ThoughtKind::AteWell));
+            }
+            assert_eq!(t.sum(now), 0.0);
+            t.add(ThoughtKind::AteWell, now, None);
+            let got = t.sum(now);
+            assert!(
+                close(got, 0.15 * share),
+                "late {late}, pruned {pruned:?}: {got}"
+            );
+        }
+    }
+    // Letting the kind go ends the run too.
+    let mut t = two_meals();
+    t.prune(ran_out);
+    t.drop_kind(ThoughtKind::AteWell);
+    t.add(ThoughtKind::AteWell, ran_out, None);
+    assert!(close(t.sum(ran_out), 0.15), "{}", t.sum(ran_out));
+}
+
+/// OST-210: on the tick its time is up a thought has run out, pruned or not: it counts for
+/// nothing and neither the reason for a mood nor the cause of a break names it.
+#[test]
+fn a_thought_that_has_run_out_is_not_read() {
+    use hf_sim::mind::ThoughtKind as T;
+    use hf_sim::systems::strain::{break_cause, Cause};
+    use hf_sim::time::TICKS_PER_DAY;
+    let (mut w, i, _) = party(5109, 1);
+    let start = w.meta.tick;
+    let now = start + 2 * TICKS_PER_DAY;
+    w.meta.tick = now;
+    let a = &mut w.agents[i];
+    a.needs.hunger = 1.0;
+    a.needs.rest = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.warmth = 1.0;
+    a.needs.social = 1.0;
+    a.needs.comfort = 1.0;
+    a.feelings.list.clear();
+    a.thoughts.add(T::SawDeath, start, None);
+    a.thoughts.add(T::MadeSomething, now - TICKS_PER_DAY, None);
+    // Not a routine one, so the two sums read it alike.
+    a.thoughts.add(T::NewClothes, now - 1, None);
+    // The first two ran out on this very tick and are still in the list.
+    assert!(a.thoughts.has(T::SawDeath) && a.thoughts.has(T::MadeSomething));
+    assert_eq!(a.thoughts.sum_of(T::SawDeath, now), 0.0);
+    assert_eq!(a.thoughts.sum_of(T::MadeSomething, now), 0.0);
+    let held = a.thoughts.sum_of(T::NewClothes, now);
+    assert_eq!(a.thoughts.sum(now), held);
+    assert_eq!(a.thoughts.sum_unworn(now), held);
+    assert_eq!(break_cause(a, now), Cause::Unknown);
+    assert_eq!(hf_sim::view::why::because(&w, &w.agents[i]), "new clothes");
+}
+
+/// OST-210: what has run out takes no place under a limit, so it is not a live copy that gives
+/// way to the new one.
+#[test]
+fn a_thought_that_has_run_out_takes_no_place_under_a_limit() {
+    use hf_sim::mind::thoughts::{Thought, Thoughts};
+    use hf_sim::mind::ThoughtKind as T;
+    let mut t = Thoughts::default();
+    for (since, until) in [(0, 30), (1, 30), (5, 10)] {
+        t.list.push(Thought {
+            kind: T::SawDeath,
+            weight: -0.2,
+            since,
+            until,
+            source: None,
+            about: None,
+            held_since: None,
+        });
+    }
+    t.add(T::SawDeath, 20, None);
+    let held: Vec<u64> = t.list.iter().map(|x| x.since).collect();
+    assert_eq!(held, [0, 1, 20]);
+}
+
+/// OST-210: the thoughts term of mood is the worn sum.
+#[test]
+fn mood_feels_the_routine_wear_off() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_DAY;
+    let (mut w, i, _) = party(5110, 1);
+    let a = &mut w.agents[i];
+    for day in 0..10 {
+        a.thoughts
+            .add(ThoughtKind::AteWell, day * TICKS_PER_DAY, None);
+    }
+    let term = hf_sim::systems::needs::mood_terms(a, 9 * TICKS_PER_DAY)[3];
+    assert!(close(term, 0.8 * 0.15 * 0.3), "{term}");
+}
+
+/// OST-210: the reason for a mood leans as the worn sum does. Worn, the good things come to
+/// 0.12 against a death seen at -0.2; at full weight they would come to 0.4 and be named.
+#[test]
+fn because_leans_by_the_worn_sum() {
     use hf_sim::mind::ThoughtKind as T;
     use hf_sim::time::TICKS_PER_DAY;
-    let moved = |days: u64| {
+    let (mut w, i, _) = party(5111, 1);
+    let start = w.meta.tick;
+    let now = start + 9 * TICKS_PER_DAY;
+    w.meta.tick = now;
+    let a = &mut w.agents[i];
+    for day in 0..10 {
+        for kind in [T::AteWell, T::SleptInBed, T::GoodTalk] {
+            a.thoughts.add(kind, start + day * TICKS_PER_DAY, None);
+        }
+    }
+    a.thoughts.add(T::SawDeath, now, None);
+    assert!(close(a.thoughts.sum(now), -0.08));
+    assert!(close(a.thoughts.sum_unworn(now), 0.2));
+    assert_eq!(
+        hf_sim::view::why::because(&w, &w.agents[i]),
+        "saw someone die"
+    );
+}
+
+/// OST-210: mood tires of the routine, stress does not. Meals, beds and company worn off offset
+/// two quarrels, and ease the strain, as fresh ones do.
+#[test]
+fn worn_routine_still_offsets_and_eases_stress() {
+    use hf_sim::mind::ThoughtKind as T;
+    use hf_sim::time::TICKS_PER_DAY;
+    // (mood as stored, stress after one strain pass, stress as it should be)
+    let pass = |days: u64| {
         let (mut w, i, _) = party(5108, 1);
         let now = 10 * TICKS_PER_DAY + 900;
         w.meta.tick = now;
         let a = &mut w.agents[i];
         a.needs.hunger = 1.0;
+        a.needs.rest = 1.0;
         a.needs.thirst = 1.0;
+        a.needs.warmth = 1.0;
         a.needs.social = 1.0;
+        a.needs.comfort = 1.0;
+        a.memories.short.clear();
+        a.memories.long.clear();
         a.stress = 0.2;
         for day in (0..days).rev() {
             for kind in [T::AteWell, T::SleptInBed, T::GoodTalk] {
@@ -693,16 +856,46 @@ fn worn_routine_still_offsets_stress() {
             a.thoughts
                 .add_about(T::Quarrel, Some(hf_sim::ids::AgentId(who)), now, None);
         }
-        let (felt, unworn) = (a.thoughts.sum(now), a.thoughts.sum_unworn(now));
+        let terms = hf_sim::systems::needs::mood_terms(a, now);
+        a.mood = terms.iter().sum::<f32>().clamp(-1.0, 1.0);
+        let (mood, calm) = (a.mood, a.genome.calm());
+        // The build: 0.05 of net trouble and a fifth of the quarrels' 0.45. The ease: by the
+        // 0.16 mood would be with nothing worn.
+        let build = 0.14 * 0.03 * (1.3 - calm);
+        let ease = 0.005 * (0.5 + calm) * 1.16;
         hf_sim::systems::strain::step(&mut w);
-        (felt, unworn, w.agents[i].stress)
+        (mood, w.agents[i].stress, 0.2 + build - ease)
     };
-    let (new, worn) = (moved(1), moved(10));
-    // Goods 0.4, quarrels -0.45; worn, the goods feel like 0.12.
-    assert!((new.0 - -0.05).abs() < 1e-6, "{new:?}");
-    assert!((worn.0 - -0.33).abs() < 1e-6, "{worn:?}");
-    assert_eq!(new.1, worn.1);
-    assert_eq!(new.2, worn.2);
+    let (new, worn) = (pass(1), pass(10));
+    assert!(close(new.0, 0.16), "{new:?}");
+    assert!(close(worn.0, -0.064), "{worn:?}");
+    for got in [new, worn] {
+        assert!(close(got.1, got.2), "{got:?}");
+    }
+}
+
+/// OST-210: the run kept through the grace is saved, and a mind with none writes no field.
+#[test]
+fn a_lapsed_run_is_saved() {
+    use hf_sim::mind::thoughts::Thoughts;
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_DAY;
+    let round_trip = |t: &Thoughts| -> (Vec<u8>, Thoughts) {
+        let mut out = Vec::new();
+        let mut ser = rmp_serde::Serializer::new(&mut out).with_struct_map();
+        serde::Serialize::serialize(t, &mut ser).unwrap();
+        let back = rmp_serde::from_slice(&out).unwrap();
+        (out, back)
+    };
+    let named = |bytes: &[u8]| bytes.windows(6).any(|w| w == b"lapsed");
+    let mut t = Thoughts::default();
+    t.add(ThoughtKind::AteWell, 0, None);
+    let (bytes, back) = round_trip(&t);
+    assert!(!named(&bytes) && back == t);
+    t.prune(TICKS_PER_DAY);
+    assert_eq!(t.lapsed.len(), 1);
+    let (bytes, back) = round_trip(&t);
+    assert!(named(&bytes) && back == t);
 }
 
 /// OST-210: a thought saved before `held_since` is read as held from its last renewal, and a
@@ -726,7 +919,10 @@ fn an_old_routine_thought_is_held_from_its_last_renewal() {
     serde::Serialize::serialize(&old, &mut ser).unwrap();
     let x: Thought = rmp_serde::from_slice(&out).unwrap();
     assert_eq!(x.held_since, None);
-    let mut t = Thoughts { list: vec![x] };
+    let mut t = Thoughts {
+        list: vec![x],
+        ..Default::default()
+    };
     assert!((t.sum(since) - 0.15).abs() < 1e-6, "{}", t.sum(since));
     let next = since + TICKS_PER_DAY;
     t.add(ThoughtKind::AteWell, next, None);

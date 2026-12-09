@@ -2126,7 +2126,12 @@ impl SimHost {
             &GString::from(hf_sim::view::why::because(w, a).as_str()),
         );
         let mut thoughts = VarArray::new();
-        let mut tl: Vec<&hf_sim::mind::Thought> = a.thoughts.list.iter().collect();
+        let mut tl: Vec<&hf_sim::mind::Thought> = a
+            .thoughts
+            .list
+            .iter()
+            .filter(|t| t.live(w.meta.tick))
+            .collect();
         tl.sort_by(|x, y| y.weight.abs().partial_cmp(&x.weight.abs()).unwrap());
         for t in tl.iter().take(6) {
             thoughts.push(
