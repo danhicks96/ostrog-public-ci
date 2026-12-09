@@ -1,5 +1,43 @@
 # Fix log
 
+## 2026-12-08 — let routine good thoughts wear off (OST-210, #258)
+
+- A repeat put a thought back to full weight, so a good meal every day kept a full +0.15 for
+  life, and a bed and warm talk did the same.
+- `ThoughtKind::routine` names eating well, a night in a bed, good company, a shared drink and a
+  night under fine stone. A thought now saves `held_since`, when its run began. In `Thoughts::sum`
+  and `sum_of` a routine one counts `max(0.3, 1 - days held / 6)` of its weight. One saved before
+  the field is read as held from its last renewal.
+- A repeat up to six game hours after a routine thought ran out carries its run on
+  (`ROUTINE_GRACE`). Without that a nightly bed started over about one night in three: on seeds
+  1 and 2 over 60 days, 30% of bed renewals came after the thought had run out, and only 3 to 5%
+  of all of them more than six hours after. The run is kept in `Thoughts::lapsed`, which no reader looks at.
+- A thought has now run out on the tick its time is up, for every kind: until the hourly prune
+  dropped it, it used to count at 0.4 of its weight. Mood, stress, stacking, the reason shown for
+  a mood and the inspect list all leave it out. An add drops what has run out first, so the order
+  of the prune and a repeat does not matter. The plain presence checks (`has`, `about_of`,
+  `source_of`) take no tick and still find it until the next hourly prune, as before.
+- Stress does not feel the wearing off. It builds from `Thoughts::sum_unworn`, and it eases by
+  mood as it would be with nothing worn (`needs::mood_unworn`). With worn weights in the build,
+  `tests/stress.rs::a_contented_person_with_one_trouble_does_not_break` broke 4 times in 20 days
+  (at most 1 allowed).
+- The inspect panel still lists each thought's raw weight, not what it counts for.
+- Guards, in `tests/mood.rs`: `a_good_meal_every_day_wears_off`,
+  `the_first_bed_after_rough_nights_feels_good`, `a_meal_every_twenty_hours_wears_off`,
+  `a_repeat_within_the_grace_carries_the_run_on`, `only_routine_thoughts_wear_off`,
+  `a_thought_that_has_run_out_is_not_read`,
+  `a_thought_that_has_run_out_takes_no_place_under_a_limit`, `mood_feels_the_routine_wear_off`,
+  `because_leans_by_the_worn_sum`, `worn_routine_still_offsets_and_eases_stress`,
+  `a_lapsed_run_is_saved` and `an_old_routine_thought_is_held_from_its_last_renewal`.
+- Measured with `HF_SIM_THREADS=1 ostrog soak --opening --alive --seed N --days 120` on seeds 1-8,
+  before at `68ae31b` and after with this change on it. Mean of `mood_term_thoughts` over the
+  seeds: -0.001 and -0.124. Median mood: +0.195 and +0.061. Share below -0.3: 11.9% and 18.9%.
+  Breaks per head-year: 1.055 and 1.216 (+15%); seeds 1-4 alone, 1.118 and 1.323 (+18%).
+- Two seeds lost people. Seed 3 ended with 12 where it had 34 before. Seed 4, already the worst of
+  1-4 before, went from 2.6 to 3.2 breaks per head-year, its median mood from -0.01 to -0.31, and
+  ended with 17 where it had 24. The other six ended with 26 to 37. The 600-day soak has not been
+  run here.
+
 ## 2026-12-08 — take a tantrum over someone to their things (OST-226, #309)
 
 - A tantrum broke whatever breakable piece was nearest, whoever it was angry with.

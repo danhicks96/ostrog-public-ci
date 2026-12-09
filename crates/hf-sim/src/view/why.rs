@@ -59,7 +59,7 @@ pub fn because(w: &World, a: &Agent) -> String {
         .thoughts
         .list
         .iter()
-        .filter(|t| (t.weight < 0.0) == (lean < 0.0))
+        .filter(|t| t.live(now) && (t.weight < 0.0) == (lean < 0.0))
         .collect();
     // OST-209: by what each kind adds to the mood, its stack counted as `sum` counts it.
     let adds = |t: &crate::mind::Thought| a.thoughts.sum_of(t.kind, now).abs();

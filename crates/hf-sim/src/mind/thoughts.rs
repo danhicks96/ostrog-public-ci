@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use serde::{Deserialize, Serialize};
 
 use crate::ids::EventId;
-use crate::time::TICKS_PER_DAY;
+use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 pub enum ThoughtKind {
@@ -209,6 +209,17 @@ impl ThoughtKind {
             ThoughtKind::SleptInAFineRoom => (0.15, 1.0),
         }
     }
+    /// The everyday good things, which count for less the longer they go on (OST-210).
+    pub fn routine(self) -> bool {
+        matches!(
+            self,
+            ThoughtKind::AteWell
+                | ThoughtKind::SleptInBed
+                | ThoughtKind::GoodTalk
+                | ThoughtKind::SharedDrink
+                | ThoughtKind::FineHouse
+        )
+    }
     /// (copies held at once, what each further copy counts against the one before) (OST-209).
     /// A kind that holds one is refreshed by a repeat. `SawFire` holds one: it is added again
     /// on every fire step in sight, so its copies would be one fire counted over.
@@ -312,14 +323,52 @@ pub struct Thought {
     /// other side of a quarrel, OST-209).
     #[serde(default)]
     pub about: Option<crate::ids::AgentId>,
+    /// When this run of the thought began (OST-210): a repeat moves `since` and leaves this,
+    /// and so does a routine one's repeat up to `ROUTINE_GRACE` after it ran out. `None` in a
+    /// save from before the field, and then read as `since`.
+    #[serde(default)]
+    pub held_since: Option<u64>,
+}
+
+/// How long after a routine good thought runs out a repeat still carries its run on (OST-210):
+/// a night in bed or a warm talk a few hours later than yesterday's is the same routine.
+pub const ROUTINE_GRACE: u64 = 6 * TICKS_PER_HOUR;
+
+/// The run of a routine good thought that has run out (OST-210), kept for `ROUTINE_GRACE` so
+/// that a repeat can carry it on. It is not a held thought: only the next add reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Lapsed {
+    pub kind: ThoughtKind,
+    pub held_since: u64,
+    /// When it ran out.
+    pub until: u64,
 }
 
 impl Thought {
-    /// The weight as it counts now, fading linearly over its life.
+    /// Whether it is still held: on the tick `until` it has run out.
+    pub fn live(&self, now: u64) -> bool {
+        self.until > now
+    }
+    fn run_start(&self) -> u64 {
+        self.held_since.unwrap_or(self.since)
+    }
+    /// The weight as it counts now, fading linearly over its life; nothing once it has run out.
     fn faded(&self, now: u64) -> f32 {
+        if !self.live(now) {
+            return 0.0;
+        }
         let life = (self.until - self.since).max(1) as f32;
         let left = self.until.saturating_sub(now) as f32 / life;
         self.weight * (0.4 + 0.6 * left)
+    }
+    /// What a routine thought still counts for (OST-210): a sixth less for each day it has been
+    /// held without running out, never under 0.3. Any other kind counts in full.
+    fn habituation(&self, now: u64) -> f32 {
+        if !self.kind.routine() {
+            return 1.0;
+        }
+        let held = now.saturating_sub(self.run_start());
+        (1.0 - held as f32 / (6 * TICKS_PER_DAY) as f32).max(0.3)
     }
 }
 
@@ -334,6 +383,9 @@ pub const THOUGHT_CAP: usize = 24;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Thoughts {
     pub list: Vec<Thought>,
+    /// Runs of routine good thoughts that ran out lately (OST-210).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lapsed: Vec<Lapsed>,
 }
 
 impl Thoughts {
@@ -352,9 +404,13 @@ impl Thoughts {
     ) {
         let (weight, days) = kind.shape();
         let until = now + (days * TICKS_PER_DAY as f32) as u64;
+        // What has run out is neither refreshed nor counted under the limits, so the outcome
+        // is the same whether or not the hourly prune got here first.
+        self.prune(now);
         let limit = usize::from(kind.stacking().0);
         if limit == 1 {
             if let Some(t) = self.list.iter_mut().find(|t| t.kind == kind) {
+                t.held_since = Some(t.run_start());
                 t.until = until;
                 t.since = now;
                 t.source = source.or(t.source);
@@ -377,6 +433,11 @@ impl Thoughts {
                 self.list.remove(i);
             }
         }
+        // OST-210: a routine one that ran out within the grace carries its run on.
+        let held_since = match self.lapsed.iter().position(|l| l.kind == kind) {
+            Some(i) => self.lapsed.remove(i).held_since,
+            None => now,
+        };
         self.list.push(Thought {
             kind,
             weight,
@@ -384,6 +445,7 @@ impl Thoughts {
             until,
             source,
             about,
+            held_since: Some(held_since),
         });
     }
     /// Drop the oldest of the thoughts `of` picks until one more fits under `limit`. A loop,
@@ -405,6 +467,7 @@ impl Thoughts {
     /// Add a thought whose weight and life are the person's own rather than the kind's
     /// (#392: how hard the arrival hits and how long it lasts is temperament).
     pub fn add_shaped(&mut self, kind: ThoughtKind, weight: f32, days: f32, now: u64) {
+        self.prune(now);
         self.list.retain(|t| t.kind != kind);
         if self.list.len() >= THOUGHT_CAP {
             if let Some((i, _)) = self
@@ -423,6 +486,7 @@ impl Thoughts {
             until: now + (days * TICKS_PER_DAY as f32) as u64,
             source: None,
             about: None,
+            held_since: Some(now),
         });
     }
     /// Name who a held thought is about.
@@ -450,8 +514,23 @@ impl Thoughts {
             })
             .unwrap_or(0.0)
     }
+    /// Let go of what has run out. A routine good thought leaves its run behind for
+    /// `ROUTINE_GRACE` (OST-210).
     pub fn prune(&mut self, now: u64) {
-        self.list.retain(|t| t.until > now);
+        let lapsed = &mut self.lapsed;
+        self.list.retain(|t| {
+            let live = t.live(now);
+            if !live && t.kind.routine() {
+                lapsed.retain(|l| l.kind != t.kind);
+                lapsed.push(Lapsed {
+                    kind: t.kind,
+                    held_since: t.run_start(),
+                    until: t.until,
+                });
+            }
+            live
+        });
+        lapsed.retain(|l| now <= l.until + ROUTINE_GRACE);
     }
     /// The share of its weight the thought at `i` counts for (OST-209): all of it for the
     /// strongest copy of a kind, less for each weaker one. A kind counted person by person
@@ -515,13 +594,23 @@ impl Thoughts {
             .map(|(i, t)| t.faded(now).abs() * self.share_among_own(i, now))
             .sum()
     }
-    /// Sum of weights, each fading linearly over its life and counted by its `share`.
+    /// What the thought at `i` adds with no habituation.
+    fn unworn(&self, i: usize, now: u64) -> f32 {
+        self.list[i].faded(now) * self.share(i, now)
+    }
+    /// What the thought at `i` adds to `sum`.
+    fn counted(&self, i: usize, now: u64) -> f32 {
+        self.unworn(i, now) * self.list[i].habituation(now)
+    }
+    /// Sum of weights, each fading linearly over its life and counted by its `share`; a
+    /// routine good thought also wears off the longer it has been held (OST-210).
     pub fn sum(&self, now: u64) -> f32 {
-        self.list
-            .iter()
-            .enumerate()
-            .map(|(i, t)| t.faded(now) * self.share(i, now))
-            .sum()
+        (0..self.list.len()).map(|i| self.counted(i, now)).sum()
+    }
+    /// `sum` with the routine good thoughts not worn off. Stress reads this (OST-210): a meal
+    /// or a bed that mood has tired of still offsets a trouble (#237).
+    pub fn sum_unworn(&self, now: u64) -> f32 {
+        (0..self.list.len()).map(|i| self.unworn(i, now)).sum()
     }
     /// What the held thoughts of one kind add to `sum`.
     pub fn sum_of(&self, kind: ThoughtKind, now: u64) -> f32 {
@@ -529,7 +618,7 @@ impl Thoughts {
             .iter()
             .enumerate()
             .filter(|(_, t)| t.kind == kind)
-            .map(|(i, t)| t.faded(now) * self.share(i, now))
+            .map(|(i, _)| self.counted(i, now))
             .sum()
     }
     /// The recorded event behind a thought they hold, if it has one.
@@ -543,6 +632,7 @@ impl Thoughts {
     /// Let go of every thought of this kind.
     pub fn drop_kind(&mut self, kind: ThoughtKind) {
         self.list.retain(|t| t.kind != kind);
+        self.lapsed.retain(|l| l.kind != kind);
     }
 
     pub fn has(&self, kind: ThoughtKind) -> bool {

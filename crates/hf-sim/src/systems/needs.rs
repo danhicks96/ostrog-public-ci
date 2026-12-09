@@ -195,6 +195,16 @@ pub fn mood_terms(a: &crate::agents::Agent, now: u64) -> [f32; 4] {
     // OST-203: the bounded, fading, habituating term (OST-202), not a plain sum of up to 48
     // memories that pinned mood at the clamp. See docs/history/FIXLOG.md.
     let long = a.memories.mood_term(now);
-    let thoughts = a.thoughts.sum(now) * 0.8;
+    let thoughts = a.thoughts.sum(now) * THOUGHTS_IN_MOOD;
     [needs, recent, long, thoughts]
+}
+
+/// How much of the thought sum reaches mood.
+const THOUGHTS_IN_MOOD: f32 = 0.8;
+
+/// `a.mood` with nothing worn off (OST-210): what wearing off takes from the thoughts term is
+/// given back. Stress eases by this, so a routine that mood has tired of still lets it recover.
+pub fn mood_unworn(a: &crate::agents::Agent, now: u64) -> f32 {
+    let worn_off = a.thoughts.sum_unworn(now) - a.thoughts.sum(now);
+    (a.mood + THOUGHTS_IN_MOOD * worn_off).clamp(-1.0, 1.0)
 }
