@@ -479,6 +479,40 @@ main at `459afef` the digests are still main's: seed 3 tick 0 `eb46de5b…f183`,
 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`; seed 7 tick 0 `81374043…cee5`,
 day 3 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`.
 
+## 2026-12-08 — A scream next door is heard (OST-462, #178)
+
+A hearing pass, `perceive::hear` at the new stage `hear_observe` right after `flush`, hears the
+tick's loud sounds for every living person, awake or asleep, humans included (D110). The first
+sound is the scream: a person's `Wounded` event (not frostbite) or a sudden `Died`. A scream
+carries 16 tiles in the open; each solid tile on the line to the ear costs 6, and keen hearing
+adds its radius (D111). What is heard is a `Noise` observation at the source tile with the
+event's id, the first input OST-463 to OST-465 read. The per-tick `World::sounds` buffer is empty
+between ticks and not saved. `tools/ci_digests.py`: tick 0 is main's (seed 3
+`eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`, seed 7
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`); day 3 moves, seed 3
+`0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7`, seed 7
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633` (main: `41e097a6…`,
+`f1c9a018…`). The same at `--threads 1` and `--threads 8`. The move is the new observations alone:
+run with and without the stage, the worlds' digests with every observation cleared are equal and
+the event counts match (seed 3: one `Noise` in one person; seed 7: 20 in 9 people). Nothing reads
+`Noise` yet, so what people do is unchanged until OST-463 to OST-465.
+
+## 2026-12-07 — Same-kind thoughts stack with limits (OST-209)
+
+Simulation digests change for any world where thoughts repeat: quarrels, grief and seen deaths
+now hold a limited number of copies and weigh the further ones less (quarrels person by person
+and then across people), ghost sightings and seen breakdowns now stack, and a quarrel thought
+saves who it was with (the existing `about` field).
+Save format is unchanged. An older save holding more copies reads them with the same falloff and
+trims them at the next add of that kind. `tools/ci_digests.py` before (main at `8d202e2`) and after (this branch merged with that main):
+
+| run | before | after |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` | `a4e4a66dc9623311f9a9773fc45c6b5f76aa021c9f1275694b5950e26b035a51` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` |
+
 ## 2026-12-08 — Who goes back onto the ice after seeing someone drown (OST-348, #523)
 
 The alive report gains the ice keys (`ice_deaths`, `ice_witnesses`, `ice_witness_return`,

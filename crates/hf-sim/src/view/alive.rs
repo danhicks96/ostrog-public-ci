@@ -189,6 +189,8 @@ fn slot(a: &Activity) -> usize {
         Activity::Drinking { .. } => 9,
         // Drawn as standing still (OST-217): no sprite of its own yet.
         Activity::Mourning { .. } => LOITERING,
+        // One tick on arrival (OST-226), drawn as standing still too.
+        Activity::Smashing { .. } => LOITERING,
     }
 }
 

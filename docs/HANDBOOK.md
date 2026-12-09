@@ -363,7 +363,9 @@ age (adult at 15, elder at 50) and die. A child takes on some of what the people
 believe and know. Generations pass in about a month of real time at the default speed.
 
 When stress passes a person's threshold (lower for the less calm), they break: a fight, a tantrum
-that smashes furniture, withdrawal, or wandering off. Witnesses remember it.
+that smashes furniture, withdrawal, or wandering off. Witnesses remember it. A tantrum out of anger
+at someone is walked to their things (the bed they last slept in, or where they were), and they are
+the one wronged by it (OST-226).
 
 ### Building
 
@@ -1438,6 +1440,10 @@ Thoughts each carry a weight and a duration, for example:
 - eating well: +0.15 for a day;
 - on the branches, sharing a drink +0.15 for a day, a ring +0.3 for 10 days, a masterwork +0.5 for
   15 days, a lost fey mood -0.4 for 5 days.
+
+A repeat of a thought refreshes it, except for a few kinds that stack to a limit, each further copy
+counting for less (`ThoughtKind::stacking`). Quarrels fall off so among those with one person, and
+again from one person to the next.
 
 Mood combines needs, recent memories and thoughts; stress rises with hardship and breaks a person
 past their threshold.

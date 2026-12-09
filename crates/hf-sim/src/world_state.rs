@@ -203,6 +203,12 @@ pub struct World {
     // ---- transient caches (rebuilt on restore, never saved) ----
     /// Events drained this tick, kept for the client feed until it pulls them.
     pub last_events: Vec<crate::events::Event>,
+    /// This tick's loud sounds (OST-462, D111): pushed by whatever makes them during the tick,
+    /// joined by the screams read from the tick's events, heard and emptied by the hearing
+    /// pass after `flush`. Empty between ticks, so never saved: anything that pushes a sound
+    /// must run before the `hear_observe` stage, or the sound would outlive its tick and be
+    /// lost on a save and load.
+    pub sounds: Vec<crate::systems::perceive::Sound>,
     /// Finished surface orders from this tick, handed off to Session without changing history IDs.
     /// No system reads this and the world snapshot does not contain it.
     pub(crate) surface_builds: Vec<crate::building::SurfaceBuild>,
@@ -385,6 +391,7 @@ impl World {
             next_structure_id: 0,
             next_designation_id: 0,
             last_events: Vec::new(),
+            sounds: Vec::new(),
             surface_builds: Vec::new(),
             weather: Default::default(),
             force_weather: None,
