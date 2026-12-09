@@ -5168,7 +5168,7 @@ The Sims' environment-driven emotion: what you hear colours your mood. It also g
 
 ### OST-466 · A body left lying for a day sickens the people nearby, and none of them notices the smell
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
 
 In RimWorld, a rotting corpse nearby is a strong negative thought and a reason to haul it away. Here the danger is real but has no sign. Burying the dead sooner is also what a normal person does. Tracking issue: [#183](https://github.com/danhicks96/ostrog-public-ci/issues/183).
 
@@ -5176,7 +5176,7 @@ In RimWorld, a rotting corpse nearby is a strong negative thought and a reason t
 
 ### OST-467 · A hungry person beside a wall cannot smell the meal cooking on the other side
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
 
 A small, legible behaviour: the hungry drift toward the smell of supper. Tracking issue: [#184](https://github.com/danhicks96/ostrog-public-ci/issues/184).
 
