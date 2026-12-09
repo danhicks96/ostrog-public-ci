@@ -241,6 +241,7 @@ fn observation_label(kind: ObservationKind) -> String {
         ObservationKind::Soil => "the ground",
         ObservationKind::Tracks => "animal sign",
         ObservationKind::Joint => "a stuck building site",
+        ObservationKind::Noise => "a noise",
     }
     .to_string()
 }
@@ -260,6 +261,7 @@ pub fn reading_label(r: crate::mind::Reading) -> String {
         crate::mind::Reading::Passed(s) => {
             format!("a {} passed near", format!("{s:?}").to_lowercase())
         }
+        crate::mind::Reading::Heard(s) => format!("heard {}", s.label()),
         crate::mind::Reading::Lacks { kind, count } => {
             format!("stuck for want of {count} {}", kind.label())
         }

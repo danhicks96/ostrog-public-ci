@@ -28,6 +28,72 @@
   but `decide.rs` as on the base, both fail: the share test with "their share of the ice mornings
   fell from 11/196 to 11/196, less than 60%", and the starving one with `left: "rest a moment"`,
   `right: "work: fishing"`. The share test takes about 160 s (the two twins on two threads).
+## 2026-12-08 — take a tantrum over someone to their things (OST-226, #309)
+
+- A tantrum broke whatever breakable piece was nearest, whoever it was angry with.
+- A tantrum whose cause is anger at a person now walks to the bed they last slept in, or to where
+  they are, breaks a piece within three tiles of it and names them in the offence. They remember
+  it and think a little less of whoever did it, whether or not they saw. With nothing there, no
+  way there, or the person dead or gone, it breaks the nearest piece as before.
+- `Agent::last_bed` is saved (left out while empty) and `Activity::Smashing` is appended.
+  "Their own bed" is not preferred, because beds are not assigned to anyone in play yet.
+- The entry's second condition is not met. Tantrums breaking nothing on seeds 1-4 over 100 days
+  were 46 of 99 before and 45 of 97 after, against a target of 25%. Only 9 of the 97 were over
+  anger at a person; the 5 that set off all broke something. This was counted with a temporary
+  probe, because the table the entry names (OST-223) does not exist yet.
+- Guard: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things`.
+## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
+
+- Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing
+  at all (species `hearing` 0), and the keen hearing other peoples have only picked up people
+  moving and working on the striped look, never a sound. Nothing for waking, going toward a cry
+  or being frightened by one (OST-463 to OST-465) to read.
+- Cause: there was no hearing pass and nothing that made a sound (D110 decided ordinary hearing;
+  nothing built it).
+- Fix: `World::sounds`, a per-tick buffer of loud sounds (`perceive::Sound`: source tile,
+  loudness in tiles, `SoundKind`, who made it, the event), empty between ticks and not saved.
+  `perceive::hear`, a new stage `hear_observe` right after `flush`, adds the tick's screams from
+  `last_events` (a person's `Wounded` of any kind but frostbite, or a `Died` with a body here and a
+  sudden cause; one a person a tick), then checks every living person, awake or asleep, against
+  every sound: same level and Chebyshev distance within loudness plus keen radius first, and only
+  then a Bresenham wall count. Each solid tile on the line costs `WALL_COST` = 6 tiles; a scream
+  is 16 (D111). A heard sound is a `Noise` observation (appended to `ObservationKind`) at the
+  source tile, Evidence Direct, with the event id, `Reading::Heard(SoundKind)` (appended) and a
+  strength falling from 1 at the source to near 0 at the edge of reach. The screamer does not hear
+  their own. Serial: most ticks have no sound and 20 sounds over 500 people is 10,000 distance
+  checks. `Noise` joins the hand-kept list of written kinds in `mind/learning.rs`.
+- Guards: `tests/senses.rs::a_scream_is_heard_through_one_wall_not_three` (a wound at T; at 8
+  tiles one wall heard, three walls not, a Murrow through three walls heard; 12 tiles in the open
+  heard, 17 not; the buffer does not carry into the next tick) and
+  `tests/perceive_cost.rs::hearing_pass_is_bounded` (20 sounds, 500 people: at most 10,000
+  distance checks and exactly one wall trace per in-range pair). Both fail to compile on the old
+  code (`ObservationKind::Noise`, `perceive::hear`, `World::sounds` do not exist).
+
+## 2026-12-07 — a cramped night and a night in a fine room feel different (OST-317, #493)
+
+- Symptom: a night in a bed in a 4-tile hut shared by three and a night in a roomy, furnished,
+  lit house gave the same thought, `SleptInBed`. Only a house walled with fine stone added
+  anything (`FineHouse`), so building better had no felt result.
+- Cause: the `Slept` handler in `systems/strain.rs` never read the room the bed stood in. The
+  room score (`houses::room_stats`, OST-1402) had no reader.
+- Fix: `houses::room_at(w, p)` gives the room stats of the house whose floor holds `p`, for as
+  many sleepers as it has finished beds (at least one; nobody keeps a bed). After a night of six
+  hours or more in a bed inside a house, `space` below 0.025 (about three floor tiles a sleeper
+  or fewer) adds the appended `SleptCramped` (-0.1, one day, "slept crowded in a cramped room"),
+  and `impressiveness()` above 0.2 adds the appended `SleptInAFineRoom` (+0.15, one day, "slept
+  in a fine room"). `FineHouse` is still given as before; OST-366 is to replace it. Beds outside
+  a house give no room thought. Mood from a room's thoughts stays between -0.1 and +0.15 a night.
+- The issue's cut-offs (space 0.15, impressiveness 0.35) made 87% of nights in a house cramped and 5.5%
+  fine, a -0.08 a night pull on everyone, because houses are planned near the least floor a bed
+  needs. The cut-offs are set from `examples/sleep_room_census.rs` on seeds 1-8 with floor dirt
+  (OST-318) counted: at 200 days (23,345 bed nights) 49.6% cramped, 43.7% fine, a room thought on
+  79.9% of bed nights and +0.016 a bed night; at 600 days (97,045 bed nights) 47.2%, 42.3%, 78.9%
+  and +0.016. A first calibration before dirt had fine above 0.25 (+0.000 a bed night then); with
+  dirt that gave -0.019 at 200 days and -0.009 at 600, so fine moved to 0.2 (D105, proposed).
+  The 0.2 shares are read from the per-night room scores of census runs made at 0.25.
+- Guard: `tests/rooms.rs` `a_cramped_night_and_a_fine_night_feel_different` (a 4-tile room with
+  beds for 3 gives `SleptCramped`; a furnished, lit 16-tile room with beds for 2 gives
+  `SleptInAFineRoom`).
 
 ## 2026-12-07 — those who saw the ice give way learn it (OST-448, #155)
 
@@ -50,6 +116,7 @@
   `World::step`: only the watcher holds `Cold`/`Death` at the water tile). The issue asks for
   the shared `thin_ice` scene from OST-348; that has not landed on main, so the test builds on
   the frozen pond already in `fishing.rs`. It fails on the old code at the watcher's lesson.
+
 ## 2026-12-07 — a partner or child puts on the dead's clothes where they lie (OST-383, #276)
 
 - The dead's storied clothes were set down beside the heir as an unmarked set. The heir kept
@@ -66,6 +133,7 @@
   clothes happens only when they are already beside it at that hour.
 - Guard: `tests/legend.rs::a_partner_wears_the_dead_partners_named_clothes`, with the other
   OST-383 cases beside it.
+
 ## 2026-12-07 — a shared "two temperaments in the same rain" scene, and how far apart their days are today (OST-500, #91)
 
 - No test put two people of opposite disposition in the same circumstances and compared their days.
@@ -98,6 +166,7 @@
   profiles, the meals, the well, autoplan off, the rain after every hour, that neither went
   parched, and that both (and nobody else) were sampled 48 times. It prints the two distances and
   does not pin them.
+
 ## 2026-12-07 — seeing a neighbour drown through the ice leaves a fear of it (OST-350, #104)
 
 - Symptom: someone who watched a neighbour go through the ice was left with a Fear feeling gone
@@ -191,6 +260,7 @@
 - Guard: `crates/hf-sim/tests/fishing.rs::an_ice_death_is_recorded_at_the_water` (a pond at
   −8 °C, `fish::caught` morning after morning until the roll hits: `WentThroughIce` at the water
   tile, then `Died`). It does not build on the old code, which has no such event.
+
 ## 2026-12-07 — mend a worn thing of one's own accord (OST-308)
 
 - Every job waited on a posted order. Personal orders existed only for tending, study,
@@ -236,6 +306,36 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+
+## 2026-12-07 — limit how same-kind thoughts stack (OST-209, #254)
+
+- Ten quarrels in two days weighed -3.0, while repeat sightings of the restless dead counted
+  once. Grief, quarrels and seen deaths stacked in full up to the 24-thought cap; every other
+  kind was refreshed to one copy.
+- `ThoughtKind::stacking` now gives each kind a copy limit and a falloff, strongest copy first:
+  grief 4 at 0.7; seen deaths and ghost sightings 3 at 0.5; seen breakdowns 2 at 0.5. The oldest
+  copy gives way at the limit. No weight or duration changed.
+- Quarrels now name the other side. At most three are held about one person, counting 1, 0.5 and
+  0.25; the people's totals are then ranked strongest first and each next person counts half the
+  one before; four quarrels are held in all. Ten with one person, or one each with three, come to
+  1.75 of one; four held quarrels come to at most 2.25.
+- Mood and both stress terms read the same shares. The inspect panel's reason ranks each kind by
+  what its stack adds to mood, and names it once.
+- Seen fire still holds one copy: it is added again on every fire step in sight, so a second
+  copy would only count the same fire twice.
+- Guards: `tests/mood.rs::ten_quarrels_in_two_days_weigh_less_than_three`,
+  `quarrels_fall_off_per_person_and_then_across_people`,
+  `a_haunting_counts_more_than_one_sighting`, `repeats_stack_to_the_limit_of_their_kind`,
+  `stress_builds_from_the_stacked_weight`, `a_repeat_refreshes_a_single_thought_in_place`,
+  `an_old_stack_is_trimmed_to_the_limit_on_the_next_add`,
+  `tests/why.rs::because_names_a_stacked_thought_once` and
+  `because_ranks_a_kind_by_what_its_stack_adds`.
+- Measured with `HF_SIM_THREADS=1 ostrog soak --opening --alive --seed N --days 120`, before on main
+  at `8d202e2` and after on this branch merged with it (`9fa0cb1`). Breaks per head-year: seeds 1-4,
+  0.842 and 1.013 (+20%, inside the 30% the item allows); seeds 1-16, 1.300 and 1.312 (+1%).
+  Seeds at 3 or more breaks per head-year: 11 and 16 before (seed 9 is 2.83), 11 after.
+- The 4-seed figure is a weak measure: single seeds moved between 0.40 and 3.74 times, and the
+  block of seeds 13-16 moved -42%. The 600-day soak has not been run here.
 
 ## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
 

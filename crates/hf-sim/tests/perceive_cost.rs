@@ -761,3 +761,50 @@ fn crowded_perception_writes_the_same_beliefs_and_trace_on_one_and_six_workers()
         many.why.as_ref().unwrap().percepts
     );
 }
+
+/// OST-462 (#178): the hearing pass checks each sound against each person once, by distance,
+/// and traces walls only for those within the sound's reach.
+#[test]
+fn hearing_pass_is_bounded() {
+    let (mut w, _, me) = meadow();
+    w.agents.clear();
+    w.items.clear();
+    w.last_events.clear();
+    let z = me.z;
+    for k in 0..500 {
+        w.spawn_agent(
+            Species::Person,
+            TilePos::new(6 + 2 * (k % 25), 6 + 2 * (k / 25), z),
+        );
+    }
+    let sounds: Vec<TilePos> = (0..20)
+        .map(|s| TilePos::new(8 + 2 * (s % 5) * 5, 8 + (s / 5) * 11, z))
+        .collect();
+    for &at in &sounds {
+        w.sounds.push(perceive::Sound::scream(at, None, None));
+    }
+    let reach = perceive::SCREAM_LOUDNESS;
+    let in_range = sounds
+        .iter()
+        .map(|&s| w.agents.iter().filter(|a| a.pos.dist(s) <= reach).count() as u64)
+        .sum::<u64>();
+    let (checks0, traces0) = (perceive::hear_checks(), perceive::hear_traces());
+    perceive::hear(&mut w);
+    let checks = perceive::hear_checks() - checks0;
+    let traces = perceive::hear_traces() - traces0;
+    assert!(checks <= 20 * 500, "{checks} distance checks");
+    assert_eq!(traces, in_range, "wall traces only for the in-range pairs");
+    assert!(in_range > 0 && in_range < checks, "{in_range} of {checks}");
+    assert!(w.sounds.is_empty(), "the buffer is emptied by the pass");
+    let heard = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.learning
+                .observations
+                .iter()
+                .any(|o| o.kind == ObservationKind::Noise)
+        })
+        .count();
+    assert!(heard > 0);
+}
