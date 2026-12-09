@@ -4253,19 +4253,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/strain.rs:494 | cold |
 | systems/strain.rs:495 | loneliness |
 | systems/strain.rs:496 | discomfort |
-| systems/strain.rs:710 | hunger |
-| systems/strain.rs:748 | from {} |
-| systems/strain.rs:752 | because they were {} |
-| systems/strain.rs:756 | from {n} |
-| systems/strain.rs:835 | eaten in a binge |
-| systems/strain.rs:909 | set by {name} in a rage |
-| systems/strain.rs:1006 | wondered where {who} is |
-| systems/strain.rs:1007 | the rest of the party is not here |
-| systems/strain.rs:1030 | starting a fight |
-| systems/strain.rs:1079 | in a fight |
-| systems/strain.rs:1104 | in a fight |
-| systems/strain.rs:1174 | {}'s {} |
-| systems/strain.rs:1216 | breaking the {label} |
+| systems/strain.rs:711 | hunger |
+| systems/strain.rs:749 | from {} |
+| systems/strain.rs:753 | because they were {} |
+| systems/strain.rs:757 | from {n} |
+| systems/strain.rs:836 | eaten in a binge |
+| systems/strain.rs:910 | set by {name} in a rage |
+| systems/strain.rs:1007 | wondered where {who} is |
+| systems/strain.rs:1008 | the rest of the party is not here |
+| systems/strain.rs:1031 | starting a fight |
+| systems/strain.rs:1080 | in a fight |
+| systems/strain.rs:1105 | in a fight |
+| systems/strain.rs:1175 | {}'s {} |
+| systems/strain.rs:1217 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
