@@ -540,3 +540,30 @@ tally. Both only read the world, so `tools/ci_digests.py` on this branch, merged
 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`; seed 7 tick 0
 `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`.
+
+## 2026-12-08 — A fear is told to the trusted and taken up by a child (OST-352, #123)
+
+Fears now pass person to person (D120). In talk, a person tells the strongest thing they fear at
+0.5 or more to a listener who trusts them to 0.65 (`telling::trust`), and it is taken up at 0.45
+x their strength x trust. A stranger, one at feud, or one the teller thinks ill of is not told.
+Each evening a child past infancy within 8 tiles of a parent comes to fear what the parent fears,
+0.05 an evening up to 0.6 x the parent's. A passed fear names its passer in the appended,
+serde-defaulted `Fear::from` and points at the harm the passer feared. The new stage is
+`fears_children`, after `childhood`.
+
+The rule change does not move the digests. `tools/ci_digests.py` on this branch merged with main
+at `0a259ef` gives main's four digests, and `--threads 1` gives the same day-3 digests:
+
+| run | main `0a259ef` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
+
+Before the merge, on main at `f61c2f9`, day 3 was seed 3
+`0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7` and seed 7
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633` on both. The digests are the
+same because no fear is passed in the first three days, and an empty `from` is not saved. Tick 0
+is world generation, which this does not touch. A longer run moves once someone fears the ice and
+talks with a friend or spends an evening with their child.
