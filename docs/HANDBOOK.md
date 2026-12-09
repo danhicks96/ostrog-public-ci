@@ -363,7 +363,9 @@ age (adult at 15, elder at 50) and die. A child takes on some of what the people
 believe and know. Generations pass in about a month of real time at the default speed.
 
 When stress passes a person's threshold (lower for the less calm), they break: a fight, a tantrum
-that smashes furniture, withdrawal, or wandering off. Witnesses remember it.
+that smashes furniture, withdrawal, or wandering off. Witnesses remember it. A tantrum out of anger
+at someone is walked to their things (the bed they last slept in, or where they were), and they are
+the one wronged by it (OST-226).
 
 ### Building
 
