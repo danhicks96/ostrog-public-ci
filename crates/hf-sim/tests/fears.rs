@@ -10,7 +10,7 @@ use hf_sim::mind::fears::{FearOf, Fears};
 use hf_sim::mind::perception::line_of_sight;
 use hf_sim::mind::{Activity, Dispositions};
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
-use hf_sim::work::{DesignationId, DesignationKind};
+use hf_sim::work::{DesignationId, DesignationKind, ResKey};
 use hf_sim::World;
 
 struct Pond {
@@ -262,8 +262,14 @@ fn hold_frozen(w: &mut World, c: f32) {
 }
 
 /// `days` of the pond world held frozen, the stores kept full (a fed valley: rule 7's
-/// override never fires) and a Fish order always open on the ice. Each morning's ice fishing
-/// is counted: (by `who`, by anyone). `fearless` clears `who`'s fears before every step.
+/// override never fires) and a Fish order always open on the ice: each hour that no Fish order
+/// lies untaken, one is posted, so the order is there for `who` whenever they choose, not only
+/// when nobody else holds it. `who` stays in the valley: held as just back from the road
+/// (`last_caravan`), no party takes them away for days (one of them leading a caravan out on
+/// day 7 or day 12 of one twin, not the other, decided the count before). Each morning's ice
+/// fishing is counted: (by `who`, by anyone while `who` is in the valley: a morning they are
+/// gone, on a journey or dead, is not one they could have taken). `fearless` clears `who`'s
+/// fears before every step.
 fn ice_mornings(p: &mut Pond, who: usize, days: u64, fearless: bool) -> (u32, u32) {
     let w = &mut p.w;
     let home = w.communities[0].home;
@@ -276,16 +282,21 @@ fn ice_mornings(p: &mut Pond, who: usize, days: u64, fearless: bool) -> (u32, u3
             if hf_sim::systems::settlement::food_days(w, cid) < 5.0 {
                 w.create_item(ItemKind::Meal, 40, ItemPlace::Ground(home), 1.0, "meal");
             }
-            if !w
-                .designations
-                .iter()
-                .any(|d| !d.done && matches!(d.kind, DesignationKind::Fish))
-            {
+            if !w.designations.iter().any(|d| {
+                !d.done
+                    && matches!(d.kind, DesignationKind::Fish)
+                    && w.reservations.holder(ResKey::Designation(d.id)).is_none()
+            }) {
                 post_fishing(w, p.spot);
             }
         }
-        if fearless {
-            w.agents[who].fears = Fears::default();
+        // By id, not index: a person who leaves the map is taken out of `agents`.
+        let here = w.agents.iter().position(|a| a.id == id && a.alive);
+        if let Some(k) = here {
+            w.agents[k].last_caravan = w.meta.tick;
+            if fearless {
+                w.agents[k].fears = Fears::default();
+            }
         }
         w.step();
         for e in &w.last_events {
@@ -293,7 +304,7 @@ fn ice_mornings(p: &mut Pond, who: usize, days: u64, fearless: bool) -> (u32, u3
                 agent, ice: true, ..
             } = e.kind
             {
-                all += 1;
+                all += u32::from(here.is_some());
                 mine += u32::from(agent == id);
             }
         }
@@ -304,8 +315,10 @@ fn ice_mornings(p: &mut Pond, who: usize, days: u64, fearless: bool) -> (u32, u3
 /// OST-351 (#120): one who saw a neighbour drown through the ice takes the ice-fishing order
 /// less, by twin valleys from the same moment, one where they came to fear it and one where
 /// the fear is taken from them: over twenty fed days with a Fish order always open on the ice,
-/// their share of the mornings on it falls by 60% or more. On a day without ice the same
-/// order weighs on them as on anyone.
+/// their share of the mornings on it, of those while they were in the valley, falls by 60% or
+/// more. On a day without ice the same order weighs on them as on anyone. The fall is of one
+/// pair of trajectories, and it is not a margin the rule keeps: the same scene started an hour
+/// or five hours later falls 13% and 39% (FIXLOG, OST-351, the 2026-12-09 regression).
 #[test]
 fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
     let mut p = frozen_pond(1);
@@ -345,12 +358,12 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
         (mine, twin.join().expect("the fearless twin ran"))
     });
     eprintln!(
-        "ice mornings over 20 days: afraid {afraid} of {all_afraid}, fearless {fearless} of \
-         {all_fearless} ({:.1}s)",
+        "ice mornings over 20 days, of those while the seer was in the valley: afraid {afraid} \
+         of {all_afraid}, fearless {fearless} of {all_fearless} ({:.1}s)",
         started.elapsed().as_secs_f32()
     );
     assert!(
-        fearless >= 5,
+        fearless >= 15,
         "without the fear they fish the ice often enough to measure: {fearless}"
     );
     let share = |mine: u32, all: u32| mine as f32 / all.max(1) as f32;

@@ -540,3 +540,9 @@ seed 3 day 3 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`,
 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`; tick 0 seed 3
 `eb46de5b…f183`, seed 7 `81374043…cee5`, as on OST-350. Nobody fears the ice in the first three
 days, and nobody is starving with stores under a day, so no choice changes.
+Checked again against main at `e2ed728` (after merging OST-466/467 smell), with
+`tools/ci_digests.py` through `simq/run.sh`: the branch and main both give seed 3 day 3
+`72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8`, seed 7 day 3
+`b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0`; tick 0 seed 3
+`eb46de5b…f183`, seed 7 `81374043…cee5`. The 2026-12-09 rework of the share test's scene (FIXLOG)
+changes only the test.

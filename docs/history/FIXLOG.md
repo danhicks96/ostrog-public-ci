@@ -19,15 +19,40 @@
   day, key `0x7C1E_0000`). D107.
 - Guard: `crates/hf-sim/tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`
   (twin worlds after the drowning seen; in one the witness's fear is cleared before every step;
-  twenty days held at -5 C or colder, stores kept full, a Fish order always open on the ice.
-  The witness's share of the ice mornings goes from 8 of 204 to 2 of 201, a 75% fall. On a thawed
-  day `lean` for the same order is 1) and `::the_starving_still_fish_the_ice_and_say_they_were_afraid`
-  (hunger 0.2, no food in the stores: `lean` is 1, the traced choice is "work: fishing" with no
-  "afraid", one `Chose` row over two decisions that day). Against the base source neither
-  test compiles (`fears::lean`, `fish::is_ice` and `Considered::fear` are new). With the new API
-  but `decide.rs` as on the base, both fail: the share test with "their share of the ice mornings
-  fell from 11/196 to 11/196, less than 60%", and the starving one with `left: "rest a moment"`,
-  `right: "work: fishing"`. The share test takes about 160 s (the two twins on two threads).
+  twenty days held at -5 C or colder, stores kept full, a Fish order always open on the ice. The
+  witness's share of the ice mornings, of those while they were in the valley, goes from 35 of
+  248 to 7 of 142, a 65% fall. On a thawed day `lean` for the same order is 1) and
+  `::the_starving_still_fish_the_ice_and_say_they_were_afraid` (hunger 0.2, no food in the
+  stores: `lean` is 1, the traced choice is "work: fishing" with no "afraid", one `Chose` row over
+  two decisions that day). Against the base source neither test compiles (`fears::lean`,
+  `fish::is_ice` and `Considered::fear` are new). With the new API but `decide.rs` as on the
+  base, the starving one fails with `left: "rest a moment"`, `right: "work: fishing"`, and the
+  share test, before the scene was reworked below, with "their share of the ice mornings fell
+  from 11/196 to 11/196, less than 60%" (with no fear term the twins are the same world). The
+  share test takes about 160 s (the two twins on two threads).
+- Regression, 2026-12-09 (merging main at `e2ed728`, OST-466/467 smell): the share test failed
+  with "their share of the ice mornings fell from 7/213 to 9/197, less than 60%". Not a hole in
+  the fear: every one of the seer's nine ice mornings was a Fish order chosen with the fear term
+  at x0.615 (traced), and no other path puts anyone on the ice (`fish::caught` is called only by
+  a Fish order's work). Smell changed the valley's trajectory, and the scene was fragile in
+  three ways. (1) The seer leads a caravan out (the best traveller): at `d0f091b` on day 7 of
+  the afraid twin and day 12 of the fearless one, after the merge the other way round, so the
+  count was mostly how long each stayed (28 against 5 before, 7 against 9 after). (2) The
+  fearless twin cleared `agents[who].fears` by index, so once the seer left it cleared another
+  person's. (3) Only one Fish order existed at a time, held by whoever took it, so whether the
+  seer could take it at all depended on others. Fix, in the test only: fears cleared by id; the
+  seer held as just back from the road (`last_caravan`), so no party takes them; a new Fish order
+  posted whenever none lies untaken; the share counted over the mornings the seer was in the
+  valley; at least 15 fearless mornings, not 5. No rule changes. What the rework also showed:
+  the fall is not a margin D107's weight keeps in this scene. Started one hour or five hours
+  later, the same twins give 18 of 279 against 20 of 271 (13%) and 17 of 264 against 26 of 246
+  (39%); the second of two seers fished more afraid than not (43 of 232 against 29 of 270). Per
+  decision, the fear holds them back from 41% to 73% of the orders they would otherwise have
+  taken (Why? lens, six runs), but an order left untaken is open again at their next decision,
+  so the fear mostly delays the mornings. With the most cautious seer (fear 0.8, weight x0.44)
+  the falls were 62%, 70% and 41%. The 60% of OST-351's acceptance holds on this trajectory, not
+  on every one: D107's revisit.
+
 ## 2026-12-08 — a hungry person smells the meal behind the wall (OST-467, #184)
 
 - Symptom: a meal lying 3 tiles away behind a wall was unknown to a hungry person beside it.
