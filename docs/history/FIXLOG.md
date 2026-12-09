@@ -40,7 +40,8 @@
   Some(1200))": the rite part already held).
   `tests/senses.rs::a_body_smells_to_its_reach_less_the_walls` (8 tiles in the open smelled, 9
   not; 7 and one wall smelled, 8 and one wall not, 6 and three walls not; not from the level
-  above, not in the first minute, not a body lying away) fails with the wall cost 0.
+  above, not at the last look before the half hour, not a body lying away) fails with the wall
+  cost 0.
   `tools/enum_order.py` is green.
 
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
