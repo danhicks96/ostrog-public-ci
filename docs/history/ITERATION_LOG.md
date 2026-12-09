@@ -497,6 +497,50 @@ run with and without the stage, the worlds' digests with every observation clear
 the event counts match (seed 3: one `Noise` in one person; seed 7: 20 in 9 people). Nothing reads
 `Noise` yet, so what people do is unchanged until OST-463 to OST-465.
 
+## 2026-12-07 — Same-kind thoughts stack with limits (OST-209)
+
+Simulation digests change for any world where thoughts repeat: quarrels, grief and seen deaths
+now hold a limited number of copies and weigh the further ones less (quarrels person by person
+and then across people), ghost sightings and seen breakdowns now stack, and a quarrel thought
+saves who it was with (the existing `about` field).
+Save format is unchanged. An older save holding more copies reads them with the same falloff and
+trims them at the next add of that kind. `tools/ci_digests.py` before (main at `8d202e2`) and after (this branch merged with that main):
+
+| run | before | after |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb` | `a4e4a66dc9623311f9a9773fc45c6b5f76aa021c9f1275694b5950e26b035a51` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` |
+
+## 2026-12-08 — A body left lying is smelled; the hungry smell supper (OST-466, OST-467)
+
+Ordinary smell (D110) on each person's striped look, as D116 sets it: a body waiting for its
+rite smells once it has lain half an hour (before the rite calls anyone) and reaches 8 tiles, a meal on the ground reaches 4, each
+solid tile on the line costs 1, keen smell adds, same level only. Whoever smells a body has the
+appended `Stench` thought (-0.1, a quarter day) from that death, refreshed while it lasts, never
+stacked and with no observation written. A hungry looker (fullness below 0.5) notes a meal its
+smell reaches, as if seen. The rite pass is unchanged. `tools/ci_digests.py` digests are main's at
+`0080efc` (the hearing pass): day 3 seed 3
+`0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7`, seed 7
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633`, the same at `--threads 1` and
+`--threads 8`. Tick 0 is world generation, which this does not touch. In the first three days no
+smell changes what anyone thinks or knows: no body lies half an hour within reach of a looker, and no
+hungry looker smells a meal it does not also see. A longer run moves once one does, since
+thoughts and beliefs are saved. After the review moved the smell's start to half an hour, the
+day-3 digests for seeds 3 and 7 are unchanged.
+
+## 2026-12-08 — Who goes back onto the ice after seeing someone drown (OST-348, #523)
+
+The alive report gains the ice keys (`ice_deaths`, `ice_witnesses`, `ice_witness_return`,
+`ice_witness_before`, `ice_fish`), and `soak --alive` now feeds every event of the tick to the
+tally. Both only read the world, so `tools/ci_digests.py` on this branch, merged with main at
+`459afef`, gives main's four digests: seed 3 tick 0
+`eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`, day 3
+`41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`; seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
+`f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`.
+
 ## 2026-12-08 — A fear is told to the trusted and taken up by a child (OST-352, #123)
 
 Fears now pass person to person (D120). In talk, a person tells the strongest thing they fear at
@@ -505,8 +549,21 @@ x their strength x trust. A stranger, one at feud, or one the teller thinks ill 
 Each evening a child past infancy within 8 tiles of a parent comes to fear what the parent fears,
 0.05 an evening up to 0.6 x the parent's. A passed fear names its passer in the appended,
 serde-defaulted `Fear::from` and points at the harm the passer feared. The new stage is
-`fears_children`, after `childhood`. Day-3 digests are main's, at `--threads 8` and
-`--threads 1`: seed 3 `0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7`, seed 7
-`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633`. No fear is passed in the
-first three days, and an empty `from` is not saved. A longer run
-moves once someone fears the ice and talks with a friend or spends an evening with their child.
+`fears_children`, after `childhood`.
+
+The rule change does not move the digests. `tools/ci_digests.py` on this branch merged with main
+at `0a259ef` gives main's four digests, and `--threads 1` gives the same day-3 digests:
+
+| run | main `0a259ef` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
+
+Before the merge, on main at `f61c2f9`, day 3 was seed 3
+`0b3fea029c98500d2ba385e914372ffd6848f7d79b4ffc08885fc2a9266870c7` and seed 7
+`82e49bc34faf4021c29992157e3b1b3ebd17d39c6c7c381de1423fc72c4c8633` on both. The digests are the
+same because no fear is passed in the first three days, and an empty `from` is not saved. Tick 0
+is world generation, which this does not touch. A longer run moves once someone fears the ice and
+talks with a friend or spends an evening with their child.
