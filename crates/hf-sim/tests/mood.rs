@@ -637,6 +637,8 @@ fn only_routine_thoughts_wear_off() {
         (T::SharedDrink, 0.3),
         (T::FineHouse, 0.3),
         (T::MadeSomething, 1.0),
+        (T::SleptInAFineRoom, 1.0),
+        (T::Tended, 1.0),
     ] {
         let mut t = Thoughts::default();
         for day in 0..10 {
@@ -928,4 +930,36 @@ fn an_old_routine_thought_is_held_from_its_last_renewal() {
     t.add(ThoughtKind::AteWell, next, None);
     assert_eq!(t.list[0].held_since, Some(since));
     assert!((t.sum(next) - 0.125).abs() < 1e-6, "{}", t.sum(next));
+    // The same when the repeat comes while it is still held.
+    let mut t = Thoughts {
+        list: vec![x],
+        ..Default::default()
+    };
+    t.add(ThoughtKind::AteWell, since + TICKS_PER_DAY / 2, None);
+    assert_eq!(t.list[0].held_since, Some(since));
+}
+
+/// OST-210: what has run out takes no place under the cap when a shaped thought arrives, so a
+/// weak thought still held is not the one let go.
+#[test]
+fn a_shaped_thought_does_not_push_out_a_held_one_for_expired_ones() {
+    use hf_sim::mind::thoughts::{Thought, Thoughts, THOUGHT_CAP};
+    use hf_sim::mind::ThoughtKind as T;
+    let held = |kind, weight, until| Thought {
+        kind,
+        weight,
+        since: 0,
+        until,
+        source: None,
+        about: None,
+        held_since: None,
+    };
+    let mut t = Thoughts::default();
+    t.list.push(held(T::AteAtTable, 0.05, 100));
+    for _ in 1..THOUGHT_CAP {
+        t.list.push(held(T::SawDeath, -0.2, 10));
+    }
+    t.add_shaped(T::Arrival, -0.3, 5.0, 20);
+    let kinds: Vec<T> = t.list.iter().map(|x| x.kind).collect();
+    assert_eq!(kinds, [T::AteAtTable, T::Arrival]);
 }
