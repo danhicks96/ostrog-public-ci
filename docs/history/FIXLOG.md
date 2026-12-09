@@ -44,6 +44,20 @@
   cost 0.
   `tools/enum_order.py` is green.
 
+## 2026-12-08 — take a tantrum over someone to their things (OST-226, #309)
+
+- A tantrum broke whatever breakable piece was nearest, whoever it was angry with.
+- A tantrum whose cause is anger at a person now walks to the bed they last slept in, or to where
+  they are, breaks a piece within three tiles of it and names them in the offence. They remember
+  it and think a little less of whoever did it, whether or not they saw. With nothing there, no
+  way there, or the person dead or gone, it breaks the nearest piece as before.
+- `Agent::last_bed` is saved (left out while empty) and `Activity::Smashing` is appended.
+  "Their own bed" is not preferred, because beds are not assigned to anyone in play yet.
+- The entry's second condition is not met. Tantrums breaking nothing on seeds 1-4 over 100 days
+  were 46 of 99 before and 45 of 97 after, against a target of 25%. Only 9 of the 97 were over
+  anger at a person; the 5 that set off all broke something. This was counted with a temporary
+  probe, because the table the entry names (OST-223) does not exist yet.
+- Guard: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things`.
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 
 - Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing
@@ -308,6 +322,36 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+
+## 2026-12-07 — limit how same-kind thoughts stack (OST-209, #254)
+
+- Ten quarrels in two days weighed -3.0, while repeat sightings of the restless dead counted
+  once. Grief, quarrels and seen deaths stacked in full up to the 24-thought cap; every other
+  kind was refreshed to one copy.
+- `ThoughtKind::stacking` now gives each kind a copy limit and a falloff, strongest copy first:
+  grief 4 at 0.7; seen deaths and ghost sightings 3 at 0.5; seen breakdowns 2 at 0.5. The oldest
+  copy gives way at the limit. No weight or duration changed.
+- Quarrels now name the other side. At most three are held about one person, counting 1, 0.5 and
+  0.25; the people's totals are then ranked strongest first and each next person counts half the
+  one before; four quarrels are held in all. Ten with one person, or one each with three, come to
+  1.75 of one; four held quarrels come to at most 2.25.
+- Mood and both stress terms read the same shares. The inspect panel's reason ranks each kind by
+  what its stack adds to mood, and names it once.
+- Seen fire still holds one copy: it is added again on every fire step in sight, so a second
+  copy would only count the same fire twice.
+- Guards: `tests/mood.rs::ten_quarrels_in_two_days_weigh_less_than_three`,
+  `quarrels_fall_off_per_person_and_then_across_people`,
+  `a_haunting_counts_more_than_one_sighting`, `repeats_stack_to_the_limit_of_their_kind`,
+  `stress_builds_from_the_stacked_weight`, `a_repeat_refreshes_a_single_thought_in_place`,
+  `an_old_stack_is_trimmed_to_the_limit_on_the_next_add`,
+  `tests/why.rs::because_names_a_stacked_thought_once` and
+  `because_ranks_a_kind_by_what_its_stack_adds`.
+- Measured with `HF_SIM_THREADS=1 ostrog soak --opening --alive --seed N --days 120`, before on main
+  at `8d202e2` and after on this branch merged with it (`9fa0cb1`). Breaks per head-year: seeds 1-4,
+  0.842 and 1.013 (+20%, inside the 30% the item allows); seeds 1-16, 1.300 and 1.312 (+1%).
+  Seeds at 3 or more breaks per head-year: 11 and 16 before (seed 9 is 2.83), 11 after.
+- The 4-seed figure is a weak measure: single seeds moved between 0.40 and 3.74 times, and the
+  block of seeds 13-16 moved -42%. The 600-day soak has not been run here.
 
 ## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
 

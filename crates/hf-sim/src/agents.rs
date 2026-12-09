@@ -133,6 +133,10 @@ pub struct Agent {
     pub last_meal: Option<u64>,
     #[serde(default)]
     pub last_sleep: u64,
+    /// The sleeping place their last sleep in one ended in (OST-226): a tantrum over them is
+    /// taken there. Not written until they have slept in one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_bed: Option<crate::ids::StructureId>,
     /// Losses still weighing on them (OST-215); see `mind::bereavement`.
     #[serde(default)]
     pub bereaved: Vec<crate::mind::bereavement::Bereavement>,
