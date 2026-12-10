@@ -39,7 +39,7 @@ pub struct Condition {
 }
 
 /// One option weighed, with its named score terms. `score` is
-/// `base * emotion * gate * learned * spirits * temperament`.
+/// `base * emotion * gate * learned * fear * spirits * temperament`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Considered {
     /// The stable name of the cycle the option belongs to ("go_for_meals", "talk", "work").
@@ -55,6 +55,10 @@ pub struct Considered {
     /// What judging an earlier outcome taught them (#568): regret or rationalising toward this
     /// person, fading; 1 when nothing was learned.
     pub learned: f32,
+    /// What a lasting fear does to the weight of this option (OST-351, D107, `fears::lean`):
+    /// below 1 for work they fear (an ice-fishing order for one who fears the ice), never below
+    /// 0.3, and 1 for the starving. Printed only when not 1.
+    pub fear: f32,
     /// What their mood does to the weight of this option (#885): the slot for the inner-life
     /// lean that #886 onward fills. 1 for every option until then, and printed only when not 1.
     pub spirits: f32,
@@ -211,6 +215,10 @@ pub fn explain(c: &mut Cycle) {
         if (o.learned - 1.0).abs() > 0.005 {
             terms += &format!(", learned x{:.2}", o.learned);
         }
+        // A lasting fear's weight (OST-351): said only when it held the option back.
+        if (o.fear - 1.0).abs() > 0.005 {
+            terms += &format!(", afraid x{:.2}", o.fear);
+        }
         // Mood's lean (#885): said only when it moved the score, so at 1.0 nothing is added.
         if (o.spirits - 1.0).abs() > 0.005 {
             terms += &format!(", spirits x{:.2}", o.spirits);
@@ -280,6 +288,7 @@ mod tests {
             emotion: 1.0,
             gate: 1.0,
             learned: 1.0,
+            fear: 1.0,
             spirits: 1.0,
             temperament: 1.0,
             score,
@@ -348,6 +357,19 @@ mod tests {
         };
         assert!(!said(1.0).contains("spirits"), "{}", said(1.0));
         assert!(said(0.7).contains("spirits x0.70"), "{}", said(0.7));
+    }
+
+    #[test]
+    fn a_fear_is_said_only_when_it_held_the_option_back() {
+        let said = |fear: f32| {
+            let mut won = option("fish the ice", 1.0, true, None);
+            won.fear = fear;
+            let mut c = cycle(0, vec![won]);
+            explain(&mut c);
+            c.because.join("; ")
+        };
+        assert!(!said(1.0).contains("afraid"), "{}", said(1.0));
+        assert!(said(0.62).contains("afraid x0.62"), "{}", said(0.62));
     }
 
     #[test]

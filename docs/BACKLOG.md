@@ -4840,7 +4840,7 @@ This is the source the watcher can follow: someone saw it happen, and now won't 
 
 ### OST-351 · People afraid of the ice still take every ice-fishing order: weigh fear against it, unless starving
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1032](https://github.com/danhicks96/ostrog-public-ci/pull/1032)
 
 This is where the watcher sees the fear: the ice gets left to those who did not see. Tracking issue: [#120](https://github.com/danhicks96/ostrog-public-ci/issues/120).
 

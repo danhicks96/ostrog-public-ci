@@ -555,6 +555,35 @@ pub fn step(w: &mut World) {
                 t.push(c);
             }
         }
+        // One who fears the ice and went out on it anyway because they are starving (OST-351,
+        // rule 7: `fears::lean` weighs nothing for them) says so, once a day.
+        if let Some(Goal::Work(did)) = &goal {
+            let a = &w.agents[i];
+            let days = a
+                .community
+                .and_then(|c| stores.iter().find(|s| s.0 == c))
+                .map(|s| s.1);
+            if a.fears.strength(crate::mind::fears::FearOf::Ice) > 0.0
+                && crate::fears::starving(a, days)
+                && crate::fears::ice_fishing(w, *did)
+                && a.work_cooldowns.get(&AFRAID_KEY).is_none_or(|t| *t <= tick)
+            {
+                let (pos, id) = (a.pos, a.id);
+                w.agents[i]
+                    .work_cooldowns
+                    .insert(AFRAID_KEY, tick + TICKS_PER_DAY);
+                w.events.push(
+                    tick,
+                    Some(pos),
+                    Severity::Minor,
+                    EventKind::Chose {
+                        agent: id,
+                        what: "fished the ice".into(),
+                        because: "though afraid of it, with nothing else to eat".into(),
+                    },
+                );
+            }
+        }
         // Make memory-driven choices visible: a strong liking or dislike that shaped the pick.
         if let Some(Goal::EatItem(iid, _)) = &goal {
             if let Some(it) = w.items.iter().find(|it| it.id == *iid) {
@@ -1096,6 +1125,11 @@ fn put_off_work(w: &World, i: usize, c: &mut crate::why::Cycle) {
         }
     }
 }
+
+/// Throttle key for "fished the ice though afraid of it" (OST-351), once a day per person. In
+/// the 0x7 block of said-once keys (0x7000_0000 to 0x7400_0000, 0x7F1E_0000), clear of the
+/// designation ids below 0x1000_0000 and the tile keys under 0xB and 0xD.
+const AFRAID_KEY: u32 = 0x7C1E_0000;
 
 /// How long a walk that found no way is not chosen again (#553, FIXLOG 2026-11-01): an hour.
 pub const NO_WAY_TICKS: u64 = TICKS_PER_HOUR;
@@ -1979,20 +2013,31 @@ fn choose(
             _ => 1.0,
         }
     };
+    // What a lasting fear does to the weight of the feared work (OST-351, D107,
+    // `fears::lean`): one who fears the ice takes an ice-fishing order less, never below 0.3 of
+    // its weight, and the starving with nothing in the stores not less at all (rule 7). The
+    // lesson a person draws from one place (a later item's factor) is to combine with this by
+    // `min`, not by product, so one who both fears the ice and learned of this pond is not
+    // held back twice for the one thing.
+    let afraid = |g: &Goal| match g {
+        Goal::Work(did) => crate::fears::lean(w, a, *did, days),
+        _ => 1.0,
+    };
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
     let mut log: Option<Vec<(f32, bool, String)>> = crate::debuglog::enabled().then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
         if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
             return;
         }
-        let (emotion, held, taught, mood, disposition) = (
+        let (emotion, held, taught, fear, mood, disposition) = (
             lean(&g),
             gate(&g),
             learned(&g),
+            afraid(&g),
             spirits(&g),
             temperament(&g),
         );
-        let score = base * emotion * held * taught * mood * disposition;
+        let score = base * emotion * held * taught * fear * mood * disposition;
         // Nor is the gate's ground under water or flooding (#415, safety first).
         let wet = match &g {
             Goal::Seek(t) | Goal::Stock(t) | Goal::Warm(t) => unsafe_ground(w, *t),
@@ -2020,6 +2065,7 @@ fn choose(
                 emotion,
                 gate: held,
                 learned: taught,
+                fear,
                 spirits: mood,
                 temperament: disposition,
                 score,
@@ -2839,8 +2885,16 @@ fn choose(
     // nothing yet to perceive (water aside, which does not teach a tool or a bite to eat)
     // could otherwise leave a chop order untouched forever, found when the stump test left
     // its person wandering four hours without once starting it.
-    if !child && !rest_day && pressing < 0.75 && hunger_p < 0.55 && !night {
+    let at_work = pressing < 0.75 && hunger_p < 0.55;
+    // The starving with nothing in the stores (`fears::starving`, rule 7) are past working,
+    // all but the order that feeds them: a Fish order is still weighed, and on the ice their
+    // fear of it does not hold them back (OST-351, D107).
+    let starving = crate::fears::starving(a, days);
+    if !child && !rest_day && (at_work || starving) && !night {
         for d in &w.designations {
+            if !at_work && !matches!(d.kind, crate::work::DesignationKind::Fish) {
+                continue;
+            }
             if d.done
                 || d.failures > 12
                 || !w

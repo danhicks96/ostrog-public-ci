@@ -1,5 +1,58 @@
 # Fix log
 
+## 2026-12-08 — fear of the ice holds back ice fishing, unless starving (OST-351, #120)
+
+- Symptom: one who had come to fear the ice (OST-350) took an ice-fishing order as readily as
+  anyone. The 2026-11 audit counted 1,058 ice-fishing mornings on seed 8 after the first drowning.
+- Cause: a work order is chosen by score in `decide.rs` `choose`, and no term in it read a fear.
+  And a person whose hunger fell to 0.45 full or below (`hunger_p` 0.55 or more) never weighed a
+  work order at all, so a starving person could not take the one order that feeds them.
+- Fix: `fish::is_ice` (below -2 C at the water) is factored out of `fish::caught` and read by both,
+  so a later change to what counts as ice moves the catch and the fear together.
+  `fears::lean` weighs a `Fish` order on ice at `1 - 0.7 * strength` of the fear of the ice,
+  clamped 0.3 to 1; every other goal 1. `choose` multiplies it in as a named term `fear`. The Why?
+  lens's `Considered` carries it and prints "afraid x0.62" when it is not 1.
+  Rule 7: when hunger is under 0.3 and the stores hold under a day, or there are none
+  (`fears::starving`), the term is 1. For them a Fish order is still weighed past the work gate,
+  the only order that is. One who fears the ice and goes anyway records
+  `Chose { "fished the ice", "though afraid of it, with nothing else to eat" }` (Minor, once a
+  day, key `0x7C1E_0000`). D107.
+- Guard: `crates/hf-sim/tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`
+  (twin worlds after the drowning seen; in one the witness's fear is cleared before every step;
+  twenty days held at -5 C or colder, stores kept full, a Fish order always open on the ice. The
+  witness's share of the ice mornings, of those while they were in the valley, goes from 35 of
+  248 to 7 of 142, a 65% fall. On a thawed day `lean` for the same order is 1) and
+  `::the_starving_still_fish_the_ice_and_say_they_were_afraid` (hunger 0.2, no food in the
+  stores: `lean` is 1, the traced choice is "work: fishing" with no "afraid", one `Chose` row over
+  two decisions that day). Against the base source neither test compiles (`fears::lean`,
+  `fish::is_ice` and `Considered::fear` are new). With the new API but `decide.rs` as on the
+  base, the starving one fails with `left: "rest a moment"`, `right: "work: fishing"`, and the
+  share test, before the scene was reworked below, with "their share of the ice mornings fell
+  from 11/196 to 11/196, less than 60%" (with no fear term the twins are the same world). The
+  share test takes about 160 s (the two twins on two threads).
+- Regression, 2026-12-09 (merging main at `e2ed728`, OST-466/467 smell): the share test failed
+  with "their share of the ice mornings fell from 7/213 to 9/197, less than 60%". Not a hole in
+  the fear: every one of the seer's nine ice mornings was a Fish order chosen with the fear term
+  at x0.615 (traced), and no other path puts anyone on the ice (`fish::caught` is called only by
+  a Fish order's work). Smell changed the valley's trajectory, and the scene was fragile in
+  three ways. (1) The seer leads a caravan out (the best traveller): at `d0f091b` on day 7 of
+  the afraid twin and day 12 of the fearless one, after the merge the other way round, so the
+  count was mostly how long each stayed (28 against 5 before, 7 against 9 after). (2) The
+  fearless twin cleared `agents[who].fears` by index, so once the seer left it cleared another
+  person's. (3) Only one Fish order existed at a time, held by whoever took it, so whether the
+  seer could take it at all depended on others. Fix, in the test only: fears cleared by id; the
+  seer held as just back from the road (`last_caravan`), so no party takes them; a new Fish order
+  posted whenever none lies untaken; the share counted over the mornings the seer was in the
+  valley; at least 15 fearless mornings, not 5. No rule changes. What the rework also showed:
+  the fall is not a margin D107's weight keeps in this scene. Started one hour or five hours
+  later, the same twins give 18 of 279 against 20 of 271 (13%) and 17 of 264 against 26 of 246
+  (39%); the second of two seers fished more afraid than not (43 of 232 against 29 of 270). Per
+  decision, the fear holds them back from 41% to 73% of the orders they would otherwise have
+  taken (Why? lens, six runs), but an order left untaken is open again at their next decision,
+  so the fear mostly delays the mornings. With the most cautious seer (fear 0.8, weight x0.44)
+  the falls were 62%, 70% and 41%. The 60% of OST-351's acceptance holds on this trajectory, not
+  on every one: D107's revisit.
+
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
 - Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
