@@ -53,6 +53,57 @@
   the falls were 62%, 70% and 41%. The 60% of OST-351's acceptance holds on this trajectory, not
   on every one: D107's revisit.
 
+## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
+
+- Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
+  witness could fear the ice for life while their friends and their own children went on to the
+  pond as if nothing had happened.
+- Cause: fears (OST-350, `mind/fears.rs`) had one source, a fall through the ice seen or lived
+  through. Neither talk (`social::observe`) nor childhood (`systems/childhood.rs`) read them.
+- Fix: `fears::told(w, a, b)`, called from `social::observe` on each `Talked` (both ways, after
+  making up). It runs when the teller is willing (`telling::willing`), the families are not at
+  feud, and the listener's trust (`telling::trust`) is 0.65 or more (`FEAR_TRUST`). Then the
+  teller's strongest fear held at 0.5 or more (`TELL_AT`) is taken up at strength x 0.45 x trust
+  (at most 1), unless the listener already fears it as much. `fears::children`, a new
+  stage `fears_children` after `childhood`, runs once a day at 8 pm. A child past infancy within
+  8 tiles of a living parent on the same level comes to fear each of that parent's fears held at
+  0.3 or more, 0.05 more an evening, up to 0.6 x the parent's. Both go through `Fears::pass`, which
+  never lowers or renews a fear (hearing of a harm is not a new harm). A fear of one person is not
+  passed. A passed fear points at the passer's `cause` and names the passer in the appended
+  `Fear::from` (serde-defaulted and skipped when empty; a later lived harm of the kind clears it).
+  `CameToFear` is said when it is first held. No rng. D120.
+- Guards: `tests/fears.rs::a_trusted_teller_passes_a_fear_and_a_stranger_does_not` covers a friend
+  told at 0.55 x 0.45 x trust, naming the teller and the harm. A stranger, even a fully communal
+  one, and one at feud with a warm teller take up nothing, and the friend's told fear is too weak
+  to be told on. `tests/fears.rs::a_child_takes_up_a_parents_fear_of_the_ice` covers a child
+  beside the parent at 0.05, 0.15 and then 0.33 (0.6 x 0.55) after one, three and ten evenings. A
+  neighbour's child beside them takes up nothing, and a child apart from the parent stops growing.
+  Both fail to compile on the old code (`Fear::from` and `fears::CHILD_AT` do not exist). With
+  those lines taken out, both still fail on the old code: the friend fears nothing after the
+  talk, and the child fears nothing after an evening.
+
+## 2026-12-07 — count who goes back onto the ice after seeing someone drown (OST-348, #523)
+
+- In a 2026-11 audit seeds 5-8 drowned 5, 3, 9 and 10 people through the ice (today's tree: 10,
+  7, 12 and 15 at 600 days), and the ice was fished dozens to hundreds of times more after each
+  community's first. Nothing in the alive report said whether the people
+  who saw a drowning went back, so OST-347's target and its siblings had no repeatable number.
+  The soak's `--alive` tally was not fed the tick's events either, so even the death keys it
+  printed (`cause_repeat`, `lesson_ignored`, the grief keys) stayed at 0 in a soak.
+- `view/alive.rs`: `observe_events` now reads `Fished` rows on the ice and deaths whose cause
+  contains "through the ice". Each such death keeps its water tile (the `at` of the
+  `WentThroughIce` row pushed before it, OST-606, as the fear of the ice reads it) and its witnesses (`perception::witnesses` on that tile: alive,
+  awake, within 12 tiles in line of sight, other than the dead). A per-person rolling list of
+  ice days gives each witness's mornings on the ice in the 20 days before, and later mornings
+  are counted for the 20 days after. `report()` adds `ice_deaths`, `ice_witnesses`,
+  `ice_witness_return`, `ice_witness_before` (both per witness, over deaths whose 20 days after
+  have run out) and `ice_fish`. `soak --alive` now feeds every event of the tick to
+  `observe_events`. Read-only, `BTreeMap` order, no digest moves.
+- Guards: `tests/alive_scenarios.rs::a_witness_returning_to_the_ice_is_counted` on the shared
+  `thin_ice` scene (`tests/support/alive.rs`: a frozen pond, a fisher drowned by
+  `fish::caught`'s own roll, one neighbour in sight and one as close behind a wall). On the base
+  it fails at `ice_witnesses` (`None`, not `Some(1.0)`). `tests/alive_report.rs::an_ice_death_keeps_its_water_tile_and_its_witnesses`
+  pins the record, with the fisher diagonal to the hole and other ice beside them.
 ## 2026-12-08 — a hungry person smells the meal behind the wall (OST-467, #184)
 
 - Symptom: a meal lying 3 tiles away behind a wall was unknown to a hungry person beside it.

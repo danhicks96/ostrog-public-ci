@@ -142,3 +142,103 @@ pub fn run_hours(w: &mut World, hours: u64, t: &mut AliveTally) {
         t.observe_hour(w);
     }
 }
+
+/// The `thin_ice` scene (OST-348), shared by the tests of the ice items: `party`'s flat meadow
+/// (ground z1, people at z2) with a pond, x 40..=44, y 28..=32, in a hard frost (-10 °C, so
+/// `fish::caught` fishes it as ice). `fisher` stands on the west bank at (39, 30) beside `water`,
+/// (40, 30). `witness` stands six tiles west of the water with nothing between. `hidden` stands
+/// six tiles south of it, behind a granite wall along y 34 (x 36..=46): as close, but out of
+/// sight. Nothing is stepped: a test moves the clock itself and fishes with `fish_morning` and
+/// `drown`.
+pub struct ThinIce {
+    pub w: World,
+    pub fisher: usize,
+    pub witness: usize,
+    pub hidden: usize,
+    pub water: TilePos,
+}
+
+pub fn thin_ice(seed: u64) -> ThinIce {
+    use hf_sim::world::{Material, Shape, Tile, TileFlags};
+    let (mut w, p) = party(3, seed);
+    let water_tile = Tile {
+        material: Material::WATER,
+        shape: Shape::Floor,
+        flags: TileFlags(TileFlags::WATER),
+    };
+    for y in 28..=32 {
+        for x in 40..=44 {
+            w.grid.set(TilePos::new(x, y, 2), water_tile);
+        }
+    }
+    for x in 36..=46 {
+        w.grid
+            .set(TilePos::new(x, 34, 2), Tile::solid(Material::GRANITE));
+    }
+    w.rebuild_caches();
+    w.weather.temperature_c = -10.0;
+    let water = TilePos::new(40, 30, 2);
+    let (fisher, witness, hidden) = (p[0], p[1], p[2]);
+    w.agents[fisher].pos = TilePos::new(39, 30, 2);
+    w.agents[witness].pos = TilePos::new(34, 30, 2);
+    w.agents[hidden].pos = TilePos::new(40, 36, 2);
+    assert!(w.temp_at(water) < -2.0, "the pond is ice");
+    ThinIce {
+        w,
+        fisher,
+        witness,
+        hidden,
+        water,
+    }
+}
+
+/// Eight in the morning of game day `day`, plus `extra` ticks.
+pub fn morning(day: u64, extra: u64) -> u64 {
+    day * hf_sim::time::TICKS_PER_DAY + 8 * TICKS_PER_HOUR + extra
+}
+
+/// `i` fishes `water` at `tick` (`fish::caught`, the game's own morning at the water), and the
+/// tick's events are fed to `t`. Returns the fish caught through the ice this morning, or `None`
+/// when it was not on the ice.
+pub fn fish_morning(
+    w: &mut World,
+    t: &mut AliveTally,
+    i: usize,
+    water: TilePos,
+    tick: u64,
+) -> Option<u32> {
+    w.meta.tick = tick;
+    hf_sim::fish::caught(w, i, water);
+    hf_sim::systems::flush::step(w);
+    t.observe_events(w, &w.last_events);
+    assert!(w.agents[i].alive, "the scene's fisher at {tick} lived");
+    w.last_events.iter().find_map(|e| match e.kind {
+        hf_sim::events::EventKind::Fished {
+            count, ice: true, ..
+        } => Some(count),
+        _ => None,
+    })
+}
+
+/// `i` goes through the ice at `water` by `fish::caught`'s own roll: at the first tick from
+/// `from` whose roll drowns them (found on a copy of the world, so no earlier morning is fished),
+/// with that tick's events fed to `t`. Returns the tick.
+pub fn drown(w: &mut World, t: &mut AliveTally, i: usize, water: TilePos, from: u64) -> u64 {
+    let tick = (from..from + 20_000)
+        .find(|&tick| {
+            let mut copy = w.clone();
+            copy.meta.tick = tick;
+            hf_sim::fish::caught(&mut copy, i, water);
+            !copy.agents[i].alive
+        })
+        .expect("the ice gives way within 20,000 tries at 1%");
+    w.meta.tick = tick;
+    hf_sim::fish::caught(w, i, water);
+    hf_sim::systems::flush::step(w);
+    assert!(w.last_events.iter().any(|e| matches!(
+        &e.kind,
+        hf_sim::events::EventKind::Died { cause, .. } if cause == "drowned through the ice"
+    )));
+    t.observe_events(w, &w.last_events);
+    tick
+}

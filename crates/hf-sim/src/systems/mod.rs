@@ -85,6 +85,7 @@ pub const PIPELINE: &[Stage] = &[
     ("feel", feel::step), // feelings fade; the strong carried as thoughts
     ("conscience", conscience::step), // a quarrel judged once the other is seen hurt (#568)
     ("childhood", childhood::step), // watching, playing, coming of age (#296)
+    ("fears_children", crate::fears::children), // a parent's fear taken up by a child (OST-352)
     ("strain", strain::step),
     ("justice", crate::justice::step), // who is followed, and the evening's judgements (C77)
     ("keepers", crate::keepers::step), // the keeper of the observances named, and challenged (#297)

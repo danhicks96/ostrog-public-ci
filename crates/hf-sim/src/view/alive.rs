@@ -8,7 +8,7 @@
 //! Read-only (D7): no rng, no wall clock, no map with an unstable order, and nothing here
 //! changes what anyone does, so no digest moves.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::agents::{Agent, Species};
 use crate::events::{Event, EventKind, Severity};
@@ -108,6 +108,13 @@ const GRIEF_MARK_SLACK: u64 = TICKS_PER_DAY;
 /// A bereaved person is back when they stand no more than this far below their baseline: the
 /// rubric's "within 0.10 of baseline" (a tenth of the -1..+1 mood range's width of 2, 5%).
 const GRIEF_BACK: f32 = 0.10;
+
+/// A death whose cause contains this is a death through the ice (OST-348): `fish::caught`'s
+/// "drowned through the ice".
+const ICE_CAUSE: &str = "through the ice";
+/// How long before and after a death through the ice a witness's mornings on the ice are counted
+/// (OST-348): 20 game days, one game year (docs/TIME.md), the window OST-347's fear is judged on.
+const ICE_WINDOW_DAYS: u64 = 20;
 
 /// The mood terms are read once per 10 game days (OST-904): 288,000 ticks at 28,800 a day.
 const TERMS_EVERY: u64 = 10 * TICKS_PER_DAY;
@@ -399,6 +406,20 @@ pub struct AliveTally {
     /// Deaths counted so far where the victim held a lesson (confidence >= 0.5) about the cause
     /// but it was not heeded (#1823: `lesson_ignored`).
     lesson_ignored: u32,
+    /// Per person: the game days they fished through the ice (a `Fished` with `ice`), oldest
+    /// first, one entry a day, trimmed to the last `ICE_WINDOW_DAYS` each time one is added
+    /// (OST-348): what a witness's `ice_witness_before` is read from at a death.
+    ice_days: BTreeMap<AgentId, VecDeque<u64>>,
+    /// Every death through the ice seen, in order (OST-348).
+    ice_deaths: Vec<IceDeath>,
+    /// Per person: the water tile of their latest fall through the ice not yet matched to their
+    /// death (`WentThroughIce.at`, OST-606), so the death is read at the tile the ice gave way on.
+    ice_fell: BTreeMap<AgentId, TilePos>,
+    /// The fish caught through the ice by anyone (OST-348: `ice_fish`).
+    ice_fish: u64,
+    /// The latest tick `observe_events` was called at (`w.meta.tick`), which a death's 20 days
+    /// after are settled against (OST-348).
+    ice_now: u64,
     /// Sums of the four mood terms (`systems::needs::mood_terms`) over every sampled person at
     /// each 10-day look, and how many person-looks that is (OST-904).
     term_sums: [f64; 4],
@@ -427,6 +448,63 @@ pub struct AliveTally {
     /// Per person: the hours they were sampled `Working`, by the `work_family` of the order
     /// worked (OST-553). Nobody has a row before their first such hour.
     family_hours: BTreeMap<AgentId, [u32; WORK_FAMILIES]>,
+}
+
+/// One death through the ice (OST-348): when, who, the water tile, and who saw it with what
+/// they did on the ice around it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IceDeath {
+    pub tick: u64,
+    pub dead: AgentId,
+    /// The water tile the ice gave way on: the `at` of the `WentThroughIce` row pushed before
+    /// the death (OST-606). Without one (a row not fed), the death's tile if it is water, else the
+    /// first water tile beside it (`ice_water`), else the death's tile.
+    pub water: TilePos,
+    /// Each witness and their mornings on the ice in the `ICE_WINDOW_DAYS` days before
+    /// (the death's own day included, up to the death).
+    before: BTreeMap<AgentId, u32>,
+    /// Each witness and the days they fished the ice after the death, up to `ICE_WINDOW_DAYS`
+    /// days after the death's day.
+    after: BTreeMap<AgentId, BTreeSet<u64>>,
+}
+
+impl IceDeath {
+    /// The people who saw it, in id order.
+    pub fn witnesses(&self) -> impl Iterator<Item = AgentId> + '_ {
+        self.before.keys().copied()
+    }
+
+    fn day(&self) -> u64 {
+        self.tick / TICKS_PER_DAY
+    }
+
+    /// Whether the window after has run out by `now`: the day after the last day counted.
+    fn settled(&self, now: u64) -> bool {
+        now / TICKS_PER_DAY > self.day() + ICE_WINDOW_DAYS
+    }
+}
+
+/// A guess at the water tile a death through the ice at `at` went in at, for a death fed without
+/// its `WentThroughIce` row: `at` if it is water, else the first
+/// water tile among its eight neighbours on its level (the sides first, then the corners), else
+/// `at`. `fish::caught` kills the fisher where they stand, on the bank beside the water they fish.
+fn ice_water(w: &World, at: TilePos) -> TilePos {
+    const AROUND: [(i32, i32); 9] = [
+        (0, 0),
+        (1, 0),
+        (-1, 0),
+        (0, 1),
+        (0, -1),
+        (1, 1),
+        (1, -1),
+        (-1, 1),
+        (-1, -1),
+    ];
+    AROUND
+        .iter()
+        .map(|&(dx, dy)| at.offset(dx, dy, 0))
+        .find(|&p| w.grid.in_bounds(p) && w.grid.get(p).is_water())
+        .unwrap_or(at)
 }
 
 /// One Major event being watched for `glance_missed_major`.
@@ -566,6 +644,11 @@ impl AliveTally {
             causes_seen: BTreeSet::new(),
             cause_repeat: 0,
             lesson_ignored: 0,
+            ice_days: BTreeMap::new(),
+            ice_deaths: Vec::new(),
+            ice_fell: BTreeMap::new(),
+            ice_fish: 0,
+            ice_now: 0,
             term_sums: [0.0; 4],
             term_n: 0,
             terms_window: None,
@@ -755,8 +838,32 @@ impl AliveTally {
     /// community), anyone not alive and in `w.agents` now (a person away is not looked at), and
     /// anyone at all when the dead is an animal. The same death fed twice opens one bereavement
     /// per bereaved person; a person who lost two people has two.
+    ///
+    /// The ice keys (OST-348) are read here too: every `Fished` row on the ice, and every death
+    /// whose cause contains "through the ice" (see `observe_ice_death`).
     pub fn observe_events(&mut self, w: &World, events: &[Event]) {
+        self.ice_now = self.ice_now.max(w.meta.tick);
         for e in events {
+            if let EventKind::Fished {
+                agent,
+                count,
+                ice: true,
+            } = &e.kind
+            {
+                self.observe_ice_morning(*agent, e.tick, *count);
+                continue;
+            }
+            // Where the ice gave way under someone (OST-606): pushed before their death, so the
+            // death below is read at this tile, the one the fear of the ice (`fears.rs`) reads.
+            if let EventKind::WentThroughIce {
+                agent,
+                at,
+                survived: false,
+            } = &e.kind
+            {
+                self.ice_fell.insert(*agent, *at);
+                continue;
+            }
             let EventKind::Died { agent, cause } = &e.kind else {
                 continue;
             };
@@ -766,6 +873,9 @@ impl AliveTally {
                 continue;
             }
             self.observe_death_cause(record, cause);
+            if cause.contains(ICE_CAUSE) {
+                self.observe_ice_death(w, e, dead);
+            }
             let mut kin: BTreeSet<AgentId> = BTreeSet::new();
             if let Some(d) = record {
                 kin.extend(
@@ -831,6 +941,104 @@ impl AliveTally {
         {
             self.lesson_ignored += 1;
         }
+    }
+
+    /// A morning on the ice (OST-348): `who` fished through the ice at `tick` and caught `count`.
+    /// The fish go to `ice_fish`; the day goes to `who`'s own days on the ice (kept for the
+    /// `ICE_WINDOW_DAYS` before a later death), and to every death through the ice `who`
+    /// witnessed whose window after still holds this day. A second morning on one day counts once.
+    fn observe_ice_morning(&mut self, who: AgentId, tick: u64, count: u32) {
+        self.ice_fish += u64::from(count);
+        let day = tick / TICKS_PER_DAY;
+        let days = self.ice_days.entry(who).or_default();
+        if days.back() != Some(&day) {
+            days.push_back(day);
+        }
+        while days.front().is_some_and(|&d| d + ICE_WINDOW_DAYS < day) {
+            days.pop_front();
+        }
+        for death in &mut self.ice_deaths {
+            if day < death.day() || day > death.day() + ICE_WINDOW_DAYS {
+                continue;
+            }
+            if let Some(after) = death.after.get_mut(&who) {
+                after.insert(day);
+            }
+        }
+    }
+
+    /// A death through the ice (OST-348), the `Died` row `e` of `dead`. The water tile is the
+    /// `at` of the `WentThroughIce` row fed before it (OST-606), else a guess from the death's
+    /// place (`ice_water`); its witnesses are the people `perception::witnesses`
+    /// gives for that tile at this tick (alive, awake, on its level, within 12 tiles and in line of
+    /// sight; children too) other than the dead. Each witness's mornings on the ice in the
+    /// `ICE_WINDOW_DAYS` days before are read from `ice_days` now. A death with neither a fall
+    /// row nor a place has no water tile and no witnesses, and is not recorded. Each row is to be
+    /// fed once: the same `Died` fed twice records the death twice, and the same `Fished` twice
+    /// counts its fish twice (the soak feeds each tick's rows once).
+    fn observe_ice_death(&mut self, w: &World, e: &Event, dead: AgentId) {
+        let fell = self.ice_fell.remove(&dead);
+        let Some(water) = fell.or_else(|| e.at.map(|at| ice_water(w, at))) else {
+            return;
+        };
+        let day = e.tick / TICKS_PER_DAY;
+        let first = day.saturating_sub(ICE_WINDOW_DAYS);
+        let mut before = BTreeMap::new();
+        for i in crate::mind::perception::witnesses(
+            w,
+            water,
+            crate::mind::perception::SIGHT_RADIUS,
+            false,
+        ) {
+            let who = w.agents[i].id;
+            if who == dead {
+                continue;
+            }
+            let n = self
+                .ice_days
+                .get(&who)
+                .map_or(0, |days| days.iter().filter(|&&d| d >= first).count());
+            before.insert(who, n as u32);
+        }
+        let after = before.keys().map(|&who| (who, BTreeSet::new())).collect();
+        self.ice_deaths.push(IceDeath {
+            tick: e.tick,
+            dead,
+            water,
+            before,
+            after,
+        });
+    }
+
+    /// Every death through the ice seen so far, in order (OST-348).
+    pub fn ice_deaths(&self) -> &[IceDeath] {
+        &self.ice_deaths
+    }
+
+    /// (`ice_deaths`, `ice_witnesses`, `ice_witness_return`, `ice_witness_before`): see `report`.
+    fn ice_keys(&self) -> (f64, f64, f64, f64) {
+        let witnesses: usize = self.ice_deaths.iter().map(|d| d.before.len()).sum();
+        let (mut n, mut after, mut before) = (0u32, 0u64, 0u64);
+        for d in self.ice_deaths.iter().filter(|d| d.settled(self.ice_now)) {
+            for (who, b) in &d.before {
+                n += 1;
+                before += u64::from(*b);
+                after += d.after.get(who).map_or(0, |days| days.len() as u64);
+            }
+        }
+        let per = |sum: u64| {
+            if n == 0 {
+                0.0
+            } else {
+                sum as f64 / f64::from(n)
+            }
+        };
+        (
+            self.ice_deaths.len() as f64,
+            witnesses as f64,
+            per(after),
+            per(before),
+        )
     }
 
     /// The hourly part of the grief keys (#1492): work out each sampled person's mood against the
@@ -1067,6 +1275,24 @@ impl AliveTally {
     /// - `lesson_ignored`: deaths where the victim held a lesson (`confidence >= 0.5`) whose cue
     ///   `cues_for` maps the cause to, so the two can tell "a lesson existed and was ignored" from
     ///   "there was nothing to learn".
+    ///
+    /// The ice keys (OST-348) come from the deaths whose cause contains "through the ice" and the
+    /// `Fished` rows on the ice that `observe_events` has seen. A "morning on the ice" is a game
+    /// day on which a person fished through the ice at least once.
+    /// - `ice_deaths`: the deaths through the ice with a place, a count (`fish::caught` kills
+    ///   where the fisher stands, so every one the game makes has one).
+    /// - `ice_witnesses`: the witnesses of them, one per witness per death: the people alive,
+    ///   awake and in line of sight of the water tile within 12 tiles on its level at the tick of
+    ///   the death, other than the dead (`perception::witnesses`).
+    /// - `ice_witness_return`: the witnesses' mornings on the ice in the 20 game days after the
+    ///   death (its own day, after it, to the 20th day after), per witness. A witness who dies or
+    ///   leaves in those days still counts, with the mornings they had.
+    /// - `ice_witness_before`: their mornings on the ice in the 20 game days before (the 20th day
+    ///   before to the death's own day, up to it), per witness.
+    ///   Both read only the deaths whose 20 days after have run out by the latest
+    ///   `observe_events`, so a death late in a run is not read as a short return; 0.0 when none
+    ///   has.
+    /// - `ice_fish`: the fish caught through the ice by anyone, a count.
     /// - `grief_n`: the bereavements opened (one per bereaved person per death), including any
     ///   with no point yet; each key below reads the bereavements that have what it needs, so it
     ///   can rest on fewer than `grief_n`.
@@ -1110,6 +1336,7 @@ impl AliveTally {
         let (day_distance, act_entropy_sd) = self.person_mix_keys();
         let (grief_2d, grief_10d, grief_days, grief_n) = self.grief_keys();
         let (glance_missed, glance_n, glance_by_kind) = self.glance_keys();
+        let (ice_deaths, ice_witnesses, ice_return, ice_before) = self.ice_keys();
         let mut rows = vec![
             ("mood_median", median(&sorted)),
             ("mood_p10", percentile10(&sorted)),
@@ -1158,6 +1385,11 @@ impl AliveTally {
             ("grief_n", grief_n),
             ("cause_repeat", f64::from(self.cause_repeat)),
             ("lesson_ignored", f64::from(self.lesson_ignored)),
+            ("ice_deaths", ice_deaths),
+            ("ice_witnesses", ice_witnesses),
+            ("ice_witness_return", ice_return),
+            ("ice_witness_before", ice_before),
+            ("ice_fish", self.ice_fish as f64),
             ("glance_major_n", glance_n),
             ("glance_missed_major", glance_missed),
             ("feed_lines_day", self.feed_means().0),

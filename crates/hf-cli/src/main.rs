@@ -1670,9 +1670,10 @@ fn soak_world(
     }
 }
 
-/// One tick of `soak --alive`: hand the viewer's events to the tally and the director, take the
-/// hourly mood sample, and at the camera stride ask the director where it would look and score
-/// that frame. Says whether this tick was a camera sample. Reads the world and changes nothing in it.
+/// One tick of `soak --alive`: hand the viewer's events to the tally and the director, every
+/// event of the tick to the tally's `observe_events`, take the hourly mood sample, and at the
+/// camera stride ask the director where it would look and score that frame. Says whether this
+/// tick was a camera sample. Reads the world and changes nothing in it.
 fn alive_observe(
     tally: &mut hf_sim::view::alive::AliveTally,
     director: &mut hf_sim::view::director::Director,
@@ -1689,6 +1690,9 @@ fn alive_observe(
         .collect();
     tally.observe_major_events(&events);
     tally.observe_feed(w, &w.last_events);
+    // Every event of the tick, not only those the viewer is shown: the grief, death-cause and
+    // ice keys (OST-348) count deaths and mornings on the ice wherever they happen.
+    tally.observe_events(w, &w.last_events);
     director.observe(tick, &events);
     let sampled = tick.is_multiple_of(SAMPLE_STRIDE);
     if sampled {

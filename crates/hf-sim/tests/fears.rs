@@ -448,3 +448,180 @@ fn the_starving_still_fish_the_ice_and_say_they_were_afraid() {
         "said once that day, not at each decision"
     );
 }
+
+/// OST-352 (#123): grown people of the opening, settled down with middling dispositions,
+/// loitering side by side, for the passing of fears.
+fn settled(n: usize) -> (World, Vec<usize>) {
+    let mut w = World::opening_world(3);
+    let tick = w.meta.tick;
+    let people: Vec<usize> = (0..w.agents.len())
+        .filter(|&k| {
+            let a = &w.agents[k];
+            a.alive && a.species == Species::Person && !a.is_child(tick)
+        })
+        .take(n)
+        .collect();
+    assert_eq!(people.len(), n, "the opening has {n} grown people");
+    let at = w.agents[people[0]].pos;
+    for &k in &people {
+        let a = &mut w.agents[k];
+        a.pos = at;
+        a.from = at;
+        a.path.clear();
+        a.activity = Activity::Loitering { ticks_left: 10_000 };
+        a.dispositions = Some(Dispositions::default());
+        a.relationships.clear();
+        a.repute.clear();
+    }
+    (w, people)
+}
+
+#[test]
+fn a_trusted_teller_passes_a_fear_and_a_stranger_does_not() {
+    let (mut w, p) = settled(4);
+    let (teller, friend, stranger, feuding) = (p[0], p[1], p[2], p[3]);
+    let tick = w.meta.tick;
+    let fell = EventId(9_352);
+    let ids: Vec<AgentId> = p.iter().map(|&k| w.agents[k].id).collect();
+    let tid = ids[0];
+    // The teller fears the ice as one who saw a drowning, and is warm: willing to tell anyone,
+    // even across a feud.
+    w.agents[teller].fears.form(FearOf::Ice, 0.55, tick, fell);
+    w.agents[teller].dispositions.as_mut().unwrap().warmth = 0.8;
+    // The friend thinks well of the teller and knows them; so does the one at feud with them.
+    for k in [friend, feuding] {
+        let r = w.agents[k].relationships.entry(tid).or_default();
+        r.opinion = 0.6;
+        r.familiarity = 0.6;
+    }
+    // The stranger has never met the teller, and is as communal as anyone can be.
+    w.agents[stranger]
+        .dispositions
+        .as_mut()
+        .unwrap()
+        .independence = 0.0;
+    w.feuds.push(hf_sim::feuds::Feud {
+        heads: [tid, ids[3]],
+        sides: [vec![tid], vec![ids[3]]],
+        began: tick,
+        last: tick,
+        amends: [false, false],
+    });
+    let trust = hf_sim::mind::telling::trust(&w.agents[friend], tid);
+    for &b in &ids[1..] {
+        w.events.push(
+            tick,
+            Some(w.agents[teller].pos),
+            Severity::Minor,
+            EventKind::Talked {
+                a: tid,
+                b,
+                warmth: 0.5,
+            },
+        );
+    }
+    w.step();
+    let fear = w.agents[friend]
+        .fears
+        .get(FearOf::Ice)
+        .copied()
+        .unwrap_or_else(|| panic!("the friend was told and fears nothing (trust {trust})"));
+    // Told: the teller's 0.55 x 0.45 x trust (about 0.94), well under the teller's own.
+    assert!(
+        close(fear.strength, 0.55 * 0.45 * trust.min(1.0)),
+        "strength {} at trust {trust}",
+        fear.strength
+    );
+    assert!(fear.strength < w.agents[teller].fears.strength(FearOf::Ice));
+    assert_eq!(fear.from, Some(tid), "the fear names its teller");
+    assert_eq!(fear.cause, fell, "and points at the harm the teller feared");
+    assert_eq!(fear.faced, 0);
+    assert_eq!(came_to_fear(&w, ids[1]), 1, "said once, as a minor line");
+    assert!(
+        w.agents[stranger].fears.is_empty(),
+        "a stranger's dread is not taken up: {:?}",
+        w.agents[stranger].fears
+    );
+    assert!(
+        w.agents[feuding].fears.is_empty(),
+        "nor one told across a feud: {:?}",
+        w.agents[feuding].fears
+    );
+    // A fear that was told is too weak to be told on: the friend passes nothing to another.
+    let r = w.agents[stranger].relationships.entry(ids[1]).or_default();
+    r.opinion = 0.9;
+    r.familiarity = 0.9;
+    let now = w.meta.tick;
+    w.events.push(
+        now,
+        None,
+        Severity::Minor,
+        EventKind::Talked {
+            a: ids[1],
+            b: ids[2],
+            warmth: 0.5,
+        },
+    );
+    w.step();
+    assert!(w.agents[stranger].fears.is_empty(), "told on a second time");
+}
+
+#[test]
+fn a_child_takes_up_a_parents_fear_of_the_ice() {
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_YEAR};
+    let (mut w, p) = settled(3);
+    let (parent, child, other) = (p[0], p[1], p[2]);
+    let tick = w.meta.tick;
+    let fell = EventId(9_353);
+    let pid = w.agents[parent].id;
+    w.agents[parent].fears.form(FearOf::Ice, 0.55, tick, fell);
+    // Two eight-year-olds beside the parent: their child, and a neighbour's.
+    for k in [child, other] {
+        w.agents[k].born = tick as i64 - (8 * TICKS_PER_YEAR) as i64;
+        w.agents[k].mother = None;
+        w.agents[k].father = None;
+    }
+    w.agents[child].mother = Some(pid);
+    let cid = w.agents[child].id;
+    let at = w.agents[parent].pos;
+    let mut by_day = Vec::new();
+    for day in 1..=10u64 {
+        w.meta.tick = (tick / TICKS_PER_DAY + day) * TICKS_PER_DAY + hf_sim::fears::CHILD_AT - 1;
+        for &k in &p {
+            let a = &mut w.agents[k];
+            a.pos = at;
+            a.from = at;
+            a.path.clear();
+            a.activity = Activity::Loitering { ticks_left: 10_000 };
+        }
+        w.step();
+        assert!(w.agents[child].is_child(w.meta.tick));
+        by_day.push(w.agents[child].fears.strength(FearOf::Ice));
+    }
+    // An evening at a time: 0.05 more each, up to 0.6 x the parent's 0.55.
+    assert!(close(by_day[0], 0.05), "after one evening {}", by_day[0]);
+    assert!(close(by_day[2], 0.15), "after three {}", by_day[2]);
+    assert!(close(by_day[9], 0.55 * 0.6), "after ten {}", by_day[9]);
+    assert!(by_day.windows(2).all(|d| d[1] >= d[0]));
+    let fear = *w.agents[child].fears.get(FearOf::Ice).unwrap();
+    assert!(fear.strength < w.agents[parent].fears.strength(FearOf::Ice));
+    assert_eq!(fear.from, Some(pid), "taken from the parent");
+    assert_eq!(fear.cause, fell);
+    assert!(
+        w.agents[other].fears.is_empty(),
+        "a neighbour's child takes up nothing: {:?}",
+        w.agents[other].fears
+    );
+    // Apart, it grows no more.
+    w.agents[parent]
+        .fears
+        .form(FearOf::Ice, 1.0, w.meta.tick, fell);
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + hf_sim::fears::CHILD_AT - 1;
+    w.agents[child].pos = at.offset(hf_sim::fears::CHILD_NEAR + 4, 0, 0);
+    w.step();
+    assert!(close(
+        w.agents[child].fears.strength(FearOf::Ice),
+        0.55 * 0.6
+    ));
+    let _ = cid;
+}

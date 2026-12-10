@@ -4814,7 +4814,7 @@ A rebuffed suitor should be less likely to try the same person again. A proud ma
 
 ### OST-348 · Nothing counts whether people go back to where they saw someone die: add witness-return keys, starting with the ice
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1028](https://github.com/danhicks96/ostrog-public-ci/pull/1028)
 
 OST-347's target (halve ice drownings without losing more than 25% of the fish) and a related item's (no second ice death within 10 days) need a repeatable number. It belongs in the alive report that every soak prints, not in a separate example. Tracking issue: [#523](https://github.com/danhicks96/ostrog-public-ci/issues/523).
 
@@ -4850,7 +4850,7 @@ This is where the watcher sees the fear: the ice gets left to those who did not 
 
 ### OST-352 · Warnings pass between people but fears do not: fears told by the trusted, and taken up by children
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1046](https://github.com/danhicks96/ostrog-public-ci/pull/1046)
 
 A parent's dread of the river shaping a child is how fears become family and culture. Tracking issue: [#123](https://github.com/danhicks96/ostrog-public-ci/issues/123).
 
@@ -5168,7 +5168,7 @@ The Sims' environment-driven emotion: what you hear colours your mood. It also g
 
 ### OST-466 · A body left lying for a day sickens the people nearby, and none of them notices the smell
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
 
 In RimWorld, a rotting corpse nearby is a strong negative thought and a reason to haul it away. Here the danger is real but has no sign. Burying the dead sooner is also what a normal person does. Tracking issue: [#183](https://github.com/danhicks96/ostrog-public-ci/issues/183).
 
@@ -5176,7 +5176,7 @@ In RimWorld, a rotting corpse nearby is a strong negative thought and a reason t
 
 ### OST-467 · A hungry person beside a wall cannot smell the meal cooking on the other side
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
 
 A small, legible behaviour: the hungry drift toward the smell of supper. Tracking issue: [#184](https://github.com/danhicks96/ostrog-public-ci/issues/184).
 

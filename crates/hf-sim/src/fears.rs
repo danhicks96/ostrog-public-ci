@@ -131,3 +131,143 @@ pub fn lean(w: &World, a: &Agent, did: DesignationId, food_days: Option<f32>) ->
     }
     (1.0 - FEAR_WEIGHT * ice).clamp(FEAR_FLOOR, 1.0)
 }
+
+/// OST-352 (#123): a fear passes person to person, told in talk or taken up by a child. Only a
+/// fear of a kind or of a place is passed; a fear of one person travels as an opinion
+/// (`social::gossip`), not as a fear.
+fn passable(of: FearOf) -> bool {
+    !matches!(of, FearOf::Person(_))
+}
+
+/// The least a teller must fear a thing to tell it.
+pub const TELL_AT: f32 = 0.5;
+/// A told fear is the teller's strength times this, times the listener's trust in them (at
+/// most 1): under `TELL_AT`, so a fear that was told is not told on again.
+pub const TOLD_SHARE: f32 = 0.45;
+/// The trust (`mind::telling::trust`) a listener must place in a teller to take up a fear from
+/// their word: more than a plant warning asks (`telling::BELIEVE`), so a stranger's dread is
+/// not taken up by anyone, however communal (a stranger is believed at 0.6 at most).
+pub const FEAR_TRUST: f32 = 0.65;
+
+/// `a` tells `b`, in talk, of the strongest thing `a` fears at `TELL_AT` or more that `b` would
+/// fear the more for hearing it (the earlier held on a tie). `b` takes it up at `TOLD_SHARE` x
+/// the teller's strength x trust, never more than the teller's, and pointing at the harm the
+/// teller feared. Nothing passes when the teller is unwilling (`telling::willing`), the two
+/// families are at feud (a warm teller's word is not taken across one either), or the listener
+/// does not trust the teller to `FEAR_TRUST`. No rng.
+pub fn told(w: &mut World, a: AgentId, b: AgentId) {
+    let idx = |id: AgentId| w.agents.iter().position(|x| x.id == id && x.alive);
+    let (Some(ai), Some(bi)) = (idx(a), idx(b)) else {
+        return;
+    };
+    if w.agents[ai].fears.is_empty() || crate::feuds::across(w, a, b) {
+        return;
+    }
+    if !crate::mind::telling::willing(&w.agents[ai], b, false) {
+        return;
+    }
+    let trust = crate::mind::telling::trust(&w.agents[bi], a);
+    if trust < FEAR_TRUST {
+        return;
+    }
+    let listener = &w.agents[bi].fears;
+    let Some((of, s, cause)) = w.agents[ai]
+        .fears
+        .iter()
+        .filter(|f| f.strength >= TELL_AT && passable(f.of))
+        .map(|f| {
+            let s = (f.strength * TOLD_SHARE * trust.min(1.0)).min(f.strength);
+            (f.of, s, f.cause)
+        })
+        .filter(|(of, s, _)| *s > listener.strength(*of))
+        .fold(
+            None,
+            |best: Option<(FearOf, f32, crate::ids::EventId)>, x| match best {
+                Some(b) if b.1 >= x.1 => Some(b),
+                _ => Some(x),
+            },
+        )
+    else {
+        return;
+    };
+    take_up(w, bi, of, s, cause, a);
+}
+
+/// The fear `of` at `s` taken up by `w.agents[k]` from `from`; said when first held.
+fn take_up(w: &mut World, k: usize, of: FearOf, s: f32, cause: crate::ids::EventId, from: AgentId) {
+    let tick = w.meta.tick;
+    let a = &mut w.agents[k];
+    if a.fears.pass(of, s, tick, cause, from) == Formed::New {
+        let (id, pos) = (a.id, a.pos);
+        w.events.push(
+            tick,
+            Some(pos),
+            Severity::Minor,
+            EventKind::CameToFear { agent: id, of },
+        );
+    }
+}
+
+/// When in the day a child's evening with a parent is read (8 pm, the 352nd tick of the hour).
+pub const CHILD_AT: u64 = 20 * crate::time::TICKS_PER_HOUR + 352;
+/// How near a parent a child must be that evening, on the same level, in tiles: under one roof
+/// or about the same hearth.
+pub const CHILD_NEAR: i32 = 8;
+/// A child's fear grows toward the parent's times this...
+pub const CHILD_SHARE: f32 = 0.6;
+/// ...by this much an evening together.
+pub const CHILD_STEP: f32 = 0.05;
+/// The least a parent must fear a thing for a child to take it up.
+pub const CHILD_FROM: f32 = 0.3;
+/// OST-352: once a day, each child past infancy (D101; an infant does not yet know what is
+/// feared) spending the evening within
+/// `CHILD_NEAR` of a living parent comes to fear a little more what that parent fears
+/// (`CHILD_FROM` or more, of a kind or a place): `CHILD_STEP` an evening, up to `CHILD_SHARE` x
+/// the parent's strength, so it takes days together, never passes the parent and stops when
+/// they are apart. The fear points at the parent's `cause` and names them as `from`. No rng.
+pub fn children(w: &mut World) {
+    let tick = w.meta.tick;
+    if tick % crate::time::TICKS_PER_DAY != CHILD_AT {
+        return;
+    }
+    let held: Vec<usize> = (0..w.agents.len())
+        .filter(|&k| w.agents[k].alive && !w.agents[k].fears.is_empty())
+        .collect();
+    if held.is_empty() {
+        return;
+    }
+    let mut gains: Vec<(usize, FearOf, f32, crate::ids::EventId, AgentId)> = Vec::new();
+    for (c, child) in w.agents.iter().enumerate() {
+        if !child.alive
+            || child.species != crate::agents::Species::Person
+            || !matches!(
+                child.childhood(tick),
+                Some(crate::agents::Childhood::Small | crate::agents::Childhood::Older)
+            )
+        {
+            continue;
+        }
+        for parent in [child.mother, child.father].into_iter().flatten() {
+            let Some(&p) = held.iter().find(|&&k| w.agents[k].id == parent) else {
+                continue;
+            };
+            let pa = &w.agents[p];
+            if pa.pos.z != child.pos.z || pa.pos.dist(child.pos) > CHILD_NEAR {
+                continue;
+            }
+            for f in pa.fears.iter() {
+                if f.strength < CHILD_FROM || !passable(f.of) {
+                    continue;
+                }
+                let to = f.strength * CHILD_SHARE;
+                let had = child.fears.strength(f.of);
+                if had < to {
+                    gains.push((c, f.of, (had + CHILD_STEP).min(to), f.cause, pa.id));
+                }
+            }
+        }
+    }
+    for (c, of, s, cause, from) in gains {
+        take_up(w, c, of, s, cause, from);
+    }
+}
