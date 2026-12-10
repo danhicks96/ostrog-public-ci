@@ -22,6 +22,115 @@
   fear, no `Afraid` thought; gone within two days). Both fail on the old code: no `Noise` for a
   tale and no feeling for a scream.
 
+## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
+
+- Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
+  witness could fear the ice for life while their friends and their own children went on to the
+  pond as if nothing had happened.
+- Cause: fears (OST-350, `mind/fears.rs`) had one source, a fall through the ice seen or lived
+  through. Neither talk (`social::observe`) nor childhood (`systems/childhood.rs`) read them.
+- Fix: `fears::told(w, a, b)`, called from `social::observe` on each `Talked` (both ways, after
+  making up). It runs when the teller is willing (`telling::willing`), the families are not at
+  feud, and the listener's trust (`telling::trust`) is 0.65 or more (`FEAR_TRUST`). Then the
+  teller's strongest fear held at 0.5 or more (`TELL_AT`) is taken up at strength x 0.45 x trust
+  (at most 1), unless the listener already fears it as much. `fears::children`, a new
+  stage `fears_children` after `childhood`, runs once a day at 8 pm. A child past infancy within
+  8 tiles of a living parent on the same level comes to fear each of that parent's fears held at
+  0.3 or more, 0.05 more an evening, up to 0.6 x the parent's. Both go through `Fears::pass`, which
+  never lowers or renews a fear (hearing of a harm is not a new harm). A fear of one person is not
+  passed. A passed fear points at the passer's `cause` and names the passer in the appended
+  `Fear::from` (serde-defaulted and skipped when empty; a later lived harm of the kind clears it).
+  `CameToFear` is said when it is first held. No rng. D120.
+- Guards: `tests/fears.rs::a_trusted_teller_passes_a_fear_and_a_stranger_does_not` covers a friend
+  told at 0.55 x 0.45 x trust, naming the teller and the harm. A stranger, even a fully communal
+  one, and one at feud with a warm teller take up nothing, and the friend's told fear is too weak
+  to be told on. `tests/fears.rs::a_child_takes_up_a_parents_fear_of_the_ice` covers a child
+  beside the parent at 0.05, 0.15 and then 0.33 (0.6 x 0.55) after one, three and ten evenings. A
+  neighbour's child beside them takes up nothing, and a child apart from the parent stops growing.
+  Both fail to compile on the old code (`Fear::from` and `fears::CHILD_AT` do not exist). With
+  those lines taken out, both still fail on the old code: the friend fears nothing after the
+  talk, and the child fears nothing after an evening.
+
+## 2026-12-07 — count who goes back onto the ice after seeing someone drown (OST-348, #523)
+
+- In a 2026-11 audit seeds 5-8 drowned 5, 3, 9 and 10 people through the ice (today's tree: 10,
+  7, 12 and 15 at 600 days), and the ice was fished dozens to hundreds of times more after each
+  community's first. Nothing in the alive report said whether the people
+  who saw a drowning went back, so OST-347's target and its siblings had no repeatable number.
+  The soak's `--alive` tally was not fed the tick's events either, so even the death keys it
+  printed (`cause_repeat`, `lesson_ignored`, the grief keys) stayed at 0 in a soak.
+- `view/alive.rs`: `observe_events` now reads `Fished` rows on the ice and deaths whose cause
+  contains "through the ice". Each such death keeps its water tile (the `at` of the
+  `WentThroughIce` row pushed before it, OST-606, as the fear of the ice reads it) and its witnesses (`perception::witnesses` on that tile: alive,
+  awake, within 12 tiles in line of sight, other than the dead). A per-person rolling list of
+  ice days gives each witness's mornings on the ice in the 20 days before, and later mornings
+  are counted for the 20 days after. `report()` adds `ice_deaths`, `ice_witnesses`,
+  `ice_witness_return`, `ice_witness_before` (both per witness, over deaths whose 20 days after
+  have run out) and `ice_fish`. `soak --alive` now feeds every event of the tick to
+  `observe_events`. Read-only, `BTreeMap` order, no digest moves.
+- Guards: `tests/alive_scenarios.rs::a_witness_returning_to_the_ice_is_counted` on the shared
+  `thin_ice` scene (`tests/support/alive.rs`: a frozen pond, a fisher drowned by
+  `fish::caught`'s own roll, one neighbour in sight and one as close behind a wall). On the base
+  it fails at `ice_witnesses` (`None`, not `Some(1.0)`). `tests/alive_report.rs::an_ice_death_keeps_its_water_tile_and_its_witnesses`
+  pins the record, with the fisher diagonal to the hole and other ice beside them.
+## 2026-12-08 — a hungry person smells the meal behind the wall (OST-467, #184)
+
+- Symptom: a meal lying 3 tiles away behind a wall was unknown to a hungry person beside it.
+  Food on the ground was noted only if seen, or smelled within the keen `smell_radius`, which is
+  0 for humans (`perceive.rs` items loop).
+- Cause: there was no ordinary smell (D110 decided it; nothing built it).
+- Fix: in `perceive::look`, a looker whose fullness is below `HEEDS_FOOD_BELOW` = 0.5 (decide's
+  `hungry`) also notes a `Meal` on the ground that its smell reaches: `COOKING_REACH` = 4 tiles
+  plus keen smell, less `SMELL_WALL_COST` = 1 for each solid tile on the line, same level
+  (`smells`, D116). An ordinary `knowledge.note` through the same notes list; the wall trace runs
+  only for meals within reach of a hungry looker. The cells a look reaches (and the tick's index)
+  take in the cooking reach.
+- Guards: `tests/senses.rs::a_hungry_person_smells_the_cooking` (a meal 3 tiles behind a wall:
+  the hungry human, fullness 0.3, knows it after one look; the fed one, 0.9, does not). Fails on
+  the old code ("a hungry human smells the meal behind the wall"). `tests/perceive_cost.rs`
+  passes. `tests/senses.rs::a_wall_costs_a_meals_smell_a_tile` (a hungry human: a meal 3 tiles
+  and one wall off smelled, one 4 tiles and one wall off not, one on the level above not) fails
+  with the wall cost 0.
+
+## 2026-12-08 — a body left lying is smelled (OST-466, #183)
+
+- Symptom: a body waiting for its rite near a house sickened people within 6 tiles once it had
+  lain a day (`health.rs`, the flux), and nobody noticed it: no thought, no sign.
+- Cause: no ordinary smell, and nothing that smelled of death.
+- Fix: `perceive::step` lists the tick's bodies lying in the valley (`rites_due`, not away, half
+  an hour or more since the death: `STINK_AFTER`, before the hour the dead lie ahead of their
+  rite is up, so a body smells before anyone is called to it) with their deaths. On each looker's striped look, the nearest one whose smell reaches them
+  (`CARRION_REACH` = 8 tiles plus keen smell, less 1 for each solid tile on the line, same level;
+  D116) gives the appended `ThoughtKind::Stench` (-0.1, a quarter day, "a stench") with the death
+  as its source. `Thoughts::add` refreshes it while it is smelled, so a body smelled for hours is
+  one thought, and no observation is written. The rite pass is unchanged: it already names the
+  nearest awake member who can reach the body once it has lain its hour.
+- Guards: `tests/senses.rs::the_unburied_dead_are_smelled_and_found` (a body 4 tiles out from a
+  closed house holding one adult who cannot see it: within a day the adult has `Stench` from that
+  death, first smelled from inside the house and before the rite calls them, and the body's rite
+  has begun). Fails to compile on the old code (`ThoughtKind::Stench`); with the thought checked
+  by label instead it fails on the smell ("within a day the adult smells the body (begun:
+  Some(1200))": the rite part already held).
+  `tests/senses.rs::a_body_smells_to_its_reach_less_the_walls` (8 tiles in the open smelled, 9
+  not; 7 and one wall smelled, 8 and one wall not, 6 and three walls not; not from the level
+  above, not at the last look before the half hour, not a body lying away) fails with the wall
+  cost 0.
+  `tools/enum_order.py` is green.
+
+## 2026-12-08 — take a tantrum over someone to their things (OST-226, #309)
+
+- A tantrum broke whatever breakable piece was nearest, whoever it was angry with.
+- A tantrum whose cause is anger at a person now walks to the bed they last slept in, or to where
+  they are, breaks a piece within three tiles of it and names them in the offence. They remember
+  it and think a little less of whoever did it, whether or not they saw. With nothing there, no
+  way there, or the person dead or gone, it breaks the nearest piece as before.
+- `Agent::last_bed` is saved (left out while empty) and `Activity::Smashing` is appended.
+  "Their own bed" is not preferred, because beds are not assigned to anyone in play yet.
+- The entry's second condition is not met. Tantrums breaking nothing on seeds 1-4 over 100 days
+  were 46 of 99 before and 45 of 97 after, against a target of 25%. Only 9 of the 97 were over
+  anger at a person; the 5 that set off all broke something. This was counted with a temporary
+  probe, because the table the entry names (OST-223) does not exist yet.
+- Guard: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things`.
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 
 - Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing
@@ -286,6 +395,36 @@
   on (`houses::room_stats`, for as many sleepers as the house has sleeping places), worked out
   once per house per tick. A bed in no house is unchanged. The guard places the bare room's bed
   first, which took the tie before, and the sleeper now walks to the furnished, lit room's bed.
+
+## 2026-12-07 — limit how same-kind thoughts stack (OST-209, #254)
+
+- Ten quarrels in two days weighed -3.0, while repeat sightings of the restless dead counted
+  once. Grief, quarrels and seen deaths stacked in full up to the 24-thought cap; every other
+  kind was refreshed to one copy.
+- `ThoughtKind::stacking` now gives each kind a copy limit and a falloff, strongest copy first:
+  grief 4 at 0.7; seen deaths and ghost sightings 3 at 0.5; seen breakdowns 2 at 0.5. The oldest
+  copy gives way at the limit. No weight or duration changed.
+- Quarrels now name the other side. At most three are held about one person, counting 1, 0.5 and
+  0.25; the people's totals are then ranked strongest first and each next person counts half the
+  one before; four quarrels are held in all. Ten with one person, or one each with three, come to
+  1.75 of one; four held quarrels come to at most 2.25.
+- Mood and both stress terms read the same shares. The inspect panel's reason ranks each kind by
+  what its stack adds to mood, and names it once.
+- Seen fire still holds one copy: it is added again on every fire step in sight, so a second
+  copy would only count the same fire twice.
+- Guards: `tests/mood.rs::ten_quarrels_in_two_days_weigh_less_than_three`,
+  `quarrels_fall_off_per_person_and_then_across_people`,
+  `a_haunting_counts_more_than_one_sighting`, `repeats_stack_to_the_limit_of_their_kind`,
+  `stress_builds_from_the_stacked_weight`, `a_repeat_refreshes_a_single_thought_in_place`,
+  `an_old_stack_is_trimmed_to_the_limit_on_the_next_add`,
+  `tests/why.rs::because_names_a_stacked_thought_once` and
+  `because_ranks_a_kind_by_what_its_stack_adds`.
+- Measured with `HF_SIM_THREADS=1 ostrog soak --opening --alive --seed N --days 120`, before on main
+  at `8d202e2` and after on this branch merged with it (`9fa0cb1`). Breaks per head-year: seeds 1-4,
+  0.842 and 1.013 (+20%, inside the 30% the item allows); seeds 1-16, 1.300 and 1.312 (+1%).
+  Seeds at 3 or more breaks per head-year: 11 and 16 before (seed 9 is 2.83), 11 after.
+- The 4-seed figure is a weak measure: single seeds moved between 0.40 and 3.74 times, and the
+  block of seeds 13-16 moved -42%. The 600-day soak has not been run here.
 
 ## 2026-12-07 — people walking in off mud dirty the house floor (OST-318, #494)
 

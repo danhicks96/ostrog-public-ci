@@ -50,20 +50,27 @@ pub fn feeling(w: &World, a: &Agent) -> String {
     }
 }
 
-/// The two thoughts weighing most on the side the mood leans: "slept on the ground, a
-/// quarrel".
+/// The two kinds of thought weighing most on the side the mood leans: "slept on the ground,
+/// a quarrel".
 pub fn because(w: &World, a: &Agent) -> String {
-    let lean = a.thoughts.sum(w.meta.tick);
+    let now = w.meta.tick;
+    let lean = a.thoughts.sum(now);
     let mut why: Vec<&crate::mind::Thought> = a
         .thoughts
         .list
         .iter()
         .filter(|t| (t.weight < 0.0) == (lean < 0.0))
         .collect();
-    why.sort_by(|x, y| y.weight.abs().total_cmp(&x.weight.abs()));
-    why.iter()
-        .take(2)
-        .map(|t| t.kind.label().to_string())
-        .collect::<Vec<_>>()
-        .join(", ")
+    // OST-209: by what each kind adds to the mood, its stack counted as `sum` counts it.
+    let adds = |t: &crate::mind::Thought| a.thoughts.sum_of(t.kind, now).abs();
+    why.sort_by(|x, y| adds(y).total_cmp(&adds(x)));
+    // Copies of a stacked thought are named once.
+    let mut named: Vec<&str> = Vec::new();
+    for label in why.iter().map(|t| t.kind.label()) {
+        if !named.contains(&label) {
+            named.push(label);
+        }
+    }
+    named.truncate(2);
+    named.join(", ")
 }
