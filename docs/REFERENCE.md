@@ -1422,7 +1422,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3527 strings (click to open)</summary>
+<details><summary>3528 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2893,7 +2893,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/intentions.rs:115 | abandoned |
 | mind/intentions.rs:116 | expired |
 | mind/intentions.rs:117 | superseded |
-| mind/learning.rs:98 | a scream |
+| mind/learning.rs:101 | a scream |
+| mind/learning.rs:102 | singing |
 | mind/problems.rs:46 | dangerous water |
 | mind/problems.rs:47 | flooding |
 | mind/problems.rs:48 | food spoiling |
@@ -3625,14 +3626,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:617 | died out ({d}) |
 | systems/moving.rs:649 | {}: they {how}. |
 | systems/moving.rs:652 |  /  |
-| systems/perceive.rs:1100 | old age |
-| systems/perceive.rs:1100 | starvation |
-| systems/perceive.rs:1100 | thirst |
-| systems/perceive.rs:1100 | fever |
-| systems/perceive.rs:1100 | poisoning |
-| systems/perceive.rs:1100 | bled out |
-| systems/perceive.rs:1100 | froze |
-| systems/perceive.rs:1101 | turned to stone |
+| systems/perceive.rs:1101 | old age |
+| systems/perceive.rs:1101 | starvation |
+| systems/perceive.rs:1101 | thirst |
+| systems/perceive.rs:1101 | fever |
+| systems/perceive.rs:1101 | poisoning |
+| systems/perceive.rs:1101 | bled out |
+| systems/perceive.rs:1101 | froze |
+| systems/perceive.rs:1102 | turned to stone |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |

@@ -83,6 +83,8 @@ pub enum Reading {
 pub enum SoundKind {
     /// A person cried out at a wound or a violent death.
     Scream,
+    /// Singing and telling at a hearth: a `HearthTale` (OST-465, D118).
+    Singing,
 }
 
 impl SoundKind {
@@ -90,12 +92,14 @@ impl SoundKind {
     pub fn loudness(self) -> i32 {
         match self {
             SoundKind::Scream => 16,
+            SoundKind::Singing => 12,
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
             SoundKind::Scream => "a scream",
+            SoundKind::Singing => "singing",
         }
     }
 }

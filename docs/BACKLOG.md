@@ -5158,7 +5158,7 @@ This is the most recognisable human reaction there is. Who goes toward a scream 
 
 ### OST-465 · A scream through the wall frightens nobody and singing at the hearth cheers nobody out of sight
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1049](https://github.com/danhicks96/ostrog-public-ci/pull/1049)
 
 The Sims' environment-driven emotion: what you hear colours your mood. It also gives the feelings model (OST-459) a second input besides sight. Tracking issue: [#182](https://github.com/danhicks96/ostrog-public-ci/issues/182).
 
