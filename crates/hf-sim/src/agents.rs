@@ -425,6 +425,21 @@ pub struct Agent {
     /// four. Not written while empty, so an old save and a fearless world encode as before.
     #[serde(default, skip_serializing_if = "crate::mind::fears::Fears::is_empty")]
     pub fears: crate::mind::fears::Fears,
+    /// Appended (OST-464): the cry of someone of their own they heard in the last few minutes,
+    /// not yet weighed (`perceive::react` keeps it, `decide` answers or lets it go). Not
+    /// written while empty, so an old save and a quiet world encode as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heard_cry: Option<HeardCry>,
+}
+
+/// A cry heard from someone of one's own (OST-464, D117): who cried out, where it came from,
+/// when, and how strongly it pulls (`perceive::cry_pull`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HeardCry {
+    pub who: AgentId,
+    pub at: TilePos,
+    pub tick: u64,
+    pub pull: f32,
 }
 
 fn one() -> f32 {

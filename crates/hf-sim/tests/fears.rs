@@ -182,7 +182,8 @@ fn seeing_a_neighbour_drown_through_the_ice_leaves_a_fear_of_ice() {
 }
 
 /// The sleeper lies within sight of the ice, so it is sleep that keeps them from seeing it, not
-/// a wall; a neighbour awake beside them comes to fear it.
+/// a wall; a neighbour awake beside them comes to fear it. The drowning one's scream may wake
+/// the sleeper (OST-463), but only once the fall is over: they wake to it, they did not see it.
 #[test]
 fn a_sleeper_in_the_house_does_not_see_it() {
     let mut p = frozen_pond(2);
@@ -190,7 +191,6 @@ fn a_sleeper_in_the_house_does_not_see_it() {
     sleep(&mut p.w, asleep);
     through_the_ice(&mut p);
     let w = &p.w;
-    assert!(w.agents[asleep].activity.is_asleep(), "still asleep");
     assert!(
         w.agents[asleep].fears.is_empty(),
         "the sleeper saw nothing: {:?}",
