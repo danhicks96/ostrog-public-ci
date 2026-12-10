@@ -55,6 +55,10 @@ pub struct Fear {
     pub cause: EventId,
     /// Times faced without harm since then (the overcoming slice counts these).
     pub faced: u8,
+    /// Appended (OST-352): who passed it on, a trusted teller or a parent a child took it from;
+    /// `None` when it was lived or seen. Its `cause` is then the harm the passer feared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<AgentId>,
 }
 
 /// How a call to `Fears::form` left a fear.
@@ -110,12 +114,14 @@ impl Fears {
             since: tick,
             cause,
             faced: 0,
+            from: None,
         };
         if let Some(f) = self.0.iter_mut().find(|f| f.of == of) {
             if strength <= f.strength {
                 f.since = tick;
                 f.cause = cause;
                 f.faced = 0;
+                f.from = None;
                 return Formed::Renewed;
             }
             *f = new;
@@ -134,6 +140,29 @@ impl Fears {
         self.0.remove(weakest);
         self.0.push(new);
         Formed::New
+    }
+
+    /// OST-352: a fear of `of` at `strength` passed on by `from` (told, or taken up by a child),
+    /// pointing at the passer's `cause`. Unlike `form` it never renews: one held as strongly
+    /// already is left as it is (`Unchanged`), since hearing of a harm is not a new harm.
+    pub fn pass(
+        &mut self,
+        of: FearOf,
+        strength: f32,
+        tick: u64,
+        cause: EventId,
+        from: AgentId,
+    ) -> Formed {
+        if strength <= self.strength(of) {
+            return Formed::Unchanged;
+        }
+        let r = self.form(of, strength, tick, cause);
+        if matches!(r, Formed::New | Formed::Stronger) {
+            if let Some(f) = self.0.iter_mut().find(|f| f.of == of) {
+                f.from = Some(from);
+            }
+        }
+        r
     }
 }
 

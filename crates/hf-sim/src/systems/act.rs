@@ -48,6 +48,7 @@ pub fn step(w: &mut World) {
                 if a.path_blocked {
                     crate::systems::hazards::path_failed(w, i);
                     fail(w, i, "path blocked");
+                    gave_up_on_the_way(w, i, &then);
                 } else if a.path.is_empty() && !a.is_moving() {
                     if a.pos == to || a.pos.dist(to) <= 1 {
                         let a = &mut w.agents[i];
@@ -56,6 +57,7 @@ pub fn step(w: &mut World) {
                     } else {
                         crate::systems::hazards::path_failed(w, i);
                         fail(w, i, "did not arrive");
+                        gave_up_on_the_way(w, i, &then);
                     }
                 }
             }
@@ -139,6 +141,9 @@ pub fn step(w: &mut World) {
                 } else if let Activity::Mourning { ticks_left, .. } = &mut w.agents[i].activity {
                     *ticks_left -= 1;
                 }
+            }
+            Activity::Smashing { at, over } => {
+                crate::systems::strain::smash(w, i, Some((at, over)));
             }
             Activity::Loitering { ticks_left } => {
                 if ticks_left <= 1 {
@@ -368,7 +373,7 @@ pub fn step(w: &mut World) {
                     if let Some(bid) = bed {
                         remove_sleeping_bed(&mut sleeping_beds, bid);
                     }
-                    rise(w, i, until, bed.is_some());
+                    rise(w, i, until, bed);
                 }
             }
             Activity::Talking { with, ticks_left } => {
@@ -658,8 +663,9 @@ fn ate_look_alike(
 /// cut short felt, `Slept` on record, and standing a minute before choosing again. Called when
 /// the sleep runs its course (`step`) and when a scream wakes them (OST-463,
 /// `perceive::hear`). A bed they held is theirs no longer once they are up.
-pub fn rise(w: &mut World, i: usize, until: u64, in_bed: bool) {
+pub fn rise(w: &mut World, i: usize, until: u64, bed: Option<crate::ids::StructureId>) {
     let tick = w.meta.tick;
+    let in_bed = bed.is_some();
     let a = &mut w.agents[i];
     let hours = a.activity_ticks as f32 / TICKS_PER_HOUR as f32;
     let here_p = a.pos;
@@ -700,6 +706,10 @@ pub fn rise(w: &mut World, i: usize, until: u64, in_bed: bool) {
             .add(crate::mind::thoughts::ThoughtKind::SleptBadly, tick, None);
     }
     a.last_sleep = tick;
+    // OST-226: where they sleep is where a tantrum over them is taken.
+    if bed.is_some() {
+        a.last_bed = bed;
+    }
     let id = a.id;
     let here = a.pos;
     w.events.push(
@@ -713,6 +723,14 @@ pub fn rise(w: &mut World, i: usize, until: u64, in_bed: bool) {
         },
     );
     finish(w, i, 20);
+}
+
+/// A walk to `then` that found no way after all. A tantrum on the way to someone's things
+/// (OST-226) breaks what is nearest where it stopped, as one aimed at nobody does.
+fn gave_up_on_the_way(w: &mut World, i: usize, then: &Activity) {
+    if matches!(then, Activity::Smashing { .. }) {
+        crate::systems::strain::smash(w, i, None);
+    }
 }
 
 fn finish(w: &mut World, i: usize, idle: u32) {
