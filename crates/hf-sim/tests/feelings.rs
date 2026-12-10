@@ -387,3 +387,150 @@ fn a_feeling_thought_names_its_object() {
     assert_eq!(w.agents[p[0]].thoughts.about_of(K::Angry), Some(other));
     assert_eq!(w.agents[p[0]].thoughts.about_of(K::Afraid), None);
 }
+
+/// A wall of granite one tile thick along y = `y`, from x 20 to 40, at level `z`.
+fn wall_across(w: &mut World, y: i32, z: i32) {
+    for x in 20..=40 {
+        w.grid
+            .set(TilePos::new(x, y, z), Tile::solid(Material::GRANITE));
+    }
+    w.rebuild_caches();
+}
+
+/// Did `i` hear the noise of event `e` at `at` this tick (OST-462's `Noise` observation)?
+fn heard(w: &World, i: usize, at: TilePos, e: hf_sim::ids::EventId) -> bool {
+    w.agents[i].learning.observations.iter().any(|o| {
+        o.kind == hf_sim::mind::ObservationKind::Noise
+            && o.pos == at
+            && o.event == Some(e)
+            && matches!(o.reading, Some(hf_sim::mind::Reading::Heard(_)))
+    })
+}
+
+/// OST-465 (#182): singing at the hearth is heard, and it gladdens those who hear it, even
+/// behind a wall. A listener 6 tiles from a `HearthTale` with one wall between hears it
+/// (6 + 6 for the wall is within singing's 12) and gains Joy; one 15 tiles off in the open
+/// does not hear it and is not lifted.
+#[test]
+fn singing_heard_lifts_the_listener() {
+    let (mut w, p) = party(3);
+    let (teller, near, far) = (p[0], p[1], p[2]);
+    let at = w.agents[teller].pos;
+    w.agents[near].pos = w.grid.surface(30, 36);
+    w.agents[far].pos = w.grid.surface(45, 30);
+    assert_eq!(w.agents[near].pos.z, at.z);
+    assert_eq!(w.agents[far].pos.z, at.z);
+    assert_eq!(w.agents[near].pos.dist(at), 6);
+    assert_eq!(w.agents[far].pos.dist(at), 15);
+    wall_across(&mut w, 33, at.z);
+    assert!(
+        !hf_sim::mind::perception::can_see(&w.grid, w.agents[near].pos, at),
+        "the near listener cannot see the hearth"
+    );
+    let tid = w.agents[teller].id;
+    let tick = w.meta.tick;
+    let e = w.events.push(
+        tick,
+        Some(at),
+        Severity::Notable,
+        EventKind::HearthTale {
+            teller: tid,
+            listeners: Vec::new(),
+            what: "a test".into(),
+        },
+    );
+    hf_sim::systems::flush::step(&mut w);
+    hf_sim::systems::perceive::hear(&mut w);
+    assert!(heard(&w, near, at, e), "6 tiles through one wall: heard");
+    assert!(!heard(&w, far, at, e), "15 tiles in the open: not heard");
+    assert!(
+        w.agents[near].feelings.of(F::Joy) > 0.0,
+        "the listener behind the wall is lifted by the singing"
+    );
+    assert_eq!(
+        w.agents[far].feelings.of(F::Joy),
+        0.0,
+        "one out of hearing is not"
+    );
+    assert_eq!(
+        w.agents[teller].feelings.of(F::Joy),
+        0.0,
+        "the one singing does not hear themself as a noise"
+    );
+}
+
+/// OST-465 (#182): a scream heard through a wall unsettles the hearer a little, by how loud it
+/// came, and the unease passes: never carried as a thought by itself, never a lasting fear
+/// (`fears.rs`, OST-350).
+#[test]
+fn a_scream_through_the_wall_unsettles_the_hearer() {
+    use hf_sim::body::{Part, WoundKind};
+    use hf_sim::mind::ThoughtKind as K;
+    let (mut w, p) = party(4);
+    let (victim, near, close, far) = (p[0], p[1], p[2], p[3]);
+    let at = w.agents[victim].pos;
+    // Behind one wall at 8 tiles (heard faintly), behind it at 4 (louder), 17 in the open
+    // (out of a scream's 16).
+    w.agents[near].pos = w.grid.surface(30, 38);
+    w.agents[close].pos = w.grid.surface(30, 34);
+    w.agents[far].pos = w.grid.surface(47, 30);
+    wall_across(&mut w, 32, at.z);
+    let wound = |w: &mut World| {
+        hf_sim::systems::health::wound(
+            w,
+            victim,
+            Part::TORSO,
+            WoundKind::Cut,
+            0.1,
+            0.0,
+            "test",
+            None,
+        );
+        hf_sim::systems::flush::step(w);
+        let e = w
+            .last_events
+            .iter()
+            .find(|e| e.kind_name() == "wounded")
+            .unwrap()
+            .id;
+        hf_sim::systems::perceive::hear(w);
+        e
+    };
+    let e = wound(&mut w);
+    assert!(heard(&w, near, at, e) && heard(&w, close, at, e));
+    let (f_near, f_close) = (
+        w.agents[near].feelings.of(F::Fear),
+        w.agents[close].feelings.of(F::Fear),
+    );
+    assert!(f_near > 0.0, "a scream through the wall unsettles");
+    // By temperament aside, the louder scream unsettles more.
+    let gain = |w: &World, i: usize| hf_sim::mind::feelings::gain(&w.agents[i], F::Fear);
+    assert!(
+        f_close / gain(&w, close) > f_near / gain(&w, near),
+        "a louder scream unsettles more: close {f_close}, near {f_near}"
+    );
+    assert_eq!(w.agents[far].feelings.of(F::Fear), 0.0, "out of hearing");
+    // Scream after scream, the hearer is uneasy, not afraid: the feeling stays under the
+    // strength that is carried as a thought, and no lasting fear forms.
+    for _ in 0..20 {
+        w.meta.tick += 1;
+        wound(&mut w);
+    }
+    assert!(
+        w.agents[close].feelings.of(F::Fear) < 0.5,
+        "hearing alone never makes the strong fear that is carried as a thought"
+    );
+    assert!(w.agents[close].fears.is_empty() && w.agents[near].fears.is_empty());
+    w.meta.tick = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR + 450;
+    hf_sim::systems::feel::step(&mut w);
+    assert!(!w.agents[close].thoughts.has(K::Afraid));
+    for _ in 0..48 {
+        w.meta.tick += TICKS_PER_HOUR;
+        hf_sim::systems::feel::step(&mut w);
+    }
+    assert_eq!(
+        w.agents[close].feelings.of(F::Fear),
+        0.0,
+        "the unease passes within two days"
+    );
+}

@@ -1,5 +1,27 @@
 # Fix log
 
+## 2026-12-08 — singing at the hearth is heard, and a scream through the wall unsettles (OST-465, #182)
+
+- Symptom: a hearth tale cheered nobody, not even those sitting at the fire, and a scream heard
+  through a wall (OST-462's `Noise`) changed nothing in the hearer: hearing wrote an observation
+  and no feeling read it.
+- Cause: singing made no sound, and nothing turned a heard sound into a feeling.
+- Fix: `SoundKind::Singing` (appended; loudness 12). The hearing pass reads each `HearthTale`
+  from the tick's events (`perceive::songs`, like `screams`) and sings it once at its tile, the
+  teller not hearing it. For each `Noise` it writes, `feel::heard` gives an awake listener Joy
+  for singing (0.05 + 0.25 x strength) or Fear for a scream (0.05 + 0.2 x strength), by
+  temperament, about nothing in particular, with the event as source. A heard sound never lifts
+  its feeling past `HEARD_CEILING` 0.4, under the 0.5 at which a feeling is carried as a thought,
+  so hearing colours the moment and fades by the hour; no lasting fear (`fears.rs`) forms.
+  Sleepers hear but feel nothing (waking is OST-463's). At most one tale a community an hour, so
+  one `Noise` a tale (D118).
+- Guards: `tests/feelings.rs::singing_heard_lifts_the_listener` (6 tiles through one wall heard
+  and lifted; 15 in the open not heard, not lifted; the teller not lifted) and
+  `tests/feelings.rs::a_scream_through_the_wall_unsettles_the_hearer` (behind one wall at 8 and 4
+  tiles unsettled, the nearer more; 17 in the open not; twenty screams stay under 0.5, no lasting
+  fear, no `Afraid` thought; gone within two days). Both fail on the old code: no `Noise` for a
+  tale and no feeling for a scream.
+
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 
 - Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing

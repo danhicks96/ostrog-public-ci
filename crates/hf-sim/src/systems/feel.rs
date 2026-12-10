@@ -307,6 +307,43 @@ pub fn observe(w: &mut World) {
     }
 }
 
+/// The most a heard sound alone lifts a feeling to (OST-465, D118): under the 0.5 at which a
+/// feeling is carried as a thought (`step`), so what is heard colours the moment and passes.
+pub const HEARD_CEILING: f32 = 0.4;
+
+/// A sound heard this tick (OST-465, D118), called by the hearing pass for each `Noise` it
+/// writes: singing gladdens an awake listener, a scream unsettles them, both by how loud it
+/// came (the observation's strength), a little even at the edge of hearing. A sleeper hears but
+/// feels nothing yet (waking is OST-463's). No lasting fear (`fears.rs`) forms from a sound, and
+/// a heard sound never lifts its feeling past `HEARD_CEILING`.
+pub fn heard(w: &mut World, i: usize, o: &crate::mind::Observation) {
+    use crate::mind::{Reading, SoundKind};
+    let Some(Reading::Heard(sound)) = o.reading else {
+        return;
+    };
+    let a = &w.agents[i];
+    if !a.alive || a.activity.is_asleep() {
+        return;
+    }
+    let (k, s) = match sound {
+        SoundKind::Scream => (F::Fear, 0.05 + 0.2 * o.strength),
+        SoundKind::Singing => (F::Joy, 0.05 + 0.25 * o.strength),
+    };
+    // Topped up as `Feelings::feel` does (x + s(1 - x)), never past the ceiling.
+    let x = a
+        .feelings
+        .list
+        .iter()
+        .find(|f| f.kind == k && f.about.is_none())
+        .map_or(0.0, |f| f.strength);
+    if x >= HEARD_CEILING {
+        return;
+    }
+    let s = (s * gain(a, k)).min((HEARD_CEILING - x) / (1.0 - x));
+    let tick = w.meta.tick;
+    w.agents[i].feelings.feel(k, None, s, tick, o.event);
+}
+
 /// Step 2 (docs/design-feelings.md section 4): each hour, someone awake within six tiles who
 /// thinks well of a person (above 0.2) takes a fifth of that person's strongest feeling, about
 /// the same thing, by their own temperament.

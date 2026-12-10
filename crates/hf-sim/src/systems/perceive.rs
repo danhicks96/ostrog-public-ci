@@ -943,7 +943,8 @@ fn apply_shared(w: &mut World, i: usize, out: SharedLook) {
 // own loudness, less `WALL_COST` tiles for each solid tile on the line from it, plus the
 // listener's keen hearing radius (`SpeciesDef::hearing_radius`, 0 for humans). It is heard
 // whole or not at all, as a `Noise` observation at the source tile, awake or asleep: what a
-// sleeper does with it is OST-463's, what a parent does is OST-464's.
+// sleeper does with it is OST-463's, what a parent does is OST-464's, and what it does to an
+// awake listener's feelings is `feel::heard`'s (OST-465, D118).
 
 /// How far a scream carries in the open, in tiles (D111).
 pub const SCREAM_LOUDNESS: i32 = 16;
@@ -1033,6 +1034,36 @@ fn screams(w: &World, out: &mut Vec<Sound>) {
     }
 }
 
+/// The tick's singing (OST-465, D118), from its events: each `HearthTale` is sung once, at the
+/// tile it was told at, by its teller, who does not hear it as a noise. A hearth tells at most
+/// one tale a community an hour (`culture::hearth_evening`, on the half hour), so a listener
+/// holds one `Noise` a tale, never one a tick; one song a tile a tick besides.
+fn songs(w: &World, out: &mut Vec<Sound>) {
+    use crate::events::EventKind;
+    use crate::mind::SoundKind;
+    for e in &w.last_events {
+        let EventKind::HearthTale { teller, .. } = &e.kind else {
+            continue;
+        };
+        let Some(at) = e.at else {
+            continue;
+        };
+        if out
+            .iter()
+            .any(|s| s.kind == SoundKind::Singing && s.at == at)
+        {
+            continue;
+        }
+        out.push(Sound {
+            at,
+            loudness: SoundKind::Singing.loudness(),
+            kind: SoundKind::Singing,
+            source: Some(*teller),
+            event: Some(e.id),
+        });
+    }
+}
+
 /// Solid tiles on the Bresenham line between two tiles of one level, the ends not counted
 /// (the same line `line_of_sight` walks). Stops counting past `most`.
 fn walls_between(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, most: i32) -> i32 {
@@ -1066,15 +1097,16 @@ fn walls_between(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, mos
     }
 }
 
-/// The hearing pass (OST-462), after `flush`: every living person, awake or asleep, against
-/// every sound of the tick. A distance check first (same level, within the sound's loudness
-/// plus their keen radius); only then the wall trace. Serial: a tick has at most a handful of
-/// sounds, most have none, and 20 sounds over 500 people is 10,000 subtractions, less than
-/// handing the work to the pool would cost. Heard noises are applied in roster order, each
-/// listener's in sound order.
+/// The hearing pass (OST-462), after `flush` and before `feel_observe`: every living person,
+/// awake or asleep, against every sound of the tick. A distance check first (same level, within
+/// the sound's loudness plus their keen radius); only then the wall trace. Serial: a tick has
+/// at most a handful of sounds, most have none, and 20 sounds over 500 people is 10,000
+/// subtractions, less than handing the work to the pool would cost. Heard noises are applied in
+/// roster order, each listener's in sound order, each felt as it is written (`feel::heard`).
 pub fn hear(w: &mut World) {
     let mut sounds = std::mem::take(&mut w.sounds);
     screams(w, &mut sounds);
+    songs(w, &mut sounds);
     if sounds.is_empty() {
         return;
     }
@@ -1118,5 +1150,7 @@ pub fn hear(w: &mut World) {
     HEAR_TRACES.with(|c| c.set(c.get() + traces));
     for (i, o) in heard {
         w.agents[i].learning.observe(o);
+        // What it does to the mood of the moment (OST-465): singing gladdens, a scream unsettles.
+        crate::systems::feel::heard(w, i, &o);
     }
 }
