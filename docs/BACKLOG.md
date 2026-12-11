@@ -2372,7 +2372,7 @@ Inner life and story. The Sims shows a sim missing an absent loved one and a bur
 
 ### OST-831 · The inspect panel calls everyone above +0.4 a "friend" and cannot say rival, mentor or enemy
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 A watcher clicking someone should see the people that matter to them, named as what they are. Tracking issue: [#314](https://github.com/danhicks96/ostrog-public-ci/issues/314).
 
@@ -4032,7 +4032,7 @@ Inner life. Grief is shared: people sit with whoever else loved the dead. Today 
 
 ### OST-252 · After a quarrel, anger does not keep the two apart; only the general aversion filter does
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Inner life. A watcher should see two people who just fell out keep apart for a while, then come round. Tracking issue: [#390](https://github.com/danhicks96/ostrog-public-ci/issues/390).
 
@@ -4616,7 +4616,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-325 · mind/intentions.rs is 522 dead lines and an earlier item was closed on it: fold its useful parts into aims
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Two goal systems, one dead, mislead the next developer. Two parts are worth keeping: - the bounded `slip_chance` (`intentions.rs:338-368`); - the reason codes of `SlipReason` (`:50-84`). Tracking issue: [#501](https://github.com/danhicks96/ostrog-public-ci/issues/501).
 
@@ -4682,7 +4682,7 @@ A watcher can't connect a departure to anything the person heard or lived. Track
 
 ### OST-334 · Everyone's day looks the same and nothing measures it per person: add day-spread keys to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. Tracking issue: [#510](https://github.com/danhicks96/ostrog-public-ci/issues/510).
 
