@@ -4874,7 +4874,7 @@ Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack t
 
 ### OST-379 · A fed parent never carries a meal to a starving child: add giving food, with gratitude and a debt
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1060](https://github.com/danhicks96/ostrog-public-ci/pull/1060)
 
 It is the most ordinary kindness there is, and the one a watcher understands at a glance. Tracking issue: [#265](https://github.com/danhicks96/ostrog-public-ci/issues/265).
 

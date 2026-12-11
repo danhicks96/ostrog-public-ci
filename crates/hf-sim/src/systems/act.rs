@@ -145,6 +145,7 @@ pub fn step(w: &mut World) {
             Activity::Smashing { at, over } => {
                 crate::systems::strain::smash(w, i, Some((at, over)));
             }
+            Activity::Giving { to, item, tries } => give(w, i, to, item, tries),
             Activity::Loitering { ticks_left } => {
                 if ticks_left <= 1 {
                     finish(w, i, 0);
@@ -713,6 +714,129 @@ fn ate_look_alike(
             b.shuns.push(kind);
         }
     }
+    finish(w, i, 10);
+}
+
+/// How many times one taking food to someone (OST-379) walks on after them, when they have
+/// moved from where they were.
+pub const GIVE_WALKS: u8 = 3;
+
+/// The cooldown key for the line said when someone brings `to` food (OST-379): once a pair a
+/// day, kept by the giver.
+fn give_key(to: crate::ids::AgentId) -> u32 {
+    0x4600_0000 | (to.0 & 0x00FF_FFFF)
+}
+
+/// One of the stack at `ix`, put at `place`: the stack itself when it is the last one, else
+/// one split off it as hauling does (`systems/work.rs` `Step::PickUp`). Its id.
+fn one_of(w: &mut World, ix: usize, place: ItemPlace) -> crate::ids::ItemId {
+    if w.items[ix].count <= 1 {
+        w.items[ix].place = place;
+        return w.items[ix].id;
+    }
+    w.items[ix].count -= 1;
+    let it = &w.items[ix];
+    let (kind, quality, material, rot) = (it.kind, it.quality, it.material, it.rot);
+    let id = w.alloc_item_id();
+    w.items.push(crate::items::Item {
+        id,
+        kind,
+        count: 1,
+        place,
+        quality,
+        material,
+        story: None,
+        rot,
+    });
+    id
+}
+
+/// OST-379: one taking food to `to` (decide.rs `Goal::GiveFood`) is where they were going.
+/// They take one of the food up if it lies here, then hand one to `to` if `to` is beside them,
+/// or walk on after them, at most `GIVE_WALKS` times. One who has eaten since keeps it from
+/// them. The one fed is grateful and owes them (social.rs).
+fn give(w: &mut World, i: usize, to: crate::ids::AgentId, item: crate::ids::ItemId, tries: u8) {
+    let tick = w.meta.tick;
+    let (me, here) = (w.agents[i].id, w.agents[i].pos);
+    let Some(ix) = w.items.iter().position(|it| it.id == item) else {
+        w.agents[i].knowledge.forget(Known::Item(item));
+        fail(w, i, "food gone");
+        return;
+    };
+    let held = match w.items[ix].place {
+        ItemPlace::Carried(id) if id == me => item,
+        ItemPlace::Ground(p) if p.dist(here) <= 1 => {
+            let taken = one_of(w, ix, ItemPlace::Carried(me));
+            if taken == item {
+                w.agents[i].knowledge.forget(Known::Item(item));
+            }
+            taken
+        }
+        _ => {
+            w.agents[i].knowledge.doubt(Known::Item(item));
+            fail(w, i, "food moved");
+            return;
+        }
+    };
+    let Some(j) = w.agents.iter().position(|o| o.id == to && o.alive) else {
+        fail(w, i, "they were gone");
+        return;
+    };
+    if w.agents[j].needs.hunger >= crate::systems::decide::GIVE_HUNGRY {
+        finish(w, i, 10);
+        return;
+    }
+    let there = w.agents[j].pos;
+    if there.dist(here) > 1 {
+        if tries < GIVE_WALKS
+            && there.dist(here) <= crate::systems::decide::GIVE_RANGE
+            && w.path_agent_to(i, there)
+        {
+            let a = &mut w.agents[i];
+            a.activity = Activity::Going {
+                to: there,
+                then: Box::new(Activity::Giving {
+                    to,
+                    item: held,
+                    tries: tries + 1,
+                }),
+            };
+            a.activity_ticks = 0;
+        } else {
+            fail(w, i, "they had gone on");
+        }
+        return;
+    }
+    let Some(hx) = w.items.iter().position(|it| it.id == held) else {
+        fail(w, i, "food gone");
+        return;
+    };
+    let kind = w.items[hx].kind;
+    let gift = one_of(w, hx, ItemPlace::Carried(to));
+    w.agents[j]
+        .knowledge
+        .note(Known::Item(gift), there, tick, kind as u16);
+    w.agents[i].facing = crate::agents::Agent::facing_toward(here, there);
+    let key = give_key(to);
+    let said = w.agents[i]
+        .work_cooldowns
+        .get(&key)
+        .is_some_and(|t| *t > tick);
+    if !said {
+        w.agents[i]
+            .work_cooldowns
+            .insert(key, tick + crate::time::TICKS_PER_DAY);
+    }
+    w.events.push(
+        tick,
+        Some(here),
+        if said {
+            Severity::Trace
+        } else {
+            Severity::Notable
+        },
+        EventKind::GaveFood { by: me, to },
+    );
     finish(w, i, 10);
 }
 

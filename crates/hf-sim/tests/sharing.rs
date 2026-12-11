@@ -10,6 +10,7 @@ use hf_sim::engine::Engine;
 use hf_sim::events::{Event, EventKind, Severity};
 use hf_sim::ids::{AgentId, CommunityId, EventId, TilePos};
 use hf_sim::items::{ItemKind, ItemPlace};
+use hf_sim::mind::knowledge::Known;
 use hf_sim::time::{TICKS_PER_HOUR, TICKS_PER_YEAR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
@@ -327,12 +328,19 @@ fn the_census_counts_the_events_it_names_and_no_others() {
         ev(4, EventKind::Quarrelled { a, b }),
         ev(5, EventKind::Exhausted { agent: a }),
     ]);
-    // 2 Starving, 1 Repaid; the quarrel and the exhaustion are neither. GaveFood, Stole and
-    // SetAside do not exist as events yet, so the census has no count for them at all.
-    assert_eq!((c.starving_lines, c.repaid), (2, 1));
-    // A second call adds to the first.
-    c.note(&[ev(6, EventKind::Repaid { by: b, to: a })]);
-    assert_eq!(c.repaid, 2);
+    // 2 Starving, 1 Repaid; the quarrel and the exhaustion are neither. Stole and SetAside do
+    // not exist as events yet, so the census has no count for them at all.
+    assert_eq!((c.starving_lines, c.repaid, c.gave_food), (2, 1, 0));
+    // A second call adds to the first; a gift of food (OST-379) is counted as itself, not as a
+    // repaid good turn, whatever its severity.
+    let mut trace = ev(7, EventKind::GaveFood { by: b, to: a });
+    trace.severity = Severity::Trace;
+    c.note(&[
+        ev(6, EventKind::Repaid { by: b, to: a }),
+        ev(8, EventKind::GaveFood { by: a, to: b }),
+        trace,
+    ]);
+    assert_eq!((c.starving_lines, c.repaid, c.gave_food), (2, 2, 2));
 }
 
 #[test]
@@ -349,8 +357,10 @@ fn an_empty_world_has_nothing_to_census() {
         "{line}"
     );
     assert!(line.contains("beside carried food 0 (0.0%)"), "{line}");
-    // The three events that do not exist yet print as "n/a", never as a 0 that reads as measured.
-    for name in ["gave_food", "stole", "set_aside"] {
+    // Gifts of food (OST-379) are counted: none here.
+    assert!(line.contains("gave_food 0;"), "{line}");
+    // The two events that do not exist yet print as "n/a", never as a 0 that reads as measured.
+    for name in ["stole", "set_aside"] {
         assert!(
             line.contains(&format!("{name} n/a (no such event yet)")),
             "{line}"
@@ -515,6 +525,159 @@ fn the_sharing_line_names_the_engine() {
     assert!(line_of(Engine::Relentless).contains(" engine Relentless "));
     assert!(line_of(Engine::Steady).contains(" engine Steady "));
     assert!(!line_of(Engine::Steady).contains("Whimsical"));
+}
+
+/// Step `w` up to `ticks` ticks and stop at the first gift of food (`GaveFood`, OST-379):
+/// (by, to, severity), or None if nobody brought anyone food in that time.
+fn first_gift(w: &mut World, ticks: u64) -> Option<(AgentId, AgentId, Severity)> {
+    for _ in 0..ticks {
+        w.step();
+        let gift = w.last_events.iter().find_map(|e| match e.kind {
+            EventKind::GaveFood { by, to } => Some((by, to, e.severity)),
+            _ => None,
+        });
+        if gift.is_some() {
+            return gift;
+        }
+    }
+    None
+}
+
+fn carried_by(w: &World, who: AgentId, kind: ItemKind) -> u32 {
+    w.items
+        .iter()
+        .filter(|it| it.place == ItemPlace::Carried(who) && it.kind == kind)
+        .map(|it| it.count)
+        .sum()
+}
+
+fn agent(w: &World, id: AgentId) -> &hf_sim::agents::Agent {
+    w.agents.iter().find(|a| a.id == id).unwrap()
+}
+
+/// OST-379 (#265): a mother who has eaten (hunger 0.9), eight tiles from her starving
+/// six-year-old (hunger 0.10) who has no food and knows of none, carries one of her two meals
+/// to the child and hands it over: one meal is the child's and the child knows of it, she keeps
+/// the other, and the child thinks better of her by `GIFT_WARMTH` and owes her.
+#[test]
+fn a_fed_parent_carries_a_meal_to_a_starving_child() {
+    let (mut w, a, _) = meadow();
+    let tick = w.meta.tick;
+    let child = person(&mut w, Some(a), 30, 30, 2, 0.10);
+    let mother = person(&mut w, Some(a), 38, 30, 2, 0.9);
+    {
+        let c = w.agents.iter_mut().find(|x| x.id == child).unwrap();
+        c.born = tick as i64 - (TICKS_PER_YEAR * 6) as i64;
+        c.mother = Some(mother);
+    }
+    {
+        let m = w.agents.iter_mut().find(|x| x.id == mother).unwrap();
+        m.children.push(child);
+        m.relate(child, 0.8, 0.5, tick);
+    }
+    carry(&mut w, mother, ItemKind::Meal, 2);
+    let before = agent(&w, child).opinion_of(mother);
+    assert!(agent(&w, child).owes.is_empty());
+
+    let gift = first_gift(&mut w, 2 * TICKS_PER_HOUR);
+    assert_eq!(
+        gift,
+        Some((mother, child, Severity::Notable)),
+        "no meal was brought to the child within two hours"
+    );
+    assert_eq!(
+        carried_by(&w, child, ItemKind::Meal),
+        1,
+        "one meal is the child's"
+    );
+    assert_eq!(
+        carried_by(&w, mother, ItemKind::Meal),
+        1,
+        "she kept the other"
+    );
+    let meal = w
+        .items
+        .iter()
+        .find(|it| it.place == ItemPlace::Carried(child))
+        .unwrap()
+        .id;
+    assert!(
+        agent(&w, child).knowledge.get(Known::Item(meal)).is_some(),
+        "the child knows of the meal in their hands"
+    );
+    // The gratitude is social_observe's, from the step's events.
+    w.step();
+    let c = agent(&w, child);
+    assert!(
+        (c.opinion_of(mother) - before - hf_sim::social::GIFT_WARMTH).abs() < 1e-4,
+        "the child's opinion of her went from {before} to {}",
+        c.opinion_of(mother)
+    );
+    assert!(
+        c.owes.iter().any(|o| o.0 == mother),
+        "the child owes her: {:?}",
+        c.owes
+    );
+}
+
+/// A fed person (hunger 0.9) carrying two meals, six tiles from one going hungry (hunger 0.10)
+/// of the same community whom they think well of (0.8). `kin`: the two are brother and sister
+/// (one mother, far off with nothing). `feud`: a feud between them, the two on opposite sides.
+/// The first gift of food within two hours, with the giver and the hungry one.
+fn feud_scene(kin: bool, feud: bool) -> (Option<(AgentId, AgentId, Severity)>, AgentId, AgentId) {
+    let (mut w, a, _) = meadow();
+    let tick = w.meta.tick;
+    let hungry = person(&mut w, Some(a), 30, 30, 2, 0.10);
+    let giver = person(&mut w, Some(a), 36, 30, 2, 0.9);
+    if kin {
+        let mother = person(&mut w, Some(a), 5, 55, 2, 0.9);
+        for id in [hungry, giver] {
+            w.agents.iter_mut().find(|x| x.id == id).unwrap().mother = Some(mother);
+            w.agents
+                .iter_mut()
+                .find(|x| x.id == mother)
+                .unwrap()
+                .children
+                .push(id);
+        }
+        assert!(hf_sim::feuds::kin(&w, giver).contains(&hungry));
+    }
+    if feud {
+        w.feuds.push(hf_sim::feuds::Feud {
+            heads: [giver, hungry],
+            sides: [vec![giver], vec![hungry]],
+            began: tick,
+            last: tick,
+            amends: [false, false],
+        });
+        assert!(hf_sim::feuds::across(&w, giver, hungry));
+    }
+    w.agents
+        .iter_mut()
+        .find(|x| x.id == giver)
+        .unwrap()
+        .relate(hungry, 0.8, 0.5, tick);
+    carry(&mut w, giver, ItemKind::Meal, 2);
+    (first_gift(&mut w, 2 * TICKS_PER_HOUR), giver, hungry)
+}
+
+/// OST-379 (#265): a friend brings food, but not across a feud; kin do, feud or no.
+#[test]
+fn nobody_gives_food_across_a_feud_unless_kin() {
+    let (gift, giver, hungry) = feud_scene(false, false);
+    assert_eq!(
+        gift,
+        Some((giver, hungry, Severity::Notable)),
+        "a friend with no feud between them brings food"
+    );
+    let (gift, _, _) = feud_scene(false, true);
+    assert_eq!(gift, None, "a friend across a feud brought food");
+    let (gift, giver, hungry) = feud_scene(true, true);
+    assert_eq!(
+        gift,
+        Some((giver, hungry, Severity::Notable)),
+        "a brother across the feud brings food all the same"
+    );
 }
 
 // OST-378: food a household stows in its house, where its chest stands, is the household's.
