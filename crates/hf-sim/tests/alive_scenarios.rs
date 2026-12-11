@@ -83,18 +83,21 @@ fn a_bereaved_partner_is_measured() {
 
     alive::run_hours(&mut w, 20 * 24 - 1, &mut t);
 
-    // One bereavement was followed, from the first hour, and it has the day-10 point.
+    // The survivor's bereavement was followed, from the first hour, and it has the day-10 point.
+    // It need not be the only one: the colony runs itself for 20 days, and a hungry winter or an
+    // accident can bring other deaths (since OST-252, three people starve here on day 19).
     let followed = t.grief_points();
-    assert_eq!(followed.len(), 1);
-    let (who, whom, since) = &followed[0];
-    assert_eq!((*who, *whom), (s, d));
+    let (_, _, since) = followed
+        .iter()
+        .find(|(who, whom, _)| (*who, *whom) == (s, d))
+        .expect("the survivor's bereavement is followed");
     assert_eq!(since.first(), Some(&TICKS_PER_HOUR));
     assert!(since
         .iter()
         .any(|at| (10 * TICKS_PER_DAY..11 * TICKS_PER_DAY).contains(at)));
 
     let r = t.report();
-    assert_eq!(r.get("grief_n"), Some(1.0));
+    assert!(r.get("grief_n").is_some_and(|n| n >= 1.0));
     for key in ["grief_drop_2d", "grief_drop_10d", "grief_days"] {
         let value = r.get(key).unwrap();
         assert!(value.is_finite(), "{key} is {value}");
