@@ -1,5 +1,36 @@
 # Fix log
 
+## 2026-12-10 — food stowed in a house with a chest is the household's (OST-378, #263)
+
+- Symptom: no stack on the ground was anyone's. Berries carried into a house and set down by
+  its chest were the same as the store's, so nothing could tell a household's food from the
+  settlement's. Hoarding and theft (OST-380, OST-381) need "this is theirs" for a stack that
+  is not in hand.
+- Cause: `Item` had a place, quality, material, story and rot, and no keeper. `Held` covers
+  only a tool or garment in someone's hand.
+- Fix: `items::Keeper` (`Person(AgentId)`, `House(CommunityId, u16)`, appended only) and
+  `Item::kept_by: Option<Keeper>`, serde-defaulted and skipped when None, so older saves read
+  and the digests do not move. A haul that ends on the floor (or upper floor) of a house where
+  a finished chest stands (`houses::chest_house_at`) sets `House(community, index in
+  house_sites)`; anywhere else it sets None. A haul's pick-up clears it: the whole stack, or
+  the carried part while what is left stays kept. Any other way out of the house (eaten from,
+  given, taken up, pushed aside) is cleared at the next lease sweep, every 60 ticks
+  (`work::forget_moved_keepers`). `put_down` merges only stacks with the same keeper, and
+  `create_item_of` never merges into a kept stack. The issue proposed `House(u16)`. The index
+  alone names a different house in each community, so the variant carries the community too.
+  Nothing writes `Person` or reads a keeper yet.
+- Guards: `tests/sharing.rs::food_stowed_by_a_house_chest_is_kept_by_that_house` covers
+  berries hauled into A's house with a chest (kept by A's house 1), B's (B's house 0, not A's
+  house 0) and A's chestless house (nobody's). Two taken out are nobody's while the three left
+  stay kept, and the rest taken whole are nobody's. B's stack moved out by other means is still
+  kept a tick later and nobody's at the next sweep.
+  `sharing.rs::kept_stacks_do_not_merge_with_the_store` covers three berries made on the tile
+  lying beside the household's four, not in them. Two
+  more hauled there join the four, and the six carried out to the yard join the store's two
+  there. Both fail to compile on the old code (no `Keeper`, no `kept_by`). With the field in
+  but the writes and merge rules taken out, both fail at their first keeper assert (5 and 4
+  berries kept by nobody).
+
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
 - Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's

@@ -14,6 +14,24 @@ use crate::world_state::World;
 
 pub const LEASE_SWEEP: u64 = 60;
 
+/// A stack kept by a household (OST-378) that is no longer on the ground in that house, by
+/// any way other than a haul's pick-up (eaten from, given, taken up, pushed aside), is
+/// nobody's again.
+fn forget_moved_keepers(w: &mut World) {
+    let moved: Vec<usize> = (0..w.items.len())
+        .filter(|&k| match (w.items[k].kept_by, w.items[k].place) {
+            (Some(crate::items::Keeper::House(c, h)), ItemPlace::Ground(p)) => {
+                crate::houses::chest_house_at(w, p) != Some((c, h))
+            }
+            (Some(crate::items::Keeper::House(..)), _) => true,
+            _ => false,
+        })
+        .collect();
+    for k in moved {
+        w.items[k].kept_by = None;
+    }
+}
+
 /// Within one tile horizontally and one level vertically.
 fn near3(a: crate::ids::TilePos, b: crate::ids::TilePos) -> bool {
     (a.x - b.x).abs() <= 1 && (a.y - b.y).abs() <= 1 && (a.z - b.z).abs() <= 1
@@ -22,6 +40,7 @@ fn near3(a: crate::ids::TilePos, b: crate::ids::TilePos) -> bool {
 /// Sweep expired leases (every 60 ticks), and the leases of anyone no longer at work.
 pub fn sweep(w: &mut World) {
     if w.meta.tick.is_multiple_of(LEASE_SWEEP) {
+        forget_moved_keepers(w);
         let now = w.meta.tick;
         w.reservations.sweep(now);
         // Leases are taken only to start a work plan (decide.rs) and belong to whoever is at
@@ -235,6 +254,8 @@ pub fn run(w: &mut World, i: usize) -> bool {
             let take = count.min(w.items[ix].count);
             if take == w.items[ix].count {
                 w.items[ix].place = ItemPlace::Carried(who);
+                // Taken out of the house it was stowed in, it is no longer kept (OST-378).
+                w.items[ix].kept_by = None;
             } else {
                 w.items[ix].count -= take;
                 let kind = w.items[ix].kind;
@@ -251,6 +272,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     material,
                     story: None,
                     rot,
+                    kept_by: None,
                 });
                 // The lease covered the source stack; the carried split is ours by possession.
             }
@@ -323,6 +345,10 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     );
                 }
                 None => {
+                    // Set down in a house where the household's chest stands, it is stowed
+                    // there and is the household's (OST-378); anywhere else, nobody's.
+                    w.items[ix].kept_by = crate::houses::chest_house_at(w, to)
+                        .map(|(c, k)| crate::items::Keeper::House(c, k));
                     // Into a same-kind stack on the tile, else beside it (`put_down`).
                     let id = w.items[ix].id;
                     put_down(w, ix, to);
@@ -708,6 +734,7 @@ fn take_tool(w: &mut World, i: usize) -> bool {
                     id: w.alloc_item_id(),
                     count: 1,
                     story: None,
+                    kept_by: None,
                     ..w.items[ix].clone()
                 };
                 let nid = one.id;
@@ -2075,10 +2102,13 @@ pub fn put_down(w: &mut World, ix: usize, to: crate::ids::TilePos) {
     let kind = w.items[ix].kind;
     let storied = w.items[ix].story.is_some();
     let material = w.items[ix].material;
+    let kept_by = w.items[ix].kept_by;
     if let Some(tx) = w.items.iter().position(|it| {
         !storied
             && it.story.is_none()
             && it.id != id
+            // A household's stowed stack and the store's never merge (OST-378).
+            && it.kept_by == kept_by
             && it.place == ItemPlace::Ground(to)
             && it.kind == kind
             && it.material == material

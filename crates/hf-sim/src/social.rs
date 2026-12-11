@@ -457,6 +457,7 @@ pub fn step(w: &mut World) {
                     material,
                     story: None,
                     rot,
+                    kept_by: None,
                 });
                 nid
             } else {

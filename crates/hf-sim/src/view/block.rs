@@ -806,6 +806,7 @@ mod tests {
             material: Material::MEAT,
             story: None,
             rot: 0.9,
+            kept_by: None,
         });
         w.waters
             .foul
