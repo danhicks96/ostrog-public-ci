@@ -420,9 +420,9 @@ pub struct AliveTally {
     /// The latest tick `observe_events` was called at (`w.meta.tick`), which a death's 20 days
     /// after are settled against (OST-348).
     ice_now: u64,
-    /// Sums of the four mood terms (`systems::needs::mood_terms`) over every sampled person at
+    /// Sums of the five mood terms (`systems::needs::mood_terms`) over every sampled person at
     /// each 10-day look, and how many person-looks that is (OST-904).
-    term_sums: [f64; 4],
+    term_sums: [f64; 5],
     term_n: u32,
     /// The 10-day window (tick over `TERMS_EVERY`) of the latest look, so each window is read once.
     terms_window: Option<u64>,
@@ -649,7 +649,7 @@ impl AliveTally {
             ice_fell: BTreeMap::new(),
             ice_fish: 0,
             ice_now: 0,
-            term_sums: [0.0; 4],
+            term_sums: [0.0; 5],
             term_n: 0,
             terms_window: None,
             major_watch: Vec::new(),
@@ -1213,9 +1213,10 @@ impl AliveTally {
     /// - `mood_spread`: the median over the observed hours of that hour's s.d.
     /// - `mood_p25`, `mood_p75`: the 25th and 75th percentiles (rank floor(q * (n - 1))) of all
     ///   sampled moods; `mood_below_m03`: the share below -0.3 (OST-904).
-    /// - `mood_term_needs`, `mood_term_recent`, `mood_term_long`, `mood_term_thoughts`: the mean
-    ///   of each term of `systems::needs::mood_terms` over every sampled person at the first look
-    ///   of each 10-day window (OST-904); 0.0 before any look.
+    /// - `mood_term_needs`, `mood_term_recent`, `mood_term_long`, `mood_term_thoughts`,
+    ///   `mood_term_temperament`: the mean of each term of `systems::needs::mood_terms` over
+    ///   every sampled person at the first look of each 10-day window (OST-904, OST-206); 0.0
+    ///   before any look.
     ///
     /// The activity keys (#1490; FIXLOG 2026-11-14 #1490) read the same sampled people. "Waking
     /// hours" are all sampled person-hours except `sleeping`.
@@ -1351,6 +1352,7 @@ impl AliveTally {
             ("mood_term_recent", self.term_mean(1)),
             ("mood_term_long", self.term_mean(2)),
             ("mood_term_thoughts", self.term_mean(3)),
+            ("mood_term_temperament", self.term_mean(4)),
             ("standing_share", standing),
             ("unreadable_share", unreadable),
             ("work_share", work),
