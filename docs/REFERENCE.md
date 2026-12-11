@@ -1447,9 +1447,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:586 | fur |
-| agents.rs:587 | feathers |
-| agents.rs:588 | scales |
+| agents.rs:591 | fur |
+| agents.rs:592 | feathers |
+| agents.rs:593 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2415,24 +2415,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:613 | {name} is already back with the others |
-| opening.rs:614 | what became of {name} is already known |
-| opening.rs:626 | no sign of {who} here |
-| opening.rs:637 | {who} was alive, and is coming back |
-| opening.rs:644 | something |
-| opening.rs:648 | {who} had died there, of {cause} |
-| opening.rs:829 | coming through the portal |
-| opening.rs:987 | the herb-woman |
-| opening.rs:990 | apprenticed to {master} |
-| opening.rs:999 | the carpenter |
-| opening.rs:1000 | apprenticed to {master} |
-| opening.rs:1009 | the smith |
-| opening.rs:1010 | apprenticed to {master} |
-| opening.rs:1026 | the quarry |
-| opening.rs:1027 | apprenticed to {master} |
-| opening.rs:1031 | the baker |
-| opening.rs:1032 | apprenticed to {master} |
-| opening.rs:1144 | brought through the portal |
+| opening.rs:614 | {name} is already back with the others |
+| opening.rs:615 | what became of {name} is already known |
+| opening.rs:627 | no sign of {who} here |
+| opening.rs:638 | {who} was alive, and is coming back |
+| opening.rs:645 | something |
+| opening.rs:649 | {who} had died there, of {cause} |
+| opening.rs:830 | coming through the portal |
+| opening.rs:988 | the herb-woman |
+| opening.rs:991 | apprenticed to {master} |
+| opening.rs:1000 | the carpenter |
+| opening.rs:1001 | apprenticed to {master} |
+| opening.rs:1010 | the smith |
+| opening.rs:1011 | apprenticed to {master} |
+| opening.rs:1027 | the quarry |
+| opening.rs:1028 | apprenticed to {master} |
+| opening.rs:1032 | the baker |
+| opening.rs:1033 | apprenticed to {master} |
+| opening.rs:1145 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2679,14 +2679,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:521 | scenario |
-| scenario.rs:562 | brought by the founders |
-| scenario.rs:943 | scenario |
-| scenario.rs:950 | scenario |
-| scenario.rs:958 | scenario |
-| scenario.rs:977 | scenario |
-| scenario.rs:997 | scenario |
-| scenario.rs:1167 | scenario |
+| scenario.rs:523 | scenario |
+| scenario.rs:564 | brought by the founders |
+| scenario.rs:945 | scenario |
+| scenario.rs:952 | scenario |
+| scenario.rs:960 | scenario |
+| scenario.rs:979 | scenario |
+| scenario.rs:999 | scenario |
+| scenario.rs:1169 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -4102,33 +4102,33 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:615 | died out ({d}) |
 | systems/moving.rs:647 | {}: they {how}. |
 | systems/moving.rs:650 |  /  |
-| systems/perceive.rs:645 | item |
-| systems/perceive.rs:648 | food |
-| systems/perceive.rs:653 | meal |
-| systems/perceive.rs:657 | stench |
-| systems/perceive.rs:733 | fruit |
-| systems/perceive.rs:733 | structure |
-| systems/perceive.rs:738 | fruit |
-| systems/perceive.rs:743 | creature |
-| systems/perceive.rs:746 | creature |
-| systems/perceive.rs:755 | activity |
-| systems/perceive.rs:932 | water |
-| systems/perceive.rs:934 | water |
-| systems/perceive.rs:1228 | old age |
-| systems/perceive.rs:1228 | starvation |
-| systems/perceive.rs:1228 | thirst |
-| systems/perceive.rs:1228 | fever |
-| systems/perceive.rs:1228 | poisoning |
-| systems/perceive.rs:1228 | bled out |
-| systems/perceive.rs:1228 | froze |
-| systems/perceive.rs:1229 | turned to stone |
-| systems/perceive.rs:1413 | cry · low interest |
-| systems/perceive.rs:1414 | cry · curiosity |
-| systems/perceive.rs:1415 | cry · concern |
-| systems/perceive.rs:1416 | cry |
-| systems/perceive.rs:1419 | cry |
-| systems/perceive.rs:1425 | singing |
-| systems/perceive.rs:1427 | workshop |
+| systems/perceive.rs:674 | item |
+| systems/perceive.rs:677 | food |
+| systems/perceive.rs:682 | meal |
+| systems/perceive.rs:686 | stench |
+| systems/perceive.rs:779 | fruit |
+| systems/perceive.rs:779 | structure |
+| systems/perceive.rs:784 | fruit |
+| systems/perceive.rs:789 | creature |
+| systems/perceive.rs:792 | creature |
+| systems/perceive.rs:801 | activity |
+| systems/perceive.rs:978 | water |
+| systems/perceive.rs:980 | water |
+| systems/perceive.rs:1277 | old age |
+| systems/perceive.rs:1277 | starvation |
+| systems/perceive.rs:1277 | thirst |
+| systems/perceive.rs:1277 | fever |
+| systems/perceive.rs:1277 | poisoning |
+| systems/perceive.rs:1277 | bled out |
+| systems/perceive.rs:1277 | froze |
+| systems/perceive.rs:1278 | turned to stone |
+| systems/perceive.rs:1462 | cry · low interest |
+| systems/perceive.rs:1463 | cry · curiosity |
+| systems/perceive.rs:1464 | cry · concern |
+| systems/perceive.rs:1465 | cry |
+| systems/perceive.rs:1468 | cry |
+| systems/perceive.rs:1474 | singing |
+| systems/perceive.rs:1476 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
