@@ -195,6 +195,28 @@
   there. Both fail to compile on the old code (no `Keeper`, no `kept_by`). With the field in
   but the writes and merge rules taken out, both fail at their first keeper assert (5 and 4
   berries kept by nobody).
+## 2026-12-10 — after a quarrel the two keep apart until the anger fades (OST-252, #390)
+
+- Symptom: two friends who had just quarrelled were back talking with each other within the half
+  hour. In a probe of the three founders of seeds 5 to 10, each pair made friends at 0.6 and set to
+  quarrel, 17 of 18 pairs talked again within 20 minutes.
+- Cause: a quarrel angers both at the other (`feel.rs`, 0.4 by temperament), but in `decide.rs`
+  `choose` anger leaned only Confront and Avenge. Talk with the person one was angry at was held
+  back only by the aversion filter (`aversion_of + aversion_flag > 0.45`), which a quarrel between
+  friends does not reach: the quarrel's memory is still short-term and the opinion stays warm.
+- Fix: `lean` multiplies a Talk with someone by 1 - 2.5 x the anger felt at them, after the 0.7
+  to 1.4 band, floored at 0.3. A quarrel's anger (0.2 to 0.6) starts at or near the floor; as it
+  fades the lean lets go. `Feelings::toward(kind, who)` reads the feeling about one person. The
+  issue's 1 - 0.6 x anger was too weak for a quarrel's anger. D127.
+- Guard: `tests/feelings.rs::angry_one_keeps_away`. Two of seed 5's founders, made friends at 0.6,
+  quarrel as act.rs has a talk sour; neither goes to talk with the other for 8 hours, and they
+  talk again within 2 days (after 27.8 hours). Without the `decide.rs` change it fails: they are
+  back to talking 0.3 hours after the quarrel.
+- `tests/alive_scenarios.rs::a_bereaved_partner_is_measured` now finds the survivor's bereavement
+  among those followed instead of requiring it to be the only one, and asks for `grief_n` of at
+  least 1. The scene's colony runs itself for 20 days; with this change three people starve there
+  on day 19, and their bereavements are followed too. Over 60 days of seeds 1 to 8 the same number
+  of people die as on main (17).
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

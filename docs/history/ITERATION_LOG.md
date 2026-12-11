@@ -650,3 +650,36 @@ this branch gives main's four digests at `8c5ca51`: seed 3 tick 0
 | seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `e63226002b5caf514569b534a6b9949069bb13baa258dc4ccdd44b0ef4a899cf` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `64dfb270c84959ede56917f2dad95bf2ba807786c0911d19aee2103a4265e45b` |
+## 2026-12-10 — After a quarrel the two keep apart for most of a day (OST-252, #390)
+
+Anger at a person now leans against talking with them (D127): a Talk with someone is multiplied
+by 1 - 2.5 x the anger felt at them, floored at 0.3. A quarrel's anger starts at or near the
+floor and fades a tenth an hour, so the two keep apart for most of a day and then come round.
+
+A scripted probe stands in for OST-250's census, which is not built yet. In seeds 5 to 10, each
+pair of the three founders is made friends at 0.6 and set to quarrel, and is followed for 2 days:
+
+| pairs (of 18) that talk again | main | this branch |
+|---|---|---|
+| within 8 hours | 17 (all within 20 minutes) | 0 |
+| within a day | 17 | 4 |
+| within 2 days | 17 | 16 |
+
+Talks with the quarrel partner within a day fall from 17 to 4 (76% fewer). The first talk back
+comes after 8.1 to 36 hours (median about 30). At the issue's 1 - 0.6 x anger, 9 of the first 12
+pairs were still back within 8 hours.
+
+Over 60 days of the opening valleys of seeds 1 to 8, 17 people die on main and 17 on this branch.
+On seed 3 the community leaves the valley on day 37 after two drownings through the ice and a
+death on the road. On main it stays (26 alive on day 60).
+
+The day-3 digests move, because quarrels in the first three days now change who talks with whom.
+Tick 0 is world generation, which this does not touch. `tools/ci_digests.py`, main `9056d7e`
+against this branch:
+
+| run | main `9056d7e` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `73251f82a5355b0cb51b1c67935b1bde5dc90fb5cbf6c87243c3d1e42c104965` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `345d38c377cff141652986b50e08066e6abeefeaccdb072ebc063f3bcf7a4cab` |

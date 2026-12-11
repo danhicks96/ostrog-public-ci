@@ -4034,7 +4034,7 @@ Inner life. Grief is shared: people sit with whoever else loved the dead. Today 
 
 ### OST-252 · After a quarrel, anger does not keep the two apart; only the general aversion filter does
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1071](https://github.com/danhicks96/ostrog-public-ci/pull/1071)
 
 Inner life. A watcher should see two people who just fell out keep apart for a while, then come round. Tracking issue: [#390](https://github.com/danhicks96/ostrog-public-ci/issues/390).
 
