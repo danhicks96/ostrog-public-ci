@@ -590,3 +590,26 @@ No host is sent in the first three days, and the new `Site` fields are not saved
 or 0. Tick 0 is world generation, which this does not touch. A longer run's saved state moves
 once a host is routed or driven off (its tick is kept in `beaten`), and what happens moves once
 a place has had three hosts beaten in a year.
+
+## 2026-12-10 — A look notes what it sees others doing (OST-457, #173)
+
+Each look now notes up to two acts it sees others doing, nearest first: asleep on the ground,
+eating on the ground, standing about in need, carrying for the store, building, tending,
+mourning, weeping (`mind::acts::act_of`). They are kept in a ring of 16 per person,
+`Agent::seen_acts`, and the same act by the same person is noted once a game-day. Nothing
+reads the ring yet, so nobody does anything differently.
+
+The day-3 digests move because the ring is saved. `tools/ci_digests.py` on main at `a5512e7`
+and on this branch on that main:
+
+| run | main `a5512e7` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `6719ce1c25c6a8b7cb552d087e41da58ae6eb13d3414d5a32dd4bb874dc2ee16` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `0f76d5ab735da5a8fd09d265a3f639e9a576b6ece72133633fa40bd7d9d7ed20` |
+
+What happened did not move. The rest of `ostrog run --opening --days 3` for seeds 3 and 7 is
+the same on both, line for line, apart from the timing line: every person's needs, mood,
+activity and plan switches, the event counts, the 14,524 chronicle rows of seed 3, the items
+and the stockpiles. Tick 0 is world generation, which this does not touch.
