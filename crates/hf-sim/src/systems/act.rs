@@ -747,6 +747,7 @@ fn one_of(w: &mut World, ix: usize, place: ItemPlace) -> crate::ids::ItemId {
         material,
         story: None,
         rot,
+        kept_by: None,
     });
     id
 }
