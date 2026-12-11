@@ -33,6 +33,37 @@ pub fn plan(w: &World, origin: TilePos) -> HousePlan {
         .unwrap_or_else(|| old_plan(origin))
 }
 
+/// The house whose floor `p` is on, when a finished chest stands in it (OST-378): what is set
+/// down there is stowed with the household's things, and is theirs. The community, and the
+/// house's index in its `house_sites`.
+pub fn chest_house_at(w: &World, p: TilePos) -> Option<(CommunityId, u16)> {
+    for c in &w.communities {
+        for (k, origin) in c.house_sites.iter().enumerate() {
+            let old;
+            let plan = match c.house_plans.get(k).filter(|h| !h.floor.is_empty()) {
+                Some(h) => h,
+                None => {
+                    old = old_plan(*origin);
+                    &old
+                }
+            };
+            let inside = |q: TilePos| plan.floor.contains(&q) || plan.upper_floor.contains(&q);
+            if !inside(p) {
+                continue;
+            }
+            let chest = w.structures.iter().any(|s| {
+                s.kind == crate::structures::StructureKind::Chest
+                    && s.progress >= 1.0
+                    && inside(s.pos)
+            });
+            if chest {
+                return Some((c.id, k as u16));
+            }
+        }
+    }
+    None
+}
+
 /// The 7×6 every house was before C67, `origin` its north-west corner.
 pub fn old_plan(origin: TilePos) -> HousePlan {
     let mut floor = Vec::new();

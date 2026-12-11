@@ -4866,7 +4866,7 @@ A parent's dread of the river shaping a child is how fears become family and cul
 
 ### OST-378 · No food or thing on the ground is anyone's: add a keeper to items, set when stowed in a household's chest
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1061](https://github.com/danhicks96/ostrog-public-ci/pull/1061)
 
 Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack that is not in hand. Tracking issue: [#263](https://github.com/danhicks96/ostrog-public-ci/issues/263).
 

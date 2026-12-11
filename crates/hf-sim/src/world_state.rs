@@ -590,6 +590,8 @@ impl World {
                     && it.place == place
                     && it.count + count <= cap
                     && it.story.is_none()
+                    // Nor into a household's stowed food (OST-378): what is made is nobody's.
+                    && it.kept_by.is_none()
             }) {
                 self.ledger.created(kind, count, cause);
                 let total = (it.count + count) as f32;
@@ -629,6 +631,7 @@ impl World {
             material: crate::world::Material::AIR,
             story: None,
             rot: 0.0,
+            kept_by: None,
         });
         id
     }
