@@ -115,6 +115,7 @@ fn a_later_wall_is_of_their_wood_when_it_is_to_hand() {
         narrative: String::new(),
         intensity: 0.8,
         adopted_by: Vec::new(),
+        heard_not_taken: Vec::new(),
         formed: 0,
         lapsed: false,
         version: 1,
