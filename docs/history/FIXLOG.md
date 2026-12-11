@@ -268,6 +268,27 @@
   host comes. On the old code it does not compile (`GrudgeSetAside` does not exist). With the
   set-aside skipped it fails at `one set aside` (0, not 1), and without the host gate it fails
   at `a host on day 17 of the forty`.
+## 2026-12-10 — a dirty floor is swept (OST-820, #279)
+
+- Symptom: since OST-318 mud walked into a house stays on its floor and lowers the room
+  (`RoomStats::dirt`), but nobody ever cleaned it. A floor only got dirtier.
+- Cause: there was no sweeping. The only chore taken up without an order was mending (OST-308),
+  and nothing anywhere lowered `World::floor_dirt`.
+- Fix: a second chore, appended as `ChoreKind::Sweep` (`systems/decide.rs`) and
+  `DesignationKind::Sweep(TilePos)` (`work/designation.rs`). Under the same leisure gate as
+  mending (not a child, not at night, not hungry, nothing pressing), someone weighs sweeping each
+  house of their own community within 30 tiles whose floor dirt is above 0.4 (`SWEEP_ABOVE`).
+  It scores 0.25 x `sweep_weight` (0.4 + 0.9 x order, the tidy trait for a legacy person), so the
+  orderly are the ones seen at it. The order is their own, at the house's heart (`houses::heart`),
+  30 minutes of work with nothing to bring (`times::SWEEP`, Hauling skill). When it is done,
+  `houses::sweep` takes 0.5 (`SWEPT`) off the house's dirt, tile by tile in the plan's order, and
+  a tile swept clean leaves `floor_dirt`. One order per house and one per sweeper at a time.
+  The client gets kind code 29; it has no drawing of its own yet.
+- Guard: `tests/chores.rs::a_dirty_floor_is_swept`: a house at dirt 0.7 and an orderly, secure
+  resident with no planner orders; they take up the sweeping of their own and the floor is below
+  0.3 within the day. With the sweep weighed at 0 it fails ("the orderly resident never took up the
+  sweeping"); on main it does not compile (no `DesignationKind::Sweep`).
+
 ## 2026-12-10 — retire the unused intentions module and keep its two chances in aims (OST-325, #501)
 
 - Symptom: `mind/intentions.rs` (522 lines: an intention lifecycle with free-string kinds and

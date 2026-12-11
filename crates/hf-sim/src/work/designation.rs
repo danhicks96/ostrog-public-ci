@@ -75,6 +75,9 @@ pub enum DesignationKind {
     /// Appended (OST-308, #483): mend the worn structure here with a plank: a chore someone
     /// takes up of their own, not a posted order.
     Mend(crate::ids::StructureId),
+    /// Appended (OST-820, #279): sweep the floor of the house whose heart (`houses::heart`) is
+    /// this tile: a chore someone takes up of their own, not a posted order.
+    Sweep(TilePos),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -193,6 +196,7 @@ impl Designation {
             DesignationKind::FetchWater => "fetching water".into(),
             DesignationKind::Uproot => "pulling weeds".into(),
             DesignationKind::Mend(_) => "mending".into(),
+            DesignationKind::Sweep(_) => "sweeping".into(),
         }
     }
 }
@@ -230,6 +234,8 @@ pub mod times {
     pub const UPROOT: u32 = 3 * TICKS_PER_MINUTE as u32;
     /// Mending a worn stockpile, bench or bed with a plank (OST-308).
     pub const MEND: u32 = 20 * TICKS_PER_MINUTE as u32;
+    /// Sweeping a house's floor (OST-820).
+    pub const SWEEP: u32 = 30 * TICKS_PER_MINUTE as u32;
     pub const BEAT: u32 = TICKS_PER_MINUTE as u32;
     pub fn structure(kind: crate::structures::StructureKind) -> u32 {
         use crate::structures::StructureKind as K;

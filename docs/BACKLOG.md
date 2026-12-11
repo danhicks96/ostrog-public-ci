@@ -2284,7 +2284,7 @@ A toy gives a child a possession, a memory and a link to whoever made it. That i
 
 ### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1067](https://github.com/danhicks96/ostrog-public-ci/pull/1067)
 
 RimWorld's cleaning is the most common small chore, and it gives room quality a lever people pull. Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
 

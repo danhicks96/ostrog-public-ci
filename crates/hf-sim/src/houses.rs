@@ -1043,6 +1043,35 @@ pub fn room_stats(w: &World, plan: &HousePlan, sleepers: u32) -> RoomStats {
     }
 }
 
+/// OST-820: take `by` of the dirt off the floor of the house whose floor holds `heart`, tile by
+/// tile in the plan's order, so the house's dirt (`RoomStats::dirt`) falls by `by` or to nothing.
+/// A tile swept clean leaves `World::floor_dirt`.
+pub fn sweep(w: &mut World, heart: TilePos, by: f32) {
+    let Some(floor) = w.communities.iter().find_map(|c| {
+        c.house_plans
+            .iter()
+            .find(|h| h.floor.contains(&heart))
+            .map(|h| h.floor.clone())
+    }) else {
+        return;
+    };
+    let mut left = by;
+    for p in floor {
+        if left <= 0.0 {
+            break;
+        }
+        let Some(e) = w.floor_dirt.get_mut(&p) else {
+            continue;
+        };
+        let take = e.min(left);
+        *e -= take;
+        left -= take;
+        if *e <= 0.0 {
+            w.floor_dirt.remove(&p);
+        }
+    }
+}
+
 /// OST-317: the room stats of the house whose floor holds `p`, for as many sleepers as it has
 /// finished beds on its floor (at least one), or None when `p` is in no house. Nobody keeps a
 /// bed, so the beds stand for the household the room is shared with.
