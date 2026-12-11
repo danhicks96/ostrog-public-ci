@@ -567,3 +567,19 @@ Before the merge, on main at `f61c2f9`, day 3 was seed 3
 same because no fear is passed in the first three days, and an empty `from` is not saved. Tick 0
 is world generation, which this does not touch. A longer run moves once someone fears the ice and
 talks with a friend or spends an evening with their child.
+
+## 2026-12-11 — Temperament sets where mood rests (OST-206, #245)
+
+Mood gains a fifth term, `0.3 x (core cheerfulness - 0.5)`, so a cheerful person rests up to 0.15
+above a neutral one and a downcast person up to 0.15 below. It reads the core profile only, and
+is 0 for a person with no profile (legacy saves). The alive report gains `mood_term_temperament`.
+
+Mood is saved, so the day-3 digests move; tick 0 is world generation, which this does not touch.
+`tools/ci_digests.py` on main at `8c5ca51` and on this branch merged with it:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `e63226002b5caf514569b534a6b9949069bb13baa258dc4ccdd44b0ef4a899cf` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `64dfb270c84959ede56917f2dad95bf2ba807786c0911d19aee2103a4265e45b` |

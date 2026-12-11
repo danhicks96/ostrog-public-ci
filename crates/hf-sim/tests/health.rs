@@ -230,6 +230,16 @@ fn illness_spreads_then_fades() {
         kind: Default::default(),
         treated: None,
     });
+    // OST-206: the party's temperament is held even, so mood rests where it did before
+    // temperament reached it. On this seed the patient is the most downcast of the party
+    // (cheerfulness 0.07): their mood now rests lower, and they break and wander off feverish and
+    // are away from the house at the daily contagion check. The fever passing in the house is
+    // what this test is about.
+    for a in w.agents.iter_mut().filter(|a| ids.contains(&a.id)) {
+        if let Some(d) = a.dispositions.as_mut() {
+            d.cheerfulness = 0.5;
+        }
+    }
     let mut caught = std::collections::BTreeSet::new();
     for _ in 0..TICKS_PER_DAY * 5 {
         w.step();

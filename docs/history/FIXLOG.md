@@ -1,5 +1,27 @@
 # Fix log
 
+## 2026-12-11 — a cheerful and a downcast temperament rest at different moods (OST-206, #245)
+
+- Symptom: two people of opposite temperament in the same circumstances had the same mood. The
+  issue's census found a median mood of +1.00 both for cheerfulness under 0.25 and over 0.75 on
+  seeds 5, 7 and 8 (127 to 239 people a group).
+- Cause: core cheerfulness was read only for the surface label (`cheerfulness + 0.5 x mood`,
+  `mind/dispositions.rs`). `mood_terms` (`systems/needs.rs`) summed needs, recent memories, long
+  memories and held thoughts, and none of them read the disposition profile.
+- Fix: `mood_terms` gains a fifth term, temperament, `0.3 x (core cheerfulness - 0.5)`: +0.15 for
+  the most cheerful, -0.15 for the most downcast. It reads the core profile (`a.dispositions`), not
+  `current_dispositions`, which reads mood back, and is 0 for a person with no profile (legacy
+  saves, D67). It never writes the profile. The needs stripe sums all five terms as before, and
+  the alive report gains `mood_term_temperament`. `examples/temperament_census.rs` reads the
+  median mood of each cheerfulness tercile once a day from day 60 of an opening soak.
+- Guard: `tests/mood.rs::cheerful_and_downcast_differ_on_the_same_day`: one founded person, the
+  same seed and day, cheerfulness 0.9 and then 0.1. Their moods after a needs stripe differ by at
+  least 0.2 and neither is at the clamp. On the old code both read -0.0049 and the test fails.
+  `tests/health.rs::illness_spreads_then_fades` now holds its party's cheerfulness at 0.5. On its
+  seed the patient is the most downcast of the ten (0.07), breaks and wanders off feverish, and is
+  away from the house at the daily contagion check, so nobody caught the fever; the test is about
+  the fever passing in the house, and with an even temperament it runs as before.
+
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
 - Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
