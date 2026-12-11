@@ -609,15 +609,15 @@ mourning, weeping (`mind::acts::act_of`). They are kept in a ring of 16 per pers
 `Agent::seen_acts`, and the same act by the same person is noted once a game-day. Nothing
 reads the ring yet, so nobody does anything differently.
 
-The day-3 digests move because the ring is saved. `tools/ci_digests.py` on main at `a5512e7`
-and on this branch on that main:
+The day-3 digests move because the ring is saved. `tools/ci_digests.py` on main at `daa9ff0`
+and on this branch merged with it:
 
-| run | main `a5512e7` | this branch |
+| run | main `daa9ff0` | this branch |
 |---|---|---|
 | seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
-| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `6719ce1c25c6a8b7cb552d087e41da58ae6eb13d3414d5a32dd4bb874dc2ee16` |
+| seed 3 day 3 | `c6e94ad34197c69b85eef0baf3a95f3abda97c9dd543a451071b94ec45350179` | `adbec100e43d1d7ac54fd17bc3c6184dddcf60743cb7417c166bcb74b15558f8` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
-| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `0f76d5ab735da5a8fd09d265a3f639e9a576b6ece72133633fa40bd7d9d7ed20` |
+| seed 7 day 3 | `bf980ab9eae562f14a2200d39b80afb37c6c3a1b15e805fb289e8d8f0af2fdb4` | `de7bb2bd737f05f47b8140ca933548910870e3a03c958b2cf7405beb37fe6d94` |
 
 What happened did not move. The rest of `ostrog run --opening --days 3` for seeds 3 and 7 is
 the same on both, line for line, apart from the timing line: every person's needs, mood,
@@ -638,8 +638,9 @@ the shared CI host, main then branch back to back:
 
 That is +10% (+0.20 ms), and the acceptance asks for +5%, so it is still missed. The host had
 other load (234% and 243% CPU for the two runs), so a repeat can move the figure by a few points.
-The day-3 digests above were taken again on `de50a53` and are the same as in the table, so the
-change in cost moved nothing the sim does.
+The digests were first taken on main `a5512e7` against this branch at `b5d163b`, and again on
+`de50a53`, and were the same both times, so the change in cost moved nothing the sim does. The
+table is the merge with main `daa9ff0`, which has moved main's own digests since.
 
 ## 2026-12-10 — Dangerous heat is noticed as heat (OST-472, #190)
 
