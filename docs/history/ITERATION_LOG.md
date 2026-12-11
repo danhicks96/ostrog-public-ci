@@ -613,3 +613,28 @@ branch:
 
 The digest covers every person's observations, so this means nobody in the opening three days
 stands out in heat over their comfort. A run into summer moves once someone does.
+
+## 2026-12-11 — A widowed partner is told by whoever saw the death (OST-228, #316)
+
+Someone who saw a death within the last 10 days now goes to find its kin in their own community
+who have not heard (partner, parent, child, brother or sister) and tells them (D123). The kin
+holds the account as it was seen, from the teller, and the record says it once as the Notable
+`BrokeTheNews`: "X found Y and told them Z was dead." The walk gives way to food and shelter not
+secured, and while someone has news to bring they seek no other talk. Before this a partner away
+from the death heard of it in whatever talk came next, on seed 8 five days on, after 24 others.
+
+`tools/ci_digests.py` gives the same four digests on main and on this branch:
+
+| run | main `41d9772` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
+
+No death happens in the first three days, so nothing here is reached; tick 0 is world
+generation, which this does not touch. A longer run's saved state and its events move from the
+first death someone sees, because the witness now walks to the kin and a line is added. The
+census over 150 days on seeds 1-4 (`news_census`) found 7 deaths with a partner on the map: one
+partner told, 0.75 hours after; the other 6 had not heard by the end of the run.
+

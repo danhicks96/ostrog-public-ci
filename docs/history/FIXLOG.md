@@ -17,6 +17,33 @@
 - Guards: `tests/hazards.rs::heat_is_noticed_as_heat`: at 38 °C on a summer midday, one person on
   open ground holds a `Heat` observation at their tile after one game hour, and one indoors in a
   wooden house holds none. On the old code it fails: the one outdoors has no `Heat` observation.
+## 2026-12-11 — a widowed partner hears of the death from the one who saw it (OST-228, #316)
+
+- Symptom: someone who saw a death did nothing about it until the next talk with whoever was
+  near. On seed 8 Mordric died on run-day 477 and 24 people had been told by the next day; Coraelin,
+  the partner, heard on day 482, in the first talk after coming back. Nobody went to find them.
+  What a normal person does is go and find the partner and say so.
+- Cause: accounts passed only through `accounts::on_talk`, and talk partners were chosen by
+  who was near and who was liked, with no weight for who needed to know. Kin of the dead
+  were no more likely to be told than anyone.
+- Fix: `accounts::news_for` lists kin of someone whose death `i` saw in the last 10 days
+  (`NEWS_WITHIN`), in their own community, awake and old enough, who hold no account of it and
+  whom no other witness is already walking to. `decide::choose` weighs each as a new
+  `Goal::Tell` (`NEWS_BASE` 1.8, times 0.4 while their food or shelter is not secured) and
+  skips ordinary talk while there is news to bring. When the two talk (`act.rs`),
+  `accounts::break_news` gives the kin the account as it was seen, from the teller, and pushes
+  the appended Notable `EventKind::BrokeTheNews { teller, kin, dead }` (`broke_the_news`), "X
+  found Y and told them Z was dead." Kin who are away on the road are not sought. No rng. D123.
+- Guard: `tests/accounts.rs::kin_are_told_first`. A witness stands by the dead; the partner is 20
+  tiles off and three others are near the witness and did not see it. Within four hours the
+  partner holds the account from the witness, as a sickness, before any of the three, and the
+  `BrokeTheNews` line is on record. With the fix removed it fails at `the partner was told
+  within four hours`.
+- Census: `cargo run --release -p hf-sim --example news_census 150 1,2,3,4` follows each
+  death with a partner on the map. Over 150 days on seeds 1-4 there were 7 such deaths; in none
+  did the partner see it, one was told (0.75 hours after, seed 2), and 6 had not heard by the end
+  of the run. The median delay for the partners who heard is under a day; the 6 who never heard
+  are not in it, and this change does not account for them.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.
