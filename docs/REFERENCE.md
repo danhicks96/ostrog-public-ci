@@ -1422,7 +1422,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3527 strings (click to open)</summary>
+<details><summary>3511 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2877,22 +2877,6 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/feelings.rs:34 | glad |
 | mind/feelings.rs:35 | in awe |
 | mind/feelings.rs:36 | ashamed |
-| mind/intentions.rs:74 | forgot |
-| mind/intentions.rs:75 | distracted |
-| mind/intentions.rs:76 | too_tired |
-| mind/intentions.rs:77 | preempted |
-| mind/intentions.rs:78 | expired |
-| mind/intentions.rs:79 | incapacitated |
-| mind/intentions.rs:80 | abandoned |
-| mind/intentions.rs:81 | superseded |
-| mind/intentions.rs:110 | created |
-| mind/intentions.rs:111 | deferred |
-| mind/intentions.rs:112 | reminded |
-| mind/intentions.rs:113 | triggered |
-| mind/intentions.rs:114 | acted_on |
-| mind/intentions.rs:115 | abandoned |
-| mind/intentions.rs:116 | expired |
-| mind/intentions.rs:117 | superseded |
 | mind/learning.rs:98 | a scream |
 | mind/problems.rs:46 | dangerous water |
 | mind/problems.rs:47 | flooding |
