@@ -65,6 +65,12 @@ pub struct Snapshot<'a> {
     pub decide_cursor: usize,
     #[serde(default)]
     pub deity_watch: Cow<'a, crate::deity::Watch>,
+    /// The storyteller's daily read (OST-111). Not written before the first read.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::storyteller::Storyteller::is_unread"
+    )]
+    pub storyteller: crate::storyteller::Storyteller,
     #[serde(default)]
     pub realm: Cow<'a, crate::realm::sites::Realm>,
     #[serde(default)]
@@ -201,6 +207,7 @@ impl<'a> Snapshot<'a> {
             fallow: w.fallow.clone(),
             decide_cursor: w.decide_cursor,
             deity_watch: Cow::Borrowed(&w.deity_watch),
+            storyteller: w.storyteller,
             realm: Cow::Borrowed(&w.realm),
             rotted_today: Cow::Borrowed(&w.rotted_today),
             arc: Cow::Borrowed(&w.arc),
@@ -282,6 +289,7 @@ impl<'a> Snapshot<'a> {
         w.fallow = self.fallow;
         w.decide_cursor = self.decide_cursor;
         w.deity_watch = self.deity_watch.into_owned();
+        w.storyteller = self.storyteller;
         w.realm = self.realm.into_owned();
         w.rotted_today = self.rotted_today.into_owned();
         w.arc = self.arc.into_owned();

@@ -152,6 +152,8 @@ pub struct World {
     /// Where the next tick's decisions begin (decide.rs round robin).
     pub decide_cursor: usize,
     pub deity_watch: crate::deity::Watch,
+    /// The storyteller's daily read of the colony: wealth, grown people, days (storyteller.rs).
+    pub storyteller: crate::storyteller::Storyteller,
     /// Signs read and waiting to be borne out, observances kept (faith.rs, #297).
     pub faith: crate::faith::Faith,
     /// The world the valley is part of: its peoples, settlements, figures and realms (M3).
@@ -368,6 +370,7 @@ impl World {
             fallow: None,
             decide_cursor: 0,
             deity_watch: Default::default(),
+            storyteller: Default::default(),
             faith: Default::default(),
             realm: Default::default(),
             realm_map: None,

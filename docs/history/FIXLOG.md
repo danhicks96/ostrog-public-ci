@@ -242,6 +242,27 @@
   `progress_is_pure_and_does_not_touch_rng`. With the old readings in place the first, second and
   fourth fail (an owned bed reads 0, skill alone reads 1, familiarity 0.4 reads 0).
   `tests/aims.rs::progress_reads_only_the_holders_own_view` now sets familiarity.
+## 2026-12-10 — the storyteller keeps a daily read of the colony's wealth and grown people (OST-111, #28)
+
+- Symptom: nothing in the world kept how rich or how many the colony was. `engine::tension`
+  reads strain and the work backlog, and `deity::notice` reads food per head, the starving, the
+  sick, killings and quiet, but neither keeps wealth, grown population or time since arrival
+  where a generator could read it. A threat budget (OST-110) had nothing to scale by.
+- Cause: no stage computed or stored those numbers.
+- Fix: `storyteller.rs`, a new stage `storyteller` right after `deity`, reads the colony once a
+  day at 04:30 into `World::storyteller`. `wealth` is the food portions lying on the ground
+  within 40 tiles (`TilePos::dist`) of a non-dissolved community's home, plus `trade::worth` x
+  count of every other item lying there, plus 5 per finished structure there (stockpile zones,
+  graves and the portal stone not counted). Each item or structure counts once, however many homes
+  are near it. `grown` is the living members of age (`Agent::of_age`) of the communities not
+  dissolved, and `days` the whole days since the latest party (`World::since_party`). The
+  `tension`, `points`, `last_crisis_end` and `quiet_until` fields are kept for OST-112 on and stay
+  0. Nothing reads any of it yet. `purpose::STORYTELLER = 65` is reserved; this read draws no rng.
+  The snapshot field is serde-defaulted and not written before the first read.
+- Guard: `tests/storyteller.rs::storyteller_reads_wealth_and_population`: 10 grown people and 30
+  meals read as `grown == 10` and `wealth >= 30`. With 20 more people and 60 more meals both rise
+  the next day. On the old code the test does not compile (no `storyteller` module or field).
+
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.
