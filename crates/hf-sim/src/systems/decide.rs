@@ -1613,25 +1613,45 @@ impl Secured {
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
     let now = w.meta.tick;
-    let nocturnal = a.species_def().nocturnal();
-    let night = Calendar::rest_time(now, nocturnal);
     // A child's stores are their parents' to see to.
     let short = !a.is_child(now) && days.is_some_and(|d| d < SECURE_DAYS);
-    // Night is near: from two hours before their rest time until it ends.
-    let dusk = night || Calendar::rest_time(now + 2 * TICKS_PER_HOUR, nocturnal);
-    let knows_bed = a
-        .knowledge
-        .iter_kind(|k| matches!(k, Known::Structure(_)))
-        .any(|(_, b)| tag_is_sleeping_place(b.tag));
     Secured {
         thirsty: a.needs.thirst < 0.5,
         hungry: a.needs.hunger < 0.5,
         short,
-        // A roof over flooding ground is no shelter (#415).
-        roofless: dusk
-            && !knows_bed
-            && (!crate::systems::hazards::indoors(w, a.pos) || unsafe_ground(w, a.pos)),
+        roofless: roofless(w, a),
     }
+}
+
+/// Night is near and no shelter is known or standing: from two hours before their rest time
+/// until it ends, with no known bed and a roof that is absent or over flooding ground (#415).
+fn roofless(w: &World, a: &crate::agents::Agent) -> bool {
+    let now = w.meta.tick;
+    let nocturnal = a.species_def().nocturnal();
+    let night = Calendar::rest_time(now, nocturnal);
+    let dusk = night || Calendar::rest_time(now + 2 * TICKS_PER_HOUR, nocturnal);
+    // The bed is asked last and only at dusk: walking the knowledge for one is the costliest
+    // part.
+    dusk && (!crate::systems::hazards::indoors(w, a.pos) || unsafe_ground(w, a.pos)) && {
+        // A roof over flooding ground is no shelter (#415).
+        !a.knowledge
+            .iter_kind(|k| matches!(k, Known::Structure(_)))
+            .any(|(_, b)| tag_is_sleeping_place(b.tag))
+    }
+}
+
+/// `secured(..).all()`, asking the community's stores last and only when the rest is secured
+/// (OST-457): `short_of_food` says whether they hold under `SECURE_DAYS` of food, and is
+/// asked only for one whose stores are theirs to see to.
+pub fn all_secured(
+    w: &World,
+    a: &crate::agents::Agent,
+    short_of_food: impl FnOnce() -> bool,
+) -> bool {
+    a.needs.thirst >= 0.5
+        && a.needs.hunger >= 0.5
+        && (a.is_child(w.meta.tick) || !short_of_food())
+        && !roofless(w, a)
 }
 
 /// Whether everything `secured` asks is secured for agent `i`, counting their community's

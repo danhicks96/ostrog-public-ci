@@ -3519,6 +3519,43 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
     hours / (people * EATING_HOURS_A_DAY)
 }
 
+/// Whether `food_days` is under `limit`, worked out as it is (OST-457). The members and the living are looked up in sorted ids, not
+/// by a scan of the roster for each: for 500 people the scans were most of `food_days`.
+pub fn food_days_below(w: &World, cid: crate::ids::CommunityId, limit: f32) -> bool {
+    let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
+        return 0.0 < limit;
+    };
+    let here = Here::of(w, cid, c.home);
+    let mut alive: Vec<crate::ids::AgentId> =
+        w.agents.iter().filter(|a| a.alive).map(|a| a.id).collect();
+    alive.sort_unstable();
+    let people = c
+        .members
+        .iter()
+        .filter(|m| alive.binary_search(m).is_ok())
+        .count()
+        .max(1) as f32;
+    let mut members = c.members.clone();
+    members.sort_unstable();
+    let day = people * EATING_HOURS_A_DAY;
+    // The scan of the items is spread across the pool. Each term is a whole count times a
+    // multiple of a half hour, so the parts add to the same hours in any order.
+    let chunks: Vec<&[crate::items::Item]> = w.items.chunks(2048).collect();
+    let parts = crate::par::map(&chunks, |chunk| {
+        chunk
+            .iter()
+            .filter(|it| it.kind.is_food())
+            .filter(|it| match it.place {
+                ItemPlace::Carried(id) => members.binary_search(&id).is_ok(),
+                _ => here.holds_item(it),
+            })
+            .map(|it| it.count as f32 * it.kind.nutrition_hours())
+            .sum::<f32>()
+    });
+    let hours: f32 = parts.iter().sum();
+    hours / day < limit
+}
+
 pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) -> Designation {
     let id = w.alloc_designation_id();
     let (work, reqs) = match kind {
