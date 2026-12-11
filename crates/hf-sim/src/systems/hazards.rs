@@ -1114,6 +1114,18 @@ pub fn cold_step(w: &mut World) {
             if !shaded || over > 4.0 {
                 a.thoughts.add(ThoughtKind::Hot, tick, None);
             }
+            // The heat is noticed where it was felt (OST-472): the first link toward a lesson
+            // about shade, water or shelter. An unchanged reading refreshes the same entry.
+            a.learning.observe(crate::mind::Observation {
+                tick,
+                pos: p,
+                kind: crate::mind::ObservationKind::Heat,
+                strength: (over / 10.0).min(1.0),
+                evidence: crate::mind::Evidence::Direct,
+                event: None,
+                full: false,
+                reading: None,
+            });
         }
         if a.needs.warmth < 0.35 {
             a.thoughts.add(ThoughtKind::Cold, tick, None);

@@ -3532,14 +3532,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:742 | they noticed dangerous water |
 | systems/hazards.rs:859 | drowned in the flood |
 | systems/hazards.rs:861 | drowned in the flooded workings |
-| systems/hazards.rs:1143 | from the cold |
-| systems/hazards.rs:1151 | froze |
-| systems/hazards.rs:1170 | below ground |
-| systems/hazards.rs:1175 | hearth |
-| systems/hazards.rs:1177 | roofed, no hearth |
-| systems/hazards.rs:1181 | roofed, open side |
-| systems/hazards.rs:1187 | tent/nest |
-| systems/hazards.rs:1189 | open |
+| systems/hazards.rs:1155 | from the cold |
+| systems/hazards.rs:1163 | froze |
+| systems/hazards.rs:1182 | below ground |
+| systems/hazards.rs:1187 | hearth |
+| systems/hazards.rs:1189 | roofed, no hearth |
+| systems/hazards.rs:1193 | roofed, open side |
+| systems/hazards.rs:1199 | tent/nest |
+| systems/hazards.rs:1201 | open |
 | systems/health.rs:327 | starving |
 | systems/health.rs:332 | starving |
 | systems/health.rs:336 | starving |
