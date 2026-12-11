@@ -1,5 +1,46 @@
 # Fix log
 
+## 2026-12-10 — a fed parent carries a meal to a starving child (OST-379, #265)
+
+- Symptom: a starving child could stand a few tiles from their mother while she carried two meals,
+  and she never brought them one. The sharing census (#1113) counts the starving beside food that
+  others of their community carry, and only a repaid good turn ever moved food from one person to
+  another.
+- Cause: no goal took food to someone else (`systems/decide.rs`). `social::step`'s repayment
+  (#295) hands food only to one who did the giver a good turn and already stands beside them.
+- Fix: the appended `Goal::GiveFood(to, item, at)`, offered by `decide.rs` `give_food` to an
+  adult at hunger 0.6 or more (`GIVE_FED`) with no undertaking of their own under way. It is for
+  one of their kin (`feuds::kin`), or a friend they think 0.5 or more of (`GIVE_FRIEND`) and not
+  across a feud from them. That person is within 30 tiles (`GIVE_RANGE`) with a way there, at
+  hunger under 0.3 (`GIVE_HUNGRY`), awake, not eating or on the way to a meal, with no food in
+  hand, and nobody else is already bringing them some. The food is the most nourishing the giver
+  carries, else the nearest food ready to eat (not raw food a cook would make a meal of) they know
+  of on the ground within 20 tiles (`GIVE_FETCH`, the stores included) that nobody else is set on
+  and no haul has claimed. Its weight is `(0.3 - their hunger) * 4 * (0.5 +
+  opinion held to 0..1)`, and it is not gated as leisure (rule 7, D56). The walk ends in the
+  appended `Activity::Giving { to, item, tries }` (`systems/act.rs` `give`). Food lying there is
+  taken up, one of a stack split off as hauling does. One is handed over if the person is beside
+  the giver; else the giver walks on after them, at most 3 times (`GIVE_WALKS`). One who has eaten
+  since (hunger 0.3 or more) is not given it. The one fed knows of the food in their hands
+  (`knowledge.note`). The appended `EventKind::GaveFood { by, to }` is Notable once a pair a day
+  (a cooldown kept by the giver) and Trace after that. `social::observe` reads it: the one fed
+  thinks 0.15 better of the giver (`GIFT_WARMTH`) and owes them, so a later hunger of the giver's
+  is repaid (#295). `examples/sharing_census.rs` now counts `gave_food`. D124.
+- Guards: `tests/sharing.rs::a_fed_parent_carries_a_meal_to_a_starving_child`: a mother at hunger
+  0.9, eight tiles from her six-year-old at 0.10, hands over one of her two meals within two
+  hours. The child carries it and knows of it, she keeps the other, and the child thinks 0.15
+  better of her and owes her. `tests/sharing.rs::nobody_gives_food_across_a_feud_unless_kin`: a
+  friend at 0.8 brings food when there is no feud and none across one in the same two hours; a
+  brother across the feud brings it. Both fail to compile on the old code (`EventKind::GaveFood`
+  does not exist). With the goal's `consider` call taken out, both fail: no gift within two
+  hours. With the feud check taken out, the second fails at the friend across the feud. The
+  census tests count `GaveFood` of either severity.
+- A first cut also fetched raw food from the stores and brought it to sleepers. On CI,
+  `tests/left_sites.rs::a_moving_community_carries_food_and_sets_it_down_at_the_new_camp` then
+  found 1 unit of food at the new camp after a day instead of at least 4: sheaves taken from the
+  store and handed over raw were eaten raw (2 hours each) instead of cooked into meals (6 hours,
+  D33), and a sleeper wakes to eat when they must anyway. With both left out the test finds 5,
+  against 7 with no gifts at all.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

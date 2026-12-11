@@ -97,6 +97,9 @@ enum Goal {
     Watch(TilePos),
     /// Appended (OST-308, #483): a chore nobody posted, taken up of their own.
     Chore(ChoreKind, TilePos),
+    /// Appended (OST-379): take food to kin or a friend going hungry. The walk is first to the
+    /// `TilePos`: the food, when it lies on the ground, else the one it is for (`give_food`).
+    GiveFood(AgentId, crate::ids::ItemId, TilePos),
 }
 
 /// A chore someone takes up without an order (OST-308, D29). Append-only.
@@ -187,6 +190,7 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
             "visit_grave",
             format!("stand at {}'s grave at {at}", who(*dead)),
         ),
+        Goal::GiveFood(to, _, _) => ("give_food", format!("take food to {}", who(*to))),
     }
 }
 
@@ -944,6 +948,14 @@ pub fn step(w: &mut World) {
                 w.designations.push(d);
                 start_work(w, i, did, tick)
             }
+            Some(Goal::GiveFood(who, item, at)) => Activity::Going {
+                to: at,
+                then: Box::new(Activity::Giving {
+                    to: who,
+                    item,
+                    tries: 0,
+                }),
+            },
             Some(Goal::Flee(to)) => Activity::Going {
                 to,
                 then: Box::new(Activity::Loitering { ticks_left: 120 }),
@@ -1721,6 +1733,130 @@ fn claimer_pos(w: &World, i: usize, at: TilePos, plant: bool) -> Option<TilePos>
     })
 }
 
+/// Fed enough to think of feeding another (OST-379): hunger (1 fed, 0 empty) at or above this.
+pub const GIVE_FED: f32 = 0.6;
+/// Going hungry enough to be brought food (OST-379): hunger under this.
+pub const GIVE_HUNGRY: f32 = 0.3;
+/// A friend, for a gift of food: the giver's opinion of them at or above this.
+pub const GIVE_FRIEND: f32 = 0.5;
+/// How far off (`TilePos::dist`) the hungry may be for a fed one to take them food.
+pub const GIVE_RANGE: i32 = 30;
+/// How far off food on the ground (the stores' too) may be for a giver to fetch it first.
+/// Only food ready to eat is fetched: raw food a cook would make a meal of is worth three times
+/// as much cooked (D33), and handed over raw it is eaten raw.
+pub const GIVE_FETCH: i32 = 20;
+
+/// OST-379: whom `i` would take food to, with what, and its weight. They are of `i`'s kin
+/// (feuds.rs `kin`), or a friend (`GIVE_FRIEND`) not across a feud from `i`, within
+/// `GIVE_RANGE` and a way there, going hungry (`GIVE_HUNGRY`), awake, not eating or on the way
+/// to a meal, with no food of their own in hand, and nobody else already bringing them some.
+/// The food is the most nourishing `i` carries, else the nearest food ready to eat (not raw
+/// food for the cook) that `i` knows of on the ground within `GIVE_FETCH` and nobody else is set
+/// on. The weight is `(GIVE_HUNGRY - their hunger) * 4 * (0.5 + warmth)`, warmth `i`'s opinion
+/// of them held to 0..1; the hungriest and dearest first.
+fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
+    let a = &w.agents[i];
+    if a.needs.hunger < GIVE_FED {
+        return None;
+    }
+    let nav = w.nav.as_ref()?;
+    let me = a.pos;
+    let then = |o: &crate::agents::Agent| match &o.activity {
+        Activity::Going { then, .. } => (**then).clone(),
+        other => other.clone(),
+    };
+    let hungry: Vec<&crate::agents::Agent> = w
+        .agents
+        .iter()
+        .filter(|p| {
+            p.alive
+                && p.id != a.id
+                && p.species == crate::agents::Species::Person
+                && p.needs.hunger < GIVE_HUNGRY
+                && p.pos.dist(me) <= GIVE_RANGE
+                && !p.activity.is_asleep()
+                && !matches!(then(p), Activity::Eating { .. })
+        })
+        .collect();
+    if hungry.is_empty() {
+        return None;
+    }
+    // Who already has food in hand, and what others are already taking to whom.
+    let mut holding = std::collections::BTreeSet::new();
+    for it in &w.items {
+        if let ItemPlace::Carried(id) = it.place {
+            if it.kind.is_food() {
+                holding.insert(id);
+            }
+        }
+    }
+    let (mut brought, mut fetched) = (
+        std::collections::BTreeSet::new(),
+        std::collections::BTreeSet::new(),
+    );
+    for (j, o) in w.agents.iter().enumerate() {
+        if let Activity::Giving { to, item, .. } = then(o) {
+            if j != i {
+                brought.insert(to);
+                fetched.insert(item);
+            }
+        }
+    }
+    let kin = crate::feuds::kin(w, a.id);
+    let (weight, to) = hungry
+        .into_iter()
+        .filter(|p| !holding.contains(&p.id) && !brought.contains(&p.id))
+        .filter_map(|p| {
+            let op = a.opinion_of(p.id);
+            let ours =
+                kin.contains(&p.id) || (op >= GIVE_FRIEND && !crate::feuds::across(w, a.id, p.id));
+            (ours && nav.reach(me, p.pos)).then(|| {
+                (
+                    (GIVE_HUNGRY - p.needs.hunger) * 4.0 * (0.5 + op.clamp(0.0, 1.0)),
+                    p,
+                )
+            })
+        })
+        .max_by(|x, y| x.0.total_cmp(&y.0).then(y.1.id.cmp(&x.1.id)))?;
+    let carried = w
+        .items
+        .iter()
+        .filter(|it| it.kind.is_food() && it.place == ItemPlace::Carried(a.id))
+        .max_by(|x, y| {
+            x.kind
+                .nutrition_hours()
+                .total_cmp(&y.kind.nutrition_hours())
+                .then(y.id.cmp(&x.id))
+        });
+    let (item, at) = match carried {
+        Some(it) => (it.id, to.pos),
+        None => {
+            let (_, eaten) = spoken_for(w, i);
+            w.items
+                .iter()
+                .filter_map(|it| match it.place {
+                    ItemPlace::Ground(p) if it.kind.is_food() && !it.kind.is_cookable() => {
+                        Some((it, p))
+                    }
+                    _ => None,
+                })
+                .filter(|(it, p)| {
+                    p.dist(me) <= GIVE_FETCH
+                        && a.knowledge.get(Known::Item(it.id)).is_some()
+                        && !fetched.contains(&it.id)
+                        && eaten.get(&it.id).is_none_or(|n| it.count > *n)
+                        && w.reservations
+                            .is_free_for(crate::work::ResKey::Item(it.id), a.id)
+                        && !crate::systems::hazards::under_water(w, *p)
+                        && nav.reach(me, *p)
+                })
+                .min_by_key(|(it, p)| (p.dist(me), it.id))
+                .map(|(it, p)| (it.id, p))?
+        }
+    };
+    Some((weight, Goal::GiveFood(to.id, item, at)))
+}
+
 fn spoken_for(
     w: &World,
     i: usize,
@@ -1845,6 +1981,7 @@ fn choose(
             | Goal::Drink(t, _)
             | Goal::VisitGrave(t, _)
             | Goal::Chore(_, t)
+            | Goal::GiveFood(_, _, t)
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
@@ -2377,6 +2514,13 @@ fn choose(
                 (1.1 + 0.5 * skill + family) * dist_discount(p.pos),
                 Goal::Tend(p.id, p.pos),
             );
+        }
+    }
+    // OST-379: one who has eaten takes food to kin or a friend going hungry nearby. Feeding
+    // one's own is securing food (rule 7, D56), not leisure, so it is not gated.
+    if !owns_something && !a.is_child(now) {
+        if let Some((weight, g)) = give_food(w, i) {
+            consider(weight, g);
         }
     }
     // Sleep: at night or when tired; prefer a known free bed.

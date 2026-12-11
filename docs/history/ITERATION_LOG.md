@@ -590,3 +590,26 @@ No host is sent in the first three days, and the new `Site` fields are not saved
 or 0. Tick 0 is world generation, which this does not touch. A longer run's saved state moves
 once a host is routed or driven off (its tick is kept in `beaten`), and what happens moves once
 a place has had three hosts beaten in a year.
+
+## 2026-12-10 — A fed parent carries a meal to a starving child (OST-379, #265)
+
+An adult who has eaten (hunger 0.6 or more) now takes food to kin, or to a friend not across a
+feud, who is going hungry (under 0.3) and awake within 30 tiles: the most nourishing food they carry,
+else the nearest food ready to eat they know of on the ground within 20 tiles, the stores
+included (D124). One is handed over; the one fed
+thinks 0.15 better of the giver and owes them. `GaveFood` is Notable once a pair a day. The
+sharing census counts the gifts: over 120 days, 22 on seed 5 (Steady) and 54 on seed 6 (Relentless).
+Starving person-hours do not fall (seed 5: 94 on main, 98 here; seed 6: 90 and 99), because on
+both builds about 9 in 10 of them are spent with food already in hand.
+
+Seed 7's day-3 digest moves and seed 3's does not: in the first three days (Steady) the sharing
+census counts 2 gifts on seed 7 and none on seed 3, and weighing a gift that is not made changes
+nothing (no rng is drawn). Tick 0 is world generation, which this does not touch.
+`tools/ci_digests.py` on main `8c5ca51` and on this branch:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `accff0261a7f7ae2f27f2341c5b1774b82d97920f954463aadd94d0b1e109966` |
