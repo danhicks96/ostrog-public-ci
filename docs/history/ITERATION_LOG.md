@@ -627,3 +627,15 @@ gives the same four on main `8c5ca51` and on this branch:
 
 The digest covers every person's observations, so this means nobody in the opening three days
 stands out in heat over their comfort. A run into summer moves once someone does.
+## 2026-12-10 — A lean-to is struck once its owner has had a bed three days (OST-601, #119)
+
+Once a day at 07:41 `building::step` looks over finished lean-tos. One whose owner owns a finished
+bed is struck three days after that was first seen, and a log and a hide are left on its tile; one
+within 12 tiles of a camp its community left stands with the camp (D41). No structure is given an
+owner in play yet (OST-359 will carry a builder's ownership onto their lean-to), so no run changes
+until then, and `World::spare_lean_tos` is not saved while it is empty. `tools/ci_digests.py` on
+this branch gives main's four digests at `8c5ca51`: seed 3 tick 0
+`eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`, day 3
+`72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8`; seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
+`b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0`.
