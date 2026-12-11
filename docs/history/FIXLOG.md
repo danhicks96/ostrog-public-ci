@@ -57,6 +57,32 @@
   nearest peopled place, "to be alone a while, after quarrelling with" that person. On the old
   code they never go for such a reason. `tests/journeys.rs::a_contented_solitary_one_stays`: the
   same person at stress 0 with nothing on their mind never goes off to be alone in 200 days.
+## 2026-12-10 — Mirre leans what the valley has not felt lately, not what a die says (OST-167, #82)
+
+- Symptom: Mirre answered plenty on seed 5 by leaning sickness over the valley for 5 days on
+  day 22 and again for 3 days on day 30, with nobody ill to spread it from. Its answers over the
+  valley followed no pattern a valley could come to notice (design-organic.md section 8).
+- Cause: Mirre's arm of `deity::answer` drew everything from the day's deity stream: plenty and
+  a hard stretch were answered on a 2-in-5 roll, the lever was a five-sided die (dry storms,
+  cold, herds, sickness or a neighbour's harvest), the days were drawn from 2 to 6, and the
+  neighbour was `nearest_inhabited`'s weighted draw. Nothing read the valley or what Mirre had
+  leaned before.
+- Fix: `deity::mirre_lever` chooses from the levers that can bite now: the cold in autumn or
+  winter, dry storms after two dry days (`World::dry_hours` at 48 or more), sickness while
+  someone of the valley is ill, the herds while a grazing kind (`animals::HERD_KINDS`, the kinds
+  the herd lean breeds) is under half its cap, and the harvest of the nearest inhabited place
+  (fewest travel days, ties by id). Of those it leans the one it leaned longest ago, ties by
+  `Lever` order, kept in the appended `Watch::mirre_last` (the tick of each lever's last lean,
+  serde-defaulted and not saved while all zero). It leans for 2 days and one more for each day
+  since the last major event, at most 6; strengths are unchanged. Plenty and a hard stretch
+  are answered once Mirre has leaned nothing for 5 days, in place of the roll. No stream is
+  read in this arm. Neighbours' hunger and plenty (OST-168) and Hask's draw are unchanged.
+- Guards: `tests/pacing.rs::mirre_leans_what_has_not_been_felt_lately` (a winter quiet after
+  the cold, nobody ill: not cold or sickness; the next summer after three dry days: dry storms)
+  and `tests/pacing.rs::mirre_is_the_same_on_two_runs` (the same autumn valley a year and two
+  years on gives the same answer). On the old code the second answers sickness, cold and dry
+  storms in the three years, and the first answers the herds in summer.
+
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

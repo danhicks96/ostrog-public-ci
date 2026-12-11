@@ -1794,21 +1794,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deity.rs:85 | sickness |
 | deity.rs:86 | the herds |
 | deity.rs:87 | the wolves |
-| deity.rs:139 | Aun |
-| deity.rs:140 | who keeps the balance |
-| deity.rs:144 | Hask |
-| deity.rs:145 | who tests the strong |
-| deity.rs:149 | Mirre |
-| deity.rs:150 | who is amused |
-| deity.rs:160 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
-| deity.rs:164 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
-| deity.rs:168 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
-| deity.rs:197 | fight |
-| deity.rs:197 | killed |
-| deity.rs:197 | stranger |
-| deity.rs:360 | for the killing of {dead}, by {}'s will |
-| deity.rs:397 | the valley |
-| deity.rs:404 | a far place |
+| deity.rs:147 | Aun |
+| deity.rs:148 | who keeps the balance |
+| deity.rs:152 | Hask |
+| deity.rs:153 | who tests the strong |
+| deity.rs:157 | Mirre |
+| deity.rs:158 | who is amused |
+| deity.rs:168 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
+| deity.rs:172 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
+| deity.rs:176 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
+| deity.rs:205 | fight |
+| deity.rs:205 | killed |
+| deity.rs:205 | stranger |
+| deity.rs:368 | for the killing of {dead}, by {}'s will |
+| deity.rs:398 | the valley |
+| deity.rs:405 | a far place |
 | delving.rs:67 | iron and copper for the smelter |
 | delving.rs:68 | tin to make bronze |
 | delving.rs:69 | silver or gold to set a gem in |
@@ -3322,9 +3322,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1103 | ear |
 | systems/animals.rs:1103 | flank |
 | systems/animals.rs:1151 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1219 | old age |
-| systems/animals.rs:1240 | old age |
-| systems/animals.rs:1528 | taken by a centipede |
+| systems/animals.rs:1220 | old age |
+| systems/animals.rs:1241 | old age |
+| systems/animals.rs:1529 | taken by a centipede |
 | systems/arms.rs:114 | of unknown make |
 | systems/arms.rs:170 | brought down game |
 | systems/arms.rs:171 | fed its people through a winter of hunts |
