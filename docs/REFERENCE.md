@@ -1422,7 +1422,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3527 strings (click to open)</summary>
+<details><summary>3539 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2916,6 +2916,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:102 | flee |
 | mind/problems.rs:103 | try something else |
 | mind/telling.rs:62 | which {} is the bad one |
+| mind/thoughts.rs:310 | quarrelled with {name} |
+| mind/thoughts.rs:311 | grieving for {name} |
+| mind/thoughts.rs:312 | saw {name} die |
+| mind/thoughts.rs:313 | saw {name} break down |
+| mind/thoughts.rs:314 | afraid of {name} |
+| mind/thoughts.rs:315 | angry with {name} |
+| mind/thoughts.rs:316 | glad of {name} |
+| mind/thoughts.rs:317 | in awe of {name} |
+| mind/thoughts.rs:318 | ashamed before {name} |
+| mind/thoughts.rs:319 | mourning {name} |
+| mind/thoughts.rs:320 | reminded of {name} |
+| mind/thoughts.rs:321 | missing {name} |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |

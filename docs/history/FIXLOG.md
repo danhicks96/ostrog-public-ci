@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-10 — the mood's reasons say who a thought is about (OST-213, #267)
+
+- Symptom: the inspect panel gave a low mood "because: quarrelled, slept on the ground", never
+  with whom. The quarrel thought already held the other side (OST-209) and a carried feeling's
+  thought held its object (OST-211), but the line read like a stat, not a story.
+- Cause: `view::why::because` named each kind by its bare `ThoughtKind::label` and never read
+  `Thought::about`.
+- Fix: `ThoughtKind::label_about(name)`, beside `label`, words a thought with its person
+  ("quarrelled with Huflio", "grieving for Gooskge", "saw Rossa die"); a kind with no place for a
+  name keeps its label. For each of the two kinds it names, `because` now names the person whose
+  copies of that kind add most to the mood (`Thoughts::sum_about`), found among the valley's
+  people or those away. A kind about nobody, or about one of the lost nobody has found yet
+  (`view::known::is_unfound`), keeps its bare label. View only: no sim state changes.
+- Guard: `tests/why.rs::because_names_who_a_thought_is_about` has A and B quarrel through a real
+  `Quarrelled` event taken by `systems::strain::observe`. A's line is "quarrelled with B" and B's
+  is "quarrelled with A"; a quarrel with one of the unfound lost stays "quarrelled". On the old
+  code it fails: A's line is "quarrelled".
+
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
 - Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
