@@ -3674,7 +3674,7 @@ Living world and watcher. In DF and RimWorld, each piece of furniture exists bec
 
 ### OST-601 · Lean-tos would litter the camp once everyone has beds: strike one when its owner has a bed
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 It keeps the camp's look honest, and the logs and hides go back to the store. Tracking issue: [#119](https://github.com/danhicks96/ostrog-public-ci/issues/119).
 
@@ -3752,7 +3752,7 @@ Every mood change in this group of items needs a before/after number. Without on
 
 ### OST-206 · Cheerful and downcast people have the same mood: temperament never sets a baseline
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 In The Sims a cheerful or gloomy temperament shifts the resting emotion; here two people of opposite temperament cannot be told apart by mood. Tracking issue: [#245](https://github.com/danhicks96/ostrog-public-ci/issues/245).
 
@@ -3806,7 +3806,7 @@ Once routine positives habituate (OST-210) and stacks are bounded (OST-209), the
 
 ### OST-213 · The mood panel says "a quarrel" but not with whom: name the subject of each thought
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 "Mood: low, because: a quarrel with Huflio, grieving for Gooskge" is a story; "a quarrel, grieving" is a stat. Tracking issue: [#267](https://github.com/danhicks96/ostrog-public-ci/issues/267).
 
@@ -4110,7 +4110,7 @@ Inner life. Someone who keeps late is the last at the fire. That is a picture a 
 
 ### OST-264 · Everyone needs exactly eight hours' sleep and tires at exactly the same rate
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Inner life. Some people need nine hours and some get by on six and a half. Tracking issue: [#419](https://github.com/danhicks96/ostrog-public-ci/issues/419).
 
@@ -4442,7 +4442,7 @@ Inner life and watcher. The Sims' children have their own needs and their own pl
 
 ### OST-304 · Children become friends by standing four tiles apart, whatever they are doing
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Friendship from play should come from playing (OST-303). Tracking issue: [#480](https://github.com/danhicks96/ostrog-public-ci/issues/480).
 
@@ -4860,7 +4860,7 @@ A parent's dread of the river shaping a child is how fears become family and cul
 
 ### OST-378 · No food or thing on the ground is anyone's: add a keeper to items, set when stowed in a household's chest
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack that is not in hand. Tracking issue: [#263](https://github.com/danhicks96/ostrog-public-ci/issues/263).
 
