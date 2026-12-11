@@ -625,6 +625,17 @@ is 0 for a person with no profile (legacy saves). The alive report gains `mood_t
 
 Mood is saved, so the day-3 digests move; tick 0 is world generation, which this does not touch.
 `tools/ci_digests.py` on main at `8c5ca51` and on this branch merged with it:
+## 2026-12-11 — How far along a want is (OST-335, #511)
+
+`aims::progress` reads world state per want kind and takes the want (`&Aim`). Its only reader is
+the daily `aims` stage, which closes a want as met at 1. The change is when a want for making
+something fine in crafting ends: it is now met by a storied piece made since the want was taken
+up at quality 0.85 or more, not by the skill level reaching 12, so most now run out instead. A
+bed is met as before (or by an owned, finished sleeping place, which nothing sets yet), and the
+other readings stay below 1 until the want's end. Nothing else reads wants, so only `AimTaken`
+lines and the wants' end states change.
+
+`tools/ci_digests.py` gives main's four digests (main `8c5ca51`, this branch merged with it):
 
 | run | main `8c5ca51` | this branch |
 |---|---|---|
@@ -683,3 +694,8 @@ against this branch:
 | seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `73251f82a5355b0cb51b1c67935b1bde5dc90fb5cbf6c87243c3d1e42c104965` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `345d38c377cff141652986b50e08066e6abeefeaccdb072ebc063f3bcf7a4cab` |
+`aims_census` over 90 days: seed 2 is the same line for line (only bed wants form). Seed 1 is the
+same through day 73, when main closes a want to make something fine on skill and this branch
+keeps it. At day 90, wants formed are 10 make-fine and 8 bed on main against 9 and 8 here, and the
+wants ended are 8 met and 4 expired against 5 met and 5 expired. Grown people are the same count on
+every day of both seeds.

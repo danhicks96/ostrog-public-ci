@@ -217,6 +217,31 @@
   least 1. The scene's colony runs itself for 20 days; with this change three people starve there
   on day 19, and their bereavements are followed too. Over 60 days of seeds 1 to 8 the same number
   of people die as on main (17).
+## 2026-12-11 — how far along a want is, read from what is there (OST-335, #511)
+
+- Symptom: `aims::progress` read stand-ins, not the want. A bed of their own was "met" by any one
+  night in a bed, and a bed that was theirs read 0 while the nights on the ground went on. Making
+  something fine was met by the skill level alone, with nothing made. Winning someone over read
+  the holder's liking for them, which says nothing of how far they have come together.
+- Cause: the first slice (OST-324) wrote one line per kind from the nearest field to hand, and
+  took only the kind, so it could not ask what had happened since the want was taken up.
+- Fix: `progress(w, i, &Aim)` (it takes the want, for its `since`). Pure: no RNG, no writes (D55).
+  `OwnBed` reads 1 for a finished sleeping place whose `Structure.owner` is the holder; until
+  beds are claimed (#1090) a night in a bed after the nights on the ground still counts; short
+  of both, the share of materials brought to an unfinished order of the holder's own for a
+  sleeping place. `Win(x)` reads 1 when paired with x, else the holder's own familiarity with x
+  / 0.8 (never x's mind). `MakeFine(Crafting)` reads the best quality of a storied piece the
+  holder made since `since`, / `legend::FINE`, capped at 1. `GetEven` reads 0 (an event closes
+  it, OST-342). Readings short of the end stop at 0.95, so only the end itself closes a want.
+  `MakeFine(Construction)` and `MakeFine(Cooking)` keep the skill reading: nothing records who
+  raised a wall or cooked a meal. `SeePlace`, `LearnCraft`, `KeepSafe` and `HomeForHousehold` do
+  not exist yet.
+- Guards: unit tests in `crates/hf-sim/src/aims.rs`: `progress_of_own_bed_is_one_when_owned`,
+  `progress_of_make_fine_tracks_best_quality`, `progress_of_win_is_one_when_paired`,
+  `progress_of_win_reads_only_the_holders_familiarity`, `progress_of_get_even_is_zero`,
+  `progress_is_pure_and_does_not_touch_rng`. With the old readings in place the first, second and
+  fourth fail (an owned bed reads 0, skill alone reads 1, familiarity 0.4 reads 0).
+  `tests/aims.rs::progress_reads_only_the_holders_own_view` now sets familiarity.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.
