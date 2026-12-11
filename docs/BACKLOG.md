@@ -3806,7 +3806,7 @@ Once routine positives habituate (OST-210) and stacks are bounded (OST-209), the
 
 ### OST-213 · The mood panel says "a quarrel" but not with whom: name the subject of each thought
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1057](https://github.com/danhicks96/ostrog-public-ci/pull/1057)
 
 "Mood: low, because: a quarrel with Huflio, grieving for Gooskge" is a story; "a quarrel, grieving" is a stat. Tracking issue: [#267](https://github.com/danhicks96/ostrog-public-ci/issues/267).
 
