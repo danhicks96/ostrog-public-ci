@@ -1890,7 +1890,19 @@ fn choose(
             Goal::Work { .. } | Goal::Chore { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
             _ => 1.0,
         };
-        m.clamp(0.7, 1.4)
+        let m = m.clamp(0.7, 1.4);
+        // OST-252: anger at the very person keeps one from seeking them out, below the band
+        // above. A quarrel's anger (0.4 by temperament, so 0.2 to 0.6) starts at the floor,
+        // 0.3; as it fades the lean lets go, and they come round within about a day.
+        match g {
+            Goal::Talk(o, _) => {
+                let n = a
+                    .feelings
+                    .toward(crate::mind::feelings::FeelingKind::Anger, *o);
+                (m * (1.0 - 2.5 * n)).max(0.3)
+            }
+            _ => m,
+        }
     };
     let gate = |g: &Goal| match g {
         Goal::Talk(..)
