@@ -1,5 +1,46 @@
 # Fix log
 
+## 2026-12-10 — what failed starts and walks cost in standing about (OST-270, #436)
+
+- Symptom: a walk with no way there ends in `Loitering { 40 }`, a work start that cannot be
+  planned or leased in the same, and a failure in act in 30 or 40 idle ticks. Seed 5 logged about
+  90 `plan_failed` a day, and nothing said how much of the 23.8% of hours spent loitering
+  (OST-267) was this standing about after a failure.
+- Cause: measurement gap, not a sim bug; no behaviour change. The day-shape census (#926) put a
+  failure's loiter under the goal last chosen, and a failed work start left no row in the debug
+  log at all.
+- Fix: `view::day_shape::DayShape::observe_failure(agent, reason)` holds a person's latest
+  failure; every `Loitering` or `Idle` tick they spend before their next decision or their next
+  other activity is counted against that reason (`report().after_failure`, by reason and
+  activity; `all_day` sums an activity over the day). `examples/day_shape.rs` feeds it each
+  `plan_failed` and `abandoned` row of the debug log (bar "interrupted by ...", a plan dropped for
+  a need), prints the person-hours a day by reason, and now follows the log when it rolls over to
+  `<path>.1` at `debuglog::MAX_BYTES` (32 MB, passed within the first weeks of a run; until now
+  nearly every row after that was lost to the reader). `start_work` writes an `abandoned` row,
+  "work not planned" or "work busy" (the station or stack held), when the debug log is on.
+- Answer (seeds 1-4, 200 days, `day_shape 200 <seed>` at `2d42105` plus this change): failures
+  cost 13.5-14.4 person-hours a day (0.48-0.66 a person, 0.57 pooled: about 34 minutes of each
+  person's day), 6.0-10.3% of loitering (7.8% pooled). Loitering itself was 23-27% of all hours.
+
+  | seed | people | cost (person-h/day) | of loitering | work not planned | work busy | failed walks | nothing to gather | they left |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | 24.1 | 14.0 | 7.5% | 7.96 | 3.64 | 0.43 | 1.46 | 0.36 |
+  | 2 | 20.5 | 13.5 | 10.3% | 11.02 | 0.42 | 0.60 | 0.91 | 0.33 |
+  | 3 | 30.1 | 14.4 | 6.0% | 9.92 | 0.35 | 0.96 | 2.60 | 0.37 |
+  | 4 | 24.4 | 14.4 | 8.1% | 9.04 | 3.64 | 0.10 | 1.19 | 0.35 |
+
+  Failed walks are "no path" plus "wet_route_rejected"; every other reason is under 0.1 a day.
+  Failed work starts are 71-88% of the cost: "work not planned" alone is 8-11 person-hours a day,
+  some 230-320 starts a day at 40 ticks each, so orders are chosen that the planner then cannot
+  plan. Failures are not the main cause of the loitering: about 90% of it follows a goal chosen
+  on purpose.
+- Guard: `tests/failed_plans.rs::failure_loiter_is_attributed`. A hungry person who knows only a
+  bush across water over the head sets out for it and finds no way; with the real step loop and
+  the debug log on, the census counts the next 40 ticks (39 loitering, the 40th idle as the
+  loiter runs out) against "no path", nothing against any other reason, and not the loitering
+  they choose next. It does not compile on the old code (no `observe_failure`, `after_failure`
+  or `all_day`).
+
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

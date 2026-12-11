@@ -1423,7 +1423,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3511 strings (click to open)</summary>
+<details><summary>3514 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3459,24 +3459,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1195 | wet_route_rejected |
 | systems/decide.rs:1197 | no path |
 | systems/decide.rs:1256 | the stores are ours |
-| systems/decide.rs:1499 | found |
-| systems/decide.rs:1499 | no_path |
-| systems/decide.rs:1504 | no path |
-| systems/decide.rs:1850 | no way there they know of |
-| systems/decide.rs:1852 | in the flood's way |
-| systems/decide.rs:1858 | found no way there lately |
-| systems/decide.rs:2003 | the ground there is under water |
-| systems/decide.rs:2004 | someone else is already at it |
-| systems/decide.rs:2007 | off work since they broke down |
-| systems/decide.rs:2009 | weighs nothing now |
-| systems/decide.rs:3066 | hunger |
-| systems/decide.rs:3071 | thirst |
-| systems/decide.rs:3076 | tiredness |
-| systems/decide.rs:3081 | days of food in store |
-| systems/decide.rs:3086 | night near with no bed or roof |
-| systems/decide.rs:3091 | arrival urge |
-| systems/decide.rs:3096 | leisure weight |
-| systems/decide.rs:3105 | nothing |
+| systems/decide.rs:1471 | work busy |
+| systems/decide.rs:1473 | work not planned |
+| systems/decide.rs:1475 | working |
+| systems/decide.rs:1508 | found |
+| systems/decide.rs:1508 | no_path |
+| systems/decide.rs:1513 | no path |
+| systems/decide.rs:1859 | no way there they know of |
+| systems/decide.rs:1861 | in the flood's way |
+| systems/decide.rs:1867 | found no way there lately |
+| systems/decide.rs:2012 | the ground there is under water |
+| systems/decide.rs:2013 | someone else is already at it |
+| systems/decide.rs:2016 | off work since they broke down |
+| systems/decide.rs:2018 | weighs nothing now |
+| systems/decide.rs:3075 | hunger |
+| systems/decide.rs:3080 | thirst |
+| systems/decide.rs:3085 | tiredness |
+| systems/decide.rs:3090 | days of food in store |
+| systems/decide.rs:3095 | night near with no bed or roof |
+| systems/decide.rs:3100 | arrival urge |
+| systems/decide.rs:3105 | leisure weight |
+| systems/decide.rs:3114 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4168,8 +4171,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/causes.rs:113 |   and it goes back further than this page follows. /  |
 | view/causes.rs:114 |   and the record of what caused that is missing. /  |
 | view/causes.rs:115 |   and before that, nothing the valley knows. /  |
-| view/day_shape.rs:61 | unknown |
-| view/day_shape.rs:62 | {name}:{goal} |
+| view/day_shape.rs:78 | unknown |
+| view/day_shape.rs:79 | {name}:{goal} |
 | view/director.rs:84 | settlement |
 | view/director.rs:84 | the settlement |
 | view/director.rs:85 | people |
