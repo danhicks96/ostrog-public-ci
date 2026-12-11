@@ -97,6 +97,8 @@ enum Goal {
     Watch(TilePos),
     /// Appended (OST-308, #483): a chore nobody posted, taken up of their own.
     Chore(ChoreKind, TilePos),
+    /// Appended (OST-228): go and find kin of someone whose death they saw, and tell them.
+    Tell(AgentId, TilePos),
 }
 
 /// A chore someone takes up without an order (OST-308, D29). Append-only.
@@ -144,6 +146,7 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
         Goal::SleepHere => ("sleep", "sleep where they are".to_string()),
         Goal::Watch(at) => ("keep_watch", format!("keep the night watch at {at}")),
         Goal::Talk(id, _) => ("talk", format!("talk with {}", who(*id))),
+        Goal::Tell(id, _) => ("bring_news", format!("find {} and tell them", who(*id))),
         Goal::Wander(at) => ("wander", format!("wander toward {at}")),
         Goal::Seek(at) => ("keep_together", format!("walk with a purpose to {at}")),
         Goal::Stock(at) => ("stock_the_store", format!("gather for the store at {at}")),
@@ -773,7 +776,7 @@ pub fn step(w: &mut World) {
                 bed: None,
                 until: tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64,
             },
-            Some(Goal::Talk(who, at)) => Activity::Going {
+            Some(Goal::Talk(who, at)) | Some(Goal::Tell(who, at)) => Activity::Going {
                 to: at,
                 then: Box::new(Activity::Talking {
                     with: who,
@@ -1516,6 +1519,14 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
     a.switches += 1;
 }
 
+/// What bringing the news of a death to its kin weighs before the walk (OST-228, D123): above
+/// an ordinary talk and a greeting.
+const NEWS_BASE: f32 = 1.8;
+
+/// Bringing the news while food or shelter is not secured (OST-228, rule 7): it gives way to
+/// them, so a walk with a purpose (1.0) or getting warm comes first.
+const NEWS_UNSECURED: f32 = 0.4;
+
 /// How long a homecoming stays news to greet (OST-275): an hour from when they came back.
 const GREET_WINDOW: u64 = TICKS_PER_HOUR;
 
@@ -1833,6 +1844,7 @@ fn choose(
             | Goal::Forage(t)
             | Goal::SleepBed(_, t)
             | Goal::Talk(_, t)
+            | Goal::Tell(_, t)
             | Goal::Wander(t)
             | Goal::Seek(t)
             | Goal::Stock(t)
@@ -2546,8 +2558,23 @@ fn choose(
             Goal::Talk(o.id, target),
         );
     }
+    // Bring the news (OST-228, D123): one who saw a death goes to find its kin among their own
+    // people who have not heard, and tells them (accounts.rs `news_for`). Not leisure, so rule
+    // 7's gate does not hold it back, and above an ordinary talk; but it gives way to food and
+    // shelter not secured. While they have news to bring they seek out nobody else to talk to.
+    let news = crate::accounts::news_for(w, i);
+    for &k in &news {
+        let o = &w.agents[k];
+        let adj = TilePos::new(o.pos.x, o.pos.y + 1, o.pos.z);
+        let target = if w.grid.walkable(adj) { adj } else { o.pos };
+        let held = if unsecured { NEWS_UNSECURED } else { 1.0 };
+        consider(
+            NEWS_BASE * held * dist_discount(o.pos),
+            Goal::Tell(o.id, target),
+        );
+    }
     // Talk: someone known nearby who is awake.
-    if social_p > 0.3 {
+    if social_p > 0.3 && news.is_empty() {
         // Company never outranks a real hunger.
         let urgency = social_p * 1.4 * a.talk_weight() * if hunger_p > 0.5 { 0.4 } else { 1.0 };
         for (k, b) in a.knowledge.iter_kind(|k| matches!(k, Known::Agent(_))) {

@@ -1620,6 +1620,13 @@ pub enum EventKind {
     GrudgeSetAside {
         site: String,
     },
+    /// Appended (OST-228): `teller`, who saw `dead` die, found `kin` of theirs and told them
+    /// (accounts.rs `break_news`).
+    BrokeTheNews {
+        teller: AgentId,
+        kin: AgentId,
+        dead: AgentId,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1781,6 +1788,7 @@ impl Event {
                 teller, listener, ..
             } => vec![*teller, *listener],
             GraveRead { agent, .. } => vec![*agent],
+            BrokeTheNews { teller, kin, .. } => vec![*teller, *kin],
             RoleLeft { agent, .. } => vec![*agent],
             Thinned { agent, .. } => vec![*agent],
             CameOver { agent } => vec![*agent],
@@ -2061,6 +2069,7 @@ impl Event {
             StoodAgainst { .. } => "stood_against",
             Routed { .. } => "routed",
             GrudgeSetAside { .. } => "grudge_set_aside",
+            BrokeTheNews { .. } => "broke_the_news",
             Shifted { .. } => "shifted",
             Rose { .. } => "rose",
             SocietyFormed { .. } => "society_formed",

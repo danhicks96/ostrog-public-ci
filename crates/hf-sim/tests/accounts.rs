@@ -449,3 +449,92 @@ fn a_small_child_is_not_told_of_a_death() {
         "a grown person is"
     );
 }
+
+/// OST-228: one who saw a death goes to find the partner and tells them, before anyone near
+/// them hears it. A witness by the dead, the partner 20 tiles off and three others near the
+/// witness (out of sight range of the death): the partner holds the account before any of the
+/// three. Guards against accounts passing only in whatever talk comes next (#316: on seed 8 a
+/// partner away from the death heard of it five days on, after 24 others).
+#[test]
+fn kin_are_told_first() {
+    let (mut w, ids) = valley(2281, 6);
+    let (dead, witness, partner) = (ids[0], ids[1], ids[2]);
+    let others = [ids[3], ids[4], ids[5]];
+    // Nobody is kin of anybody but the two partners.
+    for a in w.agents.iter_mut() {
+        a.partner = None;
+        a.mother = None;
+        a.father = None;
+        a.children.clear();
+        a.former.clear();
+    }
+    let (di, pi) = (idx(&w, dead), idx(&w, partner));
+    w.agents[di].partner = Some(partner);
+    w.agents[pi].partner = Some(dead);
+    put(&mut w, dead, 60, 60);
+    put(&mut w, witness, 62, 60);
+    put(&mut w, partner, 62, 80);
+    put(&mut w, others[0], 70, 58);
+    put(&mut w, others[1], 70, 62);
+    put(&mut w, others[2], 72, 60);
+    // Well fed and rested; the witness and the three would all welcome a talk.
+    for a in w.agents.iter_mut() {
+        a.needs.hunger = 0.9;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 1.0;
+        a.needs.warmth = 1.0;
+        a.needs.comfort = 1.0;
+        a.needs.social = 0.2;
+    }
+    hf_sim::systems::life::die(&mut w, dead, "fever".into());
+    let (row, _) = died_row(&w, dead);
+    let holds = |w: &World, id: AgentId| {
+        w.agents[idx(w, id)]
+            .accounts
+            .iter()
+            .any(|x| x.death == row && x.of == Some(dead))
+    };
+    assert!(holds(&w, witness), "the witness saw it");
+    assert!(!holds(&w, partner), "the partner did not see it");
+    for o in others {
+        assert!(!holds(&w, o), "the three near the witness did not see it");
+    }
+    let mut told = None;
+    let mut first_other = None;
+    let mut news = None;
+    for t in 0..(4 * TICKS_PER_HOUR) {
+        w.step();
+        news = news.or_else(|| {
+            w.last_events
+                .iter()
+                .find(|e| matches!(e.kind, EventKind::BrokeTheNews { kin, .. } if kin == partner))
+                .cloned()
+        });
+        if told.is_none() && holds(&w, partner) {
+            told = Some(t);
+        }
+        if first_other.is_none() && others.iter().any(|o| holds(&w, *o)) {
+            first_other = Some(t);
+        }
+        if told.is_some() {
+            break;
+        }
+    }
+    let told = told.expect("the partner was told within four hours");
+    assert!(
+        first_other.is_none_or(|o| o > told),
+        "the partner was told (tick {told}) before any of the three ({first_other:?})"
+    );
+    let acc = w.agents[idx(&w, partner)]
+        .accounts
+        .iter()
+        .find(|x| x.death == row)
+        .unwrap()
+        .clone();
+    assert_eq!(acc.teller, Some(witness), "by the one who saw it");
+    assert_eq!(acc.said, Said::Sickness, "as it was seen");
+    let news = news.expect("the telling is on record");
+    let line = hf_sim::view::narrate::line(&w, &news);
+    assert!(line.contains(" found "), "{line}");
+    assert!(line.ends_with(" was dead."), "{line}");
+}

@@ -1305,6 +1305,12 @@ pub fn line(w: &World, e: &Event) -> String {
             "{} stood at a grave and read it: {guess}.",
             named_as(w, e.tick, *agent)
         ),
+        BrokeTheNews { teller, kin, dead } => format!(
+            "{} found {} and told them {} was dead.",
+            named_as(w, e.tick, *teller),
+            named_as(w, e.tick, *kin),
+            named_as(w, e.tick, *dead)
+        ),
         RoleLeft { agent, role } => {
             format!("{} has stopped doing {} work.", named_as(w, e.tick, *agent), role)
         }
