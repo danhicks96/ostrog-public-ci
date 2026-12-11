@@ -1170,6 +1170,10 @@ const WILD_CAPS: [(Species, usize, f32); 11] = [
     (Species::Centipede, 2, 6.0),
 ];
 
+/// The grazing kinds the deity's herd lean breeds (`breed_and_age`); Mirre reads their numbers
+/// against their caps to know whether leaning the herds would bite (deity.rs, OST-167).
+pub const HERD_KINDS: [Species; 4] = [Species::Deer, Species::Boar, Species::Hare, Species::Duck];
+
 /// The cap on the wild kind `s` before herd leaning (`breed_and_age`); None for any other.
 /// Read by the ecology census (#1665, FIXLOG 2026-11-16).
 pub fn wild_cap(s: Species) -> Option<usize> {
@@ -1192,10 +1196,7 @@ fn breed_and_age(w: &mut World) {
     // The deity may lean the herds (deity.rs): grazers breed faster and the valley holds more.
     let herds = w.lean(crate::deity::Lever::Herds, crate::deity::Scope::Valley);
     for (species, cap, life_years) in caps {
-        let grazer = matches!(
-            species,
-            Species::Deer | Species::Boar | Species::Hare | Species::Duck
-        );
+        let grazer = HERD_KINDS.contains(&species);
         let (cap, chance) = if grazer {
             ((cap as f32 * herds.clamp(0.5, 1.6)) as usize, 0.06 * herds)
         } else {

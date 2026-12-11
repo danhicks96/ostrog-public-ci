@@ -6,7 +6,7 @@ use hf_sim::deity::{Lever, Motive, Scope, Trigger};
 use hf_sim::engine::Engine;
 use hf_sim::events::{Event, EventKind, Severity};
 use hf_sim::items::ItemKind;
-use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::time::{Season, DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::World;
 use std::collections::BTreeSet;
 
@@ -358,4 +358,81 @@ fn feed_run(seed: u64) -> bool {
         }
     }
     false
+}
+
+/// A Whimsical valley (seed 5) one tick before Mirre's 04:00 look, on the first day of `season`
+/// at least `year` years on: a week since anything major, nobody ill, nothing answered yet, and
+/// `dry` hours without rain (OST-167).
+fn mirre_staged(season: Season, year: u64, dry: u32) -> World {
+    let mut w = opened(5, Engine::Whimsical);
+    let mut day = w.meta.tick / TICKS_PER_DAY + 10 + year * DAYS_PER_YEAR;
+    loop {
+        w.meta.tick = day * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + 10;
+        if w.calendar().season == season {
+            break;
+        }
+        day += 1;
+    }
+    w.deity_watch.last_major = w.meta.tick - 8 * TICKS_PER_DAY;
+    w.deity_watch.plenty_days = 0;
+    w.deity_watch.hard_days = 0;
+    w.deity_answers.clear();
+    for a in w.agents.iter_mut() {
+        a.body.illness = None;
+    }
+    w.dry_hours = dry;
+    w
+}
+
+/// Mirre's answer to the long quiet at its next look: (lever, scope, strength, days).
+fn mirre_answers(w: &mut World) -> (Lever, Scope, f32, u64) {
+    w.step();
+    let a = w
+        .deity_answers
+        .iter()
+        .find(|a| a.trigger == Trigger::LongQuiet)
+        .expect("Mirre answers a long quiet");
+    (
+        a.lever,
+        a.scope,
+        a.strength,
+        (a.until - a.from) / TICKS_PER_DAY,
+    )
+}
+
+#[test]
+fn mirre_leans_what_has_not_been_felt_lately() {
+    // Winter, a long quiet, the cold leaned three days ago and nobody ill: neither the cold
+    // again nor a sickness with nobody to spread it from.
+    let mut w = mirre_staged(Season::Winter, 0, 0);
+    w.deity_watch.mirre_last[Lever::Cold as usize] = w.meta.tick - 3 * TICKS_PER_DAY;
+    let (lever, ..) = mirre_answers(&mut w);
+    assert!(
+        lever != Lever::Cold && lever != Lever::Sickness,
+        "Mirre leaned {lever:?} in a winter quiet after the cold, with nobody ill"
+    );
+    assert_eq!(
+        w.deity_watch.mirre_last[lever as usize], w.meta.tick,
+        "what Mirre leaned is remembered"
+    );
+    // The next summer, after three dry days, remembering what it leaned in winter: dry storms,
+    // which the valley has not felt from Mirre at all.
+    let last = w.deity_watch.mirre_last;
+    let mut w = mirre_staged(Season::Summer, 1, 72);
+    w.deity_watch.mirre_last = last;
+    let (lever, scope, ..) = mirre_answers(&mut w);
+    assert_eq!((lever, scope), (Lever::DryStorms, Scope::Valley));
+}
+
+#[test]
+fn mirre_is_the_same_on_two_runs() {
+    // The same valley staged on the same day of autumn in three different years: Mirre's day
+    // stream differs each time, and its answer must not (no stream read in Mirre's arm).
+    let answers: Vec<_> = (0..3)
+        .map(|year| mirre_answers(&mut mirre_staged(Season::Autumn, year, 0)))
+        .collect();
+    assert!(
+        answers.windows(2).all(|p| p[0] == p[1]),
+        "the same valley answered differently: {answers:?}"
+    );
 }
