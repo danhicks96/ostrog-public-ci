@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-10 — dangerous heat is noticed as heat (OST-472, #190)
+
+- Symptom: a person out in heat above their people's comfort lost comfort and rest and was given
+  a `Hot` thought, but kept no record of it. `ObservationKind::Heat` was never written, so no
+  lesson about shade, water or shelter (`docs/design-minds-observation.md` section 7) had a
+  first link to grow from.
+- Cause: `cold_step`'s heat branch (`systems/hazards.rs`) only touched needs and thoughts; it
+  never called `Learning::observe`.
+- Fix: the heat branch also records a direct `Heat` observation where the person stands, at
+  strength (degrees over comfort, halved under a tree's shade) / 10, at most 1. It runs on the
+  same terms as the heat itself: outdoors, above ground and awake. `Learning::observe`'s
+  unchanged-cue rule refreshes the tile's entry while the reading holds within 0.05 and adds a
+  delta only when it changes materially, under the usual cap of 128. `Heat` joins the hand-kept
+  list of written cues in `mind/learning.rs`'s `reserved_cues_are_listed`. No rng.
+- Guards: `tests/hazards.rs::heat_is_noticed_as_heat`: at 38 °C on a summer midday, one person on
+  open ground holds a `Heat` observation at their tile after one game hour, and one indoors in a
+  wooden house holds none. On the old code it fails: the one outdoors has no `Heat` observation.
+
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
 - Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's

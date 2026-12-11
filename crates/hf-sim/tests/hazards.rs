@@ -285,6 +285,57 @@ fn a_tree_shades_from_the_heat() {
 }
 
 #[test]
+fn heat_is_noticed_as_heat() {
+    // OST-472: dangerous heat leaves an observation a lesson could grow from, not just a
+    // passing "hot" thought. One person bakes on open ground; the other is indoors.
+    let mut w = meadow(1729);
+    let ids = w.found_party(2);
+    w.meta.autoplan = false;
+    w.meta.tick = 7 * TICKS_PER_DAY + TICKS_PER_HOUR * 12; // summer midday
+    w.build_house(40, 40, 7, 6, 1, Material::WOOD, Material::WOOD);
+    w.rebuild_caches();
+    w.ensure_nav();
+    let i_out = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let i_in = w.agents.iter().position(|a| a.id == ids[1]).unwrap();
+    let p_out = TilePos::new(10, 10, 2);
+    let p_in = TilePos::new(43, 42, 2);
+    let mut hot = w.weather;
+    hot.temperature_c = 38.0;
+    hot.sky = hf_sim::systems::weather::Sky::Clear;
+    w.force_weather = Some(hot);
+    // One game hour: `cold_step` runs once in it.
+    for _ in 0..TICKS_PER_HOUR {
+        for (j, p) in [(i_out, p_out), (i_in, p_in)] {
+            w.agents[j].activity = hf_sim::mind::Activity::Loitering { ticks_left: 100 };
+            w.agents[j].pos = p;
+            w.agents[j].from = p;
+            w.agents[j].path.clear();
+            w.agents[j].needs.hunger = 0.9;
+        }
+        w.step();
+    }
+    let heat = |i: usize| {
+        w.agents[i]
+            .learning
+            .observations
+            .iter()
+            .filter(|o| o.kind == hf_sim::mind::ObservationKind::Heat)
+            .copied()
+            .collect::<Vec<_>>()
+    };
+    let out = heat(i_out);
+    assert!(
+        out.iter().any(|o| o.pos == p_out && o.strength > 0.0),
+        "the one outdoors noticed the heat where they stood: {out:?}"
+    );
+    assert!(
+        heat(i_in).is_empty(),
+        "the one indoors noticed no heat: {:?}",
+        heat(i_in)
+    );
+}
+
+#[test]
 fn fire_spreads_unchecked() {
     // Nobody on the map: a grass fire in a dry summer spreads until it runs out of grass.
     let mut w = meadow(1703);

@@ -567,3 +567,26 @@ Before the merge, on main at `f61c2f9`, day 3 was seed 3
 same because no fear is passed in the first three days, and an empty `from` is not saved. Tick 0
 is world generation, which this does not touch. A longer run moves once someone fears the ice and
 talks with a friend or spends an evening with their child.
+
+## 2026-12-10 — Dangerous heat is noticed as heat (OST-472, #190)
+
+A person out in heat above their people's comfort (outdoors, above ground, awake: the same terms
+as the comfort and rest loss and the `Hot` thought) now also records a direct `Heat` observation
+at their tile, at strength (degrees over comfort, halved under a tree's shade) / 10, at most 1.
+`Learning::observe` refreshes the entry while the reading holds and adds a delta only when it
+changes by 0.05 or more. No decision reads the cue yet (a person's experience view lists it as
+"heat"); it is the first link toward the desert-heat scenario in
+`docs/design-minds-observation.md` section 7.
+
+The digests do not move. `tools/ci_digests.py` gives the same four on main `8c5ca51` and on this
+branch:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
+
+The digest covers every person's observations, so this means nobody in the opening three days
+stands out in heat over their comfort. A run into summer moves once someone does.
