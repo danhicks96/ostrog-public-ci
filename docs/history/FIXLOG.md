@@ -41,6 +41,32 @@
   store and handed over raw were eaten raw (2 hours each) instead of cooked into meals (6 hours,
   D33), and a sleeper wakes to eat when they must anyway. With both left out the test finds 5,
   against 7 with no gifts at all.
+## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
+
+- Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.
+  On seed 8, Nis sent 26 hosts in 290 days, and all but one were routed. A feud that can only
+  repeat is noise in the record, not a story.
+- Cause: a rout added 1 to the town's grudge (`threat::rout`), and so did every raider hurt, kept
+  or exiled to them. The grudge went back to 0 only when the next host set out, so each defeat
+  refilled it for the next host. Nothing let a town give up.
+- Fix: `expedition::Site` gains `beaten` (the ticks of its hosts routed or driven off, at most a
+  year old) and `grudge_set_aside_until`. Both are serde-defaulted and not written while empty or
+  0, so old saves and untroubled places encode as before. `threat::rout` (for a host) and a host's
+  `siege::Ending::DrivenOff` push the tick. In `threat::sites_daily`, before the host roll, a
+  place with 3 (`BEATEN_SET_ASIDE`) or more entries in the last year (20 days) sets its grudge
+  to 0, clears `beaten`, sets it aside for 40 days (`GRUDGE_SET_ASIDE_DAYS`) and pushes the
+  appended Major `EventKind::GrudgeSetAside { site }` (`grudge_set_aside`), "Nis has had enough
+  of the valley's spears, for now." While it is set aside the grudge sends no host, and it does
+  not rise: every rise (`threat`, `siege::keep`, `justice::exile`) now goes through
+  `Site::aggrieve`. No rng. D121.
+- Guard: `tests/sieges.rs::a_beaten_town_sets_its_grudge_aside` sends three hosts from one place
+  through `World::step` and drives each one off (camped, half or more lost). It checks for one
+  `GrudgeSetAside` within the year, the grudge at 0 and the narration line. Then, on each of the
+  forty mornings, it gives the place a full grudge again and runs `threat::step` at the hour of
+  `sites_daily`: no host comes, and it is not set aside again. Once the forty days are out, a
+  host comes. On the old code it does not compile (`GrudgeSetAside` does not exist). With the
+  set-aside skipped it fails at `one set aside` (0, not 1), and without the host gate it fails
+  at `a host on day 17 of the forty`.
 ## 2026-12-10 — retire the unused intentions module and keep its two chances in aims (OST-325, #501)
 
 - Symptom: `mind/intentions.rs` (522 lines: an intention lifecycle with free-string kinds and

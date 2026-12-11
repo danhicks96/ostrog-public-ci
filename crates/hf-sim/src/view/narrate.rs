@@ -1136,6 +1136,9 @@ pub fn line(w: &World, e: &Event) -> String {
         Routed { site, lost } => format!(
             "The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home."
         ),
+        GrudgeSetAside { site } => {
+            format!("{site} has had enough of the valley's spears, for now.")
+        }
         Shifted { agent } => format!(
             "Under the full moon {} went out in a beast's shape.",
             named_as(w, e.tick, *agent)
