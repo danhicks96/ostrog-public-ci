@@ -2914,7 +2914,7 @@ Story engine. In Dwarf Fortress, a siege's size reflects the civilisation behind
 
 ### OST-119 · A town routed three times in a year never gives up its grudge: let it set the grudge aside, on record
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1062](https://github.com/danhicks96/ostrog-public-ci/pull/1062)
 
 Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the valley's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
 
