@@ -3676,7 +3676,7 @@ Living world and watcher. In DF and RimWorld, each piece of furniture exists bec
 
 ### OST-601 · Lean-tos would litter the camp once everyone has beds: strike one when its owner has a bed
 
-**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1059](https://github.com/danhicks96/ostrog-public-ci/pull/1059)
 
 It keeps the camp's look honest, and the logs and hides go back to the store. Tracking issue: [#119](https://github.com/danhicks96/ostrog-public-ci/issues/119).
 

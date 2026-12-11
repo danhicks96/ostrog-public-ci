@@ -174,6 +174,9 @@ pub struct World {
     /// Dirt tracked onto house floors, keyed by the floor tile (OST-318): mud carried in on
     /// people's feet (systems/movement.rs). `houses::room_stats` sums a house's tiles.
     pub floor_dirt: std::collections::BTreeMap<crate::ids::TilePos, f32>,
+    /// Lean-tos whose owner has a bed of their own, and the tick that was first seen
+    /// (building.rs, OST-601): struck three days on.
+    pub spare_lean_tos: std::collections::BTreeMap<crate::ids::StructureId, u64>,
     /// The species generated for this world (P6), by index from species::GENERATED.
     pub generated: Vec<&'static crate::species::SpeciesDef>,
     /// Work someone wants done, and why (project.rs, P0): open ones and the last fifty ended.
@@ -379,6 +382,7 @@ impl World {
             engravings: Default::default(),
             built_of: Default::default(),
             floor_dirt: Default::default(),
+            spare_lean_tos: Default::default(),
             projects: Vec::new(),
             channels: Vec::new(),
             next_project_id: 0,

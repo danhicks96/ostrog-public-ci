@@ -82,6 +82,26 @@
   and `tests/pacing.rs::mirre_is_the_same_on_two_runs` (the same autumn valley a year and two
   years on gives the same answer). On the old code the second answers sickness, cold and dry
   storms in the three years, and the first answers the herds in summer.
+## 2026-12-10 — strike a lean-to once its owner has had a bed three days (OST-601, #119)
+
+- Symptom: nothing ever took a lean-to down. Once everyone has a bed of their own, the camp
+  would keep every shelter put up in the hard first nights, with two logs and two hides locked in
+  each.
+- Cause: no rule looked at a lean-to after it was built. `docs/design-homes.md` strikes a tent
+  when its household moves, but a lean-to had no such rule.
+- Fix: once a day at 07:41, after the morning's bed claims, `building::step` looks over finished
+  lean-tos. One whose owner owns a finished `Bed` is noted in the new `World::spare_lean_tos`
+  (saved, skipped when empty, so saves and digests are as before while it is) with the tick that
+  was first seen. `LEAN_TO_SPARE_DAYS` (3) on it is struck, and a log and a hide are left on its
+  tile for the haulers (ledger cause "lean-to struck"). If the owner loses the bed first, the
+  count starts again. A lean-to within 12 tiles of a left camp's home (the reach of
+  `houses::lean_to_site`) stands with the camp, as D41 has it. No rng. Today no structure is given
+  an owner in play (OST-359 carries a builder's ownership onto their lean-to), so a run does not
+  change until then. The issue's second case, a lean-to whose owner has been gone or dead ten
+  days, is not done here.
+- Guards: `tests/lean_to.rs::a_lean_to_is_struck_three_days_after_its_owner_has_a_bed` fails
+  without the daily strike (the lean-to still stands on day 3 at 08:00);
+  `a_lean_to_stands_while_its_owner_has_no_bed_or_its_camp_was_left` keeps the two that stay.
 
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
