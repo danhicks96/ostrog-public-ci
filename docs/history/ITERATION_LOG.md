@@ -571,18 +571,20 @@ talks with a friend or spends an evening with their child.
 ## 2026-12-10 — A fed parent carries a meal to a starving child (OST-379, #265)
 
 An adult who has eaten (hunger 0.6 or more) now takes food to kin, or to a friend not across a
-feud, who is going hungry (under 0.3) within 30 tiles: what they carry, else the nearest food they
-know of on the ground within 20 tiles, the stores included (D124). One is handed over; the one fed
+feud, who is going hungry (under 0.3) and awake within 30 tiles: the most nourishing food they carry,
+else the nearest food ready to eat they know of on the ground within 20 tiles, the stores
+included (D124). One is handed over; the one fed
 thinks 0.15 better of the giver and owes them. `GaveFood` is Notable once a pair a day. The
 sharing census counts the gifts.
 
-The day-3 digests move, because people give food in the first three days: the sharing census
-counts 1 gift on seed 3 and 2 on seed 7 in 3 days (Steady). Tick 0 is world generation, which
-this does not touch. `tools/ci_digests.py` on main `8c5ca51` and on this branch:
+Seed 7's day-3 digest moves and seed 3's does not: in the first three days (Steady) the sharing
+census counts 2 gifts on seed 7 and none on seed 3, and weighing a gift that is not made changes
+nothing (no rng is drawn). Tick 0 is world generation, which this does not touch.
+`tools/ci_digests.py` on main `8c5ca51` and on this branch:
 
 | run | main `8c5ca51` | this branch |
 |---|---|---|
 | seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
-| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `c1651f210d2468953f1158d95568039290362ffa7c96de0f41e1ccfeba0ed955` |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
-| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `d371c659f55949ef861eb59f05ab34f008dea5e8783d903f2aa3490835dbfdcc` |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `accff0261a7f7ae2f27f2341c5b1774b82d97920f954463aadd94d0b1e109966` |

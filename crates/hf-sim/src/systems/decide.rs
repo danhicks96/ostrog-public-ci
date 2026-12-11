@@ -1742,15 +1742,18 @@ pub const GIVE_FRIEND: f32 = 0.5;
 /// How far off (`TilePos::dist`) the hungry may be for a fed one to take them food.
 pub const GIVE_RANGE: i32 = 30;
 /// How far off food on the ground (the stores' too) may be for a giver to fetch it first.
+/// Only food ready to eat is fetched: raw food a cook would make a meal of is worth three times
+/// as much cooked (D33), and handed over raw it is eaten raw.
 pub const GIVE_FETCH: i32 = 20;
 
 /// OST-379: whom `i` would take food to, with what, and its weight. They are of `i`'s kin
 /// (feuds.rs `kin`), or a friend (`GIVE_FRIEND`) not across a feud from `i`, within
-/// `GIVE_RANGE` and a way there, going hungry (`GIVE_HUNGRY`), not eating or on the way to a
-/// meal, with no food of their own in hand, and nobody else already bringing them some. The
-/// food is what `i` carries, else the nearest food `i` knows of on the ground within
-/// `GIVE_FETCH` that nobody else is set on. The weight is `(GIVE_HUNGRY - their hunger) * 4 *
-/// (0.5 + warmth)`, warmth `i`'s opinion of them held to 0..1; the hungriest and dearest first.
+/// `GIVE_RANGE` and a way there, going hungry (`GIVE_HUNGRY`), awake, not eating or on the way
+/// to a meal, with no food of their own in hand, and nobody else already bringing them some.
+/// The food is the most nourishing `i` carries, else the nearest food ready to eat (not raw
+/// food for the cook) that `i` knows of on the ground within `GIVE_FETCH` and nobody else is set
+/// on. The weight is `(GIVE_HUNGRY - their hunger) * 4 * (0.5 + warmth)`, warmth `i`'s opinion
+/// of them held to 0..1; the hungriest and dearest first.
 fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
     let a = &w.agents[i];
     if a.needs.hunger < GIVE_FED {
@@ -1771,6 +1774,7 @@ fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
                 && p.species == crate::agents::Species::Person
                 && p.needs.hunger < GIVE_HUNGRY
                 && p.pos.dist(me) <= GIVE_RANGE
+                && !p.activity.is_asleep()
                 && !matches!(then(p), Activity::Eating { .. })
         })
         .collect();
@@ -1817,7 +1821,13 @@ fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
     let carried = w
         .items
         .iter()
-        .find(|it| it.kind.is_food() && it.place == ItemPlace::Carried(a.id));
+        .filter(|it| it.kind.is_food() && it.place == ItemPlace::Carried(a.id))
+        .max_by(|x, y| {
+            x.kind
+                .nutrition_hours()
+                .total_cmp(&y.kind.nutrition_hours())
+                .then(y.id.cmp(&x.id))
+        });
     let (item, at) = match carried {
         Some(it) => (it.id, to.pos),
         None => {
@@ -1825,7 +1835,9 @@ fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
             w.items
                 .iter()
                 .filter_map(|it| match it.place {
-                    ItemPlace::Ground(p) if it.kind.is_food() => Some((it, p)),
+                    ItemPlace::Ground(p) if it.kind.is_food() && !it.kind.is_cookable() => {
+                        Some((it, p))
+                    }
                     _ => None,
                 })
                 .filter(|(it, p)| {

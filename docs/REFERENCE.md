@@ -3486,21 +3486,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1511 | found |
 | systems/decide.rs:1511 | no_path |
 | systems/decide.rs:1516 | no path |
-| systems/decide.rs:1975 | no way there they know of |
-| systems/decide.rs:1977 | in the flood's way |
-| systems/decide.rs:1983 | found no way there lately |
-| systems/decide.rs:2128 | the ground there is under water |
-| systems/decide.rs:2129 | someone else is already at it |
-| systems/decide.rs:2132 | off work since they broke down |
-| systems/decide.rs:2134 | weighs nothing now |
-| systems/decide.rs:3198 | hunger |
-| systems/decide.rs:3203 | thirst |
-| systems/decide.rs:3208 | tiredness |
-| systems/decide.rs:3213 | days of food in store |
-| systems/decide.rs:3218 | night near with no bed or roof |
-| systems/decide.rs:3223 | arrival urge |
-| systems/decide.rs:3228 | leisure weight |
-| systems/decide.rs:3237 | nothing |
+| systems/decide.rs:1987 | no way there they know of |
+| systems/decide.rs:1989 | in the flood's way |
+| systems/decide.rs:1995 | found no way there lately |
+| systems/decide.rs:2140 | the ground there is under water |
+| systems/decide.rs:2141 | someone else is already at it |
+| systems/decide.rs:2144 | off work since they broke down |
+| systems/decide.rs:2146 | weighs nothing now |
+| systems/decide.rs:3210 | hunger |
+| systems/decide.rs:3215 | thirst |
+| systems/decide.rs:3220 | tiredness |
+| systems/decide.rs:3225 | days of food in store |
+| systems/decide.rs:3230 | night near with no bed or roof |
+| systems/decide.rs:3235 | arrival urge |
+| systems/decide.rs:3240 | leisure weight |
+| systems/decide.rs:3249 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |

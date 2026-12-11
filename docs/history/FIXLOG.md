@@ -12,10 +12,11 @@
   adult at hunger 0.6 or more (`GIVE_FED`) with no undertaking of their own under way. It is for
   one of their kin (`feuds::kin`), or a friend they think 0.5 or more of (`GIVE_FRIEND`) and not
   across a feud from them. That person is within 30 tiles (`GIVE_RANGE`) with a way there, at
-  hunger under 0.3 (`GIVE_HUNGRY`), not eating or on the way to a meal, with no food in hand, and
-  nobody else is already bringing them some. The food is what the giver carries, else the nearest
-  food they know of on the ground within 20 tiles (`GIVE_FETCH`, the stores included) that nobody
-  else is set on and no haul has claimed. Its weight is `(0.3 - their hunger) * 4 * (0.5 +
+  hunger under 0.3 (`GIVE_HUNGRY`), awake, not eating or on the way to a meal, with no food in
+  hand, and nobody else is already bringing them some. The food is the most nourishing the giver
+  carries, else the nearest food ready to eat (not raw food a cook would make a meal of) they know
+  of on the ground within 20 tiles (`GIVE_FETCH`, the stores included) that nobody else is set on
+  and no haul has claimed. Its weight is `(0.3 - their hunger) * 4 * (0.5 +
   opinion held to 0..1)`, and it is not gated as leisure (rule 7, D56). The walk ends in the
   appended `Activity::Giving { to, item, tries }` (`systems/act.rs` `give`). Food lying there is
   taken up, one of a stack split off as hauling does. One is handed over if the person is beside
@@ -34,6 +35,12 @@
   does not exist). With the goal's `consider` call taken out, both fail: no gift within two
   hours. With the feud check taken out, the second fails at the friend across the feud. The
   census tests count `GaveFood` of either severity.
+- A first cut also fetched raw food from the stores and brought it to sleepers. On CI,
+  `tests/left_sites.rs::a_moving_community_carries_food_and_sets_it_down_at_the_new_camp` then
+  found 1 unit of food at the new camp after a day instead of at least 4: sheaves taken from the
+  store and handed over raw were eaten raw (2 hours each) instead of cooked into meals (6 hours,
+  D33), and a sleeper wakes to eat when they must anyway. With both left out the test finds 5,
+  against 7 with no gifts at all.
 
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
