@@ -76,7 +76,7 @@ condition or recorded event.
 
 Never a command (rule 4). Each is a multiplier, 0.7 to 1.4, on the scores decide.rs already
 computes: fear on Flee and on going near its object; anger on Confront and Avenge against its
-object, and against talking with its object (below the band, to 0.3: D121); grief on Rest and the hearth; joy on Talk and teaching; awe on study at the thin place
+object, and against talking with its object (below the band, to 0.3: D127); grief on Rest and the hearth; joy on Talk and teaching; awe on study at the thin place
 and on rites; shame on Loiter and on keeping away from those who saw.
 
 ## 6. What it unlocks

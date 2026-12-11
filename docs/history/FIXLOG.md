@@ -12,7 +12,7 @@
 - Fix: `lean` multiplies a Talk with someone by 1 - 2.5 x the anger felt at them, after the 0.7
   to 1.4 band, floored at 0.3. A quarrel's anger (0.2 to 0.6) starts at or near the floor; as it
   fades the lean lets go. `Feelings::toward(kind, who)` reads the feeling about one person. The
-  issue's 1 - 0.6 x anger was too weak for a quarrel's anger. D121.
+  issue's 1 - 0.6 x anger was too weak for a quarrel's anger. D127.
 - Guard: `tests/feelings.rs::angry_one_keeps_away`. Two of seed 5's founders, made friends at 0.6,
   quarrel as act.rs has a talk sour; neither goes to talk with the other for 8 hours, and they
   talk again within 2 days (after 27.8 hours). Without the `decide.rs` change it fails: they are
@@ -22,6 +22,49 @@
   least 1. The scene's colony runs itself for 20 days; with this change three people starve there
   on day 19, and their bereavements are followed too. Over 60 days of seeds 1 to 8 the same number
   of people die as on main (17).
+## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
+
+- Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.
+  On seed 8, Nis sent 26 hosts in 290 days, and all but one were routed. A feud that can only
+  repeat is noise in the record, not a story.
+- Cause: a rout added 1 to the town's grudge (`threat::rout`), and so did every raider hurt, kept
+  or exiled to them. The grudge went back to 0 only when the next host set out, so each defeat
+  refilled it for the next host. Nothing let a town give up.
+- Fix: `expedition::Site` gains `beaten` (the ticks of its hosts routed or driven off, at most a
+  year old) and `grudge_set_aside_until`. Both are serde-defaulted and not written while empty or
+  0, so old saves and untroubled places encode as before. `threat::rout` (for a host) and a host's
+  `siege::Ending::DrivenOff` push the tick. In `threat::sites_daily`, before the host roll, a
+  place with 3 (`BEATEN_SET_ASIDE`) or more entries in the last year (20 days) sets its grudge
+  to 0, clears `beaten`, sets it aside for 40 days (`GRUDGE_SET_ASIDE_DAYS`) and pushes the
+  appended Major `EventKind::GrudgeSetAside { site }` (`grudge_set_aside`), "Nis has had enough
+  of the valley's spears, for now." While it is set aside the grudge sends no host, and it does
+  not rise: every rise (`threat`, `siege::keep`, `justice::exile`) now goes through
+  `Site::aggrieve`. No rng. D121.
+- Guard: `tests/sieges.rs::a_beaten_town_sets_its_grudge_aside` sends three hosts from one place
+  through `World::step` and drives each one off (camped, half or more lost). It checks for one
+  `GrudgeSetAside` within the year, the grudge at 0 and the narration line. Then, on each of the
+  forty mornings, it gives the place a full grudge again and runs `threat::step` at the hour of
+  `sites_daily`: no host comes, and it is not set aside again. Once the forty days are out, a
+  host comes. On the old code it does not compile (`GrudgeSetAside` does not exist). With the
+  set-aside skipped it fails at `one set aside` (0, not 1), and without the host gate it fails
+  at `a host on day 17 of the forty`.
+## 2026-12-10 — retire the unused intentions module and keep its two chances in aims (OST-325, #501)
+
+- Symptom: `mind/intentions.rs` (522 lines: an intention lifecycle with free-string kinds and
+  slip reasons) sat beside `aims.rs` as a second goal system. Nothing called it; the only
+  reference was `pub mod intentions;`, so a reader could take it for the live one.
+- Cause: an earlier forgetting item landed as this file, its `mod` line and a reference row, and
+  it was never wired into the tick, so that item's acceptance was never met.
+- Fix: the file is retired and its `mod` line is gone. `to_delete/` is git-ignored here, so the
+  file leaves the tree unchanged and stays in history
+  (`git show 9056d7e:crates/hf-sim/src/mind/intentions.rs`). `slip_chance` (1% base, capped at
+  10% before a strong intention lowers it) and `remind_chance` (capped at 50%) moved unchanged
+  into `aims.rs`; nothing calls them yet (forgetting is OST-343). The `SlipReason` and
+  `IntentionState` codes leave the strings table in `docs/REFERENCE.md` with the file. No sim
+  change: the CI digests are equal on main and on the branch.
+- Guards: `aims::tests::slip_chance_is_bounded` and `aims::tests::remind_chance_is_bounded`, moved
+  from the old module's `test_slip_chance` and `test_remind_chance`. Neither exists on the old
+  code, where `aims.rs` has no tests.
 
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 

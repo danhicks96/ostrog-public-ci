@@ -568,9 +568,32 @@ same because no fear is passed in the first three days, and an empty `from` is n
 is world generation, which this does not touch. A longer run moves once someone fears the ice and
 talks with a friend or spends an evening with their child.
 
+## 2026-12-10 — A town beaten three times in a year sets its grudge aside (OST-119, #36)
+
+A place beyond the valley whose hosts the valley routed or drove off three times within a year
+(20 days) now sets its grudge aside (D121). Its grudge goes to 0, and for 40 days it neither
+rises nor sends a host. The record says so once, as the Major `GrudgeSetAside`: "Nis has had
+enough of the valley's spears, for now." Hungry bands still come. Before this, seed 8's Nis sent
+26 hosts in 290 days, all but one routed, because each defeat refilled the grudge for the next.
+
+The rule change does not move the digests. `tools/ci_digests.py` gives the same four on main at
+`8c5ca51` and on this branch:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
+
+No host is sent in the first three days, and the new `Site` fields are not saved while empty
+or 0. Tick 0 is world generation, which this does not touch. A longer run's saved state moves
+once a host is routed or driven off (its tick is kept in `beaten`), and what happens moves once
+a place has had three hosts beaten in a year.
+
 ## 2026-12-10 — After a quarrel the two keep apart for most of a day (OST-252, #390)
 
-Anger at a person now leans against talking with them (D121): a Talk with someone is multiplied
+Anger at a person now leans against talking with them (D127): a Talk with someone is multiplied
 by 1 - 2.5 x the anger felt at them, floored at 0.3. A quarrel's anger starts at or near the
 floor and fades a tenth an hour, so the two keep apart for most of a day and then come round.
 
@@ -601,4 +624,3 @@ against this branch:
 | seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `73251f82a5355b0cb51b1c67935b1bde5dc90fb5cbf6c87243c3d1e42c104965` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `345d38c377cff141652986b50e08066e6abeefeaccdb072ebc063f3bcf7a4cab` |
-
