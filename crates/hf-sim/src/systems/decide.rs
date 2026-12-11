@@ -104,10 +104,20 @@ enum Goal {
 pub enum ChoreKind {
     /// Mend a worn structure they know of.
     Mend(crate::ids::StructureId),
+    /// Appended (OST-820, #279): sweep the dirty floor of a house of their community, the tile
+    /// its heart (`houses::heart`).
+    Sweep(TilePos),
 }
 
 /// Below this a structure is worn enough that someone may take it upon themselves to mend it.
 pub const MEND_BELOW: f32 = 0.8;
+
+/// Above this a house's floor (`houses::RoomStats::dirt`) is dirty enough that someone of its
+/// community may take it upon themselves to sweep it (OST-820).
+pub const SWEEP_ABOVE: f32 = 0.4;
+
+/// How much of a house's dirt one sweeping takes out (OST-820): a floor at 0.7 is left at 0.2.
+pub const SWEPT: f32 = 0.5;
 
 /// The cooldown key for a structure someone could not mend lately (no plank to hand, no way):
 /// apart from designation ids, as Study's are.
@@ -175,6 +185,9 @@ fn goal_words(w: &World, g: &Goal) -> (&'static str, String) {
                 .map(|s| format!("{:?}", s.kind).to_lowercase())
                 .unwrap_or_else(|| "thing".to_string());
             ("chore", format!("mend the worn {what} at {at}"))
+        }
+        Goal::Chore(ChoreKind::Sweep(_), at) => {
+            ("chore", format!("sweep the floor of the house at {at}"))
         }
         Goal::Avenge(id, _) => ("avenge", format!("go after {}", who(*id))),
         Goal::Gather(at) => ("hearth", format!("sit at the hearth at {at}")),
@@ -911,13 +924,17 @@ pub fn step(w: &mut World) {
                 w.designations.push(d);
                 start_work(w, i, did, tick)
             }
-            Some(Goal::Chore(ChoreKind::Mend(sid), at)) => {
-                let mut d = crate::systems::settlement::make(
-                    w,
-                    crate::work::DesignationKind::Mend(sid),
-                    at,
-                    5,
-                );
+            Some(Goal::Chore(chore, at)) => {
+                let (kind, key) = match chore {
+                    ChoreKind::Mend(sid) => {
+                        (crate::work::DesignationKind::Mend(sid), mend_key(sid))
+                    }
+                    ChoreKind::Sweep(heart) => (
+                        crate::work::DesignationKind::Sweep(heart),
+                        no_way_key(heart),
+                    ),
+                };
+                let mut d = crate::systems::settlement::make(w, kind, at, 5);
                 d.owner = Some(a_id);
                 d.community = w.agents[i].community;
                 let did = d.id;
@@ -927,7 +944,7 @@ pub fn step(w: &mut World) {
                     // No plank to hand or no way to it: not this one again for a while.
                     w.agents[i]
                         .work_cooldowns
-                        .insert(mend_key(sid), tick + 2 * TICKS_PER_HOUR);
+                        .insert(key, tick + 2 * TICKS_PER_HOUR);
                 }
                 next
             }
@@ -1465,6 +1482,15 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
             // Could not plan or lease it: leave it alone for a while. Only a plan that could
             // not be made counts against the order: one kiln and two orders at it is a wait,
             // and counting each wait as a failure buried the second order (C39 review).
+            if crate::debuglog::enabled() {
+                // A failed start, for the day-shape census of what failures cost (#436).
+                let reason = if busy {
+                    "work busy"
+                } else {
+                    "work not planned"
+                };
+                crate::debuglog::abandoned(w, a_id.0, "working", reason);
+            }
             w.agents[i]
                 .work_cooldowns
                 .insert(did.0, tick + TICKS_PER_HOUR / 4);
@@ -1890,7 +1916,19 @@ fn choose(
             Goal::Work { .. } | Goal::Chore { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
             _ => 1.0,
         };
-        m.clamp(0.7, 1.4)
+        let m = m.clamp(0.7, 1.4);
+        // OST-252: anger at the very person keeps one from seeking them out, below the band
+        // above. A quarrel's anger (0.4 by temperament, so 0.2 to 0.6) starts at the floor,
+        // 0.3; as it fades the lean lets go, and they come round within about a day.
+        match g {
+            Goal::Talk(o, _) => {
+                let n = a
+                    .feelings
+                    .toward(crate::mind::feelings::FeelingKind::Anger, *o);
+                (m * (1.0 - 2.5 * n)).max(0.3)
+            }
+            _ => m,
+        }
     };
     let gate = |g: &Goal| match g {
         Goal::Talk(..)
@@ -2831,6 +2869,42 @@ fn choose(
                 );
             }
             first = worn.next();
+        }
+        // OST-820 (#279): a dirty floor (OST-318) in a house of their own community, swept of
+        // their own; the orderly are the ones seen at it. Nobody keeps a house yet, so each
+        // house of the community is theirs to keep. Dirt lies only where mud was walked in.
+        let sweeping = || {
+            w.designations.iter().any(|d| {
+                !d.done
+                    && d.owner == Some(a.id)
+                    && matches!(d.kind, crate::work::DesignationKind::Sweep(_))
+            })
+        };
+        let own = a
+            .community
+            .and_then(|cid| w.communities.iter().find(|c| c.id == cid));
+        if let Some(c) = own.filter(|_| !w.floor_dirt.is_empty() && !sweeping()) {
+            let keen = 0.25 * a.sweep_weight();
+            for h in &c.house_plans {
+                let Some(heart) = crate::houses::heart(&h.floor) else {
+                    continue;
+                };
+                if me.dist(heart) > 30 {
+                    continue;
+                }
+                let dirt: f32 = h.floor.iter().filter_map(|p| w.floor_dirt.get(p)).sum();
+                if dirt <= SWEEP_ABOVE
+                    || w.designations
+                        .iter()
+                        .any(|d| !d.done && d.kind == crate::work::DesignationKind::Sweep(heart))
+                {
+                    continue;
+                }
+                consider(
+                    keen * dist_discount(heart),
+                    Goal::Chore(ChoreKind::Sweep(heart), heart),
+                );
+            }
         }
     }
     let rest_day = crate::systems::culture::rest_day_for(w, a);

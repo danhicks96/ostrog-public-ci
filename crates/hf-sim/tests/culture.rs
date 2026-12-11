@@ -452,3 +452,162 @@ fn the_hearth_remembers_its_own_dead() {
         "the same teller does not repeat it within twenty days"
     );
 }
+
+/// A hearth with `n` grown members of the first community sitting at it, everyone else far
+/// away, no tale or story to tell and nobody's opinion of anyone. The community's custom of
+/// gathering there is staged, held by those sitting, so the first evening forms no new custom for
+/// the whole community. Returns the world, the community and the hearth.
+fn hearth_circle(n: usize) -> (hf_sim::World, hf_sim::ids::CommunityId, TilePos) {
+    use hf_sim::time::TICKS_PER_YEAR;
+    let mut w = hf_sim::World::opening_world(61);
+    w.culture_log.clear();
+    w.customs.clear();
+    let cid = w.communities[0].id;
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    if hf_sim::systems::culture::hearth_of(&w, cid).is_none() {
+        w.place_structure(
+            hf_sim::structures::StructureKind::Hearth,
+            home,
+            hf_sim::world::Material::STONE_BLOCK,
+            true,
+        );
+    }
+    let h = hf_sim::systems::culture::hearth_of(&w, cid).unwrap();
+    for a in w.agents.iter_mut() {
+        a.pos = TilePos::new(h.x + 30, h.y + 30, h.z);
+    }
+    for k in 0..n {
+        let id = w.agents[k].id;
+        let a = &mut w.agents[k];
+        a.community = Some(cid);
+        a.band = None;
+        a.alive = true;
+        a.pos = h.offset(1, 0, 0);
+        a.activity = Activity::Idle;
+        a.stories.clear();
+        a.tales.clear();
+        a.beliefs = Default::default();
+        a.relationships.clear();
+        a.born = -30 * TICKS_PER_YEAR as i64;
+        let c = w.communities.iter_mut().find(|c| c.id == cid).unwrap();
+        if !c.members.contains(&id) {
+            c.members.push(id);
+        }
+    }
+    let sitters: Vec<hf_sim::ids::AgentId> = w.agents[..n].iter().map(|a| a.id).collect();
+    w.customs
+        .push(staged_custom(cid, 0, CustomKind::HearthNight, sitters));
+    (w, cid, h)
+}
+
+fn staged_custom(
+    cid: hf_sim::ids::CommunityId,
+    id: u32,
+    kind: CustomKind,
+    adopted_by: Vec<hf_sim::ids::AgentId>,
+) -> hf_sim::culture::Custom {
+    hf_sim::culture::Custom {
+        id: hf_sim::culture::CustomId(id),
+        community: cid,
+        kind,
+        origin: hf_sim::ids::EventId(0),
+        origin_tick: 0,
+        narrative: "We sow and cook more than we need.".into(),
+        intensity: 0.9,
+        adopted_by,
+        heard_not_taken: Vec::new(),
+        formed: 0,
+        lapsed: false,
+        version: 1,
+    }
+}
+
+/// OST-536: a custom held by one person is taken up at the hearth by the listeners who think
+/// well of the one telling it, and not by the one who does not.
+#[test]
+fn a_custom_spreads_through_trusted_tellers() {
+    let (mut w, cid, _) = hearth_circle(4);
+    let ids: Vec<hf_sim::ids::AgentId> = w.agents[..4].iter().map(|a| a.id).collect();
+    let teller = ids[0];
+    w.customs
+        .push(staged_custom(cid, 1, CustomKind::StoreFood, vec![teller]));
+    w.agents[1].relate(teller, 0.5, 0.5, 0);
+    w.agents[2].relate(teller, 0.4, 0.5, 0);
+    w.agents[3].relate(teller, -0.3, 0.5, 0);
+    w.meta.tick = TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    w.events.pending.clear();
+    hf_sim::systems::culture::step(&mut w);
+    let c = w
+        .customs
+        .iter()
+        .find(|c| c.kind == CustomKind::StoreFood)
+        .unwrap();
+    assert!(
+        c.adopted_by.contains(&ids[1]) && c.adopted_by.contains(&ids[2]),
+        "the two who think well of the teller take it up: {:?}",
+        c.adopted_by
+    );
+    assert!(
+        !c.adopted_by.contains(&ids[3]),
+        "the one who does not, does not"
+    );
+    assert!(
+        c.heard_not_taken.iter().any(|x| x.0 == ids[3]),
+        "they heard it and did not take it up"
+    );
+    let adopted = w
+        .events
+        .pending
+        .iter()
+        .filter(|e| matches!(e.kind, EventKind::CustomAdopted { .. }))
+        .count();
+    assert_eq!(adopted, 2, "two adoptions recorded");
+}
+
+/// OST-536: a newcomer who knows everyone well but never sits at the hearth takes up no custom.
+#[test]
+fn nobody_adopts_without_hearing_it() {
+    use hf_sim::time::TICKS_PER_YEAR;
+    let (mut w, cid, h) = hearth_circle(4);
+    let ids: Vec<hf_sim::ids::AgentId> = w.agents[..4].iter().map(|a| a.id).collect();
+    w.customs
+        .push(staged_custom(cid, 1, CustomKind::StoreFood, ids.clone()));
+    // The newcomer: grown, a member, well known to and fond of everyone, far from the fire.
+    let newcomer = w.agents[4].id;
+    {
+        let a = &mut w.agents[4];
+        a.community = Some(cid);
+        a.band = None;
+        a.alive = true;
+        a.born = -30 * TICKS_PER_YEAR as i64;
+        a.pos = TilePos::new(h.x + 30, h.y + 30, h.z);
+        a.relationships.clear();
+        for &o in &ids {
+            a.relate(o, 0.6, 0.8, 0);
+        }
+    }
+    w.communities
+        .iter_mut()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .members
+        .push(newcomer);
+    for day in 1..=30u64 {
+        for hour in [6, 18, 19, 20] {
+            w.meta.tick = day * TICKS_PER_DAY
+                + hour * TICKS_PER_HOUR
+                + if hour == 6 { 0 } else { TICKS_PER_HOUR / 2 };
+            for k in 0..4 {
+                w.agents[k].activity = Activity::Idle;
+            }
+            hf_sim::systems::culture::step(&mut w);
+        }
+    }
+    for c in w.customs.iter().filter(|c| c.community == cid) {
+        assert!(
+            !c.adopted_by.contains(&newcomer),
+            "the newcomer took up {:?} without hearing it",
+            c.kind
+        );
+    }
+}

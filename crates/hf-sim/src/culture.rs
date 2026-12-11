@@ -48,6 +48,9 @@ pub struct Custom {
     /// 0..1; renewed by observance, fading otherwise; lapses below 0.1.
     pub intensity: f32,
     pub adopted_by: Vec<AgentId>,
+    /// Who heard it told at the hearth and did not take it up, and when (OST-536).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heard_not_taken: Vec<(AgentId, u64)>,
     pub formed: u64,
     pub lapsed: bool,
     /// How many times it was taught onward (versions in the taught history).

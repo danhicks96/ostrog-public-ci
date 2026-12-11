@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-10 — the mood's reasons say who a thought is about (OST-213, #267)
+
+- Symptom: the inspect panel gave a low mood "because: quarrelled, slept on the ground", never
+  with whom. The quarrel thought already held the other side (OST-209) and a carried feeling's
+  thought held its object (OST-211), but the line read like a stat, not a story.
+- Cause: `view::why::because` named each kind by its bare `ThoughtKind::label` and never read
+  `Thought::about`.
+- Fix: `ThoughtKind::label_about(name)`, beside `label`, words a thought with its person
+  ("quarrelled with Huflio", "grieving for Gooskge", "saw Rossa die"); a kind with no place for a
+  name keeps its label. For each of the two kinds it names, `because` now names the person whose
+  copies of that kind add most to the mood (`Thoughts::sum_about`), found among the valley's
+  people or those away. A kind about nobody, or about one of the lost nobody has found yet
+  (`view::known::is_unfound`), keeps its bare label. View only: no sim state changes.
+- Guard: `tests/why.rs::because_names_who_a_thought_is_about` has A and B quarrel through a real
+  `Quarrelled` event taken by `systems::strain::observe`. A's line is "quarrelled with B" and B's
+  is "quarrelled with A"; a quarrel with one of the unfound lost stays "quarrelled". On the old
+  code it fails: A's line is "quarrelled".
+
 ## 2026-12-10 — dangerous heat is noticed as heat (OST-472, #190)
 
 - Symptom: a person out in heat above their people's comfort lost comfort and rest and was given
@@ -17,6 +35,213 @@
 - Guards: `tests/hazards.rs::heat_is_noticed_as_heat`: at 38 °C on a summer midday, one person on
   open ground holds a `Heat` observation at their tile after one game hour, and one indoors in a
   wooden house holds none. On the old code it fails: the one outdoors has no `Heat` observation.
+## 2026-12-10 — a solitary person goes off alone when something weighs on them (OST-523, #230)
+
+- Symptom: "to be alone a while" was one of four reasons drawn from a list on the same
+  1-in-120 roll as the rest, whatever the traveller carried. 65 of the 355 lone departures in
+  five 700-day runs gave it, from people at ease as often as from the stressed or grieving, and
+  the record never said why they needed to be alone.
+- Cause: `journeys::step` picked the reason with `WHY[r.gen_range(..)]` after the plain roll; it
+  read nothing of the person but the `Curious` or `Solitary` trait that let them roll at all.
+- Fix: before the plain roll, a grown `Solitary` person (same guards: not a child, not on a
+  caravan, not hurt, not one of the last three) has a weight: stress, + 0.3 for a `Quarrel`
+  thought held, + 0.4 for `LostSomeone`, + 0.3 for a breakdown in the last 5 days. Above 0.4 they
+  go with chance 0.04 x (weight - 0.4) a day, drawn from a sub-stream of the roll's own
+  (`0x347A`, ..., 1), so the roll's draws are not moved. They go to the known peopled place with
+  the shortest road (`Site.days`, ties by id) for 4 + 4 x weight days, and the reason names what
+  sent them: "to be alone a while, after Halowick died" (the latest loss), "..., after
+  quarrelling with Torwen" (the one they hold most quarrels against), "..., after breaking
+  down", or "..., worn down". The plain roll no longer draws "to be alone a while".
+- Guards: `tests/journeys.rs::a_solitary_one_weighed_down_goes_away_alone` stages a `Solitary`
+  adult with stress 0.7 and a quarrel with another of six: within 60 forced days they go to the
+  nearest peopled place, "to be alone a while, after quarrelling with" that person. On the old
+  code they never go for such a reason. `tests/journeys.rs::a_contented_solitary_one_stays`: the
+  same person at stress 0 with nothing on their mind never goes off to be alone in 200 days.
+## 2026-12-10 — Mirre leans what the valley has not felt lately, not what a die says (OST-167, #82)
+
+- Symptom: Mirre answered plenty on seed 5 by leaning sickness over the valley for 5 days on
+  day 22 and again for 3 days on day 30, with nobody ill to spread it from. Its answers over the
+  valley followed no pattern a valley could come to notice (design-organic.md section 8).
+- Cause: Mirre's arm of `deity::answer` drew everything from the day's deity stream: plenty and
+  a hard stretch were answered on a 2-in-5 roll, the lever was a five-sided die (dry storms,
+  cold, herds, sickness or a neighbour's harvest), the days were drawn from 2 to 6, and the
+  neighbour was `nearest_inhabited`'s weighted draw. Nothing read the valley or what Mirre had
+  leaned before.
+- Fix: `deity::mirre_lever` chooses from the levers that can bite now: the cold in autumn or
+  winter, dry storms after two dry days (`World::dry_hours` at 48 or more), sickness while
+  someone of the valley is ill, the herds while a grazing kind (`animals::HERD_KINDS`, the kinds
+  the herd lean breeds) is under half its cap, and the harvest of the nearest inhabited place
+  (fewest travel days, ties by id). Of those it leans the one it leaned longest ago, ties by
+  `Lever` order, kept in the appended `Watch::mirre_last` (the tick of each lever's last lean,
+  serde-defaulted and not saved while all zero). It leans for 2 days and one more for each day
+  since the last major event, at most 6; strengths are unchanged. Plenty and a hard stretch
+  are answered once Mirre has leaned nothing for 5 days, in place of the roll. No stream is
+  read in this arm. Neighbours' hunger and plenty (OST-168) and Hask's draw are unchanged.
+- Guards: `tests/pacing.rs::mirre_leans_what_has_not_been_felt_lately` (a winter quiet after
+  the cold, nobody ill: not cold or sickness; the next summer after three dry days: dry storms)
+  and `tests/pacing.rs::mirre_is_the_same_on_two_runs` (the same autumn valley a year and two
+  years on gives the same answer). On the old code the second answers sickness, cold and dry
+  storms in the three years, and the first answers the herds in summer.
+## 2026-12-10 — strike a lean-to once its owner has had a bed three days (OST-601, #119)
+
+- Symptom: nothing ever took a lean-to down. Once everyone has a bed of their own, the camp
+  would keep every shelter put up in the hard first nights, with two logs and two hides locked in
+  each.
+- Cause: no rule looked at a lean-to after it was built. `docs/design-homes.md` strikes a tent
+  when its household moves, but a lean-to had no such rule.
+- Fix: once a day at 07:41, after the morning's bed claims, `building::step` looks over finished
+  lean-tos. One whose owner owns a finished `Bed` is noted in the new `World::spare_lean_tos`
+  (saved, skipped when empty, so saves and digests are as before while it is) with the tick that
+  was first seen. `LEAN_TO_SPARE_DAYS` (3) on it is struck, and a log and a hide are left on its
+  tile for the haulers (ledger cause "lean-to struck"). If the owner loses the bed first, the
+  count starts again. A lean-to within 12 tiles of a left camp's home (the reach of
+  `houses::lean_to_site`) stands with the camp, as D41 has it. No rng. Today no structure is given
+  an owner in play (OST-359 carries a builder's ownership onto their lean-to), so a run does not
+  change until then. The issue's second case, a lean-to whose owner has been gone or dead ten
+  days, is not done here.
+- Guards: `tests/lean_to.rs::a_lean_to_is_struck_three_days_after_its_owner_has_a_bed` fails
+  without the daily strike (the lean-to still stands on day 3 at 08:00);
+  `a_lean_to_stands_while_its_owner_has_no_bed_or_its_camp_was_left` keeps the two that stay.
+
+## 2026-12-11 — a cheerful and a downcast temperament rest at different moods (OST-206, #245)
+
+- Symptom: two people of opposite temperament in the same circumstances had the same mood. The
+  issue's census found a median mood of +1.00 both for cheerfulness under 0.25 and over 0.75 on
+  seeds 5, 7 and 8 (127 to 239 people a group).
+- Cause: core cheerfulness was read only for the surface label (`cheerfulness + 0.5 x mood`,
+  `mind/dispositions.rs`). `mood_terms` (`systems/needs.rs`) summed needs, recent memories, long
+  memories and held thoughts, and none of them read the disposition profile.
+- Fix: `mood_terms` gains a fifth term, temperament, `0.3 x (core cheerfulness - 0.5)`: +0.15 for
+  the most cheerful, -0.15 for the most downcast. It reads the core profile (`a.dispositions`), not
+  `current_dispositions`, which reads mood back, and is 0 for a person with no profile (legacy
+  saves, D67). It never writes the profile. The needs stripe sums all five terms as before, and
+  the alive report gains `mood_term_temperament`. `examples/temperament_census.rs` reads the
+  median mood of each cheerfulness tercile once a day from day 60 of an opening soak.
+- Guard: `tests/mood.rs::cheerful_and_downcast_differ_on_the_same_day`: one founded person, the
+  same seed and day, cheerfulness 0.9 and then 0.1. Their moods after a needs stripe differ by at
+  least 0.2 and neither is at the clamp. On the old code both read -0.0049 and the test fails.
+  `tests/health.rs::illness_spreads_then_fades` now holds its party's cheerfulness at 0.5. On its
+  seed the patient is the most downcast of the ten (0.07), breaks and wanders off feverish, and is
+  away from the house at the daily contagion check, so nobody caught the fever; the test is about
+  the fever passing in the house, and with an even temperament it runs as before.
+## 2026-12-10 — what failed starts and walks cost in standing about (OST-270, #436)
+
+- Symptom: a walk with no way there ends in `Loitering { 40 }`, a work start that cannot be
+  planned or leased in the same, and a failure in act in 30 or 40 idle ticks. Seed 5 logged about
+  90 `plan_failed` a day, and nothing said how much of the 23.8% of hours spent loitering
+  (OST-267) was this standing about after a failure.
+- Cause: measurement gap, not a sim bug; no behaviour change. The day-shape census (#926) put a
+  failure's loiter under the goal last chosen, and a failed work start left no row in the debug
+  log at all.
+- Fix: `view::day_shape::DayShape::observe_failure(agent, reason)` holds a person's latest
+  failure; every `Loitering` or `Idle` tick they spend before their next decision or their next
+  other activity is counted against that reason (`report().after_failure`, by reason and
+  activity; `all_day` sums an activity over the day). `examples/day_shape.rs` feeds it each
+  `plan_failed` and `abandoned` row of the debug log (bar "interrupted by ...", a plan dropped for
+  a need), prints the person-hours a day by reason, and now follows the log when it rolls over to
+  `<path>.1` at `debuglog::MAX_BYTES` (32 MB, passed within the first weeks of a run; until now
+  nearly every row after that was lost to the reader). `start_work` writes an `abandoned` row,
+  "work not planned" or "work busy" (the station or stack held), when the debug log is on.
+- Answer (seeds 1-4, 200 days, `day_shape 200 <seed>` at `2d42105` plus this change): failures
+  cost 13.5-14.4 person-hours a day (0.48-0.66 a person, 0.57 pooled: about 34 minutes of each
+  person's day), 6.0-10.3% of loitering (7.8% pooled). Loitering itself was 23-27% of all hours.
+
+  | seed | people | cost (person-h/day) | of loitering | work not planned | work busy | failed walks | nothing to gather | they left |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | 24.1 | 14.0 | 7.5% | 7.96 | 3.64 | 0.43 | 1.46 | 0.36 |
+  | 2 | 20.5 | 13.5 | 10.3% | 11.02 | 0.42 | 0.60 | 0.91 | 0.33 |
+  | 3 | 30.1 | 14.4 | 6.0% | 9.92 | 0.35 | 0.96 | 2.60 | 0.37 |
+  | 4 | 24.4 | 14.4 | 8.1% | 9.04 | 3.64 | 0.10 | 1.19 | 0.35 |
+
+  Failed walks are "no path" plus "wet_route_rejected"; every other reason is under 0.1 a day.
+  Failed work starts are 71-88% of the cost: "work not planned" alone is 8-11 person-hours a day,
+  some 230-320 starts a day at 40 ticks each, so orders are chosen that the planner then cannot
+  plan. Failures are not the main cause of the loitering: about 90% of it follows a goal chosen
+  on purpose.
+- Guard: `tests/failed_plans.rs::failure_loiter_is_attributed`. A hungry person who knows only a
+  bush across water over the head sets out for it and finds no way; with the real step loop and
+  the debug log on, the census counts the next 40 ticks (39 loitering, the 40th idle as the
+  loiter runs out) against "no path", nothing against any other reason, and not the loitering
+  they choose next. It does not compile on the old code (no `observe_failure`, `after_failure`
+  or `all_day`).
+
+## 2026-12-10 — food stowed in a house with a chest is the household's (OST-378, #263)
+
+- Symptom: no stack on the ground was anyone's. Berries carried into a house and set down by
+  its chest were the same as the store's, so nothing could tell a household's food from the
+  settlement's. Hoarding and theft (OST-380, OST-381) need "this is theirs" for a stack that
+  is not in hand.
+- Cause: `Item` had a place, quality, material, story and rot, and no keeper. `Held` covers
+  only a tool or garment in someone's hand.
+- Fix: `items::Keeper` (`Person(AgentId)`, `House(CommunityId, u16)`, appended only) and
+  `Item::kept_by: Option<Keeper>`, serde-defaulted and skipped when None, so older saves read
+  and the digests do not move. A haul that ends on the floor (or upper floor) of a house where
+  a finished chest stands (`houses::chest_house_at`) sets `House(community, index in
+  house_sites)`; anywhere else it sets None. A haul's pick-up clears it: the whole stack, or
+  the carried part while what is left stays kept. Any other way out of the house (eaten from,
+  given, taken up, pushed aside) is cleared at the next lease sweep, every 60 ticks
+  (`work::forget_moved_keepers`). `put_down` merges only stacks with the same keeper, and
+  `create_item_of` never merges into a kept stack. The issue proposed `House(u16)`. The index
+  alone names a different house in each community, so the variant carries the community too.
+  Nothing writes `Person` or reads a keeper yet.
+- Guards: `tests/sharing.rs::food_stowed_by_a_house_chest_is_kept_by_that_house` covers
+  berries hauled into A's house with a chest (kept by A's house 1), B's (B's house 0, not A's
+  house 0) and A's chestless house (nobody's). Two taken out are nobody's while the three left
+  stay kept, and the rest taken whole are nobody's. B's stack moved out by other means is still
+  kept a tick later and nobody's at the next sweep.
+  `sharing.rs::kept_stacks_do_not_merge_with_the_store` covers three berries made on the tile
+  lying beside the household's four, not in them. Two
+  more hauled there join the four, and the six carried out to the yard join the store's two
+  there. Both fail to compile on the old code (no `Keeper`, no `kept_by`). With the field in
+  but the writes and merge rules taken out, both fail at their first keeper assert (5 and 4
+  berries kept by nobody).
+## 2026-12-10 — after a quarrel the two keep apart until the anger fades (OST-252, #390)
+
+- Symptom: two friends who had just quarrelled were back talking with each other within the half
+  hour. In a probe of the three founders of seeds 5 to 10, each pair made friends at 0.6 and set to
+  quarrel, 17 of 18 pairs talked again within 20 minutes.
+- Cause: a quarrel angers both at the other (`feel.rs`, 0.4 by temperament), but in `decide.rs`
+  `choose` anger leaned only Confront and Avenge. Talk with the person one was angry at was held
+  back only by the aversion filter (`aversion_of + aversion_flag > 0.45`), which a quarrel between
+  friends does not reach: the quarrel's memory is still short-term and the opinion stays warm.
+- Fix: `lean` multiplies a Talk with someone by 1 - 2.5 x the anger felt at them, after the 0.7
+  to 1.4 band, floored at 0.3. A quarrel's anger (0.2 to 0.6) starts at or near the floor; as it
+  fades the lean lets go. `Feelings::toward(kind, who)` reads the feeling about one person. The
+  issue's 1 - 0.6 x anger was too weak for a quarrel's anger. D127.
+- Guard: `tests/feelings.rs::angry_one_keeps_away`. Two of seed 5's founders, made friends at 0.6,
+  quarrel as act.rs has a talk sour; neither goes to talk with the other for 8 hours, and they
+  talk again within 2 days (after 27.8 hours). Without the `decide.rs` change it fails: they are
+  back to talking 0.3 hours after the quarrel.
+- `tests/alive_scenarios.rs::a_bereaved_partner_is_measured` now finds the survivor's bereavement
+  among those followed instead of requiring it to be the only one, and asks for `grief_n` of at
+  least 1. The scene's colony runs itself for 20 days; with this change three people starve there
+  on day 19, and their bereavements are followed too. Over 60 days of seeds 1 to 8 the same number
+  of people die as on main (17).
+## 2026-12-11 — how far along a want is, read from what is there (OST-335, #511)
+
+- Symptom: `aims::progress` read stand-ins, not the want. A bed of their own was "met" by any one
+  night in a bed, and a bed that was theirs read 0 while the nights on the ground went on. Making
+  something fine was met by the skill level alone, with nothing made. Winning someone over read
+  the holder's liking for them, which says nothing of how far they have come together.
+- Cause: the first slice (OST-324) wrote one line per kind from the nearest field to hand, and
+  took only the kind, so it could not ask what had happened since the want was taken up.
+- Fix: `progress(w, i, &Aim)` (it takes the want, for its `since`). Pure: no RNG, no writes (D55).
+  `OwnBed` reads 1 for a finished sleeping place whose `Structure.owner` is the holder; until
+  beds are claimed (#1090) a night in a bed after the nights on the ground still counts; short
+  of both, the share of materials brought to an unfinished order of the holder's own for a
+  sleeping place. `Win(x)` reads 1 when paired with x, else the holder's own familiarity with x
+  / 0.8 (never x's mind). `MakeFine(Crafting)` reads the best quality of a storied piece the
+  holder made since `since`, / `legend::FINE`, capped at 1. `GetEven` reads 0 (an event closes
+  it, OST-342). Readings short of the end stop at 0.95, so only the end itself closes a want.
+  `MakeFine(Construction)` and `MakeFine(Cooking)` keep the skill reading: nothing records who
+  raised a wall or cooked a meal. `SeePlace`, `LearnCraft`, `KeepSafe` and `HomeForHousehold` do
+  not exist yet.
+- Guards: unit tests in `crates/hf-sim/src/aims.rs`: `progress_of_own_bed_is_one_when_owned`,
+  `progress_of_make_fine_tracks_best_quality`, `progress_of_win_is_one_when_paired`,
+  `progress_of_win_reads_only_the_holders_familiarity`, `progress_of_get_even_is_zero`,
+  `progress_is_pure_and_does_not_touch_rng`. With the old readings in place the first, second and
+  fourth fail (an owned bed reads 0, skill alone reads 1, familiarity 0.4 reads 0).
+  `tests/aims.rs::progress_reads_only_the_holders_own_view` now sets familiarity.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.
@@ -43,6 +268,85 @@
   host comes. On the old code it does not compile (`GrudgeSetAside` does not exist). With the
   set-aside skipped it fails at `one set aside` (0, not 1), and without the host gate it fails
   at `a host on day 17 of the forty`.
+## 2026-12-10 — a dirty floor is swept (OST-820, #279)
+
+- Symptom: since OST-318 mud walked into a house stays on its floor and lowers the room
+  (`RoomStats::dirt`), but nobody ever cleaned it. A floor only got dirtier.
+- Cause: there was no sweeping. The only chore taken up without an order was mending (OST-308),
+  and nothing anywhere lowered `World::floor_dirt`.
+- Fix: a second chore, appended as `ChoreKind::Sweep` (`systems/decide.rs`) and
+  `DesignationKind::Sweep(TilePos)` (`work/designation.rs`). Under the same leisure gate as
+  mending (not a child, not at night, not hungry, nothing pressing), someone weighs sweeping each
+  house of their own community within 30 tiles whose floor dirt is above 0.4 (`SWEEP_ABOVE`).
+  It scores 0.25 x `sweep_weight` (0.4 + 0.9 x order, the tidy trait for a legacy person), so the
+  orderly are the ones seen at it. The order is their own, at the house's heart (`houses::heart`),
+  30 minutes of work with nothing to bring (`times::SWEEP`, Hauling skill). When it is done,
+  `houses::sweep` takes 0.5 (`SWEPT`) off the house's dirt, tile by tile in the plan's order, and
+  a tile swept clean leaves `floor_dirt`. One order per house and one per sweeper at a time.
+  The client gets kind code 29; it has no drawing of its own yet.
+- Guard: `tests/chores.rs::a_dirty_floor_is_swept`: a house at dirt 0.7 and an orderly, secure
+  resident with no planner orders; they take up the sweeping of their own and the floor is below
+  0.3 within the day. With the sweep weighed at 0 it fails ("the orderly resident never took up the
+  sweeping"); on main it does not compile (no `DesignationKind::Sweep`).
+
+## 2026-12-11 — measure how alike everyone's day is, person by person (OST-334, #510)
+
+- Symptom: the 2026-11 alive audit found every long-lived colonist spending about 38% of their
+  hours asleep, 23-33% loitering and about 1% working, a spread in loitering share of only 6.7
+  points across 266 colonists of seeds 5-8. That figure came from an out-of-tree probe
+  (`hours.txt`), so OST-333's target (a spread of 15 points or more) had no repeatable number.
+- Cause: a measurement gap, not a simulation fault. The alive report kept each person's hours by
+  activity (#1490) but printed only colony-wide shares, `day_distance` and `act_entropy_sd`.
+- Fix: `view/alive.rs` reads the same per-person hours (the #1490 activity classing) for the
+  people sampled at least 2,400 hours (`DAY_MIN_HOURS`, 100 game days). `report()` adds
+  `day_people` and, for each of the ten activities, `day_<activity>_mean`, `_min`, `_max` and
+  `_spread`: each person's share of their own sampled hours, in points, and the 90th minus the
+  10th percentile (ranks floor(q * (n - 1)), as `mood_p25`). The pure `alive::day_spread` does the
+  arithmetic, so a probe can pool several runs' people and read them the same way. `want_hours`
+  counts those people's hours holding an active want while neither asleep nor eating;
+  `want_lift_share` is the share of them on a goal a want lifts. `pursues_want` lifts nothing
+  yet, so it is 0.0 until OST-337 gives `OwnBed` the first arm. `soak --alive` also prints an
+  `ALIVE_HOURS` row of hours by activity for each person the keys read, so several seeds can be
+  pooled. Read-only: no rng, `BTreeMap` order, no digest moves.
+- Guard: `tests/aims_pursuit.rs::day_spread_counts_hours_by_activity` scripts a two-person day
+  (8 h asleep each; 2 and 1 h eating; 10 and 5 loitering; 4 and 10 working; the first wants a bed
+  of their own) beside a third person sampled only 12 hours. It checks the mean, least and
+  greatest share of each activity, that the late one is not read, `want_hours` 14 and
+  `want_lift_share` 0. It then checks `day_spread` on eleven people at 0-100% loitering for the
+  ranks (spread 80 points). It fails to compile on the old code, which has no `day_spread` and
+  no `day_*` keys. `tests/alive_report.rs::an_empty_tally_gives_every_key_as_zero` lists the new
+  keys.
+## 2026-12-10 — a custom passes to those who hear it told at the hearth by someone they trust (OST-536, #527)
+
+- Symptom: every member took up a new custom the moment it formed, and every newcomer and every
+  child of eight did within days once they knew two people. Nobody heard it told and nobody could
+  refuse it. Seed 1 recorded 158 `custom_adopted` rows in 700 days against 10 customs formed;
+  seed 2, 239 against 5.
+- Cause: `systems/culture.rs::spread`, run each dawn, gave every unlapsed custom to any member 8 or
+  older with two relationships at familiarity above 0.2. Trust, hearing it and disagreeing played
+  no part.
+- Fix: `spread` is gone. In `hearth_evening`, after the tales, `tell_custom` has one custom told at
+  each hearth where a holder old enough to tell (an older child or grown) is sitting. It is the
+  community's unlapsed custom that the fewest of those sitting hold (ties by id), among those that
+  someone sitting could still take up. Each listener 8 or older (`CUSTOM_AGE`) who does not hold it
+  takes it up when their opinion of the teller is 0.2 or more (`CUSTOM_TRUST`), with a
+  `CustomAdopted` Trace row and `version` counted as before. The others are kept in the appended
+  `Custom::heard_not_taken` (who and when; serde-defaulted, skipped when empty) and are not told it
+  again for a year (`HEARTH_RETELL`), so one listener who will not take it up does not hold back
+  the telling of every other custom. `add_custom` still gives a new custom to every member; OST-171
+  changes that. The issue's clause for a custom born of a sign (a listener who scoffs at signs,
+  `faith::inclination` below -0.4, does not take it up) has nothing to apply to yet: no custom kind
+  comes from a sign. No rng. D126.
+- Guards: `tests/culture.rs::a_custom_spreads_through_trusted_tellers`: a store-food custom held by
+  one of four sitting at the hearth; after one evening the two who think well of the holder (0.5,
+  0.4) hold it, with two `CustomAdopted` rows, and the one who does not (-0.3) does not and is
+  recorded as having heard it. `tests/culture.rs::nobody_adopts_without_hearing_it`: a grown
+  newcomer, a member, fond of and well known to the four holders, kept away from the hearth for 30
+  days of dawns and evenings: they hold no custom. Both fail to compile on the old code
+  (`heard_not_taken` does not exist). With those lines taken out, both fail on the old code: nobody
+  takes the custom up at the evening, and the newcomer takes it up at the first dawn.
+- New census `examples/custom_census.rs`: per custom, its holders on day 100 of its life as a share
+  of its community's living people, and the `custom_formed` and `custom_adopted` counts.
 ## 2026-12-10 — retire the unused intentions module and keep its two chances in aims (OST-325, #501)
 
 - Symptom: `mind/intentions.rs` (522 lines: an intention lifecycle with free-string kinds and

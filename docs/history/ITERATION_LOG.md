@@ -580,6 +580,16 @@ The rule change does not move the digests. `tools/ci_digests.py` gives the same 
 `8c5ca51` and on this branch:
 
 | run | main `8c5ca51` | this branch |
+## 2026-12-10 — A dirty floor is swept (OST-820, #279)
+
+People now sweep. When a house of their community has floor dirt above 0.4 (OST-318: mud walked
+in), someone with time to spare may take it upon themselves to sweep it, the orderly most
+readily. Sweeping is half an hour at the house's heart and takes 0.5 off the floor's dirt.
+
+The digests do not move. `tools/ci_digests.py` on main at `8c82f42` and on this branch gives the
+same four digests:
+
+| run | main `8c82f42` | this branch |
 |---|---|---|
 | seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
 | seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
@@ -603,6 +613,50 @@ changes by 0.05 or more. No decision reads the cue yet (a person's experience vi
 
 The digests do not move. `tools/ci_digests.py` gives the same four on main `8c5ca51` and on this
 branch:
+## 2026-12-10 — A solitary person goes off alone when something weighs on them (OST-523, #230)
+
+"To be alone a while" is no longer one of the reasons the plain 1-in-120 roll draws for a lone
+trip. A grown `Solitary` person now has a daily weight, their stress plus 0.3 for a quarrel held,
+0.4 for a loss held and 0.3 for a breakdown in the last five days. Above 0.4 they go with chance
+0.04 x (weight - 0.4) a day, from a sub-stream of the roll's own, so the roll's draws for everyone
+else are where they were. They go to the nearest peopled place they know of (`Site.days`, ties by
+id) for 4 + 4 x weight days, and the departure says why: "to be alone a while, after Halowick
+died", "..., after quarrelling with Torwen", "..., after breaking down" or "..., worn down".
+Someone at ease never goes this way. In a seed 1 opening, someone "set out alone for
+Sliabria, to be alone a while, after quarrelling with Ulnor".
+
+The digests do not move: nothing here runs before 15 days after the arrival. `tools/ci_digests.py`
+gives the same four on main `8c5ca51` and on this branch:
+## 2026-12-11 — Temperament sets where mood rests (OST-206, #245)
+
+Mood gains a fifth term, `0.3 x (core cheerfulness - 0.5)`, so a cheerful person rests up to 0.15
+above a neutral one and a downcast person up to 0.15 below. It reads the core profile only, and
+is 0 for a person with no profile (legacy saves). The alive report gains `mood_term_temperament`.
+
+Mood is saved, so the day-3 digests move; tick 0 is world generation, which this does not touch.
+`tools/ci_digests.py` on main at `8c5ca51` and on this branch merged with it:
+## 2026-12-11 — How far along a want is (OST-335, #511)
+
+`aims::progress` reads world state per want kind and takes the want (`&Aim`). Its only reader is
+the daily `aims` stage, which closes a want as met at 1. The change is when a want for making
+something fine in crafting ends: it is now met by a storied piece made since the want was taken
+up at quality 0.85 or more, not by the skill level reaching 12, so most now run out instead. A
+bed is met as before (or by an owned, finished sleeping place, which nothing sets yet), and the
+other readings stay below 1 until the want's end. Nothing else reads wants, so only `AimTaken`
+lines and the wants' end states change.
+
+`tools/ci_digests.py` gives main's four digests (main `8c5ca51`, this branch merged with it):
+## 2026-12-10 — A custom passes to those who hear it told at the hearth (OST-536, #527)
+
+Customs no longer pass to every member who knows two people. After the tales each evening, a
+holder sitting at the hearth tells the custom the fewest of those sitting hold, and each listener 8
+or older who thinks well enough of the teller (opinion 0.2 or more) takes it up; the others are
+recorded as having heard it and are not told it again for a year (D126). A newcomer who never sits
+at the hearth with someone they trust takes up nothing. A new custom still goes to every member
+when it forms until OST-171.
+
+The change moves one of the four digests. `tools/ci_digests.py` on main at `8c5ca51` and on this
+branch:
 
 | run | main `8c5ca51` | this branch |
 |---|---|---|
@@ -613,3 +667,65 @@ branch:
 
 The digest covers every person's observations, so this means nobody in the opening three days
 stands out in heat over their comfort. A run into summer moves once someone does.
+## 2026-12-10 — A lean-to is struck once its owner has had a bed three days (OST-601, #119)
+
+Once a day at 07:41 `building::step` looks over finished lean-tos. One whose owner owns a finished
+bed is struck three days after that was first seen, and a log and a hide are left on its tile; one
+within 12 tiles of a camp its community left stands with the camp (D41). No structure is given an
+owner in play yet (OST-359 will carry a builder's ownership onto their lean-to), so no run changes
+until then, and `World::spare_lean_tos` is not saved while it is empty. `tools/ci_digests.py` on
+this branch gives main's four digests at `8c5ca51`: seed 3 tick 0
+`eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`, day 3
+`72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8`; seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
+`b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0`.
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `e63226002b5caf514569b534a6b9949069bb13baa258dc4ccdd44b0ef4a899cf` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `64dfb270c84959ede56917f2dad95bf2ba807786c0911d19aee2103a4265e45b` |
+## 2026-12-10 — After a quarrel the two keep apart for most of a day (OST-252, #390)
+
+Anger at a person now leans against talking with them (D127): a Talk with someone is multiplied
+by 1 - 2.5 x the anger felt at them, floored at 0.3. A quarrel's anger starts at or near the
+floor and fades a tenth an hour, so the two keep apart for most of a day and then come round.
+
+A scripted probe stands in for OST-250's census, which is not built yet. In seeds 5 to 10, each
+pair of the three founders is made friends at 0.6 and set to quarrel, and is followed for 2 days:
+
+| pairs (of 18) that talk again | main | this branch |
+|---|---|---|
+| within 8 hours | 17 (all within 20 minutes) | 0 |
+| within a day | 17 | 4 |
+| within 2 days | 17 | 16 |
+
+Talks with the quarrel partner within a day fall from 17 to 4 (76% fewer). The first talk back
+comes after 8.1 to 36 hours (median about 30). At the issue's 1 - 0.6 x anger, 9 of the first 12
+pairs were still back within 8 hours.
+
+Over 60 days of the opening valleys of seeds 1 to 8, 17 people die on main and 17 on this branch.
+On seed 3 the community leaves the valley on day 37 after two drownings through the ice and a
+death on the road. On main it stays (26 alive on day 60).
+
+The day-3 digests move, because quarrels in the first three days now change who talks with whom.
+Tick 0 is world generation, which this does not touch. `tools/ci_digests.py`, main `9056d7e`
+against this branch:
+
+| run | main `9056d7e` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `73251f82a5355b0cb51b1c67935b1bde5dc90fb5cbf6c87243c3d1e42c104965` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `345d38c377cff141652986b50e08066e6abeefeaccdb072ebc063f3bcf7a4cab` |
+`aims_census` over 90 days: seed 2 is the same line for line (only bed wants form). Seed 1 is the
+same through day 73, when main closes a want to make something fine on skill and this branch
+keeps it. At day 90, wants formed are 10 make-fine and 8 bed on main against 9 and 8 here, and the
+wants ended are 8 met and 4 expired against 5 met and 5 expired. Grown people are the same count on
+every day of both seeds.
+A floor needs a hundred muddy entries (0.004 each) to pass 0.4, which no house reaches in the
+first three days, and the check costs no rng. Tick 0 is world generation, which this does not
+touch. A longer run moves once a house's floor passes 0.4.
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `d511c233db2b608bf7cd03081279bffd8039201b32bba1a6ee2fb27e38030460` |
+
+On seed 7 one custom forms in the first three days, and on main one person takes it up by the old
+familiarity rule (`custom_census 3 7`: formed 1, adopted 1). On this branch they have not heard it
+told by someone they think well of by day 3 (formed 1, adopted 0). Seed 3 has no adoption either
+way. Tick 0 is world generation, which this does not touch.
