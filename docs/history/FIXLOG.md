@@ -316,6 +316,37 @@
   ranks (spread 80 points). It fails to compile on the old code, which has no `day_spread` and
   no `day_*` keys. `tests/alive_report.rs::an_empty_tally_gives_every_key_as_zero` lists the new
   keys.
+## 2026-12-10 — a custom passes to those who hear it told at the hearth by someone they trust (OST-536, #527)
+
+- Symptom: every member took up a new custom the moment it formed, and every newcomer and every
+  child of eight did within days once they knew two people. Nobody heard it told and nobody could
+  refuse it. Seed 1 recorded 158 `custom_adopted` rows in 700 days against 10 customs formed;
+  seed 2, 239 against 5.
+- Cause: `systems/culture.rs::spread`, run each dawn, gave every unlapsed custom to any member 8 or
+  older with two relationships at familiarity above 0.2. Trust, hearing it and disagreeing played
+  no part.
+- Fix: `spread` is gone. In `hearth_evening`, after the tales, `tell_custom` has one custom told at
+  each hearth where a holder old enough to tell (an older child or grown) is sitting. It is the
+  community's unlapsed custom that the fewest of those sitting hold (ties by id), among those that
+  someone sitting could still take up. Each listener 8 or older (`CUSTOM_AGE`) who does not hold it
+  takes it up when their opinion of the teller is 0.2 or more (`CUSTOM_TRUST`), with a
+  `CustomAdopted` Trace row and `version` counted as before. The others are kept in the appended
+  `Custom::heard_not_taken` (who and when; serde-defaulted, skipped when empty) and are not told it
+  again for a year (`HEARTH_RETELL`), so one listener who will not take it up does not hold back
+  the telling of every other custom. `add_custom` still gives a new custom to every member; OST-171
+  changes that. The issue's clause for a custom born of a sign (a listener who scoffs at signs,
+  `faith::inclination` below -0.4, does not take it up) has nothing to apply to yet: no custom kind
+  comes from a sign. No rng. D126.
+- Guards: `tests/culture.rs::a_custom_spreads_through_trusted_tellers`: a store-food custom held by
+  one of four sitting at the hearth; after one evening the two who think well of the holder (0.5,
+  0.4) hold it, with two `CustomAdopted` rows, and the one who does not (-0.3) does not and is
+  recorded as having heard it. `tests/culture.rs::nobody_adopts_without_hearing_it`: a grown
+  newcomer, a member, fond of and well known to the four holders, kept away from the hearth for 30
+  days of dawns and evenings: they hold no custom. Both fail to compile on the old code
+  (`heard_not_taken` does not exist). With those lines taken out, both fail on the old code: nobody
+  takes the custom up at the evening, and the newcomer takes it up at the first dawn.
+- New census `examples/custom_census.rs`: per custom, its holders on day 100 of its life as a share
+  of its community's living people, and the `custom_formed` and `custom_adopted` counts.
 ## 2026-12-10 — retire the unused intentions module and keep its two chances in aims (OST-325, #501)
 
 - Symptom: `mind/intentions.rs` (522 lines: an intention lifecycle with free-string kinds and

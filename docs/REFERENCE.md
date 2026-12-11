@@ -1155,10 +1155,10 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:660 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:681 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:700 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:745 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:764 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:785 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:804 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:849 | We do not eat {k}, because {who} fell ill of it and went hungry. |
 
 #### The Engine (`engine.rs`)
 
@@ -1613,11 +1613,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | creatures.rs:389 | people |
 | creatures.rs:392 | taken from {name} by {hname} |
 | creatures.rs:467 | eaten by a beast in the stores |
-| culture.rs:92 | oak |
-| culture.rs:93 | birch |
-| culture.rs:94 | pine |
-| culture.rs:95 | fungus wood |
-| culture.rs:96 | timber |
+| culture.rs:95 | oak |
+| culture.rs:96 | birch |
+| culture.rs:97 | pine |
+| culture.rs:98 | fungus wood |
+| culture.rs:99 | timber |
 | debuglog.rs:182 | t |
 | debuglog.rs:182 | header |
 | debuglog.rs:183 | format |
@@ -3358,29 +3358,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/crafts.rs:242 | gone |
 | systems/crafts.rs:337 | refused to learn {} from {} |
 | systems/crafts.rs:345 | taught by {} |
-| systems/culture.rs:206 | how their people tell it: {telling} |
-| systems/culture.rs:295 | one who is gone |
-| systems/culture.rs:325 | how {dname} {said} |
-| systems/culture.rs:337 | told by {tname} at the hearth |
-| systems/culture.rs:345 | the tale that {} |
-| systems/culture.rs:367 | how they came to hold that {} |
-| systems/culture.rs:370 | what they remember of the other side of the portal |
-| systems/culture.rs:416 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
-| systems/culture.rs:447 | hold that {} |
-| systems/culture.rs:653 | first |
-| systems/culture.rs:654 | second |
-| systems/culture.rs:655 | third |
-| systems/culture.rs:656 | fourth |
-| systems/culture.rs:657 | fifth |
-| systems/culture.rs:658 | {n}th |
-| systems/culture.rs:676 | starvation |
-| systems/culture.rs:956 | ale |
-| systems/culture.rs:958 | berry wine |
-| systems/culture.rs:961 | drunk |
-| systems/culture.rs:1000 | kept the valley fed |
-| systems/culture.rs:1001 | stood against strangers |
-| systems/culture.rs:1002 | saw the dead laid to rest |
-| systems/culture.rs:1003 | stood by the hurt and the lonely |
+| systems/culture.rs:200 | how their people tell it: {telling} |
+| systems/culture.rs:289 | one who is gone |
+| systems/culture.rs:319 | how {dname} {said} |
+| systems/culture.rs:331 | told by {tname} at the hearth |
+| systems/culture.rs:339 | the tale that {} |
+| systems/culture.rs:361 | how they came to hold that {} |
+| systems/culture.rs:364 | what they remember of the other side of the portal |
+| systems/culture.rs:410 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
+| systems/culture.rs:549 | hold that {} |
+| systems/culture.rs:757 | first |
+| systems/culture.rs:758 | second |
+| systems/culture.rs:759 | third |
+| systems/culture.rs:760 | fourth |
+| systems/culture.rs:761 | fifth |
+| systems/culture.rs:762 | {n}th |
+| systems/culture.rs:780 | starvation |
+| systems/culture.rs:1003 | ale |
+| systems/culture.rs:1005 | berry wine |
+| systems/culture.rs:1008 | drunk |
+| systems/culture.rs:1047 | kept the valley fed |
+| systems/culture.rs:1048 | stood against strangers |
+| systems/culture.rs:1049 | saw the dead laid to rest |
+| systems/culture.rs:1050 | stood by the hurt and the lonely |
 | systems/decide.rs:126 | someone |
 | systems/decide.rs:130 | search_for_the_lost |
 | systems/decide.rs:131 | go looking for one of the lost near {at} |
@@ -3726,7 +3726,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:2940 | north |
 | systems/settlement.rs:4258 | a need for another room |
 | systems/settlement.rs:4260 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4325 | We {label}, as our first house was built. |
+| systems/settlement.rs:4326 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the valley |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the valley |

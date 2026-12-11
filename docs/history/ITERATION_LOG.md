@@ -646,6 +646,17 @@ other readings stay below 1 until the want's end. Nothing else reads wants, so o
 lines and the wants' end states change.
 
 `tools/ci_digests.py` gives main's four digests (main `8c5ca51`, this branch merged with it):
+## 2026-12-10 — A custom passes to those who hear it told at the hearth (OST-536, #527)
+
+Customs no longer pass to every member who knows two people. After the tales each evening, a
+holder sitting at the hearth tells the custom the fewest of those sitting hold, and each listener 8
+or older who thinks well enough of the teller (opinion 0.2 or more) takes it up; the others are
+recorded as having heard it and are not told it again for a year (D126). A newcomer who never sits
+at the hearth with someone they trust takes up nothing. A new custom still goes to every member
+when it forms until OST-171.
+
+The change moves one of the four digests. `tools/ci_digests.py` on main at `8c5ca51` and on this
+branch:
 
 | run | main `8c5ca51` | this branch |
 |---|---|---|
@@ -712,3 +723,9 @@ every day of both seeds.
 A floor needs a hundred muddy entries (0.004 each) to pass 0.4, which no house reaches in the
 first three days, and the check costs no rng. Tick 0 is world generation, which this does not
 touch. A longer run moves once a house's floor passes 0.4.
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `d511c233db2b608bf7cd03081279bffd8039201b32bba1a6ee2fb27e38030460` |
+
+On seed 7 one custom forms in the first three days, and on main one person takes it up by the old
+familiarity rule (`custom_census 3 7`: formed 1, adopted 1). On this branch they have not heard it
+told by someone they think well of by day 3 (formed 1, adopted 0). Seed 3 has no adoption either
+way. Tick 0 is world generation, which this does not touch.
