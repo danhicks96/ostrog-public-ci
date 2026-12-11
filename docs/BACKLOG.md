@@ -3754,7 +3754,7 @@ Every mood change in this group of items needs a before/after number. Without on
 
 ### OST-206 · Cheerful and downcast people have the same mood: temperament never sets a baseline
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1063](https://github.com/danhicks96/ostrog-public-ci/pull/1063)
 
 In The Sims a cheerful or gloomy temperament shifts the resting emotion; here two people of opposite temperament cannot be told apart by mood. Tracking issue: [#245](https://github.com/danhicks96/ostrog-public-ci/issues/245).
 
