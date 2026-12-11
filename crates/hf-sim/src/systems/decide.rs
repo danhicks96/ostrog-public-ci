@@ -1465,6 +1465,15 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
             // Could not plan or lease it: leave it alone for a while. Only a plan that could
             // not be made counts against the order: one kiln and two orders at it is a wait,
             // and counting each wait as a failure buried the second order (C39 review).
+            if crate::debuglog::enabled() {
+                // A failed start, for the day-shape census of what failures cost (#436).
+                let reason = if busy {
+                    "work busy"
+                } else {
+                    "work not planned"
+                };
+                crate::debuglog::abandoned(w, a_id.0, "working", reason);
+            }
             w.agents[i]
                 .work_cooldowns
                 .insert(did.0, tick + TICKS_PER_HOUR / 4);
