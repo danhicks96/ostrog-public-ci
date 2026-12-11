@@ -60,7 +60,7 @@ pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> 
     a.leaving = false;
     a.held = Some((cid, site, tick));
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site) {
-        st.grudge += 1;
+        st.aggrieve(tick);
     }
     let home = w.communities.iter().find(|c| c.id == cid).map(|c| c.home);
     if let Some(h) = home {
