@@ -44,7 +44,8 @@ pub type Stage = (&'static str, fn(&mut World));
 /// The pipeline as data, so the plain and the timed runners cannot drift apart.
 pub const PIPELINE: &[Stage] = &[
     ("deity", crate::deity::step), // what the deity notices, and how it leans (never an event of its own)
-    ("spells", crate::spells::step), // a heat wave, a drought, an ill wind... (#278)
+    ("storyteller", crate::storyteller::step), // the colony's wealth and grown people, read daily (OST-111)
+    ("spells", crate::spells::step),           // a heat wave, a drought, an ill wind... (#278)
     ("weather", weather::step),
     ("plants", plants::step),
     ("thermal", crate::thermal::step), // frost in the fields, hardening to the cold (#346)
