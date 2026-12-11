@@ -2914,7 +2914,7 @@ Story engine. In Dwarf Fortress, a siege's size reflects the civilisation behind
 
 ### OST-119 · A town routed three times in a year never gives up its grudge: let it set the grudge aside, on record
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1062](https://github.com/danhicks96/ostrog-public-ci/pull/1062)
 
 Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the valley's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
 
@@ -3874,7 +3874,7 @@ A tantrum at the bed of the one you resent is a scene with two people in it, and
 
 ### OST-228 · A widowed partner hears of the death from whoever happens to talk to them next: tell kin first
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 What would a normal person do here? Someone who saw the death goes to find the partner and tells them. That walk, and the telling, are the scene. Tracking issue: [#316](https://github.com/danhicks96/ostrog-public-ci/issues/316).
 
@@ -5088,7 +5088,7 @@ The truth should warn at least as well as the rumour. A drowning heard of is how
 
 ### OST-457 · The look sees where people are but never what they are doing
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 This is the channel itself. Everything else in OST-456 reads it. Tracking issue: [#173](https://github.com/danhicks96/ostrog-public-ci/issues/173).
 
