@@ -1422,7 +1422,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3527 strings (click to open)</summary>
+<details><summary>3528 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1555,22 +1555,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:528 | {} scar{} |
 | body.rs:530 | s |
 | body.rs:538 | sound |
-| building.rs:179 | with nothing left to hold it |
-| building.rs:181 | under the weight of the snow |
-| building.rs:219 | when the roof came down |
-| building.rs:235 | roof fell |
-| building.rs:365 | when the upper room came down |
-| building.rs:377 | when its lower support gave way |
-| building.rs:454 | stone |
-| building.rs:454 | timber |
-| building.rs:456 | An |
-| building.rs:461 | {a} {built} house |
-| building.rs:462 | {a} {built} house with thatch |
-| building.rs:463 | {a} {built} house with shingles |
-| building.rs:466 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:470 | {kind}: walls up, roof {} of {}. |
-| building.rs:479 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:483 | {kind}, roofed. |
+| building.rs:198 | lean-to struck |
+| building.rs:230 | with nothing left to hold it |
+| building.rs:232 | under the weight of the snow |
+| building.rs:270 | when the roof came down |
+| building.rs:286 | roof fell |
+| building.rs:416 | when the upper room came down |
+| building.rs:428 | when its lower support gave way |
+| building.rs:505 | stone |
+| building.rs:505 | timber |
+| building.rs:507 | An |
+| building.rs:512 | {a} {built} house |
+| building.rs:513 | {a} {built} house with thatch |
+| building.rs:514 | {a} {built} house with shingles |
+| building.rs:517 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:521 | {kind}: walls up, roof {} of {}. |
+| building.rs:530 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:534 | {kind}, roofed. |
 | cascade.rs:161 | {count} {what} |
 | cascade.rs:169 | drenched |
 | cascade.rs:219 | roof |
@@ -2839,7 +2840,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:230 | over {} at {:.2} |
 | why.rs:241 | {}: put off until food and shelter are secure |
 | why.rs:243 | {}: put off while the arrival is fresh |
-| world_state.rs:681 | returned |
+| world_state.rs:685 | returned |
 | mind/attention.rs:42 | the ground |
 | mind/attention.rs:43 | animal sign |
 | mind/attention.rs:44 | a stuck building |
