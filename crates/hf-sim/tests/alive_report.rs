@@ -147,6 +147,7 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "mood_term_recent",
             "mood_term_long",
             "mood_term_thoughts",
+            "mood_term_temperament",
             "standing_share",
             "unreadable_share",
             "work_share",
