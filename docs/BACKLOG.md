@@ -4616,7 +4616,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-325 · mind/intentions.rs is 522 dead lines and an earlier item was closed on it: fold its useful parts into aims
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1055](https://github.com/danhicks96/ostrog-public-ci/pull/1055)
 
 Two goal systems, one dead, mislead the next developer. Two parts are worth keeping: - the bounded `slip_chance` (`intentions.rs:338-368`); - the reason codes of `SlipReason` (`:50-84`). Tracking issue: [#501](https://github.com/danhicks96/ostrog-public-ci/issues/501).
 
