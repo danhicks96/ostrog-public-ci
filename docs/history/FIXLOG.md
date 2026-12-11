@@ -263,6 +263,49 @@
   meals read as `grown == 10` and `wealth >= 30`. With 20 more people and 60 more meals both rise
   the next day. On the old code the test does not compile (no `storyteller` module or field).
 
+## 2026-12-11 — a widowed partner hears of the death from the one who saw it (OST-228, #316)
+
+- Symptom: someone who saw a death did nothing about it until the next talk with whoever was
+  near. On seed 8 Mordric died on run-day 477 and 24 people had been told by the next day; Coraelin,
+  the partner, heard on day 482, in the first talk after coming back. Nobody went to find them.
+  What a normal person does is go and find the partner and say so.
+- Cause: accounts passed only through `accounts::on_talk`, and talk partners were chosen by
+  who was near and who was liked, with no weight for who needed to know. Kin of the dead
+  were no more likely to be told than anyone.
+- Fix: `accounts::news_for` lists kin of someone whose death `i` saw in the last 10 days
+  (`NEWS_WITHIN`), in their own community, awake and old enough, who hold no account of it and
+  whom no other witness is already walking to. `decide::choose` weighs each as a new
+  `Goal::Tell` (`NEWS_BASE` 1.8, times 0.4 while their food or shelter is not secured) and
+  skips ordinary talk while there is news to bring. When the two talk (`act.rs`),
+  `accounts::break_news` gives the kin the account as it was seen, from the teller, and pushes
+  the appended Notable `EventKind::BrokeTheNews { teller, kin, dead }` (`broke_the_news`), "X
+  found Y and told them Z was dead." Kin who are away on the road are not sought. No rng. D123.
+- Guard: `tests/accounts.rs::kin_are_told_first`. A witness stands by the dead; the partner is 20
+  tiles off and three others are near the witness and did not see it. Within four hours the
+  partner holds the account from the witness, as a sickness, before any of the three, and the
+  `BrokeTheNews` line is on record. With the fix removed it fails at `the partner was told
+  within four hours`.
+- Why the first census found only 1 of 7 told: most of those deaths had no witness at all
+  (a person alone, or far from the rest), so nobody held an account and nobody had anything to
+  carry; on seeds 1 and 4 the dead lay 50 to 80 tiles from the partner with nobody in sight. The
+  rite was the only time their people took notice, and it left the one who laid the dead to
+  rest knowing nothing of it in the accounts (on seed 4 the partner herself gave the rite in
+  absence at six hours and still held no account).
+- Second fix: `accounts::laid`, called from `rites::lay_to_rest`, gives whoever laid the dead
+  to rest (at the body, or in absence when the body cannot be reached) an account of the death
+  if they hold none: seen if they came to the body, told with no teller if they mourned it in
+  absence. `news_for` and `break_news` carry such an account as they do a witnessed one
+  (`accounts::carried`), so the one who found the body goes to the partner. No rng.
+- Guard: `tests/accounts.rs::the_one_who_lays_the_dead_to_rest_carries_the_news`: nobody sees
+  the death, the partner is 70 tiles off; someone holds the account first-hand after the rite
+  and the partner holds it within the day.
+- Census: `news_census 150 1,2,3,4` follows each death with a partner on the map; a partner who
+  never heard counts as never in the median. Main `41d9772`: 9 deaths, 2 heard (5.75 h and 94.5
+  h, seed 2), 7 never heard by the end; the median is never. This branch: 11 deaths, all heard,
+  in hours: seed 1 7.0; seed 2 1.7, 105, 243, 466; seed 3 2.8, 1.8, 1.8; seed 4 0.85, 6.0, 7.0.
+  Median 6.0 h (under a day); 8 of 11 within 7 hours. The three slowest are three deaths on one
+  day on seed 2, whose partners heard in talk after several days. The runs differ between main and
+  the branch from the first telling, so the deaths are not the same ones.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

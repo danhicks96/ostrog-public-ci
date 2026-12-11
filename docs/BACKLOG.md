@@ -3874,7 +3874,7 @@ A tantrum at the bed of the one you resent is a scene with two people in it, and
 
 ### OST-228 · A widowed partner hears of the death from whoever happens to talk to them next: tell kin first
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1076](https://github.com/danhicks96/ostrog-public-ci/pull/1076)
 
 What would a normal person do here? Someone who saw the death goes to find the partner and tells them. That walk, and the telling, are the scene. Tracking issue: [#316](https://github.com/danhicks96/ostrog-public-ci/issues/316).
 

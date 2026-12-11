@@ -25,6 +25,9 @@ pub const READ_WITHIN: i32 = 3;
 pub const KEPT: usize = 24;
 /// Graves a person remembers having read (OST-165): oldest out.
 pub const GRAVES_KEPT: usize = 64;
+/// How long after a death one who saw it still goes to find its kin and tell them (OST-228):
+/// half a year. By then the news has reached them in talk, or it is no longer news.
+pub const NEWS_WITHIN: u64 = 10 * crate::time::TICKS_PER_DAY;
 
 /// What is said of how someone died: the record's cause in a person's words, or what it drifted
 /// into, or what a grave lets someone guess.
@@ -262,6 +265,182 @@ pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
             },
         );
     }
+}
+
+/// Whether `k` is kin of the dead `d` (OST-228): their partner, a parent, a child, a brother or
+/// a sister, as `feuds::kin` counts kin. A death frees the partner's own `partner`, so a partner
+/// is also one who lost `d` to death (`former`).
+fn kin_of(d: &crate::agents::Agent, k: &crate::agents::Agent) -> bool {
+    d.partner == Some(k.id)
+        || k.partner == Some(d.id)
+        || k.former
+            .iter()
+            .any(|(p, _, how)| *p == d.id && *how == crate::agents::Parted::Died)
+        || d.mother == Some(k.id)
+        || d.father == Some(k.id)
+        || d.children.contains(&k.id)
+        || k.mother == Some(d.id)
+        || k.father == Some(d.id)
+        || (d.mother.is_some() && k.mother == d.mother)
+        || (d.father.is_some() && k.father == d.father)
+}
+
+/// Whether an account is one its holder carries to the dead's kin (OST-228): what they saw, or
+/// what they came to know by laying the dead to rest (`laid`), not what they were told in talk.
+fn carried(x: &Account) -> bool {
+    x.how == How::Saw || (x.how == How::Told && x.teller.is_none())
+}
+
+/// The account of a death `t` saw within `NEWS_WITHIN` that `l`, kin of the dead, has not
+/// heard (OST-228).
+fn news_of(w: &World, t: usize, l: usize) -> Option<&Account> {
+    let now = w.meta.tick;
+    let listener = &w.agents[l];
+    w.agents[t].accounts.iter().find(|x| {
+        carried(x)
+            && now.saturating_sub(x.heard) < NEWS_WITHIN
+            && x.of.is_some_and(|of| {
+                w.agents
+                    .iter()
+                    .find(|d| d.id == of)
+                    .is_some_and(|d| kin_of(d, listener))
+            })
+            && !listener
+                .accounts
+                .iter()
+                .any(|y| y.death == x.death && y.of.is_some())
+    })
+}
+
+/// On the way to talk with `who`, or talking with them.
+fn bringing(a: &crate::agents::Agent, who: AgentId) -> bool {
+    let act = match &a.activity {
+        crate::mind::Activity::Going { then, .. } => &**then,
+        other => other,
+    };
+    matches!(act, crate::mind::Activity::Talking { with, .. } if *with == who)
+}
+
+/// The news `i` has to bring (OST-228, D123): kin of someone whose death `i` saw within
+/// `NEWS_WITHIN`, among `i`'s own people, awake and old enough to be told, who hold no account
+/// of it and whom nobody else who saw it is already on the way to tell. Their indices, in
+/// index order; empty for almost everyone, at the cost of a look through their own accounts.
+pub fn news_for(w: &World, i: usize) -> Vec<usize> {
+    let now = w.meta.tick;
+    let a = &w.agents[i];
+    let mut out = Vec::new();
+    let Some(cid) = a.community else {
+        return out;
+    };
+    for acc in a
+        .accounts
+        .iter()
+        .filter(|x| carried(x) && now.saturating_sub(x.heard) < NEWS_WITHIN)
+    {
+        let Some(d) = acc.of.and_then(|of| w.agents.iter().find(|d| d.id == of)) else {
+            continue;
+        };
+        for (k, o) in w.agents.iter().enumerate() {
+            if k == i
+                || !o.alive
+                || o.species != crate::agents::Species::Person
+                || o.community != Some(cid)
+                || o.activity.is_asleep()
+                || !o.old_enough_for(crate::agents::Childhood::Older, now)
+                || !kin_of(d, o)
+                || out.contains(&k)
+                || o.accounts
+                    .iter()
+                    .any(|y| y.death == acc.death && y.of.is_some())
+            {
+                continue;
+            }
+            let on_the_way = w.agents.iter().enumerate().any(|(m, t)| {
+                m != i
+                    && t.alive
+                    && bringing(t, o.id)
+                    && t.accounts
+                        .iter()
+                        .any(|y| y.death == acc.death && carried(y))
+            });
+            if !on_the_way {
+                out.push(k);
+            }
+        }
+    }
+    out
+}
+
+/// `t` and `l` talked (OST-228): if `t` saw a death of `l`'s kin that `l` has not heard of,
+/// `t` tells them, surely and as it was seen, before anything else is said or the talk sours.
+/// On record as `BrokeTheNews`. Whether it was told.
+pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
+    let tick = w.meta.tick;
+    if !w.agents[l].old_enough_for(crate::agents::Childhood::Older, tick) {
+        return false;
+    }
+    let Some(acc) = news_of(w, t, l).cloned() else {
+        return false;
+    };
+    let (teller, kin) = (w.agents[t].id, w.agents[l].id);
+    let dead = acc.of.unwrap_or(teller);
+    keep(
+        w,
+        l,
+        Account {
+            death: acc.death,
+            of: acc.of,
+            at: acc.at,
+            said: acc.said,
+            teller: Some(teller),
+            how: How::Told,
+            heard: tick,
+        },
+    );
+    let at = w.agents[l].pos;
+    w.events.push(
+        tick,
+        Some(at),
+        Severity::Notable,
+        EventKind::BrokeTheNews { teller, kin, dead },
+    );
+    true
+}
+
+/// The dead were laid to rest by `by` (systems/rites.rs, OST-228): at the body, they have seen
+/// it; in absence, they mourn a death their people know of. Either way they now hold an account
+/// of it, if they held none, and are one to carry it to the dead's kin (`news_for`). Nobody
+/// saw most deaths of the lone and the far, so before this their partners never heard.
+pub fn laid(w: &mut World, by: AgentId, dead: AgentId, death: EventId, in_absence: bool) {
+    let Some(i) = w.agents.iter().position(|a| a.id == by && a.alive) else {
+        return;
+    };
+    let Some(d) = w.agents.iter().find(|a| a.id == dead) else {
+        return;
+    };
+    if d.species != crate::agents::Species::Person
+        || w.agents[i]
+            .accounts
+            .iter()
+            .any(|y| y.death == death && y.of.is_some())
+    {
+        return;
+    }
+    let (at, said) = (d.pos, Said::of_cause(d.death.as_deref().unwrap_or("")));
+    let tick = w.meta.tick;
+    keep(
+        w,
+        i,
+        Account {
+            death,
+            of: Some(dead),
+            at,
+            said,
+            teller: None,
+            how: if in_absence { How::Told } else { How::Saw },
+            heard: tick,
+        },
+    );
 }
 
 /// Two people talked: each may tell the other a death they have no account of, and it may
