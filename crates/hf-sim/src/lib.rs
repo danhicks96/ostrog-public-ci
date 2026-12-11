@@ -84,6 +84,7 @@ pub mod society;
 pub mod species;
 pub mod spells;
 pub mod stirring;
+pub mod storyteller;
 pub mod structures;
 pub mod systems;
 pub mod table_census;

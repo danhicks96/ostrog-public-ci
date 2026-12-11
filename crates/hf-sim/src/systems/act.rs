@@ -462,6 +462,10 @@ pub fn step(w: &mut World) {
                     w.agents[j].path.clear();
                 }
                 if ticks_left <= 1 {
+                    // One who saw a death of the other's kin tells them first, whatever the
+                    // talk comes to (OST-228).
+                    crate::accounts::break_news(w, i, j);
+                    crate::accounts::break_news(w, j, i);
                     // A talk sours into a quarrel when either side thinks little of the other
                     // or is in a foul mood; the chance is small between friends.
                     let (ai_id, aj_id) = (w.agents[i].id, w.agents[j].id);
