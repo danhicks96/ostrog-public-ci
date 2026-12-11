@@ -1337,3 +1337,108 @@ fn the_crisis_census_holds_a_bounded_prehistory_through_long_quiet() {
     assert!(s.samples < s.expected, "{s:?}");
     assert!(!s.whole, "{s:?}");
 }
+
+/// OST-119 (#36): a town whose hosts the valley drives off three times in a year sets its
+/// grudge aside, on record, and sends no host for forty days, however aggrieved it is.
+#[test]
+fn a_beaten_town_sets_its_grudge_aside() {
+    use hf_sim::threat::{BandState, GRUDGE_HOST, GRUDGE_SET_ASIDE_DAYS};
+    let (mut w, site) = aggrieved(3);
+    let first = w.meta.tick;
+    let mut seen = Vec::new();
+    for n in 0..3 {
+        let s = w.overworld.sites.iter_mut().find(|s| s.id == site).unwrap();
+        s.grudge = GRUDGE_HOST;
+        s.last_band = 0;
+        let k = until_host(&mut w, 12).unwrap_or_else(|| panic!("host {n}"));
+        assert_eq!(w.bands[k].site, site);
+        // Camped, and half of them or more already lost: driven off.
+        w.bands[k].state = BandState::Camped(w.meta.tick);
+        w.bands[k].lost = w.bands[k].size;
+        seen.extend(until_leaving(&mut w, k));
+        // Home again: off the map, and the band is gone at its next step.
+        for m in w.bands[k].members.clone() {
+            if let Some(i) = w.agents.iter().position(|a| a.id == m && a.alive) {
+                hf_sim::systems::society::leave_valley(&mut w, i);
+            }
+        }
+        for _ in 0..TICKS_PER_DAY {
+            if !w.bands.iter().any(|b| b.site == site) {
+                break;
+            }
+            w.step();
+            seen.extend(w.last_events.iter().map(|e| e.kind.clone()));
+        }
+        assert!(!w.bands.iter().any(|b| b.site == site), "host {n} gone");
+    }
+    // The next morning they think better of it.
+    for _ in 0..2 * TICKS_PER_DAY {
+        w.step();
+        seen.extend(w.last_events.iter().map(|e| e.kind.clone()));
+        if seen
+            .iter()
+            .any(|e| matches!(e, EventKind::GrudgeSetAside { .. }))
+        {
+            break;
+        }
+    }
+    assert!(
+        w.meta.tick - first < hf_sim::time::TICKS_PER_YEAR,
+        "staged within a year"
+    );
+    let set: Vec<&EventKind> = seen
+        .iter()
+        .filter(|e| matches!(e, EventKind::GrudgeSetAside { .. }))
+        .collect();
+    let ends: Vec<&EventKind> = seen
+        .iter()
+        .filter(|e| matches!(e, EventKind::Routed { .. } | EventKind::SiegeLifted { .. }))
+        .collect();
+    assert_eq!(set.len(), 1, "one set aside after {ends:?}");
+    let s = w.overworld.sites.iter().find(|s| s.id == site).unwrap();
+    assert_eq!(s.grudge, 0);
+    let until = s.grudge_set_aside_until;
+    let forty = GRUDGE_SET_ASIDE_DAYS * TICKS_PER_DAY;
+    assert!(until > w.meta.tick + forty - TICKS_PER_DAY && until <= w.meta.tick + forty);
+    let ev = hf_sim::events::Event {
+        id: hf_sim::ids::EventId(0),
+        tick: w.meta.tick,
+        at: None,
+        severity: hf_sim::events::Severity::Major,
+        kind: set[0].clone(),
+    };
+    let text = hf_sim::view::narrate::line(&w, &ev);
+    assert!(
+        text.ends_with("has had enough of the valley's spears, for now."),
+        "{text}"
+    );
+    // Forty mornings with every cause for a host, and none comes; nor is it set aside again.
+    // (Each morning's roll is driven by hand: `threat::step` at the hour `sites_daily` runs.)
+    let morning = 5 * hf_sim::time::TICKS_PER_HOUR + 17;
+    let mut day = w.meta.tick / TICKS_PER_DAY + 1;
+    let mut host_after = None;
+    while host_after.is_none() && day * TICKS_PER_DAY < until + 20 * TICKS_PER_DAY {
+        let s = w.overworld.sites.iter_mut().find(|s| s.id == site).unwrap();
+        s.grudge = GRUDGE_HOST;
+        w.meta.tick = day * TICKS_PER_DAY + morning;
+        hf_sim::threat::step(&mut w);
+        let host = w.bands.iter().any(|b| b.site == site && b.host);
+        if w.meta.tick < until {
+            assert!(
+                !host,
+                "a host on day {} of the forty",
+                (w.meta.tick + forty - until) / TICKS_PER_DAY
+            );
+        } else if host {
+            host_after = Some(day);
+        }
+        assert!(!w
+            .events
+            .pending
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::GrudgeSetAside { .. })));
+        day += 1;
+    }
+    // Once the forty days are out, the grudge sends a host again.
+    assert!(host_after.is_some(), "a host after the forty days");
+}

@@ -1615,6 +1615,11 @@ pub enum EventKind {
         agent: AgentId,
         of: crate::mind::fears::FearOf,
     },
+    /// Appended (OST-119): a place whose hosts the valley beat three times in a year has set
+    /// its grudge aside for now (threat.rs `sites_daily`).
+    GrudgeSetAside {
+        site: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1694,7 +1699,7 @@ impl Event {
             }
             Shifted { agent } => vec![*agent],
             Rose { beast, .. } => vec![*beast],
-            Routed { .. } => vec![],
+            Routed { .. } | GrudgeSetAside { .. } => vec![],
             SocietyFormed { against, .. } => vec![*against],
             Betrayed { by, to, .. } => vec![*by, *to],
             NewStone { agent, .. } => vec![*agent],
@@ -2055,6 +2060,7 @@ impl Event {
             Fought { .. } => "fought",
             StoodAgainst { .. } => "stood_against",
             Routed { .. } => "routed",
+            GrudgeSetAside { .. } => "grudge_set_aside",
             Shifted { .. } => "shifted",
             Rose { .. } => "rose",
             SocietyFormed { .. } => "society_formed",
