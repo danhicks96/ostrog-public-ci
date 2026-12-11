@@ -567,3 +567,25 @@ Before the merge, on main at `f61c2f9`, day 3 was seed 3
 same because no fear is passed in the first three days, and an empty `from` is not saved. Tick 0
 is world generation, which this does not touch. A longer run moves once someone fears the ice and
 talks with a friend or spends an evening with their child.
+
+## 2026-12-10 — A solitary person goes off alone when something weighs on them (OST-523, #230)
+
+"To be alone a while" is no longer one of the reasons the plain 1-in-120 roll draws for a lone
+trip. A grown `Solitary` person now has a daily weight, their stress plus 0.3 for a quarrel held,
+0.4 for a loss held and 0.3 for a breakdown in the last five days. Above 0.4 they go with chance
+0.04 x (weight - 0.4) a day, from a sub-stream of the roll's own, so the roll's draws for everyone
+else are where they were. They go to the nearest peopled place they know of (`Site.days`, ties by
+id) for 4 + 4 x weight days, and the departure says why: "to be alone a while, after Halowick
+died", "..., after quarrelling with Torwen", "..., after breaking down" or "..., worn down".
+Someone at ease never goes this way. In a seed 1 opening, someone "set out alone for
+Sliabria, to be alone a while, after quarrelling with Ulnor".
+
+The digests do not move: nothing here runs before 15 days after the arrival. `tools/ci_digests.py`
+gives the same four on main `8c5ca51` and on this branch:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
