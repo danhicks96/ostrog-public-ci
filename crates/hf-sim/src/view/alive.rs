@@ -11,6 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::agents::{Agent, Species};
+use crate::aims::{AimState, Aims};
 use crate::events::{Event, EventKind, Severity};
 use crate::ids::{AgentId, CommunityId, TilePos};
 use crate::mind::learning::ObservationKind;
@@ -32,6 +33,9 @@ const SPREAD_MIN_PEOPLE: usize = 5;
 /// docs/TIME.md), long enough for a mix to be a habit rather than one season's luck. The audit's
 /// per-person table used the same cut, so the numbers stay comparable with it.
 const ACT_MIN_HOURS: u32 = 2_000;
+/// The day-spread keys (OST-334) read only people sampled at least this many hours: 2,400 hours
+/// is 100 game days of 24 hours (docs/TIME.md), the issue's "alive at least 100 days".
+pub const DAY_MIN_HOURS: u32 = 2_400;
 
 /// A tie at or above this opinion is counted as sitting on the +1.00 clamp (`Agent::relate`
 /// clamps to +-1): 0.995 is the lowest value that prints as +1.00, as for `MOOD_CLAMPED`.
@@ -128,6 +132,7 @@ const MOOD_LOW: f32 = -0.3;
 const ACTIVITIES: usize = 10;
 const IDLE: usize = 0;
 const GOING: usize = 1;
+const EATING: usize = 2;
 const SLEEPING: usize = 4;
 const TALKING: usize = 5;
 const LOITERING: usize = 6;
@@ -179,7 +184,7 @@ fn slot(a: &Activity) -> usize {
     match a {
         Activity::Idle => IDLE,
         Activity::Going { .. } => GOING,
-        Activity::Eating { .. } => 2,
+        Activity::Eating { .. } => EATING,
         Activity::Foraging { .. } => 3,
         Activity::Sleeping { .. } => SLEEPING,
         Activity::Talking { .. } => TALKING,
@@ -337,6 +342,71 @@ const WORK_HOUR_KEYS: [&str; WORK_FAMILIES] = [
     "work_hours_tend",
 ];
 
+/// The day-spread keys (OST-334), one row per activity in `READABLE` order: the mean, least and
+/// greatest share, and the p90-p10 spread.
+const DAY_KEYS: [[&str; 4]; ACTIVITIES] = [
+    [
+        "day_idle_mean",
+        "day_idle_min",
+        "day_idle_max",
+        "day_idle_spread",
+    ],
+    [
+        "day_going_mean",
+        "day_going_min",
+        "day_going_max",
+        "day_going_spread",
+    ],
+    [
+        "day_eating_mean",
+        "day_eating_min",
+        "day_eating_max",
+        "day_eating_spread",
+    ],
+    [
+        "day_foraging_mean",
+        "day_foraging_min",
+        "day_foraging_max",
+        "day_foraging_spread",
+    ],
+    [
+        "day_sleeping_mean",
+        "day_sleeping_min",
+        "day_sleeping_max",
+        "day_sleeping_spread",
+    ],
+    [
+        "day_talking_mean",
+        "day_talking_min",
+        "day_talking_max",
+        "day_talking_spread",
+    ],
+    [
+        "day_loitering_mean",
+        "day_loitering_min",
+        "day_loitering_max",
+        "day_loitering_spread",
+    ],
+    [
+        "day_wandering_mean",
+        "day_wandering_min",
+        "day_wandering_max",
+        "day_wandering_spread",
+    ],
+    [
+        "day_working_mean",
+        "day_working_min",
+        "day_working_max",
+        "day_working_spread",
+    ],
+    [
+        "day_drinking_mean",
+        "day_drinking_min",
+        "day_drinking_max",
+        "day_drinking_spread",
+    ],
+];
+
 /// The family of a designation of this kind. It follows `systems::work::skill_for` where that
 /// names the work (felling is building, putting out a fire and fetching water are hauling),
 /// except that tending is its own family, pulling weeds is farming, taming goes with hunting and
@@ -448,6 +518,12 @@ pub struct AliveTally {
     /// Per person: the hours they were sampled `Working`, by the `work_family` of the order
     /// worked (OST-553). Nobody has a row before their first such hour.
     family_hours: BTreeMap<AgentId, [u32; WORK_FAMILIES]>,
+    /// The sampled hours a person needs before the day-spread keys read them (OST-334).
+    day_min_hours: u32,
+    /// Per person: (hours on a goal a want of theirs lifts, hours) over the hours they were
+    /// sampled holding an active want and neither asleep nor eating (OST-334). Nobody has a row
+    /// before their first such hour.
+    want_hours: BTreeMap<AgentId, (u32, u32)>,
 }
 
 /// One death through the ice (OST-348): when, who, the water tile, and who saw it with what
@@ -545,7 +621,10 @@ impl AliveTally {
 
 impl Default for AliveTally {
     fn default() -> Self {
-        Self::with_min_hours(ACT_MIN_HOURS)
+        AliveTally {
+            day_min_hours: DAY_MIN_HOURS,
+            ..Self::with_min_hours(ACT_MIN_HOURS)
+        }
     }
 }
 
@@ -626,8 +705,9 @@ impl AliveReport {
 }
 
 impl AliveTally {
-    /// An empty tally whose per-person keys (`day_distance`, `act_entropy_sd`) read only people
-    /// sampled at least `min_hours` hours. `default()` uses 2,000; a test with a short run lowers it.
+    /// An empty tally whose per-person keys (`day_distance`, `act_entropy_sd`, and the
+    /// day-spread keys) read only people sampled at least `min_hours` hours. `default()` uses
+    /// 2,000, and 2,400 for the day-spread keys; a test with a short run lowers both.
     pub fn with_min_hours(min_hours: u32) -> Self {
         AliveTally {
             mood: Vec::new(),
@@ -661,6 +741,8 @@ impl AliveTally {
             stage_people: [BTreeSet::new(), BTreeSet::new()],
             grown_hours: BTreeMap::new(),
             family_hours: BTreeMap::new(),
+            day_min_hours: min_hours,
+            want_hours: BTreeMap::new(),
         }
     }
 
@@ -713,6 +795,14 @@ impl AliveTally {
                     let f = work_family(&d.kind) as usize;
                     self.family_hours.entry(a.id).or_default()[f] += 1;
                 }
+            }
+            if k != SLEEPING
+                && k != EATING
+                && a.aims.wants.iter().any(|x| x.state == AimState::Active)
+            {
+                let e = self.want_hours.entry(a.id).or_default();
+                e.0 += u32::from(pursues_want(&a.aims, &a.activity));
+                e.1 += 1;
             }
             let child = a.is_child(w.meta.tick);
             self.stage_hours[usize::from(!child)][k] += 1;
@@ -1243,6 +1333,19 @@ impl AliveTally {
     /// - `act_entropy_sd`: over the same people, the population s.d. (divide by n) of each
     ///   person's Shannon entropy in bits (log base 2) of their share vector.
     ///
+    /// The day-spread keys (OST-334) read the people sampled at least 2,400 hours (100 game days;
+    /// `with_min_hours` lowers it with the others), each person's share of their own sampled
+    /// hours in each activity (sleeping included, `READABLE` order, as `day_distance`), in points
+    /// (0 to 100). All 0.0 when nobody qualifies.
+    /// - `day_people`: how many people that is.
+    /// - `day_<activity>_mean`, `..._min`, `..._max`: the mean, least and greatest of those
+    ///   shares; `day_<activity>_spread`: the 90th percentile minus the 10th, each the share at
+    ///   rank floor(q * (n - 1)) once sorted, as `mood_p25` (two people share one rank for both, so
+    ///   their spread is 0.0).
+    /// - `want_hours`: the same people's sampled hours holding an active want (`aims`) and
+    ///   neither sleeping nor eating, pooled; `want_lift_share`: the share of them spent on a goal
+    ///   one of those wants lifts. Nothing lifts a goal before OST-337, so it is 0.0 until then.
+    ///
     /// The tie keys (#1491; FIXLOG 2026-11-14 #1491) are all 0.0 before `observe_ties` is called
     /// or when nobody has a tie. All but `ties_hostile` read the latest `observe_ties` only
     /// (the rubric reads saturation "at the last sample", frozen ties "at the end"); a person's
@@ -1409,6 +1512,14 @@ impl AliveTally {
         rows.push(("work_top_family_share", top_share));
         rows.push(("work_top_family_n", top_n));
         rows.extend(WORK_HOUR_KEYS.into_iter().zip(self.pooled_family_hours()));
+        let (people, spreads) = self.day_spread();
+        rows.push(("day_people", people as f64));
+        for (keys, d) in DAY_KEYS.iter().zip(spreads) {
+            rows.extend(keys.iter().copied().zip([d.mean, d.min, d.max, d.spread]));
+        }
+        let (want_hours, want_share) = self.want_keys();
+        rows.push(("want_hours", want_hours));
+        rows.push(("want_lift_share", want_share));
         AliveReport { rows }
     }
 
@@ -1459,6 +1570,33 @@ impl AliveTally {
             }
         }
         total
+    }
+
+    /// The day-spread of each activity and how many people it reads (OST-334): see `report`.
+    pub fn day_spread(&self) -> (usize, [DaySpread; ACTIVITIES]) {
+        let hours: Vec<[u32; ACTIVITIES]> = self.activity_hours.values().copied().collect();
+        day_spread(&hours, self.day_min_hours)
+    }
+
+    /// (`want_hours`, `want_lift_share`) over the people the day-spread keys read: see `report`.
+    fn want_keys(&self) -> (f64, f64) {
+        let (lifted, all) = self
+            .want_hours
+            .iter()
+            .filter(|(id, _)| {
+                self.activity_hours
+                    .get(id)
+                    .is_some_and(|h| h.iter().sum::<u32>() >= self.day_min_hours)
+            })
+            .fold((0u64, 0u64), |(l, n), (_, h)| {
+                (l + u64::from(h.0), n + u64::from(h.1))
+            });
+        let share = if all == 0 {
+            0.0
+        } else {
+            lifted as f64 / all as f64
+        };
+        (all as f64, share)
     }
 
     /// The table behind OST-554, one row per group; shares are of the group's pooled sampled
@@ -1564,6 +1702,53 @@ impl AliveTally {
             .collect();
         (median(&distance), f64::from(std_dev(&entropy)))
     }
+}
+
+/// One activity's spread over people (OST-334), in points (0 to 100) of each person's own sampled
+/// hours: the mean, least and greatest share, and the 90th percentile minus the 10th (ranks
+/// floor(q * (n - 1)) once sorted).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DaySpread {
+    pub mean: f64,
+    pub min: f64,
+    pub max: f64,
+    pub spread: f64,
+}
+
+/// How many of `hours` (each person's sampled hours by activity, `READABLE` order) were sampled
+/// at least `min_hours` hours, and the `DaySpread` of each activity over them; all zero when
+/// none was. Pure, so a probe can pool the people of several runs and read them alike.
+pub fn day_spread(hours: &[[u32; ACTIVITIES]], min_hours: u32) -> (usize, [DaySpread; ACTIVITIES]) {
+    let mixes: Vec<[f64; ACTIVITIES]> = hours
+        .iter()
+        .filter(|h| h.iter().sum::<u32>() >= min_hours.max(1))
+        .map(|h| {
+            let n = f64::from(h.iter().sum::<u32>());
+            h.map(|c| f64::from(c) / n * 100.0)
+        })
+        .collect();
+    let mut out = [DaySpread::default(); ACTIVITIES];
+    if mixes.is_empty() {
+        return (0, out);
+    }
+    for (k, d) in out.iter_mut().enumerate() {
+        let mut v: Vec<f64> = mixes.iter().map(|m| m[k]).collect();
+        v.sort_by(f64::total_cmp);
+        let at = |pct: usize| v[(v.len() - 1) * pct / 100];
+        *d = DaySpread {
+            mean: v.iter().sum::<f64>() / v.len() as f64,
+            min: v[0],
+            max: v[v.len() - 1],
+            spread: at(90) - at(10),
+        };
+    }
+    (mixes.len(), out)
+}
+
+/// Whether `activity` goes after one of the active wants in `aims` (OST-334). No want lifts a
+/// goal yet: OST-337 gives `OwnBed` the first arm here, so `want_lift_share` is 0.0 until then.
+fn pursues_want(_aims: &Aims, _activity: &Activity) -> bool {
+    false
 }
 
 /// (standing, unreadable, work, talk) as shares of the waking hours (all but sleeping) in

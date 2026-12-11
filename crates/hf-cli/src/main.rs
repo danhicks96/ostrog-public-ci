@@ -1986,6 +1986,15 @@ fn soak(
                 shares.join(" ")
             );
         }
+        // OST-334: the hours by activity of each person the day-spread keys read, so a probe can
+        // pool several seeds' people and read them with `alive::day_spread`.
+        eprintln!("ALIVE_HOURS id {}", names.join(" "));
+        for (id, h) in alive_tally.person_hours() {
+            if h.iter().sum::<u32>() >= hf_sim::view::alive::DAY_MIN_HOURS {
+                let h: Vec<_> = h.iter().map(u32::to_string).collect();
+                eprintln!("ALIVE_HOURS {} {}", id.0, h.join(" "));
+            }
+        }
     }
     let ok = stall_pct_overall < 1.0
         && drift_days == 0

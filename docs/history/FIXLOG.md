@@ -1,5 +1,33 @@
 # Fix log
 
+## 2026-12-11 — measure how alike everyone's day is, person by person (OST-334, #510)
+
+- Symptom: the 2026-11 alive audit found every long-lived colonist spending about 38% of their
+  hours asleep, 23-33% loitering and about 1% working, a spread in loitering share of only 6.7
+  points across 266 colonists of seeds 5-8. That figure came from an out-of-tree probe
+  (`hours.txt`), so OST-333's target (a spread of 15 points or more) had no repeatable number.
+- Cause: a measurement gap, not a simulation fault. The alive report kept each person's hours by
+  activity (#1490) but printed only colony-wide shares, `day_distance` and `act_entropy_sd`.
+- Fix: `view/alive.rs` reads the same per-person hours (the #1490 activity classing) for the
+  people sampled at least 2,400 hours (`DAY_MIN_HOURS`, 100 game days). `report()` adds
+  `day_people` and, for each of the ten activities, `day_<activity>_mean`, `_min`, `_max` and
+  `_spread`: each person's share of their own sampled hours, in points, and the 90th minus the
+  10th percentile (ranks floor(q * (n - 1)), as `mood_p25`). The pure `alive::day_spread` does the
+  arithmetic, so a probe can pool several runs' people and read them the same way. `want_hours`
+  counts those people's hours holding an active want while neither asleep nor eating;
+  `want_lift_share` is the share of them on a goal a want lifts. `pursues_want` lifts nothing
+  yet, so it is 0.0 until OST-337 gives `OwnBed` the first arm. `soak --alive` also prints an
+  `ALIVE_HOURS` row of hours by activity for each person the keys read, so several seeds can be
+  pooled. Read-only: no rng, `BTreeMap` order, no digest moves.
+- Guard: `tests/aims_pursuit.rs::day_spread_counts_hours_by_activity` scripts a two-person day
+  (8 h asleep each; 2 and 1 h eating; 10 and 5 loitering; 4 and 10 working; the first wants a bed
+  of their own) beside a third person sampled only 12 hours. It checks the mean, least and
+  greatest share of each activity, that the late one is not read, `want_hours` 14 and
+  `want_lift_share` 0. It then checks `day_spread` on eleven people at 0-100% loitering for the
+  ranks (spread 80 points). It fails to compile on the old code, which has no `day_spread` and
+  no `day_*` keys. `tests/alive_report.rs::an_empty_tally_gives_every_key_as_zero` lists the new
+  keys.
+
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
 - Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
