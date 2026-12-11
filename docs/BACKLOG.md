@@ -2284,7 +2284,7 @@ A toy gives a child a possession, a memory and a link to whoever made it. That i
 
 ### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 RimWorld's cleaning is the most common small chore, and it gives room quality a lever people pull. Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
 
@@ -2838,7 +2838,7 @@ A verdict that weighs the accused's standing (a known healer vs a known brawler)
 
 ### OST-111 · The world keeps no daily read of how rich and how many the colony is, so nothing can scale a threat to it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine. A threat budget like RimWorld's needs these inputs first. See OST-110. Tracking issue: [#28](https://github.com/danhicks96/ostrog-public-ci/issues/28).
 
@@ -2914,7 +2914,7 @@ Story engine. In Dwarf Fortress, a siege's size reflects the civilisation behind
 
 ### OST-119 · A town routed three times in a year never gives up its grudge: let it set the grudge aside, on record
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the valley's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
 
@@ -3174,7 +3174,7 @@ Watcher. A glance should land on the story; a related item V4 needs a number. Tr
 
 ### OST-167 · Mirre answers plenty by spreading sickness because a five-sided die said so: choose its lever over the valley from what the valley has not felt lately
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine. Mirre is "amused": what amuses is what is new. Chosen from the valley's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
 
@@ -3404,7 +3404,7 @@ Story engine and the labour rule. Amends the watcher can see (Galmar carrying th
 
 ### OST-523 · "To be alone a while" is drawn from a list, even for someone at ease: let a solitary person go away alone when something weighs on them (stress, a quarrel, a loss), and say what
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Inner life. A solitary person who walks out of the valley for a week after a third quarrel with a brother has a reason the watcher can follow, and the absence is felt. The same departure from someone content is noise. Tracking issue: [#230](https://github.com/danhicks96/ostrog-public-ci/issues/230).
 
@@ -3474,7 +3474,7 @@ Inner life. Winter that is hard for most and a delight for a few is a scene the 
 
 ### OST-536 · Every member takes up a new custom the moment it forms, and every newcomer does once they know two people: let others adopt it when someone they trust tells it at the hearth
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine and inner life. Customs spread person to person, and some people never take one up: the newcomer who does not trust the keeper, the one who thinks the rest day is idleness. A community split over a custom is a living one; one that takes up everything at once is a script. Tracking issue: [#527](https://github.com/danhicks96/ostrog-public-ci/issues/527).
 
@@ -4622,7 +4622,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-325 · mind/intentions.rs is 522 dead lines and an earlier item was closed on it: fold its useful parts into aims
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1055](https://github.com/danhicks96/ostrog-public-ci/pull/1055)
 
 Two goal systems, one dead, mislead the next developer. Two parts are worth keeping: - the bounded `slip_chance` (`intentions.rs:338-368`); - the reason codes of `SlipReason` (`:50-84`). Tracking issue: [#501](https://github.com/danhicks96/ostrog-public-ci/issues/501).
 
@@ -5214,7 +5214,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-472 · Being out in dangerous heat gives a "hot" thought but leaves no observation a lesson could grow from
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 `docs/design-minds-observation.md` section 7 lists "desert heat produces different shade, water, work and shelter responses" as an acceptance scenario. An observation is the first link in that chain. Tracking issue: [#190](https://github.com/danhicks96/ostrog-public-ci/issues/190).
 
