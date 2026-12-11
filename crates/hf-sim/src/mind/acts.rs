@@ -3,9 +3,9 @@
 //! Append-only.
 //!
 //! `act_of` does not decide whether an onlooker could see the act and is not the camera tally
-//! of visible activity. The look (`systems::perceive`, OST-457) works it out once a tick for
-//! each person in a cell someone looks into, and notes the nearest acts in sight in the
-//! looker's `Agent::seen_acts` with `note_seen`. Nothing reads that ring yet.
+//! of visible activity. The look (`systems::perceive`, OST-457) asks it only of those in sight
+//! who `may_act`, nearest first, and notes the nearest acts in the looker's `Agent::seen_acts`
+//! with `note_seen`. Nothing reads that ring yet.
 
 use serde::{Deserialize, Serialize};
 

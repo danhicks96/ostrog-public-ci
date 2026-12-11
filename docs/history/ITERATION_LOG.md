@@ -613,3 +613,20 @@ What happened did not move. The rest of `ostrog run --opening --days 3` for seed
 the same on both, line for line, apart from the timing line: every person's needs, mood,
 activity and plan switches, the event counts, the 14,524 chronicle rows of seed 3, the items
 and the stockpiles. Tick 0 is world generation, which this does not touch.
+
+The cost of the look. The first version worked out each person's act for everyone in a looked-into
+cell, in `Index::build`, one thread: perceive's mean went from 2.07 ms to 4.88 ms (+136%) over
+`ostrog profile --agents 500 --provision --days 20`. It now asks only of those in sight who could
+be doing an act, nearest first, and `secured` and the community's stores are asked cheapest
+question first and once a tick. The same command at `HF_SIM_THREADS=8` through the sim queue on
+the shared CI host, main then branch back to back:
+
+| | perceive mean | mean tick |
+|---|---|---|
+| main `a5512e7` | 1.960 ms | 4.10 ms |
+| this branch `de50a53` | 2.157 ms | 4.26 ms |
+
+That is +10% (+0.20 ms), and the acceptance asks for +5%, so it is still missed. The host had
+other load (234% and 243% CPU for the two runs), so a repeat can move the figure by a few points.
+The day-3 digests above were taken again on `de50a53` and are the same as in the table, so the
+change in cost moved nothing the sim does.

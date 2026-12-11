@@ -9,13 +9,20 @@
 - Cause: the perception index held each other as `(index, Known::Agent, pos, species)`, and
   `LookOut` had no field for what was seen happening. `mind::acts::act_of`, the classifier of
   what an onlooker could see someone doing, had no caller.
-- Fix: `Index::build` works out `act_of` once a tick for each living person in a cell someone
-  looks into, as a fifth field of the entry. `secured` is asked only of one standing about,
-  with each community's `food_days` worked out once a tick. In `look`, sight is asked first
-  for one doing an act, through the look's line-of-sight memo, which the existing check then
-  reuses. The nearest two in sight (`ACTS_PER_LOOK`, equal distances by roster order) go into
-  `LookOut.acts`; an act is not smelled or heard. `apply_agent` keeps them with
-  `acts::note_seen` in the appended `Agent::seen_acts` (`SeenAct { who, act, tick }`,
+- Fix: `look` asks `act_of` only of a living person in sight who could be doing an act at all
+  (`acts::may_act`, a cheap test: not asleep in a bed, and walking only with a strong grief or at
+  a grave), nearest first, equal distances by roster order, and takes the first two that are
+  doing one (`ACTS_PER_LOOK`) into `LookOut.acts`. What a person is seen doing, and whether they
+  could be doing anything, is worked out once a tick in the perception index, on the first look
+  that asks, not for everyone in a looked-into cell. `secured` is asked only of one standing
+  about with nothing else to show (`decide::all_secured`, cheapest question first, the bed
+  knowledge only at dusk and only when no roof is overhead; the answer is `secured(..).all()`),
+  with each community's stores asked as `settlement::food_days_below`, once a tick, the scan
+  of the items spread across the pool. Sight is asked through the look's line-of-sight memo,
+  which the existing check then reuses; for someone awake and heard but not seen who could be
+  doing an act this traces a line the look would not have (about 1 in 400 of a look's lines in
+  the 500-person profile). An act is not smelled or heard. `apply_agent` keeps
+  them with `acts::note_seen` in the appended `Agent::seen_acts` (`SeenAct { who, act, tick }`,
   serde-defaulted and not written while empty): a ring of 16 (`SEEN_ACTS`), oldest out first.
   The same act by the same person seen again within a game-day (`ACT_HABIT`, 28,800 ticks) is
   habituated and skipped. `ActKind` is now saved, by position, so its variants are appended
@@ -25,12 +32,19 @@
   tiles beyond B behind a granite wall, holds nothing of B.
   `tests/perceive_cost.rs::seen_acts_add_no_sight_lines`. One look traces as many sight lines
   with a sleeper on a tile it traces anyway (a log lies there) as without, and notes the
-  sleeper. Both fail to compile on the old code (`Agent::seen_acts` does not exist).
+  sleeper. `mind::acts::tests::the_lazy_secured_asks_what_secured_asks` holds `all_secured` and
+  `food_days_below` to `secured(..).all()` and `food_days` over hours and food loads. The two look
+  tests fail to compile on the old code (`Agent::seen_acts` does not exist).
 - Cost: `ostrog profile --agents 500 --provision --days 20` at `HF_SIM_THREADS=8` on the shared
-  CI host: perceive's mean is 2.07 ms on main `a5512e7` and 4.88 ms on this branch `b5d163b`
-  (the merge `8afedc1` changes only BACKLOG.md), +2.81 ms or +136%. The acceptance asks for
-  within +5%, so this misses it and the cost is open. Both 20-day runs were back to back on a
-  host with other load (225% and 179% CPU), run as plain commands, not through the sim queue.
+  CI host, through the sim queue, main then branch back to back: perceive's mean is 1.96 ms on
+  main `a5512e7` and 2.16 ms on this branch `de50a53`, +0.20 ms or +10%. The first version of this change (`b5d163b`) was 2.07
+  ms and 4.88 ms, +136%. The acceptance asks for within +5%, so this still misses it by about
+  five points and the cost stays open. What took the cost out: the act was worked out for
+  everyone in a looked-into cell, serially in `Index::build`, and most of that was `secured`
+  (a scan of the person's whole knowledge for a bed on every call, and a community's food days
+  scanning the roster once for each member). What is left is the lookup and the sight of those who
+  could be doing an act, and the nearest few being asked. The host had other load (234% and
+  243% CPU) so a repeat can move the figure by a few points.
 
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
