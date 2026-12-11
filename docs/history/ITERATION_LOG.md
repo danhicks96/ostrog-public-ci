@@ -590,3 +590,25 @@ No host is sent in the first three days, and the new `Site` fields are not saved
 or 0. Tick 0 is world generation, which this does not touch. A longer run's saved state moves
 once a host is routed or driven off (its tick is kept in `beaten`), and what happens moves once
 a place has had three hosts beaten in a year.
+
+## 2026-12-11 — The storyteller keeps a daily read of the colony's wealth and grown people (OST-111, #28)
+
+A new stage reads the colony at 04:30 each day into `World::storyteller`: how much food and
+other wealth lies near the live communities' homes, how many grown people they have, and the
+days since the latest party. Nothing reads these yet.
+The read draws no rng, and the snapshot writes the field only after the first read.
+
+The read is serialized once it has run, so the saved state and the digest move from day 1. The
+tick-0 digests are unchanged, since world generation does not run the stage. `tools/ci_digests.py`
+gives these on main at `7fe9dde` and on this branch:
+
+| run | main `7fe9dde` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `2a7549c9197103a98530f28d5c3ee083a2fbafb56f37a891872af62557f9e9b9` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `061ad2e8ac7e5ab99631c20d4ef8a51c1f56a489ec96ad89d0628000399bcef8` |
+
+The new serialized field is the only cause: no behaviour reads it yet. The guard is
+`tests/storyteller.rs::storyteller_reads_wealth_and_population`. `foundations.rs::digest_deterministic`
+and the save tests pass unchanged.
