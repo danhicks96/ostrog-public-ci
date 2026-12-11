@@ -30,6 +30,23 @@
   there. Both fail to compile on the old code (no `Keeper`, no `kept_by`). With the field in
   but the writes and merge rules taken out, both fail at their first keeper assert (5 and 4
   berries kept by nobody).
+## 2026-12-10 — retire the unused intentions module and keep its two chances in aims (OST-325, #501)
+
+- Symptom: `mind/intentions.rs` (522 lines: an intention lifecycle with free-string kinds and
+  slip reasons) sat beside `aims.rs` as a second goal system. Nothing called it; the only
+  reference was `pub mod intentions;`, so a reader could take it for the live one.
+- Cause: an earlier forgetting item landed as this file, its `mod` line and a reference row, and
+  it was never wired into the tick, so that item's acceptance was never met.
+- Fix: the file is retired and its `mod` line is gone. `to_delete/` is git-ignored here, so the
+  file leaves the tree unchanged and stays in history
+  (`git show 9056d7e:crates/hf-sim/src/mind/intentions.rs`). `slip_chance` (1% base, capped at
+  10% before a strong intention lowers it) and `remind_chance` (capped at 50%) moved unchanged
+  into `aims.rs`; nothing calls them yet (forgetting is OST-343). The `SlipReason` and
+  `IntentionState` codes leave the strings table in `docs/REFERENCE.md` with the file. No sim
+  change: the CI digests are equal on main and on the branch.
+- Guards: `aims::tests::slip_chance_is_bounded` and `aims::tests::remind_chance_is_bounded`, moved
+  from the old module's `test_slip_chance` and `test_remind_chance`. Neither exists on the old
+  code, where `aims.rs` has no tests.
 
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
