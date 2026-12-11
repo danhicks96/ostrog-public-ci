@@ -247,3 +247,54 @@ fn an_eater_does_not_hold_a_spear_to_their_face() {
     };
     assert_eq!(look(&w, &w.agents[0]).equipment, -1);
 }
+
+/// OST-457: a look notes what it sees another doing. Someone asleep on the ground in daylight
+/// is noted once by one who sees them, however often they look that day, and not at all by one
+/// behind a wall.
+#[test]
+fn a_look_notes_someone_sleeping_rough() {
+    use hf_sim::mind::acts::ActKind;
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::perceive;
+    use hf_sim::world::{Material, Tile};
+    let mut w = World::generate(5501, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = hf_sim::time::TICKS_PER_HOUR * 12;
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    let at = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (a, b, c) = (at(&w, ids[0]), at(&w, ids[1]), at(&w, ids[2]));
+    let me = TilePos::new(30, 30, w.agents[a].pos.z);
+    w.agents[a].pos = me;
+    w.agents[b].pos = me.offset(4, 0, 0);
+    w.agents[c].pos = me.offset(8, 0, 0);
+    // A wall between the sleeper and C, beyond the sleeper from A.
+    for dy in -6..=6 {
+        w.grid
+            .set(me.offset(6, dy, 0), Tile::solid(Material::GRANITE));
+    }
+    w.agents[a].activity = Activity::Idle;
+    w.agents[c].activity = Activity::Idle;
+    w.agents[b].activity = Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + TICKS_PER_DAY,
+    };
+    // Two looks each, the same day.
+    for _ in 0..2 {
+        for _ in 0..perceive::STRIPE {
+            perceive::step(&mut w);
+            w.meta.tick += 1;
+        }
+    }
+    let saw = |k: usize| {
+        w.agents[k]
+            .seen_acts
+            .iter()
+            .filter(|s| s.who == ids[1] && s.act == ActKind::SleepingRough)
+            .count()
+    };
+    assert_eq!(saw(a), 1, "A notes the sleeper once in the day");
+    assert_eq!(saw(c), 0, "C behind the wall does not");
+}

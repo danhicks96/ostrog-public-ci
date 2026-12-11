@@ -190,6 +190,7 @@ impl World {
             told: Vec::new(),
             home_from_road: 0,
             fears: Default::default(),
+            seen_acts: Vec::new(),
             conscience: Default::default(),
         });
         if human {
@@ -360,6 +361,7 @@ impl World {
             told: Vec::new(),
             home_from_road: 0,
             fears: Default::default(),
+            seen_acts: Vec::new(),
             conscience: Default::default(),
         });
         if let Some(c) = community {

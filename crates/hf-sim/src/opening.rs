@@ -556,6 +556,7 @@ impl Identity {
             home_from_road: 0,
             fears: Default::default(),
             conscience: Default::default(),
+            seen_acts: Vec::new(),
         }
     }
 }

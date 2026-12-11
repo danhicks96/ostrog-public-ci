@@ -3,6 +3,7 @@
 
 use crate::ids::TilePos;
 use crate::items::ItemPlace;
+use crate::mind::acts::ActKind;
 use crate::mind::knowledge::Known;
 use crate::mind::perception::line_of_sight_by;
 use crate::mind::{Evidence, Observation, ObservationKind};
@@ -11,6 +12,8 @@ use crate::world::TileFlags;
 use crate::world_state::World;
 
 pub const STRIPE: u32 = 20;
+/// The most acts one look notes, nearest first (OST-457).
+pub const ACTS_PER_LOOK: usize = 2;
 
 thread_local! {
     static STORE_WALKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
@@ -55,13 +58,15 @@ fn cell(p: TilePos) -> (i32, i32, i32) {
 /// full scans made `perceive` most of the ticks over 5 ms).
 type Cell = (i32, i32, i32);
 type Bucket = std::collections::BTreeMap<Cell, Vec<(Known, TilePos, u16)>>;
+/// Someone to sense: roster index, key, where, species tag, and what they are seen doing.
+type Other = (usize, Known, TilePos, u16, Option<ActKind>);
 
 #[derive(Default)]
 struct Index {
     items: Bucket,
     plants: Bucket,
     structures: Bucket,
-    agents: std::collections::BTreeMap<Cell, Vec<(usize, Known, TilePos, u16)>>,
+    agents: std::collections::BTreeMap<Cell, Vec<Other>>,
     ground: std::collections::BTreeMap<crate::ids::ItemId, TilePos>,
     fruit: std::collections::BTreeSet<TilePos>,
     standing: std::collections::BTreeSet<crate::ids::StructureId>,
@@ -112,6 +117,9 @@ impl Index {
             ));
             ix.standing.insert(s.id);
         }
+        // A community's food days, worked out once a tick for the first one standing about
+        // who needs them (OST-457).
+        let mut days: std::collections::BTreeMap<crate::ids::CommunityId, f32> = Default::default();
         for (j, o) in w
             .agents
             .iter()
@@ -121,11 +129,29 @@ impl Index {
             if !o.activity.is_asleep() {
                 ix.awake.insert(j);
             }
+            // What a person is seen doing, once a tick for everyone in a cell looked into
+            // (OST-457). Only standing about reads `secured`.
+            let act = (o.species == crate::agents::Species::Person)
+                .then(|| {
+                    use crate::mind::Activity;
+                    let idle = matches!(o.activity, Activity::Idle | Activity::Loitering { .. });
+                    let secured = !idle || {
+                        let d = o.community.map(|c| {
+                            *days
+                                .entry(c)
+                                .or_insert_with(|| crate::systems::settlement::food_days(w, c))
+                        });
+                        crate::systems::decide::secured(w, o, d).all()
+                    };
+                    crate::mind::acts::act_of(w, o, secured)
+                })
+                .flatten();
             ix.agents.entry(cell(o.pos)).or_default().push((
                 j,
                 Known::Agent(o.id),
                 o.pos,
                 o.species as u16,
+                act,
             ));
         }
         ix
@@ -321,7 +347,7 @@ fn expert_look(
             }
             Domain::Sign => Index::near(me, SIGN_RANGE)
                 .flat_map(|c| ix.agents.get(&c).into_iter().flatten())
-                .filter(|&&(j, _, p, _)| {
+                .filter(|&&(j, _, p, _, _)| {
                     j != i
                         && p.z == me.z
                         && p.dist(me) <= SIGN_RANGE
@@ -329,8 +355,8 @@ fn expert_look(
                         && !w.agents[j].denned
                         && !sees(p)
                 })
-                .min_by_key(|&&(j, _, p, _)| (p.dist(me), j))
-                .map(|&(j, _, p, _)| {
+                .min_by_key(|&&(j, _, p, _, _)| (p.dist(me), j))
+                .map(|&(j, _, p, _, _)| {
                     let near = 1.0 - p.dist(me) as f32 / (2.0 * SIGN_RANGE as f32);
                     (
                         ObservationKind::Tracks,
@@ -431,6 +457,8 @@ struct LookOut {
     percepts: Vec<crate::why::Percept>,
     /// The death of the nearest body left lying that this looker smells (OST-466, D116).
     stench: Option<crate::ids::EventId>,
+    /// Acts seen, nearest first, at most `ACTS_PER_LOOK` (OST-457).
+    acts: Vec<(crate::ids::AgentId, ActKind)>,
 }
 
 pub fn step(w: &mut World) {
@@ -533,6 +561,7 @@ fn look(
         wet: None,
         percepts: Vec::new(),
         stench: None,
+        acts: Vec::new(),
     };
     let me = w.agents[i].pos;
     out.community = w.agents[i].community;
@@ -634,13 +663,30 @@ fn look(
         }
     }
     let mut others: Vec<(Known, TilePos, u16)> = Vec::new();
+    let mut acts: Vec<(i32, usize, crate::ids::AgentId, ActKind)> = Vec::new();
     for c in Index::near(me, reach) {
-        for &(j, k, p, tag) in ix.agents.get(&c).into_iter().flatten() {
-            if j != i && (near(p, smell) || (near(p, hear) && ix.awake.contains(&j)) || sees(p)) {
+        for &(j, k, p, tag, act) in ix.agents.get(&c).into_iter().flatten() {
+            if j == i {
+                continue;
+            }
+            // An act is seen, not smelled or heard (OST-457): for one doing an act, sight is
+            // asked first. The tile's answer is the look's memo, which the line below then
+            // reuses, so for ordinary senses this traces no line the look would not have.
+            let seen = act.is_some() && sees(p);
+            if seen || near(p, smell) || (near(p, hear) && ix.awake.contains(&j)) || sees(p) {
                 others.push((k, p, tag));
+            }
+            if let (true, Some(act), Known::Agent(id)) = (seen, act, k) {
+                acts.push((d(p), j, id, act));
             }
         }
     }
+    acts.sort_unstable_by_key(|&(dist, j, _, _)| (dist, j));
+    out.acts = acts
+        .into_iter()
+        .take(ACTS_PER_LOOK)
+        .map(|(_, _, id, act)| (id, act))
+        .collect();
     // In a crowd, the nearest `PEOPLE_CAP` of them. Noting everyone sensed, a full mind
     // forgot people as fast as it noted them and kept whoever had the highest ids (all
     // were seen on the same tick, and ties go by key), and the churn was most of a fed
@@ -918,6 +964,9 @@ fn apply_agent(a: &mut crate::agents::Agent, tick: u64, out: LookOut) -> SharedL
     }
     for k in out.forgets {
         a.knowledge.forget(k);
+    }
+    for (who, act) in out.acts {
+        crate::mind::acts::note_seen(&mut a.seen_acts, who, act, tick);
     }
     // Refreshed while it is smelled, never stacked: one thought, not one a look.
     if let Some(death) = out.stench {

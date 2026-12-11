@@ -425,6 +425,11 @@ pub struct Agent {
     /// four. Not written while empty, so an old save and a fearless world encode as before.
     #[serde(default, skip_serializing_if = "crate::mind::fears::Fears::is_empty")]
     pub fears: crate::mind::fears::Fears,
+    /// Appended (OST-457): the last acts they saw others do, oldest first, at most
+    /// `acts::SEEN_ACTS` (mind/acts.rs). Nothing reads it yet. Not written while empty, so an
+    /// old save encodes as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seen_acts: Vec<crate::mind::acts::SeenAct>,
 }
 
 fn one() -> f32 {
