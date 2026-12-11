@@ -1,19 +1,24 @@
 //! What one person can see another doing: a small, stable set of acts derived from the
-//! activity and the world as they stand. Nothing here is saved; `act_of` is a pure function of
-//! existing state, so it changes no behaviour and no digest. Append-only.
+//! activity and the world as they stand. `act_of` is a pure function of existing state.
+//! Append-only.
 //!
-//! Nothing calls `act_of` yet. It is a read-only contract for a later consumer; it does not
-//! decide whether an onlooker could see the act (see `mind::perception::can_see`) and is not the
-//! camera tally of visible activity.
+//! `act_of` does not decide whether an onlooker could see the act and is not the camera tally
+//! of visible activity. The look (`systems::perceive`, OST-457) works it out once a tick for
+//! each person in a cell someone looks into, and notes the nearest acts in sight in the
+//! looker's `Agent::seen_acts` with `note_seen`. Nothing reads that ring yet.
+
+use serde::{Deserialize, Serialize};
 
 use crate::agents::Agent;
+use crate::ids::AgentId;
 use crate::mind::activity::Activity;
 use crate::mind::feelings::FeelingKind;
 use crate::structures::StructureKind;
 use crate::work::DesignationKind;
 use crate::world_state::World;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// Variants are appended only: saves store them by position.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum ActKind {
     /// Asleep with no bed.
     SleepingRough,
@@ -39,6 +44,35 @@ const MOURN_RANGE: i32 = 2;
 const HELD: f32 = 0.3;
 /// How strong a grief shows as weeping.
 const WEEP: f32 = 0.5;
+
+/// How many seen acts one person keeps (OST-457): the oldest goes first.
+pub const SEEN_ACTS: usize = 16;
+/// The same act by the same person seen again within this long is habituated (OST-457).
+pub const ACT_HABIT: u64 = crate::time::TICKS_PER_DAY;
+
+/// One act seen: who did it, what it was, and when it was seen (OST-457).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct SeenAct {
+    pub who: AgentId,
+    pub act: ActKind,
+    pub tick: u64,
+}
+
+/// Keep `who` seen doing `act` at `tick` in the ring, unless the same act by them is already
+/// there from within `ACT_HABIT`. Whether it was kept.
+pub fn note_seen(ring: &mut Vec<SeenAct>, who: AgentId, act: ActKind, tick: u64) -> bool {
+    let habituated = ring
+        .iter()
+        .any(|s| s.who == who && s.act == act && tick.saturating_sub(s.tick) < ACT_HABIT);
+    if habituated {
+        return false;
+    }
+    if ring.len() >= SEEN_ACTS {
+        ring.remove(0);
+    }
+    ring.push(SeenAct { who, act, tick });
+    true
+}
 
 /// What `a` is seen doing, if it is one of the acts; None for walking and most work.
 /// `secured`: whether everything `decide::secured` asks is secured for their community.
