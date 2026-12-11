@@ -864,6 +864,11 @@ pub fn line(w: &World, e: &Event) -> String {
             };
             format!("{} has come to fear {what}.", named_as(w, e.tick, *agent))
         }
+        GaveFood { by, to } => format!(
+            "{} brought {} something to eat.",
+            named_as(w, e.tick, *by),
+            named_as(w, e.tick, *to)
+        ),
         AimTaken {
             agent,
             what,

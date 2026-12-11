@@ -1615,6 +1615,12 @@ pub enum EventKind {
         agent: AgentId,
         of: crate::mind::fears::FearOf,
     },
+    /// Appended (OST-379): `by` brought `to`, kin or a friend going hungry, food unasked.
+    /// Notable once a pair a day; a second gift that day is Trace.
+    GaveFood {
+        by: AgentId,
+        to: AgentId,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1870,6 +1876,7 @@ impl Event {
                 crate::mind::fears::FearOf::Person(p) => vec![*agent, *p],
                 _ => vec![*agent],
             },
+            GaveFood { by, to } => vec![*by, *to],
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -2015,6 +2022,7 @@ impl Event {
             AimTaken { .. } => "aim_taken",
             WentThroughIce { .. } => "through_ice",
             CameToFear { .. } => "came_to_fear",
+            GaveFood { .. } => "gave_food",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",

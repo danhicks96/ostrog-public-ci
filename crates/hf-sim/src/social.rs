@@ -113,6 +113,14 @@ pub fn observe(w: &mut World) {
             }
             EventKind::Tended { healer, patient } => owe(w, patient, healer, tick),
             EventKind::Taught { teacher, pupil, .. } => owe(w, pupil, teacher, tick),
+            // OST-379: food brought unasked is a good turn: the one fed thinks better of the
+            // giver, and owes them.
+            EventKind::GaveFood { by, to } => {
+                if let Some(j) = idx(w, to) {
+                    w.agents[j].relate(by, GIFT_WARMTH, 0.05, tick);
+                }
+                owe(w, to, by, tick);
+            }
             EventKind::Quarrelled { a, b } | EventKind::Fought { a, b } => {
                 kin_take_sides(w, a, b, tick)
             }
@@ -161,6 +169,9 @@ fn kin_take_sides(w: &mut World, a: AgentId, b: AgentId, tick: u64) {
         }
     }
 }
+
+/// How much better one brought food unasked thinks of the one who brought it (OST-379).
+pub const GIFT_WARMTH: f32 = 0.15;
 
 fn owe(w: &mut World, who: AgentId, to: AgentId, tick: u64) {
     if let Some(i) = idx(w, who) {
