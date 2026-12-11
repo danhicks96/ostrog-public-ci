@@ -5214,7 +5214,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-472 · Being out in dangerous heat gives a "hot" thought but leaves no observation a lesson could grow from
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1056](https://github.com/danhicks96/ostrog-public-ci/pull/1056)
 
 `docs/design-minds-observation.md` section 7 lists "desert heat produces different shade, water, work and shelter responses" as an acceptance scenario. An observation is the first link in that chain. Tracking issue: [#190](https://github.com/danhicks96/ostrog-public-ci/issues/190).
 
