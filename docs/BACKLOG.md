@@ -2284,7 +2284,7 @@ A toy gives a child a possession, a memory and a link to whoever made it. That i
 
 ### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 RimWorld's cleaning is the most common small chore, and it gives room quality a lever people pull. Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
 
@@ -2838,7 +2838,7 @@ A verdict that weighs the accused's standing (a known healer vs a known brawler)
 
 ### OST-111 · The world keeps no daily read of how rich and how many the colony is, so nothing can scale a threat to it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine. A threat budget like RimWorld's needs these inputs first. See OST-110. Tracking issue: [#28](https://github.com/danhicks96/ostrog-public-ci/issues/28).
 
@@ -3174,7 +3174,7 @@ Watcher. A glance should land on the story; a related item V4 needs a number. Tr
 
 ### OST-167 · Mirre answers plenty by spreading sickness because a five-sided die said so: choose its lever over the valley from what the valley has not felt lately
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine. Mirre is "amused": what amuses is what is new. Chosen from the valley's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
 
@@ -4622,7 +4622,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-325 · mind/intentions.rs is 522 dead lines and an earlier item was closed on it: fold its useful parts into aims
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1055](https://github.com/danhicks96/ostrog-public-ci/pull/1055)
 
 Two goal systems, one dead, mislead the next developer. Two parts are worth keeping: - the bounded `slip_chance` (`intentions.rs:338-368`); - the reason codes of `SlipReason` (`:50-84`). Tracking issue: [#501](https://github.com/danhicks96/ostrog-public-ci/issues/501).
 
