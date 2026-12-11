@@ -11,7 +11,6 @@ pub mod dispositions;
 pub mod fears;
 pub mod feelings;
 pub mod fragment;
-pub mod intentions;
 pub mod knowledge;
 pub mod learning;
 pub mod memory;
