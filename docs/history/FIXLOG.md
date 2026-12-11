@@ -35,6 +35,28 @@
 - Guards: `tests/hazards.rs::heat_is_noticed_as_heat`: at 38 °C on a summer midday, one person on
   open ground holds a `Heat` observation at their tile after one game hour, and one indoors in a
   wooden house holds none. On the old code it fails: the one outdoors has no `Heat` observation.
+## 2026-12-10 — a solitary person goes off alone when something weighs on them (OST-523, #230)
+
+- Symptom: "to be alone a while" was one of four reasons drawn from a list on the same
+  1-in-120 roll as the rest, whatever the traveller carried. 65 of the 355 lone departures in
+  five 700-day runs gave it, from people at ease as often as from the stressed or grieving, and
+  the record never said why they needed to be alone.
+- Cause: `journeys::step` picked the reason with `WHY[r.gen_range(..)]` after the plain roll; it
+  read nothing of the person but the `Curious` or `Solitary` trait that let them roll at all.
+- Fix: before the plain roll, a grown `Solitary` person (same guards: not a child, not on a
+  caravan, not hurt, not one of the last three) has a weight: stress, + 0.3 for a `Quarrel`
+  thought held, + 0.4 for `LostSomeone`, + 0.3 for a breakdown in the last 5 days. Above 0.4 they
+  go with chance 0.04 x (weight - 0.4) a day, drawn from a sub-stream of the roll's own
+  (`0x347A`, ..., 1), so the roll's draws are not moved. They go to the known peopled place with
+  the shortest road (`Site.days`, ties by id) for 4 + 4 x weight days, and the reason names what
+  sent them: "to be alone a while, after Halowick died" (the latest loss), "..., after
+  quarrelling with Torwen" (the one they hold most quarrels against), "..., after breaking
+  down", or "..., worn down". The plain roll no longer draws "to be alone a while".
+- Guards: `tests/journeys.rs::a_solitary_one_weighed_down_goes_away_alone` stages a `Solitary`
+  adult with stress 0.7 and a quarrel with another of six: within 60 forced days they go to the
+  nearest peopled place, "to be alone a while, after quarrelling with" that person. On the old
+  code they never go for such a reason. `tests/journeys.rs::a_contented_solitary_one_stays`: the
+  same person at stress 0 with nothing on their mind never goes off to be alone in 200 days.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

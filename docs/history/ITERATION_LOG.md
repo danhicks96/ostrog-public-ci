@@ -603,6 +603,20 @@ changes by 0.05 or more. No decision reads the cue yet (a person's experience vi
 
 The digests do not move. `tools/ci_digests.py` gives the same four on main `8c5ca51` and on this
 branch:
+## 2026-12-10 — A solitary person goes off alone when something weighs on them (OST-523, #230)
+
+"To be alone a while" is no longer one of the reasons the plain 1-in-120 roll draws for a lone
+trip. A grown `Solitary` person now has a daily weight, their stress plus 0.3 for a quarrel held,
+0.4 for a loss held and 0.3 for a breakdown in the last five days. Above 0.4 they go with chance
+0.04 x (weight - 0.4) a day, from a sub-stream of the roll's own, so the roll's draws for everyone
+else are where they were. They go to the nearest peopled place they know of (`Site.days`, ties by
+id) for 4 + 4 x weight days, and the departure says why: "to be alone a while, after Halowick
+died", "..., after quarrelling with Torwen", "..., after breaking down" or "..., worn down".
+Someone at ease never goes this way. In a seed 1 opening, someone "set out alone for
+Sliabria, to be alone a while, after quarrelling with Ulnor".
+
+The digests do not move: nothing here runs before 15 days after the arrival. `tools/ci_digests.py`
+gives the same four on main `8c5ca51` and on this branch:
 
 | run | main `8c5ca51` | this branch |
 |---|---|---|
