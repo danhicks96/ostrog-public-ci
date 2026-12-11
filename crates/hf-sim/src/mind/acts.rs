@@ -14,6 +14,7 @@ use crate::ids::AgentId;
 use crate::mind::activity::Activity;
 use crate::mind::feelings::FeelingKind;
 use crate::structures::StructureKind;
+use crate::work::DesignationId;
 use crate::work::DesignationKind;
 use crate::world_state::World;
 
@@ -74,39 +75,125 @@ pub fn note_seen(ring: &mut Vec<SeenAct>, who: AgentId, act: ActKind, tick: u64)
     true
 }
 
+/// Whether `a` is standing about, the only state `secured` is asked for (OST-457).
+pub fn standing_about(a: &Agent) -> bool {
+    matches!(a.activity, Activity::Idle | Activity::Loitering { .. })
+}
+
+/// A cheap necessary condition for `act_of` to name an act, without the lookups it makes
+/// into designations or `secured` (OST-457): false for most walkers and anyone asleep in a bed.
+pub fn may_act(w: &World, a: &Agent) -> bool {
+    match &a.activity {
+        Activity::Sleeping { bed: None, .. }
+        | Activity::Eating { .. }
+        | Activity::Working { .. } => true,
+        Activity::Sleeping { .. } => false,
+        _ => {
+            standing_about(a)
+                || a.feelings.of(FeelingKind::Grief) > WEEP
+                || w.graves
+                    .iter()
+                    .any(|g| g.pos.z == a.pos.z && g.pos.dist(a.pos) <= MOURN_RANGE)
+        }
+    }
+}
+
 /// What `a` is seen doing, if it is one of the acts; None for walking and most work.
 /// `secured`: whether everything `decide::secured` asks is secured for their community.
 pub fn act_of(w: &World, a: &Agent, secured: bool) -> Option<ActKind> {
-    match &a.activity {
-        Activity::Sleeping { bed: None, .. } => return Some(ActKind::SleepingRough),
-        Activity::Sleeping { .. } => return None,
-        Activity::Eating { .. } => {
-            let seated = w.structures.iter().any(|s| {
+    act_of_by(w, a, || secured)
+}
+
+/// `act_of`, asking `secured` only when the answer turns on it: for one standing about with
+/// nothing else to show (OST-457), as it is the costliest of the questions.
+pub fn act_of_by(w: &World, a: &Agent, secured: impl FnOnce() -> bool) -> Option<ActKind> {
+    act_core(
+        w,
+        a,
+        secured,
+        |id| work_act(w.designations.iter().find(|d| d.id == id).map(|d| &d.kind)),
+        || {
+            w.structures.iter().any(|s| {
                 matches!(s.kind, StructureKind::Table | StructureKind::Stool)
                     && s.pos.z == a.pos.z
                     && s.pos.dist(a.pos) <= 1
-            });
-            return (!seated).then_some(ActKind::EatingOnGround);
-        }
-        Activity::Working { plan } => {
-            let kind = w
-                .designations
-                .iter()
-                .find(|d| d.id == plan.designation)
-                .map(|d| &d.kind);
-            return match kind {
-                Some(DesignationKind::Haul) => Some(ActKind::CarryingForStore),
-                Some(DesignationKind::Tend(_)) => Some(ActKind::Tending),
-                Some(
-                    DesignationKind::BuildWall(_)
-                    | DesignationKind::BuildDoor
-                    | DesignationKind::BuildFloor(_)
-                    | DesignationKind::BuildRoof(_)
-                    | DesignationKind::BuildStructure(..),
-                ) => Some(ActKind::Building),
-                _ => None,
-            };
-        }
+            })
+        },
+    )
+}
+
+/// What the world's seats say, gathered in one pass the first time it is asked, for a caller
+/// working out the acts of many people against one world (OST-457). Gives what `act_of_by` does.
+#[derive(Default)]
+pub struct Lookups {
+    seats: std::sync::OnceLock<std::collections::BTreeSet<(i32, i32, i32)>>,
+}
+
+impl Lookups {
+    pub fn act_of_by(
+        &self,
+        w: &World,
+        a: &Agent,
+        secured: impl FnOnce() -> bool,
+    ) -> Option<ActKind> {
+        act_core(
+            w,
+            a,
+            secured,
+            |id| {
+                // Ids are given out rising and pushed at the end, so the roster is sorted
+                // by them; if it ever were not, the scan finds it.
+                let ds = &w.designations;
+                let at = ds
+                    .binary_search_by_key(&id, |d| d.id)
+                    .ok()
+                    .or_else(|| ds.iter().position(|d| d.id == id));
+                work_act(at.map(|i| &ds[i].kind))
+            },
+            || {
+                let seats = self.seats.get_or_init(|| {
+                    w.structures
+                        .iter()
+                        .filter(|s| matches!(s.kind, StructureKind::Table | StructureKind::Stool))
+                        .map(|s| (s.pos.x, s.pos.y, s.pos.z))
+                        .collect()
+                });
+                (-1..=1).any(|dx| {
+                    (-1..=1).any(|dy| seats.contains(&(a.pos.x + dx, a.pos.y + dy, a.pos.z)))
+                })
+            },
+        )
+    }
+}
+
+/// The act of working on a designation of this kind.
+fn work_act(kind: Option<&DesignationKind>) -> Option<ActKind> {
+    match kind {
+        Some(DesignationKind::Haul) => Some(ActKind::CarryingForStore),
+        Some(DesignationKind::Tend(_)) => Some(ActKind::Tending),
+        Some(
+            DesignationKind::BuildWall(_)
+            | DesignationKind::BuildDoor
+            | DesignationKind::BuildFloor(_)
+            | DesignationKind::BuildRoof(_)
+            | DesignationKind::BuildStructure(..),
+        ) => Some(ActKind::Building),
+        _ => None,
+    }
+}
+
+fn act_core(
+    w: &World,
+    a: &Agent,
+    secured: impl FnOnce() -> bool,
+    work: impl FnOnce(DesignationId) -> Option<ActKind>,
+    seated: impl FnOnce() -> bool,
+) -> Option<ActKind> {
+    match &a.activity {
+        Activity::Sleeping { bed: None, .. } => return Some(ActKind::SleepingRough),
+        Activity::Sleeping { .. } => return None,
+        Activity::Eating { .. } => return (!seated()).then_some(ActKind::EatingOnGround),
+        Activity::Working { plan } => return work(plan.designation),
         _ => {}
     }
     if a.feelings.of(FeelingKind::Grief) > WEEP {
@@ -122,7 +209,7 @@ pub fn act_of(w: &World, a: &Agent, secured: bool) -> Option<ActKind> {
     if at_grave {
         return Some(ActKind::Mourning);
     }
-    if !secured && matches!(a.activity, Activity::Idle | Activity::Loitering { .. }) {
+    if standing_about(a) && !secured() {
         return Some(ActKind::IdleInNeed);
     }
     None
@@ -206,5 +293,46 @@ mod tests {
             until: 9,
         };
         assert_eq!(act_of(&w, &w.agents[i], true), None);
+    }
+
+    /// The lazy forms the look uses give the answers `secured` and `food_days` do.
+    #[test]
+    fn the_lazy_secured_asks_what_secured_asks() {
+        use crate::systems::{decide, settlement};
+        let mut w = World::generate(7, GenParams::small());
+        w.meta.founding_site = TilePos::new(30, 30, 2);
+        let ids = w.found_party(5);
+        let cid = w.agents.iter().find(|a| a.id == ids[0]).unwrap().community;
+        let home = TilePos::new(30, 30, 2);
+        for load in [0u32, 1, 3, 9, 40] {
+            w.items.clear();
+            if load > 0 {
+                w.drop_item(crate::items::ItemKind::Berries, load, home);
+            }
+            let cid = cid.expect("a community");
+            let days = settlement::food_days(&w, cid);
+            assert_eq!(
+                settlement::food_days_below(&w, cid, decide::SECURE_DAYS),
+                days < decide::SECURE_DAYS
+            );
+            for hour in [3u64, 12, 17, 22] {
+                w.meta.tick = hour * crate::time::TICKS_PER_HOUR;
+                for need in [0.2f32, 0.9] {
+                    for i in 0..w.agents.len() {
+                        w.agents[i].needs.hunger = need;
+                        w.agents[i].needs.thirst = 0.9;
+                        let a = &w.agents[i];
+                        assert_eq!(
+                            decide::all_secured(&w, a, || settlement::food_days_below(
+                                &w,
+                                cid,
+                                decide::SECURE_DAYS
+                            )),
+                            decide::secured(&w, a, Some(days)).all()
+                        );
+                    }
+                }
+            }
+        }
     }
 }
