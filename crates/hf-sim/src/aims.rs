@@ -477,7 +477,7 @@ mod tests {
         }
     }
 
-    /// A storied piece of `quality` made by agent `i` at `tick`.
+    /// A storied piece of `quality` made by person `i` at `tick`.
     fn piece(w: &mut World, i: usize, quality: f32, tick: u64) {
         let now = w.meta.tick;
         w.meta.tick = tick;
