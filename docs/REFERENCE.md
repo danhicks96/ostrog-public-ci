@@ -715,6 +715,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Fought | fought | Major | {a} and {b} came to blows. |
 | StoodAgainst | stood_against | Major | {by} and {by} / {by}, {by} and {n - 2} others / {who} stood against {b} and killed it. / {who} stood against {b} and drove it off. |
 | Routed | routed | Major | The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home. |
+| GrudgeSetAside | grudge_set_aside | Major | {site} has had enough of the valley's spears, for now. |
 | Shifted | shifted | Major | Under the full moon {agent} went out in a beast's shape. |
 | SpellBegan | spell_began | Major | how.clone() |
 | SpellLifted | spell_lifted | Notable | After {days} days, {what} lifted from the valley. |
@@ -1422,7 +1423,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3511 strings (click to open)</summary>
+<details><summary>3512 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1835,29 +1836,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | engine.rs:31 | no deity {other:?}: choose Aun (steady), Hask (relentless) or Mirre (whimsical) |
 | engrave.rs:240 | the way of {}, as {} did it |
 | engrave.rs:277 | Carved by {} in {when}: {} |
-| expedition.rs:158 | Greywater |
-| expedition.rs:159 | Tollmoor |
-| expedition.rs:160 | Hollin's Rest |
-| expedition.rs:161 | Brackenford |
-| expedition.rs:162 | Saltmere |
-| expedition.rs:163 | Oldstone |
-| expedition.rs:164 | Fennwick |
-| expedition.rs:165 | Thornhallow |
-| expedition.rs:166 | Redcroft |
-| expedition.rs:167 | Mirewell |
-| expedition.rs:315 | forest |
-| expedition.rs:316 | the forest |
-| expedition.rs:321 | lake |
-| expedition.rs:322 | the lake |
-| expedition.rs:414 | robbed on the road |
-| expedition.rs:415 | waylaid |
-| expedition.rs:416 | a fall on bad ground |
-| expedition.rs:417 | lost the way in fog |
-| expedition.rs:418 | was lost on the road |
-| expedition.rs:419 | found wild berries |
-| expedition.rs:420 | gathered |
-| expedition.rs:421 | found the road again |
-| expedition.rs:422 | nothing more was heard |
+| expedition.rs:170 | Greywater |
+| expedition.rs:171 | Tollmoor |
+| expedition.rs:172 | Hollin's Rest |
+| expedition.rs:173 | Brackenford |
+| expedition.rs:174 | Saltmere |
+| expedition.rs:175 | Oldstone |
+| expedition.rs:176 | Fennwick |
+| expedition.rs:177 | Thornhallow |
+| expedition.rs:178 | Redcroft |
+| expedition.rs:179 | Mirewell |
+| expedition.rs:327 | forest |
+| expedition.rs:328 | the forest |
+| expedition.rs:333 | lake |
+| expedition.rs:334 | the lake |
+| expedition.rs:436 | robbed on the road |
+| expedition.rs:437 | waylaid |
+| expedition.rs:438 | a fall on bad ground |
+| expedition.rs:439 | lost the way in fog |
+| expedition.rs:440 | was lost on the road |
+| expedition.rs:441 | found wild berries |
+| expedition.rs:442 | gathered |
+| expedition.rs:443 | found the road again |
+| expedition.rs:444 | nothing more was heard |
 | faith.rs:117 | has seen our hard days and is easing them |
 | faith.rs:118 | thinks we have more than our share |
 | faith.rs:119 | has turned cold to us for the killing |
@@ -2778,27 +2779,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:795 | worn almost through |
 | thin.rs:798 |  For {days} days the air about it has been {how}. |
 | threat.rs:378 | a stranger |
-| threat.rs:587 | the last of them went to {} |
-| threat.rs:597 | their family's memory in {} |
-| threat.rs:875 | raided |
-| threat.rs:875 | carried off |
-| threat.rs:1021 | raided |
-| threat.rs:1296 | in a fight with a stranger |
-| threat.rs:1316 | in a fight with a stranger |
-| threat.rs:1478 | here |
-| threat.rs:1482 | east |
-| threat.rs:1483 | north-east |
-| threat.rs:1484 | north |
-| threat.rs:1485 | north-west |
-| threat.rs:1486 | west |
-| threat.rs:1487 | south-west |
-| threat.rs:1488 | south |
-| threat.rs:1489 | south-east |
-| threat.rs:1500 | near |
-| threat.rs:1502 | The strangers from {} are leaving. |
-| threat.rs:1505 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1509 | , told they may eat |
-| threat.rs:1511 | , and have taken {} from the stores |
+| threat.rs:610 | the last of them went to {} |
+| threat.rs:620 | their family's memory in {} |
+| threat.rs:899 | raided |
+| threat.rs:899 | carried off |
+| threat.rs:1045 | raided |
+| threat.rs:1320 | in a fight with a stranger |
+| threat.rs:1340 | in a fight with a stranger |
+| threat.rs:1513 | here |
+| threat.rs:1517 | east |
+| threat.rs:1518 | north-east |
+| threat.rs:1519 | north |
+| threat.rs:1520 | north-west |
+| threat.rs:1521 | west |
+| threat.rs:1522 | south-west |
+| threat.rs:1523 | south |
+| threat.rs:1524 | south-east |
+| threat.rs:1535 | near |
+| threat.rs:1537 | The strangers from {} are leaving. |
+| threat.rs:1540 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1544 | , told they may eat |
+| threat.rs:1546 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traps.rs:26 | took from the store |
 | traps.rs:109 | caught in a snare |
@@ -3245,6 +3246,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:313 | %{b:02X} |
 | save/mod.rs:316 | ?mode=ro&immutable=1 |
 | save/mod.rs:323 | {}.{i}.hfsave |
+| save/snapshot.rs:71 | crate::storyteller::Storyteller::is_unread |
 | systems/act.rs:50 | path blocked |
 | systems/act.rs:59 | did not arrive |
 | systems/act.rs:122 | selected water is unavailable |
@@ -4758,27 +4760,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1863 | It was over {}. |
-| view/narrate.rs:1869 | because they were  |
-| view/narrate.rs:1870 | the missing |
-| view/narrate.rs:1871 | They were worried about the people still missing. |
-| view/narrate.rs:1873 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1874 | They broke down {cause}. |
-| view/narrate.rs:1877 | No one could name the cause. |
-| view/narrate.rs:1909 | some {} |
-| view/narrate.rs:1910 | a torch |
-| view/narrate.rs:1911 | a sheaf of grain |
-| view/narrate.rs:1912 | a stone block |
-| view/narrate.rs:1931 | aeiouAEIOU |
-| view/narrate.rs:1932 | {} {what} |
-| view/narrate.rs:1932 | an |
-| view/narrate.rs:1932 | a |
-| view/narrate.rs:1938 | first |
-| view/narrate.rs:1939 | second |
-| view/narrate.rs:1940 | third |
-| view/narrate.rs:1941 | fourth |
-| view/narrate.rs:1942 | fifth |
-| view/narrate.rs:1943 | {n}th |
+| view/narrate.rs:1866 | It was over {}. |
+| view/narrate.rs:1872 | because they were  |
+| view/narrate.rs:1873 | the missing |
+| view/narrate.rs:1874 | They were worried about the people still missing. |
+| view/narrate.rs:1876 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1877 | They broke down {cause}. |
+| view/narrate.rs:1880 | No one could name the cause. |
+| view/narrate.rs:1912 | some {} |
+| view/narrate.rs:1913 | a torch |
+| view/narrate.rs:1914 | a sheaf of grain |
+| view/narrate.rs:1915 | a stone block |
+| view/narrate.rs:1934 | aeiouAEIOU |
+| view/narrate.rs:1935 | {} {what} |
+| view/narrate.rs:1935 | an |
+| view/narrate.rs:1935 | a |
+| view/narrate.rs:1941 | first |
+| view/narrate.rs:1942 | second |
+| view/narrate.rs:1943 | third |
+| view/narrate.rs:1944 | fourth |
+| view/narrate.rs:1945 | fifth |
+| view/narrate.rs:1946 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |
