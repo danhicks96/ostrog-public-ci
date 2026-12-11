@@ -4158,7 +4158,7 @@ Inner life. This tells whether a related item (a personal work window) or a scor
 
 ### OST-270 · Find out how much of the day goes to failed starts, failed walks and the loiter after each
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1072](https://github.com/danhicks96/ostrog-public-ci/pull/1072)
 
 Inner life and the watcher. A failure costs not only the act but also the loiter that follows it, which shows on screen as standing about. Tracking issue: [#436](https://github.com/danhicks96/ostrog-public-ci/issues/436).
 
