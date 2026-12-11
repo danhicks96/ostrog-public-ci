@@ -4158,7 +4158,7 @@ Inner life. This tells whether a related item (a personal work window) or a scor
 
 ### OST-270 · Find out how much of the day goes to failed starts, failed walks and the loiter after each
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Inner life and the watcher. A failure costs not only the act but also the loiter that follows it, which shows on screen as standing about. Tracking issue: [#436](https://github.com/danhicks96/ostrog-public-ci/issues/436).
 
@@ -4696,7 +4696,7 @@ OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. T
 
 ### OST-335 · How far along a want is cannot be read: add a pure progress function per want kind
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Both pursuit (OST-333) and outcomes (OST-339) need one honest, testable reading of "how close am I", taken from world state rather than stored guesses. Tracking issue: [#511](https://github.com/danhicks96/ostrog-public-ci/issues/511).
 
@@ -4874,7 +4874,7 @@ Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack t
 
 ### OST-379 · A fed parent never carries a meal to a starving child: add giving food, with gratitude and a debt
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 It is the most ordinary kindness there is, and the one a watcher understands at a glance. Tracking issue: [#265](https://github.com/danhicks96/ostrog-public-ci/issues/265).
 
