@@ -11,6 +11,7 @@ use hf_sim::mind::knowledge::Known;
 use hf_sim::mind::Activity;
 use hf_sim::plants::{Plant, PlantKind};
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::view::day_shape::DayShape;
 use hf_sim::work::{DesignationKind, ResKey};
 use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Shape, Tile, TileFlags};
@@ -347,4 +348,107 @@ fn a_walk_through_water_over_the_head_is_not_set_out_on_or_chosen_again_at_once(
             "set out again on the walk with no way"
         );
     }
+}
+
+/// The debug log's rows for `agent` from tick `since` on, past the first `seen` of them, fed in
+/// order into `day_shape` as the `day_shape` example does: `decide` as a decision, `abandoned`
+/// and `plan_failed` as a failure. Returns how many rows there are now. The log is process-wide
+/// and other tests here may write to it, hence the agent and tick filter.
+fn feed(
+    path: &std::path::Path,
+    agent: u32,
+    since: u64,
+    seen: usize,
+    day_shape: &mut DayShape,
+) -> usize {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let rows: Vec<serde_json::Value> = text
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter(|v| v["agent"] == agent && v["tick"].as_u64().is_some_and(|t| t >= since))
+        .collect();
+    let id = hf_sim::ids::AgentId(agent);
+    for v in &rows[seen.min(rows.len())..] {
+        match (v["t"].as_str(), v["chose"].as_str(), v["reason"].as_str()) {
+            (Some("decide"), Some(chose), _) => day_shape.observe_decision(id, chose),
+            (Some("abandoned" | "plan_failed"), _, Some(reason)) => {
+                day_shape.observe_failure(id, reason)
+            }
+            _ => {}
+        }
+    }
+    rows.len()
+}
+
+#[test]
+fn failure_loiter_is_attributed() {
+    // #436: a failed walk ends in 40 ticks of loitering, which on screen is standing about.
+    // A hungry person who knows only a bush across water over the head sets out for it, finds
+    // no way, and loiters; the day-shape census counts those 40 ticks against "no path".
+    let (mut w, ix) = meadow(5538, 1);
+    let a = ix[0];
+    w.flatten(0, 0, 64, 64, 1);
+    for y in 30..=31 {
+        for x in 0..=63 {
+            w.grid.set(TilePos::new(x, y, 2), spate_tile());
+        }
+    }
+    w.rebuild_caches();
+    w.nav = None;
+    w.ensure_nav();
+    // A tick no other test here reaches, so that their rows in the shared log are left out.
+    w.meta.tick = TICKS_PER_DAY * 77 + 10 * TICKS_PER_HOUR;
+    let near = w.grid.surface(30, 27);
+    w.agents[a].pos = near;
+    w.agents[a].from = near;
+    w.agents[a].needs.hunger = 0.3;
+    let food = bush(&mut w, &ix, 30, 34);
+    assert!(
+        hf_sim::par::path_between(&w, near, food).is_none(),
+        "no way to the bush"
+    );
+
+    let dir = tempfile::tempdir().unwrap();
+    let log = dir.path().join("day_shape.jsonl");
+    hf_sim::debuglog::configure(log.clone(), vec![], "failure_loiter_is_attributed".into());
+    let (id, since) = (w.agents[a].id.0, w.meta.tick);
+    let mut day_shape = DayShape::new();
+    let mut seen = 0;
+    for _ in 0..(TICKS_PER_HOUR / 2) {
+        w.step();
+        hf_sim::debuglog::flush();
+        seen = feed(&log, id, since, seen, &mut day_shape);
+        day_shape.observe_tick(&w);
+    }
+    hf_sim::debuglog::disable();
+
+    // The 40 ticks after the failed walk (39 loitering, the 40th idle as the loiter runs out)
+    // are counted against "no path"; the loitering they choose next is their own, not the
+    // failure's.
+    let report = day_shape.report();
+    let hour = TICKS_PER_HOUR as f64;
+    let after =
+        report.after_failure("no path", "loitering") + report.after_failure("no path", "idle");
+    assert!(
+        (after * hour - 40.0).abs() < 1e-6,
+        "{} ticks after the failure: {:?}",
+        after * hour,
+        report.after_failure
+    );
+    assert_eq!(
+        report.after_failure.len(),
+        report
+            .after_failure
+            .iter()
+            .filter(|(r, _, _)| r == "no path")
+            .count(),
+        "no other reason: {:?}",
+        report.after_failure
+    );
+    let loitering = report.all_day("loitering");
+    assert!(
+        loitering * hour > 40.0,
+        "they loiter on after it ({} ticks), and that is not the failure's",
+        loitering * hour
+    );
 }

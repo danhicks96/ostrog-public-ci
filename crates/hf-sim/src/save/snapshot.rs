@@ -90,6 +90,10 @@ pub struct Snapshot<'a> {
     /// tracked mud into saves (and digests) as before.
     #[serde(default, skip_serializing_if = "no_dirt")]
     pub floor_dirt: Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, f32>>,
+    /// Lean-tos waiting to be struck (OST-601). Not written while there are none, so a world
+    /// with no owned lean-to saves (and digests) as before.
+    #[serde(default, skip_serializing_if = "no_spare_lean_tos")]
+    pub spare_lean_tos: Cow<'a, std::collections::BTreeMap<crate::ids::StructureId, u64>>,
     #[serde(default)]
     pub projects: Cow<'a, Vec<crate::project::Project>>,
     /// The species generated for the world (P6), whole, so a save never depends on the
@@ -206,6 +210,7 @@ impl<'a> Snapshot<'a> {
             engravings: Cow::Borrowed(&w.engravings),
             built_of: Cow::Borrowed(&w.built_of),
             floor_dirt: Cow::Borrowed(&w.floor_dirt),
+            spare_lean_tos: Cow::Borrowed(&w.spare_lean_tos),
             projects: Cow::Borrowed(&w.projects),
             generated: w.generated.iter().map(|d| (*d).clone()).collect(),
             lights: Cow::Borrowed(&w.lights),
@@ -284,6 +289,7 @@ impl<'a> Snapshot<'a> {
         w.engravings = self.engravings.into_owned();
         w.built_of = self.built_of.into_owned();
         w.floor_dirt = self.floor_dirt.into_owned();
+        w.spare_lean_tos = self.spare_lean_tos.into_owned();
         w.projects = self.projects.into_owned();
         w.channels = self.channels.into_owned();
         w.generated = self
@@ -347,5 +353,9 @@ impl<'a> Snapshot<'a> {
 
 /// Whether no floor has dirt on it (OST-318): then the key is left out of the save.
 fn no_dirt(d: &std::collections::BTreeMap<crate::ids::TilePos, f32>) -> bool {
+    d.is_empty()
+}
+
+fn no_spare_lean_tos(d: &std::collections::BTreeMap<crate::ids::StructureId, u64>) -> bool {
     d.is_empty()
 }

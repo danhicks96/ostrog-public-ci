@@ -10,7 +10,7 @@
 
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, TilePos};
-use crate::time::TICKS_PER_HOUR;
+use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world::{Material, Shape};
 use crate::World;
 use serde::{Deserialize, Serialize};
@@ -137,7 +137,16 @@ pub fn roofed(w: &World, p: TilePos) -> bool {
     w.roofs.contains_key(&p) || w.grid.get(p.offset(0, 0, 1)).shape == Shape::Wall
 }
 
+/// Days a lean-to stands once its owner has a finished bed of their own (OST-601, #119).
+pub const LEAN_TO_SPARE_DAYS: u64 = 3;
+/// The hour of the day spare lean-tos are looked over: after the morning's bed claims.
+const LEAN_TO_HOUR: u64 = 7;
+/// A lean-to this near a camp its community left belongs to that camp (D41), as far as
+/// `houses::lean_to_site` puts one from home.
+const LEFT_CAMP_REACH: i32 = 12;
+
 /// Hourly: snow builds up and melts; roofs that have lost their wall or bear too much fall.
+/// Daily: lean-tos nobody needs any more are struck.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_HOUR != 41 {
@@ -147,6 +156,48 @@ pub fn step(w: &mut World) {
         step_roofs(w);
     }
     collapse_unsupported_upper(w);
+    if tick % TICKS_PER_DAY == LEAN_TO_HOUR * TICKS_PER_HOUR + 41 {
+        strike_spare_lean_tos(w);
+    }
+}
+
+/// A lean-to whose owner has had a finished bed of their own for `LEAN_TO_SPARE_DAYS` is
+/// struck (OST-601, #119): it goes, and a log and a hide are left on its tile for the store.
+/// One in a camp its community left stands with the camp (D41).
+fn strike_spare_lean_tos(w: &mut World) {
+    use crate::items::{ItemKind, ItemPlace};
+    use crate::structures::StructureKind as K;
+    let tick = w.meta.tick;
+    let spare: Vec<(crate::ids::StructureId, TilePos)> = w
+        .structures
+        .iter()
+        .filter(|s| s.kind == K::LeanTo && s.progress >= 1.0)
+        .filter_map(|s| {
+            let o = s.owner?;
+            let bedded = w
+                .structures
+                .iter()
+                .any(|b| b.kind == K::Bed && b.progress >= 1.0 && b.owner == Some(o));
+            let left = w
+                .left_sites
+                .iter()
+                .any(|l| l.home.dist(s.pos) <= LEFT_CAMP_REACH);
+            (bedded && !left).then_some((s.id, s.pos))
+        })
+        .collect();
+    w.spare_lean_tos
+        .retain(|id, _| spare.iter().any(|(s, _)| s == id));
+    for (id, pos) in spare {
+        let since = *w.spare_lean_tos.entry(id).or_insert(tick);
+        if tick - since < LEAN_TO_SPARE_DAYS * TICKS_PER_DAY {
+            continue;
+        }
+        w.spare_lean_tos.remove(&id);
+        w.structures.retain(|s| s.id != id);
+        for kind in [ItemKind::Log, ItemKind::Hide] {
+            w.create_lone_item(kind, 1, ItemPlace::Ground(pos), 0.5, "lean-to struck");
+        }
+    }
 }
 
 fn step_roofs(w: &mut World) {

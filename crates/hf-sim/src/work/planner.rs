@@ -92,6 +92,8 @@ fn find_known_item(
                             // A worn stockpile is mended where the planks lie (OST-308): what
                             // is on it is the store, not material locked to the mending.
                             | DesignationKind::Mend(_)
+                            // Nor is anything lying on a floor being swept (OST-820).
+                            | DesignationKind::Sweep(_)
                     )
             })
         {
@@ -354,6 +356,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         | DesignationKind::ClearRoof
         | DesignationKind::Uproot
         | DesignationKind::Study(_)
+        | DesignationKind::Sweep(_)
         | DesignationKind::BeatOut => {
             let stand = stand_tile(w, from, d.pos)?;
             if !nav.reach(from, stand) {
@@ -502,6 +505,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Uproot => "pulling a weed".into(),
             DesignationKind::Study(_) => "studying something from the old valley".into(),
             DesignationKind::Mend(_) => "mending".into(),
+            DesignationKind::Sweep(_) => "sweeping the floor".into(),
             DesignationKind::Mine => "quarrying stone".into(),
             DesignationKind::DigStairs => "digging the shaft".into(),
             DesignationKind::Hunt(_) => "hunting".into(),

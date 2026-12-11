@@ -11,6 +11,7 @@ use crate::ids::AgentId;
 use crate::mind::skills::Skill;
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use crate::work::DesignationKind;
 use crate::World;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -107,28 +108,76 @@ impl Aims {
     }
 }
 
-/// How near a want is to being met, 0..1, from world state alone: no RNG, no writes. Wants
-/// whose end is an event (getting even) read 0 here; a later slice closes them from the record.
-pub fn progress(w: &World, i: usize, kind: AimKind) -> f32 {
+/// How near a want is to being met, 0..1, from world state alone (OST-335): no RNG, no writes
+/// (D55). Only the want's end reads 1; a reading short of it stays below 1, so the daily look
+/// never closes a want that has not happened. Wants whose end is an event (getting even) read
+/// 0 here; a later slice closes them from the record.
+pub fn progress(w: &World, i: usize, aim: &Aim) -> f32 {
     let a = &w.agents[i];
-    match kind {
+    match aim.kind {
         AimKind::OwnBed => {
-            if a.rough_nights == 0 {
+            // A sleeping place standing that is theirs (#1089). Until beds are claimed (#1090), a
+            // night in a bed after the nights on the ground counts as well.
+            let owned = w
+                .structures
+                .iter()
+                .any(|s| s.owner == Some(a.id) && s.kind.is_sleeping_place() && s.progress >= 1.0);
+            if owned || a.rough_nights == 0 {
                 1.0
             } else {
-                0.0
+                // Short of that: how much has been brought to an order of their own for one.
+                w.designations
+                    .iter()
+                    .filter(|d| {
+                        !d.done
+                            && d.owner == Some(a.id)
+                            && matches!(d.kind, DesignationKind::BuildStructure(k, _) if k.is_sleeping_place())
+                    })
+                    .map(brought)
+                    .fold(0.0, f32::max)
+                    .min(NEAR)
             }
         }
         AimKind::Win(x) => {
             if a.partner == Some(x) {
                 1.0
             } else {
-                // The holder's own opinion of x, never x's hidden mind.
-                (a.opinion_of(x) / 0.8).clamp(0.0, 0.95)
+                // How well the holder has come to know x, never x's hidden mind.
+                let known = a.relationships.get(&x).map_or(0.0, |r| r.familiarity);
+                (known / 0.8).clamp(0.0, NEAR)
             }
         }
         AimKind::GetEven(_) => 0.0,
+        // The finest piece they have made since taking the want up, against a piece fine
+        // enough to be named (legend.rs). Only storied pieces carry their maker.
+        AimKind::MakeFine(Skill::Crafting) => w
+            .items
+            .iter()
+            .filter(|it| {
+                it.story
+                    .as_ref()
+                    .is_some_and(|s| s.maker == Some(a.id) && s.made >= aim.since)
+            })
+            .map(|it| it.quality / crate::legend::FINE)
+            .fold(0.0, f32::max)
+            .clamp(0.0, 1.0),
+        // Nothing records who cooked a meal or raised a wall: the skill stands in until it is.
         AimKind::MakeFine(s) => (a.skills.level(s) / 12.0).clamp(0.0, 1.0),
+    }
+}
+
+/// The most a reading short of the want's end can be.
+const NEAR: f32 = 0.95;
+
+/// The share of an order's materials brought so far, 0..1.
+fn brought(d: &crate::work::Designation) -> f32 {
+    let (have, need) = d.requirements.iter().fold((0u32, 0u32), |(h, n), r| {
+        (h + r.delivered.min(r.needed), n + r.needed)
+    });
+    if need == 0 {
+        0.0
+    } else {
+        have as f32 / need as f32
     }
 }
 
@@ -201,7 +250,7 @@ pub fn step(w: &mut World) {
         let mut k = 0;
         while k < w.agents[i].aims.wants.len() {
             let aim = w.agents[i].aims.wants[k];
-            if progress(w, i, aim.kind) >= 1.0 {
+            if progress(w, i, &aim) >= 1.0 {
                 w.agents[i].aims.end(k, AimState::Met);
             } else if tick >= aim.deadline {
                 w.agents[i].aims.end(k, AimState::Expired);
@@ -399,6 +448,199 @@ pub fn remind_chance(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ids::TilePos;
+    use crate::items::{ItemKind, ItemPlace};
+    use crate::structures::StructureKind;
+    use crate::world::gen::GenParams;
+    use crate::world::Material;
+
+    /// Three founders on flat ground; their indices.
+    fn party() -> (World, Vec<usize>) {
+        let mut w = World::generate(1901, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.meta.founding_site = TilePos::new(30, 30, 2);
+        w.rebuild_caches();
+        let ids = w.found_party(3);
+        let ix = ids
+            .iter()
+            .map(|id| w.agents.iter().position(|a| a.id == *id).unwrap())
+            .collect();
+        (w, ix)
+    }
+
+    fn want(kind: AimKind, since: u64) -> Aim {
+        Aim {
+            kind,
+            since,
+            deadline: since + 30 * TICKS_PER_DAY,
+            state: AimState::Active,
+        }
+    }
+
+    /// A storied piece of `quality` made by person `i` at `tick`.
+    fn piece(w: &mut World, i: usize, quality: f32, tick: u64) {
+        let now = w.meta.tick;
+        w.meta.tick = tick;
+        let at = w.agents[i].pos;
+        let id = w.create_lone_item(ItemKind::Tool, 1, ItemPlace::Ground(at), quality, "test");
+        crate::legend::ensure(w, id, Some(i), "");
+        w.meta.tick = now;
+    }
+
+    #[test]
+    fn progress_of_own_bed_is_one_when_owned() {
+        let (mut w, ix) = party();
+        let (me, other) = (ix[0], ix[1]);
+        w.agents[me].rough_nights = 3;
+        let aim = want(AimKind::OwnBed, w.meta.tick);
+        assert_eq!(progress(&w, me, &aim), 0.0);
+        let at = w.agents[me].pos;
+        w.place_structure(StructureKind::Bed, at, Material::WOOD, false);
+        let s = w.structures.len() - 1;
+        // A bed that is someone else's is not theirs, nor one half built.
+        w.structures[s].owner = Some(w.agents[other].id);
+        assert_eq!(progress(&w, me, &aim), 0.0);
+        w.structures[s].owner = Some(w.agents[me].id);
+        w.structures[s].progress = 0.5;
+        assert_eq!(progress(&w, me, &aim), 0.0);
+        w.structures[s].progress = 1.0;
+        assert_eq!(progress(&w, me, &aim), 1.0);
+        // Gone, it is a want again; an order of their own for one reads what has been brought.
+        w.structures.remove(s);
+        assert_eq!(progress(&w, me, &aim), 0.0);
+        let mut d = crate::systems::settlement::make(
+            &mut w,
+            DesignationKind::BuildStructure(StructureKind::Bed, Material::WOOD),
+            at,
+            5,
+        );
+        d.owner = Some(w.agents[me].id);
+        // Two planks of four brought.
+        d.requirements = vec![crate::work::Requirement {
+            kind: ItemKind::Plank,
+            needed: 4,
+            delivered: 2,
+            material: Material::WOOD,
+            want: None,
+            quality: 0.5,
+        }];
+        w.designations.push(d);
+        assert_eq!(progress(&w, me, &aim), 0.5);
+        // Every last thing brought is still not a bed.
+        for r in &mut w.designations.last_mut().unwrap().requirements {
+            r.delivered = r.needed;
+        }
+        assert_eq!(progress(&w, me, &aim), NEAR);
+    }
+
+    #[test]
+    fn progress_of_make_fine_tracks_best_quality() {
+        let (mut w, ix) = party();
+        let (me, other) = (ix[0], ix[1]);
+        w.meta.tick = 40 * TICKS_PER_DAY;
+        let since = w.meta.tick;
+        let aim = want(AimKind::MakeFine(Skill::Crafting), since);
+        // Skill alone is not a fine piece.
+        w.agents[me].skills.practise(Skill::Crafting, 10_000.0);
+        assert_eq!(progress(&w, me, &aim), 0.0);
+        // A fine piece made before the want, or by someone else, does not count.
+        piece(&mut w, me, 1.0, since - TICKS_PER_DAY);
+        piece(&mut w, other, 1.0, since + 1);
+        assert_eq!(progress(&w, me, &aim), 0.0);
+        let half = crate::legend::FINE / 2.0;
+        piece(&mut w, me, half, since + 2);
+        assert!((progress(&w, me, &aim) - 0.5).abs() < 1e-5);
+        // The best piece is read, not the last.
+        piece(&mut w, me, 0.1, since + 3);
+        assert!((progress(&w, me, &aim) - 0.5).abs() < 1e-5);
+        piece(&mut w, me, crate::legend::FINE, since + 4);
+        assert_eq!(progress(&w, me, &aim), 1.0);
+    }
+
+    #[test]
+    fn progress_of_win_is_one_when_paired() {
+        let (mut w, ix) = party();
+        let (me, them) = (ix[0], w.agents[ix[1]].id);
+        let aim = want(AimKind::Win(them), w.meta.tick);
+        w.agents[me]
+            .relationships
+            .entry(them)
+            .or_default()
+            .familiarity = 1.0;
+        let known = progress(&w, me, &aim);
+        assert!(
+            known < 1.0,
+            "knowing them well is not winning them: {known}"
+        );
+        w.agents[me].partner = Some(them);
+        assert_eq!(progress(&w, me, &aim), 1.0);
+    }
+
+    #[test]
+    fn progress_of_win_reads_only_the_holders_familiarity() {
+        let (mut w, ix) = party();
+        let (me, them) = (ix[0], ix[1]);
+        let (me_id, them_id) = (w.agents[me].id, w.agents[them].id);
+        let aim = want(AimKind::Win(them_id), w.meta.tick);
+        w.agents[me]
+            .relationships
+            .entry(them_id)
+            .or_default()
+            .familiarity = 0.4;
+        let p = progress(&w, me, &aim);
+        assert!((p - 0.5).abs() < 1e-5, "{p}");
+        // The holder's liking, and the other's hidden mind, change nothing.
+        w.agents[me]
+            .relationships
+            .entry(them_id)
+            .or_default()
+            .opinion = 1.0;
+        let r = w.agents[them].relationships.entry(me_id).or_default();
+        r.opinion = 1.0;
+        r.familiarity = 1.0;
+        assert_eq!(progress(&w, me, &aim), p);
+    }
+
+    #[test]
+    fn progress_of_get_even_is_zero() {
+        let (mut w, ix) = party();
+        let (me, them) = (ix[0], w.agents[ix[1]].id);
+        let aim = want(AimKind::GetEven(them), w.meta.tick);
+        assert_eq!(progress(&w, me, &aim), 0.0);
+        let r = w.agents[me].relationships.entry(them).or_default();
+        r.opinion = -1.0;
+        r.familiarity = 1.0;
+        assert_eq!(progress(&w, me, &aim), 0.0);
+    }
+
+    #[test]
+    fn progress_is_pure_and_does_not_touch_rng() {
+        let (mut w, ix) = party();
+        let me = ix[0];
+        let them = w.agents[ix[1]].id;
+        let since = w.meta.tick;
+        w.agents[me]
+            .relationships
+            .entry(them)
+            .or_default()
+            .familiarity = 0.3;
+        piece(&mut w, me, 0.5, since);
+        let aims = [
+            AimKind::OwnBed,
+            AimKind::Win(them),
+            AimKind::GetEven(them),
+            AimKind::MakeFine(Skill::Crafting),
+            AimKind::MakeFine(Skill::Cooking),
+        ]
+        .map(|k| want(k, since));
+        // The whole saved state (and with it every seed the streams are drawn from) is the same
+        // after reading every kind twice, and so is each reading.
+        let before = crate::digest::digest(&w);
+        let first: Vec<f32> = aims.iter().map(|a| progress(&w, me, a)).collect();
+        let again: Vec<f32> = aims.iter().map(|a| progress(&w, me, a)).collect();
+        assert_eq!(first, again);
+        assert_eq!(crate::digest::digest(&w), before);
+    }
 
     #[test]
     fn slip_chance_is_bounded() {

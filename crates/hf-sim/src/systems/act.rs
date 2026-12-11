@@ -851,6 +851,7 @@ fn to_the_table(w: &mut World, i: usize, ix: usize) -> bool {
             material,
             story: None,
             rot,
+            kept_by: None,
         });
         nid
     } else {
