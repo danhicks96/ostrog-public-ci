@@ -1484,9 +1484,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:515 | someone |
 | accounts.rs:525 | {} and {} more |
 | accounts.rs:529 |  Said: {words} ({by}). |
-| agents.rs:544 | fur |
-| agents.rs:545 | feathers |
-| agents.rs:546 | scales |
+| agents.rs:549 | fur |
+| agents.rs:550 | feathers |
+| agents.rs:551 | scales |
 | aims.rs:40 | own_bed |
 | aims.rs:41 | win |
 | aims.rs:42 | get_even |
@@ -2208,24 +2208,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:253 | {name}, who had come through the portal alone and lived |
 | opening.rs:264 | something |
 | opening.rs:272 | where {name} had died, alone, {} |
-| opening.rs:591 | {name} is already back with the others |
-| opening.rs:592 | what became of {name} is already known |
-| opening.rs:604 | no sign of {who} here |
-| opening.rs:615 | {who} was alive, and is coming back |
-| opening.rs:622 | something |
-| opening.rs:626 | {who} had died there, of {cause} |
-| opening.rs:805 | coming through the portal |
-| opening.rs:957 | the herb-woman |
-| opening.rs:960 | apprenticed to {master} |
-| opening.rs:969 | the carpenter |
-| opening.rs:970 | apprenticed to {master} |
-| opening.rs:979 | the smith |
-| opening.rs:980 | apprenticed to {master} |
-| opening.rs:996 | the quarry |
-| opening.rs:997 | apprenticed to {master} |
-| opening.rs:1001 | the baker |
-| opening.rs:1002 | apprenticed to {master} |
-| opening.rs:1114 | brought through the portal |
+| opening.rs:592 | {name} is already back with the others |
+| opening.rs:593 | what became of {name} is already known |
+| opening.rs:605 | no sign of {who} here |
+| opening.rs:616 | {who} was alive, and is coming back |
+| opening.rs:623 | something |
+| opening.rs:627 | {who} had died there, of {cause} |
+| opening.rs:806 | coming through the portal |
+| opening.rs:958 | the herb-woman |
+| opening.rs:961 | apprenticed to {master} |
+| opening.rs:970 | the carpenter |
+| opening.rs:971 | apprenticed to {master} |
+| opening.rs:980 | the smith |
+| opening.rs:981 | apprenticed to {master} |
+| opening.rs:997 | the quarry |
+| opening.rs:998 | apprenticed to {master} |
+| opening.rs:1002 | the baker |
+| opening.rs:1003 | apprenticed to {master} |
+| opening.rs:1115 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2463,14 +2463,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:211 | it was carried out of the valley |
 | relics.rs:212 | it is gone |
 | relics.rs:291 | it was taken by those who split away |
-| scenario.rs:474 | scenario |
-| scenario.rs:515 | brought by the founders |
-| scenario.rs:881 | scenario |
-| scenario.rs:888 | scenario |
-| scenario.rs:896 | scenario |
-| scenario.rs:915 | scenario |
-| scenario.rs:935 | scenario |
-| scenario.rs:1105 | scenario |
+| scenario.rs:476 | scenario |
+| scenario.rs:517 | brought by the founders |
+| scenario.rs:883 | scenario |
+| scenario.rs:890 | scenario |
+| scenario.rs:898 | scenario |
+| scenario.rs:917 | scenario |
+| scenario.rs:937 | scenario |
+| scenario.rs:1107 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3610,14 +3610,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:617 | died out ({d}) |
 | systems/moving.rs:649 | {}: they {how}. |
 | systems/moving.rs:652 |  /  |
-| systems/perceive.rs:1100 | old age |
-| systems/perceive.rs:1100 | starvation |
-| systems/perceive.rs:1100 | thirst |
-| systems/perceive.rs:1100 | fever |
-| systems/perceive.rs:1100 | poisoning |
-| systems/perceive.rs:1100 | bled out |
-| systems/perceive.rs:1100 | froze |
-| systems/perceive.rs:1101 | turned to stone |
+| systems/perceive.rs:1149 | old age |
+| systems/perceive.rs:1149 | starvation |
+| systems/perceive.rs:1149 | thirst |
+| systems/perceive.rs:1149 | fever |
+| systems/perceive.rs:1149 | poisoning |
+| systems/perceive.rs:1149 | bled out |
+| systems/perceive.rs:1149 | froze |
+| systems/perceive.rs:1150 | turned to stone |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
