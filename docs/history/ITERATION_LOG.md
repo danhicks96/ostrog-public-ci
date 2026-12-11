@@ -598,7 +598,9 @@ feud, who is going hungry (under 0.3) and awake within 30 tiles: the most nouris
 else the nearest food ready to eat they know of on the ground within 20 tiles, the stores
 included (D124). One is handed over; the one fed
 thinks 0.15 better of the giver and owes them. `GaveFood` is Notable once a pair a day. The
-sharing census counts the gifts.
+sharing census counts the gifts: over 120 days, 22 on seed 5 (Steady) and 54 on seed 6 (Relentless).
+Starving person-hours do not fall (seed 5: 94 on main, 98 here; seed 6: 90 and 99), because on
+both builds about 9 in 10 of them are spent with food already in hand.
 
 Seed 7's day-3 digest moves and seed 3's does not: in the first three days (Steady) the sharing
 census counts 2 gifts on seed 7 and none on seed 3, and weighing a gift that is not made changes
