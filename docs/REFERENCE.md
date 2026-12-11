@@ -1422,7 +1422,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3527 strings (click to open)</summary>
+<details><summary>3533 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1973,10 +1973,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | items.rs:347 | meals of berry cake |
 | items.rs:350 | {mat} {} |
 | items.rs:373 | Lying here: {} |
-| journeys.rs:16 | to see it for themselves |
-| journeys.rs:17 | to trade a little |
-| journeys.rs:18 | to be alone a while |
-| journeys.rs:19 | to ask after the ones still missing |
+| journeys.rs:22 | to see it for themselves |
+| journeys.rs:23 | to trade a little |
+| journeys.rs:24 | to ask after the ones still missing |
+| journeys.rs:82 | to be alone a while, {} |
+| journeys.rs:164 | after {n} died |
+| journeys.rs:165 | after a death |
+| journeys.rs:194 | after quarrelling with {n} |
+| journeys.rs:195 | after a quarrel |
+| journeys.rs:199 | after breaking down |
+| journeys.rs:201 | worn down |
 | justice.rs:38 | in feeding and housing them |
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |

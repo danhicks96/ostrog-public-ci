@@ -173,3 +173,109 @@ fn partner_home_from_the_road_is_greeted() {
         "the return was not greeted once it came into sight"
     );
 }
+
+/// OST-523: a community of six where one adult is `Solitary` and nobody else travels, and a
+/// peopled place they know of. `weighed` gives the solitary one stress 0.7 and a quarrel with
+/// another of the six. Returns the world, the solitary one, the one they quarrelled with, and
+/// the nearest peopled place.
+fn solitary_one(weighed: bool) -> (World, hf_sim::ids::AgentId, String, String) {
+    use hf_sim::mind::{ThoughtKind, Trait};
+    let mut w = World::generate(3471, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    w.found_party(6);
+    w.meta.autoplan = false;
+    w.ensure_nav();
+    let cid = w.communities[0].id;
+    let members: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| w.agents[i].community == Some(cid))
+        .collect();
+    for &i in &members {
+        let a = &mut w.agents[i];
+        a.traits.list.clear();
+        a.stress = 0.0;
+        a.thoughts.list.clear();
+        a.bereaved.clear();
+        a.last_break = 0;
+    }
+    let (me, them) = (members[0], members[1]);
+    let other = w.agents[them].id;
+    let other_name = w.agents[them].name.clone();
+    let now = w.meta.tick;
+    let a = &mut w.agents[me];
+    a.traits.list = vec![Trait::Solitary];
+    if weighed {
+        a.stress = 0.7;
+        a.thoughts
+            .add_about(ThoughtKind::Quarrel, Some(other), now, None);
+    }
+    let who = a.id;
+    for s in w.overworld.sites.iter_mut().filter(|s| s.people > 0) {
+        s.known_by.push(cid);
+    }
+    let nearest = w
+        .overworld
+        .sites
+        .iter()
+        .filter(|s| s.people > 0)
+        .min_by_key(|s| (s.days, s.id))
+        .expect("a peopled place")
+        .name
+        .clone();
+    (w, who, other_name, nearest)
+}
+
+/// Every `WentAway` of `who` over `days` forced days from day 15, as (to, why).
+fn departures(w: &mut World, who: hf_sim::ids::AgentId, days: u64) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for d in 15..15 + days {
+        w.meta.tick = d * TICKS_PER_DAY + 7 * TICKS_PER_HOUR + 23;
+        w.events.pending.clear();
+        hf_sim::journeys::step(w);
+        for e in &w.events.pending {
+            if let EventKind::WentAway { agent, to, why } = &e.kind {
+                if *agent == who {
+                    out.push((to.clone(), why.clone()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// OST-523: a solitary adult with stress 0.7 and a quarrel on their mind goes off alone within
+/// 60 days, to the nearest peopled place, and the record names the quarrel. Guards against
+/// "to be alone a while" being drawn from a list whatever the person carries.
+#[test]
+fn a_solitary_one_weighed_down_goes_away_alone() {
+    let (mut w, who, other, nearest) = solitary_one(true);
+    let went = departures(&mut w, who, 60);
+    let alone: Vec<&(String, String)> = went
+        .iter()
+        .filter(|(_, why)| why.starts_with("to be alone a while, after"))
+        .collect();
+    assert!(
+        !alone.is_empty(),
+        "never went off to be alone after the quarrel: {went:?}"
+    );
+    assert_eq!(
+        alone[0].1,
+        format!("to be alone a while, after quarrelling with {other}")
+    );
+    assert_eq!(alone[0].0, nearest, "to the nearest peopled place");
+}
+
+/// OST-523: the same solitary adult at ease (no stress, nothing on their mind) never goes off
+/// to be alone in 200 days.
+#[test]
+fn a_contented_solitary_one_stays() {
+    let (mut w, who, _, _) = solitary_one(false);
+    let went = departures(&mut w, who, 200);
+    assert!(
+        !went
+            .iter()
+            .any(|(_, why)| why.starts_with("to be alone a while")),
+        "went off to be alone with nothing weighing on them: {went:?}"
+    );
+}
