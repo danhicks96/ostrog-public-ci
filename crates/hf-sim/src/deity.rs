@@ -125,6 +125,14 @@ pub struct Watch {
     /// Who struck the last killing blow, if the record knows (P11).
     #[serde(default)]
     pub last_killer: Option<(crate::ids::AgentId, crate::ids::AgentId)>,
+    /// The tick Mirre last leaned each lever over the valley, in `Lever` order; 0 is never
+    /// (OST-167). Mirre leans the one the valley has felt least lately.
+    #[serde(default, skip_serializing_if = "never_leaned")]
+    pub mirre_last: [u64; 6],
+}
+
+fn never_leaned(last: &[u64; 6]) -> bool {
+    last.iter().all(|&t| t == 0)
 }
 
 pub struct Deity {
@@ -364,21 +372,14 @@ fn answer(
             }
         }
         (Motive::Test, Trigger::SiteFat) => acts.push((Lever::Harvest, scope, 0.7, 10)),
-        // Mirre likes a long quiet least, and answers anything with whatever comes to hand.
+        // Mirre likes a long quiet least. It leans what the valley has not felt lately, and
+        // answers plenty or a hard stretch once it has been still for five days (OST-167).
         (Motive::Amusement, Trigger::LongQuiet | Trigger::Plenty | Trigger::Hardship)
-            if trigger == Trigger::LongQuiet || r.gen_bool(0.4) =>
+            if trigger == Trigger::LongQuiet || mirre_still(w) =>
         {
-            let days = r.gen_range(2..7);
-            match r.gen_range(0..5) {
-                0 => acts.push((Lever::DryStorms, Scope::Valley, 3.0, days)),
-                1 => acts.push((Lever::Cold, Scope::Valley, -6.0, days)),
-                2 => acts.push((Lever::Herds, Scope::Valley, 2.0, days)),
-                3 => acts.push((Lever::Sickness, Scope::Valley, 1.8, days)),
-                _ => {
-                    if let Some(site) = nearest_inhabited(w, r) {
-                        acts.push((Lever::Harvest, Scope::Site(site), 0.4, days + 4));
-                    }
-                }
+            if let Some(act) = mirre_lever(w) {
+                w.deity_watch.mirre_last[act.0 as usize] = w.meta.tick;
+                acts.push(act);
             }
         }
         (Motive::Amusement, Trigger::SiteHunger | Trigger::SiteFat) if r.gen_bool(0.3) => {
@@ -426,6 +427,71 @@ fn answer(
             event,
         });
     }
+}
+
+/// Mirre has leaned nothing over the valley for five days (OST-167).
+fn mirre_still(w: &World) -> bool {
+    let last = w.deity_watch.mirre_last.iter().copied().max().unwrap_or(0);
+    w.meta.tick.saturating_sub(last) >= 5 * TICKS_PER_DAY
+}
+
+/// What Mirre leans over the valley today, as (lever, scope, strength, days) (OST-167). Of the
+/// levers that can bite now (the cold in autumn or winter, dry storms after two dry days,
+/// sickness while someone of the valley is ill, the herds while a grazing kind is under half its
+/// cap, the harvest of the nearest inhabited place), the one it leaned longest ago, ties by
+/// `Lever` order. It leans for 2 days and one more for each day since the last major event, at
+/// most 6. None when nothing can bite. No stream is read: the same valley gets the same answer,
+/// so Mirre's answers are a pattern people can notice (design-organic.md section 8).
+pub fn mirre_lever(w: &World) -> Option<(Lever, Scope, f32, u64)> {
+    let tick = w.meta.tick;
+    let ill = w
+        .agents
+        .iter()
+        .any(|a| a.alive && a.community.is_some() && a.body.illness.is_some());
+    let thin = crate::systems::animals::HERD_KINDS.iter().any(|&s| {
+        let n = w
+            .agents
+            .iter()
+            .filter(|a| a.alive && a.species == s)
+            .count();
+        crate::systems::animals::wild_cap(s).is_some_and(|cap| n * 2 < cap)
+    });
+    let site = nearest_site(w);
+    let quiet = tick.saturating_sub(w.deity_watch.last_major.max(w.meta.epoch)) / TICKS_PER_DAY;
+    let days = (2 + quiet).min(6);
+    let bites = [
+        (Lever::Harvest, site.is_some()),
+        (
+            Lever::Cold,
+            matches!(w.calendar().season, Season::Autumn | Season::Winter),
+        ),
+        (Lever::DryStorms, w.dry_hours >= 48),
+        (Lever::Sickness, ill),
+        (Lever::Herds, thin),
+    ];
+    let lever = bites
+        .iter()
+        .filter(|b| b.1)
+        .map(|b| b.0)
+        .min_by_key(|&l| (w.deity_watch.mirre_last[l as usize], l))?;
+    Some(match lever {
+        Lever::Harvest => (Lever::Harvest, Scope::Site(site?), 0.4, days + 4),
+        Lever::Cold => (Lever::Cold, Scope::Valley, -6.0, days),
+        Lever::DryStorms => (Lever::DryStorms, Scope::Valley, 3.0, days),
+        Lever::Sickness => (Lever::Sickness, Scope::Valley, 1.8, days),
+        _ => (Lever::Herds, Scope::Valley, 2.0, days),
+    })
+}
+
+/// The nearest inhabited place beyond the valley (fewest travel days, ties by id), found
+/// without a draw (OST-167).
+fn nearest_site(w: &World) -> Option<u32> {
+    w.overworld
+        .sites
+        .iter()
+        .filter(|s| s.people > 0)
+        .min_by_key(|s| (s.days, s.id))
+        .map(|s| s.id)
 }
 
 /// An inhabited place beyond the valley, nearer ones likelier (fewer travel days).

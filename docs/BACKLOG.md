@@ -2284,7 +2284,7 @@ A toy gives a child a possession, a memory and a link to whoever made it. That i
 
 ### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1067](https://github.com/danhicks96/ostrog-public-ci/pull/1067)
 
 RimWorld's cleaning is the most common small chore, and it gives room quality a lever people pull. Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
 
@@ -3174,7 +3174,7 @@ Watcher. A glance should land on the story; a related item V4 needs a number. Tr
 
 ### OST-167 · Mirre answers plenty by spreading sickness because a five-sided die said so: choose its lever over the valley from what the valley has not felt lately
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1070](https://github.com/danhicks96/ostrog-public-ci/pull/1070)
 
 Story engine. Mirre is "amused": what amuses is what is new. Chosen from the valley's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
 
@@ -3404,7 +3404,7 @@ Story engine and the labour rule. Amends the watcher can see (Galmar carrying th
 
 ### OST-523 · "To be alone a while" is drawn from a list, even for someone at ease: let a solitary person go away alone when something weighs on them (stress, a quarrel, a loss), and say what
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1058](https://github.com/danhicks96/ostrog-public-ci/pull/1058)
 
 Inner life. A solitary person who walks out of the valley for a week after a third quarrel with a brother has a reason the watcher can follow, and the absence is felt. The same departure from someone content is noise. Tracking issue: [#230](https://github.com/danhicks96/ostrog-public-ci/issues/230).
 
@@ -3676,7 +3676,7 @@ Living world and watcher. In DF and RimWorld, each piece of furniture exists bec
 
 ### OST-601 · Lean-tos would litter the camp once everyone has beds: strike one when its owner has a bed
 
-**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1059](https://github.com/danhicks96/ostrog-public-ci/pull/1059)
 
 It keeps the camp's look honest, and the logs and hides go back to the store. Tracking issue: [#119](https://github.com/danhicks96/ostrog-public-ci/issues/119).
 
@@ -3754,7 +3754,7 @@ Every mood change in this group of items needs a before/after number. Without on
 
 ### OST-206 · Cheerful and downcast people have the same mood: temperament never sets a baseline
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1063](https://github.com/danhicks96/ostrog-public-ci/pull/1063)
 
 In The Sims a cheerful or gloomy temperament shifts the resting emotion; here two people of opposite temperament cannot be told apart by mood. Tracking issue: [#245](https://github.com/danhicks96/ostrog-public-ci/issues/245).
 
@@ -3808,7 +3808,7 @@ Once routine positives habituate (OST-210) and stacks are bounded (OST-209), the
 
 ### OST-213 · The mood panel says "a quarrel" but not with whom: name the subject of each thought
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1057](https://github.com/danhicks96/ostrog-public-ci/pull/1057)
 
 "Mood: low, because: a quarrel with Huflio, grieving for Gooskge" is a story; "a quarrel, grieving" is a stat. Tracking issue: [#267](https://github.com/danhicks96/ostrog-public-ci/issues/267).
 
@@ -4034,7 +4034,7 @@ Inner life. Grief is shared: people sit with whoever else loved the dead. Today 
 
 ### OST-252 · After a quarrel, anger does not keep the two apart; only the general aversion filter does
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1071](https://github.com/danhicks96/ostrog-public-ci/pull/1071)
 
 Inner life. A watcher should see two people who just fell out keep apart for a while, then come round. Tracking issue: [#390](https://github.com/danhicks96/ostrog-public-ci/issues/390).
 
@@ -4158,7 +4158,7 @@ Inner life. This tells whether a related item (a personal work window) or a scor
 
 ### OST-270 · Find out how much of the day goes to failed starts, failed walks and the loiter after each
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1072](https://github.com/danhicks96/ostrog-public-ci/pull/1072)
 
 Inner life and the watcher. A failure costs not only the act but also the loiter that follows it, which shows on screen as standing about. Tracking issue: [#436](https://github.com/danhicks96/ostrog-public-ci/issues/436).
 
@@ -4688,7 +4688,7 @@ A watcher can't connect a departure to anything the person heard or lived. Track
 
 ### OST-334 · Everyone's day looks the same and nothing measures it per person: add day-spread keys to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1066](https://github.com/danhicks96/ostrog-public-ci/pull/1066)
 
 OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. Tracking issue: [#510](https://github.com/danhicks96/ostrog-public-ci/issues/510).
 
@@ -4696,7 +4696,7 @@ OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. T
 
 ### OST-335 · How far along a want is cannot be read: add a pure progress function per want kind
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1068](https://github.com/danhicks96/ostrog-public-ci/pull/1068)
 
 Both pursuit (OST-333) and outcomes (OST-339) need one honest, testable reading of "how close am I", taken from world state rather than stored guesses. Tracking issue: [#511](https://github.com/danhicks96/ostrog-public-ci/issues/511).
 
@@ -4866,7 +4866,7 @@ A parent's dread of the river shaping a child is how fears become family and cul
 
 ### OST-378 · No food or thing on the ground is anyone's: add a keeper to items, set when stowed in a household's chest
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1061](https://github.com/danhicks96/ostrog-public-ci/pull/1061)
 
 Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack that is not in hand. Tracking issue: [#263](https://github.com/danhicks96/ostrog-public-ci/issues/263).
 
@@ -5214,7 +5214,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-472 · Being out in dangerous heat gives a "hot" thought but leaves no observation a lesson could grow from
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1056](https://github.com/danhicks96/ostrog-public-ci/pull/1056)
 
 `docs/design-minds-observation.md` section 7 lists "desert heat produces different shade, water, work and shelter responses" as an acceptance scenario. An observation is the first link in that chain. Tracking issue: [#190](https://github.com/danhicks96/ostrog-public-ci/issues/190).
 

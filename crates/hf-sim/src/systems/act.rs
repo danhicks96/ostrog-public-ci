@@ -747,6 +747,7 @@ fn one_of(w: &mut World, ix: usize, place: ItemPlace) -> crate::ids::ItemId {
         material,
         story: None,
         rot,
+        kept_by: None,
     });
     id
 }
@@ -975,6 +976,7 @@ fn to_the_table(w: &mut World, i: usize, ix: usize) -> bool {
             material,
             story: None,
             rot,
+            kept_by: None,
         });
         nid
     } else {

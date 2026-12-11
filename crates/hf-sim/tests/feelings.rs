@@ -387,3 +387,80 @@ fn a_feeling_thought_names_its_object() {
     assert_eq!(w.agents[p[0]].thoughts.about_of(K::Angry), Some(other));
     assert_eq!(w.agents[p[0]].thoughts.about_of(K::Afraid), None);
 }
+
+/// Two friends quarrel as act.rs has a talk sour: each thinks a little less of the other and
+/// remembers it, and the quarrel is told, so feel.rs angers both at the other.
+fn quarrel(w: &mut World, i: usize, j: usize) {
+    use hf_sim::mind::memory::{MemKind, Subject};
+    let tick = w.meta.tick;
+    let (a, b) = (w.agents[i].id, w.agents[j].id);
+    for (x, other) in [(i, b), (j, a)] {
+        let p = &mut w.agents[x];
+        p.relate(other, -0.15, 0.05, tick);
+        p.met(other, tick);
+        p.remember(
+            tick,
+            MemKind::Company,
+            Subject::Person(other),
+            -0.7,
+            0.6,
+            None,
+        );
+        p.conscience.quarrelled(other, None, tick);
+        // The talk ends there, as act.rs's `finish` ends it.
+        p.activity = hf_sim::mind::Activity::Idle;
+        p.activity_ticks = 0;
+        p.idle_ticks = 60;
+        p.path.clear();
+    }
+    let at = w.agents[i].pos;
+    happen(w, at, EventKind::Quarrelled { a, b });
+}
+
+/// Is `i` going to talk with `them`, or talking with them?
+fn with(w: &World, i: usize, them: hf_sim::ids::AgentId) -> bool {
+    use hf_sim::mind::Activity as A;
+    match &w.agents[i].activity {
+        A::Talking { with, .. } => *with == them,
+        A::Going { then, .. } => matches!(**then, A::Talking { with, .. } if with == them),
+        _ => false,
+    }
+}
+
+#[test]
+fn angry_one_keeps_away() {
+    // OST-252: two friends fall out in a talk. Neither seeks the other out while the anger is
+    // fresh (8 hours), and they talk again once it has faded (within 2 days). Before, they were
+    // back talking within the half hour.
+    let mut w = World::opening_world(5);
+    let folk: Vec<usize> = (0..w.agents.len())
+        .filter(|&k| w.agents[k].alive && w.agents[k].community.is_some())
+        .collect();
+    let (i, j) = (folk[0], folk[1]);
+    let (a, b) = (w.agents[i].id, w.agents[j].id);
+    let t = w.meta.tick;
+    for (k, o) in [(i, b), (j, a)] {
+        let was = w.agents[k].opinion_of(o);
+        w.agents[k].relate(o, 0.6 - was, 0.3, t);
+    }
+    assert!((w.agents[i].opinion_of(b) - 0.6).abs() < 0.01, "friends");
+    quarrel(&mut w, i, j);
+    assert!(w.agents[i].feelings.toward(F::Anger, b) > 0.2);
+    assert!(w.agents[j].feelings.toward(F::Anger, a) > 0.2);
+    let start = w.meta.tick;
+    let hours = |w: &World| (w.meta.tick - start) as f32 / TICKS_PER_HOUR as f32;
+    while w.meta.tick < start + 8 * TICKS_PER_HOUR {
+        w.step();
+        assert!(
+            !with(&w, i, b) && !with(&w, j, a),
+            "back to talking {:.1} h after the quarrel",
+            hours(&w)
+        );
+    }
+    let mut again = false;
+    while !again && w.meta.tick < start + 2 * hf_sim::time::TICKS_PER_DAY {
+        w.step();
+        again = with(&w, i, b) || with(&w, j, a);
+    }
+    assert!(again, "still apart 2 days after the quarrel");
+}

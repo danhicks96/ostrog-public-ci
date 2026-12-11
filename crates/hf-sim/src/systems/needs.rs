@@ -161,12 +161,13 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// The four terms a person's mood is the clamped sum of, in order: needs , recent memories, long memories, held thoughts (OST-904). The mood block of `step` sums
+/// The five terms a person's mood is the clamped sum of, in order: needs, recent memories, long
+/// memories, held thoughts (OST-904), temperament (OST-206). The mood block of `step` sums
 /// these, and the alive report reads them, so the two cannot drift.
 ///
 /// thirst and warmth never reached mood, so a person dying of thirst read as content as
 /// one who had just eaten.
-pub fn mood_terms(a: &crate::agents::Agent, now: u64) -> [f32; 4] {
+pub fn mood_terms(a: &crate::agents::Agent, now: u64) -> [f32; 5] {
     // OST-205: centred on "fine" (0.75), and the neediest need bites on its own, so one need at
     // zero is not hidden by the others being full. `N = 0.8(mean - 0.75) - 0.6 max(0, 0.3 - min)/0.3`.
     let ns = [
@@ -196,5 +197,11 @@ pub fn mood_terms(a: &crate::agents::Agent, now: u64) -> [f32; 4] {
     // memories that pinned mood at the clamp. See docs/history/FIXLOG.md.
     let long = a.memories.mood_term(now);
     let thoughts = a.thoughts.sum(now) * 0.8;
-    [needs, recent, long, thoughts]
+    // OST-206: a cheerful or downcast temperament sets where mood rests, +-0.15 at the extremes.
+    // It reads the core profile, not `current_dispositions` (which reads mood back), and is 0 for
+    // a person with no profile (legacy saves, D67).
+    let temperament = a
+        .dispositions
+        .map_or(0.0, |d| 0.3 * (d.cheerfulness.clamp(0.0, 1.0) - 0.5));
+    [needs, recent, long, thoughts, temperament]
 }

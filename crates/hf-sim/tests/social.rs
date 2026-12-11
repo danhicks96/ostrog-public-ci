@@ -20,6 +20,7 @@ fn carry_meal(w: &mut World, who: AgentId) -> hf_sim::ids::ItemId {
         material: hf_sim::world::Material::AIR,
         story: None,
         rot: 0.0,
+        kept_by: None,
     });
     id
 }

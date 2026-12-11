@@ -7,8 +7,8 @@
 //! history years, the settings the run started with and the command line. Then, by `t`:
 //! `decide` (agent, chosen goal, every scored option best first), `plan_failed` (from the
 //! `PlanFailed` events, with the reason), `abandoned` (a plan dropped for a need, because no
-//! way was found, or because the way found crossed wet ground), and one `day` line per game
-//! day with counters. The file is capped at
+//! way was found, because the way found crossed wet ground, or because a work start could not
+//! be planned or leased), and one `day` line per game day with counters. The file is capped at
 //! `MAX_BYTES`: past it, it moves to `<path>.1` (replacing the older one) and a new file begins
 //! with the same header.
 

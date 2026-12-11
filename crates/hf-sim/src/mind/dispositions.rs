@@ -232,6 +232,16 @@ impl crate::agents::Agent {
         }
     }
 
+    /// Appended (OST-820): how readily they sweep a dirty floor nobody asked them to: 0.4 + 0.9 ×
+    /// order, so the orderly are the ones seen at it. A legacy person reads by the tidy trait.
+    pub fn sweep_weight(&self) -> f32 {
+        match self.current_dispositions() {
+            Some(d) => 0.4 + 0.9 * d.order.clamp(0.0, 1.0),
+            None if self.traits.has(crate::mind::Trait::Tidy) => 1.21,
+            None => 0.85,
+        }
+    }
+
     /// Appended (#1758): when the stores run short, the hard workers are the first out with a
     /// basket; 1.0 for a legacy person.
     pub fn stock_weight(&self) -> f32 {

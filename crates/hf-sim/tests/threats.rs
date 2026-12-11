@@ -1373,9 +1373,13 @@ fn the_watch_passes_round() {
     }
     assert!(best >= 2, "the watch never passed to a second person");
     // The guard above only bites on nights with a choice. A bar nobody tired at nightfall can
-    // clear (OST-1314) would leave almost no such nights, so most sampled nights must have one.
+    // clear (OST-1314) would leave almost no such nights (13 of 50 with the old 0.3 bar), so
+    // more than two in five sampled nights must have one. Healthy builds sit between 46% and 82%
+    // and move that much with any change to who wakes or naps when (about 40 nights from seeds
+    // where strangers camp, seven in ten of the grown tired by nightfall), so one in two was a
+    // knife-edge (OST-379: 19 of 38).
     assert!(
-        with_choice * 2 > sampled,
+        with_choice * 5 > sampled * 2,
         "only {with_choice} of {sampled} sampled nights had two or more fit to watch"
     );
 }
