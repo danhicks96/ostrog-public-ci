@@ -3623,7 +3623,7 @@ impl SimHost {
     /// 7 harvest, 8 haul, 9 cook, 10 dug stairs, 11 hunt, 12 craft, 13 tend, 14 douse,
     /// 15 beat out, 16 roof, 17 clear roof, 18 study, 19 dig clay or sand, 20 carve a wall,
     /// 21 fish, 22 snare, 23 tame, 24 fetch water, 25 built stairs, 26 dig a channel, 27 uproot a weed,
-    /// 28 mend a worn structure.
+    /// 28 mend a worn structure, 29 sweep a house's floor.
     #[func]
     fn designations(&self) -> PackedInt32Array {
         use hf_sim::work::DesignationKind as K;
@@ -3663,6 +3663,7 @@ impl SimHost {
                     K::DigChannel => 26,
                     K::Uproot => 27,
                     K::Mend(_) => 28,
+                    K::Sweep(_) => 29,
                 };
                 let progress = d
                     .work_total

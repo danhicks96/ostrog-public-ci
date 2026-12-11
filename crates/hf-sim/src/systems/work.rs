@@ -746,7 +746,7 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
         }
-        DesignationKind::Haul => Skill::Hauling,
+        DesignationKind::Haul | DesignationKind::Sweep(_) => Skill::Hauling,
         _ => Skill::Construction,
     }
 }
@@ -1078,6 +1078,10 @@ fn apply_effect(
             if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
                 s.condition = 1.0;
             }
+        }
+        DesignationKind::Sweep(heart) => {
+            // The floor is swept and the dirt goes out of the door (OST-820).
+            crate::houses::sweep(w, heart, crate::systems::decide::SWEPT);
         }
         DesignationKind::ClearRoof => {
             // Up on the roof with a board: the snow comes off this stretch of roof (the tiles

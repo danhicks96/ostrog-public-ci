@@ -991,6 +991,7 @@ Shown as the activity of someone working. `{label}` is the designation label (ne
 | Uproot | pulling a weed |
 | Study | studying something from the old valley |
 | Mend | mending |
+| Sweep | sweeping the floor |
 | Mine | quarrying stone |
 | DigStairs | digging the shaft |
 | Hunt | hunting |
@@ -1041,6 +1042,7 @@ Designation labels (`work/designation.rs` `label`):
 | FetchWater | fetching water |
 | Uproot | pulling weeds |
 | Mend | mending |
+| Sweep | sweeping |
 
 #### Thoughts (`mind/thoughts.rs`)
 
@@ -1422,7 +1424,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>3511 strings (click to open)</summary>
+<details><summary>3513 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3368,114 +3370,116 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/culture.rs:1001 | stood against strangers |
 | systems/culture.rs:1002 | saw the dead laid to rest |
 | systems/culture.rs:1003 | stood by the hurt and the lonely |
-| systems/decide.rs:126 | someone |
-| systems/decide.rs:130 | search_for_the_lost |
-| systems/decide.rs:131 | go looking for one of the lost near {at} |
-| systems/decide.rs:139 | food |
-| systems/decide.rs:140 | go_for_meals |
-| systems/decide.rs:140 | eat the {kind} at {at} |
-| systems/decide.rs:142 | go_for_meals |
-| systems/decide.rs:142 | gather food at {at} |
-| systems/decide.rs:143 | sleep |
-| systems/decide.rs:143 | sleep in the bed at {at} |
-| systems/decide.rs:144 | sleep |
-| systems/decide.rs:144 | sleep where they are |
-| systems/decide.rs:145 | keep_watch |
-| systems/decide.rs:145 | keep the night watch at {at} |
-| systems/decide.rs:146 | talk |
-| systems/decide.rs:146 | talk with {} |
-| systems/decide.rs:147 | wander |
-| systems/decide.rs:147 | wander toward {at} |
-| systems/decide.rs:148 | keep_together |
-| systems/decide.rs:148 | walk with a purpose to {at} |
-| systems/decide.rs:149 | stock_the_store |
-| systems/decide.rs:149 | gather for the store at {at} |
-| systems/decide.rs:150 | rest_a_moment |
-| systems/decide.rs:150 | rest a moment |
-| systems/decide.rs:157 | work |
-| systems/decide.rs:158 | work |
-| systems/decide.rs:158 | work: {what} |
-| systems/decide.rs:160 | keep_warm |
-| systems/decide.rs:160 | get warm or under a roof at {at} |
-| systems/decide.rs:162 | fight_fire |
-| systems/decide.rs:163 | fight the fire at {at} by {} |
-| systems/decide.rs:165 | flee_fire |
-| systems/decide.rs:165 | get away from the fire to {at} |
-| systems/decide.rs:166 | tend |
-| systems/decide.rs:166 | tend {} |
-| systems/decide.rs:167 | confront |
-| systems/decide.rs:167 | go after {} |
-| systems/decide.rs:168 | welcome |
-| systems/decide.rs:168 | go out to the strangers' camp at {at} |
-| systems/decide.rs:169 | study |
-| systems/decide.rs:169 | study the old thing at {at} |
-| systems/decide.rs:176 | thing |
-| systems/decide.rs:177 | chore |
-| systems/decide.rs:177 | mend the worn {what} at {at} |
-| systems/decide.rs:179 | avenge |
-| systems/decide.rs:179 | go after {} |
-| systems/decide.rs:180 | hearth |
-| systems/decide.rs:180 | sit at the hearth at {at} |
-| systems/decide.rs:182 | study_the_stone |
-| systems/decide.rs:183 | sit by the portal stone at {at} |
-| systems/decide.rs:185 | drink |
-| systems/decide.rs:185 | drink at {at} |
-| systems/decide.rs:187 | visit_grave |
-| systems/decide.rs:188 | stand at {}'s grave at {at} |
-| systems/decide.rs:503 | someone dear home from the road |
-| systems/decide.rs:509 | interrupted by {by} |
-| systems/decide.rs:571 | went for {} |
-| systems/decide.rs:573 | remembering good meals of it |
-| systems/decide.rs:575 | though not fond of it |
-| systems/decide.rs:609 | went to greet {name}, back from the road |
-| systems/decide.rs:610 | glad to see them home |
-| systems/decide.rs:639 | sought out {name} |
-| systems/decide.rs:640 | a good friend |
-| systems/decide.rs:666 | went after the strangers |
-| systems/decide.rs:680 | went out to the strangers' camp |
-| systems/decide.rs:710 | someone |
-| systems/decide.rs:717 | set out to look for {name} |
-| systems/decide.rs:718 | word came they were seen that way |
-| systems/decide.rs:836 | nobody else was doing anything |
-| systems/decide.rs:838 | they knew how, and believe {} |
-| systems/decide.rs:841 | they knew how |
-| systems/decide.rs:858 | went to fight the fire by {} |
-| systems/decide.rs:895 | went after {bname} |
-| systems/decide.rs:896 | it has hurt {hurt} people |
-| systems/decide.rs:1050 | starving |
-| systems/decide.rs:1052 | parched |
-| systems/decide.rs:1054 | exhausted |
-| systems/decide.rs:1056 | cold in their sleep |
-| systems/decide.rs:1058 | freezing |
-| systems/decide.rs:1060 | a pressing need |
-| systems/decide.rs:1075 | {}h {:02}m from now |
-| systems/decide.rs:1082 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1087 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1092 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1165 | found |
-| systems/decide.rs:1167 | wet_route_rejected |
-| systems/decide.rs:1169 | no_path |
-| systems/decide.rs:1195 | wet_route_rejected |
-| systems/decide.rs:1197 | no path |
-| systems/decide.rs:1256 | the stores are ours |
-| systems/decide.rs:1499 | found |
-| systems/decide.rs:1499 | no_path |
-| systems/decide.rs:1504 | no path |
-| systems/decide.rs:1850 | no way there they know of |
-| systems/decide.rs:1852 | in the flood's way |
-| systems/decide.rs:1858 | found no way there lately |
-| systems/decide.rs:2003 | the ground there is under water |
-| systems/decide.rs:2004 | someone else is already at it |
-| systems/decide.rs:2007 | off work since they broke down |
-| systems/decide.rs:2009 | weighs nothing now |
-| systems/decide.rs:3066 | hunger |
-| systems/decide.rs:3071 | thirst |
-| systems/decide.rs:3076 | tiredness |
-| systems/decide.rs:3081 | days of food in store |
-| systems/decide.rs:3086 | night near with no bed or roof |
-| systems/decide.rs:3091 | arrival urge |
-| systems/decide.rs:3096 | leisure weight |
-| systems/decide.rs:3105 | nothing |
+| systems/decide.rs:136 | someone |
+| systems/decide.rs:140 | search_for_the_lost |
+| systems/decide.rs:141 | go looking for one of the lost near {at} |
+| systems/decide.rs:149 | food |
+| systems/decide.rs:150 | go_for_meals |
+| systems/decide.rs:150 | eat the {kind} at {at} |
+| systems/decide.rs:152 | go_for_meals |
+| systems/decide.rs:152 | gather food at {at} |
+| systems/decide.rs:153 | sleep |
+| systems/decide.rs:153 | sleep in the bed at {at} |
+| systems/decide.rs:154 | sleep |
+| systems/decide.rs:154 | sleep where they are |
+| systems/decide.rs:155 | keep_watch |
+| systems/decide.rs:155 | keep the night watch at {at} |
+| systems/decide.rs:156 | talk |
+| systems/decide.rs:156 | talk with {} |
+| systems/decide.rs:157 | wander |
+| systems/decide.rs:157 | wander toward {at} |
+| systems/decide.rs:158 | keep_together |
+| systems/decide.rs:158 | walk with a purpose to {at} |
+| systems/decide.rs:159 | stock_the_store |
+| systems/decide.rs:159 | gather for the store at {at} |
+| systems/decide.rs:160 | rest_a_moment |
+| systems/decide.rs:160 | rest a moment |
+| systems/decide.rs:167 | work |
+| systems/decide.rs:168 | work |
+| systems/decide.rs:168 | work: {what} |
+| systems/decide.rs:170 | keep_warm |
+| systems/decide.rs:170 | get warm or under a roof at {at} |
+| systems/decide.rs:172 | fight_fire |
+| systems/decide.rs:173 | fight the fire at {at} by {} |
+| systems/decide.rs:175 | flee_fire |
+| systems/decide.rs:175 | get away from the fire to {at} |
+| systems/decide.rs:176 | tend |
+| systems/decide.rs:176 | tend {} |
+| systems/decide.rs:177 | confront |
+| systems/decide.rs:177 | go after {} |
+| systems/decide.rs:178 | welcome |
+| systems/decide.rs:178 | go out to the strangers' camp at {at} |
+| systems/decide.rs:179 | study |
+| systems/decide.rs:179 | study the old thing at {at} |
+| systems/decide.rs:186 | thing |
+| systems/decide.rs:187 | chore |
+| systems/decide.rs:187 | mend the worn {what} at {at} |
+| systems/decide.rs:190 | chore |
+| systems/decide.rs:190 | sweep the floor of the house at {at} |
+| systems/decide.rs:192 | avenge |
+| systems/decide.rs:192 | go after {} |
+| systems/decide.rs:193 | hearth |
+| systems/decide.rs:193 | sit at the hearth at {at} |
+| systems/decide.rs:195 | study_the_stone |
+| systems/decide.rs:196 | sit by the portal stone at {at} |
+| systems/decide.rs:198 | drink |
+| systems/decide.rs:198 | drink at {at} |
+| systems/decide.rs:200 | visit_grave |
+| systems/decide.rs:201 | stand at {}'s grave at {at} |
+| systems/decide.rs:516 | someone dear home from the road |
+| systems/decide.rs:522 | interrupted by {by} |
+| systems/decide.rs:584 | went for {} |
+| systems/decide.rs:586 | remembering good meals of it |
+| systems/decide.rs:588 | though not fond of it |
+| systems/decide.rs:622 | went to greet {name}, back from the road |
+| systems/decide.rs:623 | glad to see them home |
+| systems/decide.rs:652 | sought out {name} |
+| systems/decide.rs:653 | a good friend |
+| systems/decide.rs:679 | went after the strangers |
+| systems/decide.rs:693 | went out to the strangers' camp |
+| systems/decide.rs:723 | someone |
+| systems/decide.rs:730 | set out to look for {name} |
+| systems/decide.rs:731 | word came they were seen that way |
+| systems/decide.rs:849 | nobody else was doing anything |
+| systems/decide.rs:851 | they knew how, and believe {} |
+| systems/decide.rs:854 | they knew how |
+| systems/decide.rs:871 | went to fight the fire by {} |
+| systems/decide.rs:908 | went after {bname} |
+| systems/decide.rs:909 | it has hurt {hurt} people |
+| systems/decide.rs:1067 | starving |
+| systems/decide.rs:1069 | parched |
+| systems/decide.rs:1071 | exhausted |
+| systems/decide.rs:1073 | cold in their sleep |
+| systems/decide.rs:1075 | freezing |
+| systems/decide.rs:1077 | a pressing need |
+| systems/decide.rs:1092 | {}h {:02}m from now |
+| systems/decide.rs:1099 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1104 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1109 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1182 | found |
+| systems/decide.rs:1184 | wet_route_rejected |
+| systems/decide.rs:1186 | no_path |
+| systems/decide.rs:1212 | wet_route_rejected |
+| systems/decide.rs:1214 | no path |
+| systems/decide.rs:1273 | the stores are ours |
+| systems/decide.rs:1516 | found |
+| systems/decide.rs:1516 | no_path |
+| systems/decide.rs:1521 | no path |
+| systems/decide.rs:1867 | no way there they know of |
+| systems/decide.rs:1869 | in the flood's way |
+| systems/decide.rs:1875 | found no way there lately |
+| systems/decide.rs:2020 | the ground there is under water |
+| systems/decide.rs:2021 | someone else is already at it |
+| systems/decide.rs:2024 | off work since they broke down |
+| systems/decide.rs:2026 | weighs nothing now |
+| systems/decide.rs:3119 | hunger |
+| systems/decide.rs:3124 | thirst |
+| systems/decide.rs:3129 | tiredness |
+| systems/decide.rs:3134 | days of food in store |
+| systems/decide.rs:3139 | night near with no bed or roof |
+| systems/decide.rs:3144 | arrival urge |
+| systems/decide.rs:3149 | leisure weight |
+| systems/decide.rs:3158 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -3711,9 +3715,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:2938 | west |
 | systems/settlement.rs:2939 | south |
 | systems/settlement.rs:2940 | north |
-| systems/settlement.rs:4258 | a need for another room |
-| systems/settlement.rs:4260 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4325 | We {label}, as our first house was built. |
+| systems/settlement.rs:4259 | a need for another room |
+| systems/settlement.rs:4261 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4326 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the valley |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the valley |
@@ -3791,42 +3795,42 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:508 | digging |
 | systems/work.rs:584 | the old valley |
 | systems/work.rs:610 | studying the {what} left at {site} |
-| systems/work.rs:1132 | chop |
-| systems/work.rs:1214 | mine |
-| systems/work.rs:1216 | iron ore |
-| systems/work.rs:1225 | mine |
-| systems/work.rs:1227 | copper ore |
-| systems/work.rs:1230 | mine |
-| systems/work.rs:1240 | mine |
-| systems/work.rs:1242 | coal |
-| systems/work.rs:1262 | mine |
-| systems/work.rs:1270 | mine |
-| systems/work.rs:1272 | rough gems |
-| systems/work.rs:1283 | mine |
-| systems/work.rs:1312 | {f} here |
-| systems/work.rs:1331 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1333 |  around a still pool |
-| systems/work.rs:1336 | a cave |
-| systems/work.rs:1411 | dig |
-| systems/work.rs:1427 | a way down |
-| systems/work.rs:1463 | dig |
-| systems/work.rs:1520 | harvest |
-| systems/work.rs:1622 | beating at a fire |
-| systems/work.rs:1634 | poultice |
-| systems/work.rs:1738 | {n} {} |
-| systems/work.rs:1740 |  and  |
-| systems/work.rs:1810 | craft |
-| systems/work.rs:1819 | craft |
-| systems/work.rs:1846 | set with a {gem_name} |
-| systems/work.rs:1900 | cook |
-| systems/work.rs:1913 | cook |
-| systems/work.rs:1976 | from a boar's tusk |
-| systems/work.rs:1978 | from a wolf's bite |
-| systems/work.rs:1994 | hunted |
-| systems/work.rs:2018 | hunt |
-| systems/work.rs:2026 | hunt |
-| systems/work.rs:2159 | set about putting a lamp where they work below |
-| systems/work.rs:2160 | because it is too dark down there to see the rock |
+| systems/work.rs:1136 | chop |
+| systems/work.rs:1218 | mine |
+| systems/work.rs:1220 | iron ore |
+| systems/work.rs:1229 | mine |
+| systems/work.rs:1231 | copper ore |
+| systems/work.rs:1234 | mine |
+| systems/work.rs:1244 | mine |
+| systems/work.rs:1246 | coal |
+| systems/work.rs:1266 | mine |
+| systems/work.rs:1274 | mine |
+| systems/work.rs:1276 | rough gems |
+| systems/work.rs:1287 | mine |
+| systems/work.rs:1316 | {f} here |
+| systems/work.rs:1335 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1337 |  around a still pool |
+| systems/work.rs:1340 | a cave |
+| systems/work.rs:1415 | dig |
+| systems/work.rs:1431 | a way down |
+| systems/work.rs:1467 | dig |
+| systems/work.rs:1524 | harvest |
+| systems/work.rs:1626 | beating at a fire |
+| systems/work.rs:1638 | poultice |
+| systems/work.rs:1742 | {n} {} |
+| systems/work.rs:1744 |  and  |
+| systems/work.rs:1814 | craft |
+| systems/work.rs:1823 | craft |
+| systems/work.rs:1850 | set with a {gem_name} |
+| systems/work.rs:1904 | cook |
+| systems/work.rs:1917 | cook |
+| systems/work.rs:1980 | from a boar's tusk |
+| systems/work.rs:1982 | from a wolf's bite |
+| systems/work.rs:1998 | hunted |
+| systems/work.rs:2022 | hunt |
+| systems/work.rs:2030 | hunt |
+| systems/work.rs:2163 | set about putting a lamp where they work below |
+| systems/work.rs:2164 | because it is too dark down there to see the rock |
 | view/alive.rs:46 | died |
 | view/alive.rs:46 | captured |
 | view/alive.rs:46 | broke |
@@ -3898,76 +3902,76 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:300 | weapon |
 | view/alive.rs:301 | stoop |
 | view/alive.rs:301 | record |
-| view/alive.rs:309 | stoop |
-| view/alive.rs:309 | none |
-| view/alive.rs:330 | work_hours_build |
-| view/alive.rs:331 | work_hours_farm |
-| view/alive.rs:332 | work_hours_cook |
-| view/alive.rs:333 | work_hours_craft |
-| view/alive.rs:334 | work_hours_haul |
-| view/alive.rs:335 | work_hours_hunt_fish |
-| view/alive.rs:336 | work_hours_mine |
-| view/alive.rs:337 | work_hours_tend |
-| view/alive.rs:1341 | mood_median |
-| view/alive.rs:1342 | mood_p10 |
-| view/alive.rs:1343 | mood_hi |
-| view/alive.rs:1344 | mood_lo |
-| view/alive.rs:1345 | mood_clamped |
-| view/alive.rs:1346 | mood_spread |
-| view/alive.rs:1347 | mood_p25 |
-| view/alive.rs:1348 | mood_p75 |
-| view/alive.rs:1349 | mood_below_m03 |
-| view/alive.rs:1350 | mood_term_needs |
-| view/alive.rs:1351 | mood_term_recent |
-| view/alive.rs:1352 | mood_term_long |
-| view/alive.rs:1353 | mood_term_thoughts |
-| view/alive.rs:1354 | standing_share |
-| view/alive.rs:1355 | unreadable_share |
-| view/alive.rs:1356 | work_share |
-| view/alive.rs:1357 | talk_share |
-| view/alive.rs:1358 | child_standing_share |
-| view/alive.rs:1359 | child_unreadable_share |
-| view/alive.rs:1360 | child_work_share |
-| view/alive.rs:1361 | child_talk_share |
-| view/alive.rs:1362 | adult_standing_share |
-| view/alive.rs:1363 | adult_unreadable_share |
-| view/alive.rs:1364 | adult_work_share |
-| view/alive.rs:1365 | adult_talk_share |
-| view/alive.rs:1366 | day_distance |
-| view/alive.rs:1367 | act_entropy_sd |
-| view/alive.rs:1369 | ties_saturated |
-| view/alive.rs:1373 | ties_hostile |
-| view/alive.rs:1376 | ties_frozen |
-| view/alive.rs:1377 | ties_frozen_max_days |
-| view/alive.rs:1379 | ties_to_dead_share |
-| view/alive.rs:1382 | grief_drop_2d |
-| view/alive.rs:1383 | grief_drop_10d |
-| view/alive.rs:1384 | grief_days |
-| view/alive.rs:1385 | grief_n |
-| view/alive.rs:1386 | cause_repeat |
-| view/alive.rs:1387 | lesson_ignored |
-| view/alive.rs:1388 | ice_deaths |
-| view/alive.rs:1389 | ice_witnesses |
-| view/alive.rs:1390 | ice_witness_return |
-| view/alive.rs:1391 | ice_witness_before |
-| view/alive.rs:1392 | ice_fish |
-| view/alive.rs:1393 | glance_major_n |
-| view/alive.rs:1394 | glance_missed_major |
-| view/alive.rs:1395 | feed_lines_day |
-| view/alive.rs:1396 | feed_folded_day |
-| view/alive.rs:1399 | glance_missed_major_died |
-| view/alive.rs:1400 | glance_missed_major_captured |
-| view/alive.rs:1401 | glance_missed_major_broke |
-| view/alive.rs:1402 | glance_missed_major_exiled |
-| view/alive.rs:1403 | glance_missed_major_born |
-| view/alive.rs:1404 | glance_missed_major_paired |
-| view/alive.rs:1405 | glance_missed_major_returned |
-| view/alive.rs:1409 | work_top_family_share |
-| view/alive.rs:1410 | work_top_family_n |
-| view/alive.rs:1490 | children |
-| view/alive.rs:1495 | adults |
-| view/alive.rs:1516 | {name}_bottom |
-| view/alive.rs:1518 | {name}_top |
+| view/alive.rs:310 | stoop |
+| view/alive.rs:310 | none |
+| view/alive.rs:331 | work_hours_build |
+| view/alive.rs:332 | work_hours_farm |
+| view/alive.rs:333 | work_hours_cook |
+| view/alive.rs:334 | work_hours_craft |
+| view/alive.rs:335 | work_hours_haul |
+| view/alive.rs:336 | work_hours_hunt_fish |
+| view/alive.rs:337 | work_hours_mine |
+| view/alive.rs:338 | work_hours_tend |
+| view/alive.rs:1342 | mood_median |
+| view/alive.rs:1343 | mood_p10 |
+| view/alive.rs:1344 | mood_hi |
+| view/alive.rs:1345 | mood_lo |
+| view/alive.rs:1346 | mood_clamped |
+| view/alive.rs:1347 | mood_spread |
+| view/alive.rs:1348 | mood_p25 |
+| view/alive.rs:1349 | mood_p75 |
+| view/alive.rs:1350 | mood_below_m03 |
+| view/alive.rs:1351 | mood_term_needs |
+| view/alive.rs:1352 | mood_term_recent |
+| view/alive.rs:1353 | mood_term_long |
+| view/alive.rs:1354 | mood_term_thoughts |
+| view/alive.rs:1355 | standing_share |
+| view/alive.rs:1356 | unreadable_share |
+| view/alive.rs:1357 | work_share |
+| view/alive.rs:1358 | talk_share |
+| view/alive.rs:1359 | child_standing_share |
+| view/alive.rs:1360 | child_unreadable_share |
+| view/alive.rs:1361 | child_work_share |
+| view/alive.rs:1362 | child_talk_share |
+| view/alive.rs:1363 | adult_standing_share |
+| view/alive.rs:1364 | adult_unreadable_share |
+| view/alive.rs:1365 | adult_work_share |
+| view/alive.rs:1366 | adult_talk_share |
+| view/alive.rs:1367 | day_distance |
+| view/alive.rs:1368 | act_entropy_sd |
+| view/alive.rs:1370 | ties_saturated |
+| view/alive.rs:1374 | ties_hostile |
+| view/alive.rs:1377 | ties_frozen |
+| view/alive.rs:1378 | ties_frozen_max_days |
+| view/alive.rs:1380 | ties_to_dead_share |
+| view/alive.rs:1383 | grief_drop_2d |
+| view/alive.rs:1384 | grief_drop_10d |
+| view/alive.rs:1385 | grief_days |
+| view/alive.rs:1386 | grief_n |
+| view/alive.rs:1387 | cause_repeat |
+| view/alive.rs:1388 | lesson_ignored |
+| view/alive.rs:1389 | ice_deaths |
+| view/alive.rs:1390 | ice_witnesses |
+| view/alive.rs:1391 | ice_witness_return |
+| view/alive.rs:1392 | ice_witness_before |
+| view/alive.rs:1393 | ice_fish |
+| view/alive.rs:1394 | glance_major_n |
+| view/alive.rs:1395 | glance_missed_major |
+| view/alive.rs:1396 | feed_lines_day |
+| view/alive.rs:1397 | feed_folded_day |
+| view/alive.rs:1400 | glance_missed_major_died |
+| view/alive.rs:1401 | glance_missed_major_captured |
+| view/alive.rs:1402 | glance_missed_major_broke |
+| view/alive.rs:1403 | glance_missed_major_exiled |
+| view/alive.rs:1404 | glance_missed_major_born |
+| view/alive.rs:1405 | glance_missed_major_paired |
+| view/alive.rs:1406 | glance_missed_major_returned |
+| view/alive.rs:1410 | work_top_family_share |
+| view/alive.rs:1411 | work_top_family_n |
+| view/alive.rs:1491 | children |
+| view/alive.rs:1496 | adults |
+| view/alive.rs:1517 | {name}_bottom |
+| view/alive.rs:1519 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
@@ -6059,38 +6063,17 @@ row. Policy and counts: ASSETS.md.
 
 #### godot/assets/people/
 
-<details><summary>2143 files (click to open)</summary>
+<details><summary>930 files (click to open)</summary>
 
 | file | pixels | layout | generator |
 |---|---|---|---|
-| body_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_grisk_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_grisk_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_grisk_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6103,28 +6086,12 @@ row. Policy and counts: ASSETS.md.
 | body_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_murrow_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_murrow_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_murrow_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_screeling_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_screeling_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_screeling_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_screeling_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_screeling_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_screeling_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_seamfolk_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6133,18 +6100,6 @@ row. Policy and counts: ASSETS.md.
 | body_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_skarri_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_skarri_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_skarri_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_skarri_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_skarri_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_skarri_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6153,58 +6108,19 @@ row. Policy and counts: ASSETS.md.
 | body_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| body_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| body_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| body_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| body_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| body_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| body_tharn_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_tharn_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_tharn_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_tharn_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_tharn_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_tharn_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6217,12 +6133,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_apron_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6231,52 +6141,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_apron_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6289,12 +6166,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_cloak_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6303,52 +6174,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_cloak_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6361,12 +6199,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_coat_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6375,52 +6207,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_coat_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6433,12 +6232,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_dress_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6447,52 +6240,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_dress_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6505,12 +6265,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_robe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6519,52 +6273,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_robe_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6577,12 +6298,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_tunic_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6591,52 +6306,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_tunic_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6649,12 +6331,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_vest_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6663,52 +6339,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_vest_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6721,12 +6364,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_workshirt_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6735,52 +6372,19 @@ row. Policy and counts: ASSETS.md.
 | clothing_workshirt_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6793,12 +6397,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_axe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6807,52 +6405,19 @@ row. Policy and counts: ASSETS.md.
 | equipment_axe_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6865,12 +6430,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_basket_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6879,52 +6438,19 @@ row. Policy and counts: ASSETS.md.
 | equipment_basket_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6937,12 +6463,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_bucket_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -6951,52 +6471,19 @@ row. Policy and counts: ASSETS.md.
 | equipment_bucket_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7009,12 +6496,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_bundle_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7023,52 +6504,19 @@ row. Policy and counts: ASSETS.md.
 | equipment_bundle_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7081,12 +6529,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_hoe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7095,52 +6537,19 @@ row. Policy and counts: ASSETS.md.
 | equipment_hoe_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7153,12 +6562,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_pickaxe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7167,52 +6570,18 @@ row. Policy and counts: ASSETS.md.
 | equipment_pickaxe_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7225,12 +6594,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_sack_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7239,52 +6602,18 @@ row. Policy and counts: ASSETS.md.
 | equipment_sack_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7297,12 +6626,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_spear_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7311,52 +6634,19 @@ row. Policy and counts: ASSETS.md.
 | equipment_spear_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7369,12 +6659,6 @@ row. Policy and counts: ASSETS.md.
 | hair_01_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7383,52 +6667,19 @@ row. Policy and counts: ASSETS.md.
 | hair_01_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7441,12 +6692,6 @@ row. Policy and counts: ASSETS.md.
 | hair_02_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7455,52 +6700,19 @@ row. Policy and counts: ASSETS.md.
 | hair_02_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7513,12 +6725,6 @@ row. Policy and counts: ASSETS.md.
 | hair_03_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7527,52 +6733,19 @@ row. Policy and counts: ASSETS.md.
 | hair_03_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7585,12 +6758,6 @@ row. Policy and counts: ASSETS.md.
 | hair_04_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7599,52 +6766,19 @@ row. Policy and counts: ASSETS.md.
 | hair_04_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7657,12 +6791,6 @@ row. Policy and counts: ASSETS.md.
 | hair_05_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7671,52 +6799,19 @@ row. Policy and counts: ASSETS.md.
 | hair_05_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7729,12 +6824,6 @@ row. Policy and counts: ASSETS.md.
 | hair_06_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7743,52 +6832,19 @@ row. Policy and counts: ASSETS.md.
 | hair_06_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7801,12 +6857,6 @@ row. Policy and counts: ASSETS.md.
 | hair_07_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7815,52 +6865,19 @@ row. Policy and counts: ASSETS.md.
 | hair_07_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7873,12 +6890,6 @@ row. Policy and counts: ASSETS.md.
 | hair_08_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7887,52 +6898,19 @@ row. Policy and counts: ASSETS.md.
 | hair_08_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7945,12 +6923,6 @@ row. Policy and counts: ASSETS.md.
 | hair_09_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7959,52 +6931,19 @@ row. Policy and counts: ASSETS.md.
 | hair_09_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8017,12 +6956,6 @@ row. Policy and counts: ASSETS.md.
 | hair_10_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8031,142 +6964,18 @@ row. Policy and counts: ASSETS.md.
 | hair_10_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_amphibious_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_amphibious_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_digitigrade_tail_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_digitigrade_tail_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_digitigrade_tail_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_digitigrade_tail_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_digitigrade_tail_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_four_armed_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_four_armed_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_four_armed_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_four_armed_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_four_armed_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_four_armed_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_murrow_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_murrow_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8179,12 +6988,6 @@ row. Policy and counts: ASSETS.md.
 | overlay_bandage_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8193,18 +6996,6 @@ row. Policy and counts: ASSETS.md.
 | overlay_bandage_small_biped_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_small_biped_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_small_biped_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_taur_average_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_taur_average_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_taur_broad_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_taur_broad_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_taur_slim_adult.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_taur_slim_child.png | 3072x256 | 96 columns x 8 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_winged_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_winged_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_winged_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | swaps.json | 6858 bytes | data | tools/art/people.py |
 
 </details>
