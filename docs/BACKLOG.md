@@ -5088,7 +5088,7 @@ The truth should warn at least as well as the rumour. A drowning heard of is how
 
 ### OST-457 · The look sees where people are but never what they are doing
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1074](https://github.com/danhicks96/ostrog-public-ci/pull/1074)
 
 This is the channel itself. Everything else in OST-456 reads it. Tracking issue: [#173](https://github.com/danhicks96/ostrog-public-ci/issues/173).
 
