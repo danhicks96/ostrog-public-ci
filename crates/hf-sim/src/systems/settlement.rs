@@ -4317,6 +4317,7 @@ fn note_building_way(
         narrative: String::new(),
         intensity: 0.8,
         adopted_by: Vec::new(),
+        heard_not_taken: Vec::new(),
         formed: 0,
         lapsed: false,
         version: 1,

@@ -1,6 +1,6 @@
-//! Customs form from significant recorded events, spread to members over time, are observed
-//! (which renews them) and fade when nobody renews them. Hooks are read by `decide`,
-//! `settlement` and `society`.
+//! Customs form from significant recorded events, pass person to person when a holder tells one
+//! at the hearth, are observed (which renews them) and fade when nobody renews them. Hooks are
+//! read by `decide`, `settlement` and `society`.
 
 use crate::culture::{Custom, CustomId, CustomKind};
 use crate::events::{EventKind, Severity};
@@ -38,12 +38,11 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_HOUR == TICKS_PER_HOUR / 2 && HEARTH_HOURS.contains(&hour) {
         hearth_evening(w);
     }
-    // At dawn: form, spread, fade. At dawn of a rest day: observe it.
+    // At dawn: form and fade. At dawn of a rest day: observe it.
     if tick % TICKS_PER_DAY != TICKS_PER_HOUR * 6 {
         return;
     }
     form(w);
-    spread(w);
     observe_rest_days(w);
     fade(w);
     identity(w);
@@ -59,6 +58,11 @@ pub const HEARTH_FRESH_SHARE: f32 = 0.5;
 pub const HEARTH_RETELL: u64 = crate::time::TICKS_PER_YEAR;
 /// Tellings a person remembers having heard at the hearth.
 pub const HEARTH_HEARD_KEPT: usize = 32;
+/// How well a listener must think of the one telling a custom at the hearth to take it up
+/// (OST-536).
+pub const CUSTOM_TRUST: f32 = 0.2;
+/// The youngest a listener may be to take up a custom told at the hearth, in years (OST-536).
+pub const CUSTOM_AGE: u64 = 8;
 
 /// The belief a person would tell of: their strongest one that came from something that
 /// happened to them.
@@ -122,19 +126,9 @@ fn hearth_evening(w: &mut World) {
         .filter(|c| !c.dissolved)
         .map(|c| c.id)
         .collect();
-    for cid in cids {
+    for &cid in &cids {
         let Some(h) = hearth_of(w, cid) else { continue };
-        let sitting: Vec<usize> = (0..w.agents.len())
-            .filter(|&k| {
-                let a = &w.agents[k];
-                a.alive
-                    && a.community == Some(cid)
-                    && a.band.is_none()
-                    && !a.activity.is_asleep()
-                    && a.pos.z == h.z
-                    && a.pos.dist(h) <= 2
-            })
-            .collect();
+        let sitting = sitting_at(w, cid, h);
         if sitting.len() < 2 {
             continue;
         }
@@ -418,6 +412,114 @@ fn hearth_evening(w: &mut World) {
             );
         }
     }
+    // After the tales, a custom is told (OST-536).
+    for &cid in &cids {
+        let Some(h) = hearth_of(w, cid) else { continue };
+        let sitting = sitting_at(w, cid, h);
+        if sitting.len() >= 2 {
+            tell_custom(w, cid, &sitting);
+        }
+    }
+}
+
+/// Who of a community is sitting at its hearth: awake, at home, within two tiles of it.
+fn sitting_at(w: &World, cid: CommunityId, h: crate::ids::TilePos) -> Vec<usize> {
+    (0..w.agents.len())
+        .filter(|&k| {
+            let a = &w.agents[k];
+            a.alive
+                && a.community == Some(cid)
+                && a.band.is_none()
+                && !a.activity.is_asleep()
+                && a.pos.z == h.z
+                && a.pos.dist(h) <= 2
+        })
+        .collect()
+}
+
+/// One custom of the community told at the hearth by a holder sitting there who is old enough
+/// to tell: the one fewest of those sitting hold (ties by id), among those someone sitting could
+/// still take up. Each listener 8 or older who does not hold it takes it up when they think well
+/// enough of the teller (`CUSTOM_TRUST`); the rest have heard it and not taken it, and are not
+/// told it again for a year (`HEARTH_RETELL`). This is the only way a custom passes to someone
+/// after it forms (OST-536).
+fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
+    let tick = w.meta.tick;
+    let may_tell =
+        |w: &World, k: usize| w.agents[k].old_enough_for(crate::agents::Childhood::Older, tick);
+    let would_hear = |w: &World, c: &Custom, k: usize| {
+        let a = &w.agents[k];
+        !c.adopted_by.contains(&a.id)
+            && a.age_years(tick) >= CUSTOM_AGE
+            && !c
+                .heard_not_taken
+                .iter()
+                .any(|x| x.0 == a.id && tick.saturating_sub(x.1) < HEARTH_RETELL)
+    };
+    let Some(ci) = (0..w.customs.len())
+        .filter(|&i| {
+            let c = &w.customs[i];
+            c.community == cid
+                && !c.lapsed
+                && sitting
+                    .iter()
+                    .any(|&k| c.adopted_by.contains(&w.agents[k].id) && may_tell(w, k))
+                && sitting.iter().any(|&k| would_hear(w, c, k))
+        })
+        .min_by_key(|&i| {
+            let c = &w.customs[i];
+            let held = sitting
+                .iter()
+                .filter(|&&k| c.adopted_by.contains(&w.agents[k].id))
+                .count();
+            (held, c.id.0)
+        })
+    else {
+        return;
+    };
+    let Some(t) = sitting
+        .iter()
+        .copied()
+        .find(|&k| w.customs[ci].adopted_by.contains(&w.agents[k].id) && may_tell(w, k))
+    else {
+        return;
+    };
+    let teller = w.agents[t].id;
+    let mut adopted = Vec::new();
+    for &l in sitting {
+        if !would_hear(w, &w.customs[ci], l) {
+            continue;
+        }
+        let a = &w.agents[l];
+        let (lid, pos) = (a.id, a.pos);
+        let thinks = a.relationships.get(&teller).map_or(0.0, |r| r.opinion);
+        let c = &mut w.customs[ci];
+        c.heard_not_taken.retain(|x| x.0 != lid);
+        if thinks >= CUSTOM_TRUST {
+            c.adopted_by.push(lid);
+            c.version += 1;
+            adopted.push((lid, pos, c.version));
+        } else {
+            c.heard_not_taken.push((lid, tick));
+        }
+    }
+    let c = &w.customs[ci];
+    let (custom, origin, narrative) = (c.id.0, c.origin, c.narrative.clone());
+    for (agent, pos, version) in adopted {
+        w.events.push(
+            tick,
+            Some(pos),
+            Severity::Trace,
+            EventKind::CustomAdopted {
+                agent,
+                community: cid,
+                custom,
+                origin,
+                narrative: narrative.clone(),
+                version,
+            },
+        );
+    }
 }
 
 /// What a people is known by: its customs, and each conviction held by at least two thirds of
@@ -587,6 +689,7 @@ pub(crate) fn add_custom(
         narrative: narrative.clone(),
         intensity: 0.8,
         adopted_by: members.clone(),
+        heard_not_taken: Vec::new(),
         formed: tick,
         lapsed: false,
         version: 1,
@@ -601,6 +704,7 @@ pub(crate) fn add_custom(
         narrative: narrative.clone(),
         intensity: 0.8,
         adopted_by: members,
+        heard_not_taken: Vec::new(),
         formed: tick,
         lapsed: false,
         version: 1,
@@ -753,63 +857,6 @@ fn form(w: &mut World) {
             }
             _ => {}
         }
-    }
-}
-
-/// Members who joined later adopt customs after three days; children from age eight.
-fn spread(w: &mut World) {
-    let tick = w.meta.tick;
-    let mut adoptions = Vec::new();
-    for c in w.customs.iter_mut().filter(|c| !c.lapsed) {
-        let members: Vec<AgentId> = w
-            .communities
-            .iter()
-            .find(|x| x.id == c.community)
-            .map(|x| x.members.clone())
-            .unwrap_or_default();
-        for m in members {
-            if c.adopted_by.contains(&m) {
-                continue;
-            }
-            let Some(a) = w.agents.iter().find(|a| a.id == m && a.alive) else {
-                continue;
-            };
-            let joined_long_enough = a
-                .relationships
-                .values()
-                .filter(|r| r.familiarity > 0.2)
-                .count()
-                >= 2;
-            let old_enough = a.age_years(tick) >= 8;
-            if joined_long_enough && old_enough {
-                c.adopted_by.push(m);
-                c.version += 1;
-                adoptions.push((
-                    m,
-                    c.id.0,
-                    c.community,
-                    c.narrative.clone(),
-                    c.origin,
-                    c.version,
-                ));
-            }
-        }
-    }
-    for (m, custom, cid, narrative, origin, version) in adoptions {
-        let pos = w.agents.iter().find(|a| a.id == m).map(|a| a.pos);
-        w.events.push(
-            tick,
-            pos,
-            Severity::Trace,
-            EventKind::CustomAdopted {
-                agent: m,
-                community: cid,
-                custom,
-                origin,
-                narrative,
-                version,
-            },
-        );
     }
 }
 
