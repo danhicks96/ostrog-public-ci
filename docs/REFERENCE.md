@@ -1473,18 +1473,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:203 | who carried the load |
 | accounts.rs:204 | who minded the animals |
 | accounts.rs:213 | someone |
-| accounts.rs:496 | {}, {phrase} |
-| accounts.rs:581 | someone |
-| accounts.rs:620 | someone |
-| accounts.rs:622 | saw it |
-| accounts.rs:623 | told by {} |
-| accounts.rs:624 | told |
-| accounts.rs:625 | read from a grave |
-| accounts.rs:627 | {} ({how}) |
-| accounts.rs:644 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:652 | someone |
-| accounts.rs:662 | {} and {} more |
-| accounts.rs:666 |  Said: {words} ({by}). |
+| accounts.rs:538 | {}, {phrase} |
+| accounts.rs:623 | someone |
+| accounts.rs:662 | someone |
+| accounts.rs:664 | saw it |
+| accounts.rs:665 | told by {} |
+| accounts.rs:666 | told |
+| accounts.rs:667 | read from a grave |
+| accounts.rs:669 | {} ({how}) |
+| accounts.rs:686 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:694 | someone |
+| accounts.rs:704 | {} and {} more |
+| accounts.rs:708 |  Said: {words} ({by}). |
 | agents.rs:544 | fur |
 | agents.rs:545 | feathers |
 | agents.rs:546 | scales |
@@ -3691,14 +3691,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:128 | there was no other way home |
 | systems/rites.rs:77 | nobody of their people was left |
 | systems/rites.rs:81 | nobody came to them in a day |
-| systems/rites.rs:309 | the rain put out the fire |
-| systems/rites.rs:311 | nobody came to stand with them |
-| systems/rites.rs:313 | a word was said wrong |
-| systems/rites.rs:329 | marred |
-| systems/rites.rs:336 | fitting |
-| systems/rites.rs:336 | {} stood with them |
-| systems/rites.rs:338 | plain |
-| systems/rites.rs:340 | plain |
+| systems/rites.rs:313 | the rain put out the fire |
+| systems/rites.rs:315 | nobody came to stand with them |
+| systems/rites.rs:317 | a word was said wrong |
+| systems/rites.rs:333 | marred |
+| systems/rites.rs:340 | fitting |
+| systems/rites.rs:340 | {} stood with them |
+| systems/rites.rs:342 | plain |
+| systems/rites.rs:344 | plain |
 | systems/settlement.rs:421 | , dug down into the ground for want of a rock face |
 | systems/settlement.rs:444 | , and no rock face near to dig into nor ground to dig down |
 | systems/settlement.rs:568 | added to |

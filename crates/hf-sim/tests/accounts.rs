@@ -538,3 +538,62 @@ fn kin_are_told_first() {
     assert!(line.contains(" found "), "{line}");
     assert!(line.ends_with(" was dead."), "{line}");
 }
+
+/// OST-228 (#316): a death nobody saw is still carried to the partner. Nobody is within sight
+/// of the dead, the partner is far off; whoever comes to lay the dead to rest finds the body and
+/// holds the account, and the partner holds it within the day (census seeds 1 and 4: no
+/// witness, and the partner never heard).
+#[test]
+fn the_one_who_lays_the_dead_to_rest_carries_the_news() {
+    let (mut w, ids) = valley(2282, 4);
+    let (dead, partner) = (ids[0], ids[1]);
+    for a in w.agents.iter_mut() {
+        a.partner = None;
+        a.mother = None;
+        a.father = None;
+        a.children.clear();
+        a.former.clear();
+    }
+    let (di, pi) = (idx(&w, dead), idx(&w, partner));
+    w.agents[di].partner = Some(partner);
+    w.agents[pi].partner = Some(dead);
+    put(&mut w, dead, 30, 30);
+    put(&mut w, partner, 100, 100);
+    put(&mut w, ids[2], 100, 98);
+    put(&mut w, ids[3], 98, 100);
+    for a in w.agents.iter_mut() {
+        a.needs.hunger = 0.9;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 1.0;
+        a.needs.warmth = 1.0;
+        a.needs.comfort = 1.0;
+        a.needs.social = 0.2;
+    }
+    hf_sim::systems::life::die(&mut w, dead, "fever".into());
+    let (row, _) = died_row(&w, dead);
+    let holds = |w: &World, id: AgentId| {
+        w.agents[idx(w, id)]
+            .accounts
+            .iter()
+            .any(|x| x.death == row && x.of == Some(dead))
+    };
+    assert!(
+        ids.iter().all(|&id| !holds(&w, id)),
+        "nobody saw it, so nobody holds it"
+    );
+    let mut told = None;
+    for t in 0..TICKS_PER_DAY {
+        w.step();
+        if told.is_none() && holds(&w, partner) {
+            told = Some(t);
+        }
+    }
+    assert!(told.is_some(), "the partner heard within the day");
+    assert!(
+        ids.iter().skip(1).any(|&id| w.agents[idx(&w, id)]
+            .accounts
+            .iter()
+            .any(|x| x.death == row && x.teller.is_none())),
+        "someone laid them to rest and holds it first-hand"
+    );
+}

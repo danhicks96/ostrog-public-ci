@@ -39,11 +39,27 @@
   partner holds the account from the witness, as a sickness, before any of the three, and the
   `BrokeTheNews` line is on record. With the fix removed it fails at `the partner was told
   within four hours`.
-- Census: `cargo run --release -p hf-sim --example news_census 150 1,2,3,4` follows each
-  death with a partner on the map. Over 150 days on seeds 1-4 there were 7 such deaths; in none
-  did the partner see it, one was told (0.75 hours after, seed 2), and 6 had not heard by the end
-  of the run. The median delay for the partners who heard is under a day; the 6 who never heard
-  are not in it, and this change does not account for them.
+- Why the first census found only 1 of 7 told: most of those deaths had no witness at all
+  (a person alone, or far from the rest), so nobody held an account and nobody had anything to
+  carry; on seeds 1 and 4 the dead lay 50 to 80 tiles from the partner with nobody in sight. The
+  rite was the only time their people took notice, and it left the one who laid the dead to
+  rest knowing nothing of it in the accounts (on seed 4 the partner herself gave the rite in
+  absence at six hours and still held no account).
+- Second fix: `accounts::laid`, called from `rites::lay_to_rest`, gives whoever laid the dead
+  to rest (at the body, or in absence when the body cannot be reached) an account of the death
+  if they hold none: seen if they came to the body, told with no teller if they mourned it in
+  absence. `news_for` and `break_news` carry such an account as they do a witnessed one
+  (`accounts::carried`), so the one who found the body goes to the partner. No rng.
+- Guard: `tests/accounts.rs::the_one_who_lays_the_dead_to_rest_carries_the_news`: nobody sees
+  the death, the partner is 70 tiles off; someone holds the account first-hand after the rite
+  and the partner holds it within the day.
+- Census: `news_census 150 1,2,3,4` follows each death with a partner on the map; a partner who
+  never heard counts as never in the median. Main `41d9772`: 9 deaths, 2 heard (5.75 h and 94.5
+  h, seed 2), 7 never heard by the end; the median is never. This branch: 11 deaths, all heard,
+  in hours: seed 1 7.0; seed 2 1.7, 105, 243, 466; seed 3 2.8, 1.8, 1.8; seed 4 0.85, 6.0, 7.0.
+  Median 6.0 h (under a day); 8 of 11 within 7 hours. The three slowest are three deaths on one
+  day on seed 2, whose partners heard in talk after several days. The runs differ between main and
+  the branch from the first telling, so the deaths are not the same ones.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

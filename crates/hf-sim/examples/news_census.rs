@@ -58,10 +58,9 @@ fn main() {
                                 row: e.id,
                                 at: e.tick,
                                 partner: p.id,
-                                saw: p
-                                    .accounts
-                                    .iter()
-                                    .any(|x| x.death == e.id && x.teller.is_none()),
+                                saw: p.accounts.iter().any(|x| {
+                                    x.death == e.id && x.how == hf_sim::accounts::How::Saw
+                                }),
                                 heard: None,
                             }),
                             None => {
@@ -87,6 +86,35 @@ fn main() {
                 }
             }
         }
+        // Per death, and the median over every death with its partner on the map: one who saw
+        // it knew at once, one who never heard counts as never.
+        let mut all: Vec<f64> = Vec::new();
+        for f in &followed {
+            let h = if f.saw {
+                Some(0.0)
+            } else {
+                f.heard.map(|t| t as f64 / TICKS_PER_HOUR as f64)
+            };
+            println!(
+                "DEATH seed {seed} day {} row {:?} partner {:?}: {}",
+                f.at / TICKS_PER_DAY,
+                f.row,
+                f.partner,
+                match (f.saw, h) {
+                    (true, _) => "partner saw it".to_string(),
+                    (_, Some(h)) => format!("heard after {h:.2} h"),
+                    _ => "never heard by the end".to_string(),
+                }
+            );
+            all.push(h.unwrap_or(f64::INFINITY));
+        }
+        all.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        println!(
+            "MEDIAN seed {seed}: {:?} h over {} deaths (never heard counts as never)",
+            all.get(all.len().wrapping_sub(1) / 2)
+                .filter(|_| !all.is_empty()),
+            all.len()
+        );
         let mut delays: Vec<u64> = followed.iter().filter_map(|f| f.heard).collect();
         delays.sort_unstable();
         let saw = followed.iter().filter(|f| f.saw).count();

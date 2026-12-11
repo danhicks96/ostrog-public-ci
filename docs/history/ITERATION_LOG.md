@@ -633,8 +633,14 @@ from the death heard of it in whatever talk came next, on seed 8 five days on, a
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
 
 No death happens in the first three days, so nothing here is reached; tick 0 is world
-generation, which this does not touch. A longer run's saved state and its events move from the
-first death someone sees, because the witness now walks to the kin and a line is added. The
-census over 150 days on seeds 1-4 (`news_census`) found 7 deaths with a partner on the map: one
-partner told, 0.75 hours after; the other 6 had not heard by the end of the run.
+generation, which this does not touch. Built and run on both main and this branch: identical.
+A longer run's saved state and its events move from the first death someone sees or someone lays
+to rest, because the witness (or the one who laid the dead to rest) now walks to the kin and a
+line is added.
 
+The one who lays the dead to rest also holds an account of it now (`accounts::laid`), and
+carries it to kin as a witness does: most deaths with a partner on the map had no witness at all.
+`news_census` over 150 days on seeds 1-4, a partner who never heard counting as never. Main: 9
+deaths, 2 heard (5.75 h, 94.5 h), 7 never; median never. This branch: 11 deaths, all heard,
+median 6.0 h; delays in hours 0.85, 1.7, 1.8, 1.8, 2.8, 6.0, 7.0, 7.0, 105, 243, 466 (the last
+three are three deaths on one day, seed 2).
