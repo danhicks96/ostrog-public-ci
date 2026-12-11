@@ -56,6 +56,8 @@ fn setup() -> (World, CommunityId) {
         store_material: Default::default(),
         trades: Vec::new(),
         exchanges: Vec::new(),
+        beaten: Vec::new(),
+        grudge_set_aside_until: 0,
     });
     w.overworld.sites.push(Site {
         id: 2,
@@ -78,6 +80,8 @@ fn setup() -> (World, CommunityId) {
         store_material: Default::default(),
         trades: Vec::new(),
         exchanges: Vec::new(),
+        beaten: Vec::new(),
+        grudge_set_aside_until: 0,
     });
     (w, cid)
 }

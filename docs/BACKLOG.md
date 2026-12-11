@@ -2284,7 +2284,7 @@ A toy gives a child a possession, a memory and a link to whoever made it. That i
 
 ### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 RimWorld's cleaning is the most common small chore, and it gives room quality a lever people pull. Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
 
@@ -2838,7 +2838,7 @@ A verdict that weighs the accused's standing (a known healer vs a known brawler)
 
 ### OST-111 · The world keeps no daily read of how rich and how many the colony is, so nothing can scale a threat to it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine. A threat budget like RimWorld's needs these inputs first. See OST-110. Tracking issue: [#28](https://github.com/danhicks96/ostrog-public-ci/issues/28).
 
@@ -2914,7 +2914,7 @@ Story engine. In Dwarf Fortress, a siege's size reflects the civilisation behind
 
 ### OST-119 · A town routed three times in a year never gives up its grudge: let it set the grudge aside, on record
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1062](https://github.com/danhicks96/ostrog-public-ci/pull/1062)
 
 Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the valley's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
 
@@ -3174,7 +3174,7 @@ Watcher. A glance should land on the story; a related item V4 needs a number. Tr
 
 ### OST-167 · Mirre answers plenty by spreading sickness because a five-sided die said so: choose its lever over the valley from what the valley has not felt lately
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 Story engine. Mirre is "amused": what amuses is what is new. Chosen from the valley's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
 
