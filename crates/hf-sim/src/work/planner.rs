@@ -24,7 +24,12 @@ fn stand_tile(w: &World, from: TilePos, target: TilePos) -> Option<TilePos> {
     // with no way to it was taken as the place to stand, so a wall order on a ledge no one could
     // climb to was planned, and failed at the walk, again and again (seed 3: 709 "cannot reach"
     // in 50 days). Unreachable, a tile beside it is looked for as for any solid target.
-    if g.walkable(target) && nav.reach(from, target) {
+    let viable = |p| {
+        g.walkable(p)
+            && nav.reach(from, p)
+            && (w.policy.version < 3 || !w.policy.learning || !g.over_head(p) || g.over_head(from))
+    };
+    if viable(target) {
         return Some(target);
     }
     let mut best: Option<(i32, TilePos)> = None;
@@ -39,7 +44,7 @@ fn stand_tile(w: &World, from: TilePos, target: TilePos) -> Option<TilePos> {
         (-1, -1),
     ] {
         let q = target.offset(dx, dy, 0);
-        if g.walkable(q) && nav.reach(from, q) {
+        if viable(q) {
             let d = from.dist(q);
             if best.map(|b| d < b.0).unwrap_or(true) {
                 best = Some((d, q));
@@ -68,10 +73,14 @@ fn find_known_item(
         let ItemPlace::Ground(p) = it.place else {
             continue;
         };
-        if a.knowledge.get(Known::Item(it.id)).is_none() {
+        let Some(memory) = a.knowledge.get(Known::Item(it.id)) else {
             continue;
-        }
-        if !w.reservations.is_free_for(ResKey::Item(it.id), who) {
+        };
+        // A known stack can have moved since the last sighting. Revisit
+        // the remembered place. PickUp verifies the item on arrival and
+        // records the contradiction if it is no longer there.
+        let p = if w.policy.learning { memory.pos } else { p };
+        if !w.reservations.is_free_for(ResKey::Item(it.id), who) || !pickup_possible(w, a, p) {
             continue;
         }
         // Not material lying on another build site; but a roof is built overhead, so what lies
@@ -110,10 +119,102 @@ fn find_known_item(
     best.map(|b| (b.1, b.2, b.3))
 }
 
-pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
+// Physical admission is the same as movement's. Never use it to
+// discover a stack or redirect the traveller to its live position.
+fn pickup_possible(w: &World, a: &crate::agents::Agent, pos: TilePos) -> bool {
+    w.policy.version < 3
+        || !w.policy.learning
+        || (!crate::experience::avoiding(w, a, pos)
+            && w.grid.in_bounds(pos)
+            && (!w.grid.over_head(pos) || w.grid.over_head(a.pos)))
+}
+
+/// A moving animal can be followed while in sight. Once lost, a worker
+/// has only their own last sighting, and can see when that place is empty.
+pub(crate) fn sighting(w: &World, a: &crate::agents::Agent, who: AgentId) -> Option<TilePos> {
+    let sight = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
+    let visible = |p: TilePos| {
+        a.pos.z == p.z
+            && a.pos.dist(p) <= sight
+            && crate::mind::perception::line_of_sight(&w.grid, a.pos, p)
+    };
+    if let Some(beast) = w
+        .agents
+        .iter()
+        .find(|o| o.id == who && o.alive && visible(o.pos))
+    {
+        return Some(beast.pos);
+    }
+    let last = a.knowledge.get(Known::Agent(who))?;
+    (w.meta.tick.saturating_sub(last.seen_tick) < 15 * crate::time::TICKS_PER_MINUTE
+        // A remembered location must never count as physical contact,
+        // even when an actor is one floor directly above the animal.
+        && a.pos.z==last.pos.z && a.pos.dist(last.pos)>1 && !visible(last.pos))
+    .then_some(last.pos)
+}
+
+fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
+    let DesignationKind::Craft(recipe) = d.kind else {
+        return None;
+    };
+    let kind = crate::work::recipes::recipe(recipe).station;
+    w.structures
+        .iter()
+        .find(|s| s.pos == d.pos && s.kind == kind && s.progress >= 1.)
+        .map(|s| s.id)
+}
+
+pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> bool {
+    if !supported(w, d) {
+        return false;
+    }
+    if w.policy.version >= 4 {
+        match d.kind {
+            DesignationKind::Tame(id) | DesignationKind::Hunt(id) => {
+                return sighting(w, a, id)
+                    .and_then(|p| stand_tile(w, a.pos, p))
+                    .is_some()
+            }
+            DesignationKind::Cook | DesignationKind::Haul => {
+                return plan_for(w, a.id, d)
+                    .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)))
+            }
+            DesignationKind::Craft(_) => {
+                let Some(id) = workshop(w, d) else {
+                    return false;
+                };
+                // Another worker may deliver ingredients while the bench is occupied.
+                if d.missing_wants().next().is_none()
+                    && !w.reservations.is_free_for(ResKey::Station(id), a.id)
+                {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    if d.kind == DesignationKind::Haul {
+        return pickup_possible(w, a, d.pos)
+            && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, d.pos))
+            && w.items
+                .iter()
+                .find(|it| it.place == ItemPlace::Ground(d.pos))
+                .is_some_and(|it| w.reservations.is_free_for(ResKey::Item(it.id), a.id));
+    }
+    // Owners can discover a shortage by trying their own projects. Those
+    // attempts feed the decision to ask the community for help.
+    if d.owner == Some(a.id) && d.failures < 2 {
+        return true;
+    }
+    d.missing_wants()
+        .next()
+        .is_none_or(|(kind, _, want)| find_known_item(w, a.id, a.pos, kind, want, true).is_some())
+}
+
+fn supported(w: &World, d: &Designation) -> bool {
     // A roof is laid out from the walls: a tile nothing would hold yet waits its turn.
     if matches!(d.kind, DesignationKind::BuildRoof(_)) && !crate::building::supported(w, d.pos) {
-        return None;
+        return false;
     }
     if matches!(d.kind, DesignationKind::BuildFloor(_)) {
         let current = w.grid.get(d.pos);
@@ -122,12 +223,19 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             && !under.flags.has(crate::world::TileFlags::DOOR);
         let stair = current.shape.connects_up() || current.shape.connects_down();
         if !ground_floor && (stair || !crate::building::floor_supported(w, d.pos)) {
-            return None;
+            return false;
         }
     }
     if matches!(d.kind, DesignationKind::BuildStairs(_))
         && crate::building::built_stair_shapes(w, d.pos).is_none()
     {
+        return false;
+    }
+    true
+}
+
+pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
+    if !supported(w, d) {
         return None;
     }
     let a = w.agents.iter().find(|a| a.id == who)?;
@@ -139,14 +247,34 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     match d.kind {
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
-            let it = w
+            let mut stacks = w
                 .items
                 .iter()
-                .find(|it| matches!(it.place, ItemPlace::Ground(p) if p == d.pos))?;
-            if !w.reservations.is_free_for(ResKey::Item(it.id), who) || !nav.reach(from, d.pos) {
+                .filter(|it| it.place == ItemPlace::Ground(d.pos));
+            let (it, target) = if w.policy.version >= 4 {
+                stacks.find_map(|it| {
+                    if !w.reservations.is_free_for(ResKey::Item(it.id), who) {
+                        return None;
+                    }
+                    Some((
+                        it,
+                        stockpile_slot(w, who, it.kind, it.story.is_some(), d.pos)?,
+                    ))
+                })?
+            } else {
+                let it = stacks.next()?;
+                (
+                    it,
+                    stockpile_slot(w, who, it.kind, it.story.is_some(), d.pos)?,
+                )
+            };
+            if !w.reservations.is_free_for(ResKey::Item(it.id), who)
+                || !nav.reach(from, d.pos)
+                || !pickup_possible(w, a, d.pos)
+            {
                 return None;
             }
-            let target = stockpile_slot(w, who, it.kind, it.story.is_some(), d.pos)?;
+
             keys.push(ResKey::Item(it.id));
             keys.push(ResKey::Tile(target));
             steps.push(Step::GoTo {
@@ -268,8 +396,12 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             estimate = (from.dist(via) + via.dist(stand)) as u32 * 6 + d.work_left * 2 + 200;
         }
         DesignationKind::Hunt(prey) => {
-            let p = w.agents.iter().find(|o| o.id == prey && o.alive)?;
-            let stand = stand_tile(w, from, p.pos)?;
+            let pos = if w.policy.version >= 4 {
+                sighting(w, a, prey)?
+            } else {
+                w.agents.iter().find(|o| o.id == prey && o.alive)?.pos
+            };
+            let stand = stand_tile(w, from, pos)?;
             if !nav.reach(from, stand) {
                 return None;
             }
@@ -284,8 +416,12 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             estimate = from.dist(stand) as u32 * 6 + 600;
         }
         DesignationKind::Tame(beast) => {
-            let p = w.agents.iter().find(|o| o.id == beast && o.alive)?;
-            let stand = stand_tile(w, from, p.pos)?;
+            let pos = if w.policy.version >= 4 {
+                sighting(w, a, beast)?
+            } else {
+                w.agents.iter().find(|o| o.id == beast && o.alive)?.pos
+            };
+            let stand = stand_tile(w, from, pos)?;
             if !nav.reach(from, stand) {
                 return None;
             }
@@ -380,10 +516,11 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         }
         DesignationKind::Cook => {
             // Bring raw food to the hearth, then cook: one makes a meal (#172).
-            let hearth = w
-                .structures
-                .iter()
-                .find(|s| s.pos == d.pos && s.kind == StructureKind::Hearth)?;
+            let hearth = w.structures.iter().find(|s| {
+                s.pos == d.pos
+                    && s.kind == StructureKind::Hearth
+                    && (w.policy.version < 4 || s.progress >= 1.)
+            })?;
             let stand = stand_tile(w, from, d.pos)?;
             let raw = crate::items::COOKABLE
                 .iter()
@@ -471,7 +608,9 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 if !nav.reach(from, stand) {
                     return None;
                 }
-                let station = if let DesignationKind::Craft(_) = d.kind {
+                let station = if w.policy.version >= 4 {
+                    workshop(w, d)
+                } else if let DesignationKind::Craft(_) = d.kind {
                     w.structures.iter().find(|s| s.pos == d.pos).map(|s| s.id)
                 } else {
                     None
@@ -503,7 +642,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Chop => "felling a tree".into(),
             DesignationKind::ClearRoof => "clearing snow off the roof".into(),
             DesignationKind::Uproot => "pulling a weed".into(),
-            DesignationKind::Study(_) => "studying something from the old valley".into(),
+            DesignationKind::Study(_) => "studying something from the old region".into(),
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::Sweep(_) => "sweeping the floor".into(),
             DesignationKind::Mine => "quarrying stone".into(),

@@ -270,7 +270,7 @@ func _activity() -> void:
 	burning = fire
 	var bustle: bool = doing.get("bustle", false)
 	if bustle and not bustling:
-		_log("music: the valley at work, tension at least %.2f" % WORK_FLOOR)
+		_log("music: the region at work, tension at least %.2f" % WORK_FLOOR)
 	bustling = bustle
 
 func _tension() -> void:

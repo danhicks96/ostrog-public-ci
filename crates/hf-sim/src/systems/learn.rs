@@ -210,6 +210,134 @@ pub fn observe(w: &mut World) {
     }
 }
 
+/// Work must be near enough to follow. Hunger, exhaustion or distrust can
+/// interrupt observation, even within the family.
+fn attention(
+    child: &crate::agents::Agent,
+    teacher: &crate::agents::Agent,
+    now: u64,
+) -> Option<bool> {
+    if child.pos.z != teacher.pos.z
+        || !teacher.alive
+        || !teacher.of_age(now)
+        || teacher.species != crate::agents::Species::Person
+        || teacher.leaving
+        || teacher.journey.is_some()
+        || teacher.caravan.is_some()
+        || teacher.activity.is_asleep()
+        || child.community.is_none()
+        || child.community != teacher.community
+        || child.leaving
+        || child.journey.is_some()
+        || child.caravan.is_some()
+        || child.activity.is_asleep()
+        || child.needs.hunger < 0.2
+        || child.needs.rest < 0.2
+        || !child.old_enough_for(crate::agents::Childhood::Older, now)
+    {
+        return None;
+    }
+    let opinion = child.opinion_of(teacher.id);
+    if opinion < -0.3 {
+        return None;
+    }
+    Some(opinion >= 0.4 || [child.mother, child.father, child.foster].contains(&Some(teacher.id)))
+}
+
+/// A child may move closer to a visible artisan to follow up a previous
+/// lesson. The walk itself teaches nothing. The work still has to succeed.
+pub fn observation_spot(w: &World, i: usize) -> Option<crate::ids::TilePos> {
+    use crate::mind::perception::{can_see, line_of_sight};
+    let child = &w.agents[i];
+    let now = w.meta.tick;
+    if w.policy.version < 3
+        || !w.policy.learning
+        || !child.alive
+        || !child.is_child(now)
+        || child.needs.hunger < 0.5
+        || child.needs.rest < 0.5
+        || child.needs.thirst < 0.5
+    {
+        return None;
+    }
+    let nav = w.nav.as_ref()?;
+    let me = child.pos;
+    w.agents
+        .iter()
+        .filter_map(|teacher| {
+            let crate::mind::Activity::Working { plan } = &teacher.activity else {
+                return None;
+            };
+            let crate::work::Step::Work { designation, .. } = plan.current()? else {
+                return None;
+            };
+            let at = teacher.pos;
+            if me.dist(at) <= 3 || !can_see(&w.grid, me, at) {
+                return None;
+            }
+            let familiar = attention(child, teacher, now)?;
+            let d = w
+                .designations
+                .iter()
+                .find(|d| d.id == *designation && !d.done)?;
+            let crate::work::DesignationKind::Craft(r) = d.kind else {
+                return None;
+            };
+            let craft = crate::work::recipes::craft_of(r)?;
+            if !child.techniques.studying(craft, now) {
+                return None;
+            }
+            let spot = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                .into_iter()
+                .map(|(x, y)| at.offset(x, y, 0))
+                .filter(|p| {
+                    w.grid.walkable(*p)
+                        && !super::decide::unsafe_ground(w, *p)
+                        && nav.reach(me, *p)
+                        && line_of_sight(&w.grid, *p, at)
+                })
+                .min_by_key(|p| me.dist(*p))?;
+            Some(((!familiar, me.dist(spot), teacher.id), spot))
+        })
+        .min_by_key(|(priority, _)| *priority)
+        .map(|(_, spot)| spot)
+}
+
+/// Practice follows what a nearby adult is actually doing. Prefer a familiar
+/// adult, then the closer demonstration, breaking ties by stable person id.
+pub(super) fn watched_skill(w: &World, i: usize) -> Option<crate::mind::Skill> {
+    use crate::mind::{Activity, Skill};
+    let child = &w.agents[i];
+    w.agents
+        .iter()
+        .filter_map(|teacher| {
+            if child.pos.dist(teacher.pos) > 3 {
+                return None;
+            }
+            let familiar = attention(child, teacher, w.meta.tick)?;
+            let skill = match &teacher.activity {
+                Activity::Foraging { .. } => Skill::Foraging,
+                Activity::Working { plan } => {
+                    let crate::work::Step::Work { designation, .. } = plan.current()? else {
+                        return None;
+                    };
+                    let d = w
+                        .designations
+                        .iter()
+                        .find(|d| d.id == *designation && !d.done)?;
+                    crate::systems::work::skill_for(d.kind)
+                }
+                _ => return None,
+            };
+            if !crate::mind::perception::line_of_sight(&w.grid, child.pos, teacher.pos) {
+                return None;
+            }
+            Some(((!familiar, child.pos.dist(teacher.pos), teacher.id), skill))
+        })
+        .min_by_key(|(priority, _)| *priority)
+        .map(|(_, skill)| skill)
+}
+
 /// Agent `i` just did work with a craft technique they know (C13): it gets better with use,
 /// and anyone near and awake who sees it may pick it up, with less chance than a fire's lesson
 /// (a craft is harder to see than flames being beaten out).
@@ -218,18 +346,38 @@ pub fn witnessed(w: &mut World, i: usize, t: Technique) {
     let seed = w.meta.seed;
     let at = w.agents[i].pos;
     let doer = w.agents[i].id;
+    let succession = w.policy.version >= 3 && w.policy.learning;
     w.agents[i].techniques.outcome(t, true, tick);
+    if w.policy.cooperation {
+        crate::cooperation::demonstrate(w, i, t);
+    }
     let mut learned: Vec<crate::ids::AgentId> = Vec::new();
-    for a in w.agents.iter_mut() {
+    let (before, rest) = w.agents.split_at_mut(i);
+    let (teacher, after) = rest.split_first_mut().unwrap();
+    for a in before.iter_mut().chain(after) {
         if !a.alive
             || a.id == doer
             || a.species != crate::agents::Species::Person
             || a.community.is_none()
             || a.pos.z != at.z
             || a.pos.dist(at) > 6
+            || ((w.policy.cooperation || succession)
+                && !crate::mind::perception::line_of_sight(&w.grid, a.pos, at))
             || a.activity.is_asleep()
             || a.techniques.knows(t)
         {
+            continue;
+        }
+        if succession && !a.of_age(tick) {
+            if a.pos.dist(at) > 3 {
+                continue;
+            }
+            if let Some(familiar) = attention(a, teacher, tick) {
+                if a.techniques.watch_craft(t, familiar, tick) {
+                    a.relate(doer, 0.06, 0.1, tick);
+                    learned.push(a.id);
+                }
+            }
             continue;
         }
         let mut r = stream(
@@ -259,7 +407,7 @@ pub fn witnessed(w: &mut World, i: usize, t: Technique) {
                 k.from = format!("from watching {dname}");
             }
         }
-        w.events.push(
+        let eid = w.events.push(
             tick,
             Some(at),
             crate::events::Severity::Notable,
@@ -269,5 +417,17 @@ pub fn witnessed(w: &mut World, i: usize, t: Technique) {
                 technique: t.name().to_string(),
             },
         );
+        if succession {
+            if let Some(a) = w.agents.iter_mut().find(|a| a.id == who && !a.of_age(tick)) {
+                a.remember(
+                    tick,
+                    crate::mind::MemKind::Discovery,
+                    crate::mind::Subject::Person(doer),
+                    0.5,
+                    0.8,
+                    Some(eid),
+                );
+            }
+        }
     }
 }

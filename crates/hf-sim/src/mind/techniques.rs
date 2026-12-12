@@ -110,9 +110,51 @@ pub struct Know {
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
 pub struct Techniques {
     pub list: Vec<Know>,
+    /// At most one unfinished lesson per technique. Watching is not yet knowing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    observations: Vec<Observation>,
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+struct Observation {
+    technique: Technique,
+    last: u64,
+    progress: u8,
 }
 
 impl Techniques {
+    /// A burst of completions counts as one demonstration. A new teacher can
+    /// continue a lesson, but after a year away the pupil must start afresh.
+    pub(crate) fn watch_craft(&mut self, t: Technique, familiar: bool, now: u64) -> bool {
+        use crate::time::{TICKS_PER_HOUR, TICKS_PER_YEAR};
+        let credit = if familiar { 2 } else { 1 };
+        self.observations
+            .retain(|o| now.saturating_sub(o.last) < TICKS_PER_YEAR);
+        let Some(o) = self.observations.iter_mut().find(|o| o.technique == t) else {
+            self.observations.push(Observation {
+                technique: t,
+                last: now,
+                progress: credit,
+            });
+            return false;
+        };
+        if now.saturating_sub(o.last) < TICKS_PER_HOUR {
+            return false;
+        }
+        o.last = now;
+        o.progress += credit;
+        if o.progress < 4 {
+            return false;
+        }
+        self.learn(t, Learned::Watched, 0.2, now)
+    }
+
+    pub(crate) fn studying(&self, t: Technique, now: u64) -> bool {
+        self.observations
+            .iter()
+            .any(|o| o.technique == t && now.saturating_sub(o.last) < crate::time::TICKS_PER_YEAR)
+    }
+
     pub fn knows(&self, t: Technique) -> bool {
         self.list.iter().any(|k| k.technique == t)
     }
@@ -131,6 +173,7 @@ impl Techniques {
             k.skill = k.skill.max(skill).min(1.0);
             return false;
         }
+        self.observations.retain(|o| o.technique != t);
         self.list.push(Know {
             technique: t,
             skill: skill.clamp(0.0, 1.0),

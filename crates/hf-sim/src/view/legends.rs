@@ -93,13 +93,27 @@ fn record(w: &World, c: &Chronicle, kind: &str, id: u32, limit: usize) -> Vec<St
 
 /// One page: "world", "people:N", "site:N", "figure:N" or "polity:N".
 pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
+    if target.starts_with("archives:") || target.starts_with("work:") {
+        return crate::archives::page(w, target);
+    }
+    if target == "crossing:0" {
+        return w
+            .meta
+            .crossing
+            .as_ref()
+            .map(|c| c.journal(w))
+            .unwrap_or_default();
+    }
     // Why it happened: the valley's own record, whatever the realm holds.
     if let Some(id) = target.strip_prefix("why:") {
         return crate::view::causes::page(w, c, id.parse().unwrap_or(0));
     }
     let r = &w.realm;
     if r.peoples.is_empty() {
-        return "[b]Legends[/b]\n\nThis valley's world has no recorded history beyond it.".into();
+        if w.meta.lives.is_some() {
+            return crate::archives::page(w, "archives:0");
+        }
+        return "[b]Legends[/b]\n\nThis region's world has no recorded history beyond it.".into();
     }
     let (kind, id) = target.split_once(':').unwrap_or((target, "0"));
     let id: u32 = id.parse().unwrap_or(0);
@@ -115,7 +129,16 @@ pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
         "community" => community_page(w, id),
         // What the valley knows now, not the world's history (#351, WP-08 8.5).
         "known" => crate::view::known_world::page(w),
-        _ => world_page(w),
+        _ => {
+            let mut s = world_page(w);
+            if w.meta.lives.is_some() {
+                s.insert_str(
+                    0,
+                    "[url=archives:0]Earlier ages and surviving works[/url]\n\n",
+                );
+            }
+            s
+        }
     }
 }
 
@@ -333,7 +356,7 @@ fn valley_section(w: &World) -> String {
     if w.communities.is_empty() {
         return String::new();
     }
-    let mut s = String::from("[b]The valley[/b]\n");
+    let mut s = String::from("[b]The region[/b]\n");
     for c in &w.communities {
         let years = w.meta.tick.saturating_sub(c.founded) / crate::time::TICKS_PER_YEAR;
         let state = match &c.ended {
@@ -371,7 +394,7 @@ fn world_page(w: &World) -> String {
     let mut s = format!(
         "{}\n\n{}[b]The world[/b]\n{} years remembered before the portal. {} peoples, {} settlements \
          ({} still lived in), {} named figures, {} realms.\n\n[b]Peoples[/b]\n",
-        link("known", 0, "What the valley knows (not the world as it is)"),
+        link("known", 0, "What the region knows (not the world as it is)"),
         valley_section(w),
         r.year + 1,
         r.peoples.len(),
@@ -438,7 +461,7 @@ fn world_page(w: &World) -> String {
     }
     if let Some(region) = w.meta.setup.as_ref().and_then(|x| x.region) {
         if let Some(p) = r.nearest_people(region) {
-            s += &format!("\nThe valley lies among the {}.\n", people_link(r, p.id));
+            s += &format!("\nThe region lies among the {}.\n", people_link(r, p.id));
         }
     }
     s
@@ -605,7 +628,7 @@ fn site_page(w: &World, c: &Chronicle, id: u32) -> String {
                     .join(", ")
             };
             s += &format!(
-                "A caravan from the valley traded {} for {} ({}).\n",
+                "A caravan from the region traded {} for {} ({}).\n",
                 side(&t.gave),
                 if t.got.is_empty() {
                     "nothing".to_string()

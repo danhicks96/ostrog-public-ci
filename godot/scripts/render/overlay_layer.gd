@@ -48,6 +48,8 @@ func _draw() -> void:
 			draw_line(Vector2(x_a, yy), Vector2(x_b, yy), Color(0.08, 0.06, 0.08, 0.75), 1.0)
 			draw_line(Vector2(x_a, yy + 1), Vector2(x_b, yy + 1), Color(0.95, 0.9, 0.78, 0.45), 1.0)
 		draw_circle(Vector2(ex * TILE + TILE / 2.0, ey * TILE + 6), 1.5, Color(0.08, 0.06, 0.08, 0.7))
+	if v.sense_enabled and not v.known_only:
+		_draw_contacts(cull)
 	if v.known_only:
 		for cy in range(y0 >> 3, (y1 >> 3) + 1):
 			for cx in range(x0 >> 3, (x1 >> 3) + 1):
@@ -71,3 +73,56 @@ func _mark(c: Vector2, star: bool) -> void:
 		draw_rect(Rect2(c - Vector2(2, 2), Vector2(4, 4)), ink)
 		draw_rect(Rect2(c - Vector2(1, 1), Vector2(2, 2)), gold)
 
+
+# Same order as hf_sim::view::senses::Channel. Sound and memory lines
+# connect endpoints. They are not paths or a claim of clear line of sight.
+const CHANNELS := ["sight", "smell", "sound", "touch", "wildlife", "recall", "route", "taste"]
+const INKS := [Color("74d7ff"), Color("8df39a"), Color("ffcf63"), Color("ff8ab7"), Color("ff985f"), Color("cc9aff"), Color("fffbec"), Color("6ff4d7")]
+
+func _draw_contacts(cull: Rect2i) -> void:
+	var data: Dictionary = v.sim.sense_lines(v.view_z, v.sense_id)
+	var rows: PackedInt32Array = data.rows
+	var labels: PackedStringArray = data.labels
+	var detail: bool = v.sense_id >= 0
+	var placed: Array[Rect2] = []
+	for n in labels.size():
+		var i := 7 * n
+		var kind := rows[i + 5]
+		if v.sense_filter >= 0 and kind != v.sense_filter:
+			continue
+		var origin := Vector2i(rows[i + 1], rows[i + 2])
+		var contact := Vector2i(rows[i + 3], rows[i + 4])
+		if not cull.has_point(origin) and not cull.has_point(contact):
+			continue
+		var a := (Vector2(origin) + Vector2(0.5, 0.5)) * TILE
+		var b := (Vector2(contact) + Vector2(0.5, 0.5)) * TILE
+		var ink: Color = INKS[kind]
+		ink.a = 0.89 if detail else (0.58 if kind in [1, 2, 4] else 0.28)
+		var width := 2.0 if detail else 1.0
+		if a != b:
+			var normal := a.direction_to(b).orthogonal()
+			var shift := normal * float([-2, 0, 2, 0, 0, 3, -3, 0][kind])
+			if kind in [1, 5, 6]:
+				draw_dashed_line(a + shift, b + shift, ink, width, 5.0 if kind == 1 else 9.0)
+			else:
+				draw_line(a + shift, b + shift, ink, width, detail)
+		if detail:
+			draw_circle(a, 3.0, ink)
+		if kind == 2 or a == b:
+			draw_arc(b, 7.0 + kind, 0.0, TAU, 20, ink, width, detail)
+		else:
+			draw_circle(b, 4.0 if detail else 2.0, ink)
+		if not detail or not cull.has_point(contact):
+			continue
+		var label := "%s · %s" % [CHANNELS[kind], labels[n]]
+		if rows[i + 6] >= 20:
+			label += "  %dm ago" % floori(float(rows[i + 6]) / 20.0)
+		var font := ThemeDB.fallback_font
+		var box := Rect2(b + Vector2(9, -23), Vector2(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12, 19))
+		for attempt in 4:
+			if not placed.any(func(p: Rect2) -> bool: return p.intersects(box)):
+				draw_rect(box, Color(0.035, 0.05, 0.085, 0.93))
+				draw_string(font, box.position + Vector2(6, 14), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
+				placed.append(box)
+				break
+			box.position.y += 20

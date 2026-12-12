@@ -941,7 +941,7 @@ pub fn step(w: &mut World) {
         })
         .map(|s| crate::opening::slot_name(w.meta.seed, s.index, s.rerolls))
         .collect();
-    if !lost.is_empty() {
+    if !lost.is_empty() || w.meta.crossing.is_some() {
         let askers: Vec<AgentId> = w
             .agents
             .iter()
@@ -956,7 +956,21 @@ pub fn step(w: &mut World) {
             .collect();
         for id in askers {
             let pos = w.agents.iter().find(|a| a.id == id).map(|a| a.pos);
-            let who = &lost[id.0 as usize % lost.len()];
+            let personal;
+            let who = if let Some(c) = &w.meta.crossing {
+                let slots: Vec<_> = c.unresolved(id).collect();
+                if slots.is_empty() || !c.is_founder(id) {
+                    continue;
+                }
+                let slot = slots[id.0 as usize % slots.len()];
+                let Some(s) = w.survivor_pool.iter().find(|s| s.index == slot) else {
+                    continue;
+                };
+                personal = crate::opening::slot_name(w.meta.seed, slot, s.rerolls);
+                &personal
+            } else {
+                &lost[id.0 as usize % lost.len()]
+            };
             w.events.push(
                 tick,
                 pos,

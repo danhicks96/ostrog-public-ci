@@ -143,6 +143,18 @@ pub struct Agent {
     /// What they are reaching for (OST-324); see `aims`.
     #[serde(default)]
     pub aims: crate::aims::Aims,
+    #[serde(default, skip_serializing_if = "crate::intent::Intent::is_empty")]
+    pub intent: crate::intent::Intent,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::experience::Experience::is_empty"
+    )]
+    pub experience: crate::experience::Experience,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::cooperation::Cooperation::is_empty"
+    )]
+    pub cooperation: crate::cooperation::Cooperation,
     /// Work orders this person gave up on recently: designation id -> tick until retry.
     #[serde(default)]
     pub work_cooldowns: std::collections::BTreeMap<u32, u64>,

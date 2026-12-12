@@ -273,6 +273,27 @@ impl World {
             if a.fey.as_ref().is_some_and(|f| f.work == d.id) {
                 return true;
             }
+            // A personal build often needs several separate delivery plans.
+            // Retain progress through meals and sleep, but never after departure.
+            if self.policy.projects && crate::initiative::is_project(d) {
+                if a.leaving
+                    || a.journey.is_some()
+                    || a.caravan.is_some()
+                    || a.community != d.community
+                {
+                    return false;
+                }
+                if matches!(&a.activity, crate::mind::Activity::Working { plan }
+                    if plan.designation == d.id)
+                {
+                    return true;
+                }
+                let still_needed = !matches!(d.kind, crate::work::DesignationKind::BuildStructure(k, _)
+                    if k.is_sleeping_place() && !a.aims.holds(crate::aims::AimKind::OwnBed));
+                return still_needed
+                    && d.failures < 3
+                    && now.saturating_sub(d.created) < crate::time::TICKS_PER_DAY;
+            }
             let on_it = matches!(&a.activity, crate::mind::Activity::Working { plan }
                 if plan.steps.iter().any(|s| matches!(s, crate::work::Step::Work { designation, .. } if *designation == d.id)));
             on_it || now.saturating_sub(d.created) < crate::time::TICKS_PER_HOUR

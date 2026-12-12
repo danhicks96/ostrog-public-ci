@@ -106,6 +106,9 @@ var designations: PackedInt32Array
 var roofs: PackedInt32Array
 ## Who the player is following or inspecting (main.gd sets it): their house's roof is cut away.
 var focus_id := -1
+var sense_enabled := false
+var sense_filter := -1
+var sense_id := -1
 var roof_layer: Node2D
 var carried := {}
 ## What each carried load is made of (an id into mat_slugs), for its icon in hand (#186).
@@ -137,6 +140,7 @@ const CH := 32
 var _ci: CanvasItem = self      # where the ground routines draw (self, a chunk, or the animated layer)
 var _chunk_mode := false
 var _dyn_rec: Array = []
+var field_art := preload("res://scripts/render/field_art.gd").new()
 var ground_root: Node2D
 var faces_root: Node2D
 var anim_ground: Node2D
@@ -167,6 +171,7 @@ func setup(s: SimHost, a, benchmark_batches := false) -> void:
 	zmin = zr.x
 	zmax = zr.y
 	RenderingServer.set_default_clear_color(Color(0.09, 0.11, 0.07))
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ground_root = Node2D.new()
 	ground_root.z_index = -3
 	add_child(ground_root)
@@ -236,6 +241,9 @@ func setup(s: SimHost, a, benchmark_batches := false) -> void:
 func reset_world() -> void:
 	# 2026-10-30 #414 review: transient effects and id history belong to the old world too.
 	effects.reset_world()
+	if entities != null:
+		entities.loads.clear()
+		entities.previous_loads.clear()
 	if name_tags != null:
 		name_tags.reset()
 	mat_slugs = PackedStringArray()
@@ -470,7 +478,11 @@ func draw_family(fam: String, x: int, y: int, dim: float = 0.0, frame_anim: bool
 		var frames: int = mini(4, variants)
 		v = int(anim_t * 3.0 + (x + y) % 4) % frames
 		row = (x * 3 + y) % maxi(1, int(t.get_height() / TILE))
-	_ci.draw_texture_rect_region(t, r, Rect2(v * TILE, row * TILE, TILE, TILE), mod)
+	if fam == "grass" and not at:
+		var unit: int = TILE*field_art.SCALE
+		_ci.draw_texture_rect_region(field_art.meadow(),r,Rect2((x%8)*unit,(y%8)*unit,unit,unit),mod)
+	else:
+		_ci.draw_texture_rect_region(t, r, Rect2(v * TILE, row * TILE, TILE, TILE), mod)
 	if dim < 0.3 and fam in SNOWABLE and snowing():
 		var s := fam_tex("snow")
 		if s:
@@ -518,7 +530,10 @@ func draw_wall(z: int, x: int, y: int, mat: int) -> void:
 	# A wall from the valley's past is weathered: darker, with moss, chips and cracks over it
 	# (#202, QA 2026-10-20: it was drawn as crisp as a wall built today).
 	var ruin: bool = ruins.get(Vector3i(x, y, z), -1) == 1
-	_ci.draw_texture_rect_region(sheet, r, Rect2(bits * TILE, 0, TILE, TILE), Rules.RUIN_TINT if ruin else Color(0.82, 0.8, 0.78))
+	if not ruin and name in ["wood","stone_block"]:
+		_ci.draw_texture_rect(field_art.wall(name=="wood"),r,false)
+	else:
+		_ci.draw_texture_rect_region(sheet, r, Rect2(bits * TILE, 0, TILE, TILE), Rules.RUIN_TINT if ruin else Color(0.82, 0.8, 0.78))
 	if ruin:
 		var ov := _tex("overlays/ruin.png")
 		if ov:

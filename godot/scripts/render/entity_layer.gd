@@ -8,6 +8,10 @@ extends Node2D
 ## immediate renderer did.
 
 const TILE := 32
+const Figure := preload("res://scripts/render/illustrated_person.gd")
+var illustrated := true
+var loads := {}
+var previous_loads := {}
 const Rules := preload("res://scripts/rules.gd")
 const TREE_SPECIES := ["oak", "birch", "pine"]
 ## The valley's other trees (#286): each its own kind, drawn like the three species by stage,
@@ -112,7 +116,7 @@ var relationships_visible := false
 var rel_triples := PackedInt32Array()
 var rel_lines: Node2D
 const STATIC := ["sprite", "shadow", "iblob"]
-const DYNAMIC := ["person", "asprite", "ashadow", "blob"]
+const DYNAMIC := ["figure","person", "asprite", "ashadow", "blob"]
 var sun := 1.0
 var hour := 12.0
 
@@ -233,6 +237,10 @@ func _take(kind: String) -> Node:
 	else:
 		match kind:
 			"person": node = _new_person()
+			"figure":
+				node = Node2D.new()
+				node.add_child(Figure.new())
+				add_child(node)
 			"shadow", "blob", "iblob", "ashadow": node = _new_sprite(shadows)
 			_: node = _new_sprite(self)
 		arr.append(node)
@@ -244,6 +252,7 @@ func _take(kind: String) -> Node:
 func _sprite(tex: Texture2D, region: Rect2, foot: Vector2, mat: Material = null, mod := Color(1, 1, 1), pool := "sprite") -> Sprite2D:
 	var s: Sprite2D = _take(pool)
 	s.texture = tex
+	s.scale = Vector2.ONE
 	s.region_rect = region
 	s.position = foot
 	s.offset = Vector2(0, -region.size.y)
@@ -252,7 +261,7 @@ func _sprite(tex: Texture2D, region: Rect2, foot: Vector2, mat: Material = null,
 	return s
 
 ## A sun shadow: the sprite flipped onto the ground, flattened and leaned away from the sun.
-func _shadow(tex: Texture2D, region: Rect2, foot: Vector2, strength: float, pool := "shadow") -> void:
+func _shadow(tex: Texture2D, region: Rect2, foot: Vector2, strength: float, pool := "shadow", zoom := 1.0) -> void:
 	if sun < 0.06 or strength <= 0.0:
 		return
 	var s: Sprite2D = _take(pool)
@@ -262,7 +271,7 @@ func _shadow(tex: Texture2D, region: Rect2, foot: Vector2, strength: float, pool
 	s.offset = Vector2.ZERO
 	var t := clampf((hour - 13.0) / 6.0, -1.0, 1.0)
 	s.position = foot + Vector2(0, -2)
-	s.scale = Vector2(1.0, 0.26 + 0.3 * absf(t))
+	s.scale = Vector2(1.0, 0.26 + 0.3 * absf(t))*zoom
 	s.skew = -t * 0.85
 	s.modulate = Color(0, 0, 0, 0.24 * strength * sun)
 
@@ -284,6 +293,8 @@ func rebuild(cull: Rect2i, with_static: bool) -> void:
 	for k in groups:
 		_used[k] = 0
 	animated.clear()
+	previous_loads = loads
+	loads = {}
 	sun = v.sun_level()
 	hour = v.hour
 	var z: int = v.view_z
@@ -380,6 +391,16 @@ func _plant(i: int) -> void:
 			elif v.season == 3: suffix = "_winter"
 		elif v.snowing():
 			suffix = "_winter"
+		if illustrated:
+			var crown: Texture2D = v.field_art.tree(species,suffix,variant%3)
+			if crown:
+				var scale_factor: float = [0.38,0.68,0.94][stage]
+				var base := foot+Vector2(16-24*scale_factor,0)
+				var area := Rect2(Vector2.ZERO,crown.get_size())
+				var tree := _sprite(crown,area,base,sway_tree)
+				tree.scale = Vector2.ONE*(scale_factor/v.field_art.SCALE)
+				_shadow(crown,area,base,1.0,"shadow",tree.scale.x)
+				return
 		tex = v._tex("plants/%s_%d%s.png" % [species, stage, suffix])
 		if tex == null:
 			tex = v._tex("plants/%s_%d.png" % [species, stage])
@@ -455,6 +476,13 @@ func _structure(i: int) -> void:
 	if tex == null:
 		return
 	var foot := Vector2(x * TILE, (y + 1) * TILE - 3)
+	var drawn: Texture2D = v.field_art.prop(name) if illustrated else null
+	if drawn:
+		var region := Rect2(Vector2.ZERO,drawn.get_size())
+		var furniture := _sprite(drawn,region,foot)
+		furniture.scale = Vector2.ONE / v.field_art.SCALE
+		_shadow(drawn,region,foot,0.8,"shadow",furniture.scale.x)
+		return
 	var th := tex.get_height()
 	var frames := int(tex.get_width() / TILE)
 	var states := STATE_STRUCT.has(name)
@@ -481,6 +509,14 @@ func _item(i: int) -> void:
 	var mat: int = I[i + 6]
 	if mat > 0 and mat < v.mat_slugs.size():
 		tex = v.assets.optional("items32/%s_%s.png" % [name, v.mat_slugs[mat]])
+	if tex==null and illustrated:
+		var drawn: Texture2D = v.field_art.prop(name)
+		if drawn:
+			var base := Vector2(x*TILE,(y+1)*TILE)
+			var icon := _sprite(drawn,Rect2(Vector2.ZERO,drawn.get_size()),base)
+			icon.scale = Vector2.ONE / v.field_art.SCALE
+			_blob(base+Vector2(16,-4),0.28,"iblob")
+			return
 	if tex == null:
 		tex = v.assets.optional("items32/%s.png" % name)
 	if tex == null:
@@ -518,6 +554,42 @@ func _camp(i: int) -> void:
 			var at: Vector2i = spots[k]
 			_sprite(roll, Rect2(0, 0, TILE, roll.get_height()), Vector2((cx + at.x) * TILE, (cy + at.y + 1) * TILE - 2))
 
+func _icon(kind: int, material_id: int) -> Texture2D:
+	if kind < 0 or kind >= v.ITEM_NAME.size():
+		return null
+	var key: String = v.ITEM_NAME[kind]
+	var tex: Texture2D
+	if material_id>0 and material_id<v.mat_slugs.size():
+		tex = v.assets.optional("items32/%s_%s.png" % [key,v.mat_slugs[material_id]])
+	if tex==null:
+		tex = v.field_art.prop(key)
+	if tex==null:
+		tex = v.assets.optional("items32/%s.png" % key)
+	if tex==null:
+		tex = v.assets.optional("items/%s.png" % key)
+	return tex
+
+func _figure(a: PackedInt32Array, i: int, foot: Vector2) -> void:
+	var p: Node2D = _take("figure")
+	p.position = foot
+	p.modulate = Color("dac7bb") if a[i+21]!=0 else Color.WHITE
+	var fig: Figure = p.get_child(0)
+	var sp := a[i+22]
+	if not v.species_art.has(sp):
+		v.species_art = v.sim.species_art()
+	fig.dress(a,i,v.species_art.get(sp,{}),v.assets.swaps)
+	var id := a[i]
+	var kind: int = v.carried.get(id,-1)
+	var mat: int = v.carried_mat.get(id,0)
+	# Only animate a witnessed transition. Loading a world or panning back to
+	# a person already carrying a log must not make them collect it again.
+	var prior: Array = previous_loads.get(id,[kind,mat,-100.0])
+	var pickup: float = prior[2] if prior[0]==kind and prior[1]==mat else v.anim_t
+	loads[id] = [kind,mat,pickup]
+	var tool := _icon(a[i+24]-1,0) if a[i+15] in [2,5] else null
+	animated.append(["figure",fig,pickup,_icon(kind,mat),tool])
+	_blob(foot+Vector2(16,-2),0.47,"blob",fig.scale.x)
+
 func _agent(i: int) -> void:
 	var A: PackedInt32Array = v.agents
 	var x: int = A[i + 1]
@@ -544,6 +616,9 @@ func _agent(i: int) -> void:
 		var s := _sprite(tex, Rect2(0, 0, cw, ch), foot - Vector2((cw - TILE) / 2.0, 0), null, Color(1, 1, 1), "asprite")
 		_blob(base + Vector2(16, TILE - 3), 0.35, "blob", float(cw) / TILE)
 		animated.append(["animal", s, i, ch, cw])
+		return
+	if illustrated:
+		_figure(A,i,foot)
 		return
 	var p: Node2D = _take("person")
 	p.position = foot
@@ -642,6 +717,7 @@ func animate() -> void:
 		e[1].region_rect = Rect2(f * TILE, 0, TILE, e[3])
 	for e in animated:
 		match e[0]:
+			"figure": e[1].advance(t,e[2],e[3],e[4])
 			"struct":
 				var f := int(t * 6.0) % int(e[2])
 				e[1].region_rect = Rect2(f * TILE, 0, TILE, e[3])

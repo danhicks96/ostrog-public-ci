@@ -301,6 +301,17 @@ pub fn step(w: &mut World) {
                 me.z,
             ))
         };
+        if let Some(trace) = &mut w.sense_trace {
+            use crate::view::senses::Channel;
+            let seen = trace.looks.entry(w.agents[i].id).or_default();
+            seen.0.clear();
+            if let Some(at) = threat.filter(|_| species != Species::Wolf) {
+                seen.note(me, at, Channel::Wildlife, "nearby person", tick);
+            }
+            if let Some(at) = carrion {
+                seen.note(me, at, Channel::Wildlife, "carrion", tick);
+            }
+        }
         if let Some(g) = goal {
             if w.grid.walkable(g) && w.path_agent_to(i, g) {
                 // A new walk is a new activity (issue 17: the counter never reset for

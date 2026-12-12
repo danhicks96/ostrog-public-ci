@@ -24,7 +24,11 @@ pub fn step(w: &mut World) {
             || a.species != crate::agents::Species::Person
             || !a.is_child(tick)
             || a.activity.is_asleep()
-            || a.age_years(tick) < 4
+            || if w.meta.lives.is_some() {
+                !a.past_infancy(tick) || !crate::families::present(a)
+            } else {
+                a.age_years(tick) < 4
+            }
         {
             continue;
         }
@@ -39,6 +43,12 @@ pub fn step(w: &mut World) {
             if o.pos.z != me.z || o.pos.dist(me) > 5 {
                 return None;
             }
+            if w.meta.lives.is_some()
+                && (!crate::families::present(o)
+                    || !crate::mind::perception::can_see(&w.grid, me, o.pos))
+            {
+                return None;
+            }
             match &o.activity {
                 crate::mind::Activity::Working { plan } => w
                     .designations
@@ -49,8 +59,13 @@ pub fn step(w: &mut World) {
             }
         });
         if let Some((k, kind)) = watched {
-            let skill = crate::systems::work::skill_for(kind);
-            w.agents[i].skills.practise(skill, 0.15);
+            let (skill, lesson) = if w.meta.lives.is_some() {
+                let t = crate::vocation::trade(kind);
+                (t.skill(), 0.15 * crate::vocation::fit(w, k, t))
+            } else {
+                (crate::systems::work::skill_for(kind), 0.15)
+            };
+            w.agents[i].skills.practise(skill, lesson);
             if let crate::work::DesignationKind::Craft(r) = kind {
                 if let Some(t) = crate::work::recipes::craft_of(r) {
                     let knows = w.agents[k].techniques.knows(t);
@@ -70,6 +85,7 @@ pub fn step(w: &mut World) {
             k != i
                 && o.alive
                 && o.is_child(tick)
+                && (w.meta.lives.is_none() || (o.past_infancy(tick) && crate::families::present(o)))
                 && o.community == cid
                 && o.pos.z == me.z
                 && o.pos.dist(me) <= 4

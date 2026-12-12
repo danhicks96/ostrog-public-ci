@@ -189,6 +189,7 @@ fn header(w: &World, s: &Sink) -> Value {
         "history_years": history_years,
         "realm_years": realm_years,
         "start_tick": w.meta.tick,
+        "decision_policy": w.policy,
         "settings": settings,
         "command_line": s.command_line,
     })
@@ -246,20 +247,53 @@ fn write_legacy_line(w: &World, s: &mut Sink, line: &str) {
 }
 
 /// A decision: `options` are `(goal, score after weights, available)`, in any order.
-pub fn decision(w: &World, agent: u32, chose: &str, mut options: Vec<(String, f32, bool)>) {
+pub fn decision(w: &World, agent: u32, chose: &str, options: Vec<(String, f32, bool)>) {
+    scored_decision(
+        w,
+        agent,
+        chose,
+        options
+            .into_iter()
+            .map(|(g, sc, ok)| (g, sc, ok, Value::Null))
+            .collect(),
+    );
+}
+
+/// Preserve the original fields for existing readers. Extra evidence is gathered
+/// only for diagnostic runs and stays attached to its candidate through sorting.
+pub(crate) fn scored_decision(
+    w: &World,
+    agent: u32,
+    chose: &str,
+    mut options: Vec<(String, f32, bool, Value)>,
+) {
     options.sort_by(|a, b| b.1.total_cmp(&a.1));
     let avail: Vec<f32> = options.iter().filter(|o| o.2).map(|o| o.1).collect();
     let margin = match avail.as_slice() {
         [a, b, ..] => json!(a - b),
         _ => Value::Null,
     };
+    let reason = if avail.is_empty() {
+        "no eligible choice"
+    } else if options.iter().find(|o| o.2).is_some_and(|o| o.0 != chose) {
+        "selected a close alternative"
+    } else {
+        "highest score among the available options"
+    };
     let opts: Vec<Value> = options
         .iter()
-        .map(|(g, sc, ok)| json!({"goal": g, "score": (sc * 1000.0).round() / 1000.0, "available": ok}))
+        .map(|(g, sc, ok, detail)| {
+            let mut v =
+                json!({"goal": g, "score": (sc * 1000.0).round() / 1000.0, "available": ok});
+            if !detail.is_null() {
+                v["evidence"] = detail.clone();
+            }
+            v
+        })
         .collect();
     let v = json!({
         "t": "decide", "tick": w.meta.tick, "agent": agent, "chose": chose,
-        "why": "highest score among the available options", "margin": margin, "options": opts,
+        "why": reason, "margin": margin, "options": opts,
     });
     let mut g = SINK.lock().unwrap_or_else(|e| e.into_inner());
     let Some(s) = g.as_mut() else { return };

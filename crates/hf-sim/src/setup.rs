@@ -92,6 +92,12 @@ fn realm_default_years() -> u64 {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WorldSetup {
+    #[serde(default, skip_serializing_if = "crate::crossing::Premise::classic")]
+    pub premise: crate::crossing::Premise,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lifepaths: bool,
+    #[serde(default, skip_serializing_if = "no_ages")]
+    pub ancient_years: u64,
     pub seed: u64,
     /// The lie of the land (#352): drawn from the seed unless chosen.
     #[serde(default)]
@@ -119,10 +125,16 @@ pub struct WorldSetup {
     pub peoples: crate::species::PeopleSetup,
 }
 
+fn no_ages(y: &u64) -> bool {
+    *y == 0
+}
 impl WorldSetup {
     pub fn new(seed: u64) -> WorldSetup {
         WorldSetup {
             seed,
+            premise: Default::default(),
+            lifepaths: false,
+            ancient_years: 0,
             engine: Engine::default(),
             history_years: HISTORY_DEFAULT,
             character: None,
@@ -212,6 +224,11 @@ impl World {
     /// what they hold in common.
     pub fn from_setup(setup: &WorldSetup) -> World {
         let mut s = setup.clone();
+        s.ancient_years = if s.lifepaths {
+            s.ancient_years.min(crate::archives::MAX_YEARS)
+        } else {
+            0
+        };
         let years = s.history_years.min(*HISTORY_CHOICES.last().unwrap());
         // The world first (M3): its map, the region the valley is, and that region's climate
         // for the valley unless the setup chose one.
@@ -228,7 +245,7 @@ impl World {
         // it (D18), the valley's own past (deep.rs) and the world's (realm/).
         let epoch = crate::past::epoch(s.seed, &s.rerolls)
             .max((years + 2) * crate::time::TICKS_PER_YEAR)
-            .max((s.realm_years + 2) * crate::time::TICKS_PER_YEAR);
+            .max((s.realm_years.max(years) + s.ancient_years + 2) * crate::time::TICKS_PER_YEAR);
         let mut w = World::generate_at(s.seed, params, epoch);
         // The species generated for this world (P6), before its peoples are drawn.
         w.generated = crate::species::generate(
@@ -240,6 +257,7 @@ impl World {
         .collect();
         w.meta.engine = s.engine;
         w.meta.setup = Some(s.clone());
+        w.meta.lives = s.lifepaths.then(Default::default);
         if let (Some(m), Some(region)) = (&map, s.region) {
             let (realm, events) = crate::realm::sites::run_with(
                 s.seed,
@@ -264,6 +282,7 @@ impl World {
         }
         crate::deep::run(&mut w, years);
         w.meta.tick = epoch + 7 * crate::time::TICKS_PER_HOUR;
+        crate::archives::generate(&mut w, s.ancient_years);
         w.rebuild_caches();
         // The choices were made before anyone stepped through: recorded first, at the arrival.
         let (valley, held) = s.summary(&w);

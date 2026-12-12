@@ -224,7 +224,15 @@ pub fn reunite(w: &mut World) {
                     && o.community.is_some()
                     && o.id != lost_id
                     && o.pos.z == lpos.z
-                    && o.pos.dist(lpos) <= reach
+                    && match &w.meta.crossing {
+                        None => o.pos.dist(lpos) <= reach,
+                        Some(c) => {
+                            o.journey.is_none()
+                                && w.agents[li].journey.is_none()
+                                && (o.pos.dist(lpos) <= reach || c.searching(o))
+                                && crate::mind::perception::can_see(&w.grid, o.pos, lpos)
+                        }
+                    }
                     && !o.activity.is_asleep()
             })
             .map(|o| (o.id, o.community.unwrap()))
@@ -232,6 +240,9 @@ pub fn reunite(w: &mut World) {
         let Some((fid, cid)) = finder else { continue };
         if lalive && !lawake {
             continue;
+        }
+        if let Some(c) = &mut w.meta.crossing {
+            c.witness(fid, lost_id, lalive, now);
         }
         let name = w.agents[li].name.clone();
         if lalive {
@@ -274,6 +285,7 @@ pub fn reunite(w: &mut World) {
             );
         }
     }
+    crate::crossing::observe(w);
 }
 
 /// Whoever went looking has arrived. Settle it, either way, and let them remember it.
@@ -469,6 +481,9 @@ impl Identity {
             last_bed: None,
             bereaved: Vec::new(),
             aims: Default::default(),
+            intent: Default::default(),
+            experience: Default::default(),
+            cooperation: Default::default(),
             work_cooldowns: Default::default(),
             tool: None,
             weapon: None,
@@ -730,6 +745,7 @@ impl World {
         let fs = self.meta.founding_site;
         let cid = self.found_community(fs);
 
+        let mut founders = Vec::new();
         for (k, idx) in chosen.iter().enumerate() {
             if let Some(slot) = pool.iter_mut().find(|s| s.index == *idx) {
                 slot.state = SurvivorState::Starting;
@@ -753,6 +769,7 @@ impl World {
                     .unwrap_or_default(),
             };
             let id = self.spawn_survivor(&slot, p);
+            founders.push((id, *idx));
             self.join_community(id, cid);
             self.carry_past_into(id, slot.index, slot.rerolls);
             self.arrival_shock(id);
@@ -824,6 +841,12 @@ impl World {
 
         crate::systems::animals::populate(self);
         self.survivor_pool = pool;
+        self.meta.crossing = self
+            .meta
+            .setup
+            .as_ref()
+            .filter(|s| s.premise == crate::crossing::Premise::MissingSeven)
+            .map(|_| crate::crossing::Crossing::new(self, founders));
         self.bind_siblings();
         self.drop_provisions(STARTING);
     }

@@ -72,7 +72,7 @@ func text(d: Dictionary, sim: Object) -> String:
 		for c in d["customs"]:
 			s += c + "\n"
 	if d["valley"].size() > 0:
-		s += "\n[b]The valley before the portal[/b]\n"
+		s += "\n[b]The region before the portal[/b]\n"
 		for e in d["valley"]:
 			s += "[b]%s[/b]  %s\n" % [e[0], e[1]]
 	if d["world"].size() > 0:

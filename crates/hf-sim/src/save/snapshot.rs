@@ -63,6 +63,12 @@ pub struct Snapshot<'a> {
     pub fallow: Option<crate::resettle::Fallow>,
     #[serde(default)]
     pub decide_cursor: usize,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::policy::DecisionPolicy::is_baseline",
+        deserialize_with = "crate::policy::deserialize"
+    )]
+    pub policy: crate::policy::DecisionPolicy,
     #[serde(default)]
     pub deity_watch: Cow<'a, crate::deity::Watch>,
     /// The storyteller's daily read (OST-111). Not written before the first read.
@@ -206,6 +212,7 @@ impl<'a> Snapshot<'a> {
             thin: Cow::Borrowed(&w.thin),
             fallow: w.fallow.clone(),
             decide_cursor: w.decide_cursor,
+            policy: w.policy,
             deity_watch: Cow::Borrowed(&w.deity_watch),
             storyteller: w.storyteller,
             realm: Cow::Borrowed(&w.realm),
@@ -288,6 +295,7 @@ impl<'a> Snapshot<'a> {
         w.thin = self.thin.into_owned();
         w.fallow = self.fallow;
         w.decide_cursor = self.decide_cursor;
+        w.policy = self.policy;
         w.deity_watch = self.deity_watch.into_owned();
         w.storyteller = self.storyteller;
         w.realm = self.realm.into_owned();

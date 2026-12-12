@@ -425,6 +425,47 @@ func test_person_inspection_formats_populated_experience() -> void:
 	for i in range(1, section_order.size()):
 		check(text.find(section_order[i - 1]) >= 0 and text.find(section_order[i - 1]) < text.find(section_order[i]), "%s precedes %s" % [section_order[i - 1], section_order[i]])
 
+func test_personal_goals_expand_without_inventing_evidence() -> void:
+	var d := {
+		"intentions": PackedStringArray(["Seeking water", "Put aside work"]),
+		"ambitions": PackedStringArray(["A bed of their own"]),
+		"commitments": PackedStringArray(["Promised a lesson"]),
+		"expectations": PackedStringArray(["Could not reach the stream"]),
+	}
+	var brief := Rules.format_purpose(d, false)
+	var full := Rules.format_purpose(d, true)
+	check(brief.contains("Seeking water") and not brief.contains("Put aside work"), "compact goal display")
+	check(full.contains("Put aside work") and full.contains("Could not reach the stream"), "Why? includes interruptions and lessons")
+	check(full.contains("A bed of their own") and full.contains("Promised a lesson"), "the goal and promise stay distinct")
+	check(Rules.format_purpose({}, true).is_empty(), "no record means no inferred explanation")
+
+func test_enhanced_watcher_reads_preserve_the_simulation() -> void:
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	var options := {"seed": 7, "history_years": 0, "realm_years": 0}
+	for enhanced in [false, true]:
+		options["enhanced"] = enhanced
+		check(sim.begin(options) == "", "the wizard starts the chosen policy")
+		var people: Array[int] = []
+		var agents: PackedInt32Array = sim.agents()
+		for i in range(0, agents.size(), WorldView.AGENT_STRIDE):
+			if agents[i + 4] == 0:
+				people.append(agents[i])
+		check(people.size() >= 2, "the landing party can be inspected")
+		if people.size() < 2:
+			continue
+		sim.set_why_target(people[0])
+		sim.step(240)
+		var before := sim.state_digest()
+		var d: Dictionary = sim.inspect(people[0])
+		check(d.get("decision_policy") == ("Enhanced" if enhanced else "Baseline"), "selected policy reaches the simulation")
+		for k in ["intentions", "ambitions", "commitments", "expectations"]:
+			check(d.get(k) is PackedStringArray, "inspector receives %s" % k)
+		check(not sim.compare_memories(people[0], people[1]).is_empty(), "compare two people in the same snapshot")
+		check(not sim.personal_moments(people[0]).is_empty(), "the inspector reads the arrival record")
+		check(sim.state_digest() == before, "watching leaves the world unchanged")
+	sim.free()
+
 # #567: the Why? lens renders the simulation's decision cycle, its score terms, rejections and what
 # was put off, newest first, and says plainly when nobody is traced or nothing was decided yet.
 func test_why_lens_renders_the_traced_cycle() -> void:
@@ -453,6 +494,13 @@ func test_why_lens_renders_the_traced_cycle() -> void:
 	check(text.contains("because the store holds 0.0 days"), "the lens gives the reasons")
 	check(text.contains("talk:[/color] talk with Ash  0.06 = 1.20 x 1.00 x 0.05 x 1.00"), "an option shows its cycle and score terms")
 	check(text.contains("gather for the store at (26,22,2)  0.75 = 0.80 x 1.00 x 1.00 x 1.00 x 0.75 (spirits) x 1.25 (temperament)"), "an option shows both non-neutral terms that change its score")
+	cycle["options"][0]["terms"] = PackedFloat32Array([0.2, 0.0, -0.1, 0.0, 0.0, 0.05])
+	cycle["options"][0]["score"] = 0.85
+	cycle["options"][0]["risk"] = 0.33
+	cycle["options"][0]["duration_minutes"] = 6.5
+	var adjusted := Rules.format_why(d)
+	check(adjusted.contains("+0.200 (ambition) -0.100 (anticipated cost)") and adjusted.contains("risk index 0.33"), "extra score contributions stay separate")
+	check(adjusted.contains("about 6.5 min") and adjusted.contains("baseline weight alone would give 0.800"), "the baseline weight comparison is separate from the score")
 	check(not text.contains("1.00 (spirits)") and not text.contains("1.00 (temperament)"), "neutral or missing extra terms do not crowd the option")
 	check(text.contains("tend Rowan  0.65 = 0.50 x 1.00 x 1.00 x 1.30"), "a learned term from a judged quarrel is shown (#568)")
 	check(text.contains("x eat the meal at (9,9,2): no way there they know of"), "a rejected option says why")
@@ -1756,9 +1804,9 @@ func test_marker_rules() -> void:
 	check(long.ends_with("…") and long.length() <= 33 and not long.contains("  "), "a long line is cut at a word: %s" % long)
 
 func test_people_panel_title_counts_here_and_away() -> void:
-	check(Rules.people_title([]).begins_with("People: 0 in the valley"), "empty valley")
+	check(Rules.people_title([]).begins_with("People: 0 in the region"), "empty valley")
 	var t := Rules.people_title([{"away": false}, {"away": false}, {"away": true}])
-	check(t.begins_with("People: 2 in the valley, 1 away"), "two here, one away: %s" % t)
+	check(t.begins_with("People: 2 in the region, 1 away"), "two here, one away: %s" % t)
 	check(not Rules.people_title([{"away": false}]).contains("away"), "nobody away: no away count")
 	var with_p := 0
 	for b in Rules.BAR_ITEMS:
@@ -1945,7 +1993,7 @@ func test_load_says_what_is_lost_and_when_nothing_is_saved() -> void:
 	check(Rules.load_question(base, base + 100).ends_with("(less than a day) is lost."), "less than a day")
 	check(Rules.load_question(base, base + 28800 + 5).ends_with("The day since then is lost."), "one day")
 	check(Rules.load_question(base, base + 3 * 28800).ends_with("The 3 days since then are lost."), "three days")
-	check(Rules.load_question(-1, base) == "Load the valley as you saved it?", "an unknown save time: just the question")
+	check(Rules.load_question(-1, base) == "Load the region as you saved it?", "an unknown save time: just the question")
 
 # #1485, FIXLOG 2026-11-14: a feed line stays for game time by severity, clamped to 30-180 real
 # seconds, instead of a fixed 45 s.

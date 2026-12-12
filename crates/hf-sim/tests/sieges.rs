@@ -1409,7 +1409,7 @@ fn a_beaten_town_sets_its_grudge_aside() {
     };
     let text = hf_sim::view::narrate::line(&w, &ev);
     assert!(
-        text.ends_with("has had enough of the valley's spears, for now."),
+        text.ends_with("has had enough of the region's spears, for now."),
         "{text}"
     );
     // Forty mornings with every cause for a host, and none comes; nor is it set aside again.

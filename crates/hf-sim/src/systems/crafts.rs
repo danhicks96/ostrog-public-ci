@@ -69,7 +69,16 @@ pub fn may_try(w: &World, a: &Agent, t: Technique, d: &Designation) -> bool {
     if tick.saturating_sub(d.created) < TICKS_PER_DAY {
         return false;
     }
-    if !knowers(w, cid, t).is_empty() || !knowers_away(w, cid, t).is_empty() {
+    // A child may remember the craft without being able to fill orders.
+    // Keep the knowledge in the community history but allow adults to try.
+    let succession = w.policy.version >= 3 && w.policy.learning;
+    let eligible = |o: &Agent| !succession || o.of_age(tick);
+    if !eligible(a)
+        || w.agents
+            .iter()
+            .chain(&w.overworld.away)
+            .any(|o| o.alive && o.community == Some(cid) && o.techniques.knows(t) && eligible(o))
+    {
         return false;
     }
     let key = 0x7300_0000 | t as u32;
@@ -83,7 +92,7 @@ pub fn may_try(w: &World, a: &Agent, t: Technique, d: &Designation) -> bool {
     let best = w
         .agents
         .iter()
-        .filter(|o| o.alive && o.community == Some(cid))
+        .filter(|o| o.alive && o.community == Some(cid) && eligible(o))
         .map(|o| o.skills.level(crate::mind::Skill::Crafting))
         .fold(0.0f32, f32::max);
     a.traits.has(Trait::Curious) || mine >= best - 0.5
@@ -221,7 +230,7 @@ pub fn step(w: &mut World) {
                 continue;
             }
             // Gone: dead, gone to another community of the valley (a split), or out of the
-            // valley. The record names which (C72: "gone from the valley" was said of
+            // valley. The record names which (C72: "gone from the region" was said of
             // everyone who split off, and said again every few days as the split settled).
             let how = w
                 .agents
@@ -236,7 +245,7 @@ pub fn step(w: &mut World) {
                     {
                         format!("gone to {}", other.name)
                     } else {
-                        "gone from the valley".to_string()
+                        "gone from the region".to_string()
                     }
                 })
                 .unwrap_or_else(|| "gone".to_string());
@@ -280,7 +289,10 @@ pub fn step(w: &mut World) {
         // at most, if they will.
         let used = |w: &World, t: Technique| -> bool { craft_used(w, cid, t) };
         for (t, _) in now.clone() {
-            let k = knowers(w, cid, t);
+            let mut k = knowers(w, cid, t);
+            if w.policy.version >= 3 && w.policy.learning {
+                k.retain(|&i| w.agents[i].of_age(tick));
+            }
             if k.len() != 1 || !used(w, t) {
                 continue;
             }
@@ -311,6 +323,15 @@ pub fn step(w: &mut World) {
                         && a.species == crate::agents::Species::Person
                         && !a.techniques.knows(t)
                         && !asked.contains(&a.id)
+                        && (!w.policy.cooperation
+                            || (a.pos.dist(w.agents[teacher].pos) <= 2
+                                && crate::mind::perception::line_of_sight(
+                                    &w.grid,
+                                    a.pos,
+                                    w.agents[teacher].pos,
+                                )
+                                && a.cooperation.promise.is_none()
+                                && !a.activity.is_asleep()))
                 })
                 .max_by(|&x, &y| {
                     w.agents[x]
@@ -320,6 +341,13 @@ pub fn step(w: &mut World) {
                         .then(w.agents[y].id.cmp(&w.agents[x].id))
                 });
             let Some(pupil) = pupil else { continue };
+            if w.policy.cooperation {
+                // No transfer across the map. A promise must still be kept in person.
+                if crate::cooperation::offer(w, teacher, pupil, t, true) {
+                    break;
+                }
+                continue;
+            }
             let pupil_id = w.agents[pupil].id;
             if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
                 c.teaching
