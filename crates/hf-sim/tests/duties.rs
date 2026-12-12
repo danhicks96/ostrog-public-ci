@@ -134,6 +134,9 @@ fn in_an_opening_roles_come_only_from_work_done() {
 #[test]
 fn those_who_gather_and_tend_hold_those_duties() {
     let mut w = party(4545);
+    // Supply one dressing per planned injury. Without medicine, family may share
+    // the care so evenly that nobody gets a second turn. Leave the choice to them.
+    w.drop_item(hf_sim::items::ItemKind::Poultice, 4, w.meta.founding_site);
     let p = people(&w);
     let mut tends: std::collections::BTreeMap<hf_sim::ids::AgentId, u32> = Default::default();
     for day in 0..4u64 {
