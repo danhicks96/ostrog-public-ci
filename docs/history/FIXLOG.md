@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-12 — a readable learning goal (#1087)
+
+A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
+
 ## 2026-12-12 — watching without the commentary
 
 One event could appear in the feed, above the map and over the people involved. The new [Quiet view](../FIRST-WATCH.md) opens with one strip. The full interface stays available through Details. [Mouse checks](../../tools/click_session.gd) exercise both layouts and use More to reach secondary controls.

@@ -868,10 +868,16 @@ pub fn line(w: &World, e: &Event) -> String {
             agent,
             what,
             because,
-        } => format!(
-            "{} has set their mind on {what}: {because}.",
-            named_as(w, e.tick, *agent)
-        ),
+        } => {
+            // Older saves recorded only an item number here. Looking up today's
+            // object could reveal information the learner never had at the time.
+            let goal = if what.starts_with("to learn from item #") {
+                "studying an unfamiliar object"
+            } else {
+                what.as_str()
+            };
+            format!("{} has set their mind on {goal}: {because}.", named_as(w, e.tick, *agent))
+        }
         RaisedAlarm { by, what, .. } => format!(
             "{} was keeping watch and called out: {what} at the stores.",
             named_as(w, e.tick, *by)
