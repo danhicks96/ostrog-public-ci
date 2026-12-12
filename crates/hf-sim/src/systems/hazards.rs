@@ -158,6 +158,7 @@ fn wooden(k: StructureKind) -> bool {
             | StructureKind::FencePost
             | StructureKind::Lamp
             | StructureKind::CarpenterBench
+            | StructureKind::BarkShelter
     )
 }
 
@@ -289,7 +290,9 @@ impl World {
                     return true;
                 }
                 let still_needed = !matches!(d.kind, crate::work::DesignationKind::BuildStructure(k, _)
-                    if k.is_sleeping_place() && !a.aims.holds(crate::aims::AimKind::OwnBed));
+                    if k.is_sleeping_place()
+                        && !a.aims.holds(crate::aims::AimKind::OwnBed)
+                        && !(crate::houses::individual_plans(self) && k.shelters_sleeper()));
                 return still_needed
                     && d.failures < 3
                     && now.saturating_sub(d.created) < crate::time::TICKS_PER_DAY;

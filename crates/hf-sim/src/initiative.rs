@@ -56,7 +56,7 @@ pub(crate) fn still_useful(w: &World, i: usize, d: &Designation) -> bool {
             .any(|it| it.kind.is_food() && it.place == ItemPlace::Ground(d.pos)),
         k if k.is_sleeping_place() => {
             (w.agents[i].aims.holds(AimKind::OwnBed)
-                || (crate::houses::individual_plans(w) && matches!(k, Place::Tent | Place::LeanTo)))
+                || (crate::houses::individual_plans(w) && k.shelters_sleeper()))
                 && !w
                     .structures
                     .iter()
@@ -595,7 +595,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
         && decide::nearby_cover(w, a).is_none()
     {
         // A wet person can act before acquiring a long-term ambition for a bed.
-        for kind in [Place::LeanTo, Place::Tent] {
+        for kind in [Place::LeanTo, Place::Tent, Place::BarkShelter] {
             if !s.enough(&structure_cost(kind)) {
                 continue;
             }
@@ -604,7 +604,11 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
                     replaces: None,
                     at,
                     job: Job::BuildStructure(kind, Material::WOOD),
-                    cause: "to get out of the rain with no dry place in sight",
+                    cause: if kind == Place::BarkShelter {
+                        "to strip bark from spare poles for a roof with no hides to hand"
+                    } else {
+                        "to get out of the rain with no dry place in sight"
+                    },
                 });
             }
         }

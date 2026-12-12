@@ -38,6 +38,7 @@ fn tag_is_sleeping_place(tag: u16) -> bool {
         StructureKind::Tent,
         StructureKind::Nest,
         StructureKind::LeanTo,
+        StructureKind::BarkShelter,
     ]
     .iter()
     .any(|k| *k as u16 == tag)
@@ -1875,11 +1876,9 @@ impl Secured {
 pub(crate) fn rain_cover(w: &World, p: TilePos) -> bool {
     crate::building::roofed(w, p)
         || crate::underground::below(w, p)
-        || w.structures.iter().any(|s| {
-            s.pos == p
-                && s.progress >= 1.0
-                && matches!(s.kind, StructureKind::LeanTo | StructureKind::Tent)
-        })
+        || w.structures
+            .iter()
+            .any(|s| s.pos == p && s.progress >= 1.0 && s.kind.shelters_sleeper())
 }
 
 pub(crate) fn safe_cover(w: &World, p: TilePos) -> bool {
@@ -3563,15 +3562,20 @@ fn choose(
             }
             // A break in ordinary hours is for an urgent, familiar need only.
             // Rest and daylight fatigue remain real costs even when willing.
+            let rain_job = wet_weather
+                && roofless
+                && matches!(d.kind,
+                DesignationKind::BuildStructure(k, _) if k.shelters_sleeper());
             let schedule = if ordinary_hours {
                 1.0
-            } else if ((roofless || a.needs.warmth < 0.5)
-                && matches!(
-                    d.kind,
-                    DesignationKind::BuildRoof(_)
-                        | DesignationKind::BuildWall(_)
-                        | DesignationKind::BuildDoor
-                ))
+            } else if rain_job
+                || ((roofless || a.needs.warmth < 0.5)
+                    && matches!(
+                        d.kind,
+                        DesignationKind::BuildRoof(_)
+                            | DesignationKind::BuildWall(_)
+                            | DesignationKind::BuildDoor
+                    ))
                 || (short && matches!(d.kind, DesignationKind::Cook | DesignationKind::Harvest))
             {
                 (1.0 - rest_p) * 0.7
@@ -3663,6 +3667,8 @@ fn choose(
                         * if roofless { 1.6 } else { 1.0 }
                         * crate::houses::wall_fit(w, i, d.pos)
                 }
+                // Exposed people value shelter work more as they get wetter.
+                K::BuildStructure(..) if rain_job => base * survive * 1.6 * (1.0 + a.wet),
                 K::BuildDoor
                 | K::BuildStairs(_)
                 | K::BuildFloor(_)

@@ -662,3 +662,41 @@ fn exposed_miners_can_propose_digging_before_the_first_rough_night() {
         }
     }
 }
+
+#[test]
+fn poles_can_replace_hides_but_only_when_there_is_spare_timber() {
+    let mut w = camp(2);
+    stock(&mut w, Item::Log, 3);
+    initiative::step(&mut w);
+    assert!(w.designations.is_empty());
+    rain(&mut w);
+    w.agents[1].wet = 0.7;
+    w.items[0].count = 2;
+    initiative::step(&mut w);
+    assert!(w.designations.is_empty());
+    w.items[0].count = 3;
+    initiative::step(&mut w);
+    assert_eq!(w.designations.len(), 1);
+    let d = &w.designations[0];
+    assert!(matches!(d.kind, Job::BuildStructure(Place::BarkShelter, _)));
+    assert_eq!(d.missing().collect::<Vec<_>>(), vec![(Item::Log, 3)]);
+    let owner = d.owner.unwrap();
+    // The daylight cleanup can run before the owner finishes a meal.
+    w.clear_stale_undertakings();
+    assert_eq!(w.designations.len(), 1);
+    decide::step(&mut w);
+    for _ in 0..5 * TICKS_PER_HOUR {
+        w.step();
+        if w.structures
+            .iter()
+            .any(|s| s.kind == Place::BarkShelter && s.progress >= 1.0 && s.owner == Some(owner))
+        {
+            assert!(!w
+                .items
+                .iter()
+                .any(|it| it.kind == Item::Log && it.count > 0));
+            return;
+        }
+    }
+    panic!("the poles never became cover");
+}
