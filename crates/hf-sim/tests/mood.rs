@@ -857,7 +857,7 @@ fn because_leans_by_the_worn_sum() {
 fn worn_routine_still_offsets_and_eases_stress() {
     use hf_sim::mind::ThoughtKind as T;
     use hf_sim::time::TICKS_PER_DAY;
-    // (mood as stored, stress after one strain pass, stress as it should be)
+    // (mood without temperament, stress after one strain pass, stress as it should be)
     let pass = |days: u64| {
         let (mut w, i, _) = party(5108, 1);
         let now = 10 * TICKS_PER_DAY + 900;
@@ -885,12 +885,13 @@ fn worn_routine_still_offsets_and_eases_stress() {
         let terms = hf_sim::systems::needs::mood_terms(a, now);
         a.mood = terms.iter().sum::<f32>().clamp(-1.0, 1.0);
         let (mood, calm) = (a.mood, a.genome.calm());
+        let temperament = a.dispositions.map_or(0.0, |d| 0.3 * (d.cheerfulness - 0.5));
         // The build: 0.05 of net trouble and a fifth of the quarrels' 0.45. The ease: by the
-        // 0.16 mood would be with nothing worn.
+        // 0.16 plus temperament that mood would be with nothing worn.
         let build = 0.14 * 0.03 * (1.3 - calm);
-        let ease = 0.005 * (0.5 + calm) * 1.16;
+        let ease = 0.005 * (0.5 + calm) * (1.16 + temperament);
         hf_sim::systems::strain::step(&mut w);
-        (mood, w.agents[i].stress, 0.2 + build - ease)
+        (mood - temperament, w.agents[i].stress, 0.2 + build - ease)
     };
     let (new, worn) = (pass(1), pass(10));
     assert!(close(new.0, 0.16), "{new:?}");
