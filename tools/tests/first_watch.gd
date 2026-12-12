@@ -34,6 +34,36 @@ func _exercise() -> String:
 	root.add_child(app)
 	app.set_process(false)
 	app.sim.set_threaded(false)
+	app._update_hud()
+	if not app.watch_strip.visible or app.bar_panel.visible or app.view.overlay.show_counts or app.view.world_marks.visible:
+		return "A new game did not open in quiet view"
+	var camera_at: Vector2 = app.cam.position
+	var speed: int = app.speed_idx
+	var original_digest: String = app.sim.state_digest()
+	app._push_feed([[app.sim.tick(), 0, 0, 1, 3, "A new world", "world_created"]])
+	if app.feed_box.visible or app.feed_log_lines.is_empty() or not app.toaster._items.is_empty():
+		return "Quiet view announced or lost the opening event"
+	await _click(app.watch_buttons.feedlog)
+	if not app.panels.is_open(&"feedlog"): return "The compact Events button lost the log"
+	await _click(app.watch_buttons.feedlog)
+	app.view.known_only = true
+	await _click(app.watch_buttons.hide)
+	if not app.world_only or app.watch_layer.visible or app.toaster.visible or app.view.name_tags.visible:
+		return "World-only mode still shows interface elements"
+	if not app.view.overlay.visible or not app.view.known_only or not app.view.overlay.world_only:
+		return "Hiding controls removed discovery fog"
+	var back := InputEventKey.new()
+	back.keycode = KEY_ESCAPE
+	back.pressed = true
+	app._unhandled_input(back)
+	if app.world_only or not app.watch_layer.visible or not app.view.known_only:
+		return "Escape did not restore the original view"
+	app.view.known_only = false
+	await _click(app.watch_buttons.details)
+	if app.quiet_view or not app.bar_panel.visible or not app.feed_box.visible or not app.view.overlay.show_counts:
+		return "Details did not restore the toolbar and feed"
+	if app.cam.position != camera_at or app.speed_idx != speed or original_digest != app.sim.state_digest():
+		return "Changing the presentation changed the world"
 	await _click(app.more_toggle)
 	if not app.bar_buttons["known"].is_visible_in_tree():
 		return "More did not expose secondary controls"
@@ -120,6 +150,13 @@ func _exercise() -> String:
 	if app.cam.position != Vector2(site.x + 0.5, site.y + 0.5) * app.TILE or app.view.view_z != site.z:
 		return "Camera missed the landing"
 	app._build_arrival(layer)
+	app._set_quiet(true)
+	if app.arrival_panel.visible: return "New arrivals covered quiet mode"
+	await _click(app.watch_buttons.arrivals)
+	if not app.arrival_panel.visible: return "Quiet view could not open arrivals"
+	await _click(app.arrival_toggle)
+	if app.arrival_panel.visible: return "Hide left arrival cards open"
+	await _click(app.watch_buttons.details)
 	app._refresh_arrival()
 	if not app.arrival_panel.visible or app.arrival_people.size() != 3:
 		return "Wrong number of arrival cards"

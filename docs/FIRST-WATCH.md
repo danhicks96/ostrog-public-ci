@@ -1,5 +1,13 @@
 # First watch
 
+## Watch the colony
+
+The default **Quiet** view keeps a small strip at the bottom of the map. Use **Pause**, **1×**, **3×** and **10×** there or use Space and the number keys. **People** opens the roster. **Events** opens the log. **Arrivals** brings up the three travellers after a fresh crossing. Urgent announcements still follow the alert preference.
+
+* **B** switches between Quiet and **Details**. Details restores the mission, feed, supplies, dawn letters, map annotations and full toolbar. Use **More** to reach the floor controls, timelapse, discovery view, alerts and bookmarks.
+* **I** or **Hide UI** leaves the world alone. Drag to pan and scroll to zoom. A left click, **I** or **Esc** brings the interface back. The first click only restores the controls. Discovery fog stays in place. An automatic pause on major events or the end of the story restores the interface.
+* The choice of view lasts for this session. A new game starts quietly. The clock and the camera continue at their existing settings when switching views.
+
 ## Follow a life
 
 In **Opening**, choose **The Missing Seven**. All ten travellers are Human. In **Travellers**, click a name to read about that person. **Swap in** changes the arriving party. **Reroll** changes the candidate. The three selected people arrive together. The whereabouts of the other seven stay hidden until someone finds evidence.
@@ -8,7 +16,7 @@ In **Opening**, choose **The Missing Seven**. All ten travellers are Human. In *
 * **Personality** shows temperament, expressed traits and beliefs. Check **Life & ties** for household members, formative events and apprenticeships. Two people who survived the same winter can draw different conclusions.
 * **Review current choices** jumps to the final page. Keep **Life paths** on for extended inheritance, childhood observation records and careers. **Enhanced decisions** is a separate experimental switch.
 
-At the crossing, use an arrival card to follow one traveller. **M** opens the accounts of the missing. **P → Sheet** opens a snapshot of a known person. **Refresh** keeps the same tab. **Health** shows injuries and needs. **Knowledge** includes techniques, stories, belongings and places remembered. Click **Inspect** and use **Why?** to follow decisions. “On their mind” describes recent concerns and does not prove what caused a particular choice.
+At the crossing, open **Arrivals** and use a card to follow one traveller. **M** opens the accounts of the missing. **P → Sheet** opens a snapshot of a known person. **Refresh** keeps the same tab. **Health** shows injuries and needs. **Knowledge** includes techniques, stories, belongings and places remembered. Click **Inspect** and use **Why?** to follow decisions. “On their mind” describes recent concerns and does not prove what caused a particular choice.
 
 Use **P → Trades** to find a worker, then **Waiting work** or **K** to see orders waiting at least an hour. **F10** toggles perception lines. **F11** changes the sense. **?** lists controls. These views do not assign work.
 

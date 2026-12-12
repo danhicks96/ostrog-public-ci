@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-12 — watching without the commentary
+
+One event could appear in the feed, above the map and over the people involved. The new [Quiet view](../FIRST-WATCH.md) opens with one strip. The full interface stays available through Details. [Mouse checks](../../tools/click_session.gd) exercise both layouts and use More to reach secondary controls.
+
 ## 2026-12-12 — recognising a traveller
 
 The old portrait had a different silhouette from the map and could show a head dressing for an unrelated injury. The roster, sheet and regular map now use the same drawing code. The [client check](../../tools/tests/first_watch.gd) also verifies that a reused drawing sheds its last occupant’s injuries.
