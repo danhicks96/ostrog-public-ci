@@ -12,6 +12,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
 mod character;
+mod colonies;
 mod packed_map;
 mod palette_swap;
 mod release_check;
@@ -3378,6 +3379,20 @@ impl SimHost {
             Some(w) => Vector2i::new(w.grid.z_min, w.grid.z_max),
             None => Vector2i::ZERO,
         }
+    }
+
+    #[func]
+    fn colony_watch(&self, discovery: bool) -> VarArray {
+        self.world()
+            .map(|w| colonies::rows(w, discovery))
+            .unwrap_or_default()
+    }
+
+    #[func]
+    fn colony_relief(&self, discovery: bool) -> PackedByteArray {
+        self.world()
+            .map(|w| PackedByteArray::from(colonies::relief(w, discovery).as_slice()))
+            .unwrap_or_default()
     }
 
     #[func]

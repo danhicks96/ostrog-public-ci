@@ -8,6 +8,15 @@ The default **Quiet** view keeps a small strip at the bottom of the map. Use **P
 * **I** or **Hide UI** leaves the world alone. Drag to pan and scroll to zoom. A left click, **I** or **Esc** brings the interface back. The first click only restores the controls. Discovery fog stays in place. An automatic pause on major events or the end of the story restores the interface.
 * The choice of view lasts for this session. A new game starts quietly. The clock and the camera continue at their existing settings when switching views.
 
+## Watch several colonies
+
+Choose **Colonies** in Quiet view, **More → Colonies** in Details, or press **Q**. Leave the map open to see the settlements together. The camera director waits while it is open. **Esc** or **Q** closes it.
+
+* Click a numbered marker or a matching name to zoom to that community’s current home and level. Use the list when markers overlap. **Return to landing** goes back to the original site even after a move. **Home** retains its usual focus on the largest community.
+* The white rectangle is the camera footprint. Dots are local people projected onto a surface map across all floors. A dot can be away from its own camp. Counts follow membership, including people on the road within this region. Each row shows up to two common activities. Hover for the full breakdown. An empty planning site can be a destination the movers have yet to reach.
+* New communities appear as they form. A move changes the marker. A dissolved community drops off the list. People and counts refresh twice a second during play. The terrain is a sampled relief of the region, updated less frequently.
+* Discovery view limits the map to explored cells and visible residents. Missing travellers stay hidden. In full view, away counts include people travelling outside the region. The camera can only enter places simulated on the active tile map. Use Legends for the wider world.
+
 ## Follow a life
 
 In **Opening**, choose **The Missing Seven**. All ten travellers are Human. In **Travellers**, click a name to read about that person. **Swap in** changes the arriving party. **Reroll** changes the candidate. The three selected people arrive together. The whereabouts of the other seven stay hidden until someone finds evidence.
@@ -52,6 +61,13 @@ With the current native extension and generated assets, run from the source root
 cargo test --locked -p hf-sim --test first_watch --test childhood --test senses --test vocations
 export XDG_DATA_HOME="$(mktemp -d)"
 tools/godot --headless --path godot -s "$PWD/tools/tests/first_watch.gd" -- --stage=demo --seed=7 --steps=0
+```
+
+To check the colony map, run the following with the same setup.
+
+```sh
+cargo test --locked -p hf-godot colonies::
+tools/godot --headless --path godot -s "$PWD/tools/tests/colony_watch.gd" -- --fresh --seed=7 --steps=0
 ```
 
 The Rust fixtures arrange births and working adults directly. They compare the same child under different conditions and test both orders of the adults in storage. They do not measure the frequency of a pairing, injury or apprenticeship in a natural campaign. The client fixture clicks through setup, reroll, arrival, trades and sheets, verifies identity and checks that viewing the world preserves its digest.
