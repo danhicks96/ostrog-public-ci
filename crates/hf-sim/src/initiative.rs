@@ -55,7 +55,8 @@ pub(crate) fn still_useful(w: &World, i: usize, d: &Designation) -> bool {
             .iter()
             .any(|it| it.kind.is_food() && it.place == ItemPlace::Ground(d.pos)),
         k if k.is_sleeping_place() => {
-            w.agents[i].aims.holds(AimKind::OwnBed)
+            (w.agents[i].aims.holds(AimKind::OwnBed)
+                || (crate::houses::individual_plans(w) && k.shelters_sleeper()))
                 && !w
                     .structures
                     .iter()
@@ -364,6 +365,7 @@ impl Supplies {
             .filter(|(_, k)| *k == recipe.station)
             .min_by_key(|(p, _)| (p.dist(a.pos), *p))?;
         Some(Proposal {
+            replaces: None,
             at: *at,
             job: Job::Craft(r),
             cause,
@@ -372,9 +374,112 @@ impl Supplies {
 }
 
 struct Proposal {
+    replaces: Option<crate::work::DesignationId>,
     at: TilePos,
     job: Job,
     cause: &'static str,
+}
+
+/// A witnessed shortage can change one unstarted order. Keep supply
+/// estimates local to the proposer and leave all leased or delivered work alone.
+fn alternative(
+    w: &World,
+    a: &Agent,
+    cid: CommunityId,
+    b: &Board,
+    s: &Supplies,
+) -> Option<Proposal> {
+    let sight = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
+    if sight <= 0 {
+        return None;
+    }
+    let here = settlement::Here::of(w, cid, *b.homes.get(&cid)?);
+    for d in &w.designations {
+        if d.done
+            || d.community != Some(cid)
+            || d.owner.is_some()
+            || d.work_left != d.work_total
+            || w.meta.tick.saturating_sub(d.created) < 2 * TICKS_PER_HOUR
+            || d.pos.z != a.pos.z
+            || d.pos.dist(a.pos) > sight
+            || d.requirements
+                .iter()
+                .any(|r| r.delivered > 0 || r.want.is_some())
+            || w.reservations.holder(ResKey::Designation(d.id)).is_some()
+        {
+            continue;
+        }
+        let (job, short, substitute, units, cause) = match d.kind {
+            Job::BuildWall(Material::WOOD) => (
+                Job::BuildWall(Material::STONE_BLOCK),
+                Item::Plank,
+                Item::StoneBlock,
+                1,
+                "short of planks, with a dressed block to hand",
+            ),
+            Job::BuildWall(Material::STONE_BLOCK) => (
+                Job::BuildWall(Material::WOOD),
+                Item::StoneBlock,
+                Item::Plank,
+                2,
+                "short of blocks, with timber to hand",
+            ),
+            Job::BuildFloor(Material::WOOD) => (
+                Job::BuildFloor(Material::STONE_BLOCK),
+                Item::Plank,
+                Item::StoneBlock,
+                1,
+                "short of floorboards, with stone to hand",
+            ),
+            Job::BuildFloor(Material::STONE_BLOCK) => (
+                Job::BuildFloor(Material::WOOD),
+                Item::StoneBlock,
+                Item::Plank,
+                1,
+                "short of paving blocks, with a plank to hand",
+            ),
+            // The outstanding roof order already counts its batten. Switching
+            // to shingles can use that same plank when the thatch runs out.
+            Job::BuildRoof(Material::THATCH) if s.covered.contains(&Item::Plank) => (
+                Job::BuildRoof(Material::WOOD),
+                Item::Thatch,
+                Item::Plank,
+                0,
+                "no thatch to finish the roof, but enough planks for shingles",
+            ),
+            _ => continue,
+        };
+        if s.covered.contains(&short)
+            || !s.enough(&[(substitute, units)])
+            || !crate::mind::perception::can_see(&w.grid, a.pos, d.pos)
+            || !w.nav.as_ref().is_some_and(|n| n.reach(a.pos, d.pos))
+        {
+            continue;
+        }
+        // Keep an existing order if its own community still has enough.
+        // A neighbour's stock or a private cache cannot fund this change.
+        let available = |kind| {
+            b.ground
+                .values()
+                .filter(|(p, k, _, _)| {
+                    *k == kind
+                        && here.holds(*p)
+                        && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, *p))
+                })
+                .map(|(_, _, n, _)| *n)
+                .sum::<u32>()
+        };
+        let owed = |kind| b.materials.get(&(cid, kind)).copied().unwrap_or_default();
+        if available(short) < owed(short) && available(substitute) >= owed(substitute) + units {
+            return Some(Proposal {
+                replaces: Some(d.id),
+                at: d.pos,
+                job,
+                cause,
+            });
+        }
+    }
+    None
 }
 
 fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal> {
@@ -385,6 +490,11 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
     let personal =
         w.policy.ambitions && a.aims.holds(AimKind::OwnBed) && !b.sleepers.contains(&a.id);
     let s = Supplies::known(w, a, cid, b);
+    if crate::houses::individual_plans(w) {
+        if let Some(change) = alternative(w, a, cid, b, &s) {
+            return Some(change);
+        }
+    }
     let cooperative = w.policy.version >= 3 && w.policy.cooperation;
     let needs_carpenter = |kind| {
         matches!(
@@ -441,6 +551,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
             {
                 if let Some(at) = b.site(w, a, home, &s) {
                     return Some(Proposal {
+                        replaces: None,
                         at,
                         job: Job::BuildStructure(Place::CarpenterBench, Material::WOOD),
                         cause: "because carpentry was needed and no free bench was known",
@@ -476,6 +587,33 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
             _ => None,
         })
         .max();
+    if crate::houses::individual_plans(w)
+        && !b.sleepers.contains(&a.id)
+        && ((w.weather.sky.wet() && a.wet > 0.0) || decide::damp_after_rest(a))
+        && !decide::rain_cover(w, a.pos)
+        && decide::nearby_cover(w, a).is_none()
+    {
+        // A wet person can act before acquiring a long-term ambition for a bed.
+        for kind in [Place::LeanTo, Place::Tent, Place::BarkShelter] {
+            if !s.enough(&structure_cost(kind)) {
+                continue;
+            }
+            if let Some(at) = b.site(w, a, home, &s) {
+                return Some(Proposal {
+                    replaces: None,
+                    at,
+                    job: Job::BuildStructure(kind, Material::WOOD),
+                    cause: if !w.weather.sky.wet() {
+                        "still damp after sleeping rough, to have cover ready for another night"
+                    } else if kind == Place::BarkShelter {
+                        "to strip bark from spare poles for a roof with no hides to hand"
+                    } else {
+                        "to get out of the rain with no dry place in sight"
+                    },
+                });
+            }
+        }
+    }
     if personal {
         use crate::project::HomeForm;
         let form = HomeForm::of(&a.species_def().habitat.builds);
@@ -489,6 +627,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
             if s.enough(&structure_cost(place)) {
                 if let Some(at) = b.site(w, a, home, &s) {
                     return Some(Proposal {
+                        replaces: None,
                         at,
                         job: Job::BuildStructure(place, Material::WOOD),
                         cause,
@@ -505,6 +644,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
         {
             if let Some(at) = b.site(w, a, home, &s) {
                 return Some(Proposal {
+                    replaces: None,
                     at,
                     job: Job::BuildStructure(Place::Tent, Material::WOOD),
                     cause: "after sleeping rough with only enough hides for a tent",
@@ -554,6 +694,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
     {
         if let Some(at) = b.site(w, a, home, &s).filter(|p| p.dist(home) <= 12) {
             return Some(Proposal {
+                replaces: None,
                 at,
                 job: Job::BuildStructure(Place::Hearth, Material::STONE_BLOCK),
                 cause: "to give the community a place to gather",
@@ -568,6 +709,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
             && s.enough(&structure_cost(Place::Chest))
         {
             return Some(Proposal {
+                replaces: None,
                 at,
                 job: Job::BuildStructure(Place::Chest, Material::WOOD),
                 cause: "after noticing food going off here",
@@ -621,9 +763,21 @@ pub fn step(w: &mut World) {
         {
             d.owner = Some(who);
         }
-        let what = format!("proposed work on {}", d.label());
-        board.post(&d);
-        w.designations.push(d);
+        let what = if let Some(old_id) = p.replaces {
+            let Some(old) = w.designations.iter_mut().find(|old| old.id == old_id) else {
+                continue;
+            };
+            let what = format!("changed the materials for the {}", d.label());
+            d.priority = old.priority;
+            *old = d;
+            board = Board::new(w);
+            what
+        } else {
+            let what = format!("proposed work on {}", d.label());
+            board.post(&d);
+            w.designations.push(d);
+            what
+        };
         w.agents[i]
             .work_cooldowns
             .insert(PROPOSED, now + 4 * TICKS_PER_HOUR);

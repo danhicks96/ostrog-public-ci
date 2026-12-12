@@ -832,9 +832,15 @@ fn home(w: &mut World, cid: CommunityId) {
     }
     // Who slept rough: the best builder among them speaks for it (first id on a tie).
     let rough = crate::mind::thoughts::ThoughtKind::SleptRough;
+    let exposed = |a: &crate::agents::Agent| {
+        crate::houses::individual_plans(w)
+            && a.wet >= 0.35
+            && w.weather.sky.wet()
+            && !super::decide::rain_cover(w, a.pos)
+    };
     let Some(i) = members(w, cid)
         .into_iter()
-        .filter(|&i| w.agents[i].thoughts.has(rough))
+        .filter(|&i| w.agents[i].thoughts.has(rough) || exposed(&w.agents[i]))
         .max_by(|&a, &b| {
             let (sa, sb) = (
                 w.agents[a].skills.level(Skill::Construction),
@@ -846,9 +852,29 @@ fn home(w: &mut World, cid: CommunityId) {
         return;
     };
     let source = w.agents[i].thoughts.source_of(rough);
-    let builds = w.agents[i].species_def().habitat.builds.clone();
-    let form = crate::project::HomeForm::of(&builds);
-    let because = format!("slept on the ground, {everyone} of them and {places} places to sleep");
+    let a = &w.agents[i];
+    use crate::project::HomeForm;
+    let mut form = HomeForm::of(&a.species_def().habitat.builds);
+    let mut because = if a.thoughts.has(rough) {
+        format!("slept on the ground, {everyone} of them and {places} places to sleep")
+    } else {
+        format!("caught in the rain, {everyone} of them and {places} places to sleep")
+    };
+    // Digging can be a practical first home even for people who normally
+    // build above ground. A taboo, usable timber or little experience of
+    // mining can each change the proposal. Siting and digging still follow.
+    if crate::houses::individual_plans(w)
+        && form == HomeForm::House
+        && (a.rough_nights >= 2 || exposed(a))
+        && a.skills.level(Skill::Mining) > a.skills.level(Skill::Construction)
+        && a.beliefs.lean(Topic::DeepDigging) >= -0.15
+        && count_kind(w, &here, ItemKind::Log) < 2
+        && count_kind(w, &here, ItemKind::Plank) < 4
+        && count_kind(w, &here, ItemKind::StoneBlock) < 2
+    {
+        form = HomeForm::Hollow;
+        because.push_str(", little building stock and more practice mining than building");
+    }
     propose(
         w,
         i,

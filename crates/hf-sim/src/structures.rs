@@ -47,15 +47,19 @@ pub enum StructureKind {
     /// Appended (#1081): a one-tile hide-and-pole shelter a person raises alone, the same
     /// day, from what lies about (D35, D36). Its own tile counts as roofed.
     LeanTo,
+    /// A lean-to roofed with overlapping sheets stripped from extra poles.
+    BarkShelter,
 }
 
 impl StructureKind {
-    /// Where one person sleeps: a bed, a tent, a nest, a lean-to (C57, #1081).
+    /// Carries its own roof even when it stands in the open.
+    pub fn shelters_sleeper(self) -> bool {
+        matches!(self, Self::Tent | Self::LeanTo | Self::BarkShelter)
+    }
+
+    /// Where one person sleeps, including open beds and nests.
     pub fn is_sleeping_place(self) -> bool {
-        matches!(
-            self,
-            StructureKind::Bed | StructureKind::Tent | StructureKind::Nest | StructureKind::LeanTo
-        )
+        self.shelters_sleeper() || matches!(self, Self::Bed | Self::Nest)
     }
 
     /// Furniture a person in a rage can smash. Not stone, not graves, not props holding a roof

@@ -8,6 +8,15 @@ The default **Quiet** view keeps a small strip at the bottom of the map. Use **P
 * **I** or **Hide UI** leaves the world alone. Drag to pan and scroll to zoom. A left click, **I** or **Esc** brings the interface back. The first click only restores the controls. Discovery fog stays in place. An automatic pause on major events or the end of the story restores the interface.
 * The choice of view lasts for this session. A new game starts quietly. The clock and the camera continue at their existing settings when switching views.
 
+## Watch several colonies
+
+Choose **Colonies** in Quiet view, **More → Colonies** in Details, or press **Q**. Leave the map open to see the settlements together. The camera director waits while it is open. **Esc** or **Q** closes it.
+
+* Click a numbered marker or a matching name to zoom to that community’s current home and level. Use the list when markers overlap. **Return to landing** goes back to the original site even after a move. **Home** retains its usual focus on the largest community.
+* The white rectangle is the camera footprint. Dots are local people projected onto a surface map across all floors. A dot can be away from its own camp. Counts follow membership, including people on the road within this region. Each row shows up to two common activities. Hover for the full breakdown. An empty planning site can be a destination the movers have yet to reach.
+* New communities appear as they form. A move changes the marker. A dissolved community drops off the list. People and counts refresh twice a second during play. The terrain is a sampled relief of the region, updated less frequently.
+* Discovery view limits the map to explored cells and visible residents. Missing travellers stay hidden. In full view, away counts include people travelling outside the region. The camera can only enter places simulated on the active tile map. Use Legends for the wider world.
+
 ## Follow a life
 
 In **Opening**, choose **The Missing Seven**. All ten travellers are Human. In **Travellers**, click a name to read about that person. **Swap in** changes the arriving party. **Reroll** changes the candidate. The three selected people arrive together. The whereabouts of the other seven stay hidden until someone finds evidence.
@@ -29,6 +38,20 @@ For compatible mixed parents the child keeps one parent's body plan. Human and H
 Children start with zero earned skill XP. A child past infancy can learn by watching a community adult work. Once an hour, an awake child considers work in sight, on the same level and within five tiles. Light, eye loss and obstacles matter. A distant or disliked adult may attract no attention. The provisional score combines proximity, personal opinion, aptitude and how appealing unfamiliar work is given curiosity and prior practice. Stable IDs break exact ties. The adult's proficiency affects how much can be learned after selection. A child cannot read the adult's hidden skill scores when choosing.
 
 **Skills → Learned by watching** shows the number of observations, total XP earned this way and last person watched for each skill. This is a compact summary. It does not attribute every XP gain to the last teacher. Watching may also teach a technique the worker knows. Career experience, class and personal memories do not pass through genes.
+
+## Shelter through the first rain
+
+These experiments use **Enhanced decisions** on Review. Existing baseline worlds keep their decision rules. The observer never picks a roof, a builder or a site.
+
+**Tonight.** A tired person in rain can walk to the dry part of an unfinished house or under visible rock and sleep on the ground there. They look up to eight tiles on their level, within their own sight, and check access, flooding, fires and how they feel about the spot. A bed exposed to rain can lose to dry ground. Wet sleepers periodically reconsider when cover is visible. A route can fail or a roof can fall before they arrive. Without an alternative, exhaustion can still put someone to sleep outside. A finished tent or lean-to shelters its tile. Sleeping on dry ground can still be uncomfortable.
+
+**Making shelter.** A wet adult with no dry spot in sight can propose a lean-to from two logs and two hides, or a tent with two logs and one hide. Without hides they can strip bark from three spare logs for a roof. This takes twice the work of pitching a tent. Striking that shelter later recovers a log, never a hide. A shower can end before the next daytime work review. A villager who is still damp and remembers a rough night can seek a dry place or propose shelter in clear weather. Warming up, sleeping in a bed or losing that memory removes the extra motive. The review checks what supplies they actually know how to reach. Hunger, fatigue and existing commitments can prevent a proposal. An order still needs someone to collect supplies and build it. At the morning review, exposure can motivate a home before the first rough night. When building stock is scarce, an experienced miner who normally lives in houses can propose a hollow after exposure or repeated rough nights. Their views on digging matter. The settlement looks for a suitable rock face or a place to dig down. Mining, stairs, fitting a door and furnishing the room remain separate work.
+
+**How the house grows.** The person marking out a room weighs distance from the gathering place, personal memories and familiarity with work there. A desire for company favors a shorter walk. Someone who values privacy can grow the floor in the other direction. A practiced builder also considers how much new wall an addition needs. The room still has to fit the ground. Builders bidding on individual wall jobs can favor continuing a visible run. One person marks the floor and others choose their own work. The footprint stays fixed during that stage. Further additions can change it.
+
+**Running short.** The initial wall orders can mix dressed blocks and planks. Corners get first use of spare blocks. When rain hits an incomplete building, workers can begin a supported roof section before the last wall goes up. A worker who sees an unstarted order waiting for material can propose a substitution during the daytime review. This applies to stone and wood walls and floors, and switching thatch to wood shingles. The alternative needs known, reachable spare stock. The old job must be at least two hours old, unclaimed, with no deliveries or work already invested. The new order has real costs. A reserved stack, an unfinished bundle or a private cache cannot supply a free tile. Unsupported roofs and excessive snow still cause real failures.
+
+**Limits.** Stock estimates and project priorities are shared at community level. Personal choices use bounded searches and provisional weights. A hollow is a home project and can outlast the storm. There is no automatic move into a larger house afterward. A person under rock deeper in the map can remain unaware of a better space on another floor. Neither an irregular outline nor a successful shelter is guaranteed.
 
 ## What leaves a mark?
 
@@ -52,6 +75,14 @@ With the current native extension and generated assets, run from the source root
 cargo test --locked -p hf-sim --test first_watch --test childhood --test senses --test vocations
 export XDG_DATA_HOME="$(mktemp -d)"
 tools/godot --headless --path godot -s "$PWD/tools/tests/first_watch.gd" -- --stage=demo --seed=7 --steps=0
+```
+
+To check the colony map, run the following with the same setup.
+
+```sh
+cargo test --locked -p hf-godot colonies::
+cargo test --locked -p hf-sim --test autonomy_projects --test grown_houses
+tools/godot --headless --path godot -s "$PWD/tools/tests/colony_watch.gd" -- --fresh --seed=7 --steps=0
 ```
 
 The Rust fixtures arrange births and working adults directly. They compare the same child under different conditions and test both orders of the adults in storage. They do not measure the frequency of a pairing, injury or apprenticeship in a natural campaign. The client fixture clicks through setup, reroll, arrival, trades and sheets, verifies identity and checks that viewing the world preserves its digest.

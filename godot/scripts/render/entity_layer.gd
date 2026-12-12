@@ -472,7 +472,7 @@ func _structure(i: int) -> void:
 	var kind: int = S[i + 4]
 	var active: bool = S[i + 6] == 1
 	var name: String = v.STRUCT_NAME[kind] if kind < v.STRUCT_NAME.size() else "crate"
-	var tex: Texture2D = v._tex("structures/%s.png" % name)
+	var tex: Texture2D = v._tex("structures/%s.png" % ("lean_to" if name == "bark_shelter" else name))
 	if tex == null:
 		return
 	var foot := Vector2(x * TILE, (y + 1) * TILE - 3)

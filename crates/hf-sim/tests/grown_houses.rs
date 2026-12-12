@@ -572,3 +572,119 @@ fn the_upper_room_sleepers_are_seated_too() {
     put(&mut w, StructureKind::Bed, up.offset(1, 0, 0));
     assert_eq!(hf_sim::houses::sleepers_in(&w, &plan), 3);
 }
+
+#[test]
+fn the_person_marking_the_floor_matters_but_cannot_skip_a_door_or_beds() {
+    use hf_sim::mind::{Dispositions, Skill};
+    let (mut w, cid) = valley(6703, 4);
+    let home = w.communities[0].home;
+    let near = home.offset(14, 12, 0);
+    let builder = w
+        .agents
+        .iter()
+        .position(|a| a.community == Some(cid) && a.of_age(w.meta.tick))
+        .unwrap();
+    w.agents[builder].skills.states[Skill::Construction as usize].level = 20.0;
+    let draw = |w: &mut World, sociability: f32| {
+        let a = &mut w.agents[builder];
+        a.dispositions = Some(Dispositions {
+            sociability,
+            ..Default::default()
+        });
+        let plan = hf_sim::houses::new_house(w, near, home, 4, 2).unwrap();
+        assert!(!plan.doors.is_empty());
+        assert!(layout(&plan, 2).beds.len() >= 4);
+        plan.floor.into_iter().collect::<BTreeSet<_>>()
+    };
+    assert_eq!(draw(&mut w, 0.0), draw(&mut w, 1.0));
+    w.policy = hf_sim::policy::DecisionPolicy::enhanced();
+    let private = draw(&mut w, 0.0);
+    let sociable = draw(&mut w, 1.0);
+    assert_ne!(private, sociable);
+    let total = |f: &BTreeSet<TilePos>| f.iter().map(|p| p.dist(home)).sum::<i32>();
+    assert!(total(&private) * sociable.len() as i32 > total(&sociable) * private.len() as i32);
+    assert_eq!(draw(&mut w, 0.0), private);
+}
+
+#[test]
+fn dressed_blocks_can_run_out_partway_around_one_house() {
+    use hf_sim::items::ItemKind;
+    let (mut w, cid) = valley(6701, 2);
+    w.policy = hf_sim::policy::DecisionPolicy::enhanced();
+    let home = w.communities[0].home;
+    w.items.retain(|it| it.kind != ItemKind::StoneBlock);
+    w.drop_item(ItemKind::StoneBlock, 8, home);
+    a_morning(&mut w, cid);
+    let mut stone = 0;
+    let mut wood = 0;
+    let mut doors = 0;
+    for d in &w.designations {
+        match d.kind {
+            DesignationKind::BuildWall(Material::STONE_BLOCK) => {
+                assert_eq!(
+                    d.missing().collect::<Vec<_>>(),
+                    vec![(ItemKind::StoneBlock, 1)]
+                );
+                stone += 1;
+            }
+            DesignationKind::BuildWall(Material::WOOD) => {
+                assert_eq!(d.missing().collect::<Vec<_>>(), vec![(ItemKind::Plank, 2)]);
+                wood += 1;
+            }
+            DesignationKind::BuildDoor => doors += 1,
+            _ => continue,
+        }
+        assert!(!d.done);
+        assert_ne!(w.grid.get(d.pos).shape, hf_sim::world::Shape::Wall);
+    }
+    assert!(
+        stone > 0 && stone <= 8 && wood > 0,
+        "{stone} stone, {wood} timber"
+    );
+    assert_eq!(doors, 1);
+    assert_eq!(
+        w.items
+            .iter()
+            .filter(|it| it.kind == ItemKind::StoneBlock)
+            .map(|it| it.count)
+            .sum::<u32>(),
+        8
+    );
+}
+
+#[test]
+fn rain_prompts_a_supported_roof_before_the_last_wall() {
+    let (mut w, cid) = valley(6701, 2);
+    w.policy = hf_sim::policy::DecisionPolicy::enhanced();
+    a_morning(&mut w, cid);
+    w.weather.sky = hf_sim::systems::weather::Sky::Rain;
+    next_hour(&mut w);
+    let roof = |w: &World| {
+        w.designations
+            .iter()
+            .find(|d| matches!(d.kind, DesignationKind::BuildRoof(_)))
+            .map(|d| d.pos)
+    };
+    assert_eq!(roof(&w), None);
+    let plan = hf_sim::houses::plan(&w, w.communities[0].house_sites[0]);
+    let q = w
+        .designations
+        .iter()
+        .find(|d| {
+            matches!(d.kind, DesignationKind::BuildWall(_))
+                && plan
+                    .floor
+                    .iter()
+                    .any(|p| p.dist(d.pos) == 1 && (p.x == d.pos.x || p.y == d.pos.y))
+        })
+        .unwrap()
+        .pos;
+    w.grid.set(q, Tile::solid(Material::WOOD));
+    w.designations.retain(|d| d.pos != q);
+    next_hour(&mut w);
+    let at = roof(&w).expect("a dry corner while the perimeter is still open");
+    assert_eq!(at.dist(q), 1);
+    assert!(hf_sim::building::supported(&w, at));
+    assert!(!w.roofs.contains_key(&at));
+    assert!(!wall_orders(&w).is_empty());
+}

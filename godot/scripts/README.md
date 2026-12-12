@@ -3,6 +3,7 @@
 [Client map](../README.md) · [Root map](../../README.md#architecture-map)
 
 [main.gd](main.gd) runs the scene, handles input and requests ticks from the native bridge.
+[colony_watch.gd](colony_watch.gd) draws the live regional map using the [colony view](../../crates/hf-godot/src/colonies.rs).
 [setup.gd](setup.gd) handles new-world choices. [history_panel.gd](history_panel.gd) manages the selected
 year, group and page of the read-only colony record. [world_view.gd](world_view.gd) reads a Rust
 snapshot and coordinates the [renderers](render/). [Audio](audio/) consumes sound and music cues;
