@@ -8,6 +8,10 @@ One event could appear in the feed, above the map and over the people involved. 
 
 The old portrait had a different silhouette from the map and could show a head dressing for an unrelated injury. The roster, sheet and regular map now use the same drawing code. The [client check](../../tools/tests/first_watch.gd) also verifies that a reused drawing sheds its last occupant’s injuries.
 
+## 2026-12-12 — consistent expiry of floor deposits (#1091)
+
+A profiled simulation skipped weather cleanup after each tick. Both stepping paths now age deposits in the same way. The [first watch tests](../../crates/hf-sim/tests/first_watch.rs) also check that overlapping substances and distinct levels survive a save without giving a bystander an injury.
+
 ## 2026-12-12 — the first view and a change of world
 
 The settlement centre could put new arrivals behind the feed. Fresh crossings now frame the portal and leave manual camera choices alone. Arrival cards and the trade directory clear when a world is replaced. A previous map's lighting texture could have incompatible dimensions, so the client now discards the sky mask too. See [first_watch.gd](../../tools/tests/first_watch.gd).
