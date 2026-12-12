@@ -94,6 +94,9 @@ impl World {
             last_bed: None,
             bereaved: Vec::new(),
             aims: Default::default(),
+            intent: Default::default(),
+            experience: Default::default(),
+            cooperation: Default::default(),
             work_cooldowns: Default::default(),
             tool: None,
             weapon: None,
@@ -211,7 +214,7 @@ impl World {
         let id = self.alloc_agent_id();
         let tick = self.meta.tick;
         let mut r = stream(self.meta.seed, &[purpose::AGENT_BIRTH, id.0 as u64, tick]);
-        let (mg, fg, pos, community, kind, mother_kind, mother_rite, mother_culture, body) = {
+        let (parents, pos, community, kind, mother_kind, mother_rite, mother_culture, body) = {
             let m = self.agents.iter().find(|a| a.id == mother)?;
             let f = self.agents.iter().find(|a| a.id == father)?;
             // A child of two kinds is one parent's kind whole, drawn even (P9, decision 1):
@@ -222,8 +225,7 @@ impl World {
                 m
             };
             (
-                m.genome,
-                f.genome,
+                [(mother, m.people, m.genome), (father, f.people, f.genome)],
                 m.pos,
                 m.community,
                 of.people,
@@ -233,7 +235,7 @@ impl World {
                 (m.people != f.people).then_some(of.genome.body),
             )
         };
-        let mut genome = crate::genetics::Genome::inherit(&mg, &fg, &mut r);
+        let mut genome = crate::lineage::child(self, id, parents, &mut r);
         if let Some(b) = body {
             genome.body = b;
         }
@@ -275,6 +277,9 @@ impl World {
             last_bed: None,
             bereaved: Vec::new(),
             aims: Default::default(),
+            intent: Default::default(),
+            experience: Default::default(),
+            cooperation: Default::default(),
             work_cooldowns: Default::default(),
             tool: None,
             weapon: None,

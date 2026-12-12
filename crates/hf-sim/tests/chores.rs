@@ -160,3 +160,71 @@ fn nobody_mends_while_hungry() {
     }
     assert_eq!(condition(&w, sid), 0.4);
 }
+
+/// OST-820 (#279): a dirty floor is swept. The same secure camp, the stockpile sound, and a
+/// house of the resident's community whose floor is at dirt 0.7 (mud walked in at its way in,
+/// OST-318). An orderly resident sweeps it of their own: below 0.3 within the day.
+#[test]
+fn a_dirty_floor_is_swept() {
+    use hf_sim::houses::room_stats;
+    use hf_sim::society::HousePlan;
+    let (mut w, i, sid) = camp(0.5, 0.95, true);
+    w.structures
+        .iter_mut()
+        .find(|s| s.id == sid)
+        .unwrap()
+        .condition = 1.0;
+    w.agents[i].dispositions = Some(Dispositions {
+        order: 0.9,
+        ..Dispositions::default()
+    });
+    let mut floor = Vec::new();
+    for y in 23..26 {
+        for x in 14..18 {
+            floor.push(TilePos::new(x, y, 2));
+        }
+    }
+    let plan = HousePlan {
+        floor: floor.clone(),
+        ..HousePlan::default()
+    };
+    let cid = w.agents[i].community.expect("the party has a community");
+    {
+        let c = w.communities.iter_mut().find(|c| c.id == cid).unwrap();
+        c.house_sites.push(floor[0]);
+        c.house_stage.push(3);
+        c.house_plans.push(plan.clone());
+    }
+    w.floor_dirt.insert(TilePos::new(17, 24, 2), 0.5);
+    w.floor_dirt.insert(TilePos::new(16, 24, 2), 0.2);
+    let dirt = |w: &World| room_stats(w, &plan, 1).dirt;
+    assert!((dirt(&w) - 0.7).abs() < 1e-4, "starts at {}", dirt(&w));
+    assert!(w.designations.is_empty(), "no planner order is posted");
+    let mut taken = None;
+    for _ in 0..TICKS_PER_DAY {
+        w.step();
+        if taken.is_none() {
+            if let Activity::Working { plan } = &w.agents[i].activity {
+                taken = w
+                    .designations
+                    .iter()
+                    .find(|d| {
+                        d.id == plan.designation && matches!(d.kind, DesignationKind::Sweep(_))
+                    })
+                    .map(|d| (d.kind, d.owner));
+            }
+        }
+        if dirt(&w) < 0.3 {
+            break;
+        }
+    }
+    let (kind, owner) = taken.expect("the orderly resident never took up the sweeping");
+    assert_eq!(kind, DesignationKind::Sweep(TilePos::new(15, 24, 2)));
+    assert_eq!(owner, Some(w.agents[i].id), "a chore of their own");
+    assert!(
+        dirt(&w) < 0.3,
+        "the floor is still at {} after a day (tick {})",
+        dirt(&w),
+        w.meta.tick
+    );
+}

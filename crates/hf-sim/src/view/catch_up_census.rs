@@ -228,7 +228,7 @@ fn line_matches_kind(line: &str, kind: &str) -> bool {
         "born" => line.contains("was born"),
         "paired" => line.contains("became partners"),
         "arrived" => line.contains("arrived."),
-        "left" => line.contains("left the valley"),
+        "left" => line.contains("left the region"),
         _ => false,
     }
 }

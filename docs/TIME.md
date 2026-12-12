@@ -89,7 +89,9 @@ walker is a feel question left open for the maintainer (WP-05 5.5); D90 records 
 Founders remain recognisable for weeks of ambient running; generational change happens over a
 month at the default pace and within a week at 3×.
 
-## Provisional CPU budgets (derived, revised by measurement in STATUS.md)
+## Provisional CPU budgets
+
+See the [performance targets](DEFINITION_OF_DONE.md) and [measurements](STATUS.md).
 
 | Viewing mode | Tick budget at 300 inhabitants |
 |---|---|

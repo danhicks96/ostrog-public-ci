@@ -74,6 +74,8 @@ func _click_at(pos: Vector2, label: String, hold: float = 0.0) -> void:
 	_log("MOUSE_CLICK (%.1f, %.1f) -> %s" % [pos.x, pos.y, label])
 
 func _click_button(btn: Button, label: String) -> void:
+	if btn != null and main.more_panel.is_ancestor_of(btn) and not main.more_panel.visible:
+		await _click_button(main.more_toggle, "Expand More")
 	if btn == null or not btn.is_visible_in_tree():
 		_check(false, "button visible for click: " + label)
 		return
@@ -169,6 +171,9 @@ func _run() -> void:
 		var close_help := _find_button(main.help_panel, "Close")
 		await _click_button(close_help, "Close initial Help panel")
 		_check(not main.panels.is_open(&"help"), "initial Help panel closed by mouse click")
+
+	if main.quiet_view:
+		await _click_button(main.watch_buttons.details, "Expand Details")
 
 	# Ensure camera director is off so camera position assertions are deterministic; toggle via bar button.
 	if main.director_on:
@@ -348,13 +353,16 @@ func _run() -> void:
 	await _click_button(close_hlp, "Help panel Close button")
 	_check(not main.panels.is_open(&"help"), "clicking Close on Help panel closes it")
 
-	# 9. Click ▼ Bar to hide the bottom command bar, and ▲ Bar to restore it (09_bar_hidden_clean_view.png, 10_bar_restored.png).
-	await _click_button(main.bar_toggle_btn, "Bottom-right ▼ Bar hide button")
-	_check(not main.bar_panel.visible and main.bar_toggle_btn.text.contains("▲"), "clicking ▼ Bar hides the bottom command bar")
+	# 9. Fold the full interface, hide all controls, restore with a single click.
+	await _click_button(main.bar_toggle_btn, "Quiet view")
+	_check(main.watch_strip.visible and not main.bar_panel.visible, "Quiet replaces the full bottom bar")
+	await _click_button(main.watch_buttons.hide, "Hide UI")
+	_check(main.world_only and not main.watch_layer.visible, "the whole map is clear")
 	await _save_shot("09_bar_hidden_clean_view.png")
-
-	await _click_button(main.bar_toggle_btn, "Bottom-right ▲ Bar show button")
-	_check(main.bar_panel.visible and main.bar_toggle_btn.text.contains("▼"), "clicking ▲ Bar restores the bottom command bar")
+	await _click_at(Vector2(420,315), "Restore the previous view")
+	_check(not main.world_only and main.watch_strip.visible, "a click restores Quiet")
+	await _click_button(main.watch_buttons.details, "Details")
+	_check(main.bar_panel.visible and main.bar_toggle_btn.text.contains("▼"), "Details restores the bottom command bar")
 	await _save_shot("10_bar_restored.png")
 
 	_log("SUMMARY: %d passed, %d failed (0 keyboard events used)" % [checks_passed, failures])

@@ -114,7 +114,7 @@ impl Dispositions {
 }
 
 impl crate::agents::Agent {
-    fn current_dispositions(&self) -> Option<Dispositions> {
+    pub(crate) fn current_dispositions(&self) -> Option<Dispositions> {
         let pain = self.body.worst_wound().max(self.body.ill());
         self.dispositions.map(|d| {
             d.expressed(&self.needs, self.mood, self.stress, pain)
@@ -237,6 +237,16 @@ impl crate::agents::Agent {
             Some(d) => 0.4 + 0.9 * d.industry,
             None if self.traits.has(crate::mind::Trait::Industrious) => 1.21,
             None if self.traits.has(crate::mind::Trait::Easygoing) => 0.49,
+            None => 0.85,
+        }
+    }
+
+    /// Appended (OST-820): how readily they sweep a dirty floor nobody asked them to: 0.4 + 0.9 ×
+    /// order, so the orderly are the ones seen at it. A legacy person reads by the tidy trait.
+    pub fn sweep_weight(&self) -> f32 {
+        match self.current_dispositions() {
+            Some(d) => 0.4 + 0.9 * d.order.clamp(0.0, 1.0),
+            None if self.traits.has(crate::mind::Trait::Tidy) => 1.21,
             None => 0.85,
         }
     }

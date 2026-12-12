@@ -314,3 +314,29 @@ fn a_parent_wakes_and_goes_to_a_child_hurt_at_night() {
         cases.join(" ")
     );
 }
+
+#[test]
+fn a_child_at_a_workshop_does_not_sound_like_a_child_in_distress() {
+    use hf_sim::mind::{Reading, SoundKind};
+    use hf_sim::systems::perceive::{hear, Sound};
+    let (mut w, i) = lying_down(463, 22, 0.2, 1.0);
+    let at = w.agents[i].pos.offset(1, 0, 0);
+    let child = w.spawn_agent(Species::Person, at);
+    w.agents[i].children.push(child);
+    w.sounds.push(Sound {
+        at,
+        loudness: SoundKind::Workshop.loudness(),
+        kind: SoundKind::Workshop,
+        source: Some(child),
+        event: None,
+    });
+    hear(&mut w);
+    let parent = &w.agents[i];
+    assert!(parent
+        .learning
+        .observations
+        .iter()
+        .any(|o| { o.reading == Some(Reading::Heard(SoundKind::Workshop)) }));
+    assert!(parent.activity.is_asleep());
+    assert!(parent.heard_cry.is_none());
+}

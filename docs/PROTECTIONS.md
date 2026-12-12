@@ -1,12 +1,13 @@
 # Automated protections
 
-Every automatic check on this repository, what it guards, and what it needs. All workflows
-declare least-privilege `permissions:`, pin third-party actions to a commit SHA (with the
-version in a comment), and skip the Rust build, so none of them slows `ci`.
+The [repository settings](REPO-SETTINGS.md) distinguish required contexts from additional checks.
+Workflow paths below are relative to [the GitHub configuration](../.github/).
 
 | Protection | File | Guards against | Runs | Needs |
 |---|---|---|---|---|
-| ci (rust, hygiene, export-structure, digests) | `workflows/ci.yml` | Broken code, identifying details in a PR | PRs, daily | nothing |
+| CI | `workflows/ci.yml` | Rust tests, platform digests, source export and docs | PRs, default branch pushes, daily and manual runs | Full suites depend on changed paths and event |
+| Public hygiene and commit attribution | `workflows/hygiene.yml` | Identifiers and attribution | PRs and default branch pushes | [Hygiene rules](HYGIENE.md) |
+| Issue hygiene | `workflows/issue-hygiene.yml` | Public issue title and body | Open, edit, reopen | Issue permissions |
 | Dependabot version updates | `dependabot.yml` | Stale cargo, actions and pip dependencies. Weekly, grouped minor/patch, 7-day cooldown, capped (3 cargo, 2 actions, 1 pip). `rayon` and major bumps of format-critical crates are ignored on purpose | Mondays | nothing |
 | cargo-deny | `workflows/security-audit.yml`, `deny.toml` | Known advisories, yanked crates, licences incompatible with GPL-3.0-or-later, unknown registries | Weekly, and PRs touching Cargo files | nothing |
 | Dependency review | `workflows/dependency-review.yml` | A PR adding a vulnerable or disallowed-licence dependency | PRs touching manifests | Public repo, or GitHub Code Security on a private one (the job tolerates its absence while private) |
@@ -26,7 +27,7 @@ steps).
 
 - Dependabot alerts and Dependabot security updates (security PRs ignore the caps above).
 - Secret scanning and push protection; private vulnerability reporting.
-- A branch ruleset on `main` requiring `rust`, `hygiene` and `export-structure`. Add
+- A branch ruleset on `main` requiring `rust`, `hygiene`, `commit-attribution` and `export-structure`. Add
   `deny`, `actionlint` and `zizmor` as required checks once each has run green once. Do not
   require `analyze` (CodeQL), `review` or `analysis` while the repo is private, since they
   are skipped or tolerated there.

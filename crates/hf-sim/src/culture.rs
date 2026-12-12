@@ -34,6 +34,8 @@ pub enum CustomKind {
     /// The community favours building upward when a household needs another room (#483).
     /// The custom's origin and narrative retain why that preference was learned.
     UpperStorey,
+    /// A lesson passed on repeatedly, renewed by successful teaching.
+    Apprenticeship,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -48,6 +50,9 @@ pub struct Custom {
     /// 0..1; renewed by observance, fading otherwise; lapses below 0.1.
     pub intensity: f32,
     pub adopted_by: Vec<AgentId>,
+    /// Who heard it told at the hearth and did not take it up, and when (OST-536).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heard_not_taken: Vec<(AgentId, u64)>,
     pub formed: u64,
     pub lapsed: bool,
     /// How many times it was taught onward (versions in the taught history).
@@ -75,6 +80,7 @@ impl Custom {
                     None => format!("roof with {roof}"),
                 }
             }
+            CustomKind::Apprenticeship => "train others to carry on the trade".into(),
             CustomKind::UpperStorey => "build upward when another room is needed".into(),
             CustomKind::Welcome(n) => (match n {
                 crate::society::WelcomeNorm::Open => "take in every stranger",

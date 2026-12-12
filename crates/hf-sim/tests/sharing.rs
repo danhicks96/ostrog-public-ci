@@ -516,3 +516,258 @@ fn the_sharing_line_names_the_engine() {
     assert!(line_of(Engine::Steady).contains(" engine Steady "));
     assert!(!line_of(Engine::Steady).contains("Whimsical"));
 }
+
+// OST-378: food a household stows in its house, where its chest stands, is the household's.
+
+/// A 7×6 house of `cid` at `origin`: its floor is the 5×4 inside (`houses::old_plan`), with a
+/// finished chest on the floor's north-west corner when `chest`. Returns its index.
+fn house(w: &mut World, cid: CommunityId, origin: TilePos, chest: bool) -> u16 {
+    let c = w.communities.iter_mut().find(|c| c.id == cid).unwrap();
+    c.house_sites.push(origin);
+    c.house_plans.push(hf_sim::houses::old_plan(origin));
+    c.house_stage.push(3);
+    let k = c.house_sites.len() as u16 - 1;
+    if chest {
+        w.place_structure(
+            hf_sim::structures::StructureKind::Chest,
+            origin.offset(1, 1, 0),
+            hf_sim::world::Material::WOOD,
+            false,
+        );
+    }
+    k
+}
+
+/// `who` takes `n` of the stack `item` where it lies and, if `to` is given, sets what they
+/// carry down there: a haul's last steps (systems/work.rs), run one at a time. Returns what
+/// they carry or, when it was set down, None.
+fn haul(
+    w: &mut World,
+    who: AgentId,
+    item: hf_sim::ids::ItemId,
+    n: u32,
+    to: Option<TilePos>,
+) -> Option<hf_sim::ids::ItemId> {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::{Designation, DesignationKind, Plan, Step};
+    let (kind, at) = {
+        let it = w.items.iter().find(|it| it.id == item).unwrap();
+        let ItemPlace::Ground(at) = it.place else {
+            panic!("not on the ground: {:?}", it.place)
+        };
+        (it.kind, at)
+    };
+    let d = w.alloc_designation_id();
+    w.designations.push(Designation {
+        id: d,
+        kind: DesignationKind::Haul,
+        pos: at,
+        requirements: Vec::new(),
+        work_left: 0,
+        work_total: 0,
+        max_workers: 1,
+        priority: 9,
+        created: w.tick(),
+        failures: 0,
+        done: false,
+        community: None,
+        owner: None,
+    });
+    let i = w.agents.iter().position(|a| a.id == who).unwrap();
+    w.agents[i].pos = at;
+    let mut steps = vec![Step::PickUp { item, count: n }];
+    if let Some(to) = to {
+        steps.push(Step::DropAt {
+            to,
+            kind,
+            for_site: None,
+        });
+    }
+    w.agents[i].activity = Activity::Working {
+        plan: Plan {
+            designation: d,
+            steps,
+            cursor: 0,
+            label: "hauling".into(),
+        },
+    };
+    hf_sim::systems::work::run(w, i);
+    if let Some(to) = to {
+        w.agents[i].pos = to;
+        hf_sim::systems::work::run(w, i);
+    }
+    w.items
+        .iter()
+        .find(|it| it.place == ItemPlace::Carried(who))
+        .map(|it| it.id)
+}
+
+/// The stacks of `kind` on the ground at `p`: (count, keeper), largest first.
+fn stacks_at(w: &World, kind: ItemKind, p: TilePos) -> Vec<(u32, Option<hf_sim::items::Keeper>)> {
+    let mut v: Vec<_> = w
+        .items
+        .iter()
+        .filter(|it| it.kind == kind && it.place == ItemPlace::Ground(p))
+        .map(|it| (it.count, it.kept_by))
+        .collect();
+    v.sort_by_key(|s| std::cmp::Reverse(s.0));
+    v
+}
+
+/// A's first house (20,20) has no chest, its second (36,36) has one, and B's only house (44,44)
+/// has one. Berries hauled across a floor are kept by that house: A's second, house 1; B's
+/// house 0, not A's house 0; and in A's chestless house, nobody. A part taken out again is
+/// nobody's while what is left stays kept; a kept stack moved out by other means is nobody's
+/// at the next lease sweep.
+#[test]
+fn food_stowed_by_a_house_chest_is_kept_by_that_house() {
+    use hf_sim::items::Keeper;
+    let (mut w, a, b) = meadow();
+    let bare = house(&mut w, a, TilePos::new(20, 20, 2), false);
+    let home = house(&mut w, a, TilePos::new(36, 36, 2), true);
+    let theirs = house(&mut w, b, TilePos::new(44, 44, 2), true);
+    assert_eq!((bare, home, theirs), (0, 1, 0));
+    let mum = person(&mut w, Some(a), 38, 38, 2, 0.9);
+    let neighbour = person(&mut w, Some(b), 46, 46, 2, 0.9);
+
+    // Stowed in A's house with the chest: A's house 1 keeps it.
+    let t = TilePos::new(39, 38, 2);
+    let food = w.create_item(
+        ItemKind::Berries,
+        5,
+        ItemPlace::Ground(TilePos::new(38, 38, 2)),
+        0.6,
+        "test",
+    );
+    assert_eq!(haul(&mut w, mum, food, 5, Some(t)), None);
+    assert_eq!(
+        stacks_at(&w, ItemKind::Berries, t),
+        vec![(5, Some(Keeper::House(a, home)))]
+    );
+
+    // In B's house: B's, though it is house 0 like A's chestless one.
+    let u = TilePos::new(47, 46, 2);
+    let food = w.create_item(
+        ItemKind::Berries,
+        4,
+        ItemPlace::Ground(TilePos::new(46, 46, 2)),
+        0.6,
+        "test",
+    );
+    haul(&mut w, neighbour, food, 4, Some(u));
+    assert_eq!(
+        stacks_at(&w, ItemKind::Berries, u),
+        vec![(4, Some(Keeper::House(b, theirs)))]
+    );
+
+    // In A's house with no chest: nobody's.
+    let v = TilePos::new(23, 22, 2);
+    let food = w.create_item(
+        ItemKind::Berries,
+        3,
+        ItemPlace::Ground(TilePos::new(22, 22, 2)),
+        0.6,
+        "test",
+    );
+    haul(&mut w, mum, food, 3, Some(v));
+    assert_eq!(stacks_at(&w, ItemKind::Berries, v), vec![(3, None)]);
+
+    // Two taken out of the chest's store: the two carried are nobody's, the three left are
+    // still the house's.
+    let kept = w
+        .items
+        .iter()
+        .find(|it| it.place == ItemPlace::Ground(t))
+        .unwrap()
+        .id;
+    let carried = haul(&mut w, mum, kept, 2, None).expect("carrying two");
+    let c = w.items.iter().find(|it| it.id == carried).unwrap();
+    assert_eq!((c.count, c.kept_by), (2, None));
+    assert_eq!(
+        stacks_at(&w, ItemKind::Berries, t),
+        vec![(3, Some(Keeper::House(a, home)))]
+    );
+    w.items.retain(|it| it.id != carried);
+    // The rest taken whole: nobody's.
+    let carried = haul(&mut w, mum, kept, 3, None).expect("carrying three");
+    assert_eq!(carried, kept);
+    assert_eq!(
+        w.items.iter().find(|it| it.id == kept).unwrap().kept_by,
+        None
+    );
+
+    // B's stack pushed out of the house by something other than a haul is nobody's at the
+    // next sweep of leases, and not before.
+    let theirs_id = w
+        .items
+        .iter()
+        .find(|it| it.place == ItemPlace::Ground(u))
+        .unwrap()
+        .id;
+    let out = TilePos::new(52, 46, 2);
+    w.items
+        .iter_mut()
+        .find(|it| it.id == theirs_id)
+        .unwrap()
+        .place = ItemPlace::Ground(out);
+    w.meta.tick += 1;
+    hf_sim::systems::work::sweep(&mut w);
+    assert_eq!(
+        stacks_at(&w, ItemKind::Berries, out),
+        vec![(4, Some(Keeper::House(b, theirs)))]
+    );
+    w.meta.tick =
+        (w.meta.tick / hf_sim::systems::work::LEASE_SWEEP + 1) * hf_sim::systems::work::LEASE_SWEEP;
+    hf_sim::systems::work::sweep(&mut w);
+    assert_eq!(stacks_at(&w, ItemKind::Berries, out), vec![(4, None)]);
+}
+
+/// Four berries stowed at `t` in A's house with the chest. Three more made on that tile (the
+/// store's harvest) lie beside them, not in them; two more hauled there join the household's
+/// four, not the store's three. Carried out to where two of the store's lie, the six are
+/// nobody's and join those two.
+#[test]
+fn kept_stacks_do_not_merge_with_the_store() {
+    use hf_sim::items::Keeper;
+    let (mut w, a, _) = meadow();
+    let home = house(&mut w, a, TilePos::new(36, 36, 2), true);
+    let mum = person(&mut w, Some(a), 38, 38, 2, 0.9);
+    let t = TilePos::new(39, 38, 2);
+    let s = TilePos::new(38, 38, 2);
+    let food = w.create_item(ItemKind::Berries, 4, ItemPlace::Ground(s), 0.6, "test");
+    haul(&mut w, mum, food, 4, Some(t));
+    let ours = Some(Keeper::House(a, home));
+    assert_eq!(stacks_at(&w, ItemKind::Berries, t), vec![(4, ours)]);
+
+    let store = w.create_item(ItemKind::Berries, 3, ItemPlace::Ground(t), 0.6, "harvest");
+    assert_ne!(store, food);
+    assert_eq!(
+        stacks_at(&w, ItemKind::Berries, t),
+        vec![(4, ours), (3, None)]
+    );
+
+    let more = w.create_item(ItemKind::Berries, 2, ItemPlace::Ground(s), 0.6, "test");
+    haul(&mut w, mum, more, 2, Some(t));
+    assert_eq!(
+        stacks_at(&w, ItemKind::Berries, t),
+        vec![(6, ours), (3, None)]
+    );
+
+    let yard = TilePos::new(30, 38, 2);
+    w.create_item(
+        ItemKind::Berries,
+        2,
+        ItemPlace::Ground(yard),
+        0.6,
+        "harvest",
+    );
+    let kept = w
+        .items
+        .iter()
+        .find(|it| it.place == ItemPlace::Ground(t) && it.kept_by.is_some())
+        .unwrap()
+        .id;
+    haul(&mut w, mum, kept, 6, Some(yard));
+    assert_eq!(stacks_at(&w, ItemKind::Berries, yard), vec![(8, None)]);
+    assert_eq!(stacks_at(&w, ItemKind::Berries, t), vec![(3, None)]);
+}

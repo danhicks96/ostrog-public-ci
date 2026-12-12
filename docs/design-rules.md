@@ -1,8 +1,7 @@
 # Standing design rules
 
-The owner's rules for how Ostrog works. They bind every checkpoint; where the code does not
-yet follow one, the gap is named here and in docs/history/PLAN-NEXT.md. Each rule has its decision
-number in DECISIONS.md.
+These rules guide every checkpoint. The numbered decisions are in the [decision record](DECISIONS.md).
+See [current status](STATUS.md) and [work queues](WORK-QUEUES.md) for implementation gaps.
 
 ## 1. Everything built after the arrival is grown, not set down (D35)
 
