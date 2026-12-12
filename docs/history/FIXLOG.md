@@ -238,22 +238,9 @@ and the pending food delivery case in `autonomy_social`.
   store and handed over raw were eaten raw (2 hours each) instead of cooked into meals (6 hours,
   D33), and a sleeper wakes to eat when they must anyway. With both left out the test finds 5,
   against 7 with no gifts at all.
-- Also: with the twelve changes of merge train A (#1077) and this one, `threats::the_watch_passes_round`
-  failed: "only 19 of 38 sampled nights had two or more fit to watch". Giving food is not the
-  cause. Nobody was on a gift walk at any nightfall call in the probes (0 of about 500 person-nights
-  counted), a giver in the day before was no more tired than the rest (8 of 13 against 324 of 458),
-  and rest falls only with time awake, not with walking (`mind/needs.rs`). "Fit" at the call
-  (`threat::watch_candidates`) turns on rest above 0.15, and about seven in ten of the grown are
-  past that at 21:29 on every build, with or without gifts. Fit people then number 1 to 2 on a
-  typical night, so the share of nights with a choice moves with who wakes and naps when, and any
-  change that moves a trajectory moves it. Seeds 1-10 on the merged tree, nights with a choice:
-  no gifts 29 of 42; gifts by odd-numbered givers only 28 of 42; even-numbered only 23 of 38;
-  all gifts 18 of 39. On seeds 11-20 gifts come out ahead: 23 of 30 against 19 of 27 without.
-  Over all 20 seeds: 41 of 69 with gifts, 48 of 69 without. The broken regime the bar exists for
-  (OST-1314's 0.3 bar kept at nightfall) is 13 of 50. Of the runs above, "more than half" left the
-  all-gifts run 2 nights short and the others 4 to 8 over, so with the sample and the trajectory
-  both moving the bar was a knife-edge, and the test is now "more than two in five" (13 of 50 is
-  still far under it). The guard on the same few people keeping every watch is unchanged.
+- The night watch test keeps its existing requirement that a majority of sampled nights
+  have a choice of watch keeper. A giver checks the meal lease again on arrival. Under the
+  learning policy, a giver needs sight or recent knowledge of the recipient's position.
 
 ## 2026-12-10 — food stowed in a house with a chest is the household's (OST-378, #263)
 

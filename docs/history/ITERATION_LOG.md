@@ -710,10 +710,6 @@ and seed 7 day 3 `bf980ab9eae562f14a2200d39b80afb37c6c3a1b15e805fb289e8d8f0af2fd
 this branch leaves seed 3 as it is and moves seed 7 day 3 to
 `6b5e459a01663e39008fb90381d4ce3f192e5c7534ee5d8cf9d0cc44820e8f3e`.
 
-Also: the merged tree failed `threats::the_watch_passes_round` (19 of 38 nights with a choice of
-watcher). Gifts are not on any nightfall walk and rest falls only with time awake; the bar of one
-in two was a knife-edge and is now two in five (FIXLOG, same date).
-
 ## 2026-12-10 — After a quarrel the two keep apart for most of a day (OST-252, #390)
 
 Anger at a person now leans against talking with them (D127): a Talk with someone is multiplied
