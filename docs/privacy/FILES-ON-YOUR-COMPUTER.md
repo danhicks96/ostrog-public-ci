@@ -1,19 +1,15 @@
 # Every file Ostrog puts on your computer, and what it is
 
-Epic #682, work package WP-09 (not included in this source snapshot), slices 9.11 and 9.12. Players do
-not have the repository, so this guide ships **inside the game** (Settings, "Your files and data"),
-as a plain `READ ME FIRST.txt` in the install folder, and as a section of the download page. All
-three are generated from this file, and a check fails if the game creates a file that is not listed
-here. The companion register of what the game may *send* is [PLAYTEST-DATA.md](PLAYTEST-DATA.md).
+**Proposed file register.** Use the tables below to identify a file, see why it
+exists and check what deleting it would do. The player guide and in-game file
+list are [generated from these tables](../../tools/privacy/files_guide.py).
+The [proposed playtest register](PLAYTEST-DATA.md) covers potential reporting separately.
 
-Status: **proposed**. Names marked (verify) are taken from the source and are confirmed against a real
-clean install in slice 9.11 before this file is final. A promise that nothing exists outside this list
-is only made once that audit passes. First audit, 2026-11-13 (evidence (not included in this source snapshot)):
-a clean Windows profile, the release-candidate package, a first start and a four-minute play session
-with an autosave and debug mode on. Every file it created is in the tables below. Update audit,
-2026-11-14 (WP-02 slice 2.9 part 2, the same simulated clean profile): an update, a refused update, a
-held-back update, a rolled-back update and an interrupted download (paths (not included in this source snapshot));
-every path it left is in the tables below, and the update rows are confirmed by it. Still to audit: the playtest files (not in this build yet).
+The November 2026 checks used a clean Windows profile, a first launch and an
+autosave, followed by update, rollback, refusal and interrupted download cases.
+The original audit logs are outside this source checkout. Entries marked
+“verify” and any future playtest files still need a clean-install check on the
+build being distributed.
 
 ## Promises we want to be able to keep
 - Everything Ostrog creates is in the table below, with a plain-English reason.
@@ -41,8 +37,7 @@ every path it left is in the tables below, and the update rows are confirmed by 
 ## Your game data
 The game stores your saves and settings through Godot's standard per-user folder, which on Windows is
 `%APPDATA%\Godot\app_userdata\Ostrog\` (type that into the Explorer address bar). Confirmed on a
-real Windows 11 install on 2026-11-13 (WP-02 slice 2.15,
-evidence (not included in this source snapshot)). The "Your files
+Windows 11 install on 13 November 2026. The "Your files
 and data" page in the game has an **Open folder** button that goes straight there.
 
 | File or folder | What it is, in plain words | Sent anywhere? | Safe to delete? |
