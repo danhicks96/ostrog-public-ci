@@ -3551,8 +3551,12 @@ fn choose(
             use crate::work::DesignationKind as K;
             let base = match d.kind {
                 K::BuildRoof(_) => base * survive * if roofless || cold { 1.6 } else { 1.0 },
-                K::BuildWall(_)
-                | K::BuildDoor
+                K::BuildWall(_) => {
+                    base * survive
+                        * if roofless { 1.6 } else { 1.0 }
+                        * crate::houses::wall_fit(w, i, d.pos)
+                }
+                K::BuildDoor
                 | K::BuildStairs(_)
                 | K::BuildFloor(_)
                 | K::BuildStructure(..)
