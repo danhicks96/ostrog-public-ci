@@ -14,7 +14,7 @@
 > selected or cleared for publication. The general asset licence statement above is not a
 > clearance claim for them; see [asset status](docs/ASSETS.md) and [NOTICE](NOTICE).
 
-[Optional image omitted from this source snapshot.]
+**New here?** [First watch](docs/FIRST-WATCH.md) · [Screenshot walkthrough](docs/SCREENSHOTS.md) · [Documentation](docs/README.md)
 
 Ostrog is an autonomous colony simulation meant to run on a second monitor. Ten people come
 through a portal into an unfamiliar region. Three of them land together and the other seven are scattered,
@@ -22,7 +22,7 @@ alive or dead, and nobody knows which. Each arrives with a life already lived (p
 trade, things they came to believe), and from there they forage, build, farm, mine, hunt, cook,
 quarrel, pair, raise children, form customs and send parties past the edge of the map.
 
-You watch; you do not command. Everything built after the colonists arrive is assembled tile by
+You watch while the inhabitants make their own decisions. Everything built after the colonists arrive is assembled tile by
 tile from their needs, from materials they gathered and worked, and every line of history the game
 shows comes from a recorded event. The simulation never calls a language model.
 
@@ -31,7 +31,7 @@ shows comes from a recorded event. The simulation never calls a language model.
 Choose [The Missing Seven](docs/THE-MISSING-SEVEN.md) and use the atlas to pick an arrival region.
 Leave [Life paths](docs/LIFE-PATHS.md) on to follow families, careers and training. Open Legends
 with **L** to explore [earlier ages](docs/AGES.md). A person must find and study a surviving copy
-to learn from its author. Enable [Enhanced decisions](docs/EMERGENCE.md) on the Begin page to
+to learn from its author. Enable [Enhanced decisions](docs/EMERGENCE.md) on the Review page to
 watch people weigh personal and shared work. Inspect **Why?** or press **F10** for sensory contacts.
 
 ## Status
@@ -43,17 +43,17 @@ launcher exist. Ongoing development and CI take place in this repository. See th
 
 ## Build and run
 
-You need Rust (version pinned in `rust-toolchain.toml`), Godot 4.6.3 and Python 3.11+.
+For a headless simulation, install the [pinned Rust toolchain](rust-toolchain.toml)
+and run this short seeded world from the repository root.
 
 ```sh
-cargo build --release -p hf-cli            # simulation and command-line tool
-cargo run --release -p hf-cli -- --help
-cargo build --release -p hf-godot          # the extension the Godot client loads
+cargo run --locked --release -p hf-cli -- run --small --seed 7 --agents 12 --ticks 2400
 ```
 
-Copy the built library into `godot/bin/<platform>/` and open `godot/` in Godot 4.6.3. The full
-steps (Windows, cross-builds, packaging, client flags, keyboard and mouse) are in
-[docs/REFERENCE.md](docs/REFERENCE.md).
+For the graphical client, follow [Build from source](docs/REFERENCE.md#build-from-source).
+The checkout needs local art and audio generation, the native bridge and a Godot 4.6.3
+import. The guide includes Windows PowerShell and Linux commands. Once inside, **B**
+changes how much of the interface is visible and **Q** opens the local colony map.
 
 ## Test
 

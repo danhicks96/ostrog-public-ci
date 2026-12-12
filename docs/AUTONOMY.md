@@ -1,6 +1,6 @@
 # Autonomous inhabitants
 
-The reference checkout is `ff5e3fd90225de0ecbd4443341b45eb9c1befa0b`. New worlds still use baseline decisions by default. To try the latest policy, enable **Enhanced decisions (experimental)** on **Begin**. Select a person and use **Follow**, **Why?**, **Pin memory** and **Moments**. [The inspector guide](../godot/scripts/README.md) describes what each view can establish. A decision trace starts when you select someone. It cannot recover unrecorded alternatives from earlier days.
+The reference checkout is `ff5e3fd90225de0ecbd4443341b45eb9c1befa0b`. New worlds still use baseline decisions by default. To try the latest policy, enable **Enhanced decisions (experimental)** on **Review**. Select a person and use **Follow**, **Why?**, **Pin memory** and **Moments**. [The inspector guide](../godot/scripts/README.md) describes what each view can establish. A decision trace starts when you select someone. It cannot recover unrecorded alternatives from earlier days.
 
 The headless equivalent for a new small world is
 

@@ -1,6 +1,6 @@
 # What changes a person's next choice?
 
-In a new game, turn on **Enhanced decisions (experimental)** on the Begin page. Follow a person and open **Why?**. Their reasons include the net contribution from the new cues and the strongest contributing cue's tick. The experience panel lists recent sensations, work habits and setbacks. Trace collection starts with selection. Earlier decisions are available only if they were recorded.
+In a new game, turn on **Enhanced decisions (experimental)** on the Review page. Follow a person and open **Why?**. Their reasons include the net contribution from the new cues and the strongest contributing cue's tick. The experience panel lists recent sensations, work habits and setbacks. Trace collection starts with selection. Earlier decisions are available only if they were recorded.
 
 A new game rolls a seed unless given one. A saved game retains its own rules. The original policy remains the default. Use `baseline` for version 1, `previous` to replay version 2, `v3` for version 3, `v4` for [version 4](FIELDWORK.md) and `enhanced` for [version 5](TRADITIONS.md). The measurements below describe version 3. The simulation remains deterministic so it is possible to test the consequences of one change.
 

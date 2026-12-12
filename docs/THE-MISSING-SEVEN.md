@@ -8,7 +8,7 @@ Ten people step through a portal. Three reach the stone together. What happened 
 
 Start a new game and choose **The Missing Seven** on the first page. Keep the usual world and party settings or choose another seed. Enhanced decisions are optional. **Classic arrival** keeps the earlier rules for the same party, including chance reunions and searches following rumors.
 
-The top line counts distinct companions for whom at least one founder has an account. Press **M** to open or close a snapshot of the three accounts. Read the person, day of observation and source together. If someone heard the news later, the day of the conversation can differ from the day of the encounter. Open the record again to see newer news. Inspect a person and open **Why?** to follow decisions. The observer cannot send anyone to a presumed location.
+In Details (**B**), the mission line counts distinct companions for whom at least one founder has an account. Press **M** to open or close a snapshot of the three accounts. Read the person, day of observation and source together. If someone heard the news later, the day of the conversation can differ from the day of the encounter. Open the record again to see newer news. Inspect a person and open **Why?** to follow decisions. The observer cannot send anyone to a presumed location.
 
 Someone seen alive on the first day might be dead by the third. The account records what the founder learned about the crossing. It makes no promise of safety. A search walk counts a chosen stretch of travel and may be interrupted. A rumor can prompt a search but cannot answer the question by itself. Seven answers spread across three people can precede the day anyone knows all seven.
 
