@@ -359,6 +359,7 @@ fn an_empty_world_has_nothing_to_census() {
     assert!(line.contains("beside carried food 0 (0.0%)"), "{line}");
     // Gifts of food (OST-379) are counted: none here.
     assert!(line.contains("gave_food 0;"), "{line}");
+    assert!(line.contains("gifts per 100 adult-days n/a"), "{line}");
     // The two events that do not exist yet print as "n/a", never as a 0 that reads as measured.
     for name in ["stole", "set_aside"] {
         assert!(
@@ -961,4 +962,32 @@ fn a_giver_leaves_a_meal_claimed_during_the_walk() {
     assert_eq!((stack.place, stack.count), (at, 2));
     assert_eq!(w.reservations.holder(key), Some(other));
     assert_eq!(carried_by(&w, recipient, ItemKind::Meal), 0);
+}
+
+#[test]
+fn gifts_are_normalized_by_resident_adult_time() {
+    let (mut w, community, _) = meadow();
+    let resident = person(&mut w, Some(community), 30, 30, 2, 0.9);
+    let child = person(&mut w, Some(community), 31, 30, 2, 0.9);
+    let away = person(&mut w, Some(community), 32, 30, 2, 0.9);
+    person(&mut w, None, 33, 30, 2, 0.9);
+    send_away(&mut w, away);
+    for a in &mut w.agents {
+        let years = if a.id == child { 6 } else { 25 };
+        a.born = w.meta.tick as i64 - (TICKS_PER_YEAR * years) as i64;
+    }
+    let mut c = Census::default();
+    c.note(&[ev(
+        1,
+        EventKind::GaveFood {
+            by: resident,
+            to: child,
+        },
+    )]);
+    for _ in 0..48 {
+        c.sample(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    assert_eq!(c.adult_hours, 48);
+    assert!(c.line(1113, 2).contains("gifts per 100 adult-days 50.000"));
 }

@@ -131,6 +131,8 @@ pub struct Census {
     pub engine: Engine,
     /// Game-hours sampled.
     pub hours: u64,
+    /// Living adults of on-map communities, summed hourly even when nobody is starving.
+    pub adult_hours: u64,
     /// Starving people summed over the hours (person-hours).
     pub starving: u64,
     /// Of those, the ones with any food carried by another beside them.
@@ -155,6 +157,16 @@ impl Census {
             return;
         }
         self.hours += 1;
+        self.adult_hours += w
+            .agents
+            .iter()
+            .filter(|a| {
+                a.alive
+                    && a.species == Species::Person
+                    && a.community.is_some()
+                    && !a.is_child(w.meta.tick)
+            })
+            .count() as u64;
         for b in starving_beside(w) {
             self.starving += 1;
             self.units += b.units as u64;
@@ -183,6 +195,14 @@ impl Census {
 
     pub fn line(&self, seed: u64, days: u64) -> String {
         let engine = self.engine;
+        // Report the overall rate alongside exposure. Counting only the hours when food
+        // was nearby would inflate this rate since gifts are counted at every tick.
+        let rate = if self.adult_hours == 0 {
+            "n/a".to_owned()
+        } else {
+            let days = self.adult_hours as f64 / hf_sim::time::HOURS_PER_DAY as f64;
+            format!("{:.3}", 100.0 * self.gave_food as f64 / days)
+        };
         let pct = |n: u64, of: u64| {
             if of == 0 {
                 0.0
@@ -194,7 +214,7 @@ impl Census {
             "SHARING seed {seed} engine {engine} days {days}: {} hours; starving (hunger < {STARVING_BELOW}) {} person-hours; \
              beside carried food {} ({:.1}%); beside kin/friend's food {} ({:.1}%); \
              units beside {} (kin/friend {}); is-starving lines {}; \
-             repaid {}; gave_food {}; stole n/a (no such event yet); \
+             repaid {}; gave_food {}; adult-hours {}; gifts per 100 adult-days {rate}; stole n/a (no such event yet); \
              set_aside n/a (no such event yet)",
             self.hours,
             self.starving,
@@ -206,7 +226,8 @@ impl Census {
             self.kin_or_friend_units,
             self.starving_lines,
             self.repaid,
-            self.gave_food
+            self.gave_food,
+            self.adult_hours
         )
     }
 }
