@@ -1146,7 +1146,7 @@ never be raised by anyone.
 ## 9. The depths
 
 The deep today has three strata, worm caves and two-level caverns in the middle stratum, with
-bats, one crawler and one burrower. M6's layered deep (PLAN-FINISH M6) is the foundation:
+bats, one crawler and one burrower. M6's layered deep ([roadmap](history/ROADMAP.md), M6) is the foundation:
 cavern layers down to an underworld. This epic says who lives there.
 
 | Layer | Depth (z below surface) | Rock | Light | Peoples (anchors) | Generated beasts | Other life |
