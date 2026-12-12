@@ -97,7 +97,7 @@ pub fn trade(kind: K) -> Trade {
             S::Well => Well,
             S::Support => Shoring,
             S::Hearth | S::CookingPot => Hearth,
-            S::Tent | S::LeanTo | S::Nest => Shelter,
+            S::Tent | S::LeanTo | S::BarkShelter | S::Nest => Shelter,
             S::Shrine | S::WardStone => Shrine,
             S::Workbench
             | S::Loom

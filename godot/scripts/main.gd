@@ -11,7 +11,7 @@ const AwayMap := preload("res://scripts/away_map.gd")
 const HistoryPanel := preload("res://scripts/history_panel.gd")
 const DawnLetters := preload("res://scripts/dawn_letters.gd")
 ## The full key list is on [?]. The arrival guide covers the most useful first actions.
-const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nChoose Hide UI to watch. Click or press Esc to return.\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [M] accounts   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] details   [I] hide interface\n[F10] perception lines   [F11] next sense\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
+const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nChoose Hide UI to watch. Click or press Esc to return.\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement   [Q] colonies\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [M] accounts   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] details   [I] hide interface\n[F10] perception lines   [F11] next sense\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
 const UPDATE_NOTICE_INTERVAL_S := 30.0 * 60.0
 const TICKS_PER_SEC := 20.0
 const SPEEDS := [0, 1, 3, 10]
@@ -173,6 +173,7 @@ var watch_strip: PanelContainer
 var watch_time: Label
 var watch_speed := -1
 var watch_buttons := {}
+var colony_watch
 var bar_panel: PanelContainer
 var more_panel: PanelContainer
 var more_toggle: Button
@@ -687,6 +688,8 @@ func _world_ready() -> void:
 # A loaded save replaced the world mid-session (F9). Reset what _world_ready set up for the
 # first world and everything the client remembered about the old one (issue 97).
 func _world_replaced() -> void:
+	panels.close(&"colonies")
+	colony_watch.selected = -1
 	new_arrival = false
 	show_arrivals = false
 	_set_more(false)
@@ -1393,6 +1396,12 @@ func _build_ui() -> void:
 	_build_bottom_bar(layer)
 	_build_watch_strip(layer)
 	watch_strip.hide()
+	colony_watch = preload("res://scripts/colony_watch.gd").new()
+	colony_watch.add_theme_stylebox_override("panel", _panel_bg())
+	layer.add_child(colony_watch)
+	colony_watch.chosen.connect(_visit_colony)
+	colony_watch.dismissed.connect(func(): panels.close(&"colonies"))
+	panels.register(&"colonies", colony_watch)
 
 	# Registered after construction, so each is taken as it stands: the help panel
 	# may already be showing on a first launch (#351).
@@ -1474,6 +1483,7 @@ func _build_watch_strip(layer: CanvasLayer) -> void:
 		["pause","Pause","Pause or resume  [Space]"],
 		["spd1","1×","Normal speed  [1]"], ["spd2","3×","Triple speed  [2]"],
 		["spd3","10×","Fast forward  [3]"], ["people","People","People and trades  [P]"],
+		["colonies","Colonies","Watch the settlements in this region  [Q]"],
 		["feedlog","Events","Read recent events  [E]"],
 		["arrivals","Arrivals","Show or hide the travellers at the crossing"],
 		["details","Details  ▴","Show the full interface  [B]"],
@@ -1494,6 +1504,7 @@ func _build_watch_strip(layer: CanvasLayer) -> void:
 
 func _watch_action(id: String) -> void:
 	match id:
+		"colonies": _toggle_colonies()
 		"details": _set_quiet(false)
 		"hide": _set_world_only(true)
 		"arrivals":
@@ -1579,6 +1590,7 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	extra.add_theme_constant_override("separation", 8)
 	more_panel.add_child(extra)
 	layer.add_child(more_panel)
+	extra.add_child(_make_btn("Colonies", "Watch local settlements  [Q]", _toggle_colonies))
 	var last_group := ""
 	for item in Rules.bar_items():
 		var id: String = item["id"]
@@ -1844,6 +1856,42 @@ func _on_bar_pressed(id: String) -> void:
 			panels.toggle(&"help")
 			_fx("ui_click")
 	_update_bar_buttons()
+
+func _toggle_colonies() -> void:
+	_set_more(false)
+	if panels.is_open(&"colonies"):
+		panels.close(&"colonies")
+		return
+	panels.close_all()
+	selected_id = -1
+	show_arrivals = false
+	panels.open(&"colonies")
+	_refresh_colonies(true)
+	if arrival_panel != null: _refresh_arrival()
+
+func _refresh_colonies(force := false) -> void:
+	var span := get_viewport_rect().size / cam.zoom / TILE
+	var frame := Rect2(cam.position / TILE - span/2, span)
+	colony_watch.refresh(sim, view.known_only, Vector2(view.w,view.h), frame, force)
+
+func _visit_colony(id: int) -> void:
+	# A group can move or dissolve between drawing a pin and releasing the mouse.
+	var to := sim.founding_site()
+	if id >= 0:
+		var found := false
+		for row in sim.colony_watch(view.known_only):
+			if row.id == id:
+				to = row.home
+				found = true
+				break
+		if not found:
+			_refresh_colonies(true)
+			return
+	colony_watch.selected = id
+	cam.zoom = Vector2(2,2)
+	_look_at(to)
+	director_target = cam.position
+	_refresh_colonies(true)
 
 func _go_home() -> void:
 	follow_id = -1
@@ -3179,6 +3227,8 @@ func _process(d: float) -> void:
 		view.refresh()
 	if not timelapse_capture_active:
 		_camera(d)
+		if colony_watch.is_visible_in_tree():
+			_refresh_colonies()
 	_update_hud()
 	if arrival_panel != null:
 		_refresh_arrival()
@@ -3217,7 +3267,7 @@ func _camera(d: float) -> void:
 		var p := _agent_pos(follow_id)
 		if p.x >= 0:
 			cam.position = cam.position.lerp(p, 1.0 - pow(0.001, d))
-	elif director_on and now - last_input_time > 60.0:
+	elif director_on and not panels.is_open(&"colonies") and now - last_input_time > 60.0:
 		if now > director_next_check:
 			director_next_check = now + 2.0
 			var sug: Array = sim.director_suggest()
@@ -3368,6 +3418,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_B:
 				if not e.echo: _set_quiet(bar_panel.visible)
 				_fx("ui_click")
+			KEY_Q:
+				if not e.echo: _toggle_colonies()
 			KEY_HOME:
 				_go_home()
 				_fx("ui_click")

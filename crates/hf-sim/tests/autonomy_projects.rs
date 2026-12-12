@@ -435,3 +435,308 @@ fn a_repeatedly_blocked_workshop_changes_the_selected_site() {
     assert_eq!(w.designations[0].kind, Job::Craft(recipes::BED_FRAME));
     assert_eq!(w.designations[0].pos, far);
 }
+
+fn rain(w: &mut World) {
+    w.weather.sky = hf_sim::systems::weather::Sky::Rain;
+    w.agents[0].wet = 0.6;
+    w.agents[0].rough_nights = 0;
+}
+
+#[test]
+fn a_wet_sleeper_uses_a_partial_roof_or_rock_overhang() {
+    for rock in [false, true] {
+        let mut w = camp(1);
+
+        w.agents[0].needs.rest = 0.06;
+        let dry = HOME.offset(2, 0, 0);
+        if rock {
+            w.grid.set(
+                dry.offset(0, 0, 1),
+                hf_sim::world::Tile::solid(Material::STONE_BLOCK),
+            );
+        } else {
+            w.roofs.insert(
+                dry,
+                hf_sim::building::Roof {
+                    material: Material::WOOD,
+                    quality: 0.7,
+                    built: 0,
+                    snow: 0.0,
+                },
+            );
+            w.grid.set(
+                dry.offset(1, 0, 0),
+                hf_sim::world::Tile::solid(Material::WOOD),
+            );
+        }
+        w.rebuild_caches();
+        w.ensure_nav();
+        rain(&mut w);
+        decide::step(&mut w);
+        assert!(
+            matches!(&w.agents[0].activity, Activity::Going {to,then} if *to==dry && matches!(**then,Activity::Sleeping{bed:None,..})),
+            "overhang={rock} {:?} ",
+            w.agents[0].activity
+        );
+        for _ in 0..300 {
+            w.step();
+            if w.agents[0].activity.is_asleep() {
+                break;
+            }
+        }
+        assert!(w.agents[0].activity.is_asleep());
+        assert_eq!(w.agents[0].pos, dry);
+    }
+}
+
+#[test]
+fn no_dry_place_or_usable_bed_does_not_prevent_sleep() {
+    let mut w = camp(1);
+    rain(&mut w);
+    w.agents[0].needs.rest = 0.02;
+    decide::step(&mut w);
+    assert!(
+        w.agents[0].activity.is_asleep(),
+        "{:?}",
+        w.agents[0].activity
+    );
+}
+
+#[test]
+fn rain_can_prompt_a_real_lean_to_without_an_ambition() {
+    let mut w = camp(1);
+    rain(&mut w);
+    stock(&mut w, Item::Log, 2);
+    stock(&mut w, Item::Hide, 2);
+    initiative::step(&mut w);
+    assert!(w
+        .designations
+        .iter()
+        .any(|d| matches!(d.kind, Job::BuildStructure(Place::LeanTo, _))));
+    assert!(w.structures.is_empty());
+    decide::step(&mut w);
+    for _ in 0..4 * TICKS_PER_HOUR {
+        w.step();
+        if w.structures
+            .iter()
+            .any(|s| s.kind == Place::LeanTo && s.progress >= 1.0)
+        {
+            return;
+        }
+    }
+    panic!(
+        "the temporary shelter was never built: {:?}",
+        w.agents[0].activity
+    );
+}
+
+#[test]
+fn substitute_only_known_free_inputs_on_an_untouched_order() {
+    use hf_sim::work::ResKey;
+    let plank = Material::WOOD;
+    let block = Material::STONE_BLOCK;
+    for (original, other, stocked, n) in [
+        (Job::BuildWall(block), Job::BuildWall(plank), Item::Plank, 2),
+        (
+            Job::BuildWall(plank),
+            Job::BuildWall(block),
+            Item::StoneBlock,
+            1,
+        ),
+        (
+            Job::BuildFloor(plank),
+            Job::BuildFloor(block),
+            Item::StoneBlock,
+            1,
+        ),
+        (
+            Job::BuildFloor(block),
+            Job::BuildFloor(plank),
+            Item::Plank,
+            1,
+        ),
+        (
+            Job::BuildRoof(Material::THATCH),
+            Job::BuildRoof(plank),
+            Item::Plank,
+            1,
+        ),
+    ] {
+        let mut w = camp(1);
+        let mut d = settlement::make(&mut w, original, HOME.offset(-1, 0, 0), 8);
+        d.created -= 3 * TICKS_PER_HOUR;
+        d.community = w.agents[0].community;
+        let id = d.id;
+        w.designations.push(d);
+        initiative::step(&mut w);
+        assert_eq!(w.designations[0].kind, original);
+        stock(&mut w, stocked, n);
+        let who = w.agents[0].id;
+        assert!(w
+            .reservations
+            .acquire_all(who, &[ResKey::Designation(id)], w.meta.tick + 100));
+        initiative::step(&mut w);
+        assert_eq!(w.designations[0].id, id);
+        w.reservations.release_all(who);
+        w.designations[0].requirements[0].delivered = 1;
+        initiative::step(&mut w);
+        assert_eq!(w.designations[0].id, id);
+        w.designations[0].requirements[0].delivered = 0;
+        initiative::step(&mut w);
+        assert_eq!(w.designations.len(), 1);
+        assert_eq!(w.designations[0].kind, other);
+        assert_eq!(w.designations[0].priority, 8);
+        assert_eq!(
+            w.designations[0].missing().collect::<Vec<_>>(),
+            vec![(stocked, n)]
+        );
+        assert_eq!(w.items[0].count, n);
+    }
+}
+
+#[test]
+fn rain_breaks_sleep_only_if_somewhere_dry_can_be_seen() {
+    for dry in [false, true] {
+        let mut w = camp(1);
+        rain(&mut w);
+        w.agents[0].activity = Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_HOUR * 3,
+        };
+        w.agents[0].activity_ticks = (TICKS_PER_HOUR / 4 - 1) as u32;
+        w.agents[0].needs.rest = 0.2;
+        if dry {
+            w.roofs.insert(
+                HOME.offset(1, 0, 0),
+                hf_sim::building::Roof {
+                    material: Material::WOOD,
+                    quality: 0.5,
+                    built: 0,
+                    snow: 0.0,
+                },
+            );
+        }
+        hf_sim::systems::act::step(&mut w);
+        assert_eq!(w.agents[0].activity.is_asleep(), !dry);
+    }
+}
+
+#[test]
+fn exposed_miners_can_propose_digging_before_the_first_rough_night() {
+    use hf_sim::{
+        project::{HomeForm, ProjectKind},
+        systems::projects,
+    };
+    for wood in [false, true] {
+        let mut w = camp(1);
+        rain(&mut w);
+        w.meta.autoplan = true;
+        w.meta.tick = 30 * TICKS_PER_DAY + projects::AT;
+        w.agents[0].skills.states[Skill::Mining as usize].level = 15.0;
+        w.agents[0].skills.states[Skill::Construction as usize].level = 2.0;
+        w.agents[0].beliefs = Default::default();
+        if wood {
+            stock(&mut w, Item::Log, 12);
+        }
+        projects::step(&mut w);
+        let expected = if wood {
+            HomeForm::House
+        } else {
+            HomeForm::Hollow
+        };
+        assert!(
+            w.projects
+                .iter()
+                .any(|p| p.kind == ProjectKind::Home(expected)),
+            "expected {expected:?}, got {:?}",
+            w.projects
+        );
+        if !wood {
+            w.meta.tick = 30 * TICKS_PER_DAY + 9 * TICKS_PER_HOUR;
+            settlement::step(&mut w);
+            assert!(w
+                .designations
+                .iter()
+                .any(|d| matches!(d.kind, Job::DigStairs | Job::Mine)));
+            assert!(!w.communities[0].hollows.is_empty());
+        }
+    }
+}
+
+#[test]
+fn poles_can_replace_hides_but_only_when_there_is_spare_timber() {
+    let mut w = camp(2);
+    stock(&mut w, Item::Log, 3);
+    initiative::step(&mut w);
+    assert!(w.designations.is_empty());
+    rain(&mut w);
+    w.agents[1].wet = 0.7;
+    w.items[0].count = 2;
+    initiative::step(&mut w);
+    assert!(w.designations.is_empty());
+    w.items[0].count = 3;
+    initiative::step(&mut w);
+    assert_eq!(w.designations.len(), 1);
+    let d = &w.designations[0];
+    assert!(matches!(d.kind, Job::BuildStructure(Place::BarkShelter, _)));
+    assert_eq!(d.missing().collect::<Vec<_>>(), vec![(Item::Log, 3)]);
+    let owner = d.owner.unwrap();
+    // The daylight cleanup can run before the owner finishes a meal.
+    w.clear_stale_undertakings();
+    assert_eq!(w.designations.len(), 1);
+    decide::step(&mut w);
+    for _ in 0..5 * TICKS_PER_HOUR {
+        w.step();
+        if w.structures
+            .iter()
+            .any(|s| s.kind == Place::BarkShelter && s.progress >= 1.0 && s.owner == Some(owner))
+        {
+            assert!(!w
+                .items
+                .iter()
+                .any(|it| it.kind == Item::Log && it.count > 0));
+            return;
+        }
+    }
+    panic!("the poles never became cover");
+}
+
+#[test]
+fn a_shower_that_ended_by_morning_can_still_prompt_work() {
+    use hf_sim::{mind::ThoughtKind, systems::weather::Sky};
+    for (damp, remembers, has_cover) in [
+        (false, true, false),
+        (true, false, false),
+        (true, true, true),
+        (true, true, false),
+    ] {
+        let mut w = camp(1);
+        w.weather.sky = Sky::Clear;
+        w.agents[0].rough_nights = 1;
+        w.agents[0].wet = if damp { 0.8 } else { 0.0 };
+        if remembers {
+            w.agents[0]
+                .thoughts
+                .add(ThoughtKind::SleptRough, w.meta.tick - TICKS_PER_HOUR, None);
+        }
+        if has_cover {
+            w.roofs.insert(
+                HOME.offset(1, 0, 0),
+                hf_sim::building::Roof {
+                    material: Material::WOOD,
+                    quality: 0.7,
+                    built: 0,
+                    snow: 0.0,
+                },
+            );
+        }
+        stock(&mut w, Item::Log, 3);
+        initiative::step(&mut w);
+        assert_eq!(
+            w.designations
+                .iter()
+                .any(|d| matches!(d.kind, Job::BuildStructure(Place::BarkShelter, _))),
+            damp && remembers && !has_cover
+        );
+    }
+}

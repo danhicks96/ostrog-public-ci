@@ -162,16 +162,16 @@ pub fn step(w: &mut World) {
 }
 
 /// A lean-to whose owner has had a finished bed of their own for `LEAN_TO_SPARE_DAYS` is
-/// struck (OST-601, #119): it goes, and a log and a hide are left on its tile for the store.
+/// struck (OST-601, #119): it goes, and a log is left on its tile. Only hide roofs return a hide.
 /// One in a camp its community left stands with the camp (D41).
 fn strike_spare_lean_tos(w: &mut World) {
     use crate::items::{ItemKind, ItemPlace};
     use crate::structures::StructureKind as K;
     let tick = w.meta.tick;
-    let spare: Vec<(crate::ids::StructureId, TilePos)> = w
+    let spare: Vec<_> = w
         .structures
         .iter()
-        .filter(|s| s.kind == K::LeanTo && s.progress >= 1.0)
+        .filter(|s| matches!(s.kind, K::LeanTo | K::BarkShelter) && s.progress >= 1.0)
         .filter_map(|s| {
             let o = s.owner?;
             let bedded = w
@@ -182,19 +182,25 @@ fn strike_spare_lean_tos(w: &mut World) {
                 .left_sites
                 .iter()
                 .any(|l| l.home.dist(s.pos) <= LEFT_CAMP_REACH);
-            (bedded && !left).then_some((s.id, s.pos))
+            (bedded && !left).then_some((s.id, s.pos, s.kind))
         })
         .collect();
     w.spare_lean_tos
-        .retain(|id, _| spare.iter().any(|(s, _)| s == id));
-    for (id, pos) in spare {
+        .retain(|id, _| spare.iter().any(|(s, _, _)| s == id));
+    for (id, pos, shelter) in spare {
         let since = *w.spare_lean_tos.entry(id).or_insert(tick);
         if tick - since < LEAN_TO_SPARE_DAYS * TICKS_PER_DAY {
             continue;
         }
         w.spare_lean_tos.remove(&id);
         w.structures.retain(|s| s.id != id);
-        for kind in [ItemKind::Log, ItemKind::Hide] {
+        for kind in [
+            Some(ItemKind::Log),
+            (shelter == K::LeanTo).then_some(ItemKind::Hide),
+        ]
+        .into_iter()
+        .flatten()
+        {
             w.create_lone_item(kind, 1, ItemPlace::Ground(pos), 0.5, "lean-to struck");
         }
     }

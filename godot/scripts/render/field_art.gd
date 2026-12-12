@@ -83,6 +83,19 @@ func tree(species: String, season: String, variant: int) -> Texture2D:
 # Images in the common 32-unit item and furniture frame. Named materials
 # with their own art keep that provenance on the ground and in the hand.
 const ART := {
+	"bark_shelter": (
+		'<path d="M2 27L4 10L22 5L30 23L14 30Z" fill="#392725" stroke="#251e22" stroke-width="1.4"/>'
+		+ '<path d="M4 25L10 23L16 27L9 28Z" fill="#b38a57"/><path d="M4 26L10 24L13 26" stroke="#e0bf83" fill="none"/>'
+		+ '<g stroke="#31201d" stroke-width=".9" stroke-linejoin="round">'
+		+ '<path d="M3 9L21 4L30 21L14 28Z" fill="#643d2e"/>'
+		+ '<path d="M10 20L18 17L21 23L13 27ZM18 17L26 14L30 21L21 24Z" fill="#946043"/>'
+		+ '<path d="M7 14L12 12L16 19L11 22ZM12 12L19 10L23 17L16 20ZM19 10L24 8L28 15L23 18Z" fill="#b37b52"/>'
+		+ '<path d="M3 9L12 6L16 13L8 16ZM12 6L21 4L25 10L16 14Z" fill="#c69669"/></g>'
+		+ '<path d="M7 10L11 9M16 8L20 7M15 15L18 14M22 13L24 12M22 20L25 19M13 23L17 21" stroke="#edbd87" stroke-width=".8"/>'
+		+ '<path d="M2 28L5 6M2 9L23 3M4 8L15 29M21 5L31 23" stroke="#372220" stroke-width="2.7" stroke-linecap="round" fill="none"/>'
+		+ '<path d="M2 27L5 6M2 9L23 3M4 8L15 29M21 5L31 23" stroke="#ae7544" stroke-width="1.2" fill="none"/>'
+		+ '<path d="M3 7L6 10M4 6L7 9M19 4L22 6M20 3L23 5" stroke="#edd09b" stroke-width=".9"/>'
+	),
 	"log": '<g transform="rotate(-18 16 16)" stroke="#412d29"><rect x="4" y="9" width="26" height="14" rx="5" fill="#774633" stroke-width="2"/><path d="M9 11 H26L29 14H8" fill="#bd8151" stroke="none"/><path d="M7 17L21 15L28 16M10 20L23 19" fill="none"/><ellipse cx="8" cy="16" rx="5" ry="7" fill="#ebb77b" stroke-width="1.6"/><ellipse cx="8" cy="16" rx="2.5" ry="4" fill="none" stroke="#9b5f39"/><path d="M6 22L8 17" /></g>',
 	"stone_block": '<g stroke="#293141" stroke-width="1.45" stroke-linejoin="round"><path d="M3 10L12 5L29 8V22L20 28L3 24Z" fill="#666d7a"/><path d="M3 10L20 13V28L3 24Z" fill="#91969c"/><path d="M3 10L12 5L29 8L20 13Z" fill="#d2d3c6"/></g><path d="M5 13L13 14M6 15L8 15" stroke="#c0c2bd"/>',
 	"bucket": '<g stroke="#382826" stroke-width="1.6"><path d="M6 12H26L23 28H9Z" fill="#ac764b"/><ellipse cx="16" cy="12" rx="10" ry="4" fill="#604537"/><path d="M6 14C5 -2 28 -2 26 14" fill="none"/><path d="M12 16L13 27M19 16V27" stroke-width="1"/><path d="M7 18Q16 21 25 18M8 24Q16 27 24 24" stroke="#403f40" stroke-width="2.5"/></g>',
