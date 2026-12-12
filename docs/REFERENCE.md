@@ -1341,7 +1341,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4083 strings (click to open)</summary>
+<details><summary>4086 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2068,13 +2068,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | initiative.rs:715 | after noticing food going off here |
 | initiative.rs:770 | changed the materials for the {} |
 | initiative.rs:776 | proposed work on {} |
-| intent.rs:383 |  · {name} |
-| intent.rs:386 |  #{id} |
-| intent.rs:389 | {text} at {} |
-| intent.rs:393 | {} · estimated {} min · risk {:.0}% |
-| intent.rs:399 | Pursuing {} |
-| intent.rs:405 | Put aside · {} · {} setbacks |
-| intent.rs:414 | Day {} {:02}:{:02} · {:?} · {} |
+| intent.rs:385 |  · {name} |
+| intent.rs:388 |  #{id} |
+| intent.rs:391 | {text} at {} |
+| intent.rs:395 | {} · estimated {} min · risk {:.0}% |
+| intent.rs:401 | Pursuing {} |
+| intent.rs:407 | Put aside · {} · {} setbacks |
+| intent.rs:416 | Day {} {:02}:{:02} · {:?} · {} |
 | items.rs:166 | log |
 | items.rs:167 | berry |
 | items.rs:168 | root |
@@ -4222,11 +4222,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:2173 | hunt |
 | systems/work.rs:2316 | set about putting a lamp where they work below |
 | systems/work.rs:2317 | because it is too dark down there to see the rock |
-| systems/decide/deliberation.rs:21 | key |
-| systems/decide/deliberation.rs:21 | at |
-| systems/decide/deliberation.rs:21 | seen |
-| systems/decide/deliberation.rs:22 | confidence |
-| systems/decide/deliberation.rs:23 | reported_by |
+| systems/decide/deliberation.rs:19 | heard |
+| systems/decide/deliberation.rs:19 | at |
+| systems/decide/deliberation.rs:19 | pull |
+| systems/decide/deliberation.rs:25 | key |
+| systems/decide/deliberation.rs:25 | at |
+| systems/decide/deliberation.rs:25 | seen |
+| systems/decide/deliberation.rs:26 | confidence |
+| systems/decide/deliberation.rs:27 | reported_by |
 | view/alive.rs:50 | died |
 | view/alive.rs:50 | captured |
 | view/alive.rs:50 | broke |
