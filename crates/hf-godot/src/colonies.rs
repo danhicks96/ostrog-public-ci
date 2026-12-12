@@ -63,6 +63,7 @@ fn camps(w: &World, discovery: bool) -> BTreeMap<CommunityId, Camp<'_>> {
                 Activity::Going { .. } | Activity::Wandering { .. } => "moving",
                 Activity::Foraging { .. } => "foraging",
                 Activity::Eating { .. } | Activity::Drinking { .. } => "eating or drinking",
+                Activity::Giving { .. } => "sharing food",
                 Activity::Talking { .. } => "talking",
                 Activity::Mourning { .. } => "mourning",
                 Activity::Smashing { .. } => "breaking things",

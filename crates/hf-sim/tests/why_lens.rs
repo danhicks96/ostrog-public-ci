@@ -289,6 +289,7 @@ fn why_lists_a_temperament_factor_of_one() {
                 * chosen.emotion
                 * chosen.gate
                 * chosen.learned
+                * chosen.fear
                 * chosen.spirits
                 * chosen.temperament)
             .abs()

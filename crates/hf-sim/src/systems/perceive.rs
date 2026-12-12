@@ -1170,7 +1170,8 @@ fn lying(w: &World, tick: u64) -> Vec<(TilePos, crate::ids::EventId)> {
 // own loudness, less `WALL_COST` tiles for each solid tile on the line from it, plus the
 // listener's keen hearing radius (`SpeciesDef::hearing_radius`, 0 for humans). It is heard
 // whole or not at all, as a `Noise` observation at the source tile, awake or asleep: what a
-// sleeper does with it is OST-463's, what a parent does is OST-464's.
+// sleeper does with it is OST-463's, what a parent does is OST-464's, and what it does to an
+// awake listener's feelings is `feel::heard`'s (OST-465, D118).
 
 /// How far a scream carries in the open, in tiles (D111).
 pub const SCREAM_LOUDNESS: i32 = 16;
@@ -1260,6 +1261,36 @@ fn screams(w: &World, out: &mut Vec<Sound>) {
     }
 }
 
+/// The tick's singing (OST-465, D118), from its events: each `HearthTale` is sung once, at the
+/// tile it was told at, by its teller, who does not hear it as a noise. A hearth tells at most
+/// one tale a community an hour (`culture::hearth_evening`, on the half hour), so a listener
+/// holds one `Noise` a tale, never one a tick; one song a tile a tick besides.
+fn songs(w: &World, out: &mut Vec<Sound>) {
+    use crate::events::EventKind;
+    use crate::mind::SoundKind;
+    for e in &w.last_events {
+        let EventKind::HearthTale { teller, .. } = &e.kind else {
+            continue;
+        };
+        let Some(at) = e.at else {
+            continue;
+        };
+        if out
+            .iter()
+            .any(|s| s.kind == SoundKind::Singing && s.at == at)
+        {
+            continue;
+        }
+        out.push(Sound {
+            at,
+            loudness: SoundKind::Singing.loudness(),
+            kind: SoundKind::Singing,
+            source: Some(*teller),
+            event: Some(e.id),
+        });
+    }
+}
+
 /// Solid tiles on the Bresenham line between two tiles of one level, the ends not counted
 /// (the same line `line_of_sight` walks). Stops counting past `most`.
 fn walls_between(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, most: i32) -> i32 {
@@ -1293,12 +1324,12 @@ fn walls_between(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, mos
     }
 }
 
-/// The hearing pass (OST-462), after `flush`: every living person, awake or asleep, against
-/// every sound of the tick. A distance check first (same level, within the sound's loudness
-/// plus their keen radius); only then the wall trace. Serial: a tick has at most a handful of
-/// sounds, most have none, and 20 sounds over 500 people is 10,000 subtractions, less than
-/// handing the work to the pool would cost. Heard noises are applied in roster order, each
-/// listener's in sound order.
+/// The hearing pass (OST-462), after `flush` and before `feel_observe`: every living person,
+/// awake or asleep, against every sound of the tick. A distance check first (same level, within
+/// the sound's loudness plus their keen radius); only then the wall trace. Serial: a tick has
+/// at most a handful of sounds, most have none, and 20 sounds over 500 people is 10,000
+/// subtractions, less than handing the work to the pool would cost. Heard noises are applied in
+/// roster order, each listener's in sound order, each felt as it is written (`feel::heard`).
 pub fn hear(w: &mut World) {
     let mut sounds = std::mem::take(&mut w.sounds);
     screams(w, &mut sounds);
@@ -1322,12 +1353,13 @@ pub fn hear(w: &mut World) {
             });
         }
     }
+    songs(w, &mut sounds);
     if sounds.is_empty() {
         return;
     }
     let tick = w.meta.tick;
     let (mut checks, mut traces) = (0u64, 0u64);
-    let mut heard: Vec<(usize, Observation)> = Vec::new();
+    let mut heard: Vec<(usize, usize, Observation)> = Vec::new();
     for (i, a) in w.agents.iter().enumerate() {
         if !a.alive || a.species != crate::agents::Species::Person {
             continue;
@@ -1337,7 +1369,7 @@ pub fn hear(w: &mut World) {
         if share == 0.0 {
             continue;
         }
-        for s in &sounds {
+        for (k, s) in sounds.iter().enumerate() {
             checks += 1;
             let reach = ((s.loudness + keen) as f32 * share).round() as i32;
             let d = (s.at.x - a.pos.x).abs().max((s.at.y - a.pos.y).abs());
@@ -1351,6 +1383,7 @@ pub fn hear(w: &mut World) {
             }
             heard.push((
                 i,
+                k,
                 Observation {
                     tick,
                     pos: s.at,
@@ -1367,7 +1400,9 @@ pub fn hear(w: &mut World) {
     }
     HEAR_CHECKS.with(|c| c.set(c.get() + checks));
     HEAR_TRACES.with(|c| c.set(c.get() + traces));
-    for (i, o) in heard {
+    let reactions: Vec<(usize, usize, f32)> =
+        heard.iter().map(|(i, k, o)| (*i, *k, o.strength)).collect();
+    for (i, _, o) in heard {
         if let Some(trace) = &mut w.sense_trace {
             let a = &w.agents[i];
             let label = if matches!(
@@ -1385,6 +1420,11 @@ pub fn hear(w: &mut World) {
                 } else {
                     "cry"
                 }
+            } else if matches!(
+                o.reading,
+                Some(crate::mind::Reading::Heard(crate::mind::SoundKind::Singing))
+            ) {
+                "singing"
             } else {
                 "workshop"
             };
@@ -1398,5 +1438,109 @@ pub fn hear(w: &mut World) {
             );
         }
         w.agents[i].learning.observe(o);
+        // What it does to the mood of the moment (OST-465): singing gladdens, a scream unsettles.
+        crate::systems::feel::heard(w, i, &o);
+    }
+    react(w, &sounds, &reactions);
+}
+
+// ---- What a heard scream does (OST-463, OST-464, D117) ----
+
+/// The faintest scream that wakes a light sleeper (`Trait::LightSleeper`), as heard strength
+/// (D117): under the faintest a scream is ever heard at (1/17, felt 16 of 16), so any scream
+/// they hear wakes them.
+pub const LIGHT_SLEEP_WAKES: f32 = 0.05;
+/// The faintest scream that wakes anyone else (D117): 7/17 (4 tiles behind a wall) wakes them,
+/// 1/17 (9 tiles behind one) does not; in the open, out to 12 tiles.
+pub const SOUND_SLEEP_WAKES: f32 = 0.25;
+/// How long a heard cry stays one to answer (OST-464): ten minutes.
+pub const CRY_WINDOW: u64 = 10 * crate::time::TICKS_PER_MINUTE;
+
+/// How loud a scream must come to wake this sleeper (D117).
+pub fn wakes_at(a: &crate::agents::Agent) -> f32 {
+    if a.traits.has(crate::mind::Trait::LightSleeper) {
+        LIGHT_SLEEP_WAKES
+    } else {
+        SOUND_SLEEP_WAKES
+    }
+}
+
+/// How strongly a cry from `src` pulls `a` toward it (OST-464, D117), or `None` when it is not
+/// theirs to answer: a child does not run toward a scream, and a grown-up runs only toward
+/// someone of their own. Their own child pulls most (1); partner, parent or brother or sister
+/// 0.8; anyone else they hold dear (liked above 0.6) by how much. Then their warmth (0.5 to
+/// 1.5 from the warmth disposition) and how loud it came (0.5 to 1).
+pub fn cry_pull(
+    a: &crate::agents::Agent,
+    src: &crate::agents::Agent,
+    strength: f32,
+    now: u64,
+) -> Option<f32> {
+    if a.is_child(now) || a.id == src.id {
+        return None;
+    }
+    let bond =
+        if a.children.contains(&src.id) || src.mother == Some(a.id) || src.father == Some(a.id) {
+            1.0
+        } else if a.partner == Some(src.id)
+            || a.mother == Some(src.id)
+            || a.father == Some(src.id)
+            || (a.mother.is_some() && a.mother == src.mother)
+            || (a.father.is_some() && a.father == src.father)
+        {
+            0.8
+        } else {
+            let liking = a.opinion_of(src.id);
+            if liking > 0.6 {
+                liking
+            } else {
+                return None;
+            }
+        };
+    Some(bond * (0.5 + a.warmth()) * (0.5 + 0.5 * strength.clamp(0.0, 1.0)))
+}
+
+/// What the tick's heard screams do (after the observations are written): a sleeper they come
+/// loud enough to wakes (OST-463), and one awake (or just woken) who hears someone of their
+/// own cry out keeps it as a cry to answer (OST-464) for `decide` to weigh.
+fn react(w: &mut World, sounds: &[Sound], heard: &[(usize, usize, f32)]) {
+    let now = w.meta.tick;
+    for &(i, k, strength) in heard {
+        // A workshop, or any other sound in the same tick, is not a cry.
+        if sounds[k].kind != crate::mind::SoundKind::Scream {
+            continue;
+        }
+        if let crate::mind::Activity::Sleeping { bed, until } = w.agents[i].activity {
+            if strength >= wakes_at(&w.agents[i]) {
+                crate::systems::act::rise(w, i, until, bed);
+            }
+        }
+        // A sleeper it did not wake has not heard it as a call.
+        if w.agents[i].activity.is_asleep() {
+            continue;
+        }
+        let Some(src) = sounds[k].source else {
+            continue;
+        };
+        let Some(j) = w.agents.iter().position(|o| o.id == src) else {
+            continue;
+        };
+        let Some(pull) = cry_pull(&w.agents[i], &w.agents[j], strength, now) else {
+            continue;
+        };
+        let a = &mut w.agents[i];
+        // The same voice again is news of where they are now; another voice takes its place
+        // only by pulling harder.
+        let keep = a.heard_cry.is_none_or(|c| {
+            c.who == src || now.saturating_sub(c.tick) > CRY_WINDOW || c.pull < pull
+        });
+        if keep {
+            a.heard_cry = Some(crate::agents::HeardCry {
+                who: src,
+                at: sounds[k].at,
+                tick: now,
+                pull,
+            });
+        }
     }
 }

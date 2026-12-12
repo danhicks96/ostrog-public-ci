@@ -201,6 +201,51 @@ and the pending food delivery case in `autonomy_social`.
   they choose next. It does not compile on the old code (no `observe_failure`, `after_failure`
   or `all_day`).
 
+## 2026-12-10 — a fed parent carries a meal to a starving child (OST-379, #265)
+
+- Symptom: a starving child could stand a few tiles from their mother while she carried two meals,
+  and she never brought them one. The sharing census (#1113) counts the starving beside food that
+  others of their community carry, and only a repaid good turn ever moved food from one person to
+  another.
+- Cause: no goal took food to someone else (`systems/decide.rs`). `social::step`'s repayment
+  (#295) hands food only to one who did the giver a good turn and already stands beside them.
+- Fix: the appended `Goal::GiveFood(to, item, at)`, offered by `decide.rs` `give_food` to an
+  adult at hunger 0.6 or more (`GIVE_FED`) with no undertaking of their own under way. It is for
+  one of their kin (`feuds::kin`), or a friend they think 0.5 or more of (`GIVE_FRIEND`) and not
+  across a feud from them. That person is within 30 tiles (`GIVE_RANGE`) with a way there, at
+  hunger under 0.3 (`GIVE_HUNGRY`), awake, not eating or on the way to a meal, with no food in
+  hand, and nobody else is already bringing them some. The food is the most nourishing the giver
+  carries, else the nearest food ready to eat (not raw food a cook would make a meal of) they know
+  of on the ground within 20 tiles (`GIVE_FETCH`, the stores included) that nobody else is set on
+  and no haul has claimed. Its weight is `(0.3 - their hunger) * 4 * (0.5 +
+  opinion held to 0..1)`, and it is not gated as leisure (rule 7, D56). The walk ends in the
+  appended `Activity::Giving { to, item, tries }` (`systems/act.rs` `give`). Food lying there is
+  taken up, one of a stack split off as hauling does. One is handed over if the person is beside
+  the giver; else the giver walks on after them, at most 3 times (`GIVE_WALKS`). One who has eaten
+  since (hunger 0.3 or more) is not given it. The one fed knows of the food in their hands
+  (`knowledge.note`). The appended `EventKind::GaveFood { by, to }` is Notable once a pair a day
+  (a cooldown kept by the giver) and Trace after that. `social::observe` reads it: the one fed
+  thinks 0.15 better of the giver (`GIFT_WARMTH`) and owes them, so a later hunger of the giver's
+  is repaid (#295). `examples/sharing_census.rs` now counts `gave_food`. D124.
+- Guards: `tests/sharing.rs::a_fed_parent_carries_a_meal_to_a_starving_child`: a mother at hunger
+  0.9, eight tiles from her six-year-old at 0.10, hands over one of her two meals within two
+  hours. The child carries it and knows of it, she keeps the other, and the child thinks 0.15
+  better of her and owes her. `tests/sharing.rs::nobody_gives_food_across_a_feud_unless_kin`: a
+  friend at 0.8 brings food when there is no feud and none across one in the same two hours; a
+  brother across the feud brings it. Both fail to compile on the old code (`EventKind::GaveFood`
+  does not exist). With the goal's `consider` call taken out, both fail: no gift within two
+  hours. With the feud check taken out, the second fails at the friend across the feud. The
+  census tests count `GaveFood` of either severity.
+- A first cut also fetched raw food from the stores and brought it to sleepers. On CI,
+  `tests/left_sites.rs::a_moving_community_carries_food_and_sets_it_down_at_the_new_camp` then
+  found 1 unit of food at the new camp after a day instead of at least 4: sheaves taken from the
+  store and handed over raw were eaten raw (2 hours each) instead of cooked into meals (6 hours,
+  D33), and a sleeper wakes to eat when they must anyway. With both left out the test finds 5,
+  against 7 with no gifts at all.
+- The night watch test keeps its existing requirement that a majority of sampled nights
+  have a choice of watch keeper. A giver checks the meal lease again on arrival. Under the
+  learning policy, a giver needs sight or recent knowledge of the recipient's position.
+
 ## 2026-12-10 — food stowed in a house with a chest is the household's (OST-378, #263)
 
 - Symptom: no stack on the ground was anyone's. Berries carried into a house and set down by
@@ -465,6 +510,59 @@ and the pending food delivery case in `autonomy_social`.
   from the old module's `test_slip_chance` and `test_remind_chance`. Neither exists on the old
   code, where `aims.rs` has no tests.
 
+## 2026-12-08 — fear of the ice holds back ice fishing, unless starving (OST-351, #120)
+
+- Symptom: one who had come to fear the ice (OST-350) took an ice-fishing order as readily as
+  anyone. The 2026-11 audit counted 1,058 ice-fishing mornings on seed 8 after the first drowning.
+- Cause: a work order is chosen by score in `decide.rs` `choose`, and no term in it read a fear.
+  And a person whose hunger fell to 0.45 full or below (`hunger_p` 0.55 or more) never weighed a
+  work order at all, so a starving person could not take the one order that feeds them.
+- Fix: `fish::is_ice` (below -2 C at the water) is factored out of `fish::caught` and read by both,
+  so a later change to what counts as ice moves the catch and the fear together.
+  `fears::lean` weighs a `Fish` order on ice at `1 - 0.7 * strength` of the fear of the ice,
+  clamped 0.3 to 1; every other goal 1. `choose` multiplies it in as a named term `fear`. The Why?
+  lens's `Considered` carries it and prints "afraid x0.62" when it is not 1.
+  Rule 7: when hunger is under 0.3 and the stores hold under a day, or there are none
+  (`fears::starving`), the term is 1. For them a Fish order is still weighed past the work gate,
+  the only order that is. One who fears the ice and goes anyway records
+  `Chose { "fished the ice", "though afraid of it, with nothing else to eat" }` (Minor, once a
+  day, key `0x7C1E_0000`). D107.
+- Guard: `crates/hf-sim/tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`
+  (twin worlds after the drowning seen; in one the witness's fear is cleared before every step;
+  twenty days held at -5 C or colder, stores kept full, a Fish order always open on the ice. The
+  witness's share of the ice mornings, of those while they were in the valley, goes from 35 of
+  248 to 7 of 142, a 65% fall. On a thawed day `lean` for the same order is 1) and
+  `::the_starving_still_fish_the_ice_and_say_they_were_afraid` (hunger 0.2, no food in the
+  stores: `lean` is 1, the traced choice is "work: fishing" with no "afraid", one `Chose` row over
+  two decisions that day). Against the base source neither test compiles (`fears::lean`,
+  `fish::is_ice` and `Considered::fear` are new). With the new API but `decide.rs` as on the
+  base, the starving one fails with `left: "rest a moment"`, `right: "work: fishing"`, and the
+  share test, before the scene was reworked below, with "their share of the ice mornings fell
+  from 11/196 to 11/196, less than 60%" (with no fear term the twins are the same world). The
+  share test takes about 160 s (the two twins on two threads).
+- Regression, 2026-12-09 (merging main at `e2ed728`, OST-466/467 smell): the share test failed
+  with "their share of the ice mornings fell from 7/213 to 9/197, less than 60%". Not a hole in
+  the fear: every one of the seer's nine ice mornings was a Fish order chosen with the fear term
+  at x0.615 (traced), and no other path puts anyone on the ice (`fish::caught` is called only by
+  a Fish order's work). Smell changed the valley's trajectory, and the scene was fragile in
+  three ways. (1) The seer leads a caravan out (the best traveller): at `d0f091b` on day 7 of
+  the afraid twin and day 12 of the fearless one, after the merge the other way round, so the
+  count was mostly how long each stayed (28 against 5 before, 7 against 9 after). (2) The
+  fearless twin cleared `agents[who].fears` by index, so once the seer left it cleared another
+  person's. (3) Only one Fish order existed at a time, held by whoever took it, so whether the
+  seer could take it at all depended on others. Fix, in the test only: fears cleared by id; the
+  seer held as just back from the road (`last_caravan`), so no party takes them; a new Fish order
+  posted whenever none lies untaken; the share counted over the mornings the seer was in the
+  valley; at least 15 fearless mornings, not 5. No rule changes. What the rework also showed:
+  the fall is not a margin D107's weight keeps in this scene. Started one hour or five hours
+  later, the same twins give 18 of 279 against 20 of 271 (13%) and 17 of 264 against 26 of 246
+  (39%); the second of two seers fished more afraid than not (43 of 232 against 29 of 270). Per
+  decision, the fear holds them back from 41% to 73% of the orders they would otherwise have
+  taken (Why? lens, six runs), but an order left untaken is open again at their next decision,
+  so the fear mostly delays the mornings. With the most cautious seer (fear 0.8, weight x0.44)
+  the falls were 62%, 70% and 41%. The 60% of OST-351's acceptance holds on this trajectory, not
+  on every one: D107's revisit.
+
 ## 2026-12-08 — a fear is told to the trusted and taken up by a child (OST-352, #123)
 
 - Symptom: a look-alike plant or a technique passed in talk, but a fear never did. A drowning's
@@ -516,6 +614,28 @@ and the pending food delivery case in `autonomy_social`.
   `fish::caught`'s own roll, one neighbour in sight and one as close behind a wall). On the base
   it fails at `ice_witnesses` (`None`, not `Some(1.0)`). `tests/alive_report.rs::an_ice_death_keeps_its_water_tile_and_its_witnesses`
   pins the record, with the fisher diagonal to the hole and other ice beside them.
+## 2026-12-08 — singing at the hearth is heard, and a scream through the wall unsettles (OST-465, #182)
+
+- Symptom: a hearth tale cheered nobody, not even those sitting at the fire, and a scream heard
+  through a wall (OST-462's `Noise`) changed nothing in the hearer: hearing wrote an observation
+  and no feeling read it.
+- Cause: singing made no sound, and nothing turned a heard sound into a feeling.
+- Fix: `SoundKind::Singing` (appended; loudness 12). The hearing pass reads each `HearthTale`
+  from the tick's events (`perceive::songs`, like `screams`) and sings it once at its tile, the
+  teller not hearing it. For each `Noise` it writes, `feel::heard` gives an awake listener Joy
+  for singing (0.05 + 0.25 x strength) or Fear for a scream (0.05 + 0.2 x strength), by
+  temperament, about nothing in particular, with the event as source. A heard sound never lifts
+  its feeling past `HEARD_CEILING` 0.4, under the 0.5 at which a feeling is carried as a thought,
+  so hearing colours the moment and fades by the hour; no lasting fear (`fears.rs`) forms.
+  Sleepers hear but feel nothing (waking is OST-463's). At most one tale a community an hour, so
+  one `Noise` a tale (D118).
+- Guards: `tests/feelings.rs::singing_heard_lifts_the_listener` (6 tiles through one wall heard
+  and lifted; 15 in the open not heard, not lifted; the teller not lifted) and
+  `tests/feelings.rs::a_scream_through_the_wall_unsettles_the_hearer` (behind one wall at 8 and 4
+  tiles unsettled, the nearer more; 17 in the open not; twenty screams stay under 0.5, no lasting
+  fear, no `Afraid` thought; gone within two days). Both fail on the old code: no `Noise` for a
+  tale and no feeling for a scream.
+
 ## 2026-12-08 — a hungry person smells the meal behind the wall (OST-467, #184)
 
 - Symptom: a meal lying 3 tiles away behind a wall was unknown to a hungry person beside it.
@@ -574,6 +694,58 @@ and the pending food delivery case in `autonomy_social`.
   anger at a person; the 5 that set off all broke something. This was counted with a temporary
   probe, because the table the entry names (OST-223) does not exist yet.
 - Guard: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things`.
+## 2026-12-08 — a parent who hears their child cry out goes to them (OST-464, #181)
+
+- Symptom: a child wounded behind a wall was heard (OST-462's `Noise`) and nobody did anything
+  about it. A parent nine tiles off went on with what they were doing.
+- Cause: nothing read the heard scream, and `decide::choose` had no option to go toward one.
+  Tending a hurt child of one's own (`Goal::Tend`) needs the parent to choose again first, and
+  only those idle or pressed by a need did.
+- Fix: the hearing pass's new reaction step (`perceive::react`, end of `perceive::hear`) keeps a
+  cry heard by one awake (or woken by it: a sleeper it did not wake has not heard it as a call)
+  from someone of their own as `Agent::heard_cry` (appended, `serde(default)`, not
+  written while empty) with a pull (`perceive::cry_pull`): bond (own child 1; partner, parent,
+  brother or sister 0.8; anyone liked above 0.6 by the liking) x (0.5 + the warmth disposition,
+  new reader `Agent::warmth`) x (0.5 + 0.5 x heard strength). Children and those with no such
+  bond keep nothing. The same voice again moves the held cry to where it now comes from; another
+  voice replaces it only by pulling harder. In `decide::step` one holding a cry (`answerable`: not asleep, not already
+  on the way, not at a fire, a tending, a hunt or fey work) thinks again at once, and `choose`
+  weighs the appended `Goal::Answer(who, tile)` at `CRY_BASE` (4) x pull: a walk to the tile the
+  cry came from and two minutes' look about. Chosen, work in hand is put down and its leases
+  given up, and a `Chose` event says "ran toward X's cry". Weighed or not, the cry is spent; one
+  not weighed in ten minutes (`CRY_WINDOW`) is dropped. D117.
+- Guards: `tests/senses.rs::a_parent_goes_toward_a_childs_cry` (a child wounded at noon behind
+  a wall 9 tiles from an awake parent: the parent is `Going` toward the child's tile within 100
+  ticks; an unrelated adult of warmth 0.1 at the same distance is not). It fails on the old code
+  (the parent never goes). `tests/night_sleep.rs::a_parent_wakes_and_goes_to_a_child_hurt_at_night`
+  is OST-837's measure by scenario: 14 of 16 parents asleep 3 to 9 tiles off, in the open or
+  behind a wall, wake and go (OST-837 asks 70%); 0 of 16 on the old code.
+
+## 2026-12-08 — a scream in the night wakes the house, the light sleepers first (OST-463, #180)
+
+- Symptom: a scream next door at night was heard (OST-462) and woke no one. Sleepers slept on
+  through a neighbour's fall or wound however near.
+- Cause: nothing read the heard `Noise`; a sleep ended only on its own clock, a need, the cold
+  or the watch (`act.rs`).
+- Fix: `perceive::react`, run at the end of the hearing pass on the tick's heard sounds, wakes a
+  sleeper the scream comes to at a heard strength of at least their sleep depth
+  (`perceive::wakes_at`): `LIGHT_SLEEP_WAKES` = 0.05 for one with the existing
+  `Trait::LightSleeper` (any scream they hear), `SOUND_SLEEP_WAKES` = 0.25 for anyone else (12
+  tiles in the open, 6 behind one wall). Getting up is `act::rise`, the end-of-sleep block of
+  `act::step` moved into a function unchanged (rest remembered, memories settled, a short night
+  felt as `SleptBadly`, `Slept` on record, a minute standing), so a woken sleeper gets up as any
+  sleeper does and chooses again; at night most lie down again. One woken this tick is not a
+  witness to what woke them (`perception::witnesses` passes over `last_sleep == now`): without
+  that, the scream of one going through the ice woke the sleeper beside the pond in the same
+  tick and they came to fear the ice at 0.55 as if they had watched (OST-350's
+  `fears.rs::a_sleeper_in_the_house_does_not_see_it`). D117.
+- Guards: `tests/night_sleep.rs::a_scream_wakes_the_light_sleeper_first` (a wound at 23:00 behind
+  one wall: at 9 tiles, strength 1/17, the light sleeper wakes and the sound sleeper sleeps on; at
+  4 tiles, 7/17, both wake). It fails on the old code (nobody wakes). The soak bar (seeds 1-4,
+  breaks put down to rest within 10% of main) is counted by `ostrog soak`'s new `broke_rest`
+  tally: 134 on the branch against 231 on main over seeds 1-4 (ITERATION_LOG). The OST-350
+  sleeper test now lets the scream wake the sleeper and still finds they saw nothing.
+
 ## 2026-12-08 — a scream next door is heard through a wall (OST-462, #178)
 
 - Symptom: a person wounded or killed behind a wall entered nobody's mind. Humans had no hearing
@@ -1078,6 +1250,17 @@ and the pending food delivery case in `autonomy_social`.
 - Both checks now read the survivor's `former` record of a pairing that ended in death (`Parted::Died`), which `die` writes. The dead person's own `partner` field was not used, because someone who leaves the valley is also kept as not alive and keeps that field.
 - Guards: `tests/moving.rs::a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves` (the widow, not the lowest id, proposes) and `a_bereaved_partner_stays_for_the_grave` (with low regard for another leader, the widow stays for "the graves of their own", not "does not trust"). Both fail on main.
 - Behaviour change: who proposes a move and who stays. Seeded digests move where a camp considers moving after a partner's death.
+
+## 2026-12-07 — pass over a haul whose stack has gone (#998)
+
+- A haul order outlived its stack once someone ate or gathered it: the planner sweeps stale
+  hauls only on the hour. Until then the work loop still weighed the order, `plan_for` found no
+  stack, and each taker stood about 40 ticks. On seed 5 this was 71% of the industrious's
+  decisions to work.
+- The baseline work loop now asks the planner whether a haul can start before scoring it.
+  This also covers a full stockpile. Current learning policies already use this check.
+  The dispositions tests give the same worker a second job and check that they start it
+  in both cases. Choosing to rest when real work is available is tracked separately in #997.
 
 ## 2026-12-07 — take a meal or water break before ordinary work becomes dangerous (#939)
 

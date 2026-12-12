@@ -513,6 +513,31 @@ trims them at the next add of that kind. `tools/ci_digests.py` before (main at `
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` |
 
+## 2026-12-08 — A scream wakes the house, and a parent goes to a child's cry (OST-463, #180; OST-464, #181)
+
+The hearing pass (OST-462) now has a reaction step, `perceive::react`, run on the tick's heard
+screams. A sleeper wakes when the scream comes to them at a heard strength of at least their sleep
+depth: any scream they hear for one with the existing light-sleeper trait (0.05), 0.25 for anyone
+else (12 tiles in the open, 6 behind one wall). They get up as from any sleep (`act::rise`, the old
+end-of-sleep block made a function) and choose again; at night most lie down again. One awake, or
+woken by it, who hears someone of their own cry out (their child, partner, parent, brother or
+sister, or anyone liked above 0.6) keeps the cry ten minutes with a pull of bond x warmth x
+loudness; `decide` breaks off what they are at (not sleep or urgent work) and weighs the new
+`Goal::Answer` at 4 x pull: a walk to where the cry came from. D117 (proposed). By scenario
+(OST-837's measure), 14 of 16 parents asleep 3 to 9 tiles from a child wounded at night wake and go
+toward the child (0 of 16 before); the two who do not are nights 7 and 9 tiles off behind a wall,
+where the scream comes at 0.24 and 0.06, under the 0.25 that wakes all but light sleepers.
+Merged with main `ec2837f`, `tools/ci_digests.py` gives main's digests at `--threads 1` and
+`--threads 8` alike (seed 3 tick 0 `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`,
+day 3 `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8`; seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
+`b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0`): in the first three days of
+seeds 3 and 7 no scream wakes anyone and no one hears one of their own cry out, and an empty
+`heard_cry` is not written, so nothing in the snapshot moves. Soak, seeds 1-4, 200 days,
+`--opening`, against main `0080efc`: rest-related breaks (`broke_rest`) 23/84/22/5 against
+29/120/4/78, 134 against 231 in all; all breaks 1111 against 1420. A woken sleeper is not a
+witness to what woke them in the same tick (`perception::witnesses`).
+
 ## 2026-12-08 — A body left lying is smelled; the hungry smell supper (OST-466, OST-467)
 
 Ordinary smell (D110) on each person's striped look, as D116 sets it: a body waiting for its
@@ -540,6 +565,23 @@ tally. Both only read the world, so `tools/ci_digests.py` on this branch, merged
 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`; seed 7 tick 0
 `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
 `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`.
+
+## 2026-12-08 — Fear of the ice holds back ice fishing, unless starving (OST-351, #120)
+
+`choose` gains a named `fear` term (`fears::lean`, D107): an ice-fishing order weighs
+`1 - 0.7 * fear of the ice`, never under 0.3, and 1 for the starving with stores under a day,
+who may now weigh a Fish order past the work gate. `fish::is_ice` is the one ice test.
+`tools/ci_digests.py` on this branch (based on OST-350 at `28340a3`) gives main's digests:
+seed 3 day 3 `41e097a6f746b54e2824ce0700705fdc88058c7b210266d45681b0791d8bf9cb`, seed 7 day 3
+`f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89`; tick 0 seed 3
+`eb46de5b…f183`, seed 7 `81374043…cee5`, as on OST-350. Nobody fears the ice in the first three
+days, and nobody is starving with stores under a day, so no choice changes.
+Checked again against main at `e2ed728` (after merging OST-466/467 smell), with
+`tools/ci_digests.py` through `simq/run.sh`: the branch and main both give seed 3 day 3
+`72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8`, seed 7 day 3
+`b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0`; tick 0 seed 3
+`eb46de5b…f183`, seed 7 `81374043…cee5`. The 2026-12-09 rework of the share test's scene (FIXLOG)
+changes only the test.
 
 ## 2026-12-08 — A fear is told to the trusted and taken up by a child (OST-352, #123)
 
@@ -682,6 +724,34 @@ this branch gives main's four digests at `8c5ca51`: seed 3 tick 0
 | seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `e63226002b5caf514569b534a6b9949069bb13baa258dc4ccdd44b0ef4a899cf` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `64dfb270c84959ede56917f2dad95bf2ba807786c0911d19aee2103a4265e45b` |
+## 2026-12-10 — A fed parent carries a meal to a starving child (OST-379, #265)
+
+An adult who has eaten (hunger 0.6 or more) now takes food to kin, or to a friend not across a
+feud, who is going hungry (under 0.3) and awake within 30 tiles: the most nourishing food they carry,
+else the nearest food ready to eat they know of on the ground within 20 tiles, the stores
+included (D124). One is handed over; the one fed
+thinks 0.15 better of the giver and owes them. `GaveFood` is Notable once a pair a day. The
+sharing census counts the gifts: over 120 days, 22 on seed 5 (Steady) and 54 on seed 6 (Relentless).
+Starving person-hours do not fall (seed 5: 94 on main, 98 here; seed 6: 90 and 99), because on
+both builds about 9 in 10 of them are spent with food already in hand.
+
+Seed 7's day-3 digest moves and seed 3's does not: in the first three days (Steady) the sharing
+census counts 2 gifts on seed 7 and none on seed 3, and weighing a gift that is not made changes
+nothing (no rng is drawn). Tick 0 is world generation, which this does not touch.
+`tools/ci_digests.py` on main `8c5ca51` and on this branch:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `accff0261a7f7ae2f27f2341c5b1774b82d97920f954463aadd94d0b1e109966` |
+
+On top of merge train A (#1077), whose seed 3 day 3 is `c6e94ad34197c69b85eef0baf3a95f3abda97c9dd543a451071b94ec45350179`
+and seed 7 day 3 `bf980ab9eae562f14a2200d39b80afb37c6c3a1b15e805fb289e8d8f0af2fdb4` (tick 0 as above),
+this branch leaves seed 3 as it is and moves seed 7 day 3 to
+`6b5e459a01663e39008fb90381d4ce3f192e5c7534ee5d8cf9d0cc44820e8f3e`.
+
 ## 2026-12-10 — After a quarrel the two keep apart for most of a day (OST-252, #390)
 
 Anger at a person now leans against talking with them (D127): a Talk with someone is multiplied

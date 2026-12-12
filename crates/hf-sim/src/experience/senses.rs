@@ -140,7 +140,7 @@ pub(crate) fn recall_for(
 ) -> Influence {
     let p = target.purpose;
     let near = |at: TilePos| target.at.z == at.z && target.at.dist(at) <= 2;
-    let social = matches!(p, P::Talk | P::Tell | P::Tend);
+    let social = matches!(p, P::AnswerCry | P::GiveFood | P::Talk | P::Tell | P::Tend);
     let food = if p == P::Eat {
         target
             .id

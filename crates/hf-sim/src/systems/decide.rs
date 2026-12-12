@@ -106,6 +106,11 @@ enum Goal {
     Chore(ChoreKind, TilePos),
     /// Appended (OST-228): go and find kin of someone whose death they saw, and tell them.
     Tell(AgentId, TilePos),
+    /// Appended (OST-464): go toward where one of their own was heard to cry out.
+    Answer(AgentId, TilePos),
+    /// Appended (OST-379): take food to kin or a friend going hungry. The walk is first to the
+    /// `TilePos`: the food, when it lies on the ground, else the one it is for (`give_food`).
+    GiveFood(AgentId, crate::ids::ItemId, TilePos),
 }
 
 /// A chore someone takes up without an order (OST-308, D29). Append-only.
@@ -211,6 +216,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             ("chore", format!("sweep the floor of the house at {at}"))
         }
         Goal::Avenge(id, _) => ("avenge", format!("go after {}", who(*id))),
+        Goal::Answer(id, _) => ("answer_a_cry", format!("go toward {}'s cry", who(*id))),
         Goal::Gather(at) => ("hearth", format!("sit at the hearth at {at}")),
         Goal::StudyThin(at) => (
             "study_the_stone",
@@ -221,6 +227,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             "visit_grave",
             format!("stand at {}'s grave at {at}", who(*dead)),
         ),
+        Goal::GiveFood(to, _, _) => ("give_food", format!("take food to {}", who(*to))),
     }
 }
 
@@ -426,6 +433,13 @@ pub fn step(w: &mut World) {
         if !w.agents[i].alive {
             continue;
         }
+        // A cry not answered in its window is let go (OST-464).
+        if w.agents[i]
+            .heard_cry
+            .is_some_and(|c| tick.saturating_sub(c.tick) > crate::systems::perceive::CRY_WINDOW)
+        {
+            w.agents[i].heard_cry = None;
+        }
         let a = &w.agents[i];
         if a.species != crate::agents::Species::Person {
             continue;
@@ -506,10 +520,14 @@ pub fn step(w: &mut World) {
             }
         }
         let idle = matches!(a.activity, Activity::Idle);
+        // One who heard someone of their own cry out thinks again at once, whatever they were
+        // at but sleep or urgent work (OST-464, `answerable`).
+        let crying = answerable(w, a);
         // Check a possible break at most once every two game minutes. A worker with no
         // usable meal or drink keeps working, rather than reconsidering every tick.
         let interval = WORK_BREAK_CHECK_TICKS;
-        let work_break = (hungry || thirsty)
+        let work_break = !crying
+            && (hungry || thirsty)
             && a.activity_ticks > RETHINK_TICKS
             && tick % interval == u64::from(a.id.0) % interval
             && pausable_work(w, a)
@@ -518,11 +536,11 @@ pub fn step(w: &mut World) {
         // One standing about, at the hearth or strolling who sees someone dear walk in from
         // the road thinks again, and may go to greet them (OST-275, `back_in_sight`).
         let greeting = homecoming && at_ease(&a.activity) && back_in_sight(w, a).is_some();
-        let may_rethink = idle || work_break || pressed || greeting;
+        let may_rethink = idle || work_break || pressed || greeting || crying;
         if !may_rethink {
             continue;
         }
-        if idle && a.idle_ticks > 0 && !greeting {
+        if idle && a.idle_ticks > 0 && !greeting && !crying {
             w.agents[i].idle_ticks -= 1;
             continue;
         }
@@ -542,7 +560,9 @@ pub fn step(w: &mut World) {
                 .map(|c| (c.id, crate::systems::settlement::food_days(w, c.id)))
                 .collect()
         });
-        let by = if greeting && !pressed && !work_break {
+        let by = if crying && !pressed {
+            "a cry from one of their own"
+        } else if greeting && !pressed && !work_break {
             "someone dear home from the road"
         } else {
             interrupted_by(&w.agents[i], freezing)
@@ -631,6 +651,12 @@ pub fn step(w: &mut World) {
                 }
             }
         }
+        // A cry weighed is a cry answered or let go (OST-464).
+        if w.agents[i].heard_cry.take().is_some() {
+            if let Some(Goal::Answer(who, _)) = &goal {
+                answer_cry(w, i, *who, tick);
+            }
+        }
         if let Some(g) = &goal {
             observe_knowing(w, i, g);
         }
@@ -678,6 +704,35 @@ pub fn step(w: &mut World) {
             put_off_work(w, i, &mut c);
             if let Some(t) = w.why.as_mut() {
                 t.push(c);
+            }
+        }
+        // One who fears the ice and went out on it anyway because they are starving (OST-351,
+        // rule 7: `fears::lean` weighs nothing for them) says so, once a day.
+        if let Some(Goal::Work(did)) = &goal {
+            let a = &w.agents[i];
+            let days = a
+                .community
+                .and_then(|c| stores.iter().find(|s| s.0 == c))
+                .map(|s| s.1);
+            if a.fears.strength(crate::mind::fears::FearOf::Ice) > 0.0
+                && crate::fears::starving(a, days)
+                && crate::fears::ice_fishing(w, *did)
+                && a.work_cooldowns.get(&AFRAID_KEY).is_none_or(|t| *t <= tick)
+            {
+                let (pos, id) = (a.pos, a.id);
+                w.agents[i]
+                    .work_cooldowns
+                    .insert(AFRAID_KEY, tick + TICKS_PER_DAY);
+                w.events.push(
+                    tick,
+                    Some(pos),
+                    Severity::Minor,
+                    EventKind::Chose {
+                        agent: id,
+                        what: "fished the ice".into(),
+                        because: "though afraid of it, with nothing else to eat".into(),
+                    },
+                );
             }
         }
         // Make memory-driven choices visible: a strong liking or dislike that shaped the pick.
@@ -1107,9 +1162,25 @@ pub fn step(w: &mut World) {
                 w.designations.push(d);
                 start_work(w, i, did, tick)
             }
+            Some(Goal::GiveFood(who, item, at)) => Activity::Going {
+                to: at,
+                then: Box::new(Activity::Giving {
+                    to: who,
+                    item,
+                    tries: 0,
+                }),
+            },
             Some(Goal::Flee(to)) => Activity::Going {
                 to,
                 then: Box::new(Activity::Loitering { ticks_left: 120 }),
+            },
+            // To where the cry came from, and a look about there (OST-464): seeing them hurt,
+            // the next choice is to tend them.
+            Some(Goal::Answer(_, to)) => Activity::Going {
+                to,
+                then: Box::new(Activity::Loitering {
+                    ticks_left: 2 * TICKS_PER_MINUTE as u32,
+                }),
             },
             Some(Goal::Confront(_, to)) => Activity::Going {
                 to,
@@ -1270,6 +1341,11 @@ fn put_off_work(w: &World, i: usize, c: &mut crate::why::Cycle) {
         }
     }
 }
+
+/// Throttle key for "fished the ice though afraid of it" (OST-351), once a day per person. In
+/// the 0x7 block of said-once keys (0x7000_0000 to 0x7400_0000, 0x7F1E_0000), clear of the
+/// designation ids below 0x1000_0000 and the tile keys under 0xB and 0xD.
+const AFRAID_KEY: u32 = 0x7C1E_0000;
 
 /// How long a walk that found no way is not chosen again (#553, FIXLOG 2026-11-01): an hour.
 pub const NO_WAY_TICKS: u64 = TICKS_PER_HOUR;
@@ -1788,6 +1864,80 @@ fn greet_key(who: AgentId) -> u32 {
     0xA000_0000 | (who.0 & 0x0FFF_FFFF)
 }
 
+/// What a cry from one of their own weighs before its pull (OST-464, D117): a child's cry
+/// heard loud by a parent of middling warmth scores 3 to 4, over a tired night's sleep (about
+/// 2 to 3); heard at the edge of hearing, about 2.
+const CRY_BASE: f32 = 4.0;
+
+/// Whether this person, holding a cry heard from one of their own, breaks off what they are
+/// at to weigh it (OST-464): not asleep (a scream loud enough has woken them already,
+/// `perceive::react`), not already on the way there, and not at urgent work (a fire, tending
+/// the hurt, a hunt) or a fey mood's.
+fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
+    let Some(c) = a.heard_cry else {
+        return false;
+    };
+    match &a.activity {
+        Activity::Sleeping { .. } => false,
+        Activity::Going { to, .. } => to.dist(c.at) > 1,
+        Activity::Working { plan } => {
+            !crate::systems::moods::is_fey_work(w, plan.designation)
+                && !w.designations.iter().any(|d| {
+                    d.id == plan.designation
+                        && matches!(
+                            d.kind,
+                            DesignationKind::Douse
+                                | DesignationKind::BeatOut
+                                | DesignationKind::Tend(_)
+                                | DesignationKind::Hunt(_)
+                        )
+                })
+        }
+        _ => true,
+    }
+}
+
+/// Going toward a cry (OST-464): work is dropped where it stands (what they carried for it put
+/// down, its leases given up), and the choice is on record.
+fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
+    let me = w.agents[i].id;
+    if matches!(w.agents[i].activity, Activity::Working { .. }) {
+        let here = w.agents[i].pos;
+        for it in w.items.iter_mut() {
+            if it.place == ItemPlace::Carried(me) && !it.kind.is_food() {
+                it.place = ItemPlace::Ground(here);
+            }
+        }
+        w.reservations.release_all(me);
+    }
+    let a = &w.agents[i];
+    let theirs = a.children.contains(&who)
+        || w.agents
+            .iter()
+            .any(|o| o.id == who && (o.mother == Some(me) || o.father == Some(me)));
+    let name = w
+        .agents
+        .iter()
+        .find(|o| o.id == who)
+        .map(|o| o.name.clone())
+        .unwrap_or_default();
+    let pos = a.pos;
+    w.events.push(
+        tick,
+        Some(pos),
+        Severity::Minor,
+        EventKind::Chose {
+            agent: me,
+            what: format!("ran toward {name}'s cry"),
+            because: if theirs {
+                "their child cried out".into()
+            } else {
+                "someone dear to them cried out".into()
+            },
+        },
+    );
+}
+
 /// What a person may break off when someone dear walks in from the road (OST-275): standing
 /// about, sitting at the hearth, strolling, or idle. Not work, meals, sleep or a talk.
 fn at_ease(act: &Activity) -> bool {
@@ -2053,6 +2203,138 @@ fn claimer_pos(w: &World, i: usize, at: TilePos, plant: bool) -> Option<TilePos>
     })
 }
 
+/// Fed enough to think of feeding another (OST-379): hunger (1 fed, 0 empty) at or above this.
+pub const GIVE_FED: f32 = 0.6;
+/// Going hungry enough to be brought food (OST-379): hunger under this.
+pub const GIVE_HUNGRY: f32 = 0.3;
+/// A friend, for a gift of food: the giver's opinion of them at or above this.
+pub const GIVE_FRIEND: f32 = 0.5;
+/// How far off (`TilePos::dist`) the hungry may be for a fed one to take them food.
+pub const GIVE_RANGE: i32 = 30;
+/// How far off food on the ground (the stores' too) may be for a giver to fetch it first.
+/// Only food ready to eat is fetched: raw food a cook would make a meal of is worth three times
+/// as much cooked (D33), and handed over raw it is eaten raw.
+pub const GIVE_FETCH: i32 = 20;
+
+/// OST-379: whom `i` would take food to, with what, and its weight. They are of `i`'s kin
+/// (feuds.rs `kin`), or a friend (`GIVE_FRIEND`) not across a feud from `i`, within
+/// `GIVE_RANGE` and a way there, going hungry (`GIVE_HUNGRY`), awake, not eating or on the way
+/// to a meal, with no food of their own in hand, and nobody else already bringing them some.
+/// The food is the most nourishing `i` carries, else the nearest food ready to eat (not raw
+/// food for the cook) that `i` knows of on the ground within `GIVE_FETCH` and nobody else is set
+/// on. The weight is `(GIVE_HUNGRY - their hunger) * 4 * (0.5 + warmth)`, warmth `i`'s opinion
+/// of them held to 0..1; the hungriest and dearest first.
+fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
+    let a = &w.agents[i];
+    if a.needs.hunger < GIVE_FED {
+        return None;
+    }
+    let nav = w.nav.as_ref()?;
+    let me = a.pos;
+    let then = |o: &crate::agents::Agent| match &o.activity {
+        Activity::Going { then, .. } => (**then).clone(),
+        other => other.clone(),
+    };
+    let hungry: Vec<&crate::agents::Agent> = w
+        .agents
+        .iter()
+        .filter(|p| {
+            p.alive
+                && p.id != a.id
+                && p.species == crate::agents::Species::Person
+                && p.needs.hunger < GIVE_HUNGRY
+                && p.pos.dist(me) <= GIVE_RANGE
+                && (!w.policy.learning || located(w, i, p))
+                && !p.activity.is_asleep()
+                && !matches!(then(p), Activity::Eating { .. })
+        })
+        .collect();
+    if hungry.is_empty() {
+        return None;
+    }
+    // Who already has food in hand, and what others are already taking to whom.
+    let mut holding = std::collections::BTreeSet::new();
+    for it in &w.items {
+        if let ItemPlace::Carried(id) = it.place {
+            if it.kind.is_food() {
+                holding.insert(id);
+            }
+        }
+    }
+    let (mut brought, mut fetched) = (
+        std::collections::BTreeSet::new(),
+        std::collections::BTreeSet::new(),
+    );
+    for (j, o) in w.agents.iter().enumerate() {
+        if let Activity::Giving { to, item, .. } = then(o) {
+            if j != i {
+                brought.insert(to);
+                fetched.insert(item);
+            }
+        }
+    }
+    let kin = crate::feuds::kin(w, a.id);
+    let (weight, to) = hungry
+        .into_iter()
+        .filter(|p| !holding.contains(&p.id) && !brought.contains(&p.id))
+        .filter_map(|p| {
+            let op = a.opinion_of(p.id);
+            let ours =
+                kin.contains(&p.id) || (op >= GIVE_FRIEND && !crate::feuds::across(w, a.id, p.id));
+            (ours && nav.reach(me, p.pos)).then(|| {
+                (
+                    (GIVE_HUNGRY - p.needs.hunger) * 4.0 * (0.5 + op.clamp(0.0, 1.0)),
+                    p,
+                )
+            })
+        })
+        .max_by(|x, y| x.0.total_cmp(&y.0).then(y.1.id.cmp(&x.1.id)))?;
+    let carried = w
+        .items
+        .iter()
+        .filter(|it| {
+            it.kind.is_food()
+                && it.place == ItemPlace::Carried(a.id)
+                && w.reservations
+                    .is_free_for(crate::work::ResKey::Item(it.id), a.id)
+        })
+        .max_by(|x, y| {
+            x.kind
+                .nutrition_hours()
+                .total_cmp(&y.kind.nutrition_hours())
+                .then(y.id.cmp(&x.id))
+        });
+    let (item, at) = match carried {
+        Some(it) => (it.id, to.pos),
+        None => {
+            let (_, eaten) = spoken_for(w, i);
+            w.items
+                .iter()
+                .filter_map(|it| match it.place {
+                    ItemPlace::Ground(p) if it.kind.is_food() && !it.kind.is_cookable() => {
+                        Some((it, p))
+                    }
+                    _ => None,
+                })
+                .filter(|(it, p)| {
+                    p.dist(me) <= GIVE_FETCH
+                        && a.knowledge
+                            .get(Known::Item(it.id))
+                            .is_some_and(|b| b.pos == *p)
+                        && !fetched.contains(&it.id)
+                        && eaten.get(&it.id).is_none_or(|n| it.count > *n)
+                        && w.reservations
+                            .is_free_for(crate::work::ResKey::Item(it.id), a.id)
+                        && !crate::systems::hazards::under_water(w, *p)
+                        && nav.reach(me, *p)
+                })
+                .min_by_key(|(it, p)| (p.dist(me), it.id))
+                .map(|(it, p)| (it.id, p))?
+        }
+    };
+    Some((weight, Goal::GiveFood(to.id, item, at)))
+}
+
 fn spoken_for(
     w: &World,
     i: usize,
@@ -2182,6 +2464,8 @@ fn choose(
             | Goal::Drink(t, _)
             | Goal::VisitGrave(t, _)
             | Goal::Chore(_, t)
+            | Goal::Answer(_, t)
+            | Goal::GiveFood(_, _, t)
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
@@ -2332,16 +2616,27 @@ fn choose(
             _ => 1.0,
         }
     };
+    // What a lasting fear does to the weight of the feared work (OST-351, D107,
+    // `fears::lean`): one who fears the ice takes an ice-fishing order less, never below 0.3 of
+    // its weight, and the starving with nothing in the stores not less at all (rule 7). The
+    // lesson a person draws from one place (a later item's factor) is to combine with this by
+    // `min`, not by product, so one who both fears the ice and learned of this pond is not
+    // held back twice for the one thing.
+    let afraid = |g: &Goal| match g {
+        Goal::Work(did) => crate::fears::lean(w, a, *did, days),
+        _ => 1.0,
+    };
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
     let mut log = crate::debuglog::enabled().then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
         if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
             return;
         }
-        let (emotion, held, taught, mood, disposition) = (
+        let (emotion, held, taught, fear, mood, disposition) = (
             lean(&g),
             gate(&g),
             learned(&g),
+            afraid(&g),
             spirits(&g),
             temperament(&g),
         );
@@ -2350,7 +2645,7 @@ fn choose(
             Goal::Talk(..) => crate::vocation::fit(w, i, crate::vocation::Trade::Speaker),
             _ => 1.0,
         };
-        let raw = base * emotion * held * taught * mood * disposition * vocation;
+        let raw = base * emotion * held * taught * fear * mood * disposition * vocation;
         let offer = deliberation::evaluate(w, i, &g, raw, held, job.get(), expressed);
         let score = offer.score;
         // Nor is the gate's ground under water or flooding (#415, safety first).
@@ -2386,6 +2681,7 @@ fn choose(
                 emotion,
                 gate: held,
                 learned: taught,
+                fear,
                 spirits: mood,
                 temperament: disposition,
                 terms: offer.terms,
@@ -2422,6 +2718,14 @@ fn choose(
     let cold_trip = |to: TilePos| 1.0 / (1.0 + cold * me.dist(to) as f32 / 60.0);
     if !w.bands.is_empty() {
         consider_bands(w, i, &mut consider);
+    }
+    // A cry from one of their own (OST-464, D117): toward it, by how hard it pulls (their own
+    // child, their warmth, how loud it came; `perceive::cry_pull`). Above a night's sleep for
+    // a child's cry near at hand, and above most of a day's work for any.
+    if let Some(c) = a.heard_cry {
+        if now.saturating_sub(c.tick) <= crate::systems::perceive::CRY_WINDOW {
+            consider(CRY_BASE * c.pull, Goal::Answer(c.who, c.at));
+        }
     }
 
     let mut available_food = false;
@@ -2888,6 +3192,13 @@ fn choose(
             options.submit(&mut consider);
         } else if let Some(p) = patients.min_by_key(|p| p.pos.dist(me)) {
             consider(care(p), Goal::Tend(p.id, p.pos));
+        }
+    }
+    // OST-379: one who has eaten takes food to kin or a friend going hungry nearby. Feeding
+    // one's own is securing food (rule 7, D56), not leisure, so it is not gated.
+    if !owns_something && !a.is_child(now) {
+        if let Some((weight, g)) = give_food(w, i) {
+            consider(weight, g);
         }
     }
     // Sleep: at night or when tired; prefer a known free bed.
@@ -3541,14 +3852,22 @@ fn choose(
     // nothing yet to perceive (water aside, which does not teach a tool or a bite to eat)
     // could otherwise leave a chop order untouched forever, found when the stump test left
     // its person wandering four hours without once starting it.
+    let at_work = pressing < 0.75 && hunger_p < 0.55;
+    // The starving with nothing in the stores (`fears::starving`, rule 7) are past working,
+    // all but the order that feeds them: a Fish order is still weighed, and on the ice their
+    // fear of it does not hold them back (OST-351, D107).
+    let starving = crate::fears::starving(a, days);
     let ordinary_hours = !night && !rest_day;
     let extra_shift = w.policy.soft_gates
         && rest_p < 0.45
         && hunger_p < 0.4
         && !thirsty
         && (roofless || a.needs.warmth < 0.5 || short);
-    if !child && pressing < 0.75 && hunger_p < 0.55 && (ordinary_hours || extra_shift) {
+    if !child && ((at_work && (ordinary_hours || extra_shift)) || (ordinary_hours && starving)) {
         for d in &w.designations {
+            if !at_work && !matches!(d.kind, crate::work::DesignationKind::Fish) {
+                continue;
+            }
             if d.done
                 || d.failures > 12
                 || !w
@@ -3596,6 +3915,15 @@ fn choose(
                 .get(&d.id.0)
                 .map(|t| *t > w.meta.tick)
                 .unwrap_or(false)
+            {
+                continue;
+            }
+            // Between sweeps a haul can lose its source or its last usable destination
+            // (#998). Use the planner's own pickup, space and reservation rules. Learning
+            // policies from v4 already check these in ready(). Preserve v2/v3 replays.
+            if w.policy.version == 1
+                && d.kind == DesignationKind::Haul
+                && crate::work::planner::plan_for(w, a.id, d).is_none()
             {
                 continue;
             }
@@ -3937,7 +4265,7 @@ impl Shortlist {
     }
 }
 
-fn located(w: &World, i: usize, other: &crate::agents::Agent) -> bool {
+pub(crate) fn located(w: &World, i: usize, other: &crate::agents::Agent) -> bool {
     let me = &w.agents[i];
     me.knowledge.get(Known::Agent(other.id)).is_some_and(|b| {
         b.pos == other.pos && w.meta.tick.saturating_sub(b.seen_tick) <= 20 * TICKS_PER_MINUTE

@@ -85,6 +85,8 @@ pub enum SoundKind {
     Scream,
     /// Construction or craft work, with no identity or recipe attached.
     Workshop,
+    /// Singing and telling at a hearth: a `HearthTale` (OST-465, D118).
+    Singing,
 }
 
 impl SoundKind {
@@ -93,6 +95,7 @@ impl SoundKind {
         match self {
             SoundKind::Scream => 16,
             SoundKind::Workshop => 7,
+            SoundKind::Singing => 12,
         }
     }
 
@@ -100,6 +103,7 @@ impl SoundKind {
         match self {
             SoundKind::Scream => "a scream",
             SoundKind::Workshop => "tools at work",
+            SoundKind::Singing => "singing",
         }
     }
 }

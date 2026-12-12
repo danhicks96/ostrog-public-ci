@@ -116,6 +116,13 @@ pub fn surface_spot(w: &World, home: TilePos) -> Option<TilePos> {
     best.map(|b| b.1)
 }
 
+/// Whether the water at `p` is ice: in the hard cold, below -2 C there. The one test of ice,
+/// for the catch and its danger here and for the fear of it (`fears::lean`, OST-351), so a
+/// change to what counts as ice changes both at once.
+pub fn is_ice(w: &World, p: TilePos) -> bool {
+    w.temp_at(p) < -2.0
+}
+
 /// A morning's fishing at `water` by `i` is done.
 pub fn caught(w: &mut World, i: usize, water: TilePos) {
     let tick = w.meta.tick;
@@ -125,7 +132,7 @@ pub fn caught(w: &mut World, i: usize, water: TilePos) {
         w.meta.seed,
         &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xF15A],
     );
-    let ice = w.temp_at(water) < -2.0;
+    let ice = is_ice(w, water);
     if ice && r.gen_bool(0.01) {
         // OST-606: where the ice gave way, before the death, so the water can be pointed at.
         w.events.push(
