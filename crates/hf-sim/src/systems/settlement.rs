@@ -350,7 +350,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         }
     }
 
-    // 6. Shelter: one house (7×6, wood) with beds for everyone; beds inside once walls stand.
+    // 6. Grow or extend shelter for those who still lack a sleeping place.
     // Places to sleep: beds, tents, nests (C57).
     let beds = w
         .structures
@@ -593,19 +593,32 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             }
             // The walls the new floor needs that do not already stand: the corners first, so
             // the frame shows; the doors last (a door between rooms goes into the old wall).
-            let need: Vec<(TilePos, bool)> = crate::houses::walls(&floor)
+            let mut need: Vec<(TilePos, bool)> = crate::houses::walls(&floor)
                 .into_iter()
                 .filter(|(q, _)| w.grid.get(*q).shape != Shape::Wall)
                 .collect();
-            let wall = if blocks >= need.len() {
-                Material::STONE_BLOCK
+            // Keep the old all-or-nothing estimate for replay. For individual
+            // builds, use spare dressed blocks first on corners and short hauls.
+            // Each order still needs a delivery and a worker to place the tile.
+            let mut stone = if crate::houses::individual_plans(w) {
+                need.retain(|(q, _)| !doors.contains(q));
+                need.sort_by_key(|(q, corner)| (!corner, q.dist(home), *q));
+                spare_blocks(w, &here, cid) as usize
+            } else if blocks >= need.len() {
+                need.len()
             } else {
-                Material::WOOD
+                0
             };
             for (q, corner) in need {
                 if doors.contains(&q) {
                     continue;
                 }
+                let wall = if stone > 0 {
+                    stone -= 1;
+                    Material::STONE_BLOCK
+                } else {
+                    Material::WOOD
+                };
                 post(
                     w,
                     DesignationKind::BuildWall(wall),
@@ -2050,10 +2063,11 @@ fn has_designation_at(w: &World, p: TilePos) -> bool {
 }
 
 /// The member with the surest hand at building, to name in the feed.
-fn best_builder(w: &World, cid: crate::ids::CommunityId) -> Option<crate::ids::AgentId> {
+pub(crate) fn best_builder(w: &World, cid: crate::ids::CommunityId) -> Option<crate::ids::AgentId> {
     w.agents
         .iter()
         .filter(|a| a.alive && a.community == Some(cid))
+        .filter(|a| !crate::houses::individual_plans(w) || (a.of_age(w.meta.tick) && !a.leaving))
         .max_by(|a, b| {
             a.skills
                 .level(crate::mind::Skill::Construction)
@@ -2714,6 +2728,20 @@ fn roofs_and_stages(w: &mut World, cid: crate::ids::CommunityId) {
                     post(w, DesignationKind::BuildDoor, q, 6);
                 } else {
                     post(w, DesignationKind::BuildWall(wall), q, 7);
+                }
+            }
+            // A roof can start against a real standing wall before the
+            // enclosure is complete. Never borrow support from a planned wall.
+            if crate::houses::individual_plans(w) && w.weather.sky.wet() {
+                let at = inner.iter().copied().find(|p| {
+                    !w.roofs.contains_key(p)
+                        && w.grid.walkable(*p)
+                        && !super::decide::unsafe_ground(w, *p)
+                        && !w.designations.iter().any(|d| !d.done && d.pos == *p)
+                        && crate::building::held(w, *p, &|_| false)
+                });
+                if let Some(p) = at {
+                    post(w, DesignationKind::BuildRoof(Material::WOOD), p, 9);
                 }
             }
             continue;
@@ -3482,6 +3510,32 @@ impl Here {
     }
 }
 
+/// Already cut, local and uncommitted. Raw rock needs a mason first.
+fn spare_blocks(w: &World, here: &Here, cid: crate::ids::CommunityId) -> u32 {
+    let supply: u32 = w
+        .items
+        .iter()
+        .filter(|it| {
+            it.kind == ItemKind::StoneBlock
+                && it.kept_by.is_none()
+                && matches!(it.place, ItemPlace::Ground(p) if here.holds(p) && w.nav.as_ref().is_some_and(|nav| nav.reach(here.home, p)))
+                && w.reservations
+                    .holder(crate::work::ResKey::Item(it.id))
+                    .is_none()
+        })
+        .map(|it| it.count)
+        .sum();
+    let owed: u32 = w
+        .designations
+        .iter()
+        .filter(|d| !d.done && d.community == Some(cid))
+        .flat_map(|d| d.missing())
+        .filter(|(kind, _)| *kind == ItemKind::StoneBlock)
+        .map(|(_, n)| n)
+        .sum();
+    supply.saturating_sub(owed)
+}
+
 pub(crate) fn count_kind(w: &World, here: &Here, kind: ItemKind) -> u32 {
     w.items
         .iter()
@@ -3610,6 +3664,8 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::ClearRoof => (times::CLEAR_ROOF, vec![]),
         DesignationKind::Uproot => (times::UPROOT, vec![]),
         DesignationKind::Study(_) => (times::STUDY, vec![]),
+        DesignationKind::Mend(_) => (times::MEND, vec![(ItemKind::Plank, 1)]),
+        DesignationKind::Sweep(_) => (times::SWEEP, vec![]),
         // #274: harder rock takes longer to cut (`MaterialDef::hardness`, 1.0 the base).
         DesignationKind::Mine => (crate::tiers::cut(w, pos, times::MINE), vec![]),
         DesignationKind::DigStairs => (crate::tiers::cut(w, pos, times::DIG_STAIRS), vec![]),
@@ -4268,8 +4324,6 @@ pub fn building_way(
     })
 }
 
-/// Whether this community has learned to favour a needed upper room, and the custom that records
-/// where it learned that preference.
 /// The tiles of an upper storey's ring that stand over a door between two parts of the house
 /// below: a door with the plan's floor on both of its opposite sides (#1006).
 pub(crate) fn upper_doors_through(plan: &crate::society::HousePlan) -> Vec<TilePos> {
@@ -4287,6 +4341,8 @@ pub(crate) fn upper_doors_through(plan: &crate::society::HousePlan) -> Vec<TileP
         .collect()
 }
 
+/// Whether this community has learned to favour a needed upper room, and the custom that records
+/// where it learned that preference.
 fn upper_storey_way(w: &World, cid: crate::ids::CommunityId) -> Option<&crate::culture::Custom> {
     w.customs.iter().find(|c| {
         c.community == cid && !c.lapsed && matches!(c.kind, crate::culture::CustomKind::UpperStorey)
@@ -4362,6 +4418,7 @@ fn note_building_way(
         narrative: String::new(),
         intensity: 0.8,
         adopted_by: Vec::new(),
+        heard_not_taken: Vec::new(),
         formed: 0,
         lapsed: false,
         version: 1,

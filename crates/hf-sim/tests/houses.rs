@@ -169,6 +169,18 @@ fn an_annexed_house_keeps_a_way_through_upstairs() {
         "upper floor cut off from the stair: {cut:?}"
     );
 
+    // Loading rebuilds navigation. The two rooms must still share the stair.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("annex.hfsave");
+    let mut history = hf_sim::chronicle::Chronicle::in_memory().unwrap();
+    hf_sim::save::write(&w, &mut history, &path).unwrap();
+    let (mut w, _) = hf_sim::save::read(&path).unwrap();
+    w.ensure_nav();
+    let nav = w.nav.as_ref().unwrap();
+    for &tile in &plan.upper_floor {
+        assert!(nav.reach(upper_stair, tile), "cut off after load: {tile:?}");
+    }
+
     // And the planner counts the storey's walls done: it goes on to the roof.
     next_hour(&mut w);
     assert!(

@@ -289,6 +289,13 @@ pub enum EventKind {
         agent: AgentId,
         item: Option<ItemId>,
         quality: f32,
+        /// Appended (OST-313): eaten sitting on a seat with a table beside it.
+        #[serde(default)]
+        at_table: bool,
+        /// Appended (OST-313): a meal off a table eaten with hunger under 0.08, too hungry to
+        /// mind where they ate. Never set for a meal at a table.
+        #[serde(default)]
+        starving: bool,
     },
     Slept {
         agent: AgentId,
@@ -1595,6 +1602,31 @@ pub enum EventKind {
         what: String,
         because: String,
     },
+    /// Appended (OST-606): someone fishing went through the ice at the water tile `at`.
+    /// `survived` is always false until a fall can be lived through; a death follows.
+    WentThroughIce {
+        agent: AgentId,
+        at: TilePos,
+        survived: bool,
+    },
+    /// Appended (OST-350): `agent` has come to fear `of` (fears.rs); only when a fear is first
+    /// held, not when it grows (D106).
+    CameToFear {
+        agent: AgentId,
+        of: crate::mind::fears::FearOf,
+    },
+    /// Appended (OST-119): a place whose hosts the valley beat three times in a year has set
+    /// its grudge aside for now (threat.rs `sites_daily`).
+    GrudgeSetAside {
+        site: String,
+    },
+    /// Appended (OST-228): `teller`, who saw `dead` die, found `kin` of theirs and told them
+    /// (accounts.rs `break_news`).
+    BrokeTheNews {
+        teller: AgentId,
+        kin: AgentId,
+        dead: AgentId,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1674,7 +1706,7 @@ impl Event {
             }
             Shifted { agent } => vec![*agent],
             Rose { beast, .. } => vec![*beast],
-            Routed { .. } => vec![],
+            Routed { .. } | GrudgeSetAside { .. } => vec![],
             SocietyFormed { against, .. } => vec![*against],
             Betrayed { by, to, .. } => vec![*by, *to],
             NewStone { agent, .. } => vec![*agent],
@@ -1756,6 +1788,7 @@ impl Event {
                 teller, listener, ..
             } => vec![*teller, *listener],
             GraveRead { agent, .. } => vec![*agent],
+            BrokeTheNews { teller, kin, .. } => vec![*teller, *kin],
             RoleLeft { agent, .. } => vec![*agent],
             Thinned { agent, .. } => vec![*agent],
             CameOver { agent } => vec![*agent],
@@ -1845,6 +1878,11 @@ impl Event {
             RaisedAlarm { by, .. } => vec![*by],
             ValleyFallow { .. } => vec![],
             AimTaken { agent, .. } => vec![*agent],
+            WentThroughIce { agent, .. } => vec![*agent],
+            CameToFear { agent, of } => match of {
+                crate::mind::fears::FearOf::Person(p) => vec![*agent, *p],
+                _ => vec![*agent],
+            },
             BeastStirred { .. } => vec![],
             Refugees { agents, .. } => agents.clone(),
             DrankTogether { drinkers, .. } => drinkers.clone(),
@@ -1988,6 +2026,8 @@ impl Event {
             RaisedAlarm { .. } => "raised_alarm",
             ValleyFallow { .. } => "valley_fallow",
             AimTaken { .. } => "aim_taken",
+            WentThroughIce { .. } => "through_ice",
+            CameToFear { .. } => "came_to_fear",
             FromBelow { .. } => "from_below",
             BeastStirred { .. } => "beast_stirred",
             ThinStirred { .. } => "thin_stirred",
@@ -2028,6 +2068,8 @@ impl Event {
             Fought { .. } => "fought",
             StoodAgainst { .. } => "stood_against",
             Routed { .. } => "routed",
+            GrudgeSetAside { .. } => "grudge_set_aside",
+            BrokeTheNews { .. } => "broke_the_news",
             Shifted { .. } => "shifted",
             Rose { .. } => "rose",
             SocietyFormed { .. } => "society_formed",

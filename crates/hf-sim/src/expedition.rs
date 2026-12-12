@@ -71,6 +71,18 @@ pub struct Site {
     /// The last dozen exchanges with other settlements beyond the valley (P9).
     #[serde(default)]
     pub exchanges: Vec<crate::trade::Exchange>,
+    /// OST-119: when the valley routed or drove off a host of theirs, within the last year.
+    /// Not written while empty, so old saves and untroubled places encode as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub beaten: Vec<u64>,
+    /// OST-119: until this tick they have set their grudge aside (`threat::sites_daily`): it
+    /// does not rise and sends no host. 0: never; not written while 0.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub grudge_set_aside_until: u64,
+}
+
+fn is_zero(v: &u64) -> bool {
+    *v == 0
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -389,6 +401,16 @@ impl Site {
             store_material: BTreeMap::new(),
             trades: Vec::new(),
             exchanges: Vec::new(),
+            beaten: Vec::new(),
+            grudge_set_aside_until: 0,
+        }
+    }
+
+    /// The valley has done their people a wrong: the grudge rises by one, unless they have
+    /// set it aside for now (OST-119).
+    pub fn aggrieve(&mut self, tick: u64) {
+        if tick >= self.grudge_set_aside_until {
+            self.grudge += 1;
         }
     }
 }

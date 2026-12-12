@@ -33,6 +33,37 @@ pub fn plan(w: &World, origin: TilePos) -> HousePlan {
         .unwrap_or_else(|| old_plan(origin))
 }
 
+/// The house whose floor `p` is on, when a finished chest stands in it (OST-378): what is set
+/// down there is stowed with the household's things, and is theirs. The community, and the
+/// house's index in its `house_sites`.
+pub fn chest_house_at(w: &World, p: TilePos) -> Option<(CommunityId, u16)> {
+    for c in &w.communities {
+        for (k, origin) in c.house_sites.iter().enumerate() {
+            let old;
+            let plan = match c.house_plans.get(k).filter(|h| !h.floor.is_empty()) {
+                Some(h) => h,
+                None => {
+                    old = old_plan(*origin);
+                    &old
+                }
+            };
+            let inside = |q: TilePos| plan.floor.contains(&q) || plan.upper_floor.contains(&q);
+            if !inside(p) {
+                continue;
+            }
+            let chest = w.structures.iter().any(|s| {
+                s.kind == crate::structures::StructureKind::Chest
+                    && s.progress >= 1.0
+                    && inside(s.pos)
+            });
+            if chest {
+                return Some((c.id, k as u16));
+            }
+        }
+    }
+    None
+}
+
 /// The 7×6 every house was before C67, `origin` its north-west corner.
 pub fn old_plan(origin: TilePos) -> HousePlan {
     let mut floor = Vec::new();
@@ -423,6 +454,8 @@ fn can_floor(w: &World, p: TilePos, z: i32, ground: &Ground, own: &BTreeSet<Tile
 /// every plant in the valley for each tile it looked at, and `grow` gathered the trees again
 /// for each of up to 24 floors; a new house took 19 ms at 500 people).
 struct Ground {
+    /// Index of the person marking out this room, if the community has one.
+    marker: Option<usize>,
     /// `taken_ground`.
     taken: BTreeSet<TilePos>,
     /// Where a living plant stands.
@@ -432,9 +465,23 @@ struct Ground {
 }
 
 impl Ground {
-    fn of(w: &World) -> Ground {
+    fn of(w: &World, home: TilePos) -> Ground {
         let alive = || w.plants.iter().filter(|pl| pl.alive);
+        let marker = if individual_plans(w) {
+            w.communities
+                .iter()
+                .find(|c| {
+                    !c.dissolved
+                        && c.home == home
+                        && w.meta.planning_for.is_none_or(|id| id == c.id)
+                })
+                .and_then(|c| crate::systems::settlement::best_builder(w, c.id))
+                .and_then(|id| w.agents.iter().position(|a| a.id == id))
+        } else {
+            None
+        };
         Ground {
+            marker,
             taken: taken_ground(w),
             living: alive().map(|pl| pl.pos).collect(),
             trees: alive()
@@ -530,6 +577,48 @@ fn floor_enough(tiles: usize, sleepers: u32, gap: i32) -> bool {
     tiles >= 4 + per * sleepers as usize
 }
 
+pub(crate) fn individual_plans(w: &World) -> bool {
+    w.policy.version >= 5 && w.policy.projects && w.policy.learning
+}
+
+/// A shared gathering place means short walks for someone who wants company,
+/// but noise to someone who wants privacy. A builder also remembers specific
+/// ground. Bound these preferences so they can never buy an unsafe tile.
+fn preference(w: &World, i: usize, p: TilePos, home: TilePos, start: TilePos) -> i32 {
+    let a = &w.agents[i];
+    let d = a.dispositions.unwrap_or_default();
+    let walk = (p.dist(home) - start.dist(home)).clamp(-4, 4);
+    let social = ((d.sociability - 0.5) * 8.0).round() as i32;
+    let memory = a.place_multiplier(p, w.meta.tick) - 1.0 + crate::experience::adjustment(w, i, p);
+    let practiced = crate::experience::familiarity(w, i, p, crate::mind::Skill::Construction);
+    walk * social - (12.0 * memory + 6.0 * practiced).round().clamp(-12.0, 8.0) as i32
+}
+
+/// Workers who value order or know the craft tend to continue a visible run.
+/// This is a bid on one real order. No neighbour means no preference.
+pub(crate) fn wall_fit(w: &World, i: usize, p: TilePos) -> f32 {
+    let a = &w.agents[i];
+    if !individual_plans(w) || a.pos.z != p.z || a.pos.dist(p) > 8 {
+        return 1.0;
+    }
+    let range = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
+    if range <= 0 {
+        return 1.0;
+    }
+    let seen = N4.iter().map(|(x, y)| p.offset(*x, *y, 0)).any(|q| {
+        w.grid.in_bounds(q)
+            && a.pos.dist(q) <= range
+            && crate::building::is_built_wall(w, q)
+            && crate::mind::perception::can_see(&w.grid, a.pos, q)
+    });
+    if !seen {
+        return 1.0;
+    }
+    let order = a.dispositions.unwrap_or_default().order;
+    let skill = a.skills.level(crate::mind::Skill::Construction);
+    1.0 + 0.10 * order + 0.005 * skill
+}
+
 /// Claim floor outward from `from`, nearest the middle first (felling trees last), until the
 /// household has room or the ground runs out. `own` is the house's own wall line, which an
 /// annex may stand against. `seat`: the room must also seat them at table (a new house; see
@@ -549,7 +638,8 @@ fn grow(
     let trees = &ground.trees;
     let cost = |p: TilePos| {
         let d = (p.x - mid.x).pow(2) + (p.y - mid.y).pow(2);
-        d * 4 + if trees.contains(&p) { 9 } else { 0 }
+        let local = ground.marker.map_or(0, |i| preference(w, i, p, home, mid));
+        d * 4 + local + if trees.contains(&p) { 9 } else { 0 }
     };
     let mut floor: Vec<TilePos> = Vec::new();
     let mut set: BTreeSet<TilePos> = BTreeSet::new();
@@ -623,7 +713,7 @@ pub fn new_house(
     sleepers: u32,
     gap: i32,
 ) -> Option<HousePlan> {
-    let ground = Ground::of(w);
+    let ground = Ground::of(w, home);
     let none = BTreeSet::new();
     let reach = |p: TilePos| {
         w.nav
@@ -690,7 +780,7 @@ pub fn annex(
     let old = plan(w, origin);
     let ring = walls(&old.floor);
     let own: BTreeSet<TilePos> = ring.iter().map(|(q, _)| *q).collect();
-    let mut ground = Ground::of(w);
+    let mut ground = Ground::of(w, home);
     let taken = &mut ground.taken;
     for q in &own {
         taken.remove(q);
@@ -755,8 +845,17 @@ pub fn annex(
                 y1 = y1.max(q.y);
             }
             let perimeter = (x1 - x0 + 1) + (y1 - y0 + 1);
-            if best.as_ref().is_none_or(|b| perimeter < b.0) {
-                best = Some((perimeter, p.floor, between));
+            // A practised builder prices new wall runs as well as compactness.
+            // Sharing the old wall reduces the work needed to shelter this room.
+            let cost = ground.marker.map_or(perimeter, |i| {
+                let skill = w.agents[i].skills.level(crate::mind::Skill::Construction);
+                let new_wall = ring.iter().filter(|(q, _)| !own.contains(q)).count() as i32;
+                4 * perimeter
+                    + (skill / 5.0).round() as i32 * new_wall
+                    + preference(w, i, start, home, origin)
+            });
+            if best.as_ref().is_none_or(|b| cost < b.0) {
+                best = Some((cost, p.floor, between));
             }
         }
     }
@@ -920,7 +1019,7 @@ pub struct RoomStats {
     pub light: f32,
     pub beauty: f32,
     pub clutter: f32,
-    /// Zero until a dirt source exists.
+    /// Dirt tracked onto the floor (OST-318): the sum over its tiles of `World::floor_dirt`.
     pub dirt: f32,
 }
 
@@ -1004,8 +1103,63 @@ pub fn room_stats(w: &World, plan: &HousePlan, sleepers: u32) -> RoomStats {
         light: f32::from(light),
         beauty,
         clutter: ((loose + bodies) as f32 / 4.0).clamp(0.0, 1.0),
-        dirt: 0.0,
+        dirt: floor
+            .iter()
+            .filter_map(|p| w.floor_dirt.get(p))
+            .sum::<f32>()
+            .clamp(0.0, 1.0),
     }
+}
+
+/// OST-820: take `by` of the dirt off the floor of the house whose floor holds `heart`, tile by
+/// tile in the plan's order, so the house's dirt (`RoomStats::dirt`) falls by `by` or to nothing.
+/// A tile swept clean leaves `World::floor_dirt`.
+pub fn sweep(w: &mut World, heart: TilePos, by: f32) {
+    let Some(floor) = w.communities.iter().find_map(|c| {
+        c.house_plans
+            .iter()
+            .find(|h| h.floor.contains(&heart))
+            .map(|h| h.floor.clone())
+    }) else {
+        return;
+    };
+    let mut left = by;
+    for p in floor {
+        if left <= 0.0 {
+            break;
+        }
+        let Some(e) = w.floor_dirt.get_mut(&p) else {
+            continue;
+        };
+        let take = e.min(left);
+        *e -= take;
+        left -= take;
+        if *e <= 0.0 {
+            w.floor_dirt.remove(&p);
+        }
+    }
+}
+
+/// OST-317: the room stats of the house whose floor holds `p`, for as many sleepers as it has
+/// finished beds on its floor (at least one), or None when `p` is in no house. Nobody keeps a
+/// bed, so the beds stand for the household the room is shared with.
+pub fn room_at(w: &World, p: TilePos) -> Option<RoomStats> {
+    use crate::structures::StructureKind as K;
+    for c in &w.communities {
+        for o in &c.house_sites {
+            let plan = plan(w, *o);
+            if !plan.floor.contains(&p) {
+                continue;
+            }
+            let beds = w
+                .structures
+                .iter()
+                .filter(|s| s.kind == K::Bed && s.progress >= 1.0 && plan.floor.contains(&s.pos))
+                .count() as u32;
+            return Some(room_stats(w, &plan, beds.max(1)));
+        }
+    }
+    None
 }
 
 /// Where one person could put up a lean-to: the nearest tile to `home` within 12 tiles

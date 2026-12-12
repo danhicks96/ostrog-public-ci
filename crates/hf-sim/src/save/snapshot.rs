@@ -63,8 +63,20 @@ pub struct Snapshot<'a> {
     pub fallow: Option<crate::resettle::Fallow>,
     #[serde(default)]
     pub decide_cursor: usize,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::policy::DecisionPolicy::is_baseline",
+        deserialize_with = "crate::policy::deserialize"
+    )]
+    pub policy: crate::policy::DecisionPolicy,
     #[serde(default)]
     pub deity_watch: Cow<'a, crate::deity::Watch>,
+    /// The storyteller's daily read (OST-111). Not written before the first read.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::storyteller::Storyteller::is_unread"
+    )]
+    pub storyteller: crate::storyteller::Storyteller,
     #[serde(default)]
     pub realm: Cow<'a, crate::realm::sites::Realm>,
     #[serde(default)]
@@ -86,6 +98,16 @@ pub struct Snapshot<'a> {
         Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, crate::engrave::Engraving>>,
     #[serde(default)]
     pub built_of: Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, crate::world::Material>>,
+    #[serde(default, skip_serializing_if = "crate::residue::Patches::is_empty")]
+    pub residue: Cow<'a, crate::residue::Patches>,
+    /// Dirt on house floors (OST-318). Not written while there is none, so a world nobody has
+    /// tracked mud into saves (and digests) as before.
+    #[serde(default, skip_serializing_if = "no_dirt")]
+    pub floor_dirt: Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, f32>>,
+    /// Lean-tos waiting to be struck (OST-601). Not written while there are none, so a world
+    /// with no owned lean-to saves (and digests) as before.
+    #[serde(default, skip_serializing_if = "no_spare_lean_tos")]
+    pub spare_lean_tos: Cow<'a, std::collections::BTreeMap<crate::ids::StructureId, u64>>,
     #[serde(default)]
     pub projects: Cow<'a, Vec<crate::project::Project>>,
     /// The species generated for the world (P6), whole, so a save never depends on the
@@ -192,7 +214,9 @@ impl<'a> Snapshot<'a> {
             thin: Cow::Borrowed(&w.thin),
             fallow: w.fallow.clone(),
             decide_cursor: w.decide_cursor,
+            policy: w.policy,
             deity_watch: Cow::Borrowed(&w.deity_watch),
+            storyteller: w.storyteller,
             realm: Cow::Borrowed(&w.realm),
             rotted_today: Cow::Borrowed(&w.rotted_today),
             arc: Cow::Borrowed(&w.arc),
@@ -201,6 +225,9 @@ impl<'a> Snapshot<'a> {
             last_events: Cow::Borrowed(&w.last_events),
             engravings: Cow::Borrowed(&w.engravings),
             built_of: Cow::Borrowed(&w.built_of),
+            floor_dirt: Cow::Borrowed(&w.floor_dirt),
+            residue: Cow::Borrowed(&w.residue),
+            spare_lean_tos: Cow::Borrowed(&w.spare_lean_tos),
             projects: Cow::Borrowed(&w.projects),
             generated: w.generated.iter().map(|d| (*d).clone()).collect(),
             lights: Cow::Borrowed(&w.lights),
@@ -271,13 +298,18 @@ impl<'a> Snapshot<'a> {
         w.thin = self.thin.into_owned();
         w.fallow = self.fallow;
         w.decide_cursor = self.decide_cursor;
+        w.policy = self.policy;
         w.deity_watch = self.deity_watch.into_owned();
+        w.storyteller = self.storyteller;
         w.realm = self.realm.into_owned();
         w.rotted_today = self.rotted_today.into_owned();
         w.arc = self.arc.into_owned();
         w.roofs = self.roofs.into_owned();
         w.engravings = self.engravings.into_owned();
         w.built_of = self.built_of.into_owned();
+        w.floor_dirt = self.floor_dirt.into_owned();
+        w.residue = self.residue.into_owned();
+        w.spare_lean_tos = self.spare_lean_tos.into_owned();
         w.projects = self.projects.into_owned();
         w.channels = self.channels.into_owned();
         w.generated = self
@@ -337,4 +369,13 @@ impl<'a> Snapshot<'a> {
         w.upgrade_old_opening();
         w
     }
+}
+
+/// Whether no floor has dirt on it (OST-318): then the key is left out of the save.
+fn no_dirt(d: &std::collections::BTreeMap<crate::ids::TilePos, f32>) -> bool {
+    d.is_empty()
+}
+
+fn no_spare_lean_tos(d: &std::collections::BTreeMap<crate::ids::StructureId, u64>) -> bool {
+    d.is_empty()
 }

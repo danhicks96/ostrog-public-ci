@@ -31,3 +31,6 @@ game or launcher first and remove only the marker from the save directory before
 Loading reads only the three recorded files and writes nothing beside them. The chronicle is opened
 as an immutable read-only file after its checksum passes, so a save loads from a read-only folder and
 ignores any journal or shared-memory file left beside it. See the [read-only save guards](../../tests/save_read_only.rs).
+
+[First watch](../../../../docs/FIRST-WATCH.md) adds optional ground deposits to the snapshot and
+lineage and observation maps to Life paths. All three default to empty in older saves.

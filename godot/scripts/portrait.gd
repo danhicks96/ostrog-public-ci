@@ -8,6 +8,9 @@ extends Control
 ## show_person(row, art) sets the genes and redraws; variant_key(row) is the
 ## deterministic summary the gd_test guard asserts on.
 
+var figure = preload("res://scripts/render/illustrated_person.gd").new()
+var full := false
+var extent := Vector2(88,96)
 const W := 88
 const H := 96
 
@@ -22,11 +25,33 @@ static func variant_key(row: Array) -> String:
 	]
 
 
+func _init() -> void:
+	clip_contents = true
+	mouse_filter = MOUSE_FILTER_IGNORE
+	figure.portrait = true
+	add_child(figure)
+	resized.connect(_fit)
+
 func _ready() -> void:
-	custom_minimum_size = Vector2(W, H)
+	custom_minimum_size = extent
+	_fit()
+
+func _fit() -> void:
+	if figure.row.is_empty(): return
+	var height: float = minf(size.y / (49.0 if full else 28.0), size.x / (39.0 if full else 28.0))
+	if full and figure.row[16] > 0: height *= 0.78
+	figure.scale = Vector2(height*[0.92,1.0,1.12][figure.row[6]%3],height)
+	figure.position = Vector2(size.x*0.5, size.y * 0.92 if full else height*44)
+
+func _draw() -> void:
+	if g.is_empty(): return
+	var at := size*0.5
+	draw_circle(at,minf(at.x,at.y)*0.97,Color("28424b"),true,-1,true)
+	draw_arc(at,minf(at.x,at.y)*0.97,0,TAU,72,Color("517078"),1.25,true)
 
 
-func show_person(row: Array, art: Dictionary) -> void:
+
+func show_person(row: Array, art: Dictionary, look: Dictionary = {}) -> void:
 	g = {
 		"body": row[6],
 		"skin": row[7],
@@ -41,6 +66,15 @@ func show_person(row: Array, art: Dictionary) -> void:
 		"has_hair": art.get("hair", true),
 		"body_set": art.get("body", "human"),
 	}
+	figure.visible = row[4] == 0
+	if figure.visible:
+		var pose := PackedInt32Array(row)
+		pose[5] = 0
+		pose[15] = 0
+		figure.dress(pose,0,art,assets.swaps,look)
+		figure.advance(1.6,-1,null,null)
+		figure.phase = 1.0
+		_fit()
 	queue_redraw()
 
 
@@ -60,55 +94,3 @@ func _ramp(group: String, idx: int, step: int) -> Color:
 		if p.get("name", "") == name:
 			return Color(p["hex"])
 	return Color(0.6, 0.55, 0.5)
-
-
-func _draw() -> void:
-	if g.is_empty():
-		return
-	var cx := size.x / 2.0
-	var scale := 0.78 if g.child else 1.0
-	var skin := _ramp("skin", g.skin, 3)
-	var hair_c := _ramp("hair", g.hair, 2)
-	if g.elder:
-		hair_c = hair_c.lerp(Color(0.75, 0.75, 0.72), 0.6)
-	var cloth := _ramp("cloth", g.cloth_colour, 3)
-	# Shoulders: a rounded slab of the clothing colour, sitting on the frame's floor.
-	var sh := Rect2(cx - 30 * scale, size.y - 34 * scale, 60 * scale, 34 * scale)
-	draw_rect(sh, cloth)
-	draw_rect(Rect2(sh.position, Vector2(sh.size.x, 3)), cloth.darkened(0.18))
-	# Head.
-	var head_r := 17.0 * scale
-	var head_c := Vector2(cx, size.y - 40 * scale - head_r)
-	draw_circle(head_c, head_r, skin)
-	# Hair: a cap over the crown; five shapes cycle the ten styles. A kind without
-	# hair (#485) shows its head marking instead: one short stripe.
-	if g.has_hair:
-		var style: int = absi(g.hair_style) % 5
-		var cap := Rect2(head_c.x - head_r, head_c.y - head_r, head_r * 2, head_r * 1.15)
-		match style:
-			0:  # short
-				draw_rect(Rect2(cap.position, Vector2(cap.size.x, cap.size.y * 0.55)), hair_c)
-			1:  # long: cap plus a fall behind the shoulders
-				draw_rect(Rect2(cap.position, Vector2(cap.size.x, cap.size.y * 0.55)), hair_c)
-				draw_rect(Rect2(head_c.x - head_r, head_c.y, 5, head_r + 12 * scale), hair_c)
-				draw_rect(Rect2(head_c.x + head_r - 5, head_c.y, 5, head_r + 12 * scale), hair_c)
-			2:  # topknot
-				draw_rect(Rect2(cap.position, Vector2(cap.size.x, cap.size.y * 0.5)), hair_c)
-				draw_circle(Vector2(head_c.x, head_c.y - head_r - 3 * scale), 5 * scale, hair_c)
-			3:  # bald pate: hair at the sides only
-				draw_rect(Rect2(cap.position.x, cap.position.y + 4, 5, cap.size.y * 0.5), hair_c)
-				draw_rect(Rect2(cap.position.x + cap.size.x - 5, cap.position.y + 4, 5, cap.size.y * 0.5), hair_c)
-			_:  # swept
-				draw_rect(Rect2(cap.position, Vector2(cap.size.x, cap.size.y * 0.6)), hair_c)
-				draw_circle(Vector2(head_c.x + head_r * 0.5, head_c.y - head_r * 0.5), 6 * scale, hair_c)
-	else:
-		var mark := _ramp("skin", g.skin, 5).darkened(0.35)
-		draw_rect(Rect2(head_c.x - 6 * scale, head_c.y - head_r * 0.4, 12 * scale, 4 * scale), mark)
-	# Face: two quiet eyes; no mouth (the sheets' faces are implied at this size).
-	var eye := skin.darkened(0.55)
-	draw_circle(head_c + Vector2(-6, 1) * scale, 1.8 * scale, eye)
-	draw_circle(head_c + Vector2(6, 1) * scale, 1.8 * scale, eye)
-	# A bandage over the crown when injured, as the world sprite wears.
-	if g.injured:
-		draw_rect(Rect2(head_c.x - head_r, head_c.y - 4 * scale, head_r * 2, 5 * scale),
-			Color(0.85, 0.8, 0.7))

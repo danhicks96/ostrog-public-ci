@@ -72,6 +72,12 @@ pub enum DesignationKind {
     DigChannel,
     /// Appended (#286): pull the weed on this tile out by the root; nothing of it is kept.
     Uproot,
+    /// Appended (OST-308, #483): mend the worn structure here with a plank: a chore someone
+    /// takes up of their own, not a posted order.
+    Mend(crate::ids::StructureId),
+    /// Appended (OST-820, #279): sweep the floor of the house whose heart (`houses::heart`) is
+    /// this tile: a chore someone takes up of their own, not a posted order.
+    Sweep(TilePos),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -189,6 +195,8 @@ impl Designation {
             DesignationKind::BeatOut => "beating out the fire".into(),
             DesignationKind::FetchWater => "fetching water".into(),
             DesignationKind::Uproot => "pulling weeds".into(),
+            DesignationKind::Mend(_) => "mending".into(),
+            DesignationKind::Sweep(_) => "sweeping".into(),
         }
     }
 }
@@ -224,6 +232,10 @@ pub mod times {
     pub const POUR: u32 = 2 * TICKS_PER_MINUTE as u32;
     /// Pulling a weed, root and all (#286).
     pub const UPROOT: u32 = 3 * TICKS_PER_MINUTE as u32;
+    /// Mending a worn stockpile, bench or bed with a plank (OST-308).
+    pub const MEND: u32 = 20 * TICKS_PER_MINUTE as u32;
+    /// Sweeping a house's floor (OST-820).
+    pub const SWEEP: u32 = 30 * TICKS_PER_MINUTE as u32;
     pub const BEAT: u32 = TICKS_PER_MINUTE as u32;
     pub fn structure(kind: crate::structures::StructureKind) -> u32 {
         use crate::structures::StructureKind as K;
@@ -242,6 +254,7 @@ pub mod times {
             K::Nest => 60,
             // The tent's time: raised alone, the same day (#1081).
             K::LeanTo => 30,
+            K::BarkShelter => 60,
             // A plinth and an upright, dressed and set with care.
             K::Shrine => 240,
             _ => 60,
@@ -285,6 +298,7 @@ pub fn structure_cost(kind: StructureKind) -> Vec<(ItemKind, u32)> {
         // two poled logs and two hides (thatch bundles would do as well, but structure_cost
         // has no "either" mechanism yet — judgement call, see FIXLOG 2026-11-16).
         K::LeanTo => vec![(ItemKind::Log, 2), (ItemKind::Hide, 2)],
+        K::BarkShelter => vec![(ItemKind::Log, 3)],
         // Of stone; one of timber is costed in settlement.rs `make` (#297).
         K::Shrine => vec![(ItemKind::StoneBlock, 4)],
         _ => vec![(ItemKind::Log, 2)],

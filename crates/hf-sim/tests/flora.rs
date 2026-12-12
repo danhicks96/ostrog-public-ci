@@ -312,6 +312,7 @@ fn woad_dyed_clothes_wear_blue() {
         material: Material::WOAD,
         story: None,
         rot: 0.0,
+        kept_by: None,
     });
     let day = w.meta.tick / TICKS_PER_DAY + 1;
     w.meta.tick = day * TICKS_PER_DAY + 5 * TICKS_PER_HOUR;

@@ -1,6 +1,6 @@
 # M3 design: the world the valley is part of
 
-Programme row M3 in docs/PLAN-FINISH.md. Written 2026-10-18 from a survey of the code it sits
+Historical [roadmap](history/ROADMAP.md) milestone M3. Written 2026-10-18 from a survey of the code it sits
 on (world/gen, deep.rs, setup.rs, expedition.rs, threat.rs, names.rs, chronicle, save).
 
 ## Where we start

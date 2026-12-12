@@ -28,6 +28,9 @@ struct Cli {
 enum Cmd {
     /// Generate a world and run it for N ticks, printing a digest and timing.
     Run {
+        /// Decision preset for a new world. Saved worlds retain their original policy.
+        #[arg(long, default_value = "baseline", value_parser = ["baseline", "previous", "v3", "v4", "enhanced"])]
+        policy: String,
         #[arg(long, default_value_t = 1)]
         seed: u64,
         /// Ticks to run (28,800 ticks is one game-day; see docs/TIME.md).
@@ -293,6 +296,7 @@ fn main() -> Result<()> {
     };
     match cli.cmd {
         Cmd::Run {
+            policy,
             seed,
             ticks,
             days,
@@ -338,6 +342,15 @@ fn main() -> Result<()> {
                 w.meta.engine = engine;
                 w
             };
+            if policy == "v4" {
+                world.policy = hf_sim::policy::DecisionPolicy::v4();
+            } else if policy == "v3" {
+                world.policy = hf_sim::policy::DecisionPolicy::v3();
+            } else if policy == "previous" {
+                world.policy = hf_sim::policy::DecisionPolicy::previous();
+            } else if policy == "enhanced" {
+                world.policy = hf_sim::policy::DecisionPolicy::enhanced();
+            }
             if agents > 0 && !opening {
                 world.found_party(agents as usize);
             }
@@ -1670,9 +1683,10 @@ fn soak_world(
     }
 }
 
-/// One tick of `soak --alive`: hand the viewer's events to the tally and the director, take the
-/// hourly mood sample, and at the camera stride ask the director where it would look and score
-/// that frame. Says whether this tick was a camera sample. Reads the world and changes nothing in it.
+/// One tick of `soak --alive`: hand the viewer's events to the tally and the director, every
+/// event of the tick to the tally's `observe_events`, take the hourly mood sample, and at the
+/// camera stride ask the director where it would look and score that frame. Says whether this
+/// tick was a camera sample. Reads the world and changes nothing in it.
 fn alive_observe(
     tally: &mut hf_sim::view::alive::AliveTally,
     director: &mut hf_sim::view::director::Director,
@@ -1689,6 +1703,9 @@ fn alive_observe(
         .collect();
     tally.observe_major_events(&events);
     tally.observe_feed(w, &w.last_events);
+    // Every event of the tick, not only those the viewer is shown: the grief, death-cause and
+    // ice keys (OST-348) count deaths and mornings on the ice wherever they happen.
+    tally.observe_events(w, &w.last_events);
     director.observe(tick, &events);
     let sampled = tick.is_multiple_of(SAMPLE_STRIDE);
     if sampled {
@@ -1981,6 +1998,15 @@ fn soak(
                 r.hours,
                 shares.join(" ")
             );
+        }
+        // OST-334: the hours by activity of each person the day-spread keys read, so a probe can
+        // pool several seeds' people and read them with `alive::day_spread`.
+        eprintln!("ALIVE_HOURS id {}", names.join(" "));
+        for (id, h) in alive_tally.person_hours() {
+            if h.iter().sum::<u32>() >= hf_sim::view::alive::DAY_MIN_HOURS {
+                let h: Vec<_> = h.iter().map(u32::to_string).collect();
+                eprintln!("ALIVE_HOURS {} {}", id.0, h.join(" "));
+            }
         }
     }
     let ok = stall_pct_overall < 1.0

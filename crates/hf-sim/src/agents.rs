@@ -133,12 +133,28 @@ pub struct Agent {
     pub last_meal: Option<u64>,
     #[serde(default)]
     pub last_sleep: u64,
+    /// The sleeping place their last sleep in one ended in (OST-226): a tantrum over them is
+    /// taken there. Not written until they have slept in one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_bed: Option<crate::ids::StructureId>,
     /// Losses still weighing on them (OST-215); see `mind::bereavement`.
     #[serde(default)]
     pub bereaved: Vec<crate::mind::bereavement::Bereavement>,
     /// What they are reaching for (OST-324); see `aims`.
     #[serde(default)]
     pub aims: crate::aims::Aims,
+    #[serde(default, skip_serializing_if = "crate::intent::Intent::is_empty")]
+    pub intent: crate::intent::Intent,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::experience::Experience::is_empty"
+    )]
+    pub experience: crate::experience::Experience,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::cooperation::Cooperation::is_empty"
+    )]
+    pub cooperation: crate::cooperation::Cooperation,
     /// Work orders this person gave up on recently: designation id -> tick until retry.
     #[serde(default)]
     pub work_cooldowns: std::collections::BTreeMap<u32, u64>,
@@ -167,6 +183,11 @@ pub struct Agent {
     /// worth they turn back and stay (society.rs leavers, OST-1316).
     #[serde(default)]
     pub stuck_leaving: u16,
+    /// Steps of mud still on their feet (OST-318): set on stepping onto mud, one less for each
+    /// step on other ground, washed off in water, and left on the first roofed ground-floor tile
+    /// of a house they step onto (systems/movement.rs). Not written while clean.
+    #[serde(default, skip_serializing_if = "is_clean")]
+    pub mud_on_feet: u8,
     #[serde(default)]
     pub genome: crate::genetics::Genome,
     #[serde(default)]
@@ -412,6 +433,10 @@ pub struct Agent {
     /// greet them (systems/decide.rs `back_in_sight`). 0: never; old saves load as 0.
     #[serde(default)]
     pub home_from_road: u64,
+    /// Appended (OST-350): what they have come to fear and why (mind/fears.rs, OST-347), at most
+    /// four. Not written while empty, so an old save and a fearless world encode as before.
+    #[serde(default, skip_serializing_if = "crate::mind::fears::Fears::is_empty")]
+    pub fears: crate::mind::fears::Fears,
 }
 
 fn one() -> f32 {
@@ -751,4 +776,9 @@ impl Agent {
             2
         }
     }
+}
+
+/// Whether no mud is on someone's feet (OST-318): then the key is left out of the save.
+fn is_clean(steps: &u8) -> bool {
+    *steps == 0
 }

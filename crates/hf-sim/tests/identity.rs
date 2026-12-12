@@ -322,6 +322,7 @@ fn every_held_view_reads_grammatically() {
             narrative: String::new(),
             intensity: 1.0,
             adopted_by: Vec::new(),
+            heard_not_taken: Vec::new(),
             formed: 0,
             lapsed: false,
             version: 1,
