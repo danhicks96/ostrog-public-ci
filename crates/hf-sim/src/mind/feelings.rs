@@ -126,6 +126,14 @@ impl Feelings {
             .max_by(|a, b| a.strength.total_cmp(&b.strength))
             .and_then(|f| f.about)
     }
+    /// How strongly `kind` is felt about this one person, 0 if not at all.
+    pub fn toward(&self, kind: FeelingKind, who: AgentId) -> f32 {
+        self.list
+            .iter()
+            .filter(|f| f.kind == kind && f.about == Some(who))
+            .map(|f| f.strength)
+            .fold(0.0, f32::max)
+    }
     pub fn of(&self, kind: FeelingKind) -> f32 {
         self.list
             .iter()

@@ -406,6 +406,11 @@ fn alarm(w: &mut World, k: usize) {
 /// What the valley must have done to a place's people before it sends a host (C76, D47).
 pub const GRUDGE_HOST: u32 = 4;
 
+/// OST-119 (#36): hosts beaten within a year after which a place sets its grudge aside, and
+/// for how many days.
+pub const BEATEN_SET_ASIDE: usize = 3;
+pub const GRUDGE_SET_ASIDE_DAYS: u64 = 40;
+
 fn home(w: &World) -> Option<TilePos> {
     w.communities.iter().find(|c| !c.dissolved).map(|c| c.home)
 }
@@ -462,6 +467,24 @@ fn sites_daily(w: &mut World) {
         if day.is_multiple_of(20) {
             s.grudge = s.grudge.saturating_sub(1);
         }
+        // OST-119 (#36): three hosts beaten in a year and they have had enough, for now: the
+        // grudge is set aside for forty days, and does not rise or send a host meanwhile.
+        s.beaten
+            .retain(|&t| tick.saturating_sub(t) < crate::time::TICKS_PER_YEAR);
+        if s.beaten.len() >= BEATEN_SET_ASIDE && tick >= s.grudge_set_aside_until {
+            s.grudge = 0;
+            s.grudge_set_aside_until = tick + GRUDGE_SET_ASIDE_DAYS * TICKS_PER_DAY;
+            s.beaten.clear();
+            w.events.push(
+                tick,
+                None,
+                Severity::Major,
+                EventKind::GrudgeSetAside {
+                    site: s.name.clone(),
+                },
+            );
+        }
+        let set_aside = tick < s.grudge_set_aside_until;
         if s.food < 0.0 {
             s.hungry_days += 1;
         } else {
@@ -480,7 +503,7 @@ fn sites_daily(w: &mut World) {
         let busy = w.bands.iter().any(|b| b.site == s.id);
         let rested = tick.saturating_sub(s.last_band) > 8 * TICKS_PER_DAY || s.last_band == 0;
         // (Not in the first days after the portal: nobody out there knows of the valley yet.)
-        if s.grudge >= GRUDGE_HOST && !busy && rested && settled && r.gen_bool(0.25) {
+        if s.grudge >= GRUDGE_HOST && !set_aside && !busy && rested && settled && r.gen_bool(0.25) {
             // C76: a grudge sends a host, fed or hungry.
             set_out.push((s.id, true));
         } else if s.hungry_days >= 2 && !busy && rested && settled && r.gen_bool(0.35) {
@@ -844,6 +867,7 @@ fn bands_step(w: &mut World) {
                         let how = if fed {
                             Ending::Sated
                         } else if broken {
+                            beaten(w, k);
                             Ending::DrivenOff
                         } else if lifted {
                             Ending::WallHeld
@@ -1331,7 +1355,7 @@ fn resolve_pursuits(w: &mut World, k: usize) {
             // C76: their people will remember it.
             let site_id = w.bands[k].site;
             if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
-                st.grudge += 1;
+                st.aggrieve(tick);
             }
             if crate::siege::keep(w, k, si, ri, &mut rng) {
                 continue;
@@ -1376,9 +1400,12 @@ fn rout(w: &mut World, k: usize) {
     w.bands[k].state = BandState::Leaving;
     w.bands[k].pursuits.clear();
     w.bands[k].raiders.clear();
-    let site_id = w.bands[k].site;
+    let (site_id, host) = (w.bands[k].site, w.bands[k].host);
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
-        st.grudge += 1;
+        st.aggrieve(tick);
+    }
+    if host {
+        beaten(w, k);
     }
     w.events.push(
         tick,
@@ -1386,6 +1413,14 @@ fn rout(w: &mut World, k: usize) {
         Severity::Major,
         EventKind::Routed { site, lost },
     );
+}
+
+/// OST-119: the valley routed or drove off this host; its people remember when.
+fn beaten(w: &mut World, k: usize) {
+    let (site_id, tick) = (w.bands[k].site, w.meta.tick);
+    if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
+        st.beaten.push(tick);
+    }
 }
 
 /// A settler sets out after one of a band (decide.rs Confront).

@@ -545,3 +545,27 @@ fn stress_builds_from_the_stacked_weight() {
         assert!((ratio - times).abs() < 1e-3, "{people:?}: ratio {ratio}");
     }
 }
+
+/// OST-206: a cheerful and a downcast person, alike in all else, rest at different moods.
+#[test]
+fn cheerful_and_downcast_differ_on_the_same_day() {
+    let mood = |cheerfulness: f32| {
+        let (mut w, i, _) = party(5106, 1);
+        let d = w.agents[i].dispositions.unwrap_or_default();
+        w.agents[i].dispositions = Some(hf_sim::mind::Dispositions { cheerfulness, ..d });
+        let stripe = hf_sim::systems::needs::STRIPE as usize;
+        for _ in 0..stripe {
+            hf_sim::systems::needs::step(&mut w);
+            w.meta.tick += 1;
+        }
+        w.agents[i].mood
+    };
+    let (cheerful, downcast) = (mood(0.9), mood(0.1));
+    for m in [cheerful, downcast] {
+        assert!(m.abs() < 0.995, "mood {m} is at the clamp");
+    }
+    assert!(
+        cheerful - downcast >= 0.2,
+        "cheerful {cheerful} downcast {downcast}"
+    );
+}

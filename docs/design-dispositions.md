@@ -69,7 +69,7 @@ exceptions, long-term core development, afflictions, or crisis outcomes. Those r
 to close #488. Additional dimensions should be added only with a specific notice, choice,
 learning, memory, or expression effect; this list is not a mandate to accumulate unused labels.
 Focused guards and integrated captures do not establish population-scale performance or long-run
-behavior; box-ci, integrated review and the required simulation soak remain separate gates.
+behavior. Check [hosted CI](PROTECTIONS.md), the integrated game and the required simulation soak separately.
 
 ## Where each disposition is read (#1520)
 

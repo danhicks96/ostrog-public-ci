@@ -1,7 +1,7 @@
 # Ostrog — Vision
 
 Ostrog is an autonomous colony-world simulation built to run on a second monitor. The
-viewer is a witness and optional caretaker. The inhabitants, creatures, communities and
+viewer observes the world without issuing orders. The inhabitants, creatures, communities and
 expeditions create the activity through their own needs, skills, knowledge and relationships.
 
 ## North Star

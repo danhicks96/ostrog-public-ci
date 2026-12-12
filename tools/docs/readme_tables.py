@@ -904,7 +904,8 @@ AGENT_MEANING = {
     'from.x': 'tile x moving from (a body: where it lies)', 'from.y': 'tile y moving from (a body: where it lies)',
     'step': 'progress of the current step, 0..1000 (the client interpolates from -> now; 1000 for a body)',
     'pose': 'pose 0 idle, 1 walking, 2 working, 3 carrying, 4 sleeping, 5 sitting (animal eating), 6 fighting, 7 struck, 8 falling dead, 9 lying dead (view::bodies, #185), 10 talking people, 11 eating people (#485)',
-    'lk.child as i32': '1 if a child (child body sheet)',
+    'if w.meta.lives.is_some() && lk.child && !a.past_infancy(w.meta.tick) { 2 } else { lk.child as i32 }':
+        '0 for adults, 1 for children, 2 for infants when Life paths is on',
     'lk.injured as i32': '1 if injured (bandage overlay)',
     'lk.elder as i32': '1 if an elder (sent; the client does not read it, hair colour already shows age)',
     'lk.equipment as i32': 'equipment -1 none, else EQUIPMENT index (hidden while carrying an item)',
@@ -928,7 +929,7 @@ def bridge():
         if i < 0:
             raise SystemExit('agents()/agent_row has no emitted field array')
     j = match_close(f.m, i)
-    fields = [x.strip() for x in split_top(f.src[i + 1:j])]
+    fields = [" ".join(x.split()) for x in split_top(f.src[i + 1:j])]
     rows = []
     for n, e in enumerate(fields):
         meaning = AGENT_MEANING.get(e)

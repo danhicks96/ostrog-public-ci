@@ -67,6 +67,7 @@ fn rot_and_a_body_beside_water_foul_it_and_no_further() {
         material: Material::MEAT,
         story: None,
         rot: 0.9,
+        kept_by: None,
     });
     // A dead party member lying on the pond's north shore, awaiting a rite (C68: the dead
     // lie where they fell until someone comes to lay them to rest).

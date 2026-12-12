@@ -345,7 +345,7 @@ impl Default for Body {
 }
 
 /// What a body can still do, one number per question a system may ask (OST-1310): can they walk,
-/// use their hands, see. Each is 0.1..1.0. Pure; saved nowhere.
+/// use their hands, see. Limb capacities are 0.1..1.0. Sight can reach zero after losing both eyes. Pure; saved nowhere.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Capacities {
     pub moving: f32,
@@ -354,6 +354,17 @@ pub struct Capacities {
 }
 
 impl Body {
+    pub fn sensory_share(&self, pair: [Part; 2]) -> f32 {
+        match pair
+            .iter()
+            .filter(|p| matches!(self.parts.get(*p), Some(PartState::Lost)))
+            .count()
+        {
+            0 => 1.0,
+            1 => 0.75,
+            _ => 0.0,
+        }
+    }
     /// Moving, manipulation and sight from the parts, wounds and ailments (tissue depth
     /// is read as it is). First-cut numbers, to be retuned.
     pub fn capacities(&self) -> Capacities {
@@ -383,7 +394,7 @@ impl Body {
             }
             c.clamp(0.1, 1.0)
         };
-        let mut sight = 1.0f32;
+        let mut sight = self.sensory_share([Part::EYE_L, Part::EYE_R]);
         if self.ailments.contains(&Ailment::DimEyes) {
             sight *= 0.6;
         }
@@ -395,7 +406,11 @@ impl Body {
         Capacities {
             moving: limbs([Part::LEG_L, Part::LEG_R]),
             manipulation: limbs([Part::ARM_L, Part::ARM_R]),
-            sight: sight.clamp(0.1, 1.0),
+            sight: if self.sensory_share([Part::EYE_L, Part::EYE_R]) == 0.0 {
+                0.0
+            } else {
+                sight.clamp(0.1, 1.0)
+            },
         }
     }
     pub fn worst_wound(&self) -> f32 {
@@ -471,7 +486,10 @@ impl Body {
             .count();
         f -= 0.08 * crooked as f32;
         // A limb lost works not at all; one replaced by a made thing, part way (#284).
-        for st in self.parts.values() {
+        for (part, st) in &self.parts {
+            if part.facial() {
+                continue;
+            }
             match st {
                 PartState::Lost => f -= 0.25,
                 PartState::Replaced(_) => f -= 0.1,

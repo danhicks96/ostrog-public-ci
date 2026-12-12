@@ -303,6 +303,25 @@ impl ThoughtKind {
             ThoughtKind::Stench => "a stench",
         }
     }
+    /// The label with who the thought is about (OST-213): "quarrelled with Huflio", "grieving
+    /// for Gooskge", "saw Rossa die". A kind with no place for a name keeps its label.
+    pub fn label_about(self, name: &str) -> String {
+        match self {
+            ThoughtKind::Quarrel => format!("quarrelled with {name}"),
+            ThoughtKind::LostSomeone | ThoughtKind::Grieving => format!("grieving for {name}"),
+            ThoughtKind::SawDeath => format!("saw {name} die"),
+            ThoughtKind::SawBreak => format!("saw {name} break down"),
+            ThoughtKind::Afraid => format!("afraid of {name}"),
+            ThoughtKind::Angry => format!("angry with {name}"),
+            ThoughtKind::Glad => format!("glad of {name}"),
+            ThoughtKind::Awed => format!("in awe of {name}"),
+            ThoughtKind::Ashamed => format!("ashamed before {name}"),
+            ThoughtKind::Mourning => format!("mourning {name}"),
+            ThoughtKind::Reminded => format!("reminded of {name}"),
+            ThoughtKind::Longing => format!("missing {name}"),
+            _ => self.label().to_string(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -533,6 +552,20 @@ impl Thoughts {
             .iter()
             .enumerate()
             .filter(|(_, t)| t.kind == kind)
+            .map(|(i, t)| t.faded(now) * self.share(i, now))
+            .sum()
+    }
+    /// What the held thoughts of one kind about one person add to `sum` (OST-213).
+    pub fn sum_about(
+        &self,
+        kind: ThoughtKind,
+        about: Option<crate::ids::AgentId>,
+        now: u64,
+    ) -> f32 {
+        self.list
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.kind == kind && t.about == about)
             .map(|(i, t)| t.faded(now) * self.share(i, now))
             .sum()
     }

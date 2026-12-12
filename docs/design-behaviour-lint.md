@@ -1,14 +1,12 @@
-# Behaviour lint: a canary for "the world is alive"
+# Checking how a colony spends its time
 
-Unit tests prove a mechanism works. None of them can tell you that the colony went quiet after the
-first house — which is exactly the defect the build server already recorded in STATUS.md and the thing you
-see when you watch it. The per-day event histogram that exposed it should be a permanent gate: a
-**behaviour lint** that runs the simulation over a fixed window, on fixed seeds, and asserts that
-the world stayed alive, purposeful and legible.
+A colony can finish its first house and then go quiet. Compare what people are doing
+each day, how much of that activity is legible and whether real work was available.
+The [current activity test](../crates/hf-sim/tests/alive_lint.rs) measures standing,
+unreadable activity and work in three 30-day openings. The older proposal below
+describes additional checks on the distribution of activity through time.
 
-This is a design document. The gate described here does not exist yet.
-
-## What it asserts (thresholds provisional, from today's measurements)
+## Proposed checks and original measurements
 
 Baseline: seed 1, 8 founders, 10 days (288,000 ticks). Productive events =
 `built + hauled + mined + harvested + cooked`.
@@ -59,7 +57,7 @@ fn the_world_stays_alive() {
 ## How it stays honest
 
 - **Thresholds are provisional and written down here.** Changing one is a written change with the
-  measurement that justified it, in STATUS.md — the same rule DEFINITION_OF_DONE.md already applies
+  measurement that justified it, in [STATUS.md](STATUS.md), as the [release criteria](DEFINITION_OF_DONE.md) require
   to performance targets. Quietly relaxing a gate is the failure mode this is meant to prevent.
 - **The per-day table is a golden.** Commit it beside the review
   (`docs/reviews/soak-<date>/perday.csv`); a shape change requires an ITERATION_LOG entry, the same

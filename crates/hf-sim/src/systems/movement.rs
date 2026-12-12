@@ -116,6 +116,7 @@ fn step_inner(
     trodden: &mut Vec<(i32, i32)>,
     tracked: &mut Vec<crate::ids::TilePos>,
 ) {
+    let pool = &w.survivor_pool;
     let tick_now = w.meta.tick;
     let seed = w.meta.seed;
     let grid = &w.grid;
@@ -239,12 +240,37 @@ fn step_inner(
         a.facing = Agent::facing_toward(a.pos, next);
         a.from = a.pos;
         a.pos = next;
+        let undiscovered = a.species == crate::agents::Species::Person && pool.iter().any(|slot|
+            matches!(slot.state, crate::opening::SurvivorState::Lost{agent,found:false} if agent==a.id));
+        if !undiscovered && !grid.get(next).is_water() {
+            use crate::residue::{spill, Kind};
+            if a.species == crate::agents::Species::Slime {
+                spill(&mut w.residue, next, Kind::Slime, tick_now, 38);
+            } else if grid.get(a.from).is_water() {
+                spill(&mut w.residue, next, Kind::Water, tick_now, 88);
+            } else if a.mud_on_feet > 0 && !house_floor(communities, grid, roofs, next) {
+                spill(
+                    &mut w.residue,
+                    next,
+                    Kind::Mud,
+                    tick_now,
+                    9u8.saturating_mul(a.mud_on_feet),
+                );
+            }
+            if a.body
+                .wounds
+                .iter()
+                .any(|wd| wd.bleeding > 0.0 && wd.tissue != crate::body::Tissue::Organ)
+            {
+                spill(&mut w.residue, next, Kind::Blood, tick_now, 21);
+            }
+        }
         if a.species == crate::agents::Species::Person
             && next.z == grid.ground_z(next.x, next.y) + 1
         {
             trodden.push((next.x, next.y));
         }
-        if a.species == crate::agents::Species::Person {
+        if a.species == crate::agents::Species::Person && !undiscovered {
             carry_mud(a, next, grid, communities, roofs, tracked);
         }
         a.move_total = cost.max(1);
