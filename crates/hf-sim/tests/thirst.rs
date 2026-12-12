@@ -297,6 +297,7 @@ fn thirsty_and_hungry_they_drink_first() {
         material: Material::AIR,
         story: None,
         rot: 0.0,
+        kept_by: None,
     });
     let a = &w.agents[i];
     let s = hf_sim::systems::decide::secured(&w, a, None);

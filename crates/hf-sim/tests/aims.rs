@@ -183,14 +183,28 @@ fn a_want_met_or_out_of_time_is_closed() {
 fn progress_reads_only_the_holders_own_view() {
     let (mut w, ids) = party();
     let (me, them) = (idx(&w, ids[0]), ids[1]);
-    w.agents[me].relationships.entry(them).or_default().opinion = 0.4;
-    let p = aims::progress(&w, me, AimKind::Win(them));
+    let win = aims::Aim {
+        kind: AimKind::Win(them),
+        since: w.meta.tick,
+        deadline: w.meta.tick + 20 * TICKS_PER_DAY,
+        state: AimState::Active,
+    };
+    w.agents[me]
+        .relationships
+        .entry(them)
+        .or_default()
+        .familiarity = 0.4;
+    let p = aims::progress(&w, me, &win);
     assert!((p - 0.5).abs() < 1e-5, "{p}");
     // The other's hidden opinion of the holder changes nothing.
     let o = idx(&w, them);
     w.agents[o].relationships.entry(ids[0]).or_default().opinion = 1.0;
-    assert_eq!(aims::progress(&w, me, AimKind::Win(them)), p);
-    assert_eq!(aims::progress(&w, me, AimKind::GetEven(them)), 0.0);
+    assert_eq!(aims::progress(&w, me, &win), p);
+    let even = aims::Aim {
+        kind: AimKind::GetEven(them),
+        ..win
+    };
+    assert_eq!(aims::progress(&w, me, &even), 0.0);
 }
 
 #[test]

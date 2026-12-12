@@ -11,6 +11,9 @@ use hf_sim::work::Plan;
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
+#[path = "support/alive.rs"]
+mod alive;
+
 /// The party of `tests/feelings.rs`: a flat site and `n` founders standing in a row.
 fn party(n: usize) -> (World, Vec<usize>) {
     let mut w = World::generate(5101, GenParams::small());
@@ -144,6 +147,7 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "mood_term_recent",
             "mood_term_long",
             "mood_term_thoughts",
+            "mood_term_temperament",
             "standing_share",
             "unreadable_share",
             "work_share",
@@ -169,6 +173,11 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "grief_n",
             "cause_repeat",
             "lesson_ignored",
+            "ice_deaths",
+            "ice_witnesses",
+            "ice_witness_return",
+            "ice_witness_before",
+            "ice_fish",
             "glance_major_n",
             "glance_missed_major",
             "feed_lines_day",
@@ -179,7 +188,60 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "glance_missed_major_exiled",
             "glance_missed_major_born",
             "glance_missed_major_paired",
-            "glance_missed_major_returned"
+            "glance_missed_major_returned",
+            "work_top_family_share",
+            "work_top_family_n",
+            "work_hours_build",
+            "work_hours_farm",
+            "work_hours_cook",
+            "work_hours_craft",
+            "work_hours_haul",
+            "work_hours_hunt_fish",
+            "work_hours_mine",
+            "work_hours_tend",
+            "day_people",
+            "day_idle_mean",
+            "day_idle_min",
+            "day_idle_max",
+            "day_idle_spread",
+            "day_going_mean",
+            "day_going_min",
+            "day_going_max",
+            "day_going_spread",
+            "day_eating_mean",
+            "day_eating_min",
+            "day_eating_max",
+            "day_eating_spread",
+            "day_foraging_mean",
+            "day_foraging_min",
+            "day_foraging_max",
+            "day_foraging_spread",
+            "day_sleeping_mean",
+            "day_sleeping_min",
+            "day_sleeping_max",
+            "day_sleeping_spread",
+            "day_talking_mean",
+            "day_talking_min",
+            "day_talking_max",
+            "day_talking_spread",
+            "day_loitering_mean",
+            "day_loitering_min",
+            "day_loitering_max",
+            "day_loitering_spread",
+            "day_wandering_mean",
+            "day_wandering_min",
+            "day_wandering_max",
+            "day_wandering_spread",
+            "day_working_mean",
+            "day_working_min",
+            "day_working_max",
+            "day_working_spread",
+            "day_drinking_mean",
+            "day_drinking_min",
+            "day_drinking_max",
+            "day_drinking_spread",
+            "want_hours",
+            "want_lift_share"
         ],
         "an empty tally keeps the rows' shape"
     );
@@ -1263,6 +1325,8 @@ fn deaths_that_are_not_a_persons_loss_open_nothing() {
         agent: x,
         item: None,
         quality: 0.5,
+        at_table: false,
+        starving: false,
     };
     let tick = w.meta.tick;
     w.events.push(tick, None, Severity::Minor, kind);
@@ -2411,4 +2475,245 @@ fn disposition_quartiles_split_the_grown() {
     assert!((share("curiosity_bottom", 8) - 1.0).abs() < TOL);
     assert!((share("curiosity_top", 6) - 1.0).abs() < TOL);
     assert_eq!(table.len(), 2 + 2 * 8);
+}
+
+/// OST-348: a death through the ice is kept with its water tile and who saw it. The fisher dies
+/// on the bank beside the pond (`fish::caught` kills where they stand) and the record names the
+/// water tile they fished, not the bank. A death that is not through the ice is no ice death, and
+/// before the window after has run out the return keys read nothing yet.
+#[test]
+fn an_ice_death_keeps_its_water_tile_and_its_witnesses() {
+    let alive::ThinIce {
+        mut w,
+        fisher,
+        witness,
+        hidden,
+        water,
+    } = alive::thin_ice(5348);
+    let mut tally = AliveTally::default();
+    let hidden_id = w.agents[hidden].id;
+    // A death of another cause in sight of the pond opens nothing.
+    w.meta.tick = alive::morning(39, 0);
+    hf_sim::systems::life::die(&mut w, hidden_id, "bled out".into());
+    hf_sim::systems::flush::step(&mut w);
+    tally.observe_events(&w, &w.last_events);
+    assert!(tally.ice_deaths().is_empty());
+
+    // The fisher stands diagonal to the hole, with other ice beside them: the water tile is the
+    // one the ice gave way on (`WentThroughIce`), not the first water beside the bank.
+    w.agents[fisher].pos = TilePos::new(39, 29, 2);
+    assert!(w.grid.get(TilePos::new(40, 29, 2)).is_water());
+    let died = alive::drown(&mut w, &mut tally, fisher, water, alive::morning(40, 0));
+    let deaths = tally.ice_deaths();
+    assert_eq!(deaths.len(), 1);
+    assert_eq!(deaths[0].tick, died);
+    assert_eq!(deaths[0].dead, w.agents[fisher].id);
+    assert_ne!(w.agents[fisher].pos, water, "the fisher died on the bank");
+    assert_eq!(deaths[0].water, water, "the water tile is recorded");
+    assert_eq!(
+        deaths[0].witnesses().collect::<Vec<_>>(),
+        [w.agents[witness].id]
+    );
+    let r = tally.report();
+    assert_eq!(r.get("ice_deaths"), Some(1.0));
+    assert_eq!(r.get("ice_witnesses"), Some(1.0));
+    assert_eq!(
+        r.get("ice_witness_return"),
+        Some(0.0),
+        "nothing is read until the 20 days after have run out"
+    );
+}
+
+/// A community order of `kind` in the world, and one working it.
+fn working_on(w: &mut World, id: u32, kind: hf_sim::work::DesignationKind) -> Activity {
+    w.designations.push(hf_sim::work::Designation {
+        id: DesignationId(id),
+        kind,
+        pos: TilePos::new(30, 30, 2),
+        requirements: vec![],
+        work_left: 600,
+        work_total: 600,
+        max_workers: 1,
+        priority: 1,
+        created: w.meta.tick,
+        failures: 0,
+        done: false,
+        community: None,
+        owner: None,
+    });
+    Activity::Working {
+        plan: Plan {
+            designation: DesignationId(id),
+            steps: vec![],
+            cursor: 0,
+            label: "working".into(),
+        },
+    }
+}
+
+/// OST-553: working hours are counted by the family of the order worked. One person is held on a
+/// craft order for 6 sampled hours and on a haul for 2.
+#[test]
+fn work_family_hours_count_a_staged_day() {
+    use hf_sim::work::DesignationKind;
+    let (mut w, p) = party(1);
+    let craft = working_on(&mut w, 1, DesignationKind::Craft(0));
+    let haul = working_on(&mut w, 2, DesignationKind::Haul);
+    let mut tally = AliveTally::with_min_hours(8);
+    for hour in 0..8 {
+        w.agents[p[0]].activity = if hour < 6 {
+            craft.clone()
+        } else {
+            haul.clone()
+        };
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let r = tally.report();
+    assert_eq!(key(&r, "work_top_family_share"), 0.75);
+    assert_eq!(key(&r, "work_top_family_n"), 1.0);
+    assert_eq!(key(&r, "work_hours_craft"), 6.0);
+    assert_eq!(key(&r, "work_hours_haul"), 2.0);
+    for other in ["build", "farm", "cook", "hunt_fish", "mine", "tend"] {
+        assert_eq!(key(&r, &format!("work_hours_{other}")), 0.0, "{other}");
+    }
+}
+
+/// OST-553: the top-family share is the median over the people sampled long enough who worked,
+/// the hour counts pool everyone, and an hour on an order the world no longer holds has no family.
+#[test]
+fn top_family_share_is_the_median_person_read_long_enough() {
+    use hf_sim::work::DesignationKind;
+    let (mut w, p) = party(5);
+    let farm = working_on(&mut w, 1, DesignationKind::Sow);
+    let mine = working_on(&mut w, 2, DesignationKind::Mine);
+    let cook = working_on(&mut w, 3, DesignationKind::Cook);
+    // DesignationId(0) is no order here.
+    let gone = working();
+    let mut tally = AliveTally::with_min_hours(8);
+    for hour in 0..8 {
+        // Shares 1.0 (8 of 8), 0.5 (4 of 8) and 0.625 (5 of 8): the median is 0.625.
+        w.agents[p[0]].activity = farm.clone();
+        w.agents[p[1]].activity = if hour < 4 { farm.clone() } else { mine.clone() };
+        w.agents[p[2]].activity = if hour < 5 { mine.clone() } else { cook.clone() };
+        // Sampled long enough but never on an order the world holds: not read.
+        w.agents[p[3]].activity = gone.clone();
+        // Worked, but sampled only 2 hours: pooled, not in the median.
+        w.agents[p[4]].activity = cook.clone();
+        w.agents[p[4]].community = w.agents[p[0]].community.filter(|_| hour < 2);
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let r = tally.report();
+    assert_eq!(key(&r, "work_top_family_share"), 0.625);
+    assert_eq!(key(&r, "work_top_family_n"), 3.0);
+    assert_eq!(key(&r, "work_hours_farm"), 12.0);
+    assert_eq!(key(&r, "work_hours_mine"), 9.0);
+    assert_eq!(key(&r, "work_hours_cook"), 5.0);
+    assert_eq!(key(&r, "work_hours_build"), 0.0);
+}
+
+/// OST-553: each family's hours are reported under its own key. One person is held on an order of
+/// each family in turn, for a different number of hours each: 1 to 8, 36 in all.
+#[test]
+fn every_family_is_reported_under_its_own_key() {
+    use hf_sim::work::DesignationKind as K;
+    let (mut w, p) = party(1);
+    let table = [
+        ("work_hours_build", K::Chop),
+        ("work_hours_farm", K::Sow),
+        ("work_hours_cook", K::Cook),
+        ("work_hours_craft", K::Craft(0)),
+        ("work_hours_haul", K::Haul),
+        ("work_hours_hunt_fish", K::Fish),
+        ("work_hours_mine", K::Mine),
+        ("work_hours_tend", K::Tend(AgentId(1))),
+    ];
+    let mut tally = AliveTally::with_min_hours(36);
+    for (n, (_, kind)) in table.iter().enumerate() {
+        w.agents[p[0]].activity = working_on(&mut w, n as u32 + 1, *kind);
+        for _ in 0..=n {
+            tally.observe_hour(&w);
+            w.meta.tick += TICKS_PER_HOUR;
+        }
+    }
+    let r = tally.report();
+    for (n, (name, _)) in table.iter().enumerate() {
+        assert_eq!(key(&r, name), (n + 1) as f64, "{name}");
+    }
+    // The most worked family has 8 of the 36 hours.
+    assert!((key(&r, "work_top_family_share") - 8.0 / 36.0).abs() < TOL);
+    assert_eq!(key(&r, "work_top_family_n"), 1.0);
+}
+
+/// OST-553: the share is out of working hours only, while `min_hours` counts the hours sampled in
+/// any activity. One person is sampled 10 hours, 3 farming, 1 mining and 6 loitering, and is read
+/// with a minimum of 8: 3 of 4 working hours.
+#[test]
+fn top_family_share_leaves_out_hours_not_worked() {
+    use hf_sim::work::DesignationKind;
+    let (mut w, p) = party(1);
+    let farm = working_on(&mut w, 1, DesignationKind::Sow);
+    let mine = working_on(&mut w, 2, DesignationKind::Mine);
+    let mut tally = AliveTally::with_min_hours(8);
+    for hour in 0..10 {
+        w.agents[p[0]].activity = match hour {
+            0..=2 => farm.clone(),
+            3 => mine.clone(),
+            _ => loitering(),
+        };
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let r = tally.report();
+    assert_eq!(key(&r, "work_top_family_share"), 0.75);
+    assert_eq!(key(&r, "work_top_family_n"), 1.0);
+    assert_eq!(key(&r, "work_hours_farm"), 3.0);
+    assert_eq!(key(&r, "work_hours_mine"), 1.0);
+}
+
+/// OST-553: every kind of order has a family.
+#[test]
+fn every_kind_of_order_has_a_family() {
+    use hf_sim::structures::StructureKind;
+    use hf_sim::view::alive::{work_family, WorkFamily as F};
+    use hf_sim::work::DesignationKind as K;
+    use hf_sim::world::Material;
+    let m = Material::default();
+    let who = AgentId(1);
+    let table = [
+        (K::BuildWall(m), F::Build),
+        (K::BuildDoor, F::Build),
+        (K::BuildFloor(m), F::Build),
+        (K::BuildRoof(m), F::Build),
+        (K::BuildStairs(m), F::Build),
+        (K::BuildStructure(StructureKind::Bed, m), F::Build),
+        (K::ClearRoof, F::Build),
+        (K::Chop, F::Build),
+        (K::Mend(hf_sim::ids::StructureId(1)), F::Build),
+        (K::Sow, F::Farm),
+        (K::Harvest, F::Farm),
+        (K::Uproot, F::Farm),
+        (K::Cook, F::Cook),
+        (K::Craft(0), F::Craft),
+        (K::Engrave, F::Craft),
+        (K::Study(ItemId(1)), F::Craft),
+        (K::Haul, F::Haul),
+        (K::FetchWater, F::Haul),
+        (K::Douse, F::Haul),
+        (K::BeatOut, F::Haul),
+        (K::Sweep(hf_sim::ids::TilePos::new(1, 1, 1)), F::Haul),
+        (K::Hunt(who), F::HuntFish),
+        (K::Fish, F::HuntFish),
+        (K::Snare, F::HuntFish),
+        (K::Tame(who), F::HuntFish),
+        (K::Mine, F::Mine),
+        (K::DigStairs, F::Mine),
+        (K::DigEarth, F::Mine),
+        (K::DigChannel, F::Mine),
+        (K::Tend(who), F::Tend),
+    ];
+    for (kind, family) in table {
+        assert_eq!(work_family(&kind), family, "{kind:?}");
+    }
 }

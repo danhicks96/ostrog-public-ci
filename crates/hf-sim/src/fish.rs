@@ -127,6 +127,17 @@ pub fn caught(w: &mut World, i: usize, water: TilePos) {
     );
     let ice = w.temp_at(water) < -2.0;
     if ice && r.gen_bool(0.01) {
+        // OST-606: where the ice gave way, before the death, so the water can be pointed at.
+        w.events.push(
+            tick,
+            Some(water),
+            crate::events::Severity::Notable,
+            crate::events::EventKind::WentThroughIce {
+                agent: who,
+                at: water,
+                survived: false,
+            },
+        );
         crate::systems::life::die(w, who, "drowned through the ice".into());
         return;
     }

@@ -48,7 +48,7 @@ const UNDERGROUND_SEEP_VARIANTS := 8
 const UNDERGROUND_STRATA_VARIANTS := 8
 const STRUCT_NAME := ["bed", "table", "chair", "stool", "chest", "shelf", "hearth", "workbench", "loom", "anvil",
 	"cooking_pot", "barrel", "crate", "well", "fence_post", "lamp", "stockpile", "carpenter_bench", "smelter",
-	"furnace", "kiln", "grave", "support", "portal_stone", "ward_stone", "tent", "nest", "shrine", "lean_to"]
+	"furnace", "kiln", "grave", "support", "portal_stone", "ward_stone", "tent", "nest", "shrine", "lean_to", "bark_shelter"]
 const ITEM_NAME := ["log", "stone_block", "iron_ore", "copper_ore", "coal", "berries", "grain_sheaf", "root",
 	"raw_meat", "meal", "tool", "cloth", "hide", "firewood", "plank", "copper_bar", "iron_bar", "fibre", "clothes",
 	"poultice", "saw", "hammer", "sledge_hammer", "chisel", "needle", "bucket", "torch", "record", "gem", "ore",
@@ -106,6 +106,9 @@ var designations: PackedInt32Array
 var roofs: PackedInt32Array
 ## Who the player is following or inspecting (main.gd sets it): their house's roof is cut away.
 var focus_id := -1
+var sense_enabled := false
+var sense_filter := -1
+var sense_id := -1
 var roof_layer: Node2D
 var carried := {}
 ## What each carried load is made of (an id into mat_slugs), for its icon in hand (#186).
@@ -137,6 +140,7 @@ const CH := 32
 var _ci: CanvasItem = self      # where the ground routines draw (self, a chunk, or the animated layer)
 var _chunk_mode := false
 var _dyn_rec: Array = []
+var field_art := preload("res://scripts/render/field_art.gd").new()
 var ground_root: Node2D
 var faces_root: Node2D
 var anim_ground: Node2D
@@ -167,6 +171,7 @@ func setup(s: SimHost, a, benchmark_batches := false) -> void:
 	zmin = zr.x
 	zmax = zr.y
 	RenderingServer.set_default_clear_color(Color(0.09, 0.11, 0.07))
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ground_root = Node2D.new()
 	ground_root.z_index = -3
 	add_child(ground_root)
@@ -236,6 +241,13 @@ func setup(s: SimHost, a, benchmark_batches := false) -> void:
 func reset_world() -> void:
 	# 2026-10-30 #414 review: transient effects and id history belong to the old world too.
 	effects.reset_world()
+	# A replacement map can have a different footprint even at the same elevation.
+	if light != null:
+		light.sky_tex = null
+		light.sky_z = -99999
+	if entities != null:
+		entities.loads.clear()
+		entities.previous_loads.clear()
 	if name_tags != null:
 		name_tags.reset()
 	mat_slugs = PackedStringArray()
@@ -262,6 +274,8 @@ func reset_world() -> void:
 	_ruins_ms = -100000
 	focus_id = -1
 
+var looks := {}
+var marks := PackedInt32Array()
 var known_only := false
 var sky := 0
 var season := 0
@@ -293,6 +307,8 @@ func refresh() -> void:
 	ground = sim.ground()
 	plants = sim.plants()
 	agents = sim.agents()
+	looks = sim.character_looks()
+	marks = sim.ground_marks()
 	bands = sim.bands()
 	thin = sim.thin_view()
 	band_lines = sim.band_lines()
@@ -470,7 +486,11 @@ func draw_family(fam: String, x: int, y: int, dim: float = 0.0, frame_anim: bool
 		var frames: int = mini(4, variants)
 		v = int(anim_t * 3.0 + (x + y) % 4) % frames
 		row = (x * 3 + y) % maxi(1, int(t.get_height() / TILE))
-	_ci.draw_texture_rect_region(t, r, Rect2(v * TILE, row * TILE, TILE, TILE), mod)
+	if fam == "grass" and not at:
+		var unit: int = TILE*field_art.SCALE
+		_ci.draw_texture_rect_region(field_art.meadow(),r,Rect2((x%8)*unit,(y%8)*unit,unit,unit),mod)
+	else:
+		_ci.draw_texture_rect_region(t, r, Rect2(v * TILE, row * TILE, TILE, TILE), mod)
 	if dim < 0.3 and fam in SNOWABLE and snowing():
 		var s := fam_tex("snow")
 		if s:
@@ -518,7 +538,10 @@ func draw_wall(z: int, x: int, y: int, mat: int) -> void:
 	# A wall from the valley's past is weathered: darker, with moss, chips and cracks over it
 	# (#202, QA 2026-10-20: it was drawn as crisp as a wall built today).
 	var ruin: bool = ruins.get(Vector3i(x, y, z), -1) == 1
-	_ci.draw_texture_rect_region(sheet, r, Rect2(bits * TILE, 0, TILE, TILE), Rules.RUIN_TINT if ruin else Color(0.82, 0.8, 0.78))
+	if not ruin and name in ["wood","stone_block"]:
+		_ci.draw_texture_rect(field_art.wall(name=="wood"),r,false)
+	else:
+		_ci.draw_texture_rect_region(sheet, r, Rect2(bits * TILE, 0, TILE, TILE), Rules.RUIN_TINT if ruin else Color(0.82, 0.8, 0.78))
 	if ruin:
 		var ov := _tex("overlays/ruin.png")
 		if ov:
@@ -568,6 +591,7 @@ func _draw() -> void:
 	var y0: int = maxi(0, cull.position.y)
 	var x1: int = mini(w, cull.position.x + cull.size.x)
 	var y1: int = mini(h, cull.position.y + cull.size.y)
+	preload("res://scripts/render/ground_marks.gd").paint(self, marks, cull)
 	# --- designations (ghosts) ---
 	for i in range(0, designations.size(), DESIG_STRIDE):
 		if designations[i + 3] == view_z:
@@ -1184,7 +1208,7 @@ func _draw_designation(i: int) -> void:
 		3:
 			var kind := code / 100
 			var name: String = STRUCT_NAME[kind] if kind < STRUCT_NAME.size() else "crate"
-			tex = _tex("structures/%s.png" % name)
+			tex = _tex("structures/%s.png" % ("lean_to" if name == "bark_shelter" else name))
 		4, 5, 7, 10, 25:
 			_ci.draw_rect(r.grow(-3), Color(1.0, 0.8, 0.3, 0.5), false, 2.0)
 			return

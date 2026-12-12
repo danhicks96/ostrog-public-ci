@@ -38,11 +38,13 @@ struct Gate {
 
 /// Measured on main at e396ee8 (2026-12-07) by this test's first run: shares rounded away from
 /// the gate (standing and unreadable up, work down) to four places.
+/// Seed 1's standing was measured again on main at 1e69fc7 (2026-12-08), where changes since had
+/// raised it from 0.4820.
 const ALIVE_GATES: &[Gate] = &[
     Gate {
         seed: 1,
         engine: Engine::Steady,
-        standing: 0.4820,
+        standing: 0.5070,
         unreadable: 0.6092,
         work: 0.0754,
     },

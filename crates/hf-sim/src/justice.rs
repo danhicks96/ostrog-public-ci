@@ -786,7 +786,7 @@ fn exile(w: &mut World, i: usize) {
         .min_by_key(|s| (s.days, s.id))
         .map(|s| {
             s.people += 1;
-            s.grudge += 1;
+            s.aggrieve(tick);
             s.name.clone()
         })
         .unwrap_or_else(|| "the wilds".to_string());

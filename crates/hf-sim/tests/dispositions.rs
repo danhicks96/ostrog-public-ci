@@ -452,9 +452,22 @@ fn order_changes_the_real_haul_choice_and_unrelated_axes_do_not() {
 /// felling and start it, where before they chose the haul, found no plan and stood about.
 #[test]
 fn a_haul_whose_stack_has_gone_is_passed_over_for_other_work() {
+    unavailable_haul(false);
+}
+
+#[test]
+fn a_haul_with_no_room_is_passed_over_for_other_work() {
+    unavailable_haul(true);
+}
+
+fn unavailable_haul(occupied: bool) {
     let (activity, (haul, chop)) = choice_scenario(4884, 1, |w, i| {
         let haul_at = TilePos::new(36, 20, 2);
         let chop_at = TilePos::new(4, 20, 2);
+        if occupied {
+            w.drop_item(ItemKind::Log, 1, haul_at);
+            w.drop_item(ItemKind::Berries, 1, TilePos::new(37, 20, 2));
+        }
         w.place_structure(
             StructureKind::Stockpile,
             TilePos::new(37, 20, 2),
