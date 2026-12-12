@@ -1,6 +1,6 @@
 # What changed a decision?
 
-Start a world with **Enhanced decisions (experimental)** on the Begin screen. This now selects [version 5](TRADITIONS.md). The measurements below describe version 4. The standard policy remains the default. A loaded world keeps its own version. The map trace can also be enabled for older worlds. Some associations and choices only exist under newer policies.
+Start a world with **Enhanced decisions (experimental)** on the Review screen. This now selects [version 5](TRADITIONS.md). The measurements below describe version 4. The standard policy remains the default. A loaded world keeps its own version. The map trace can also be enabled for older worlds. Some associations and choices only exist under newer policies.
 
 ## Read the lines
 

@@ -2,7 +2,7 @@
 
 **Planning snapshot · 12 December 2026 · [main at ff5e3fd](https://github.com/danhicks96/ostrog-public-ci/tree/ff5e3fd90225de0ecbd4443341b45eb9c1befa0b)**
 
-The people make the decisions. The viewer can watch a worker choose between a neighbor's promise, the household roof and a winter food store, then discover why another person interpreted that choice differently. No order, building designation or intervention from the viewer is necessary. This proposal treats observation as the entire role for this mode. The broader vision still mentions an optional caretaker.
+The people make the decisions. The viewer can watch a worker choose between a neighbor's promise, the household roof and a winter food store, then discover why another person interpreted that choice differently. No order, building designation or intervention from the viewer is necessary. This proposal treats observation as the entire role for this mode.
 
 **Start with E01 and the read-only part of E05.** Verify that feasible work really is feasible. Observe who could propose a project before changing who has authority. Preserve the checkpoint for E12 now so the first repair can be tested across the opening boundary.
 

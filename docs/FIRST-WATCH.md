@@ -1,5 +1,7 @@
 # First watch
 
+Start with the [illustrated setup guide](SCREENSHOTS.md) or [build the client](REFERENCE.md#build-from-source). On **Review**, check **Life paths** and **Enhanced decisions** separately before pressing **Begin the crossing**.
+
 ## Watch the colony
 
 The default **Quiet** view keeps a small strip at the bottom of the map. Use **Pause**, **1×**, **3×** and **10×** there or use Space and the number keys. **People** opens the roster. **Events** opens the log. **Arrivals** brings up the three travellers after a fresh crossing. Urgent announcements still follow the alert preference.
