@@ -513,6 +513,31 @@ trims them at the next add of that kind. `tools/ci_digests.py` before (main at `
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `f1c9a0184d6f2282a50b146ab2bab186cbc3046f01f2f9cc7405a8e6d56f4f89` | `3f888958d9f4fb547aa5a0535399c30eabd9087614341327d45dd7f800951833` |
 
+## 2026-12-08 — A scream wakes the house, and a parent goes to a child's cry (OST-463, #180; OST-464, #181)
+
+The hearing pass (OST-462) now has a reaction step, `perceive::react`, run on the tick's heard
+screams. A sleeper wakes when the scream comes to them at a heard strength of at least their sleep
+depth: any scream they hear for one with the existing light-sleeper trait (0.05), 0.25 for anyone
+else (12 tiles in the open, 6 behind one wall). They get up as from any sleep (`act::rise`, the old
+end-of-sleep block made a function) and choose again; at night most lie down again. One awake, or
+woken by it, who hears someone of their own cry out (their child, partner, parent, brother or
+sister, or anyone liked above 0.6) keeps the cry ten minutes with a pull of bond x warmth x
+loudness; `decide` breaks off what they are at (not sleep or urgent work) and weighs the new
+`Goal::Answer` at 4 x pull: a walk to where the cry came from. D117 (proposed). By scenario
+(OST-837's measure), 14 of 16 parents asleep 3 to 9 tiles from a child wounded at night wake and go
+toward the child (0 of 16 before); the two who do not are nights 7 and 9 tiles off behind a wall,
+where the scream comes at 0.24 and 0.06, under the 0.25 that wakes all but light sleepers.
+Merged with main `ec2837f`, `tools/ci_digests.py` gives main's digests at `--threads 1` and
+`--threads 8` alike (seed 3 tick 0 `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183`,
+day 3 `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8`; seed 7 tick 0
+`8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5`, day 3
+`b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0`): in the first three days of
+seeds 3 and 7 no scream wakes anyone and no one hears one of their own cry out, and an empty
+`heard_cry` is not written, so nothing in the snapshot moves. Soak, seeds 1-4, 200 days,
+`--opening`, against main `0080efc`: rest-related breaks (`broke_rest`) 23/84/22/5 against
+29/120/4/78, 134 against 231 in all; all breaks 1111 against 1420. A woken sleeper is not a
+witness to what woke them in the same tick (`perception::witnesses`).
+
 ## 2026-12-08 — A body left lying is smelled; the hungry smell supper (OST-466, OST-467)
 
 Ordinary smell (D110) on each person's striped look, as D116 sets it: a body waiting for its
