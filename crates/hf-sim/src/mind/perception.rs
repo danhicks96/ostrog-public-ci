@@ -57,8 +57,8 @@ pub(crate) fn line_of_sight_by(
     }
 }
 
-/// Who is there to see something at `at` (#854): alive people, awake (and not just woken this
-/// tick), on its level, within `r` tiles and in line of sight, and not children when
+/// Who is there to see something at `at` (#854): alive people, awake (excluding anyone just woken
+/// by the event), on its level, within `r` tiles and in line of sight, and not children when
 /// `grown_only`. Index order, so deterministic.
 pub fn witnesses(w: &crate::World, at: TilePos, r: i32, grown_only: bool) -> Vec<usize> {
     let tick = w.meta.tick;
@@ -68,9 +68,11 @@ pub fn witnesses(w: &crate::World, at: TilePos, r: i32, grown_only: bool) -> Vec
             a.alive
                 && a.species == crate::agents::Species::Person
                 && !a.activity.is_asleep()
-                // Woken this tick (OST-463: by the scream itself, `act::rise`): they wake to
-                // what happened, they did not see it.
-                && !(a.last_sleep == tick && tick > 0)
+                // Hearing runs after flush. A sleeper woken by a scream has a pending
+                // Slept event. Arrivals also start with last_sleep == tick, but saw it.
+                && !(a.last_sleep == tick && w.events.pending.iter().any(|e| {
+                    e.tick == tick && matches!(e.kind, crate::events::EventKind::Slept { agent, .. } if agent == a.id)
+                }))
                 && !(grown_only && a.is_child(tick))
                 && a.pos.z == at.z
                 && a.pos.dist(at) <= r
