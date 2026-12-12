@@ -436,7 +436,7 @@ impl Career {
         change
     }
 
-    fn bonus(&self, t: Trade) -> u32 {
+    fn bonus(&self, a: &Agent, t: Trade) -> u32 {
         let mut points = 0;
         if let Some(j) = self.job.filter(|j| j.uses(t)) {
             points += 5 + rank(*self.xp.get(&j.code()).unwrap_or(&0), j.cost())
@@ -444,6 +444,9 @@ impl Career {
                 .min(10);
         }
         if let Some(p) = self.class.and_then(|k| PATHS.get(k as usize)) {
+            if a.skills.level(p.focus) < 3.0 {
+                return points;
+            }
             if p.focus == t.skill() {
                 points += 8 + rank(self.class_xp, 12).0.min(10);
             }
@@ -481,6 +484,9 @@ impl Career {
     pub fn potential(&self, a: &Agent) -> String {
         let mut s = self.describe();
         if let Some(p) = self.class.and_then(|id| PATHS.get(id as usize)) {
+            if a.skills.level(p.focus) < 3.0 {
+                s += " · dormant";
+            }
             if self.branch.is_none() {
                 for (skill, name) in p.branches {
                     s += &format!(
@@ -508,6 +514,8 @@ impl Career {
 #[derive(Clone, Default, Debug, Serialize, Deserialize)]
 pub struct Lives {
     pub careers: BTreeMap<AgentId, Career>,
+    #[serde(default)]
+    pub archives: crate::archives::Archives,
     pub expecting: Vec<crate::families::Pregnancy>,
 }
 pub fn credit(w: &mut World, i: usize, t: Trade) {
@@ -539,12 +547,12 @@ pub fn credit(w: &mut World, i: usize, t: Trade) {
         }
         c.last_conversation = Some(w.meta.tick);
     }
-    if let Some((what, because)) = lives
-        .careers
-        .entry(a.id)
-        .or_default()
-        .record(a, w.meta.tick, t)
-    {
+    let id = a.id;
+    let c = lives.careers.entry(id).or_default();
+    let change = c.record(a, w.meta.tick, t);
+    crate::development::credit(&mut w.agents[i], c, w.meta.tick, t);
+    let a = &w.agents[i];
+    if let Some((what, because)) = change {
         w.events.push(
             w.meta.tick,
             Some(a.pos),
@@ -564,7 +572,7 @@ fn capability(a: &Agent, t: Trade) -> u32 {
 pub fn fit(w: &World, i: usize, t: Trade) -> f32 {
     let Some(l) = &w.meta.lives else { return 1.0 };
     let a = &w.agents[i];
-    let points = capability(a, t) + l.careers.get(&a.id).map_or(0, |c| c.bonus(t));
+    let points = capability(a, t) + l.careers.get(&a.id).map_or(0, |c| c.bonus(a, t));
     1.0 + points as f32 / 100.0
 }
 pub fn extra(w: &mut World, i: usize, k: K, base: u32) -> u32 {
@@ -575,7 +583,7 @@ pub fn extra(w: &mut World, i: usize, k: K, base: u32) -> u32 {
     }
     let t = trade(k);
     let c = l.careers.entry(a.id).or_default();
-    c.progress += base * (capability(a, t) + c.bonus(t));
+    c.progress += base * (capability(a, t) + c.bonus(a, t));
     let gain = c.progress / 100;
     c.progress %= 100;
     gain

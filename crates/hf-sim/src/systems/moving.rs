@@ -89,7 +89,7 @@ fn band_name(w: &World, band: u32) -> String {
         .iter()
         .find(|b| b.id == band)
         .map(|b| b.site_name.clone())
-        .unwrap_or_else(|| "beyond the valley".into())
+        .unwrap_or_else(|| "beyond the region".into())
 }
 
 fn nearest_community(w: &World, p: TilePos, radius: i32) -> Option<CommunityId> {
@@ -291,9 +291,9 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         EventKind::Proposed {
             agent: lead_id,
             what: if to.is_some() {
-                "to move camp to a better place in the valley".into()
+                "to move camp to a better place in the region".into()
             } else {
-                "to leave the valley".into()
+                "to leave the region".into()
             },
             because: because.clone(),
         },
@@ -512,7 +512,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
                 .map(|s| s.1.clone())
                 .unwrap_or_else(|| "the world beyond".into());
             let pending = reserved.map(|s| s.0);
-            // Only a community that went as one "left the valley" (#210): a party of seven
+            // Only a community that went as one "left the region" (#210): a party of seven
             // leaving forty-one does not make the forty-one's ending a departure.
             if stay_grown <= 1 {
                 if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
@@ -594,7 +594,7 @@ pub fn endings(w: &mut World) {
             .find(|c| c.id == cid)
             .and_then(|c| c.left_for.clone())
         {
-            Some(to) => format!("left the valley for {to}"),
+            Some(to) => format!("left the region for {to}"),
             // #353: and what killed them.
             None => {
                 let d = w

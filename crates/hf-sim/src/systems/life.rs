@@ -15,6 +15,8 @@ pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     starvation(w);
     crate::families::step(w);
+    crate::development::step(w);
+    crate::archives::step(w);
     thirst(w);
     if tick % TICKS_PER_DAY != TICKS_PER_HOUR * 5 {
         return;

@@ -17,7 +17,7 @@
 [Optional image omitted from this source snapshot.]
 
 Ostrog is an autonomous colony simulation meant to run on a second monitor. Ten people come
-through a portal into a valley; three of them land together and the other seven are scattered,
+through a portal into an unfamiliar region. Three of them land together and the other seven are scattered,
 alive or dead, and nobody knows which. Each arrives with a life already lived (parents, losses, a
 trade, things they came to believe), and from there they forage, build, farm, mine, hunt, cook,
 quarrel, pair, raise children, form customs and send parties past the edge of the map.
@@ -25,6 +25,14 @@ quarrel, pair, raise children, form customs and send parties past the edge of th
 You watch; you do not command. Everything built after the colonists arrive is assembled tile by
 tile from their needs, from materials they gathered and worked, and every line of history the game
 shows comes from a recorded event. The simulation never calls a language model.
+
+## What to try in 0.2.0
+
+Choose [The Missing Seven](docs/THE-MISSING-SEVEN.md) and use the atlas to pick an arrival region.
+Leave [Life paths](docs/LIFE-PATHS.md) on to follow families, careers and training. Open Legends
+with **L** to explore [earlier ages](docs/AGES.md). A person must find and study a surviving copy
+to learn from its author. Enable [Enhanced decisions](docs/EMERGENCE.md) on the Begin page to
+watch people weigh personal and shared work. Inspect **Why?** or press **F10** for sensory contacts.
 
 ## Status
 

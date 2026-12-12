@@ -59,15 +59,19 @@ func _exercise() -> String:
 	if not seen[0] or not seen[1]: return "Missing an embark case"
 	wizard.goto(5)
 	var options: Dictionary = wizard.setup()
+	if options.ancient_years != 5000: return "Missing earlier history default"
 	if not options.lifepaths: return "Life paths missing in new world"
 	for c in wizard.body.get_children():
 		if c is CheckBox and c.text.contains("Life paths"): c.button_pressed = false
+	if wizard.setup().ancient_years != 0: return "Earlier ages remained enabled"
 	if wizard.setup().lifepaths: return "Life paths cannot be disabled"
 	wizard.free()
 	options.history_years = 0
 	options.realm_years = 0
 	if app.sim.begin(options)!="": return "Could not begin"
 	app._world_replaced()
+	if not app.sim.legends_page("archives:0").contains("Local collection"): return "No archive index"
+	if not app.sim.legends_page("work:0").contains("successful trials"): return "No authored work"
 	app.view.refresh()
 	var a: PackedInt32Array = app.sim.agents()
 	var matched := false

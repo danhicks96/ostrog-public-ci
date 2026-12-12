@@ -608,7 +608,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hf-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "bincode",
@@ -620,7 +620,7 @@ dependencies = [
 
 [[package]]
 name = "hf-godot"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "godot",
@@ -633,7 +633,7 @@ dependencies = [
 
 [[package]]
 name = "hf-launcher"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "ed25519-dalek",
@@ -649,7 +649,7 @@ dependencies = [
 
 [[package]]
 name = "hf-release"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "ed25519-dalek",
@@ -663,7 +663,7 @@ dependencies = [
 
 [[package]]
 name = "hf-sim"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "bincode",
@@ -684,7 +684,7 @@ dependencies = [
 
 [[package]]
 name = "hf-update"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ed25519-dalek",
  "hex",

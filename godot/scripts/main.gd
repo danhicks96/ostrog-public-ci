@@ -427,7 +427,7 @@ func _ready() -> void:
 			_note("None of your autosaves could be read. Existing files are untouched and automatic saving is off.", 20.0)
 			print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 		elif not headless and stage == "":
-			_note("A new valley. Watch, or press H for history and O for settings.", 20.0)
+			_note("A new region. Watch, or press H for history and O for settings.", 20.0)
 	if explicit_start and not review_start and save_at_end == "" and (load_arg == "" or loaded_explicitly):
 		_prepare_new_autosaves()
 	if hungry_arg:
@@ -456,7 +456,7 @@ func _show_setup(seed: int) -> void:
 	setup_panel.start(sim, seed)
 	if persist.recovery_needed:
 		setup_panel.show_warning("None of your autosaves could be read. Closing keeps the existing files untouched. "
-			+ "If you begin a new valley, it gets its own autosaves.")
+			+ "If you begin a new region, it gets its own autosaves.")
 		print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 	setup_panel.confirmed.connect(_on_setup_chosen)
 	if wizard_shot_path != "":
@@ -1034,7 +1034,7 @@ func _build_ui() -> void:
 	fav_list_box.add_theme_constant_override("separation", 6)
 	fav_scroll.add_child(fav_list_box)
 	fav_empty_label = Label.new()
-	fav_empty_label.text = "No favourites yet. Click anyone in the valley and press '☆ Favourite' on their panel to keep track of them here."
+	fav_empty_label.text = "No favourites yet. Click anyone in the region and press '☆ Favourite' on their panel to keep track of them here."
 	fav_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_text(fav_empty_label, 13)
 	fav_list_box.add_child(fav_empty_label)
@@ -1069,7 +1069,7 @@ func _build_ui() -> void:
 	people_list_box.add_theme_constant_override("separation", 6)
 	ppl_scroll.add_child(people_list_box)
 	people_empty_label = Label.new()
-	people_empty_label.text = "Nobody lives in the valley."
+	people_empty_label.text = "Nobody lives in the region."
 	_style_text(people_empty_label, 13)
 	people_list_box.add_child(people_empty_label)
 	layer.add_child(people_panel)
@@ -1418,11 +1418,11 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	lp_btns.alignment = BoxContainer.ALIGNMENT_END
 	lp_btns.add_theme_constant_override("separation", 10)
 	lp_vbox.add_child(lp_btns)
-	lp_btns.add_child(_make_btn("Keep playing [Esc]", "Keep the valley as it is", func():
+	lp_btns.add_child(_make_btn("Keep playing [Esc]", "Keep the region as it is", func():
 		load_popup.visible = false
 		_fx("ui_click")
 	))
-	lp_btns.add_child(_make_btn("Load", "Load the saved valley", _do_load_manual))
+	lp_btns.add_child(_make_btn("Load", "Load the saved region", _do_load_manual))
 	layer.add_child(load_popup)
 
 	# Bookmarks popup for F1–F8 jump & set with the mouse (#413 A1).
@@ -2321,7 +2321,7 @@ func _on_legends_year(v: float) -> void:
 	var size: int = sim.legends_map_size()
 	if size <= 0:
 		legends_map.texture = null
-		legends_year_label.text = "This world has no map beyond the valley."
+		legends_year_label.text = "This world has no map beyond the region."
 		return
 	var bytes: PackedByteArray = sim.legends_map(int(v))
 	var img := Image.create_from_data(size, size, false, Image.FORMAT_RGB8, bytes)
@@ -2334,7 +2334,7 @@ func _on_legends_year(v: float) -> void:
 	var when := "the year before the portal" if back == 1 else "%d years before the portal" % back
 	if back <= 1 and sim.realm_year() > 0:
 		when = "now"
-	legends_year_label.text = "The world %s (the valley in white, ruins dark%s)" % [when, ", ringed: where those away are" if away.size() > 0 else ""]
+	legends_year_label.text = "The world %s (the region in white, ruins dark%s)" % [when, ", ringed: where those away are" if away.size() > 0 else ""]
 
 ## A link in the History text: "year:..." opens, pages or closes a colony year (OST-142);
 ## "why:ID" opens that event's chain of causes.
@@ -2643,7 +2643,7 @@ func _process(d: float) -> void:
 		var end: String = sim.ending()
 		if end != "":
 			ending_shown = true
-			summary_box.text = "[b]The valley's story has ended.[/b]\n\n%s\n\nThe valley goes on without them. [Esc] to close." % end
+			summary_box.text = "[b]The region's story has ended.[/b]\n\n%s\n\nThe region goes on without them. [Esc] to close." % end
 			panels.open(&"summary")
 	refresh_accum += d
 	if refresh_accum > 0.05:
@@ -3119,7 +3119,7 @@ func _add_release_check() -> void:
 	settings_box.add_child(release_check_button)
 	release_check_status = Label.new()
 	release_check_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	release_check_status.text = "Checks do not pause the valley or install updates."
+	release_check_status.text = "Checks do not pause the region or install updates."
 	settings_box.add_child(release_check_status)
 	release_check_timer = Timer.new()
 	release_check_timer.one_shot = true

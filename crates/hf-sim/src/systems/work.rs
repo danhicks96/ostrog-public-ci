@@ -645,6 +645,9 @@ fn uses_tool(kind: DesignationKind) -> bool {
 /// their hands; it can be studied again by someone else, or by them after a while.
 pub(crate) fn study(w: &mut World, i: usize, item: crate::ids::ItemId) {
     use crate::mind::techniques::{Learned, Technique};
+    if crate::archives::read(w, i, item).is_some() {
+        return;
+    }
     let tick = w.meta.tick;
     let Some(it) = w.items.iter().find(|it| it.id == item).cloned() else {
         return;
@@ -674,7 +677,7 @@ pub(crate) fn study(w: &mut World, i: usize, item: crate::ids::ItemId) {
         .iter()
         .find(|x| s.origin.contains(&x.name))
         .map(|x| x.name.clone())
-        .unwrap_or_else(|| "the old valley".to_string());
+        .unwrap_or_else(|| "the old region".to_string());
     let what = crate::legend::noun(it.kind, it.material);
     if w.agents[i].techniques.knows(t) {
         return;
@@ -1194,7 +1197,16 @@ fn apply_effect(
             }
         }
         DesignationKind::Study(item) => {
+            let technique = w
+                .items
+                .iter()
+                .find(|it| it.id == item)
+                .and_then(|it| it.story.as_ref()?.teaches);
+            let novel = technique.filter(|t| !w.agents[i].techniques.knows(*t));
             study(w, i, item);
+            if w.meta.lives.is_some() {
+                achieved = novel.is_some_and(|t| w.agents[i].techniques.knows(t));
+            }
         }
         DesignationKind::Mend(sid) => {
             // The plank is worked in and the thing is sound again (OST-308).

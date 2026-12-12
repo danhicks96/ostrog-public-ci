@@ -1804,9 +1804,9 @@ func test_marker_rules() -> void:
 	check(long.ends_with("…") and long.length() <= 33 and not long.contains("  "), "a long line is cut at a word: %s" % long)
 
 func test_people_panel_title_counts_here_and_away() -> void:
-	check(Rules.people_title([]).begins_with("People: 0 in the valley"), "empty valley")
+	check(Rules.people_title([]).begins_with("People: 0 in the region"), "empty valley")
 	var t := Rules.people_title([{"away": false}, {"away": false}, {"away": true}])
-	check(t.begins_with("People: 2 in the valley, 1 away"), "two here, one away: %s" % t)
+	check(t.begins_with("People: 2 in the region, 1 away"), "two here, one away: %s" % t)
 	check(not Rules.people_title([{"away": false}]).contains("away"), "nobody away: no away count")
 	var with_p := 0
 	for b in Rules.BAR_ITEMS:
@@ -1993,7 +1993,7 @@ func test_load_says_what_is_lost_and_when_nothing_is_saved() -> void:
 	check(Rules.load_question(base, base + 100).ends_with("(less than a day) is lost."), "less than a day")
 	check(Rules.load_question(base, base + 28800 + 5).ends_with("The day since then is lost."), "one day")
 	check(Rules.load_question(base, base + 3 * 28800).ends_with("The 3 days since then are lost."), "three days")
-	check(Rules.load_question(-1, base) == "Load the valley as you saved it?", "an unknown save time: just the question")
+	check(Rules.load_question(-1, base) == "Load the region as you saved it?", "an unknown save time: just the question")
 
 # #1485, FIXLOG 2026-11-14: a feed line stays for game time by severity, clamped to 30-180 real
 # seconds, instead of a fixed 45 s.

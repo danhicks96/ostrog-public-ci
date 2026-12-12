@@ -202,5 +202,10 @@ pub fn describe(w: &World, a: &Agent) -> Option<String> {
             p.due.saturating_sub(now).div_ceil(TICKS_PER_DAY)
         );
     }
+    if !a.is_child(now) {
+        if let Some(training) = &a.skills.growth {
+            s += &format!("\n{}", training.describe());
+        }
+    }
     Some(s)
 }

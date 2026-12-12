@@ -161,7 +161,7 @@ def section(pair, i, folder=None):
 
 HEADER = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ostrog · Decisions in the valley</title>
+<title>Ostrog · Decisions in the region</title>
 <style>
 *{box-sizing:border-box}body{background:#f5f3ec;color:#17372e;font:16px/1.55 system-ui;margin:0}
 main{max-width:900px;margin:auto;padding:4vw}h1{font:clamp(31px,5vw,51px)/1.08 Georgia;margin:10px 0}
@@ -176,7 +176,7 @@ td:last-child{width:28%}i{display:block;height:5px;margin:3px 0;background:#356c
 i+i{background:#a9571c}th:nth-child(2){color:#356ca0}th:nth-child(3){color:#a9571c}
 li{margin:10px 0}code{overflow-wrap:anywhere}
 @media(max-width:560px){table:not(.families) th:last-child,table:not(.families) td:last-child{display:none}details{padding:11px}table{font-size:13px}}
-</style><main><b>OSTROG &nbsp; / &nbsp; SIMULATION LOG</b><h1>Decisions in the valley</h1>
+</style><main><b>OSTROG &nbsp; / &nbsp; SIMULATION LOG</b><h1>Decisions in the region</h1>
 <p>Each pair starts from the same world. Compare the two columns within a row.
 The bars use a separate scale for each measure. A dash marks a missing observation.</p>
 <p>Use timing-only samples to assess performance. Percentiles summarize windows of 200 ticks.

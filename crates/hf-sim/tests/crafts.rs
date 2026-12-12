@@ -387,7 +387,7 @@ fn a_craft_lost_and_known_again_is_said() {
 
 #[test]
 fn a_craft_gone_with_a_split_is_said_once_and_rightly() {
-    // C72 soak: "gone from the valley" of people who had split off to the valley's second
+    // C72 soak: "gone from the region" of people who had split off to the valley's second
     // community, said four times for one person.
     let (mut w, cid) = meadow(7006, 5);
     let m = members(&w, cid);
@@ -413,7 +413,7 @@ fn a_craft_gone_with_a_split_is_said_once_and_rightly() {
             said += 1;
             let line = hf_sim::view::narrate::line(&w, e);
             assert!(line.contains("gone to"), "{line}");
-            assert!(!line.contains("from the valley"), "{line}");
+            assert!(!line.contains("from the region"), "{line}");
         }
     }
     assert_eq!(said, 1, "said once");

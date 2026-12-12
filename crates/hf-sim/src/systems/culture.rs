@@ -1060,7 +1060,7 @@ pub const DEAD_TALE_REST: u64 = 20 * crate::time::TICKS_PER_DAY;
 /// The words for what someone was known for, by justice domain.
 fn dead_words(dom: u8) -> &'static str {
     match dom {
-        0 => "kept the valley fed",
+        0 => "kept the region fed",
         1 => "stood against strangers",
         2 => "saw the dead laid to rest",
         _ => "stood by the hurt and the lonely",

@@ -11,6 +11,7 @@
 | Art and audio | ART_BIBLE, ART_SPEC, ASSETS (provenance), art/ART-GUIDE.md (not included in this source snapshot) |
 | Plans | PLAN-FINISH, BACKLOG, plan/ (not included in this source snapshot) (work packages) |
 | Opening scenarios | [The Missing Seven and Classic arrival](THE-MISSING-SEVEN.md) |
+| Earlier ages | [Historical works, discoveries, training and disuse](AGES.md) |
 | Life paths | [Trades, exceptional classes, families and illustrated maps](LIFE-PATHS.md) |
 | Research proposals | [Autonomous colony enhancements and issue alignment](EMERGENCE-ENHANCEMENTS.md) |
 | Status | STATUS |

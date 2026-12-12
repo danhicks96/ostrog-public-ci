@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-12 — retain the cost of a discovery
+
+A failed study could receive completion credit. Life paths now checks for a new technique. Sealed finds must survive age, occupy at most one local slot and warn an untrained reader before opening. See the [earlier ages checks](../AGES.md).
+
 ## 2026-12-12 — learn from a failed supply trip
 
 On small seed 11, 506 of 522 rejected work trips ended at just two neighboring tiles. The route graph could connect them while the movement check could reject the path. A worker choosing a different order could try the same stack again. Version 3 checks the remembered pickup tile for deep water, avoids a failed approach for one, four or twelve hours and considers other known stacks. Existing site support and reservation rules now also filter proposals before ranking. See `autonomy_routes` and [the comparison](../EMERGENCE.md).

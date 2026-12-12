@@ -13,7 +13,7 @@ signal confirmed(setup: Dictionary)
 
 const COUNT := 10
 const STARTING := 3
-const PAGES := ["Who watches", "The valley", "The peoples", "Who came through", "What they hold", "Begin"]
+const PAGES := ["Who watches", "Arrival region", "The peoples", "Who came through", "What they hold", "Begin"]
 const RARITIES := ["common", "uncommon", "rare", "legendary"]
 const ValleyPreview := preload("res://scripts/valley_preview.gd")
 const Rules := preload("res://scripts/rules.gd")
@@ -33,6 +33,7 @@ var premise := "missing_seven"
 ## world's age in years before the portal (M3).
 var region_v := -1
 var realm_years := 500
+var ancient_years := 5000
 const Atlas := preload("res://scripts/atlas.gd")
 var world_rect: Atlas
 var survey: Label
@@ -261,10 +262,10 @@ func _deity_page() -> void:
 	body.add_child(story)
 	var choose_opening := func(index: int):
 		premise = "missing_seven" if index == 0 else "classic"
-		story.text = "Only three reach the stone together. Each wants to learn what happened to the other seven. They decide when to search and what to tell one another. Press M in the valley to read their accounts." if index == 0 else "Three arrive together. The others live their own lives in the valley. Chance encounters and rumors can bring them together."
+		story.text = "Only three reach the stone together. Each wants to learn what happened to the other seven. They decide when to search and what to tell one another. Press M in the region to read their accounts." if index == 0 else "Three arrive together. The others live their own lives in the region. Chance encounters and rumors can bring them together."
 	opening.item_selected.connect(choose_opening)
 	choose_opening.call(opening.selected)
-	body.add_child(_para("Ten came through the portal into a valley that was lived in long before " \
+	body.add_child(_para("Ten came through the portal into a region that was lived in long before " \
 		+ "them. Something watches it, and has watched it all along. It sends nothing; it leans " \
 		+ "on what the world already does. Choose who."))
 	var row := HFlowContainer.new()
@@ -290,7 +291,7 @@ func _deity_page() -> void:
 		pick.pressed.connect(func(): deity = key; goto(0))
 		col.add_child(pick)
 		row.add_child(card)
-	body.add_child(_para("The one you choose also watched the valley's past, so the people who " \
+	body.add_child(_para("The one you choose also watched the region's past, so the people who " \
 		+ "live beyond it may already have noticed what it does.", Color(0.6, 0.65, 0.72), 12))
 
 # --- The valley -------------------------------------------------------------------------------
@@ -306,7 +307,7 @@ func _valley_page() -> void:
 	var seed_row := HBoxContainer.new()
 	left.add_child(seed_row)
 	var sl := Label.new()
-	sl.text = "Valley"
+	sl.text = "World seed"
 	seed_row.add_child(sl)
 	var spin := SpinBox.new()
 	spin.min_value = 0
@@ -315,12 +316,12 @@ func _valley_page() -> void:
 	spin.value_changed.connect(func(v): _set_seed(int(v)))
 	seed_row.add_child(spin)
 	var another := Button.new()
-	another.text = "Another valley"
+	another.text = "Another world"
 	another.pressed.connect(func(): _set_seed((seed_v * 7919 + 104729) % 1000000); goto(1))
 	seed_row.add_child(another)
 
 	var own := CheckBox.new()
-	own.text = "Shape the valley myself"
+	own.text = "Shape the region myself"
 	own.button_pressed = use_character
 	own.toggled.connect(func(on): _shape_myself(on))
 	left.add_child(own)
@@ -354,7 +355,7 @@ func _valley_page() -> void:
 		hi.text = axes[k][1]
 		r.add_child(hi)
 
-	left.add_child(_para("How deep the valley's past runs", Color(0.9, 0.9, 0.92), 14))
+	left.add_child(_para("How deep the region's past runs", Color(0.9, 0.9, 0.92), 14))
 	var depth_row := HBoxContainer.new()
 	left.add_child(depth_row)
 	var group := ButtonGroup.new()
@@ -367,14 +368,14 @@ func _valley_page() -> void:
 		b.pressed.connect(func(): history_years = int(y); goto(1))
 		depth_row.add_child(b)
 	var depth_note := {
-		0: "No one lived here before. No ruins, no graves, no tales.",
+		0: "No recent hamlets or graves. Earlier works may still survive.",
 		50: "A generation or two of hamlets; their ruins are still standing.",
 		150: "Several lifetimes: hamlets founded, burned, emptied and settled again.",
 		300: "Centuries: old foundations under newer ones, stone ruins, long-dead names.",
 	}
 	left.add_child(_para(String(depth_note.get(history_years, "")), Color(0.72, 0.76, 0.82), 12))
 
-	left.add_child(_para("How long the world has stood", Color(0.9, 0.9, 0.92), 14))
+	left.add_child(_para("Annual world chronicles", Color(0.9, 0.9, 0.92), 14))
 	var age_row := HBoxContainer.new()
 	left.add_child(age_row)
 	var age_group := ButtonGroup.new()
@@ -386,12 +387,21 @@ func _valley_page() -> void:
 		b.button_pressed = int(y) == realm_years
 		b.pressed.connect(func(): realm_years = int(y); goto(1))
 		age_row.add_child(b)
+	left.add_child(_para("Earlier ages before the annual chronicles",Color("efce8a"),14))
+	var depth := OptionButton.new()
+	depth.name = "EarlierAges"
+	for n in [0,100,500,1000,5000,10000,50000,100000]:
+		depth.add_item("None" if n==0 else "%d years" % n,n)
+		if n==ancient_years:
+			depth.select(depth.item_count-1)
+	depth.item_selected.connect(func(idx): ancient_years = depth.get_item_id(idx))
+	left.add_child(depth)
 	var key := GridContainer.new()
 	key.columns = 2
 	key.add_theme_constant_override("h_separation",22)
 	key.add_theme_constant_override("v_separation",9)
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 30
+	gap.custom_minimum_size.y = 9
 	left.add_child(gap)
 	left.add_child(_para("TERRAIN",Color("efce8a"),16))
 	left.add_child(key)
@@ -437,7 +447,7 @@ func _valley_page() -> void:
 	var right := VBoxContainer.new()
 	top.add_child(right)
 	right.custom_minimum_size.x = 430
-	right.add_child(_para("PORTAL VALLEY",amber,17))
+	right.add_child(_para("ARRIVAL REGION",amber,17))
 	world_note = _para("", Color("c5dcda"), 15)
 	world_note.custom_minimum_size.x = 430
 	right.get_child(0).custom_minimum_size.x = 430
@@ -511,7 +521,7 @@ func choose_region(r: int) -> bool:
 	var info: Dictionary = sim.region_info(seed_v, r)
 	if not bool(info.get("habitable", false)):
 		if is_instance_valid(survey):
-			survey.text = "People cannot settle here. The gold pin still marks your valley."
+			survey.text = "People cannot settle here. The gold pin still marks your region."
 		return false
 	region_v = r
 	_draw_world()
@@ -566,7 +576,7 @@ func _refresh_preview() -> void:
 	if sim.valley_preview_begin(seed_v, _chosen_character(), region_v):
 		_collect_preview()
 		return
-	preview_lines.text = "Drawing the valley..."
+	preview_lines.text = "Drawing the region..."
 	set_process(true)
 
 func _process(_d: float) -> void:
@@ -709,7 +719,7 @@ func _held_page() -> void:
 # --- The peoples ------------------------------------------------------------------------------
 
 func _peoples_page() -> void:
-	body.add_child(_para("The world beyond the valley is lived in by peoples of several kinds. " \
+	body.add_child(_para("The world beyond the region is lived in by peoples of several kinds. " \
 		+ "Choose which kinds there can be and how rare each is. Rarity sets how a kind starts, not " \
 		+ "how it ends: a rare people has no land of its own and lives as households among others; " \
 		+ "a legendary one's land fails it over the centuries. The world's history decides the rest."))
@@ -809,8 +819,8 @@ func _summary_page() -> void:
 			common.append(String(t["for"] if v > 0 else t["against"]))
 	var p: Dictionary = sim.valley_character(seed_v, _chosen_character(), region_v)
 	body.add_child(_para("Watched by %s." % d_name, Color(0.9, 0.9, 0.92), 16))
-	body.add_child(_para("Valley %d, %s." % [seed_v, p["label"]]))
-	body.add_child(_para("%s of the valley's past, in a world that has stood %d years." % ["No years" if history_years == 0 else "%d years" % history_years, realm_years]))
+	body.add_child(_para("Region %d, %s." % [seed_v, p["label"]]))
+	body.add_child(_para("%s of the region's past, with %d years of world chronicles." % ["No years" if history_years == 0 else "%d years" % history_years, realm_years]))
 	body.add_child(_para(("The Missing Seven" if premise == "missing_seven" else "Classic arrival") + "  ·  %s come through together." % ", ".join(names)))
 	body.add_child(_para("They hold in common: %s." % ("nothing beyond what each has lived" if common.is_empty() else "; ".join(common))))
 	var initiative := CheckBox.new()
@@ -819,12 +829,13 @@ func _summary_page() -> void:
 	initiative.toggled.connect(func(on): enhanced = on)
 	body.add_child(initiative)
 	var lives := CheckBox.new()
-	lives.text = "Life paths  ·  Trained trades, rare classes and pregnancy"
+	lives.text = "Life paths  ·  Training, families and %d years of earlier ages" % ancient_years
 	lives.button_pressed = lifepaths
 	lives.toggled.connect(func(on): lifepaths = on)
 	body.add_child(lives)
+	body.add_child(_para("Open Legends with L to trace earlier societies and the works they left. Inhabitants must discover surviving copies themselves.", Color("acc7c6"),13))
 	body.add_child(_para("Let people act on personal goals, learn from setbacks and ask each other for help. Select a person and open Why? to see what shaped a choice. The world keeps this setting when saved.", Color(0.70, 0.78, 0.86), 13))
-	body.add_child(_para("Making the world runs the valley's past first; it takes a moment.", Color(0.6, 0.65, 0.72), 12))
+	body.add_child(_para("Making the world runs the region's past first; it takes a moment.", Color(0.6, 0.65, 0.72), 12))
 
 func setup() -> Dictionary:
 	var ordered := chosen.duplicate()
@@ -837,6 +848,7 @@ func setup() -> Dictionary:
 		"seed": seed_v,
 		"enhanced": enhanced,
 		"lifepaths": lifepaths,
+		"ancient_years": ancient_years if lifepaths else 0,
 		"premise": premise,
 		"deity": deity,
 		"history_years": history_years,

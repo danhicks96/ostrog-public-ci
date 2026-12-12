@@ -340,7 +340,7 @@ impl Crossing {
             .all(|t| self.known(t.id) == self.missing.len())
         {
             out.push_str(
-                "All three learned what became of the seven. Their lives in the valley continue.\n",
+                "All three learned what became of the seven. Their lives in the region continue.\n",
             );
         }
         let name = |id| {

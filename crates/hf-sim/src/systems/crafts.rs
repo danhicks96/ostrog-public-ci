@@ -230,7 +230,7 @@ pub fn step(w: &mut World) {
                 continue;
             }
             // Gone: dead, gone to another community of the valley (a split), or out of the
-            // valley. The record names which (C72: "gone from the valley" was said of
+            // valley. The record names which (C72: "gone from the region" was said of
             // everyone who split off, and said again every few days as the split settled).
             let how = w
                 .agents
@@ -245,7 +245,7 @@ pub fn step(w: &mut World) {
                     {
                         format!("gone to {}", other.name)
                     } else {
-                        "gone from the valley".to_string()
+                        "gone from the region".to_string()
                     }
                 })
                 .unwrap_or_else(|| "gone".to_string());

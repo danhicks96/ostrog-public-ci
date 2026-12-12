@@ -3311,7 +3311,8 @@ fn choose(
                     .work_cooldowns
                     .get(&(0x5700_0000 | (id.0 & 0x00FF_FFFF)))
                     .is_some_and(|until| *until > now);
-                if a.techniques.knows(t) || resting || !nav.reach(me, p) {
+                let appetite = crate::archives::appetite(w, a, *id);
+                if appetite == 0.0 || a.techniques.knows(t) || resting || !nav.reach(me, p) {
                     continue;
                 }
                 let curious = if a.traits.has(crate::mind::Trait::Curious) {
@@ -3336,7 +3337,7 @@ fn choose(
                         }));
                 if inclined || wanted {
                     study.offer(
-                        w.policy.study * curious * dist_discount(p),
+                        w.policy.study * curious * dist_discount(p) * appetite,
                         Goal::Study(*id, p),
                         wanted,
                         &mut consider,

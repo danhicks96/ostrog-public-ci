@@ -39,11 +39,14 @@ pub struct SkillState {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Skills {
     pub states: [SkillState; 9],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub growth: Option<Box<crate::development::Growth>>,
 }
 
 impl Default for Skills {
     fn default() -> Self {
         Skills {
+            growth: None,
             states: [SkillState {
                 level: 0.0,
                 xp: 0.0,
@@ -58,7 +61,8 @@ impl Skills {
         &self.states[s as usize]
     }
     pub fn level(&self, s: Skill) -> f32 {
-        self.states[s as usize].level
+        let base = self.states[s as usize].level;
+        self.growth.as_ref().map_or(base, |g| g.effective(s, base))
     }
     /// Work speed multiplier: 0.6 at level 0 to 1.8 at level 20.
     pub fn speed(&self, s: Skill) -> f32 {
