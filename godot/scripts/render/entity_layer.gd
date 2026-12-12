@@ -577,7 +577,7 @@ func _figure(a: PackedInt32Array, i: int, foot: Vector2) -> void:
 	var sp := a[i+22]
 	if not v.species_art.has(sp):
 		v.species_art = v.sim.species_art()
-	fig.dress(a,i,v.species_art.get(sp,{}),v.assets.swaps)
+	fig.dress(a,i,v.species_art.get(sp,{}),v.assets.swaps,v.looks.get(a[i],{}))
 	var id := a[i]
 	var kind: int = v.carried.get(id,-1)
 	var mat: int = v.carried_mat.get(id,0)

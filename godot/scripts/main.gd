@@ -124,6 +124,10 @@ const ANNOUNCE_CFG := "user://announce.cfg"
 var inspect_box: RichTextLabel
 var inspect_panel: PanelContainer
 var portrait
+var character_panel: PanelContainer
+var character_sheet
+var sheet_button: Button
+var character_id := -1
 var inspect_follow_btn: Button
 var inspect_fav_btn: Button
 ## The inspect panel's text as last shown: it is set again only when it changes, so a scroll
@@ -676,6 +680,8 @@ func _world_replaced() -> void:
 	new_arrival = false
 	_set_more(false)
 	panels.close(&"people")
+	panels.close(&"character")
+	character_id = -1
 	panels.close(&"waiting")
 	panels.close(&"inspect")
 	panels.close(&"legends")
@@ -986,7 +992,26 @@ func _build_ui() -> void:
 		panels.close(&"inspect")
 		_fx("ui_click")
 	))
+	sheet_button = _make_btn("Character sheet", "Skills, history, relationships, body and knowledge", func(): _show_character(selected_id))
+	insp_vbox.add_child(sheet_button)
+	character_panel = PanelContainer.new()
+	character_panel.set_anchors_preset(Control.PRESET_CENTER)
+	character_panel.offset_left = -550
+	character_panel.offset_right = 550
+	character_panel.offset_top = -340
+	character_panel.offset_bottom = 340
+	character_panel.visible = false
+	var background := _panel_bg()
+	background.bg_color = Color("10212bfa")
+	background.content_margin_left = 22
+	background.content_margin_right = 22
+	background.content_margin_top = 18
+	background.content_margin_bottom = 18
+	character_panel.add_theme_stylebox_override("panel",background)
+	layer.add_child(character_panel)
 	portrait = preload("res://scripts/portrait.gd").new()
+	portrait.extent = Vector2(124,124)
+	portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	portrait.assets = assets
 	insp_vbox.add_child(portrait)
 	inspect_box = RichTextLabel.new()
@@ -1362,6 +1387,7 @@ func _build_ui() -> void:
 	# The centred reading panels, one at a time (D92): a second over the first showed its rows
 	# through the backing. The inspect, block and help panels sit at the edges, beside them.
 	panels.register(&"favourites", fav_panel, &"reading")
+	panels.register(&"character", character_panel, &"reading")
 	panels.register(&"people", people_panel, &"reading")
 	panels.register(&"waiting", waiting_panel, &"reading")
 	panels.register(&"help", help_panel)
@@ -1752,7 +1778,7 @@ func _refresh_favourites() -> void:
 		return
 	_fill_people(fav_list_box, fav_empty_label, sim.favourites(), true)
 
-## The People panel (#351): everyone of the valley's communities, here or away.
+## People in the region’s communities, here or away.
 func _toggle_accounts() -> void:
 	if sim.crossing_status() == "":
 		return
@@ -1847,21 +1873,9 @@ func _build_arrival(layer: CanvasLayer) -> void:
 		var card := HBoxContainer.new()
 		card.add_theme_constant_override("separation",8)
 		arrival_cards.add_child(card)
-		var frame := Control.new()
-		frame.custom_minimum_size = Vector2(82, 96)
-		frame.clip_contents = true
-		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(frame)
-		# Use the same figure as the map, posed for a front-facing portrait.
-		var figure := preload("res://scripts/render/illustrated_person.gd").new()
-		frame.add_child(figure)
-		var pose := PackedInt32Array(row)
-		pose[5] = 0
-		pose[15] = 0
-		figure.dress(pose, 0, view.species_art.get(row[22], {}), assets.swaps)
-		figure.scale *= 1.9 / figure.scale.y
-		figure.position = Vector2(41, 87)
-		figure.advance(0, -1, null, null)
+		var face = _person_portrait(row,Vector2(80,80))
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		card.add_child(face)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_child(info)
@@ -1894,7 +1908,7 @@ func _build_arrival(layer: CanvasLayer) -> void:
 		activity.add_theme_font_size_override("font_size",14)
 		activity.add_theme_color_override("font_color",Color("d0e2e2"))
 		info.add_child(activity)
-		arrival_people[who] = {"card": card, "text": activity}
+		arrival_people[who] = {"card": card, "text": activity, "face": face}
 		_describe_arrival(person)
 		if arrival_people.size() == 3:
 			break
@@ -1912,6 +1926,10 @@ func _build_arrival(layer: CanvasLayer) -> void:
 func _describe_arrival(person: Dictionary) -> void:
 	var entry: Dictionary = arrival_people[person.id]
 	entry.card.visible = person.alive and not person.away
+	if entry.card.visible:
+		var row := _agent_row(person.id)
+		if not row.is_empty():
+			entry.face.show_person(row,view.species_art.get(row[22],{}),view.looks.get(person.id,{}))
 	var text := String(person.activity)
 	text = text.left(1).to_upper() + text.substr(1)
 	var context := Rules.mood_context(person)
@@ -1945,6 +1963,53 @@ func _refresh_arrival() -> void:
 	arrival_panel.size.y = 0
 	arrivals_present = anyone
 	arrival_panel.visible = anyone
+
+func _person_portrait(row: Array, extent: Vector2) -> Control:
+	var face := preload("res://scripts/portrait.gd").new()
+	face.assets = assets
+	face.extent = extent
+	if not view.species_art.has(row[22]):
+		view.species_art = sim.species_art()
+	face.show_person(row,view.species_art.get(row[22],{}),view.looks.get(row[0],{}))
+	return face
+
+func _show_character(who: int) -> void:
+	var row := _agent_row(who)
+	if row.is_empty() or row[4] != 0:
+		panels.close(&"character")
+		_note("This person is no longer here.")
+		return
+	var d: Dictionary = sim.inspect(who)
+	var profile: Dictionary = sim.profile(who)
+	if d.is_empty() or profile.is_empty(): return
+	d.merge(profile,true)
+	var tab := 0
+	if character_id == who and is_instance_valid(character_sheet):
+		tab = character_sheet.tab
+	for child in character_panel.get_children():
+		character_panel.remove_child(child)
+		child.queue_free()
+	character_id = who
+	var layout := VBoxContainer.new()
+	character_panel.add_child(layout)
+	var top := HBoxContainer.new()
+	layout.add_child(top)
+	var title := Label.new()
+	title.text = "CHARACTER SHEET     /     " + String(d.name) + "     ·     " + str(d.get("community",""))
+	title.clip_text = true
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color",Color("9fd8d2"))
+	top.add_child(title)
+	top.add_child(_make_btn("Refresh", "Update this snapshot without changing the page", _show_character.bind(who)))
+	top.add_child(_make_btn("People", "Open the community list", _show_people))
+	top.add_child(_make_btn("Close [Esc]", "Return to watching", func(): panels.close(&"character")))
+	layout.add_child(HSeparator.new())
+	character_sheet = preload("res://scripts/character_sheet.gd").new()
+	character_sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(character_sheet)
+	character_sheet.display(d,row,view.species_art.get(row[22],{}),view.looks.get(who,{}),assets,tab)
+	panels.close(&"inspect")
+	panels.open(&"character")
 
 func _show_people() -> void:
 	_show_trade_page(-1)
@@ -1983,12 +2048,27 @@ func _fill_people(box: VBoxContainer, empty_label: Label, list: Array, removable
 		if c != empty_label:
 			c.queue_free()
 	empty_label.visible = list.is_empty()
+	if list.is_empty(): return
+	# Index the snapshot once. Unlisted people need no portrait or inspection.
+	var offsets := {}
+	var agents: PackedInt32Array = view.agents
+	for i in range(0,agents.size(),view.AGENT_STRIDE):
+		if agents[i+4] == 0:
+			offsets[agents[i]] = i
 	for d in list:
 		var fid: int = int(d["id"])
 		var away: bool = bool(d.get("away", false))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		box.add_child(row)
+		var person_row := []
+		if not away and offsets.has(fid):
+			var start: int = offsets[fid]
+			person_row = Array(agents.slice(start,start+view.AGENT_STRIDE))
+		if not person_row.is_empty():
+			var face := _person_portrait(person_row,Vector2(66,66))
+			face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(face)
 		var info := RichTextLabel.new()
 		info.bbcode_enabled = true
 		info.fit_content = true
@@ -2008,6 +2088,8 @@ func _fill_people(box: VBoxContainer, empty_label: Label, list: Array, removable
 			if not details.is_empty():
 				info.text = "[color=#f0cd93]" + "   /   ".join(details) + "[/color]\n" + info.text
 		row.add_child(info)
+		if not person_row.is_empty():
+			row.add_child(_make_btn("Sheet","Read %s’s character sheet" % d.name,_show_character.bind(fid)))
 		row.add_child(_make_btn("Inspect", "Open %s's inspect panel" % d["name"], func():
 			if not removable:
 				panels.close(&"people")
@@ -2351,13 +2433,15 @@ func _update_inspect() -> void:
 	_record_hint_progress()
 	why_name = String(d["name"])
 	var row := _agent_row(selected_id)
+	sheet_button.visible = not row.is_empty() and row[4] == 0
+	portrait.visible = sheet_button.visible
 	if row.is_empty():
 		portrait.g = {}
 		portrait.queue_redraw()
 	else:
 		if not view.species_art.has(row[22]):
 			view.species_art = sim.species_art()
-		portrait.show_person(row, view.species_art.get(row[22], {}))
+		portrait.show_person(row, view.species_art.get(row[22], {}),view.looks.get(selected_id,{}))
 	var s := "[b]%s[/b]  %s, %d years\n%s\n" % [d["name"], d["species"], d["age"], d["activity"]]
 	if d.has("vocation"):
 		s += "[color=#edc68b]%s[/color]\n" % d["vocation"]
@@ -2465,7 +2549,8 @@ func _update_inspect() -> void:
 		inspect_box.text = s
 		bar.value = at
 	_update_inspect_buttons()
-	panels.open(&"inspect")
+	if not panels.is_open(&"character"):
+		panels.open(&"inspect")
 
 func _bar(v: float) -> String:
 	var n := int(round(clampf(v, 0.0, 1.0) * 10))

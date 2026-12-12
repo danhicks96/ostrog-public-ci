@@ -181,6 +181,7 @@ pub struct World {
     /// its tile. The tile itself stays timber or stone to everything that asks; an entry counts
     /// only while the tile is still a built one, and a rebuild overwrites it.
     pub built_of: std::collections::BTreeMap<crate::ids::TilePos, crate::world::Material>,
+    pub residue: crate::residue::Patches,
     /// Dirt tracked onto house floors, keyed by the floor tile (OST-318): mud carried in on
     /// people's feet (systems/movement.rs). `houses::room_stats` sums a house's tiles.
     pub floor_dirt: std::collections::BTreeMap<crate::ids::TilePos, f32>,
@@ -399,6 +400,7 @@ impl World {
             engravings: Default::default(),
             built_of: Default::default(),
             floor_dirt: Default::default(),
+            residue: Default::default(),
             spare_lean_tos: Default::default(),
             projects: Vec::new(),
             channels: Vec::new(),
@@ -751,6 +753,7 @@ impl World {
         self.surface_builds.clear();
         self.meta.tick += 1;
         crate::systems::run_pipeline(self);
+        crate::residue::weather(self);
     }
 
     pub fn run(&mut self, ticks: u64) {

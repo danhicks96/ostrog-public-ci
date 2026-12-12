@@ -5,6 +5,10 @@ const INK := Color("23232e")
 const BRASS := Color("ffc979")
 const HIDE := Color("654234")
 const LINEN := Color("ede3c4")
+var portrait := false
+var expression := ""
+var parts := {}
+var pointed := false
 var row: PackedInt32Array
 var plan := ""
 var body := ""
@@ -25,11 +29,14 @@ func _palette(swaps: Dictionary, key: String, index: int) -> Color:
 	var targets: Array = swaps[key].targets
 	return Color(targets[index % targets.size()][2])
 
-func dress(a: PackedInt32Array, i: int, art: Dictionary, swaps: Dictionary) -> void:
+func dress(a: PackedInt32Array, i: int, art: Dictionary, swaps: Dictionary, condition: Dictionary = {}) -> void:
 	row = a.slice(i,i+25)
 	plan = art.get("plan","biped")
 	body = art.get("body","human")
 	hairy = art.get("hair",true)
+	expression = condition.get("expression", "")
+	parts = condition.get("parts", {})
+	pointed = condition.get("pointed", body in ["hollin","seamfolk"] or plan in ["amphibious","digitigrade_tail"])
 	skin = _palette(swaps,"skin",row[7])
 	hair = _palette(swaps,"hair",row[9])
 	cloth = _palette(swaps,"cloth",row[11])
@@ -61,19 +68,49 @@ func advance(t: float, pickup: float, cargo: Texture2D, tool: Texture2D) -> void
 	queue_redraw()
 
 func _dot(p: Vector2, r: float, color: Color) -> void:
-	draw_circle(p,r,color,true,-1,true)
+	# Stroke smoothing is specified in local units. Draw at portrait resolution
+	# so its soft edge stays near a screen pixel even on the large sheet.
+	if portrait:
+		draw_set_transform(Vector2.ZERO,0,Vector2.ONE/4.0)
+		draw_circle(p*4,r*4,color,true,-1,true)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_circle(p,r,color,true,-1,true)
 
 func _stroke(a: Vector2, b: Vector2, width: float, color: Color) -> void:
-	draw_line(a,b,color,width,true)
+	if portrait:
+		draw_set_transform(Vector2.ZERO,0,Vector2.ONE/4.0)
+		draw_line(a*4,b*4,color,width*4,true)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_line(a,b,color,width,true)
 	_dot(a,width*0.5,color)
 	_dot(b,width*0.5,color)
 
 func _panel(points: PackedVector2Array, color: Color) -> void:
 	draw_colored_polygon(points,color)
 	points.append(points[0])
-	draw_polyline(points,INK,1.05,true)
+	draw_polyline(points,INK,1.05,not portrait)
 
-func _leg(hip: Vector2, foot: Vector2) -> void:
+# Anatomical left is screen right on a front-facing person.
+func state(part: String, side: int) -> String:
+	var left := side > 0 if facing != 3 else side < 0
+	return parts.get(part + ("_l" if left else "_r"), "")
+
+func _mark(pos: Vector2, condition: String) -> void:
+	if condition == "treated":
+		_stroke(pos - Vector2(2, -0.5), pos + Vector2(2, -0.5), 2.4, LINEN)
+	elif condition in ["scarred", "wounded"]:
+		_stroke(pos - Vector2(1.3, -0.9), pos + Vector2(1.3, -0.9), 1.1, Color("a33c32") if condition == "wounded" else Color("d2a08f"))
+
+func _leg(hip: Vector2, foot: Vector2, condition: String) -> void:
+	if condition == "lost":
+		return
+	if condition == "replaced":
+		_stroke(hip, foot, 4.5, INK)
+		_stroke(hip, foot, 2.6, Color("b98451"))
+		_dot(hip.lerp(foot, 0.55), 1.8, BRASS)
+		return
 	var knee := hip.lerp(foot,0.5)+Vector2(1,-0.6)
 	_stroke(hip,knee,5.5,INK)
 	_stroke(knee,foot,4.8,INK)
@@ -82,15 +119,21 @@ func _leg(hip: Vector2, foot: Vector2) -> void:
 	_stroke(foot,foot+Vector2(1.5,0),3.6,INK)
 	_stroke(foot,foot+Vector2(1.5,0),1.6,HIDE.lightened(0.14))
 
-func _arm(shoulder: Vector2, palm: Vector2, side: int) -> void:
+	_mark(knee, condition)
+
+func _arm(shoulder: Vector2, palm: Vector2, side: int, lower := false) -> void:
+	var condition := state("lower_arm" if lower else "arm", side)
+	if condition == "lost":
+		return
 	var joint := shoulder.lerp(palm,0.54)+Vector2(2.5*side,1.9)
 	_stroke(shoulder,joint,5.6,INK)
 	_stroke(joint,palm,4.4,INK)
 	_stroke(shoulder,joint,3.9,cloth.lightened(0.08))
-	_stroke(joint,palm,2.7,skin)
+	_stroke(joint,palm,2.7,Color("b98451") if condition == "replaced" else skin)
 	_stroke(joint,joint.lerp(palm,0.26),3.7,LINEN)
 	_dot(palm,2.3,INK)
-	_dot(palm,1.5,skin.lightened(0.16))
+	_dot(palm,1.5,BRASS if condition == "replaced" else skin.lightened(0.16))
+	_mark(joint, condition)
 
 func _head(h: Vector2, dir: int) -> void:
 	var size_head := 8.0 if row[16]==0 else 9.1
@@ -104,32 +147,57 @@ func _head(h: Vector2, dir: int) -> void:
 		_dot(top+Vector2(-3,-6),4.7,INK)
 		_dot(top+Vector2(-3,-6),3.8,hair)
 	for side in [-1,1]:
-		var ear := h+Vector2(side*(size_head-0.4),0)
-		if body in ["hollin","seamfolk"] or plan in ["amphibious","digitigrade_tail"]:
+		if state("ear",side) == "lost":
+			continue
+		var ear := h+Vector2(side*(size_head+0.6),0)
+		if pointed:
 			_panel([ear+Vector2(0,2),ear+Vector2(side*5,-5),ear-Vector2(side*2,3)],skin)
 		else:
-			_dot(ear,2.4,INK)
-			_dot(ear,1.5,skin)
+			_dot(ear,2.65,INK)
+			_dot(ear,1.78,skin)
+			_dot(ear+Vector2(side*0.45,0.2),0.83,skin.darkened(0.23))
 	_dot(h,size_head+1.1,INK)
 	_dot(h,size_head,skin.darkened(0.18))
 	_dot(h+Vector2(-0.45,-0.75),size_head-0.55,skin)
 	_dot(h+Vector2(-2.6,-2.5),size_head*0.55,skin.lightened(0.12))
 	if not back:
 		var face := h+Vector2(dir*3.6,1.6)
-		if body!="murrow":
+		var worried := expression in ["grieving", "miserable", "ashamed", "afraid", "strained", "pain"]
+		var happy := expression in ["glad", "cheerful", "content"]
+		var wide := expression in ["afraid", "in awe"]
+		if body != "murrow":
 			for side in [-1,1]:
-				if dir==side: continue
-				var eye := face+Vector2(side*3.1+dir*1.6,0)
-				if pose in [4,8,9] or fmod(phase,4.7)<0.13:
+				if dir == side: continue
+				var eye := face + Vector2(side * 3.1 + dir * 1.6, 0)
+				if state("eye",side) == "lost":
+					_stroke(eye - Vector2(1.2, 0.4), eye + Vector2(1.2, 0.4), 2.5, HIDE.darkened(0.6))
+					_dot(eye, 1.8, INK)
+					continue
+				if pose in [4,8,9] or expression in ["closed","pain"] or fmod(phase,4.7)<0.13:
 					_stroke(eye-Vector2(1,0),eye+Vector2(1,0),0.85,INK)
 				else:
-					_stroke(eye,eye+Vector2(0,1),2.0,INK)
-					_dot(eye-Vector2(0.2,0.2),0.34,Color.WHITE)
-				draw_line(eye+Vector2(-1.3,-2),eye+Vector2(1.1,-2.1),hair,0.85,true)
-		if pose in [10,11] and sin(phase*13)>0:
-			_dot(face+Vector2(0,3.6),1.0,INK)
+					if wide: _dot(eye+Vector2(0,0.4),1.9,LINEN)
+					_stroke(eye,eye+Vector2(0,1),1.95,INK)
+					_dot(eye-Vector2(0.2,0.2),0.38,Color.WHITE)
+				var tilt := 0.65 if worried else (-0.75 if expression == "angry" else 0.08)
+				var brow := eye - Vector2(0, 2.7 if wide else 1.85)
+				_stroke(brow-Vector2(side*1.15,tilt),brow+Vector2(side*1.15,tilt),0.74,hair.darkened(0.4))
+				if expression=="grieving": _dot(eye+Vector2(0,2.4),0.65,Color("9ed4ed"))
+		if portrait:
+			_stroke(face+Vector2(-0.25,1.45),face+Vector2(0.4,1.65),0.45,skin.darkened(0.22))
+			for side in [-1,1]:
+				if state("eye",side) == "lost": continue
+				_dot(face+Vector2(side*4.55,1.7),0.61,skin.lerp(Color("db7d6a"),0.32))
+		var lip := face+Vector2(0,3.7)
+		if wide or (pose in [10,11] and sin(phase*13)>0):
+			_dot(lip,1.0,INK)
 		else:
-			draw_arc(face+Vector2(0,2),1.7,0.9,2.16,8,INK,0.65,true)
+			var curve := -0.7 if happy else (0.7 if worried or expression in ["angry","low"] else 0.0)
+			for side in [-1,1]:
+				var corner := lip+Vector2(side*1.35,curve)
+				var mid := lip+Vector2(side*0.8,curve*0.17)
+				_stroke(lip,mid,0.52,INK)
+				_stroke(mid,corner,0.52,INK)
 	if hairy:
 		if back:
 			_dot(h,size_head,hair)
@@ -142,12 +210,18 @@ func _head(h: Vector2, dir: int) -> void:
 				_stroke(top+Vector2(1,-3),top+Vector2(-2,0),3.6,hair)
 			if fringe==1:
 				_stroke(top+Vector2(4,-1),h+Vector2(6,3),3.3,hair)
-		draw_arc(h,6.9,3.92,4.98,12,hair.lightened(0.26),1.15,true)
+		draw_arc(h,6.9,3.92,4.98,24,hair.lightened(0.26),0.85,not portrait)
+		if portrait and not back:
+			for j in 3:
+				draw_arc(h+Vector2(0,j*0.45),6.5,4.45+j*0.25,4.88+j*0.25,14,hair.lightened(0.1),0.23,false)
 	else:
 		for k in 3:
 			_dot(top+Vector2(2.3*(k-1),-2+absf(k-1)),0.85,skin.darkened(0.4))
-	if row[17]>0:
+	if parts.get("head","") == "treated":
 		_stroke(h+Vector2(-7,-2),h+Vector2(7,-3.5),2.5,LINEN)
+
+	else:
+		_mark(h+Vector2(4,3),parts.get("head",""))
 
 func _draw() -> void:
 	if row.size()<25: return
@@ -171,11 +245,12 @@ func _draw() -> void:
 		_stroke(hip,tail,wide,skin.darkened(0.22))
 		if plan=="taur":
 			for side in [-1,1]:
-				_leg(tail+Vector2(side*3,0),Vector2(tail.x+side*4,0))
+				_leg(tail+Vector2(side*3,0),Vector2(tail.x+side*4,0),state("leg",side))
 		else:
 			_stroke(tail,tail+Vector2(-front*5,-4),3,skin)
 	if plan=="winged":
 		for side in [-1,1]:
+			if state("wing",side) == "lost": continue
 			for k in 4:
 				var end := neck+Vector2(side*(16-k*2),k*4-4+beat*2)
 				_stroke(neck,end,5,INK)
@@ -183,7 +258,7 @@ func _draw() -> void:
 	if plan!="serpentine":
 		for side in [-1,1]:
 			var foot := Vector2(side*3.1+side*stride*4,-maxf(side*stride,0)*3)
-			_leg(hip+Vector2(side*2,0),foot)
+			_leg(hip+Vector2(side*2,0),foot,state("foreleg" if plan=="taur" else "leg",side))
 	else:
 		_stroke(hip,Vector2(-3,-3),8,skin)
 	if row[16]==2:
@@ -202,10 +277,13 @@ func _draw() -> void:
 	if facing==3:
 		_panel([neck+Vector2(-4,2),neck+Vector2(4,2),hip+Vector2(4,0),hip+Vector2(-4,0)],HIDE)
 		draw_line(neck+Vector2(-4,6),neck+Vector2(4,6),BRASS,1,true)
+	_mark(neck.lerp(hip,0.5),parts.get("torso",""))
 	if plan=="four_armed":
 		for side in [-1,1]:
-			_arm(neck+Vector2(side*5,5),hip+Vector2(side*9,4),side)
+			_arm(neck+Vector2(side*5,5),hip+Vector2(side*9,4),side,true)
 	_head(head,dir)
+	if state("arm",front) == "lost": front *= -1
+	var can_hold := state("arm",front) != "lost"
 	var prop := Vector2(front*8,-15+up)
 	if working:
 		prop = neck+Vector2(front*(10+beat*3),lerpf(-2,13,beat))
@@ -214,7 +292,7 @@ func _draw() -> void:
 	if held:
 		prop = prop.lerp(Vector2(front*9,-4),reach)
 	hand = prop
-	var icon := held if held else implement
+	var icon := (held if held else implement) if can_hold else null
 	if icon and facing==3:
 		draw_texture_rect(icon,Rect2(prop-Vector2(6,6),Vector2(12,12)),false)
 	for side in [-1,1]:
@@ -228,9 +306,9 @@ func _draw() -> void:
 		draw_set_transform(prop,front*(0.13 if held else (beat-0.5)*1.1))
 		draw_texture_rect(icon,Rect2(-7,-7,14,14),false)
 		draw_set_transform(Vector2.ZERO)
-		_dot(prop+Vector2(front*3,3),1.7,skin)
-	elif pose==11:
+		_dot(prop+Vector2(front*3,3),1.7,BRASS if state("arm",front)=="replaced" else skin)
+	elif pose==11 and can_hold:
 		_dot(prop,2.6,Color("bf573b"))
 		_dot(prop-Vector2(0.8,0.9),0.8,BRASS)
-	elif pose==12:
+	elif pose==12 and can_hold:
 		_panel([prop+Vector2(-3,-2),prop+Vector2(3,-2),prop+Vector2(2,3),prop+Vector2(-2,3)],Color("79aebe"))

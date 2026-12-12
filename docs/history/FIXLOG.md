@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-12 — recognising a traveller
+
+The old portrait had a different silhouette from the map and could show a head dressing for an unrelated injury. The roster, sheet and regular map now use the same drawing code. The [client check](../../tools/tests/first_watch.gd) also verifies that a reused drawing sheds its last occupant’s injuries.
+
 ## 2026-12-12 — the first view and a change of world
 
 The settlement centre could put new arrivals behind the feed. Fresh crossings now frame the portal and leave manual camera choices alone. Arrival cards and the trade directory clear when a world is replaced. A previous map's lighting texture could have incompatible dimensions, so the client now discards the sky mask too. See [first_watch.gd](../../tools/tests/first_watch.gd).

@@ -403,7 +403,13 @@ pub fn sight_radius(w: &World, a: &crate::agents::Agent, tick: u64) -> i32 {
     } else {
         lit
     };
-    a.species_def().sight_radius(light)
+    use crate::body::Part;
+    (a.species_def().sight_radius(light) as f32 * a.body.sensory_share([Part::EYE_L, Part::EYE_R]))
+        .round() as i32
+}
+fn hearing(a: &crate::agents::Agent) -> f32 {
+    use crate::body::Part;
+    a.body.sensory_share([Part::EAR_L, Part::EAR_R])
 }
 
 /// What one looker takes away from a look. Computed from a shared read-only view of the
@@ -568,7 +574,7 @@ fn look(
     // living things.
     let sp = w.agents[i].species_def();
     let sight = sight_radius(w, &w.agents[i], tick);
-    let hear = sp.hearing_radius();
+    let hear = (sp.hearing_radius() as f32 * hearing(&w.agents[i])).round() as i32;
     let smell = sp.smell_radius();
     // Strong smells (D110, D116): the hungry heed a meal's smell, everyone a body's.
     let cooking = cooking_reach(&w.agents[i], smell);
@@ -1327,9 +1333,13 @@ pub fn hear(w: &mut World) {
             continue;
         }
         let keen = a.species_def().hearing_radius();
+        let share = hearing(a);
+        if share == 0.0 {
+            continue;
+        }
         for s in &sounds {
             checks += 1;
-            let reach = s.loudness + keen;
+            let reach = ((s.loudness + keen) as f32 * share).round() as i32;
             let d = (s.at.x - a.pos.x).abs().max((s.at.y - a.pos.y).abs());
             if s.at.z != a.pos.z || d > reach || s.source == Some(a.id) {
                 continue;

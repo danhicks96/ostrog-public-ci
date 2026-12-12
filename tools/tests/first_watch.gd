@@ -61,10 +61,22 @@ func _exercise() -> String:
 	await _click(wizard.steps_l.get_child(3))
 	if wizard.page != 3:
 		return "Traveller tab lost its destination"
-	await _click(wizard.cards_root.get_child(3).get_child(0).get_child(-1).get_child(0))
+	var original: Dictionary = wizard.sheet.record
+	if original.training.size()!=9 or original.temperament.size()!=8 or original.history.is_empty():
+		return "The new-game sheet lacks the personal record"
+	for index in 4:
+		await _click(wizard.sheet.pages.get_child(index))
+		if wizard.sheet.tab!=index: return "Cannot read a traveller tab"
+	await _click(wizard.cards_root.get_child(3).get_child(1))
+	if wizard.sheet.tab!=3 or wizard.sheet.record.index!=3: return "Comparison lost its tab"
+	var previous_name: String = wizard.sheet.record.name
+	wizard.rerolls[3] += 1
+	wizard.goto(3)
+	if wizard.sheet.record.name==previous_name: return "Reroll left a stale sheet"
+	await _click(wizard.party_controls[3])
 	if wizard.swapping != 3 or not wizard.next_button.disabled:
 		return "Ambiguous pending swap"
-	await _click(wizard.cards_root.get_child(1).get_child(0).get_child(-1).get_child(0))
+	await _click(wizard.party_controls[1])
 	if wizard.chosen != [0, 2, 3] or wizard.next_button.disabled:
 		return "Swap lost the rest of the party"
 	wizard._toggle(0)
@@ -74,6 +86,10 @@ func _exercise() -> String:
 	wizard.goto(3)
 	wizard._toggle(0)
 	wizard.goto(5)
+	var expected := {}
+	for card in app.sim.survivor_cards(wizard.seed_v,PackedInt64Array(wizard.rerolls)):
+		if card.index in wizard.chosen:
+			expected[card.name] = card
 	var options: Dictionary = wizard.setup()
 	wizard.free()
 	options.history_years = 0
@@ -108,6 +124,15 @@ func _exercise() -> String:
 	if not app.arrival_panel.visible or app.arrival_people.size() != 3:
 		return "Wrong number of arrival cards"
 	for person in app.sim.people():
+		if not expected.has(person.name): return "A different traveller arrived"
+		var row: Array = app._agent_row(person.id)
+		var preview: Dictionary = expected[person.name]
+		for field in [6,7,8,9,11]:
+			if preview.figure[field]!=row[field]:
+				return "A traveller changed appearance at the portal"
+		var profile: Dictionary = app.sim.profile(person.id)
+		if profile.training != preview.training:
+			return "The sheet's aptitude or skill changed at arrival"
 		if not app.arrival_people.has(person.id) or not app.arrival_people[person.id].text.text.contains(person.why):
 			return "Card disagreed with the known party"
 	var who: int = app.arrival_people.keys()[0]
@@ -139,8 +164,27 @@ func _exercise() -> String:
 	if app.trade_page != 0 or app.people_list_box.get_child_count() != 4:
 		return "Trades displayed undisclosed people"
 	var trade: String = app.sim.inspect(who).vocation.get_slice("\n", 0)
-	if not app.people_list_box.get_child(1).get_child(0).text.contains(trade):
+	if not app.people_list_box.get_child(1).get_child(1).text.contains(trade):
 		return "Missing trade in the directory"
+	var roster = app.people_list_box.get_child(1)
+	var face = roster.get_child(0)
+	if face.figure.row[0] != who or face.figure.expression != app.view.looks[who].expression:
+		return "Roster portrait has a different person or expression"
+	await _click(roster.get_child(2))
+	if not app.panels.is_open(&"character") or app.character_id!=who:
+		return "The directory sheet button opened the wrong record"
+	for index in 5:
+		await _click(app.character_sheet.pages.get_child(index))
+		if app.character_sheet.tab!=index: return "Cannot read a live sheet tab"
+	app._show_character(who)
+	if app.character_sheet.tab!=4: return "Refresh lost the page"
+	var fig = app.character_sheet.picture.figure
+	var sample: Array = app._agent_row(who)
+	fig.dress(PackedInt32Array(sample),0,{},app.assets.swaps,{"expression":"grieving","parts":{"arm_l":"lost","eye_r":"lost","leg_l":"replaced","ear_l":"lost"}})
+	if fig.state("arm",1)!="lost" or fig.state("eye",-1)!="lost" or fig.state("ear",1)!="lost" or fig.state("leg",1)!="replaced":
+		return "Anatomical side mismatch"
+	fig.dress(PackedInt32Array(sample),0,{},app.assets.swaps)
+	if fig.expression!="" or not fig.parts.is_empty(): return "Another person inherited a pooled drawing's injury"
 	app._show_waiting()
 	if app.panels.is_open(&"people") or not app.panels.is_open(&"waiting"):
 		return "Waiting work overlapped the directory"

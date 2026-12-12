@@ -27,7 +27,7 @@ A simulation digest alone does not prove what the renderer, feed, or inspector d
 
 [The opening guide](../../docs/FIRST-WATCH.md) covers the scenario chooser, arrival cards and trades.
 [main.gd](main.gd) holds the three disclosed IDs for the fresh crossing and discards them on load.
-The directory reads the selected page when opened. Neither view writes to a save.
+[Character sheets](character_sheet.gd) share their [portrait](portrait.gd) with the directory. The directory reads the selected page when opened. Neither view writes to a save.
 [The interaction test](../../tools/tests/first_watch.gd) checks pointer input and simulation identity.
 
 On the **Review** page of a new game, turn on **Enhanced decisions** to try the experimental policy.

@@ -62,13 +62,16 @@ var quick: Button
 var page_scroll: ScrollContainer
 var previous_page := 0
 var swapping := -1
-var show_backgrounds := false
+var selected_traveller := 0
+var selected_tab := 0
+var sheet
+var portrait_assets = preload("res://scripts/assets.gd").new()
+var party_controls := []
 var body: VBoxContainer
 var status: Label
 var back_button: Button
 var next_button: Button
-var cards_root: GridContainer
-var card_scroll: ScrollContainer
+var cards_root: VBoxContainer
 var preview_rect: TextureRect
 var preview_lines: Label
 ## The valley pictures made this New game (#560), by seed, region and character, so going back
@@ -238,6 +241,9 @@ func goto(p: int) -> void:
 	if page != old:
 		page_scroll.scroll_vertical = 0
 		swapping = -1
+	if is_instance_valid(sheet):
+		selected_tab = sheet.tab
+		sheet = null
 	for c in body.get_children():
 		body.remove_child(c)
 		c.queue_free()
@@ -696,31 +702,85 @@ func _show_preview(entry: Dictionary) -> void:
 # --- Who came through -------------------------------------------------------------------------
 
 func _party_page() -> void:
-	body.add_child(_para("Choose who arrives together. The others are scattered across the region. Rerolling changes a person’s background and skills."))
-	var reroll_all := Button.new()
-	reroll_all.text = "Reroll all ten"
-	reroll_all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	reroll_all.pressed.connect(func():
+	var header := HBoxContainer.new()
+	body.add_child(header)
+	var guide := _para("Select a name to compare the ten. Three will reach the stone together.",Color("b7cfd4"),17)
+	guide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(guide)
+	var shuffle := Button.new()
+	shuffle.text = "Reroll all ten"
+	shuffle.pressed.connect(func():
 		for i in COUNT:
-			rerolls[i] = int(rerolls[i]) + 1
+			rerolls[i] += 1
+		swapping = -1
 		goto(3))
-	var actions := HBoxContainer.new()
-	body.add_child(actions)
-	var past := Button.new()
-	past.text = "Hide backgrounds" if show_backgrounds else "Show backgrounds"
-	past.pressed.connect(func():
-		show_backgrounds = not show_backgrounds
+	header.add_child(shuffle)
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation",18)
+	body.add_child(layout)
+	cards_root = VBoxContainer.new()
+	cards_root.custom_minimum_size = Vector2(360,0)
+	cards_root.add_theme_constant_override("separation",5)
+	layout.add_child(cards_root)
+	var cards: Array = sim.survivor_cards(seed_v,PackedInt64Array(rerolls))
+	var current: Dictionary = cards[selected_traveller]
+	var family := []
+	party_controls.clear()
+	for card in cards:
+		var index := int(card.index)
+		if index != selected_traveller and card.household == current.household:
+			family.append(card.name)
+		var row := HBoxContainer.new()
+		cards_root.add_child(row)
+		var portrait := preload("res://scripts/portrait.gd").new()
+		portrait.assets = portrait_assets
+		portrait.extent = Vector2(51,51)
+		row.add_child(portrait)
+		portrait.show_person(Array(card.figure),{})
+		var select := Button.new()
+		select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		select.text = ("✓   " if index in chosen else "     ") + String(card.name)
+		select.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		select.toggle_mode = true
+		select.button_pressed = index == selected_traveller
+		select.tooltip_text = "   ·   ".join(card.skills)
+		if index in chosen:
+			select.add_theme_color_override("font_color",Color("ffda94"))
+		select.pressed.connect(func():
+			selected_traveller = index
+			goto(3))
+		row.add_child(select)
+		var pick := Button.new()
+		pick.text = "Remove" if index in chosen else ("Swap in" if chosen.size()==STARTING else "Choose")
+		if swapping >= 0:
+			pick.text = "Replace" if index in chosen else ("Cancel" if index==swapping else "Swap in")
+		pick.custom_minimum_size.x = 92
+		pick.pressed.connect(func():
+			selected_traveller = swapping if swapping >= 0 and index in chosen else index
+			_toggle(index))
+		row.add_child(pick)
+		party_controls.append(pick)
+	var profile := _panel(false)
+	profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(profile)
+	var inner := VBoxContainer.new()
+	profile.add_child(inner)
+	sheet = preload("res://scripts/character_sheet.gd").new()
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inner.add_child(sheet)
+	sheet.display(current,Array(current.figure),{},{},portrait_assets,selected_tab,family)
+	var foot := HBoxContainer.new()
+	inner.add_child(foot)
+	var picked := _para("One of the three arrivals" if selected_traveller in chosen else "Travelling separately",Color("a4d4cc"),16)
+	picked.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(picked)
+	var roll := Button.new()
+	roll.text = "Reroll " + String(current.name)
+	roll.pressed.connect(func():
+		rerolls[selected_traveller] += 1
+		swapping = -1
 		goto(3))
-	actions.add_child(past)
-	actions.add_child(reroll_all)
-	cards_root = GridContainer.new()
-	var view_size := get_viewport_rect().size
-	cards_root.columns = clampi(int(maxf(view_size.x - 56.0, 320.0) / 220.0), 2, 5)
-	cards_root.add_theme_constant_override("h_separation", 10)
-	cards_root.add_theme_constant_override("v_separation", 10)
-	body.add_child(cards_root)
-	for card in sim.survivor_cards(seed_v, PackedInt64Array(rerolls)):
-		cards_root.add_child(_card(card))
+	foot.add_child(roll)
 
 func _toggle(i: int) -> void:
 	if chosen.has(i):
@@ -735,59 +795,6 @@ func _toggle(i: int) -> void:
 		goto(3)
 		return
 	goto(3)
-
-func _card(card: Dictionary) -> Control:
-	var i: int = int(card["index"])
-	var root := _panel(chosen.has(i))
-	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.custom_minimum_size = Vector2(160, 130)
-	if i==swapping:
-		root.modulate = Color("a0ffed")
-	var col := VBoxContainer.new()
-	root.add_child(col)
-	var name_l := Label.new()
-	name_l.text = "%s" % card["name"]
-	name_l.add_theme_font_size_override("font_size", 17)
-	if chosen.has(i): name_l.add_theme_color_override("font_color",Color("ffda94"))
-	col.add_child(name_l)
-	var age_l := Label.new()
-	age_l.text = "%d years · %s" % [int(card["age"]), card["traits"]]
-	age_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	age_l.add_theme_font_size_override("font_size", 12)
-	age_l.custom_minimum_size = Vector2(140, 26)
-	age_l.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
-	col.add_child(age_l)
-	for s in card["skills"]:
-		var sk := Label.new()
-		sk.text = "  %s" % s
-		sk.add_theme_font_size_override("font_size", 12)
-		sk.add_theme_color_override("font_color", Color(0.66, 0.7, 0.76))
-		col.add_child(sk)
-	# Who they were: a few lines of the life they lived before the portal.
-	for line in card.get("past", []) if show_backgrounds else []:
-		var pl := Label.new()
-		pl.text = line
-		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pl.custom_minimum_size = Vector2(140, 0)
-		pl.add_theme_font_size_override("font_size", 13)
-		pl.add_theme_color_override("font_color", Color(0.85, 0.78, 0.65))
-		col.add_child(pl)
-	var space := Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(space)
-	var row := HBoxContainer.new()
-	col.add_child(row)
-	var pick := Button.new()
-	pick.text = "Remove" if chosen.has(i) else ("Swap in" if chosen.size()==3 else "Choose")
-	if swapping >= 0:
-		pick.text = "Replace" if chosen.has(i) else ("Cancel" if i==swapping else "Swap in")
-	pick.pressed.connect(func(): _toggle(i))
-	row.add_child(pick)
-	var roll := Button.new()
-	roll.text = "Reroll"
-	roll.pressed.connect(func(): rerolls[i] = int(rerolls[i]) + 1; goto(3))
-	row.add_child(roll)
-	return root
 
 # --- What they hold in common -----------------------------------------------------------------
 
@@ -929,8 +936,17 @@ func _summary_page() -> void:
 		var panel := _panel(false)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		party.add_child(panel)
+		var line_up := HBoxContainer.new()
+		panel.add_child(line_up)
+		var face := preload("res://scripts/portrait.gd").new()
+		face.assets = portrait_assets
+		face.extent = Vector2(78,80)
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line_up.add_child(face)
+		face.show_person(Array(card.figure),{})
 		var details := VBoxContainer.new()
-		panel.add_child(details)
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line_up.add_child(details)
 		var lines := [
 			_para("%s   ·   %d years" % [card["name"],card["age"]],Color("ffe3ad"),19),
 			_para(String(card["traits"]),Color("bacdd4"),15),
