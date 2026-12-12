@@ -3712,6 +3712,15 @@ fn choose(
             {
                 continue;
             }
+            // Between sweeps a haul can lose its source or its last usable destination
+            // (#998). Use the planner's own pickup, space and reservation rules. Learning
+            // policies from v4 already check these in ready(). Preserve v2/v3 replays.
+            if w.policy.version == 1
+                && d.kind == DesignationKind::Haul
+                && crate::work::planner::plan_for(w, a.id, d).is_none()
+            {
+                continue;
+            }
             if w.policy.version >= 3 && w.policy.learning && !crate::work::planner::ready(w, a, d) {
                 continue;
             }
