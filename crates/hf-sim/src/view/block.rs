@@ -60,7 +60,14 @@ pub fn inspect(w: &World, p: TilePos) -> BlockInfo {
     let plants = describe_plants(w, p);
     let items = describe_items(w, p);
     let structures = describe_structures(w, p);
-    let notes = describe_notes(w, p);
+    let mut notes = describe_notes(w, p);
+    for (_, kind, patch) in crate::residue::visible(w).filter(|(tile, _, _)| *tile == p) {
+        let minutes = (w.tick() - patch.since) * 60 / crate::time::TICKS_PER_HOUR;
+        notes.push(format!("{} · deposited {minutes} min ago", kind.label()));
+    }
+    if w.floor_dirt.contains_key(&p) {
+        notes.push("mud tracked indoors".into());
+    }
 
     BlockInfo {
         x: p.x,

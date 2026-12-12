@@ -79,7 +79,41 @@ pub fn wound(
             _ => plan.random_part(&mut r, crate::plan::PartFilter::Any),
         }
     };
+    // Locate a severe external head injury once, at impact. No cosmetic
+    // guesses on reload, and a separate stream preserves other rolls.
+    let face = if part == Part::HEAD
+        && severity >= 0.65
+        && matches!(
+            kind,
+            WoundKind::Cut | WoundKind::Puncture | WoundKind::Burn | WoundKind::Frostbite
+        )
+        && w.agents[i].species == Species::Person
+        && matches!(
+            w.agents[i].species_def().art.body.as_str(),
+            "human" | "hollin"
+        ) {
+        let a = &w.agents[i];
+        let mut area = stream(
+            w.meta.seed,
+            &[
+                purpose::AGENT_WORK,
+                0xFACE,
+                a.id.0 as u64,
+                tick,
+                a.body.wounds.len() as u64,
+            ],
+        );
+        [Part::EYE_L, Part::EYE_R, Part::EAR_L, Part::EAR_R]
+            .get(area.gen_range(0..16))
+            .copied()
+            .filter(|p| !a.body.parts.contains_key(p))
+    } else {
+        None
+    };
     let a = &mut w.agents[i];
+    if let Some(p) = face {
+        a.body.parts.insert(p, crate::body::PartState::Lost);
+    }
     let severity = severity.clamp(0.05, 1.0);
     let tissue = crate::body::Tissue::of(kind, severity, part);
     a.body.wounds.push(Wound {
@@ -103,6 +137,15 @@ pub fn wound(
     a.injured_until = a.injured_until.max(tick + TICKS_PER_HOUR * 6);
     let who = a.id;
     let at = a.pos;
+    if bleeding > 0.0 && !w.grid.get(at).is_water() && !crate::view::known::is_unfound(w, who) {
+        crate::residue::spill(
+            &mut w.residue,
+            at,
+            crate::residue::Kind::Blood,
+            tick,
+            (bleeding * 160.0).clamp(25.0, 220.0) as u8,
+        );
+    }
     // #872: the event is pushed first so the memory can point at it, and the memory about the
     // place carries the event id instead of standing alone as a nameless hardship.
     let eid = w.events.push(
@@ -115,7 +158,10 @@ pub fn wound(
         },
         EventKind::Wounded {
             agent: who,
-            part: part.label().into(),
+            part: face.map_or_else(
+                || part.label().to_string(),
+                |p| format!("head ({} lost)", p.label()),
+            ),
             kind: kind.label().into(),
             cause: cause.to_string(),
         },
@@ -692,7 +738,7 @@ pub fn limbs(w: &mut World) {
             .body
             .parts
             .iter()
-            .find(|(_, st)| matches!(st, PartState::Lost))
+            .find(|(p, st)| limbs.contains(p) && matches!(st, PartState::Lost))
             .map(|(p, _)| *p);
         let Some(part) = lost else { continue };
         let Some(c) = (0..w.agents.len()).find(|&k| {

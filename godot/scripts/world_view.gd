@@ -241,6 +241,10 @@ func setup(s: SimHost, a, benchmark_batches := false) -> void:
 func reset_world() -> void:
 	# 2026-10-30 #414 review: transient effects and id history belong to the old world too.
 	effects.reset_world()
+	# A replacement map can have a different footprint even at the same elevation.
+	if light != null:
+		light.sky_tex = null
+		light.sky_z = -99999
 	if entities != null:
 		entities.loads.clear()
 		entities.previous_loads.clear()
@@ -270,6 +274,8 @@ func reset_world() -> void:
 	_ruins_ms = -100000
 	focus_id = -1
 
+var looks := {}
+var marks := PackedInt32Array()
 var known_only := false
 var sky := 0
 var season := 0
@@ -301,6 +307,8 @@ func refresh() -> void:
 	ground = sim.ground()
 	plants = sim.plants()
 	agents = sim.agents()
+	looks = sim.character_looks()
+	marks = sim.ground_marks()
 	bands = sim.bands()
 	thin = sim.thin_view()
 	band_lines = sim.band_lines()
@@ -583,6 +591,7 @@ func _draw() -> void:
 	var y0: int = maxi(0, cull.position.y)
 	var x1: int = mini(w, cull.position.x + cull.size.x)
 	var y1: int = mini(h, cull.position.y + cull.size.y)
+	preload("res://scripts/render/ground_marks.gd").paint(self, marks, cull)
 	# --- designations (ghosts) ---
 	for i in range(0, designations.size(), DESIG_STRIDE):
 		if designations[i + 3] == view_z:

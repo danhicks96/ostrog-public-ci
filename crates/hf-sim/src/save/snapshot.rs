@@ -98,6 +98,8 @@ pub struct Snapshot<'a> {
         Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, crate::engrave::Engraving>>,
     #[serde(default)]
     pub built_of: Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, crate::world::Material>>,
+    #[serde(default, skip_serializing_if = "crate::residue::Patches::is_empty")]
+    pub residue: Cow<'a, crate::residue::Patches>,
     /// Dirt on house floors (OST-318). Not written while there is none, so a world nobody has
     /// tracked mud into saves (and digests) as before.
     #[serde(default, skip_serializing_if = "no_dirt")]
@@ -224,6 +226,7 @@ impl<'a> Snapshot<'a> {
             engravings: Cow::Borrowed(&w.engravings),
             built_of: Cow::Borrowed(&w.built_of),
             floor_dirt: Cow::Borrowed(&w.floor_dirt),
+            residue: Cow::Borrowed(&w.residue),
             spare_lean_tos: Cow::Borrowed(&w.spare_lean_tos),
             projects: Cow::Borrowed(&w.projects),
             generated: w.generated.iter().map(|d| (*d).clone()).collect(),
@@ -305,6 +308,7 @@ impl<'a> Snapshot<'a> {
         w.engravings = self.engravings.into_owned();
         w.built_of = self.built_of.into_owned();
         w.floor_dirt = self.floor_dirt.into_owned();
+        w.residue = self.residue.into_owned();
         w.spare_lean_tos = self.spare_lean_tos.into_owned();
         w.projects = self.projects.into_owned();
         w.channels = self.channels.into_owned();

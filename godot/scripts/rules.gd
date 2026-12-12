@@ -865,7 +865,14 @@ static func inspect_because_line(d: Dictionary) -> String:
 		return "because: noticed %s (%s)" % [r.get("problem", ""), r.get("reaction", "")]
 	return ""
 
-## Format a favourite inhabitant's row for the Favourites panel, including their because-line (#413 A5).
+## The People snapshot has thoughts and feelings, but no decision trace.
+static func mood_context(d: Dictionary) -> String:
+	var thoughts := String(d.get("why", "")).strip_edges()
+	if thoughts != "":
+		return "On their mind · " + thoughts
+	var feeling := String(d.get("feeling", "")).strip_edges()
+	return "Feels " + feeling if feeling != "" else ""
+
 static func format_favourite_row(d: Dictionary) -> String:
 	var alive := bool(d.get("alive", true))
 	var state_col := "#a8e0a0" if alive else "#e09090"
@@ -873,15 +880,11 @@ static func format_favourite_row(d: Dictionary) -> String:
 	var line := "[b]%s[/b] ([color=#b9d3ff]%s[/color], [color=%s]%s[/color]) — %s\n[color=#cfcfcf]%s[/color]" % [
 		d.get("name", ""), d.get("community", ""), state_col, state_word, d.get("where", ""), d.get("activity", "")
 	]
-	var why_txt := String(d.get("why", "")).strip_edges()
-	var feel_txt := String(d.get("feeling", "")).strip_edges()
-	if why_txt != "":
-		line += " [color=#d8c8a0]— because: %s[/color]" % why_txt
-	elif feel_txt != "":
-		line += " [color=#d8c8a0]— because: feels %s[/color]" % feel_txt
+	var context := mood_context(d)
+	if context != "":
+		line += " [color=#d8c8a0]— %s[/color]" % context
 	return line
 
-## Format the HUD hover preview for a person, including their because-line when present (#413 A5).
 ## The words beside a hovered person in the world (#1429): their name and what they are doing.
 static func hover_tag(d: Dictionary) -> String:
 	var name := String(d.get("name", "")).strip_edges()
@@ -895,10 +898,8 @@ static func hover_tag(d: Dictionary) -> String:
 static func format_hover(d: Dictionary) -> String:
 	if d.is_empty():
 		return ""
-	var why_txt := String(d.get("why", "")).strip_edges()
-	if why_txt == "" and String(d.get("feeling", "")).strip_edges() != "":
-		why_txt = "feels " + String(d["feeling"]).strip_edges()
-	var tail := (" — because: " + why_txt) if why_txt != "" else ""
+	var context := mood_context(d)
+	var tail := (" — " + context) if context != "" else ""
 	return "> %s  %s%s   (click to inspect)" % [d.get("name", ""), d.get("activity", ""), tail]
 
 ## An in-world marker (#351, WP-08 8.5; the #735 design, ported onto #738's marks layer)

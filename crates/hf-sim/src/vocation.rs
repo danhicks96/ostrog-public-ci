@@ -513,6 +513,11 @@ impl Career {
 
 #[derive(Clone, Default, Debug, Serialize, Deserialize)]
 pub struct Lives {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lineage: BTreeMap<AgentId, crate::lineage::Lineage>,
+    /// One record per skill observed in childhood. Learned, never transmitted at birth.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub observations: BTreeMap<AgentId, BTreeMap<Skill, crate::systems::childhood::Practice>>,
     pub careers: BTreeMap<AgentId, Career>,
     #[serde(default)]
     pub archives: crate::archives::Archives,

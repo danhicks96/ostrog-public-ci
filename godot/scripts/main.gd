@@ -10,8 +10,8 @@ const HistoryReel := preload("res://scripts/history_reel.gd")
 const AwayMap := preload("res://scripts/away_map.gd")
 const HistoryPanel := preload("res://scripts/history_panel.gd")
 const DawnLetters := preload("res://scripts/dawn_letters.gd")
-## The key list, shown on [?] (and once, on a first launch) instead of on every HUD line (#181).
-const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F10] perception lines   [F11] next sense\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
+## The full key list is on [?]. The arrival guide covers the most useful first actions.
+const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nChoose Hide UI to watch. Click or press Esc to return.\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [M] accounts   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] details   [I] hide interface\n[F10] perception lines   [F11] next sense\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
 const UPDATE_NOTICE_INTERVAL_S := 30.0 * 60.0
 const TICKS_PER_SEC := 20.0
 const SPEEDS := [0, 1, 3, 10]
@@ -83,6 +83,15 @@ var hint_inspected_block := false
 var hint_used_bar := false
 ## The arrival setup screen, when this launch is a hands-on one.
 var setup_panel: Node = null
+var new_arrival := false
+var zoom_explicit := false
+var arrival_panel: PanelContainer
+var arrival_toggle: Button
+var arrival_cards: VBoxContainer
+var arrival_people := {}
+var arrival_next := 0
+var arrivals_present := true
+var arrival_tick := -1
 ## Whoever the pointer is over, shown in the HUD before you commit to clicking them.
 var hover_id := -1
 ## The hovered person's words for the tag beside them (#1429), cached with the HUD line.
@@ -115,6 +124,10 @@ const ANNOUNCE_CFG := "user://announce.cfg"
 var inspect_box: RichTextLabel
 var inspect_panel: PanelContainer
 var portrait
+var character_panel: PanelContainer
+var character_sheet
+var sheet_button: Button
+var character_id := -1
 var inspect_follow_btn: Button
 var inspect_fav_btn: Button
 ## The inspect panel's text as last shown: it is set again only when it changes, so a scroll
@@ -145,9 +158,24 @@ var people_panel: PanelContainer
 var people_list_box: VBoxContainer
 var people_empty_label: Label
 var people_title: Label
+const TRADE_PAGE := 10
+var trade_page := -1
+var trade_toggle: Button
+var trade_previous: Button
+var trade_next: Button
 var people_panel_arg := false
 var fav_accum := 0.0
+var quiet_view := false
+var world_only := false
+var show_arrivals := false
+var watch_layer: CanvasLayer
+var watch_strip: PanelContainer
+var watch_time: Label
+var watch_speed := -1
+var watch_buttons := {}
 var bar_panel: PanelContainer
+var more_panel: PanelContainer
+var more_toggle: Button
 var bar_toggle_btn: Button
 var bar_buttons: Dictionary = {}
 var bookmarks_popup: PanelContainer
@@ -268,7 +296,7 @@ func _parse_args() -> void:
 		elif a.begins_with("--seed="): seed_v = int(a.substr(7))
 		elif a.begins_with("--z="): z_arg = int(a.substr(4))
 		elif a.begins_with("--stage="): stage = a.substr(8)
-		elif a.begins_with("--zoom="): zoom_arg = float(a.substr(7))
+		elif a.begins_with("--zoom="): zoom_arg = float(a.substr(7)); zoom_explicit = true
 		elif a.begins_with("--speed="): speed_idx = clampi(int(a.substr(8)), 0, SPEEDS.size() - 1)
 		elif a == "--no-director": director_arg = false
 		elif a == "--fresh": fresh_arg = true
@@ -518,6 +546,7 @@ func _on_setup_chosen(setup: Dictionary) -> void:
 		if is_instance_valid(setup_panel):
 			setup_panel.refused(err)
 		return
+	new_arrival = steps == 0
 	if wizard_shot_path == "":
 		_prepare_new_autosaves()
 	if is_instance_valid(setup_panel):
@@ -605,6 +634,8 @@ func _world_ready() -> void:
 	for fid in fav_arg:
 		if not sim.is_favourite(fid):
 			sim.toggle_favourite(fid)
+	if new_arrival and focus_arg.x < 0 and not focus_band and inspect_arg < 0 and z_arg == 9999:
+		_frame_arrival()
 	director_target = cam.position
 	var headless_run := shot_path != "" or footage_dir != "" or DisplayServer.get_name() == "headless"
 	hints_active = first_run_hints_arg or (not bool(persist.settings.get("hints_seen", false)) and not headless_run)
@@ -640,6 +671,8 @@ func _world_ready() -> void:
 		_show_waiting()
 	if bar_hidden_arg:
 		_set_bar_visible(false)
+	elif not (debug_hud or first_run_hints_arg or feed_rate_arg >= 0):
+		_set_quiet(true)
 	if persist.settings["timelapse"] and shot_path == "" and footage_dir == "" and stage == "" and DisplayServer.get_name() != "headless":
 		_set_timelapse_recording(true)
 	if shot_path != "":
@@ -654,6 +687,21 @@ func _world_ready() -> void:
 # A loaded save replaced the world mid-session (F9). Reset what _world_ready set up for the
 # first world and everything the client remembered about the old one (issue 97).
 func _world_replaced() -> void:
+	new_arrival = false
+	show_arrivals = false
+	_set_more(false)
+	panels.close(&"people")
+	panels.close(&"character")
+	character_id = -1
+	panels.close(&"waiting")
+	panels.close(&"inspect")
+	panels.close(&"legends")
+	trade_page = -1
+	arrival_people.clear()
+	if is_instance_valid(arrival_panel):
+		arrival_panel.hide()
+		arrival_panel.queue_free()
+		arrival_panel = null
 	if view.sense_enabled:
 		sim.trace_senses(true)
 	view.sense_id = -1
@@ -813,7 +861,10 @@ func _place_help() -> void:
 ## Every panel uses the same dimmed backing, so a popup reads as part of the same interface.
 func _panel_bg() -> StyleBoxFlat:
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.05, 0.05, 0.07, 0.82)
+	bg.bg_color = Color("0c1b23e8")
+	bg.set_corner_radius_all(6)
+	bg.border_color = Color("42565b")
+	bg.set_border_width_all(1)
 	bg.content_margin_left = 10; bg.content_margin_right = 10
 	bg.content_margin_top = 8; bg.content_margin_bottom = 8
 	return bg
@@ -834,6 +885,7 @@ func _build_ui() -> void:
 	var font_size := 14
 	hud = Label.new()
 	hud.position = Vector2(10, 6)
+	hud.size = Vector2(760,0)
 	# Wrapped to a width that keeps clear of the inspect panel (#181, QA 2026-10-20, C63).
 	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_text(hud, font_size)
@@ -871,6 +923,8 @@ func _build_ui() -> void:
 	letter_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	letter_box.visible = false
 	layer.add_child(letter_box)
+	if new_arrival:
+		_build_arrival(layer)
 
 	# Inspect panel (#413): person or animal details with clickable Follow, Favourite, Go to, Close.
 	inspect_panel = PanelContainer.new()
@@ -950,7 +1004,26 @@ func _build_ui() -> void:
 		panels.close(&"inspect")
 		_fx("ui_click")
 	))
+	sheet_button = _make_btn("Character sheet", "Skills, history, relationships, body and knowledge", func(): _show_character(selected_id))
+	insp_vbox.add_child(sheet_button)
+	character_panel = PanelContainer.new()
+	character_panel.set_anchors_preset(Control.PRESET_CENTER)
+	character_panel.offset_left = -550
+	character_panel.offset_right = 550
+	character_panel.offset_top = -340
+	character_panel.offset_bottom = 340
+	character_panel.visible = false
+	var background := _panel_bg()
+	background.bg_color = Color("10212bfa")
+	background.content_margin_left = 22
+	background.content_margin_right = 22
+	background.content_margin_top = 18
+	background.content_margin_bottom = 18
+	character_panel.add_theme_stylebox_override("panel",background)
+	layer.add_child(character_panel)
 	portrait = preload("res://scripts/portrait.gd").new()
+	portrait.extent = Vector2(124,124)
+	portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	portrait.assets = assets
 	insp_vbox.add_child(portrait)
 	inspect_box = RichTextLabel.new()
@@ -1057,6 +1130,13 @@ func _build_ui() -> void:
 	_style_text(people_title, 14)
 	people_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ppl_hdr.add_child(people_title)
+	trade_toggle = _make_btn("Trades", "Current trade and strongest skill, ten people at a time", func(): _show_trade_page(0 if trade_page < 0 else -1))
+	ppl_hdr.add_child(trade_toggle)
+	trade_previous = _make_btn("Previous", "Previous ten people", func(): _show_trade_page(trade_page - 1))
+	trade_next = _make_btn("Next", "Next ten people", func(): _show_trade_page(trade_page + 1))
+	ppl_hdr.add_child(trade_previous)
+	ppl_hdr.add_child(trade_next)
+	ppl_hdr.add_child(_make_btn("Waiting work [K]", "Orders unclaimed for an hour or longer", _show_waiting))
 	ppl_hdr.add_child(_make_btn("Close [Esc]", "Close people [P or Esc]", func():
 		panels.close(&"people")
 		_fx("ui_click")
@@ -1090,6 +1170,7 @@ func _build_ui() -> void:
 	_style_text(wt_title, 14)
 	wt_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wt_hdr.add_child(wt_title)
+	wt_hdr.add_child(_make_btn("Trades", "See community trades and skills", func(): _show_trade_page(0)))
 	wt_hdr.add_child(_make_btn("Close [Esc]", "Close waiting work [K or Esc]", func():
 		panels.close(&"waiting")
 		_fx("ui_click")
@@ -1125,8 +1206,8 @@ func _build_ui() -> void:
 	help_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_style_text(help_text, 14)
 	help_vbox.add_child(help_text)
-	# Once, on a hands-on first launch; then on [?].
-	help_panel.visible = not persist.settings["help_seen"] and shot_path == "" and footage_dir == "" and DisplayServer.get_name() != "headless"
+	# New arrivals have their own guide. Keep the full key list on [?].
+	help_panel.visible = not new_arrival and not persist.settings["help_seen"] and shot_path == "" and footage_dir == "" and DisplayServer.get_name() != "headless"
 	if help_panel.visible:
 		persist.settings["help_seen"] = true
 		persist.save_settings()
@@ -1310,6 +1391,8 @@ func _build_ui() -> void:
 	timelapse_panel.close_requested.connect(func(): panels.close(&"timelapse"))
 
 	_build_bottom_bar(layer)
+	_build_watch_strip(layer)
+	watch_strip.hide()
 
 	# Registered after construction, so each is taken as it stands: the help panel
 	# may already be showing on a first launch (#351).
@@ -1318,6 +1401,7 @@ func _build_ui() -> void:
 	# The centred reading panels, one at a time (D92): a second over the first showed its rows
 	# through the backing. The inspect, block and help panels sit at the edges, beside them.
 	panels.register(&"favourites", fav_panel, &"reading")
+	panels.register(&"character", character_panel, &"reading")
 	panels.register(&"people", people_panel, &"reading")
 	panels.register(&"waiting", waiting_panel, &"reading")
 	panels.register(&"help", help_panel)
@@ -1359,6 +1443,116 @@ func _show_waiting() -> void:
 	panels.open(&"waiting")
 	_fx("ui_click")
 
+# Quiet viewing is a presentation preference. Neither this strip nor hiding
+# it changes the speed, the camera director, discovery or the event stream.
+func _build_watch_strip(layer: CanvasLayer) -> void:
+	watch_layer = layer
+	watch_strip = PanelContainer.new()
+	watch_strip.name = "WatchStrip"
+	layer.add_child(watch_strip)
+	watch_strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	watch_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	watch_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	watch_strip.offset_bottom = -12
+	watch_strip.offset_top = -12
+	var bg := _panel_bg()
+	bg.content_margin_top = 5
+	bg.content_margin_bottom = 5
+	bg.content_margin_left = 14
+	bg.content_margin_right = 6
+	bg.set_corner_radius_all(10)
+	watch_strip.add_theme_stylebox_override("panel",bg)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",5)
+	watch_strip.add_child(row)
+	watch_time = Label.new()
+	_style_text(watch_time,14)
+	watch_time.add_theme_color_override("font_color",Color("c9dcdf"))
+	watch_time.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(watch_time)
+	for spec in [
+		["pause","Pause","Pause or resume  [Space]"],
+		["spd1","1×","Normal speed  [1]"], ["spd2","3×","Triple speed  [2]"],
+		["spd3","10×","Fast forward  [3]"], ["people","People","People and trades  [P]"],
+		["feedlog","Events","Read recent events  [E]"],
+		["arrivals","Arrivals","Show or hide the travellers at the crossing"],
+		["details","Details  ▴","Show the full interface  [B]"],
+		["hide","Hide UI","Watch the world alone  [I]    ·    Click or press Esc to return"],
+	]:
+		var id: String = spec[0]
+		if id in ["pause","people","details"]:
+			row.add_child(VSeparator.new())
+		var b := _make_btn(spec[1],spec[2],_watch_action.bind(id))
+		_style_text(b,14)
+		b.flat = true
+		b.custom_minimum_size = Vector2(44 if id.begins_with("spd") else 64,32)
+		b.add_theme_color_override("font_color",Color("a8d9d5") if id=="details" else Color("e5edef"))
+		row.add_child(b)
+		watch_buttons[id] = b
+	watch_buttons.arrivals.visible = arrival_panel != null
+	watch_time.text = sim.calendar()
+
+func _watch_action(id: String) -> void:
+	match id:
+		"details": _set_quiet(false)
+		"hide": _set_world_only(true)
+		"arrivals":
+			show_arrivals = not show_arrivals
+			if show_arrivals:
+				panels.close_all()
+				selected_id = -1
+				arrival_cards.show()
+				arrival_toggle.text = "Hide"
+			_refresh_arrival()
+		_: _on_bar_pressed(id)
+
+func _set_quiet(on: bool) -> void:
+	quiet_view = on
+	show_arrivals = false
+	_set_bar_visible(not on)
+	watch_strip.visible = on
+	bar_toggle_btn.visible = not on
+	feed_box.visible = not on and feed_box.text != ""
+	letter_box.visible = not on and not dawn_letters.letters.is_empty()
+	if view != null:
+		view.world_marks.visible = not on
+		view.overlay.show_counts = not on
+		view.overlay.queue_redraw()
+		if arrival_panel != null and settings_panel != null: _refresh_arrival()
+		_update_hud()
+
+func _set_world_only(on: bool) -> void:
+	if world_only == on: return
+	if on and (load_popup.visible or settings_panel.visible or (files_page != null and files_page.visible)): return
+	world_only = on
+	watch_layer.visible = not on
+	toaster.visible = not on
+	view.world_marks.visible = not on and not quiet_view
+	view.name_tags.visible = not on
+	view.entities.rel_lines.visible = not on
+	view.overlay.world_only = on
+	view.overlay.queue_redraw()
+	if on:
+		_set_more(false)
+		bookmarks_popup.hide()
+		show_arrivals = false
+
+func _update_watch_strip() -> void:
+	watch_time.text = sim.calendar() + ("   ·   z %d" % view.view_z if view.view_z != sim.founding_site().z else "")
+	if watch_speed != speed_idx:
+		watch_speed = speed_idx
+		watch_buttons.pause.text = "Play" if speed_idx == 0 else "Pause"
+		for n in 4:
+			var b: Button = watch_buttons[["pause","spd1","spd2","spd3"][n]]
+			b.add_theme_color_override("font_color", Color("ffce7e") if n==speed_idx else Color("cfdddf"))
+	watch_buttons.people.text = "People   %d" % sim.population()
+	watch_buttons.arrivals.visible = arrival_panel != null and arrivals_present and not view.known_only and not view.sense_enabled
+	watch_buttons.arrivals.text = "Close" if show_arrivals and arrival_panel != null and arrival_panel.visible else "Arrivals"
+
+func _set_more(expanded: bool) -> void:
+	more_panel.visible = expanded
+	more_toggle.text = "Less  ▾" if expanded else "More  ▴"
+
 func _build_bottom_bar(layer: CanvasLayer) -> void:
 	bar_panel = PanelContainer.new()
 	bar_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -1371,22 +1565,48 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	bar_panel.add_child(row)
+	# Keep the existing controls and shortcuts. The extra row folds out above
+	# the right edge, leaving the event feed on the left in view.
+	more_panel = PanelContainer.new()
+	more_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	more_panel.offset_right = -90
+	more_panel.offset_left = -90
+	more_panel.offset_top = -99
+	more_panel.offset_bottom = -54
+	more_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	more_panel.add_theme_stylebox_override("panel", _panel_bg())
+	var extra := HBoxContainer.new()
+	extra.add_theme_constant_override("separation", 8)
+	more_panel.add_child(extra)
+	layer.add_child(more_panel)
 	var last_group := ""
 	for item in Rules.bar_items():
-		var grp: String = item["group"]
-		if last_group != "" and grp != last_group:
-			var sep := VSeparator.new()
-			row.add_child(sep)
-		last_group = grp
 		var id: String = item["id"]
+		var secondary := id in ["z_down", "z_up", "timelapse", "known", "feed_rate", "announce", "pause_major", "bookmarks"]
 		var b := _make_btn(item["label"], item["tip"], func(): _on_bar_pressed(id))
-		row.add_child(b)
+		_style_text(b, 14)
+		b.custom_minimum_size.x = 40
+		if secondary:
+			extra.add_child(b)
+		else:
+			var grp: String = item["group"]
+			if last_group != "" and grp != last_group:
+				row.add_child(VSeparator.new())
+			last_group = grp
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if id in ["pause", "people", "waiting"]:
+				b.add_theme_color_override("font_color", Color("ffda97"))
+			row.add_child(b)
 		bar_buttons[id] = b
+	more_toggle = _make_btn("More", "Levels, timelapse, knowledge, feed, alerts and camera marks", func(): _set_more(not more_panel.visible))
+	_style_text(more_toggle, 14)
+	row.add_child(more_toggle)
+	_set_more(false)
 	layer.add_child(bar_panel)
 
 	# Hide / show button for the bottom bar (#413 A1).
-	bar_toggle_btn = _make_btn("▼ Bar", "Hide or show the bottom button bar [B]", func():
-		_set_bar_visible(not bar_panel.visible)
+	bar_toggle_btn = _make_btn("▼ Quiet", "Return to the compact viewing strip  [B]", func():
+		_set_quiet(bar_panel.visible)
 		_fx("ui_click")
 	)
 	bar_toggle_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1477,10 +1697,12 @@ func _set_bar_visible(v: bool) -> void:
 	if bar_panel == null:
 		return
 	bar_panel.visible = v
+	if not v:
+		_set_more(false)
 	if not v and bookmarks_popup != null:
 		bookmarks_popup.visible = false
 	if bar_toggle_btn != null:
-		bar_toggle_btn.text = "▼ Bar" if v else "▲ Bar"
+		bar_toggle_btn.text = "▼ Quiet" if v else "▲ Bar"
 	if feed_box != null:
 		feed_box.offset_bottom = -54 if v else -10
 		feed_box.offset_top = feed_box.offset_bottom - feed_box.get_content_height() - 16
@@ -1531,6 +1753,8 @@ func _cycle_feed_rate() -> void:
 	_fx("ui_click")
 
 func _on_bar_pressed(id: String) -> void:
+	if id not in ["z_up", "z_down", "known", "feed_rate", "announce", "pause_major"]:
+		_set_more(false)
 	var now := Time.get_ticks_msec() / 1000.0
 	last_input_time = now
 	hint_used_bar = true
@@ -1674,8 +1898,248 @@ func _refresh_favourites() -> void:
 		return
 	_fill_people(fav_list_box, fav_empty_label, sim.favourites(), true)
 
-## The People panel (#351): everyone of the valley's communities, here or away.
+## People in the region’s communities, here or away.
+func _toggle_accounts() -> void:
+	if sim.crossing_status() == "":
+		return
+	if panels.is_open(&"legends") and legends_text.get_meta("page", "") == "crossing:0":
+		panels.close(&"legends")
+	else:
+		legends_back.clear()
+		legends_text.set_meta("page", "crossing:0")
+		_show_legends("crossing:0")
+
+# The settlement centre can be well away from the portal. Hold the actual
+# arrival in frame for a moment before the camera director starts looking.
+func _frame_arrival() -> void:
+	var p: Vector3i = sim.founding_site()
+	view.view_z = clampi(p.z, view.zmin, view.zmax)
+	view.refresh()
+	cam.position = Vector2(p.x + 0.5, p.y + 0.5) * TILE
+	if not zoom_explicit:
+		cam.zoom = Vector2(2, 2)
+	# Let the director find a story once the three have had a chance to move.
+	# Actual camera input still takes priority for the usual full minute.
+	director_target = cam.position
+	director_next_check = Time.get_ticks_msec() / 1000.0 + 8.0
+
+func _watch_arrival(who: int) -> void:
+	if view.known_only or not arrival_people.has(who):
+		return
+	if not sim.people().any(func(person): return person.id == who and not person.away and person.alive):
+		return
+	var target := _agent_pos(who)
+	if target.x < 0:
+		return
+	selected_id = who
+	follow_id = who
+	cam.position = target
+	last_input_time = Time.get_ticks_msec() / 1000.0
+	hint_inspected_person = true
+	_record_hint_progress()
+	_update_inspect()
+	arrival_panel.hide()
+	_fx("ui_click")
+
+func _strongest_skill(record: Dictionary) -> String:
+	var skills: Dictionary = record.get("skills", {})
+	var best := ""
+	var level := 0.0
+	for skill in skills:
+		if skills[skill] > level:
+			level = skills[skill]
+			best = skill
+	return "%s %.1f" % [best, level] if best != "" else ""
+
+func _toggle_arrival_cards() -> void:
+	if quiet_view:
+		show_arrivals = false
+		_refresh_arrival()
+		return
+	arrival_cards.visible = not arrival_cards.visible
+	arrival_toggle.text = "Hide" if arrival_cards.visible else "Show"
+	arrival_panel.size.y = 0
+
+# Capture the disclosed party once. No survivor list, hidden positions or
+# speculative outcomes are read here. Newcomers never inherit a missing row.
+func _build_arrival(layer: CanvasLayer) -> void:
+	arrivals_present = true
+	arrival_panel = PanelContainer.new()
+	arrival_panel.name = "Arrivals"
+	arrival_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	arrival_panel.offset_left = -380
+	arrival_panel.offset_right = -10
+	arrival_panel.offset_top = 6
+	arrival_panel.add_theme_stylebox_override("panel", _panel_bg())
+	layer.add_child(arrival_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",7)
+	arrival_panel.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := Label.new()
+	title.text = "THE ARRIVALS"
+	title.add_theme_color_override("font_color",Color("eed198"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	arrival_cards = VBoxContainer.new()
+	arrival_cards.add_theme_constant_override("separation",8)
+	column.add_child(arrival_cards)
+	arrival_toggle = _make_btn("Hide", "Collapse or reopen the arrival cards", _toggle_arrival_cards)
+	header.add_child(arrival_toggle)
+	for person in sim.people():
+		if person.away or not person.alive:
+			continue
+		var who := int(person.id)
+		var row := _agent_row(who)
+		if row.is_empty():
+			continue
+		var card := HBoxContainer.new()
+		card.add_theme_constant_override("separation",8)
+		arrival_cards.add_child(card)
+		var face = _person_portrait(row,Vector2(80,80))
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		card.add_child(face)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_child(info)
+		var watch := _make_btn("Follow   ·   " + String(person.name), "Follow %s and inspect their choices" % person.name, _watch_arrival.bind(who))
+		watch.add_theme_font_size_override("font_size",15)
+		watch.add_theme_color_override("font_color",Color("ffdda5"))
+		info.add_child(watch)
+		var record: Dictionary = sim.inspect(who)
+		var memories: Array = record.get("past", [])
+		if not memories.is_empty():
+			watch.tooltip_text += "\n\n" + String(memories.back())
+		var skill := _strongest_skill(record)
+		var traits: Array = record.get("traits", [])
+		if not traits.is_empty():
+			skill = (skill + "   ·   " if skill != "" else "") + String(traits[0])
+		if skill != "":
+			var background := Label.new()
+			background.clip_text = true
+			background.mouse_filter = Control.MOUSE_FILTER_STOP
+			background.text = skill
+			background.tooltip_text = "At the crossing   ·   " + skill
+			background.add_theme_font_size_override("font_size", 13)
+			background.add_theme_color_override("font_color", Color("9bd6cb"))
+			info.add_child(background)
+		var activity := Label.new()
+		activity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		activity.mouse_filter = Control.MOUSE_FILTER_STOP
+		activity.max_lines_visible = 3
+		activity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		activity.add_theme_font_size_override("font_size",14)
+		activity.add_theme_color_override("font_color",Color("d0e2e2"))
+		info.add_child(activity)
+		arrival_people[who] = {"card": card, "text": activity, "face": face}
+		_describe_arrival(person)
+		if arrival_people.size() == 3:
+			break
+	var links := HBoxContainer.new()
+	arrival_cards.add_child(links)
+	if sim.crossing_status() != "":
+		links.add_child(_make_btn("Accounts [M]", "Read each founder’s account of the missing", _toggle_accounts))
+	links.add_child(_make_btn("People [P]", "See the full community", _show_people))
+	links.add_child(_make_btn("Waiting work [K]", "Which orders are waiting, and why?", _show_waiting))
+	for button in links.get_children():
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arrival_tick = sim.tick()
+	arrival_panel.visible = not arrival_people.is_empty() and not known_arg and not bar_hidden_arg
+
+func _describe_arrival(person: Dictionary) -> void:
+	var entry: Dictionary = arrival_people[person.id]
+	entry.card.visible = person.alive and not person.away
+	if entry.card.visible:
+		var row := _agent_row(person.id)
+		if not row.is_empty():
+			entry.face.show_person(row,view.species_art.get(row[22],{}),view.looks.get(person.id,{}))
+	var text := String(person.activity)
+	text = text.left(1).to_upper() + text.substr(1)
+	var context := Rules.mood_context(person)
+	if context != "":
+		text += "\n" + context
+	entry.text.text = text
+	entry.text.tooltip_text = text
+
+func _refresh_arrival() -> void:
+	var available: bool = ((bar_panel.visible or (quiet_view and show_arrivals)) and not panels.any_open() and not view.known_only
+		and not view.sense_enabled and not timelapse_capture_active and not arrival_people.is_empty()
+		and not settings_panel.visible)
+	arrival_panel.visible = available and arrivals_present
+	if not available or not arrival_cards.visible:
+		return
+	var now := Time.get_ticks_msec()
+	if now < arrival_next or sim.tick() == arrival_tick:
+		return
+	arrival_next = now + 1500
+	arrival_tick = sim.tick()
+	var seen := {}
+	for person in sim.people():
+		if arrival_people.has(person.id):
+			seen[person.id] = true
+			_describe_arrival(person)
+	var anyone := false
+	for id in arrival_people:
+		var card: Control = arrival_people[id].card
+		card.visible = seen.has(id) and card.visible
+		anyone = anyone or card.visible
+	arrival_panel.size.y = 0
+	arrivals_present = anyone
+	arrival_panel.visible = anyone
+
+func _person_portrait(row: Array, extent: Vector2) -> Control:
+	var face := preload("res://scripts/portrait.gd").new()
+	face.assets = assets
+	face.extent = extent
+	if not view.species_art.has(row[22]):
+		view.species_art = sim.species_art()
+	face.show_person(row,view.species_art.get(row[22],{}),view.looks.get(row[0],{}))
+	return face
+
+func _show_character(who: int) -> void:
+	var row := _agent_row(who)
+	if row.is_empty() or row[4] != 0:
+		panels.close(&"character")
+		_note("This person is no longer here.")
+		return
+	var d: Dictionary = sim.inspect(who)
+	var profile: Dictionary = sim.profile(who)
+	if d.is_empty() or profile.is_empty(): return
+	d.merge(profile,true)
+	var tab := 0
+	if character_id == who and is_instance_valid(character_sheet):
+		tab = character_sheet.tab
+	for child in character_panel.get_children():
+		character_panel.remove_child(child)
+		child.queue_free()
+	character_id = who
+	var layout := VBoxContainer.new()
+	character_panel.add_child(layout)
+	var top := HBoxContainer.new()
+	layout.add_child(top)
+	var title := Label.new()
+	title.text = "CHARACTER SHEET     /     " + String(d.name) + "     ·     " + str(d.get("community",""))
+	title.clip_text = true
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color",Color("9fd8d2"))
+	top.add_child(title)
+	top.add_child(_make_btn("Refresh", "Update this snapshot without changing the page", _show_character.bind(who)))
+	top.add_child(_make_btn("People", "Open the community list", _show_people))
+	top.add_child(_make_btn("Close [Esc]", "Return to watching", func(): panels.close(&"character")))
+	layout.add_child(HSeparator.new())
+	character_sheet = preload("res://scripts/character_sheet.gd").new()
+	character_sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(character_sheet)
+	character_sheet.display(d,row,view.species_art.get(row[22],{}),view.looks.get(who,{}),assets,tab)
+	panels.close(&"inspect")
+	panels.open(&"character")
+
 func _show_people() -> void:
+	_show_trade_page(-1)
+
+func _show_trade_page(index: int) -> void:
+	trade_page = index
 	_refresh_people()
 	panels.open(&"people")
 	_fx("ui_page")
@@ -1684,7 +2148,22 @@ func _refresh_people() -> void:
 	if people_list_box == null:
 		return
 	var list: Array = sim.people()
+	var trades := trade_page >= 0
+	trade_toggle.text = "All activity" if trades else "Trades"
+	trade_previous.visible = trades and list.size() > TRADE_PAGE
+	trade_next.visible = trade_previous.visible
 	people_title.text = Rules.people_title(list)
+	if trades:
+		# Inspect only this page, on request. Never poll a whole region for skill records.
+		trade_page = mini(trade_page, maxi(0, (list.size() - 1) / TRADE_PAGE))
+		var start := trade_page * TRADE_PAGE
+		var end := mini(start + TRADE_PAGE, list.size())
+		trade_previous.disabled = start == 0
+		trade_next.disabled = end == list.size()
+		if end > 0:
+			people_title.text = "Trades   ·   %d–%d of %d" % [start + 1, end, list.size()]
+		list = list.slice(start, end)
+		people_list_box.get_parent().scroll_vertical = 0
 	_fill_people(people_list_box, people_empty_label, list, false)
 
 ## Rows of people (Favourites #413, People #351): Inspect, Follow and, for favourites, remove.
@@ -1693,12 +2172,27 @@ func _fill_people(box: VBoxContainer, empty_label: Label, list: Array, removable
 		if c != empty_label:
 			c.queue_free()
 	empty_label.visible = list.is_empty()
+	if list.is_empty(): return
+	# Index the snapshot once. Unlisted people need no portrait or inspection.
+	var offsets := {}
+	var agents: PackedInt32Array = view.agents
+	for i in range(0,agents.size(),view.AGENT_STRIDE):
+		if agents[i+4] == 0:
+			offsets[agents[i]] = i
 	for d in list:
 		var fid: int = int(d["id"])
 		var away: bool = bool(d.get("away", false))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		box.add_child(row)
+		var person_row := []
+		if not away and offsets.has(fid):
+			var start: int = offsets[fid]
+			person_row = Array(agents.slice(start,start+view.AGENT_STRIDE))
+		if not person_row.is_empty():
+			var face := _person_portrait(person_row,Vector2(66,66))
+			face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(face)
 		var info := RichTextLabel.new()
 		info.bbcode_enabled = true
 		info.fit_content = true
@@ -1706,8 +2200,23 @@ func _fill_people(box: VBoxContainer, empty_label: Label, list: Array, removable
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_style_text(info, 13)
 		info.text = Rules.format_favourite_row(d)
+		if not removable and trade_page >= 0 and not away:
+			var record: Dictionary = sim.inspect(fid)
+			var trade := String(record.get("vocation", "")).get_slice("\n", 0)
+			var best := _strongest_skill(record)
+			var details := PackedStringArray()
+			if trade != "":
+				details.append(trade)
+			if best != "":
+				details.append(best)
+			if not details.is_empty():
+				info.text = "[color=#f0cd93]" + "   /   ".join(details) + "[/color]\n" + info.text
 		row.add_child(info)
+		if not person_row.is_empty():
+			row.add_child(_make_btn("Sheet","Read %s’s character sheet" % d.name,_show_character.bind(fid)))
 		row.add_child(_make_btn("Inspect", "Open %s's inspect panel" % d["name"], func():
+			if not removable:
+				panels.close(&"people")
 			selected_id = fid
 			_update_inspect()
 			if not away:
@@ -1757,17 +2266,21 @@ func _show_senses(on: bool) -> void:
 	_update_inspect()
 
 func _update_hud() -> void:
-	var spd: int = SPEEDS[speed_idx]
-	var spd_txt := "paused" if spd == 0 else "%dx" % spd
-	# director_reason is the bridge's words for what the camera looks at (#200).
-	var dir_txt := "director: %s" % ("on, watching %s" % director_reason if director_on and director_reason != "" else ("on" if director_on else "off"))
 	var note := save_note if Time.get_ticks_msec() / 1000.0 < save_note_until else ""
-	# Wrapped only between fields (#218).
-	hud.text = Rules.hud_line([sim.world_name(), sim.calendar(), "z %d" % view.view_z, "pop %d" % sim.population(),
-		sim.communities_summary(), spd_txt, dir_txt] + Rules.hud_watch_fields(debug_hud, sim.deity_name(), sim.engine_strain(), step_ms_avg) + ["[?] keys", note])
-	var crossing: String = sim.crossing_status()
-	if crossing != "":
-		hud.text += "\n" + crossing + "  ·  [M] Accounts"
+	var compact: bool = quiet_view and not view.sense_enabled
+	if compact:
+		hud.text = note
+	else:
+		var spd: int = SPEEDS[speed_idx]
+		var spd_txt := "paused" if spd == 0 else "%dx" % spd
+		# director_reason is the bridge's words for what the camera looks at (#200).
+		var dir_txt := "director: %s" % ("on, watching %s" % director_reason if director_on and director_reason != "" else ("on" if director_on else "off"))
+		# Wrapped only between fields (#218).
+		hud.text = Rules.hud_line([sim.world_name(), sim.calendar(), "z %d" % view.view_z, "pop %d" % sim.population(),
+			sim.communities_summary(), spd_txt, dir_txt] + Rules.hud_watch_fields(debug_hud, sim.deity_name(), sim.engine_strain(), step_ms_avg) + ["[?] keys", note])
+		var crossing: String = sim.crossing_status()
+		if crossing != "":
+			hud.text += "\n" + crossing + "  ·  [M] Accounts"
 	if view.sense_enabled:
 		if view.known_only:
 			hud.text += "\nPerception hidden in discovery view · V to show the map"
@@ -1795,24 +2308,34 @@ func _update_hud() -> void:
 			if not hd.is_empty():
 				hover_cache_text = Rules.format_hover(hd)
 				hover_tag_text = Rules.hover_tag(hd)
-		if hover_cache_text != "":
+		if not compact and hover_cache_text != "":
 			hud.text += "\n" + hover_cache_text
-	elif hover_id < 0 and hover_tile.x >= 0:
+	elif not compact and hover_id < 0 and hover_tile.x >= 0:
 		var site: String = sim.site_note(hover_tile.x, hover_tile.y, view.view_z)
 		if site != "":
 			hud.text += "\n> " + site
-	if hints_active:
+	if not compact and hints_active:
 		var htxt := Rules.first_run_hint(hint_inspected_person, hint_inspected_block, hint_used_bar)
 		if htxt != "":
 			hud.text += "\n" + htxt
-	_update_bar_buttons()
+	if compact:
+		hud.text = hud.text.strip_edges()
+	hud.visible = not hud.text.is_empty()
+	if quiet_view:
+		_update_watch_strip()
+	else:
+		_update_bar_buttons()
+	if not hud.visible:
+		hud.size = Vector2(450,0)
+		return
 	# As wide as its longest line, wrapping only past the cap.
 	var cap: float = Rules.hud_width(get_viewport_rect().size.x, panels.is_open(&"inspect") or panels.is_open(&"block"))
 	var font := hud.get_theme_font("font")
 	var widest := 0.0
 	for line in hud.text.split("\n"):
 		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-	hud.size = Vector2(minf(widest + 40.0, cap), 0)
+	hud.size.x = minf(widest + 40.0, cap)
+	hud.size.y = hud.get_minimum_size().y
 
 var last_minor_ms := 0
 ## When each minor line not shown was let pass (ms), for the feed's "+N quieter lines" (#182):
@@ -1861,7 +2384,7 @@ func _push_feed(rows: Array) -> void:
 			# from the fourth time in ten game-days only the feed keeps it.
 			var fold_key: String = String(r[9]) if r.size() > 9 else ""
 			var nth := Rules.toast_repeat(toast_seen, fold_key, int(r[0])) if fold_key != "" else 1
-			if nth <= 3:
+			if nth <= 3 and not (quiet_view and kind == "world_created"):
 				var shown_txt := toast_txt
 				var shown_col := col
 				if nth > 1:
@@ -1874,6 +2397,7 @@ func _push_feed(rows: Array) -> void:
 			# A repeat is not news: only the first time pauses the valley.
 			if pause_on_major and sev >= 3 and speed_idx != 0 and nth == 1:
 				speed_idx = 0
+				_set_world_only(false)
 				_note("paused: " + toast_txt)
 	# One refresh per drained batch, not one full layout per event.
 	if log_changed and feedlog_panel.visible:
@@ -1890,7 +2414,7 @@ func _push_feed(rows: Array) -> void:
 	var txt: String = Rules.feed_text(feed_lines, minor_dropped.size() if not feed_lines.is_empty() else 0)
 	if txt != feed_box.text:
 		feed_box.text = txt
-	feed_box.visible = txt != ""
+	feed_box.visible = not quiet_view and txt != ""
 	# fit_content sets the height from the text; anchor the box's bottom where it was.
 	feed_box.offset_top = feed_box.offset_bottom - feed_box.get_content_height() - 16
 
@@ -2048,13 +2572,15 @@ func _update_inspect() -> void:
 	_record_hint_progress()
 	why_name = String(d["name"])
 	var row := _agent_row(selected_id)
+	sheet_button.visible = not row.is_empty() and row[4] == 0
+	portrait.visible = sheet_button.visible
 	if row.is_empty():
 		portrait.g = {}
 		portrait.queue_redraw()
 	else:
 		if not view.species_art.has(row[22]):
 			view.species_art = sim.species_art()
-		portrait.show_person(row, view.species_art.get(row[22], {}))
+		portrait.show_person(row, view.species_art.get(row[22], {}),view.looks.get(selected_id,{}))
 	var s := "[b]%s[/b]  %s, %d years\n%s\n" % [d["name"], d["species"], d["age"], d["activity"]]
 	if d.has("vocation"):
 		s += "[color=#edc68b]%s[/color]\n" % d["vocation"]
@@ -2162,7 +2688,8 @@ func _update_inspect() -> void:
 		inspect_box.text = s
 		bar.value = at
 	_update_inspect_buttons()
-	panels.open(&"inspect")
+	if not panels.is_open(&"character"):
+		panels.open(&"inspect")
 
 func _bar(v: float) -> String:
 	var n := int(round(clampf(v, 0.0, 1.0) * 10))
@@ -2242,7 +2769,7 @@ func _refresh_letter_box() -> void:
 		var day: int = int(letter["day"])
 		letter_box.add_child(_make_btn("✉ " + DawnLetters.title(day), "Read the dawn letter about this day",
 			func(): _open_dawn_letter(day)))
-	letter_box.visible = not dawn_letters.letters.is_empty()
+	letter_box.visible = not quiet_view and not dawn_letters.letters.is_empty()
 
 ## A click on a letter shows the card as it was written, in the Catch Up panel; the bridge is not
 ## asked again, and "Since I looked" keeps its place.
@@ -2271,7 +2798,7 @@ func _input(e: InputEvent) -> void:
 	var idle := now - look_time
 	if idle < 1.0:
 		return
-	if look_time > 0.0 and idle > Rules.CATCH_UP_IDLE_S:
+	if not world_only and look_time > 0.0 and idle > Rules.CATCH_UP_IDLE_S:
 		look_anchor_tick = look_tick
 		var d: Dictionary = sim.catch_up_since(look_tick)
 		if Rules.catch_up_due(idle, bool(d.get("has_news", false))):
@@ -2597,7 +3124,7 @@ func _process(d: float) -> void:
 	_poll_release_check()
 	# Announcements start under the HUD and wait while a reading panel is open (D91).
 	if toaster != null:
-		toaster.set_top(hud.position.y + hud.size.y + 8.0)
+		toaster.set_top(hud.position.y + hud.size.y + 8.0 if hud.visible else 12.0)
 		var reading := (settings_panel != null and settings_panel.visible) or (files_page != null and files_page.visible)
 		toaster.hold(Rules.toasts_held(panels.open_ids(), reading))
 	var spd: int = SPEEDS[speed_idx]
@@ -2643,6 +3170,7 @@ func _process(d: float) -> void:
 		var end: String = sim.ending()
 		if end != "":
 			ending_shown = true
+			_set_world_only(false)
 			summary_box.text = "[b]The region's story has ended.[/b]\n\n%s\n\nThe region goes on without them. [Esc] to close." % end
 			panels.open(&"summary")
 	refresh_accum += d
@@ -2652,6 +3180,8 @@ func _process(d: float) -> void:
 	if not timelapse_capture_active:
 		_camera(d)
 	_update_hud()
+	if arrival_panel != null:
+		_refresh_arrival()
 	# A few times a second is enough for needs and activity, and spares an inspect call (a find
 	# and a chronicle read) every frame (#178). A new selection shows at once.
 	inspect_accum += d
@@ -2773,6 +3303,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if e is InputEventKey and e.pressed:
+		if e.keycode == KEY_I:
+			if not e.echo: _set_world_only(not world_only)
+			return
+		if world_only and e.keycode == KEY_ESCAPE:
+			_set_world_only(false)
+			return
+		if world_only and e.keycode not in [KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_HOME,KEY_W,KEY_A,KEY_S,KEY_D,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_PERIOD,KEY_COMMA,KEY_PAGEUP,KEY_PAGEDOWN]:
+			_set_world_only(false)
 		match e.keycode:
 			# Looking up or down a level stops following, as every other camera move does;
 			# following would snap the view back to the followed person's level (issue 100).
@@ -2828,7 +3366,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				if panels.is_open(&"people"): panels.close(&"people"); _fx("ui_click")
 				else: _show_people()
 			KEY_B:
-				_set_bar_visible(not bar_panel.visible)
+				if not e.echo: _set_quiet(bar_panel.visible)
 				_fx("ui_click")
 			KEY_HOME:
 				_go_home()
@@ -2841,13 +3379,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				_sync_timelapse_panel()
 				_fx("ui_click")
 			KEY_M:
-				if sim.crossing_status() != "":
-					if panels.is_open(&"legends") and legends_text.get_meta("page", "") == "crossing:0":
-						panels.close(&"legends")
-					else:
-						legends_back.clear()
-						legends_text.set_meta("page", "crossing:0")
-						_show_legends("crossing:0")
+				_toggle_accounts()
 			KEY_L:
 				if panels.is_open(&"legends"): panels.close(&"legends"); _fx("ui_click")
 				else:
@@ -2898,6 +3430,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				# Waiting work and the inspect panel, though each says "Close [Esc]" (FIXLOG 2026-11-14).
 				if load_popup != null and load_popup.visible: load_popup.visible = false; _fx("ui_click")
 				elif bookmarks_popup != null and bookmarks_popup.visible: bookmarks_popup.visible = false; _fx("ui_click")
+				elif more_panel.visible: _set_more(false); _fx("ui_click")
 				elif files_page != null and files_page.visible: files_page.close(); _fx("ui_click")
 				elif panels.top() != &"": _close_panel(panels.top()); _fx("ui_click")
 				elif settings_panel.visible: settings_panel.visible = false; _fx("ui_click")
@@ -2916,6 +3449,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.button_index == MOUSE_BUTTON_LEFT and lmb_down:
 				lmb_down = false
 				if not lmb_dragging:
+					if world_only:
+						_set_world_only(false)
+						return
 					var mp: Vector2 = get_canvas_transform().affine_inverse() * e.position
 					var id := _pick_agent(mp)
 					if id >= 0:

@@ -1634,9 +1634,9 @@ func test_readability_feed_rate_because_lines_and_first_run_hints() -> void:
 	check(Rules.inspect_because_line({"why": "slept on the ground, a quarrel"}) == "because: slept on the ground, a quarrel", "inspect_because_line uses mood why")
 	check(Rules.inspect_because_line({"why": "", "feeling": "afraid of Greyjaw"}) == "because: feels afraid of Greyjaw", "inspect_because_line falls back to feeling")
 	var fav_row := Rules.format_favourite_row({"name": "Ada", "community": "Ashcross", "alive": true, "where": "at (10, 10, z1)", "activity": "resting", "why": "slept on the ground", "feeling": ""})
-	check(fav_row.contains("— because: slept on the ground"), "favourite row includes because-line: %s" % fav_row)
+	check(fav_row.contains("— On their mind · slept on the ground") and not fav_row.contains("because:"), "favourite row separates mood from action: %s" % fav_row)
 	var hov := Rules.format_hover({"name": "Ada", "activity": "working", "why": "warm meal", "feeling": ""})
-	check(hov.contains("— because: warm meal") and hov.contains("(click to inspect)"), "hover line includes because-line: %s" % hov)
+	check(hov.contains("— On their mind · warm meal") and not hov.contains("because:") and hov.contains("(click to inspect)"), "hover line separates mood from action: %s" % hov)
 
 	# First-run hints progress through person inspect -> block inspect -> bottom bar -> done.
 	var h1 := Rules.first_run_hint(false, false, false)

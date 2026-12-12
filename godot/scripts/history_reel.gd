@@ -35,6 +35,8 @@ var done := false
 var map_rect: TextureRect
 var year_l: Label
 var feed_l: RichTextLabel
+var skip: Button
+var timeline: ProgressBar
 var hint_l: Label
 var feed: Array = []
 ## The country with nobody in it (the map before the first year), as bytes and drawn large.
@@ -89,7 +91,7 @@ func _build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.04, 0.05, 0.06, 1.0)
+	bg.color = Color("101c23")
 	add_child(bg)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -102,6 +104,7 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = "The world before the portal"
 	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color("ffdfaa"))
 	column.add_child(title)
 	year_l = Label.new()
 	year_l.add_theme_font_size_override("font_size", 18)
@@ -126,8 +129,25 @@ func _build() -> void:
 	row.add_child(feed_l)
 	hint_l = Label.new()
 	hint_l.add_theme_color_override("font_color", Color(0.6, 0.64, 0.7))
-	column.add_child(hint_l)
-	hint_l.text = "Settlements in their peoples' colours, ruins dark, the region in white. Click or press a key to hurry."
+	timeline = ProgressBar.new()
+	timeline.custom_minimum_size.y = 8
+	timeline.show_percentage = false
+	timeline.max_value = last-first
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("edc488")
+	timeline.add_theme_stylebox_override("fill",fill)
+	timeline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(timeline)
+	var actions := HBoxContainer.new()
+	column.add_child(actions)
+	hint_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_l.text = "The white mark shows the arrival region. Coloured sites are settlements. Dark sites are ruins."
+	actions.add_child(hint_l)
+	skip = Button.new()
+	skip.text = "Skip to arrival"
+	skip.custom_minimum_size = Vector2(210,44)
+	skip.pressed.connect(_hurry_or_enter)
+	actions.add_child(skip)
 
 func _process(d: float) -> void:
 	if done or sim == null:
@@ -149,6 +169,7 @@ func _show(year: int) -> void:
 		feed.pop_front()
 	feed_l.text = "\n".join(feed)
 	shown_year = year
+	timeline.value = year - first
 	year_l.text = "The world %s: %d settlements, %d in ruins" % [when(year, last), living, ruins]
 
 ## The map of a year drawn large: the country, and every settlement of that year (what differs
@@ -178,15 +199,16 @@ func _end() -> void:
 	_show(last)
 	done = true
 	year_l.text = "The world as it stands in the year before the portal: %d settlements, %d in ruins" % [living, ruins]
-	hint_l.text = "Click to come into the world."
+	hint_l.text = "The portal is opening. You can revisit this history in Legends [L]."
+	skip.text = "Enter the region"
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed:
+	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		accept_event()
 		_hurry_or_enter()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode not in [KEY_TAB, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
 		get_viewport().set_input_as_handled()
 		_hurry_or_enter()
 

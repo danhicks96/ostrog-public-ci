@@ -43,7 +43,7 @@ Existing relationships, food, desire for children, fertility windows, compatibil
 
 The timing multiplier and choice of carrier are provisional design assumptions. The carrier tires more as pregnancy progresses. Delivery is checked hourly and waits if the carrier is away. Losing a pregnancy carrier before delivery ends the pregnancy unless a laid clutch survives. A surviving carrier can deliver after losing a partner. Babies inherit through the existing genealogy and culture systems.
 
-Awake parents and foster parents in reach can trade a little rest for infant comfort and relationship growth. Bands and clans can share care with nearby community members. Tired adults stop. After infancy, a child can pick up skills by seeing someone at work. Children have no career, class or job XP. The model still shares much of the existing movement and needs logic across ages. Full dependency, nursing, nest objects, medical complications and individually authored birth rituals remain open.
+Awake parents and foster parents in reach can trade a little rest for infant comfort and relationship growth. Bands and clans can share care with nearby community members. Tired adults stop. After infancy, a child can pick up skills by seeing someone at work. [First watch](FIRST-WATCH.md) explains inherited variation, how a child chooses whom to watch and where the sheet records lessons. Children have no career, class or job XP. The model still shares much of the existing movement and needs logic across ages. Full dependency, nursing, nest objects, medical complications and individually authored birth rituals remain open.
 
 ## Atlas and graphics
 

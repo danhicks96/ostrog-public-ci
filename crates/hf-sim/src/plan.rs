@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 pub struct PartId(pub u8);
 
 /// The vocabulary: (id, name in plan files, words for it). Never reorder; only append.
-const PARTS: [(&str, &str); 17] = [
+const PARTS: [(&str, &str); 21] = [
     ("head", "head"),
     ("torso", "chest"),
     ("arm_l", "left arm"),
@@ -37,9 +37,21 @@ const PARTS: [(&str, &str); 17] = [
     ("mass", "body"),
     ("member", "members"),
     ("segment", "segments"),
+    // Subregions of the head. A plan still selects the head as a single target.
+    ("eye_l", "left eye"),
+    ("eye_r", "right eye"),
+    ("ear_l", "left ear"),
+    ("ear_r", "right ear"),
 ];
 
 impl PartId {
+    pub const EYE_L: PartId = PartId(17);
+    pub const EYE_R: PartId = PartId(18);
+    pub const EAR_L: PartId = PartId(19);
+    pub const EAR_R: PartId = PartId(20);
+    pub fn facial(self) -> bool {
+        matches!(self, Self::EYE_L | Self::EYE_R | Self::EAR_L | Self::EAR_R)
+    }
     pub const HEAD: PartId = PartId(0);
     pub const TORSO: PartId = PartId(1);
     pub const ARM_L: PartId = PartId(2);

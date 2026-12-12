@@ -11,6 +11,7 @@ use hf_sim::world::gen::biome::Character;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
+mod character;
 mod packed_map;
 mod palette_swap;
 mod release_check;
@@ -2910,6 +2911,7 @@ impl SimHost {
                 d.set(&GString::from("skills"), &top.to_variant());
                 // A few lines of who they were: answers first, then the hard things, then work.
                 let life = hf_sim::past::life(seed as u64, i, counts[i as usize], &it.traits);
+                character::preview(&mut d, &it, &life);
                 let mut lines: Vec<(u8, String)> = life
                     .events
                     .iter()
@@ -3574,6 +3576,68 @@ impl SimHost {
             d.set("hair", sp.art.hair);
             d.set("name", &GString::from(sp.name.as_str()));
             out.set(id.0 as i64, &d);
+        }
+        out
+    }
+
+    #[func]
+    fn profile(&self, id: i32) -> VarDictionary {
+        let Some(w) = self.world() else {
+            return VarDictionary::new();
+        };
+        w.agents
+            .iter()
+            .find(|a| {
+                a.id.0 as i32 == id
+                    && a.species == hf_sim::agents::Species::Person
+                    && !hf_sim::view::known::is_unfound(w, a.id)
+            })
+            .map(|a| character::profile(w, a))
+            .unwrap_or_default()
+    }
+
+    #[func]
+    fn character_looks(&self) -> VarDictionary {
+        let mut out = VarDictionary::new();
+        let Some(w) = self.world() else { return out };
+        for a in &w.agents {
+            if a.species == hf_sim::agents::Species::Person
+                && !a.denned
+                && (a.alive || self.bodies_view().pose(a.id, w.tick()).is_some())
+                && !hf_sim::view::known::is_unfound(w, a.id)
+            {
+                out.set(a.id.0 as i32, &character::look(w, a));
+            }
+        }
+        out
+    }
+
+    /// Per tile x, y, z, kind, amount, remaining fraction in thousandths, age.
+    #[func]
+    fn ground_marks(&self) -> PackedInt32Array {
+        let mut out = PackedInt32Array::new();
+        let Some(w) = self.world() else { return out };
+        for (p, k, v) in hf_sim::residue::visible(w) {
+            let left =
+                (v.until - w.tick()).saturating_mul(1000) / v.until.saturating_sub(v.since).max(1);
+            for n in [
+                p.x,
+                p.y,
+                p.z,
+                k as i32,
+                v.amount as i32,
+                left as i32,
+                w.tick().saturating_sub(v.since) as i32,
+            ] {
+                out.push(n);
+            }
+        }
+        for (p, &dirt) in &w.floor_dirt {
+            if dirt > 0.0 {
+                for n in [p.x, p.y, p.z, 1, (dirt * 255.0).max(45.0) as i32, 1000, 60] {
+                    out.push(n);
+                }
+            }
         }
         out
     }

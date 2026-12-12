@@ -4,6 +4,8 @@ extends Node2D
 
 const TILE := 32
 var v
+var show_counts := true
+var world_only := false
 
 func init(view) -> void:
 	v = view
@@ -14,7 +16,7 @@ func _draw() -> void:
 	var y0 := cull.position.y
 	var x1 := cull.position.x + cull.size.x
 	var y1 := cull.position.y + cull.size.y
-	var I: PackedInt32Array = v.items
+	var I: PackedInt32Array = v.items if show_counts and not world_only else PackedInt32Array()
 	for i in range(0, I.size(), v.ITEM_STRIDE):
 		if I[i + 3] != v.view_z:
 			continue
@@ -48,7 +50,7 @@ func _draw() -> void:
 			draw_line(Vector2(x_a, yy), Vector2(x_b, yy), Color(0.08, 0.06, 0.08, 0.75), 1.0)
 			draw_line(Vector2(x_a, yy + 1), Vector2(x_b, yy + 1), Color(0.95, 0.9, 0.78, 0.45), 1.0)
 		draw_circle(Vector2(ex * TILE + TILE / 2.0, ey * TILE + 6), 1.5, Color(0.08, 0.06, 0.08, 0.7))
-	if v.sense_enabled and not v.known_only:
+	if not world_only and v.sense_enabled and not v.known_only:
 		_draw_contacts(cull)
 	if v.known_only:
 		for cy in range(y0 >> 3, (y1 >> 3) + 1):

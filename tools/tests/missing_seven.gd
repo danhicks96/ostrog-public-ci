@@ -18,6 +18,8 @@ func _exercise() -> String:
 	root.add_child(app)
 	app.set_process(false)
 	app.sim.set_threaded(false)
+	# The full interface includes the running mission above the map.
+	app._set_quiet(false)
 	var wizard = preload("res://scripts/setup.gd").new()
 	root.add_child(wizard)
 	wizard.start(app.sim, 7)

@@ -1,0 +1,57 @@
+# First watch
+
+## Watch the colony
+
+The default **Quiet** view keeps a small strip at the bottom of the map. Use **Pause**, **1×**, **3×** and **10×** there or use Space and the number keys. **People** opens the roster. **Events** opens the log. **Arrivals** brings up the three travellers after a fresh crossing. Urgent announcements still follow the alert preference.
+
+* **B** switches between Quiet and **Details**. Details restores the mission, feed, supplies, dawn letters, map annotations and full toolbar. Use **More** to reach the floor controls, timelapse, discovery view, alerts and bookmarks.
+* **I** or **Hide UI** leaves the world alone. Drag to pan and scroll to zoom. A left click, **I** or **Esc** brings the interface back. The first click only restores the controls. Discovery fog stays in place. An automatic pause on major events or the end of the story restores the interface.
+* The choice of view lasts for this session. A new game starts quietly. The clock and the camera continue at their existing settings when switching views.
+
+## Follow a life
+
+In **Opening**, choose **The Missing Seven**. All ten travellers are Human. In **Travellers**, click a name to read about that person. **Swap in** changes the arriving party. **Reroll** changes the candidate. The three selected people arrive together. The whereabouts of the other seven stay hidden until someone finds evidence.
+
+* **Skills** separates current ability, aptitude, skill XP and the skill's contribution to work speed. Health, fatigue and tools can change the final result.
+* **Personality** shows temperament, expressed traits and beliefs. Check **Life & ties** for household members, formative events and apprenticeships. Two people who survived the same winter can draw different conclusions.
+* **Review current choices** jumps to the final page. Keep **Life paths** on for extended inheritance, childhood observation records and careers. **Enhanced decisions** is a separate experimental switch.
+
+At the crossing, open **Arrivals** and use a card to follow one traveller. **M** opens the accounts of the missing. **P → Sheet** opens a snapshot of a known person. **Refresh** keeps the same tab. **Health** shows injuries and needs. **Knowledge** includes techniques, stories, belongings and places remembered. Click **Inspect** and use **Why?** to follow decisions. “On their mind” describes recent concerns and does not prove what caused a particular choice.
+
+Use **P → Trades** to find a worker, then **Waiting work** or **K** to see orders waiting at least an hour. **F10** toggles perception lines. **F11** changes the sense. **?** lists controls. These views do not assign work.
+
+## What can run in families?
+
+A child gets a copy from each parent at each of 14 locations for appearance, temperament and aptitudes. Each parent can contribute either copy. The existing seeded variation applies to the expressed value. A different copy can pass to a descendant. Founders and older records lacking a second copy use their recorded value for both. Earlier generations cannot be reconstructed from that value.
+
+For compatible mixed parents the child keeps one parent's body plan. Human and Hollin families can pass on rounded or pointed ears separately. Family shares on **Life & ties** describe descent in units of 1/1024. A great-grandparent can contribute one eighth of the pedigree even when no obvious resemblance remains. The share gives no automatic skill or career bonus.
+
+Children start with zero earned skill XP. A child past infancy can learn by watching a community adult work. Once an hour, an awake child considers work in sight, on the same level and within five tiles. Light, eye loss and obstacles matter. A distant or disliked adult may attract no attention. The provisional score combines proximity, personal opinion, aptitude and how appealing unfamiliar work is given curiosity and prior practice. Stable IDs break exact ties. The adult's proficiency affects how much can be learned after selection. A child cannot read the adult's hidden skill scores when choosing.
+
+**Skills → Learned by watching** shows the number of observations, total XP earned this way and last person watched for each skill. This is a compact summary. It does not attribute every XP gain to the last teacher. Watching may also teach a technique the worker knows. Career experience, class and personal memories do not pass through genes.
+
+## What leaves a mark?
+
+The regular map renderer, roster and sheets share a jointed figure. Sleep, pain, strong feelings, stress and mood inform the expression. A lost limb, a replacement and a dressed wound draw differently. The experimental batch renderer is separate.
+
+Severe external head wounds can affect Human and Hollin eyes and ears. The initial tuning starts at severity 0.65 for cuts, punctures, burns and frostbite. Four of sixteen seeded impact locations represent the eyes and ears. One loss leaves 75% of that sense's range, two leave zero. This affects the main perception system. Other interactions that check proximity alone may still proceed. These values are game balance assumptions.
+
+Ground marks come from bleeding, muddy feet, moving slimes, grazing animals and leaving water. Inspect a tile to read its traces. Exposed deposits wash away faster in wet weather. Dry lifetimes are 24, 6, 4, 36 and 1 game hours respectively. The map holds up to 1,536 patches. At capacity the earliest expiring batch makes room. Marks persist through saves. They are hidden in discovery view. Indoor floor dirt has its own existing cleaning rules. There is no general fluid simulation or personal sanitation schedule.
+
+## A workshop can precede a shop
+
+In a seed 7 run with Enhanced decisions, Toraelin found Ulasin. By 09:33 on the first day the group had four people. Daelric and Toraelin had taken up furnishing, and Daelric was building a carpenter's bench. This is one observation. It says nothing about how often workshops form across worlds.
+
+**Proposed next step.** A potter hears two cooks ask for jars. They try making one, spend real clay and fuel, and find out whether the cook accepts it. Repeated requests, access to a kiln, available time and successful exchanges could justify a regular stall. A household might give away jars, barter, train someone or quit after breakage and a shortage. A child might watch the work and eventually supply a different household. Keep the evidence local. A worker who never met the cooks should need another way to learn of the shortage. A rare class should never be required to keep a shop. The current build has workshop construction and a trade directory. Persistent proprietors and customer exchanges remain design work.
+
+## Verify
+
+With the current native extension and generated assets, run from the source root.
+
+```sh
+cargo test --locked -p hf-sim --test first_watch --test childhood --test senses --test vocations
+export XDG_DATA_HOME="$(mktemp -d)"
+tools/godot --headless --path godot -s "$PWD/tools/tests/first_watch.gd" -- --stage=demo --seed=7 --steps=0
+```
+
+The Rust fixtures arrange births and working adults directly. They compare the same child under different conditions and test both orders of the adults in storage. They do not measure the frequency of a pairing, injury or apprenticeship in a natural campaign. The client fixture clicks through setup, reroll, arrival, trades and sheets, verifies identity and checks that viewing the world preserves its digest.
