@@ -101,11 +101,11 @@ Senses:
   (`underground.rs:285-375`).
 - Decided (D110, OST-838): every kind with ears hears loud sounds and every kind with a nose
   smells strong smells, each to the sound's or smell's own reach; the species stats are keen
-  senses on top (11.2). Hearing is built for screams (OST-462, D111: `perceive::hear`, a
-  scream carries 16 tiles, each wall tile on the line costs 6). Smell is built for a body left
-  lying and a meal on the ground (OST-466, OST-467, D116: on the striped look, carrion 8 tiles,
-  cooking 4 and heeded only by the hungry, each wall tile on the line costs 1). Smoke and rot
-  are not yet smelled.
+  senses on top (11.2). Hearing is built for screams and singing (OST-462, D111, OST-465, D118:
+  `perceive::hear`, a scream carries 16 tiles, singing 12, each wall tile on the line costs 6).
+  Smell is built for a body left lying and a meal on the ground (OST-466, OST-467, D116: on the
+  striped look, carrion 8 tiles, cooking 4 and heeded only by the hungry, each wall tile on the
+  line costs 1). Smoke and rot are not yet smelled.
 
 The depths:
 - Three strata (`world/gen/strata.rs`), worm caves, and two-level caverns in the middle stratum
@@ -1290,10 +1290,11 @@ Ordinary and keen senses (D110, OST-838):
   walls at 6 tiles, which is not how people perceive, and the per-look cost would rise for every
   human.
 
-Hearing (built for screams by OST-462, D111):
+Hearing (built by OST-462, D111, and OST-465, D118):
 - Loud sounds go into a per-tick buffer (`World::sounds`) with a loudness, their reach in the
-  open in tiles. Today only a scream (16) is made, from a person's wound or sudden death. Fights,
-  crashes and singing are to join with their own loudness (OST-465). Quiet work noise (mining,
+  open in tiles. A scream (16) comes from a person's wound or sudden death, and singing (12)
+  from each tale told at a hearth (OST-465, D118). Fights and crashes are to join with their own
+  loudness. Quiet work noise (mining,
   chopping, talk) is keen hearing's business and is not buffered.
 - Every tick, right after `flush`, one serial pass (`perceive::hear`) checks every living person
   against every sound on the same level, asleep or awake. A sound is heard when the distance
@@ -1303,6 +1304,9 @@ Hearing (built for screams by OST-462, D111):
   20 people.
 - Cost: distance first, walls traced only for listeners in range. 20 sounds and 500 people is
   10,000 distance checks; most ticks have no sounds at all.
+- What is heard is felt by those awake (OST-465, D118): singing gladdens, a scream unsettles,
+  by how loud it came, never past 0.4, so hearing alone is a feeling of the moment, not a
+  thought or a lasting fear.
 - Hearing gives the Murrow their world, makes Tranquility mean something, and lets people hear a
   fight or a collapse they cannot see.
 
