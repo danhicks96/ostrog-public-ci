@@ -70,15 +70,49 @@ const BUDGETS: [usize; 3] = [ITEM_CAP, PEOPLE_CAP, PLACE_CAP];
 
 impl Knowledge {
     pub fn note(&mut self, k: Known, pos: TilePos, tick: u64, tag: u16) {
+        self.put(
+            k,
+            Belief {
+                pos,
+                seen_tick: tick,
+                tag,
+                confidence: 1.0,
+            },
+        );
+    }
+
+    /// What someone was told (OST-547): kept only when the teller saw it later than the
+    /// listener last did (or the listener had no word of it), stamped with the teller's
+    /// `seen_tick` so the news is as old as the sighting, at the given confidence (hearsay is
+    /// trusted less than one's own eyes). Returns whether it was kept.
+    pub fn note_heard(
+        &mut self,
+        k: Known,
+        pos: TilePos,
+        seen_tick: u64,
+        tag: u16,
+        confidence: f32,
+    ) -> bool {
+        if self.map.get(&k).is_some_and(|b| b.seen_tick >= seen_tick) {
+            return false;
+        }
+        self.put(
+            k,
+            Belief {
+                pos,
+                seen_tick,
+                tag,
+                confidence,
+            },
+        );
+        true
+    }
+
+    fn put(&mut self, k: Known, belief: Belief) {
         // One walk of the map, not two, and the age order left alone when the key's place in
         // it does not change (seen twice in one look: a stockpile's things are both in sight
         // and known to members). #205: noting was the largest part of a 500-person look.
-        let belief = Belief {
-            pos,
-            seen_tick: tick,
-            tag,
-            confidence: 1.0,
-        };
+        let tick = belief.seen_tick;
         let before = match self.map.entry(k) {
             std::collections::btree_map::Entry::Occupied(mut o) => {
                 Some(std::mem::replace(o.get_mut(), belief).seen_tick)
@@ -249,6 +283,32 @@ mod tests {
 
     fn count(k: &Knowledge, c: usize) -> usize {
         k.map.keys().filter(|x| budget(x) == c).count()
+    }
+
+    #[test]
+    fn heard_news_never_overwrites_a_fresher_sighting() {
+        let bush = Known::FoodPlant(at(5));
+        let mut k = Knowledge::default();
+        assert!(k.note_heard(bush, at(5), 100, 3, 0.6));
+        let b = k.get(bush).unwrap();
+        assert_eq!((b.seen_tick, b.tag, b.confidence), (100, 3, 0.6));
+        // Older or equally old news changes nothing.
+        assert!(!k.note_heard(bush, at(5), 90, 3, 0.6));
+        assert!(!k.note_heard(bush, at(5), 100, 3, 0.6));
+        // One's own later sighting stands; news older than it is not taken.
+        k.note(bush, at(5), 200, 3);
+        assert!(!k.note_heard(bush, at(5), 150, 3, 0.6));
+        assert_eq!(k.get(bush).unwrap().confidence, 1.0);
+        // Fresher news replaces it, and the age order follows (a full mind forgets by it).
+        assert!(k.note_heard(bush, at(5), 300, 3, 0.6));
+        assert_eq!(k.get(bush).unwrap().seen_tick, 300);
+        for i in 0..(CAP as u32 + 5) {
+            k.note(Known::Structure(StructureId(i)), at(1), 1000 + i as u64, 0);
+        }
+        assert!(
+            k.get(bush).is_none(),
+            "the oldest place is the one forgotten"
+        );
     }
 
     #[test]

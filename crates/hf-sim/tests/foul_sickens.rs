@@ -48,6 +48,7 @@ fn fouled_pond(seed: u64) -> (World, TilePos) {
         material: Material::MEAT,
         story: None,
         rot: 0.9,
+        kept_by: None,
     });
     w.meta.tick = 9 * TICKS_PER_HOUR + 300;
     water_quality::step(&mut w);

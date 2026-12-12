@@ -79,3 +79,36 @@ fn hunger_still_gets_a_rested_sleeper_up_in_the_night() {
     let h = up_at.expect("a hungry sleeper rose before dawn");
     assert!(!(6..22).contains(&h), "rose at {h:02}:00");
 }
+
+#[test]
+fn wake_bunching_census_runs() {
+    // OST-261: the wake-bunching census of `examples/night_awake.rs` over a short opening.
+    use hf_sim::view::sleep_census::SleepCensus;
+    let mut w = World::from_setup(&hf_sim::setup::WorldSetup::new(1));
+    let mut census = SleepCensus::default();
+    for _ in 0..3 * TICKS_PER_DAY {
+        w.step();
+        census.observe_events(&w, &w.last_events);
+        if w.meta.tick.is_multiple_of(TICKS_PER_HOUR) {
+            census.observe_hour(&w);
+        }
+    }
+    let r = census.report(24);
+    assert!(
+        r.day.wakings + r.nocturnal.wakings > 0,
+        "three nights and nobody woke"
+    );
+    for k in [&r.day, &r.nocturnal] {
+        assert!(
+            (0.0..=1.0).contains(&k.busiest_share),
+            "busiest share {}",
+            k.busiest_share
+        );
+        assert!(k.busiest_minute < 24 * 60);
+        assert_eq!(k.bedtimes.iter().sum::<u32>(), k.wakings);
+    }
+    assert!(
+        r.light.people + r.other.people + r.nocturnal_share.people > 0,
+        "nobody sampled a day"
+    );
+}

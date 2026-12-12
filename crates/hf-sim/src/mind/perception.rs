@@ -17,6 +17,16 @@ pub fn sight_lines() -> u64 {
 
 /// Bresenham line of sight on one z-level; solid tiles block, the endpoints do not.
 pub fn line_of_sight(grid: &WorldGrid, from: TilePos, to: TilePos) -> bool {
+    line_of_sight_by(from, to, |p| grid.get(p).blocks_sight())
+}
+
+/// The same ray with a caller-provided blocking read for one immutable view.
+#[inline]
+pub(crate) fn line_of_sight_by(
+    from: TilePos,
+    to: TilePos,
+    mut blocks_sight: impl FnMut(TilePos) -> bool,
+) -> bool {
     SIGHT_LINES.with(|c| c.set(c.get() + 1));
     if from.z != to.z {
         return false;
@@ -32,7 +42,7 @@ pub fn line_of_sight(grid: &WorldGrid, from: TilePos, to: TilePos) -> bool {
         if (x0, y0) == (x1, y1) {
             return true;
         }
-        if (x0, y0) != (from.x, from.y) && grid.get(TilePos::new(x0, y0, from.z)).blocks_sight() {
+        if (x0, y0) != (from.x, from.y) && blocks_sight(TilePos::new(x0, y0, from.z)) {
             return false;
         }
         let e2 = 2 * err;

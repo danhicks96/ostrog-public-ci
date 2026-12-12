@@ -50,11 +50,20 @@ pub enum Activity {
         ticks_left: u32,
         #[serde(default)]
         back: Option<TilePos>,
+        /// Older named-field saves lack a source and replan this drink instead of guessing.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source: Option<crate::water::DrinkSource>,
     },
     /// Appended (OST-217): standing at the grave of someone they lost, for an hour.
     Mourning {
         at: TilePos,
         ticks_left: u32,
+    },
+    /// Appended (OST-226): in a tantrum over `over`, come to break something of theirs by `at`,
+    /// their last bed or where they were.
+    Smashing {
+        at: TilePos,
+        over: AgentId,
     },
 }
 
@@ -72,6 +81,8 @@ impl Activity {
             Activity::Working { .. } => "working",
             Activity::Drinking { .. } => "drinking",
             Activity::Mourning { .. } => "mourning",
+            // Reads as "heading off to smash" on the way there.
+            Activity::Smashing { .. } => "smash",
         }
     }
     pub fn is_asleep(&self) -> bool {
@@ -92,6 +103,7 @@ impl Activity {
             Activity::Working { plan } => plan.label.clone(),
             Activity::Drinking { .. } => "drinking".into(),
             Activity::Mourning { .. } => "mourning at a grave".into(),
+            Activity::Smashing { .. } => "breaking things".into(),
         }
     }
 }

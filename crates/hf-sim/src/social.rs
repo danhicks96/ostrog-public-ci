@@ -108,6 +108,8 @@ pub fn observe(w: &mut World) {
                 tell_how(w, a, b);
                 tell_how(w, b, a);
                 make_up(w, a, b, warmth);
+                crate::fears::told(w, a, b); // a fear told to the trusted (OST-352)
+                crate::fears::told(w, b, a);
             }
             EventKind::Tended { healer, patient } => owe(w, patient, healer, tick),
             EventKind::Taught { teacher, pupil, .. } => owe(w, pupil, teacher, tick),
@@ -437,30 +439,7 @@ pub fn step(w: &mut World) {
             }) else {
                 continue;
             };
-            let moved = if w.items[ix].count > 1 {
-                w.items[ix].count -= 1;
-                let (kind, quality, material, rot) = (
-                    w.items[ix].kind,
-                    w.items[ix].quality,
-                    w.items[ix].material,
-                    w.items[ix].rot,
-                );
-                let nid = w.alloc_item_id();
-                w.items.push(crate::items::Item {
-                    id: nid,
-                    kind,
-                    count: 1,
-                    place: crate::items::ItemPlace::Carried(to),
-                    quality,
-                    material,
-                    story: None,
-                    rot,
-                });
-                nid
-            } else {
-                w.items[ix].place = crate::items::ItemPlace::Carried(to);
-                w.items[ix].id
-            };
+            let moved = give_portion(w, ix, to);
             w.agents[j]
                 .knowledge
                 .note(crate::mind::knowledge::Known::Item(moved), me, tick, 0);
@@ -476,6 +455,36 @@ pub fn step(w: &mut World) {
         }
     }
     fade_ties(w);
+}
+
+/// Transfer exactly one portion from an already validated stack. Both
+/// voluntary gifts and repayment preserve the original freshness and quality.
+pub(crate) fn give_portion(w: &mut World, ix: usize, to: AgentId) -> crate::ids::ItemId {
+    if w.items[ix].count > 1 {
+        w.items[ix].count -= 1;
+        let (kind, quality, material, rot) = (
+            w.items[ix].kind,
+            w.items[ix].quality,
+            w.items[ix].material,
+            w.items[ix].rot,
+        );
+        let nid = w.alloc_item_id();
+        w.items.push(crate::items::Item {
+            id: nid,
+            kind,
+            count: 1,
+            place: crate::items::ItemPlace::Carried(to),
+            quality,
+            material,
+            story: None,
+            rot,
+            kept_by: None,
+        });
+        nid
+    } else {
+        w.items[ix].place = crate::items::ItemPlace::Carried(to);
+        w.items[ix].id
+    }
 }
 
 /// Days without meeting before an opinion starts to fade (OST-388).

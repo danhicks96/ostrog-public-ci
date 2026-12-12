@@ -17,12 +17,14 @@ use std::{
 };
 
 mod archive;
+mod notice;
 mod policy;
 mod save_guard;
 mod staging;
 mod transport;
 
 pub use archive::{unpack_archive, unpack_archive_file, ArchiveError, MAX_UNPACKED_BYTES};
+pub use notice::{NoticeConfig, NoticeResult, NoticeWorker, NOTICE_ENV};
 pub use policy::{decide, CheckConfig, CheckDecision, FallbackReason, FetchResult, PolicyError};
 pub use save_guard::{
     godot_user_dir, godot_user_dir_for, save_write_in_progress, SaveLockError, SaveWriteLock,
@@ -189,13 +191,29 @@ impl ReleaseManifest {
         public_key: &[u8; 32],
         expected_channel: Channel,
     ) -> Result<(), VerificationError> {
+        self.verify_target(
+            public_key,
+            expected_channel,
+            Platform::Windows,
+            Architecture::X86_64,
+        )
+    }
+
+    /// Verifies the configured channel and target before offering a signed release.
+    pub fn verify_target(
+        &self,
+        public_key: &[u8; 32],
+        expected_channel: Channel,
+        platform: Platform,
+        architecture: Architecture,
+    ) -> Result<(), VerificationError> {
         if self.channel != expected_channel {
             return Err(VerificationError::ChannelMismatch {
                 expected: expected_channel,
                 actual: self.channel,
             });
         }
-        if self.platform != Platform::Windows || self.architecture != Architecture::X86_64 {
+        if self.platform != platform || self.architecture != architecture {
             return Err(VerificationError::UnsupportedTarget {
                 platform: self.platform,
                 architecture: self.architecture,

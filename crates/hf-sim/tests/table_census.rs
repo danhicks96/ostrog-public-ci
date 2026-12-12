@@ -91,7 +91,7 @@ fn census_agrees_with_what_the_settlement_step_posts() {
         w.meta.autoplan = true;
         w.meta.tick = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR;
         let gap = houses::bed_gap(&w, w.communities[0].id);
-        let spot = houses::layout(&plan, gap).table[0];
+        let spot = houses::table_spot(&w, &plan, gap).expect("a table spot");
         (w, spot)
     };
 
@@ -113,11 +113,15 @@ fn census_agrees_with_what_the_settlement_step_posts() {
     assert_eq!(table_orders(&w, spot), 0, "the gate closed within the pass");
     let c = census(&w);
     assert_eq!(c.rows.len(), 1, "a house is counted once");
-    // Here another order already sits on the table spot (6b counts any order there as the slot
-    // taken), so the census says HasTable; with the spot free it would say OpenBuildGate. Either
-    // way it does not say the table is ready to post.
+    // Whether that pass ordered a table elsewhere on the floor (HasTable) or the open orders
+    // held it back (OpenBuildGate), the census does not say the table is ready to post.
     assert_eq!(c.count(Cause::ReadyToPost), 0);
-    assert_eq!(c.count(Cause::HasTable) + c.count(Cause::OpenBuildGate), 1);
+    assert_eq!(
+        c.count(Cause::HasTable) + c.count(Cause::OpenBuildGate),
+        1,
+        "{:?}",
+        c.rows
+    );
     assert!(c.open_build >= 4);
     w.meta.tick += TICKS_PER_HOUR;
     hf_sim::systems::settlement::step(&mut w);

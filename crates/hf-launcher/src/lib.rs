@@ -94,6 +94,26 @@ struct RawSettings {
 }
 
 impl LauncherSettings {
+    fn game_notice_value(&self) -> Option<String> {
+        if !self.check.enabled {
+            return None;
+        }
+        // The version may have changed during the startup update, so read it at spawn.
+        let current_version = self.effective_current_version();
+        if current_version == "0.0.0" || hf_update::validate_version(&current_version).is_err() {
+            return None;
+        }
+        hf_update::NoticeConfig {
+            manifest_url: self.manifest_url.clone(),
+            public_key: self.public_key,
+            current_version,
+            channel: self.channel.as_str().into(),
+            timeout_seconds: self.check.timeout_seconds,
+            deferred_until: self.check.deferred_until,
+        }
+        .to_launcher_value()
+    }
+
     pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
         let raw: RawSettings =
             toml::from_str(text).map_err(|error| ConfigError::InvalidToml(error.to_string()))?;
@@ -458,9 +478,11 @@ pub trait LauncherRuntime {
     fn spawn(&self, executable: &Path, args: &[OsString]) -> io::Result<Child>;
 }
 
-struct SystemRuntime;
+struct SystemRuntime<'a> {
+    settings: &'a LauncherSettings,
+}
 
-impl LauncherRuntime for SystemRuntime {
+impl LauncherRuntime for SystemRuntime<'_> {
     fn fetch_manifest(
         &self,
         url: &str,
@@ -479,7 +501,14 @@ impl LauncherRuntime for SystemRuntime {
     }
 
     fn spawn(&self, executable: &Path, args: &[OsString]) -> io::Result<Child> {
-        Command::new(executable).args(args).spawn()
+        let mut command = Command::new(executable);
+        command.args(args);
+        if let Some(value) = self.settings.game_notice_value() {
+            command.env(hf_update::NOTICE_ENV, value);
+        } else {
+            command.env_remove(hf_update::NOTICE_ENV);
+        }
+        command.spawn()
     }
 }
 
@@ -551,7 +580,7 @@ pub fn run_with_progress<S: ProgressSink + ?Sized>(
     args: impl IntoIterator<Item = OsString>,
     sink: &mut S,
 ) -> Result<LaunchOutcome, LauncherError> {
-    let runtime = SystemRuntime;
+    let runtime = SystemRuntime { settings };
     run_with_runtime_and_progress(settings, now, args, &runtime, sink)
 }
 
@@ -966,6 +995,27 @@ where
 mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
+
+    #[test]
+    fn a_game_notice_gets_the_installed_version_and_honors_the_launcher_policy() {
+        let tree = TempTree::new("notice-launch");
+        let mut settings = settings();
+        settings.application_dir = tree.path().join("app");
+        settings.current_version = "0.0.0".into();
+        assert!(settings.game_notice_value().is_none());
+        fs::create_dir_all(&settings.application_dir).unwrap();
+        fs::write(settings.application_dir.join("VERSION"), "1.2.4\n").unwrap();
+        settings.check.deferred_until = Some(900);
+        let value = settings.game_notice_value().unwrap();
+        let notice = hf_update::NoticeConfig::from_launcher_value(&value).unwrap();
+        assert_eq!(notice.current_version, "1.2.4");
+        assert_eq!(notice.public_key, settings.public_key);
+        assert_eq!(notice.manifest_url, settings.manifest_url);
+        assert_eq!(notice.channel, settings.channel.as_str());
+        assert_eq!(notice.deferred_until, Some(900));
+        settings.check.enabled = false;
+        assert!(settings.game_notice_value().is_none());
+    }
 
     #[test]
     fn the_status_window_never_tells_a_friend_their_saves_are_in_data() {

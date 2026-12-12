@@ -89,7 +89,7 @@ fn band_name(w: &World, band: u32) -> String {
         .iter()
         .find(|b| b.id == band)
         .map(|b| b.site_name.clone())
-        .unwrap_or_else(|| "beyond the valley".into())
+        .unwrap_or_else(|| "beyond the region".into())
 }
 
 fn nearest_community(w: &World, p: TilePos, radius: i32) -> Option<CommunityId> {
@@ -98,6 +98,15 @@ fn nearest_community(w: &World, p: TilePos, radius: i32) -> Option<CommunityId> 
         .filter(|c| !c.dissolved && c.home.z == p.z && c.home.dist(p) <= radius)
         .min_by_key(|c| (c.home.dist(p), c.id))
         .map(|c| c.id)
+}
+
+/// Whether `a`'s partner was `dead` when `dead` died (OST-888). `life::die` clears the
+/// survivor's `partner` before anyone here asks, so the survivor's `former` record of a pairing
+/// that ended by death is the link; `partner` alone never names the dead.
+fn widowed_by(a: &crate::agents::Agent, dead: AgentId) -> bool {
+    a.former
+        .iter()
+        .any(|(p, _, how)| *p == dead && *how == crate::agents::Parted::Died)
 }
 
 fn members(w: &World, cid: CommunityId) -> Vec<usize> {
@@ -174,7 +183,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
     let touched = |i: usize| {
         let a = &w.agents[i];
         let kin_lost = lost.iter().filter(|(d, kids)| {
-            a.partner == Some(*d) || a.children.contains(d) || kids.contains(&a.id)
+            widowed_by(a, *d) || a.children.contains(d) || kids.contains(&a.id)
         });
         kin_lost.count() as f32 * 2.0 - a.mood
     };
@@ -282,9 +291,9 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         EventKind::Proposed {
             agent: lead_id,
             what: if to.is_some() {
-                "to move camp to a better place in the valley".into()
+                "to move camp to a better place in the region".into()
             } else {
-                "to leave the valley".into()
+                "to leave the region".into()
             },
             because: because.clone(),
         },
@@ -312,7 +321,11 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         let regard = a.opinion_of(lead_id);
         let hardship = touched(i).max(0.0) * 0.2 + (-a.mood).max(0.0) * 0.5;
         // What holds them: kin buried here, and the years they have lived here.
-        let graves = (a.partner.is_some_and(|p| gone.contains(&p)) as usize
+        let graves = (a
+            .former
+            .iter()
+            .filter(|(p, _, how)| *how == crate::agents::Parted::Died && gone.contains(p))
+            .count()
             + a.children.iter().filter(|c| gone.contains(c)).count()) as f32;
         // The years they have lived here, not their age (#209: every grown arrival was held
         // by "this is home" from day one). An old save has no `came`: the community's founding.
@@ -499,7 +512,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
                 .map(|s| s.1.clone())
                 .unwrap_or_else(|| "the world beyond".into());
             let pending = reserved.map(|s| s.0);
-            // Only a community that went as one "left the valley" (#210): a party of seven
+            // Only a community that went as one "left the region" (#210): a party of seven
             // leaving forty-one does not make the forty-one's ending a departure.
             if stay_grown <= 1 {
                 if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
@@ -581,7 +594,7 @@ pub fn endings(w: &mut World) {
             .find(|c| c.id == cid)
             .and_then(|c| c.left_for.clone())
         {
-            Some(to) => format!("left the valley for {to}"),
+            Some(to) => format!("left the region for {to}"),
             // #353: and what killed them.
             None => {
                 let d = w

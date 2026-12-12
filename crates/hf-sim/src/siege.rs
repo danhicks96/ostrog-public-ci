@@ -60,7 +60,7 @@ pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> 
     a.leaving = false;
     a.held = Some((cid, site, tick));
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site) {
-        st.grudge += 1;
+        st.aggrieve(tick);
     }
     let home = w.communities.iter().find(|c| c.id == cid).map(|c| c.home);
     if let Some(h) = home {
@@ -519,6 +519,7 @@ pub fn daily(w: &mut World) {
         a.activity = Activity::Idle;
         a.activity_ticks = 0;
         a.needs.hunger = a.needs.hunger.min(0.4);
+        a.home_from_road = tick;
         w.agents.push(a);
         let i = w.agents.len() - 1;
         go(w, i, home);

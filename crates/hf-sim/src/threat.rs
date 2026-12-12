@@ -19,7 +19,7 @@ use crate::items::ItemPlace;
 use crate::mind::beliefs::Topic;
 use crate::mind::Activity;
 use crate::rng::{purpose, stream};
-use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE};
 use crate::World;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -200,6 +200,12 @@ pub fn confront_key(band: u32) -> u32 {
 }
 /// How far from the settlement a band camps.
 const CAMP_DIST: i32 = 24;
+const WATCH_RETRY: u64 = 15 * TICKS_PER_MINUTE;
+
+fn watch_call_due(tick: u64) -> bool {
+    let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
+    !(6..21).contains(&hour) && tick % WATCH_RETRY == 29
+}
 
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
@@ -209,11 +215,10 @@ pub fn step(w: &mut World) {
     if tick % BAND_STEP == 13 {
         bands_step(w);
     }
-    if tick % TICKS_PER_HOUR == 29 {
+    if watch_call_due(tick) {
         let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
-        if hour == 21 || hour == 2 {
-            set_watch(w, hour);
-        }
+        let shift_change = tick % TICKS_PER_HOUR == 29 && matches!(hour, 21 | 2);
+        set_watch(w, hour, shift_change);
     }
 }
 
@@ -229,8 +234,8 @@ fn stores_of(w: &World, home: TilePos) -> TilePos {
 
 /// OST-539: at nightfall (21:00) and again at 02:00, a community with strangers camped near
 /// names one of its own to watch the stores: a grown, healthy, fed member who has watched
-/// least lately. Nobody is ordered; the one named decides to stay up (decide.rs).
-fn set_watch(w: &mut World, hour: u64) {
+/// least lately. Retry a vacant shift as people recover, without replacing an active watch.
+fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
     let tick = w.meta.tick;
     for c in 0..w.communities.len() {
         if w.communities[c].dissolved {
@@ -245,41 +250,87 @@ fn set_watch(w: &mut World, hour: u64) {
             w.communities[c].watch = None;
             continue;
         }
+        if !shift_change
+            && w.communities[c].watch.is_some_and(|(who, until)| {
+                tick < until
+                    && w.agents
+                        .iter()
+                        .any(|a| a.id == who && a.alive && a.community == Some(cid))
+            })
+        {
+            continue;
+        }
         let until = tick - (tick % TICKS_PER_DAY)
-            + if hour == 21 {
+            + if hour >= 21 {
                 (24 + 2) * TICKS_PER_HOUR
+            } else if hour < 2 {
+                2 * TICKS_PER_HOUR
             } else {
                 6 * TICKS_PER_HOUR
             };
-        // At nightfall nearly everyone is already tired (rest 0.17-0.36 at 21:00 in a fed
-        // valley), so the bar a rested person clears at 02:00 named nobody and the old
-        // watcher stayed on (OST-1314). The one named stays up five hours and `decide`
-        // still sends them to bed if they run down to exhaustion.
-        let rest_bar = if hour == 21 { 0.15 } else { 0.3 };
-        let watched = w.communities[c].watched.clone();
-        let last = |id: AgentId| watched.iter().find(|x| x.0 == id).map(|x| x.1);
         let prev = w.communities[c].watch.map(|x| x.0);
-        let pick = w
-            .agents
-            .iter()
-            .filter(|a| {
-                a.alive
-                    && a.community == Some(cid)
-                    && a.band.is_none()
-                    && !a.is_child(tick)
-                    && !a.body.needs_care()
-                    && a.needs.hunger > 0.4
-                    && a.needs.rest > rest_bar
-                    && Some(a.id) != prev
-            })
-            .min_by_key(|a| (last(a.id).unwrap_or(0), a.id.0))
-            .map(|a| a.id);
+        let pick = watch_candidates(w, cid, hour, prev).first().copied();
         let Some(id) = pick else { continue };
         let com = &mut w.communities[c];
         com.watch = Some((id, until));
         com.watched.retain(|x| x.0 != id);
         com.watched.push((id, tick));
     }
+}
+
+/// Who could be named to the watch at a call in `hour`, best first: grown, healthy, fed and
+/// rested members who can reach the stores, other than `prev` (the one coming off), the one who
+/// watched least lately first. `set_watch` names the first; tests read the pool's size to tell a
+/// night with a choice from a night with one fit person (OST-313 review).
+pub fn watch_candidates(
+    w: &World,
+    cid: crate::ids::CommunityId,
+    hour: u64,
+    prev: Option<AgentId>,
+) -> Vec<AgentId> {
+    let tick = w.meta.tick;
+    let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
+        return Vec::new();
+    };
+    // At nightfall nearly everyone is already tired (rest 0.17-0.36 at 21:00 in a fed
+    // valley), so the bar a rested person clears at 02:00 named nobody and the old
+    // watcher stayed on (OST-1314). The one named stays up five hours and `decide`
+    // still sends them to bed if they run down to exhaustion.
+    let rest_bar = if !(2..6).contains(&hour) { 0.15 } else { 0.3 };
+    let post = stores_of(w, c.home);
+    let last = |id: AgentId| c.watched.iter().find(|x| x.0 == id).map(|x| x.1);
+    let mut pool: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive
+                && a.species == crate::agents::Species::Person
+                && a.community == Some(cid)
+                && a.band.is_none()
+                && !a.is_child(tick)
+                && !a.body.needs_care()
+                && a.needs.hunger > 0.4
+                && a.needs.rest > rest_bar
+                && a.needs.thirst > 0.3
+                && (a.pos == post || w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, post)))
+                && Some(a.id) != prev
+        })
+        .map(|a| (last(a.id).unwrap_or(0), a.id.0, a.id))
+        .collect();
+    pool.sort_unstable_by_key(|x| (x.0, x.1));
+    pool.into_iter().map(|x| x.2).collect()
+}
+
+/// A fit sleeper has a reason to wake when they are named, before choosing the watch post.
+pub(crate) fn just_named_for_watch(w: &World, a: &crate::agents::Agent, tick: u64) -> bool {
+    watch_call_due(tick)
+        && w.communities.iter().any(|c| {
+            !c.dissolved
+                && a.community == Some(c.id)
+                && c.watched.last() == Some(&(a.id, tick))
+                && c.watch
+                    .is_some_and(|(who, until)| who == a.id && tick < until)
+        })
 }
 
 /// The post a watcher keeps, if this person is named and the watch is on (OST-539).
@@ -291,6 +342,10 @@ pub fn watch_post(w: &World, a: &crate::agents::Agent, now: u64) -> Option<TileP
 
 /// A watcher near a raider calls out: sleepers wake, the raider drops what they carry and runs.
 fn alarm(w: &mut World, k: usize) {
+    // Permission takes effect immediately, even while an earlier watch is still on duty.
+    if w.bands[k].welcomed {
+        return;
+    }
     let tick = w.meta.tick;
     let band_id = w.bands[k].id;
     let camp = w.bands[k].camp;
@@ -351,6 +406,11 @@ fn alarm(w: &mut World, k: usize) {
 /// What the valley must have done to a place's people before it sends a host (C76, D47).
 pub const GRUDGE_HOST: u32 = 4;
 
+/// OST-119 (#36): hosts beaten within a year after which a place sets its grudge aside, and
+/// for how many days.
+pub const BEATEN_SET_ASIDE: usize = 3;
+pub const GRUDGE_SET_ASIDE_DAYS: u64 = 40;
+
 fn home(w: &World) -> Option<TilePos> {
     w.communities.iter().find(|c| !c.dissolved).map(|c| c.home)
 }
@@ -407,6 +467,24 @@ fn sites_daily(w: &mut World) {
         if day.is_multiple_of(20) {
             s.grudge = s.grudge.saturating_sub(1);
         }
+        // OST-119 (#36): three hosts beaten in a year and they have had enough, for now: the
+        // grudge is set aside for forty days, and does not rise or send a host meanwhile.
+        s.beaten
+            .retain(|&t| tick.saturating_sub(t) < crate::time::TICKS_PER_YEAR);
+        if s.beaten.len() >= BEATEN_SET_ASIDE && tick >= s.grudge_set_aside_until {
+            s.grudge = 0;
+            s.grudge_set_aside_until = tick + GRUDGE_SET_ASIDE_DAYS * TICKS_PER_DAY;
+            s.beaten.clear();
+            w.events.push(
+                tick,
+                None,
+                Severity::Major,
+                EventKind::GrudgeSetAside {
+                    site: s.name.clone(),
+                },
+            );
+        }
+        let set_aside = tick < s.grudge_set_aside_until;
         if s.food < 0.0 {
             s.hungry_days += 1;
         } else {
@@ -425,7 +503,7 @@ fn sites_daily(w: &mut World) {
         let busy = w.bands.iter().any(|b| b.site == s.id);
         let rested = tick.saturating_sub(s.last_band) > 8 * TICKS_PER_DAY || s.last_band == 0;
         // (Not in the first days after the portal: nobody out there knows of the valley yet.)
-        if s.grudge >= GRUDGE_HOST && !busy && rested && settled && r.gen_bool(0.25) {
+        if s.grudge >= GRUDGE_HOST && !set_aside && !busy && rested && settled && r.gen_bool(0.25) {
             // C76: a grudge sends a host, fed or hungry.
             set_out.push((s.id, true));
         } else if s.hungry_days >= 2 && !busy && rested && settled && r.gen_bool(0.35) {
@@ -789,6 +867,7 @@ fn bands_step(w: &mut World) {
                         let how = if fed {
                             Ending::Sated
                         } else if broken {
+                            beaten(w, k);
                             Ending::DrivenOff
                         } else if lifted {
                             Ending::WallHeld
@@ -1276,7 +1355,7 @@ fn resolve_pursuits(w: &mut World, k: usize) {
             // C76: their people will remember it.
             let site_id = w.bands[k].site;
             if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
-                st.grudge += 1;
+                st.aggrieve(tick);
             }
             if crate::siege::keep(w, k, si, ri, &mut rng) {
                 continue;
@@ -1321,9 +1400,12 @@ fn rout(w: &mut World, k: usize) {
     w.bands[k].state = BandState::Leaving;
     w.bands[k].pursuits.clear();
     w.bands[k].raiders.clear();
-    let site_id = w.bands[k].site;
+    let (site_id, host) = (w.bands[k].site, w.bands[k].host);
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
-        st.grudge += 1;
+        st.aggrieve(tick);
+    }
+    if host {
+        beaten(w, k);
     }
     w.events.push(
         tick,
@@ -1331,6 +1413,14 @@ fn rout(w: &mut World, k: usize) {
         Severity::Major,
         EventKind::Routed { site, lost },
     );
+}
+
+/// OST-119: the valley routed or drove off this host; its people remember when.
+fn beaten(w: &mut World, k: usize) {
+    let (site_id, tick) = (w.bands[k].site, w.meta.tick);
+    if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
+        st.beaten.push(tick);
+    }
 }
 
 /// A settler sets out after one of a band (decide.rs Confront).

@@ -44,7 +44,8 @@ pub type Stage = (&'static str, fn(&mut World));
 /// The pipeline as data, so the plain and the timed runners cannot drift apart.
 pub const PIPELINE: &[Stage] = &[
     ("deity", crate::deity::step), // what the deity notices, and how it leans (never an event of its own)
-    ("spells", crate::spells::step), // a heat wave, a drought, an ill wind... (#278)
+    ("storyteller", crate::storyteller::step), // the colony's wealth and grown people, read daily (OST-111)
+    ("spells", crate::spells::step),           // a heat wave, a drought, an ill wind... (#278)
     ("weather", weather::step),
     ("plants", plants::step),
     ("thermal", crate::thermal::step), // frost in the fields, hardening to the cold (#346)
@@ -70,6 +71,8 @@ pub const PIPELINE: &[Stage] = &[
     ("work_sweep", work::sweep),
     ("perceive", perceive::step),
     ("needs", needs::step),
+    ("initiative", crate::initiative::step),
+    ("cooperation", crate::cooperation::step),
     ("decide", decide::step),
     ("act", act::step),
     ("animals", animals::step),
@@ -85,6 +88,7 @@ pub const PIPELINE: &[Stage] = &[
     ("feel", feel::step), // feelings fade; the strong carried as thoughts
     ("conscience", conscience::step), // a quarrel judged once the other is seen hurt (#568)
     ("childhood", childhood::step), // watching, playing, coming of age (#296)
+    ("fears_children", crate::fears::children), // a parent's fear taken up by a child (OST-352)
     ("strain", strain::step),
     ("justice", crate::justice::step), // who is followed, and the evening's judgements (C77)
     ("keepers", crate::keepers::step), // the keeper of the observances named, and challenged (#297)
@@ -112,11 +116,13 @@ pub const PIPELINE: &[Stage] = &[
     ("fate", crate::fate::step),             // how each community is faring (#353)
     ("arcs", crate::arcs::step),             // the troubles going on at once, told as one story
     ("flush", flush::step),
+    ("hear_observe", perceive::hear), // the tick's screams heard through walls by all with ears (OST-462)
     ("culture_observe", culture::observe),
     ("strain_observe", strain::observe),
     ("justice_observe", crate::justice::observe), // deeds seen, deference given (C77)
     ("feuds_observe", crate::feuds::observe),     // feuds passed on, kept alive, ended (#404)
     ("feel_observe", feel::observe),              // events felt by those they touch
+    ("fears_observe", crate::fears::observe), // a fear of the ice in who saw or survived a fall (OST-350)
     ("beliefs_observe", beliefs::observe),
     ("learn_observe", learn::observe),
     ("hardship_observe", moving::observe),

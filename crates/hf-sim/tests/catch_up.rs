@@ -1408,3 +1408,88 @@ fn catch_up_counts_interleaved_crowded_kinds_independently() {
     assert_eq!(card.details[4], "2 more flooded lines");
     assert_eq!(card.details[5], "2 more raided lines");
 }
+
+#[test]
+fn catch_up_names_people_and_named_animals_before_folding_anonymous_wildlife() {
+    use hf_sim::view::catch_up_census;
+
+    let mut w = World::opening_world(1);
+    let at = w.meta.founding_site;
+    let t0 = w.meta.tick;
+    let person = w
+        .agents
+        .iter()
+        .find(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(&w, a.id))
+        .unwrap()
+        .id;
+    let community = w
+        .agents
+        .iter()
+        .find(|a| a.id == person)
+        .unwrap()
+        .community
+        .unwrap();
+    let deer = (0..5)
+        .map(|_| w.spawn_agent(Species::Deer, at))
+        .collect::<Vec<_>>();
+    let famous = w.spawn_agent(Species::Wolf, at);
+    let future_name = w.spawn_agent(Species::Wolf, at);
+    let kept = w.spawn_agent(Species::Goat, at);
+    for a in &mut w.agents {
+        if a.id == famous {
+            a.name = "Ashfang".into();
+            a.named_at = Some(t0 + 1);
+        }
+        if a.id == future_name {
+            a.name = "Snowpelt".into();
+            a.named_at = Some(t0 + 30);
+        }
+        if a.id == kept {
+            a.kept = Some(community);
+        }
+    }
+    let died = |agent, cause: &str| EventKind::Died {
+        agent,
+        cause: cause.into(),
+    };
+    let mut rows = vec![(t0 + 1, Severity::Major, died(person, "a fever"))];
+    for (i, id) in deer.iter().enumerate() {
+        rows.push((
+            t0 + 2 + i as u64,
+            Severity::Major,
+            died(*id, "brought down by wolves"),
+        ));
+    }
+    rows.push((t0 + 7, Severity::Major, died(famous, "old age")));
+    rows.push((t0 + 8, Severity::Major, died(future_name, "old age")));
+    rows.push((t0 + 9, Severity::Major, died(kept, "old age")));
+    let (c, events) = chronicle_fixture(rows);
+    let named = summary::changes(&w, &c, t0, t0 + 10).unwrap();
+    assert_eq!(
+        named.iter().filter_map(|x| x.agent).collect::<Vec<_>>(),
+        [person, famous, kept]
+    );
+    let (card, details) =
+        summary::catch_up_card_with_details(&w, &c, t0 as i64, (t0 + 10) as i64, 12).unwrap();
+    assert_eq!(card.changes.len(), 3);
+    assert!(card.changes.iter().any(|x| x.starts_with("Ashfang died:")));
+    assert!(!card.bbcode().contains("Snowpelt"));
+    assert!(card.details.iter().any(|x| x.starts_with("A wolf died:")));
+    assert!(card
+        .details
+        .iter()
+        .any(|x| x.contains("A deer died: brought down by wolves. (x5)")));
+    let grouped = details.iter().find(|x| x.count == 5).unwrap();
+    assert_eq!(
+        (grouped.earliest_tick, grouped.latest_tick),
+        (t0 + 2, t0 + 6)
+    );
+    let counts = summary::since(&w, &c, t0, t0 + 10, 100).unwrap().counts;
+    assert_eq!(counts, [("died".into(), events.len() as i64)]);
+    assert_eq!(c.count().unwrap(), events.len() as i64);
+    let audit =
+        catch_up_census::audit_window(&w, &c, t0 as i64, (t0 + 10) as i64, 12, &Default::default())
+            .unwrap();
+    assert_eq!(audit.qualifying_events, 3);
+    assert!(!audit.has_missing());
+}

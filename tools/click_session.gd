@@ -52,7 +52,7 @@ func _move_mouse(pos: Vector2) -> void:
 	root.push_input(mm, true)
 	await process_frame
 
-func _click_at(pos: Vector2, label: String) -> void:
+func _click_at(pos: Vector2, label: String, hold: float = 0.0) -> void:
 	await _move_mouse(pos)
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_LEFT
@@ -60,7 +60,10 @@ func _click_at(pos: Vector2, label: String) -> void:
 	down.position = pos
 	down.global_position = pos
 	root.push_input(down, true)
-	await process_frame
+	if hold > 0.0:
+		await create_timer(hold).timeout
+	else:
+		await process_frame
 	var up := InputEventMouseButton.new()
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.pressed = false
@@ -71,6 +74,8 @@ func _click_at(pos: Vector2, label: String) -> void:
 	_log("MOUSE_CLICK (%.1f, %.1f) -> %s" % [pos.x, pos.y, label])
 
 func _click_button(btn: Button, label: String) -> void:
+	if btn != null and main.more_panel.is_ancestor_of(btn) and not main.more_panel.visible:
+		await _click_button(main.more_toggle, "Expand More")
 	if btn == null or not btn.is_visible_in_tree():
 		_check(false, "button visible for click: " + label)
 		return
@@ -166,6 +171,9 @@ func _run() -> void:
 		var close_help := _find_button(main.help_panel, "Close")
 		await _click_button(close_help, "Close initial Help panel")
 		_check(not main.panels.is_open(&"help"), "initial Help panel closed by mouse click")
+
+	if main.quiet_view:
+		await _click_button(main.watch_buttons.details, "Expand Details")
 
 	# Ensure camera director is off so camera position assertions are deterministic; toggle via bar button.
 	if main.director_on:
@@ -266,8 +274,13 @@ func _run() -> void:
 	await _click_button(main.bar_buttons["favs"], "Bottom bar Favs button")
 	_check(main.panels.is_open(&"favourites"), "clicking Favs on bottom bar opens Favourites panel")
 	var fav_follow_btn := _find_button(main.fav_list_box, "Follow")
-	await _click_button(fav_follow_btn, "Favourites row Follow button")
-	_check(main.follow_id == target_id, "clicking Follow on Favourites row follows the settler")
+	_check(main.follow_id != target_id, "not already following the favourite")
+	_check(fav_follow_btn != null and fav_follow_btn.is_visible_in_tree(), "Favourites Follow button is visible")
+	if fav_follow_btn != null and fav_follow_btn.is_visible_in_tree():
+		# Start one periodic interval from the press and keep it down past a refresh.
+		main.fav_accum = 0.0
+		await _click_at(fav_follow_btn.get_global_rect().get_center(), "Hold Favourites Follow through a refresh", 0.75)
+	_check(main.follow_id == target_id, "releasing Follow after a refresh still follows the settler")
 	await _save_shot("06_favourites_panel_and_save_load.png")
 
 	var close_fav := _find_button(main.fav_panel, "Close")
@@ -284,6 +297,9 @@ func _run() -> void:
 	main.sim.toggle_favourite(target_id)
 	_check(not main.sim.is_favourite(target_id), "cleared favourite in memory before Load")
 	await _click_button(main.bar_buttons["load"], "Bottom bar Load button")
+	_check(main.load_popup.visible, "Load asks for confirmation before replacing the valley")
+	await _click_button(_find_button(main.load_popup, "Load"), "Confirm Load")
+	_check(not main.load_popup.visible and str(main.save_note).begins_with("loaded"), "Manual load completed")
 	_check(main.sim.is_favourite(target_id), "clicking Load restores favourited settler from manual save")
 
 	# 7. Click History, Legends, Timelapse, Known, Alerts, Pause!, and Marks on bottom bar (07_history_and_legends_panels.png).
@@ -337,13 +353,16 @@ func _run() -> void:
 	await _click_button(close_hlp, "Help panel Close button")
 	_check(not main.panels.is_open(&"help"), "clicking Close on Help panel closes it")
 
-	# 9. Click ▼ Bar to hide the bottom command bar, and ▲ Bar to restore it (09_bar_hidden_clean_view.png, 10_bar_restored.png).
-	await _click_button(main.bar_toggle_btn, "Bottom-right ▼ Bar hide button")
-	_check(not main.bar_panel.visible and main.bar_toggle_btn.text.contains("▲"), "clicking ▼ Bar hides the bottom command bar")
+	# 9. Fold the full interface, hide all controls, restore with a single click.
+	await _click_button(main.bar_toggle_btn, "Quiet view")
+	_check(main.watch_strip.visible and not main.bar_panel.visible, "Quiet replaces the full bottom bar")
+	await _click_button(main.watch_buttons.hide, "Hide UI")
+	_check(main.world_only and not main.watch_layer.visible, "the whole map is clear")
 	await _save_shot("09_bar_hidden_clean_view.png")
-
-	await _click_button(main.bar_toggle_btn, "Bottom-right ▲ Bar show button")
-	_check(main.bar_panel.visible and main.bar_toggle_btn.text.contains("▼"), "clicking ▲ Bar restores the bottom command bar")
+	await _click_at(Vector2(420,315), "Restore the previous view")
+	_check(not main.world_only and main.watch_strip.visible, "a click restores Quiet")
+	await _click_button(main.watch_buttons.details, "Details")
+	_check(main.bar_panel.visible and main.bar_toggle_btn.text.contains("▼"), "Details restores the bottom command bar")
 	await _save_shot("10_bar_restored.png")
 
 	_log("SUMMARY: %d passed, %d failed (0 keyboard events used)" % [checks_passed, failures])

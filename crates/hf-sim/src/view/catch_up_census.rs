@@ -172,6 +172,23 @@ pub fn expected_events(
         if !crate::view::known::told(w, &event) {
             continue;
         }
+        // An anonymous wild animal belongs to the detail census, not the named-change
+        // census. Use the roster and the historical name resolved above independently of
+        // the card. An absent roster entry still counts as unresolved, not as wildlife.
+        if let EventKind::Died { agent, .. } = &event.kind {
+            let animal = w
+                .agents
+                .iter()
+                .chain(w.overworld.away.iter())
+                .find(|a| a.id == *agent && a.species != Species::Person && a.kept.is_none());
+            if animal.is_some()
+                && resolve_expected_name(w, tick, *agent, known_names)
+                    .and_then(|n| n.chars().next())
+                    .is_some_and(char::is_lowercase)
+            {
+                continue;
+            }
+        }
         let mut expected_names = Vec::new();
         let mut unresolved_participants = Vec::new();
         for pid in qualifying_participants(&event.kind) {
@@ -211,7 +228,7 @@ fn line_matches_kind(line: &str, kind: &str) -> bool {
         "born" => line.contains("was born"),
         "paired" => line.contains("became partners"),
         "arrived" => line.contains("arrived."),
-        "left" => line.contains("left the valley"),
+        "left" => line.contains("left the region"),
         _ => false,
     }
 }

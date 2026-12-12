@@ -8,9 +8,10 @@
 //! Read-only (D7): no rng, no wall clock, no map with an unstable order, and nothing here
 //! changes what anyone does, so no digest moves.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::agents::{Agent, Species};
+use crate::aims::AimState;
 use crate::events::{Event, EventKind, Severity};
 use crate::ids::{AgentId, CommunityId, TilePos};
 use crate::mind::learning::ObservationKind;
@@ -32,6 +33,9 @@ const SPREAD_MIN_PEOPLE: usize = 5;
 /// docs/TIME.md), long enough for a mix to be a habit rather than one season's luck. The audit's
 /// per-person table used the same cut, so the numbers stay comparable with it.
 const ACT_MIN_HOURS: u32 = 2_000;
+/// The day-spread keys (OST-334) read only people sampled at least this many hours: 2,400 hours
+/// is 100 game days of 24 hours (docs/TIME.md), the issue's "alive at least 100 days".
+pub const DAY_MIN_HOURS: u32 = 2_400;
 
 /// A tie at or above this opinion is counted as sitting on the +1.00 clamp (`Agent::relate`
 /// clamps to +-1): 0.995 is the lowest value that prints as +1.00, as for `MOOD_CLAMPED`.
@@ -109,6 +113,13 @@ const GRIEF_MARK_SLACK: u64 = TICKS_PER_DAY;
 /// rubric's "within 0.10 of baseline" (a tenth of the -1..+1 mood range's width of 2, 5%).
 const GRIEF_BACK: f32 = 0.10;
 
+/// A death whose cause contains this is a death through the ice (OST-348): `fish::caught`'s
+/// "drowned through the ice".
+const ICE_CAUSE: &str = "through the ice";
+/// How long before and after a death through the ice a witness's mornings on the ice are counted
+/// (OST-348): 20 game days, one game year (docs/TIME.md), the window OST-347's fear is judged on.
+const ICE_WINDOW_DAYS: u64 = 20;
+
 /// The mood terms are read once per 10 game days (OST-904): 288,000 ticks at 28,800 a day.
 const TERMS_EVERY: u64 = 10 * TICKS_PER_DAY;
 /// A mood below this counts toward `mood_below_m03`.
@@ -121,17 +132,59 @@ const MOOD_LOW: f32 = -0.3;
 const ACTIVITIES: usize = 10;
 const IDLE: usize = 0;
 const GOING: usize = 1;
+const EATING: usize = 2;
 const SLEEPING: usize = 4;
 const TALKING: usize = 5;
 const LOITERING: usize = 6;
 const WORKING: usize = 8;
+
+/// The eight dispositions in the order of `mind::Dispositions`' fields (OST-554).
+const DISPOSITIONS: usize = 8;
+pub const DISPOSITION_NAMES: [&str; DISPOSITIONS] = [
+    "sociability",
+    "industry",
+    "curiosity",
+    "caution",
+    "warmth",
+    "cheerfulness",
+    "order",
+    "independence",
+];
+
+/// A grown-up's hours by activity and core dispositions, as `grown_hours` keeps them.
+type Grown = ([u32; ACTIVITIES], [f32; DISPOSITIONS]);
+
+fn disposition_values(d: &crate::mind::Dispositions) -> [f32; DISPOSITIONS] {
+    [
+        d.sociability,
+        d.industry,
+        d.curiosity,
+        d.caution,
+        d.warmth,
+        d.cheerfulness,
+        d.order,
+        d.independence,
+    ]
+}
+
+/// One row of `AliveTally::activity_table` (OST-554): a group of sampled people, how many, their
+/// pooled sampled hours (sleeping included), and the share of those hours in each activity, in
+/// `READABLE` order (idle, going, eating, foraging, sleeping, talking, loitering, wandering,
+/// working, drinking).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActivityRow {
+    pub group: String,
+    pub people: usize,
+    pub hours: u64,
+    pub shares: [f64; ACTIVITIES],
+}
 
 /// Which of a person's ten counters an activity is added to.
 fn slot(a: &Activity) -> usize {
     match a {
         Activity::Idle => IDLE,
         Activity::Going { .. } => GOING,
-        Activity::Eating { .. } => 2,
+        Activity::Eating { .. } => EATING,
         Activity::Foraging { .. } => 3,
         Activity::Sleeping { .. } => SLEEPING,
         Activity::Talking { .. } => TALKING,
@@ -141,6 +194,8 @@ fn slot(a: &Activity) -> usize {
         Activity::Drinking { .. } => 9,
         // Drawn as standing still (OST-217): no sprite of its own yet.
         Activity::Mourning { .. } => LOITERING,
+        // One tick on arrival (OST-226), drawn as standing still too.
+        Activity::Smashing { .. } => LOITERING,
     }
 }
 
@@ -239,7 +294,8 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         | K::BuildStairs(_)
         | K::BuildFloor(_)
         | K::BuildRoof(_)
-        | K::BuildStructure(..) => ("tap", "hammer"),
+        | K::BuildStructure(..)
+        | K::Mend(_) => ("tap", "hammer"),
         K::Craft(_) => ("tap", "saw"),
         K::Cook => ("tap", "vessel"),
         K::Sow | K::Harvest => ("stoop", "tool"),
@@ -255,7 +311,128 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         | K::Snare
         | K::Tame(_)
         | K::FetchWater
-        | K::Uproot => ("stoop", "none"),
+        | K::Uproot
+        | K::Sweep(_) => ("stoop", "none"),
+    }
+}
+
+/// The kind of work a sampled `Working` hour is counted under (OST-553), in the order of the
+/// per-person counters and of `WORK_HOUR_KEYS`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkFamily {
+    Build,
+    Farm,
+    Cook,
+    Craft,
+    Haul,
+    HuntFish,
+    Mine,
+    Tend,
+}
+
+const WORK_FAMILIES: usize = 8;
+/// The report's pooled hour counts, one per `WorkFamily`.
+const WORK_HOUR_KEYS: [&str; WORK_FAMILIES] = [
+    "work_hours_build",
+    "work_hours_farm",
+    "work_hours_cook",
+    "work_hours_craft",
+    "work_hours_haul",
+    "work_hours_hunt_fish",
+    "work_hours_mine",
+    "work_hours_tend",
+];
+
+/// The day-spread keys (OST-334), one row per activity in `READABLE` order: the mean, least and
+/// greatest share, and the p90-p10 spread.
+const DAY_KEYS: [[&str; 4]; ACTIVITIES] = [
+    [
+        "day_idle_mean",
+        "day_idle_min",
+        "day_idle_max",
+        "day_idle_spread",
+    ],
+    [
+        "day_going_mean",
+        "day_going_min",
+        "day_going_max",
+        "day_going_spread",
+    ],
+    [
+        "day_eating_mean",
+        "day_eating_min",
+        "day_eating_max",
+        "day_eating_spread",
+    ],
+    [
+        "day_foraging_mean",
+        "day_foraging_min",
+        "day_foraging_max",
+        "day_foraging_spread",
+    ],
+    [
+        "day_sleeping_mean",
+        "day_sleeping_min",
+        "day_sleeping_max",
+        "day_sleeping_spread",
+    ],
+    [
+        "day_talking_mean",
+        "day_talking_min",
+        "day_talking_max",
+        "day_talking_spread",
+    ],
+    [
+        "day_loitering_mean",
+        "day_loitering_min",
+        "day_loitering_max",
+        "day_loitering_spread",
+    ],
+    [
+        "day_wandering_mean",
+        "day_wandering_min",
+        "day_wandering_max",
+        "day_wandering_spread",
+    ],
+    [
+        "day_working_mean",
+        "day_working_min",
+        "day_working_max",
+        "day_working_spread",
+    ],
+    [
+        "day_drinking_mean",
+        "day_drinking_min",
+        "day_drinking_max",
+        "day_drinking_spread",
+    ],
+];
+
+/// The family of a designation of this kind. It follows `systems::work::skill_for` where that
+/// names the work (felling is building, putting out a fire and fetching water are hauling),
+/// except that tending is its own family, pulling weeds is farming, taming goes with hunting and
+/// fishing (animal work), and carving and study go with craft. Every kind is listed so that a
+/// new one must be given a place here.
+pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
+    use crate::work::DesignationKind as K;
+    use WorkFamily as F;
+    match kind {
+        K::BuildWall(_)
+        | K::BuildDoor
+        | K::BuildStairs(_)
+        | K::BuildFloor(_)
+        | K::BuildRoof(_)
+        | K::BuildStructure(..)
+        | K::ClearRoof
+        | K::Chop
+        | K::Mend(_) => F::Build,
+        K::Sow | K::Harvest | K::Uproot => F::Farm,
+        K::Cook => F::Cook,
+        K::Craft(_) | K::Engrave | K::Study(_) => F::Craft,
+        K::Haul | K::FetchWater | K::Douse | K::BeatOut | K::Sweep(_) => F::Haul,
+        K::Hunt(_) | K::Fish | K::Snare | K::Tame(_) => F::HuntFish,
+        K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => F::Mine,
+        K::Tend(_) => F::Tend,
     }
 }
 
@@ -300,9 +477,23 @@ pub struct AliveTally {
     /// Deaths counted so far where the victim held a lesson (confidence >= 0.5) about the cause
     /// but it was not heeded (#1823: `lesson_ignored`).
     lesson_ignored: u32,
-    /// Sums of the four mood terms (`systems::needs::mood_terms`) over every sampled person at
+    /// Per person: the game days they fished through the ice (a `Fished` with `ice`), oldest
+    /// first, one entry a day, trimmed to the last `ICE_WINDOW_DAYS` each time one is added
+    /// (OST-348): what a witness's `ice_witness_before` is read from at a death.
+    ice_days: BTreeMap<AgentId, VecDeque<u64>>,
+    /// Every death through the ice seen, in order (OST-348).
+    ice_deaths: Vec<IceDeath>,
+    /// Per person: the water tile of their latest fall through the ice not yet matched to their
+    /// death (`WentThroughIce.at`, OST-606), so the death is read at the tile the ice gave way on.
+    ice_fell: BTreeMap<AgentId, TilePos>,
+    /// The fish caught through the ice by anyone (OST-348: `ice_fish`).
+    ice_fish: u64,
+    /// The latest tick `observe_events` was called at (`w.meta.tick`), which a death's 20 days
+    /// after are settled against (OST-348).
+    ice_now: u64,
+    /// Sums of the five mood terms (`systems::needs::mood_terms`) over every sampled person at
     /// each 10-day look, and how many person-looks that is (OST-904).
-    term_sums: [f64; 4],
+    term_sums: [f64; 5],
     term_n: u32,
     /// The 10-day window (tick over `TERMS_EVERY`) of the latest look, so each window is read once.
     terms_window: Option<u64>,
@@ -317,6 +508,80 @@ pub struct AliveTally {
     feed_rows: Vec<(i64, u64, Event)>,
     /// Per settled day: (lines before folding, lines after `view::fold::fold`).
     feed_days: Vec<(u32, u32)>,
+    /// Sampled hours in each activity, pooled: `[children, everyone else]` (OST-554). A person
+    /// counts in the first while `Agent::is_child` at the sampled tick.
+    stage_hours: [[u64; ACTIVITIES]; 2],
+    /// The people ever sampled as a child, and as not a child, for the table's head counts.
+    stage_people: [BTreeSet<AgentId>; 2],
+    /// Per person who has dispositions: their hours sampled while not a child, by activity, and
+    /// their core dispositions (`DISPOSITIONS` order) at the latest such hour (OST-554).
+    grown_hours: BTreeMap<AgentId, Grown>,
+    /// Per person: the hours they were sampled `Working`, by the `work_family` of the order
+    /// worked (OST-553). Nobody has a row before their first such hour.
+    family_hours: BTreeMap<AgentId, [u32; WORK_FAMILIES]>,
+    /// The sampled hours a person needs before the day-spread keys read them (OST-334).
+    day_min_hours: u32,
+    /// Per person: (hours on a goal a want of theirs lifts, hours) over the hours they were
+    /// sampled holding an active want and neither asleep nor eating (OST-334). Nobody has a row
+    /// before their first such hour.
+    want_hours: BTreeMap<AgentId, (u32, u32)>,
+}
+
+/// One death through the ice (OST-348): when, who, the water tile, and who saw it with what
+/// they did on the ice around it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IceDeath {
+    pub tick: u64,
+    pub dead: AgentId,
+    /// The water tile the ice gave way on: the `at` of the `WentThroughIce` row pushed before
+    /// the death (OST-606). Without one (a row not fed), the death's tile if it is water, else the
+    /// first water tile beside it (`ice_water`), else the death's tile.
+    pub water: TilePos,
+    /// Each witness and their mornings on the ice in the `ICE_WINDOW_DAYS` days before
+    /// (the death's own day included, up to the death).
+    before: BTreeMap<AgentId, u32>,
+    /// Each witness and the days they fished the ice after the death, up to `ICE_WINDOW_DAYS`
+    /// days after the death's day.
+    after: BTreeMap<AgentId, BTreeSet<u64>>,
+}
+
+impl IceDeath {
+    /// The people who saw it, in id order.
+    pub fn witnesses(&self) -> impl Iterator<Item = AgentId> + '_ {
+        self.before.keys().copied()
+    }
+
+    fn day(&self) -> u64 {
+        self.tick / TICKS_PER_DAY
+    }
+
+    /// Whether the window after has run out by `now`: the day after the last day counted.
+    fn settled(&self, now: u64) -> bool {
+        now / TICKS_PER_DAY > self.day() + ICE_WINDOW_DAYS
+    }
+}
+
+/// A guess at the water tile a death through the ice at `at` went in at, for a death fed without
+/// its `WentThroughIce` row: `at` if it is water, else the first
+/// water tile among its eight neighbours on its level (the sides first, then the corners), else
+/// `at`. `fish::caught` kills the fisher where they stand, on the bank beside the water they fish.
+fn ice_water(w: &World, at: TilePos) -> TilePos {
+    const AROUND: [(i32, i32); 9] = [
+        (0, 0),
+        (1, 0),
+        (-1, 0),
+        (0, 1),
+        (0, -1),
+        (1, 1),
+        (1, -1),
+        (-1, 1),
+        (-1, -1),
+    ];
+    AROUND
+        .iter()
+        .map(|&(dx, dy)| at.offset(dx, dy, 0))
+        .find(|&p| w.grid.in_bounds(p) && w.grid.get(p).is_water())
+        .unwrap_or(at)
 }
 
 /// One Major event being watched for `glance_missed_major`.
@@ -335,11 +600,32 @@ impl AliveTally {
     pub fn mood_samples(&self) -> usize {
         self.mood.len()
     }
+
+    /// Each sampled person's hours in each activity, in id order and `READABLE` order, for a test
+    /// that compares named people's days or checks how often each of them was sampled.
+    pub fn person_hours(&self) -> Vec<(AgentId, [u32; ACTIVITIES])> {
+        self.activity_hours
+            .iter()
+            .map(|(&id, &h)| (id, h))
+            .collect()
+    }
+
+    /// Each bereavement followed, as (who, whom they lost, ticks since the death of every point
+    /// on its curve), for a test that checks the grief keys rest on looks that were really taken.
+    pub fn grief_points(&self) -> Vec<(AgentId, AgentId, Vec<u64>)> {
+        self.grief
+            .iter()
+            .map(|t| (t.who, t.dead, t.curve.iter().map(|p| p.0).collect()))
+            .collect()
+    }
 }
 
 impl Default for AliveTally {
     fn default() -> Self {
-        Self::with_min_hours(ACT_MIN_HOURS)
+        AliveTally {
+            day_min_hours: DAY_MIN_HOURS,
+            ..Self::with_min_hours(ACT_MIN_HOURS)
+        }
     }
 }
 
@@ -420,8 +706,9 @@ impl AliveReport {
 }
 
 impl AliveTally {
-    /// An empty tally whose per-person keys (`day_distance`, `act_entropy_sd`) read only people
-    /// sampled at least `min_hours` hours. `default()` uses 2,000; a test with a short run lowers it.
+    /// An empty tally whose per-person keys (`day_distance`, `act_entropy_sd`, and the
+    /// day-spread keys) read only people sampled at least `min_hours` hours. `default()` uses
+    /// 2,000, and 2,400 for the day-spread keys; a test with a short run lowers both.
     pub fn with_min_hours(min_hours: u32) -> Self {
         AliveTally {
             mood: Vec::new(),
@@ -438,7 +725,12 @@ impl AliveTally {
             causes_seen: BTreeSet::new(),
             cause_repeat: 0,
             lesson_ignored: 0,
-            term_sums: [0.0; 4],
+            ice_days: BTreeMap::new(),
+            ice_deaths: Vec::new(),
+            ice_fell: BTreeMap::new(),
+            ice_fish: 0,
+            ice_now: 0,
+            term_sums: [0.0; 5],
             term_n: 0,
             terms_window: None,
             major_watch: Vec::new(),
@@ -446,6 +738,12 @@ impl AliveTally {
             feed_day: None,
             feed_rows: Vec::new(),
             feed_days: Vec::new(),
+            stage_hours: [[0; ACTIVITIES]; 2],
+            stage_people: [BTreeSet::new(), BTreeSet::new()],
+            grown_hours: BTreeMap::new(),
+            family_hours: BTreeMap::new(),
+            day_min_hours: min_hours,
+            want_hours: BTreeMap::new(),
         }
     }
 
@@ -483,7 +781,7 @@ impl AliveTally {
 
     /// Sample this hour: the mood of every living person who belongs to a community, and,
     /// when five or more were sampled, the s.d. of those moods; and which activity each of them
-    /// is in, kept per person (#1490).
+    /// is in, kept per person (#1490); and for those working, the family of the order (OST-553).
     pub fn observe_hour(&mut self, w: &World) {
         let people: Vec<_> = w
             .agents
@@ -491,7 +789,40 @@ impl AliveTally {
             .filter(|a| a.alive && a.species == Species::Person && a.community.is_some())
             .collect();
         for a in &people {
-            self.activity_hours.entry(a.id).or_default()[slot(&a.activity)] += 1;
+            let k = slot(&a.activity);
+            self.activity_hours.entry(a.id).or_default()[k] += 1;
+            if let Activity::Working { plan } = &a.activity {
+                if let Some(d) = w.designations.iter().find(|d| d.id == plan.designation) {
+                    let f = work_family(&d.kind) as usize;
+                    self.family_hours.entry(a.id).or_default()[f] += 1;
+                }
+            }
+            if k != SLEEPING
+                && k != EATING
+                && a.aims.wants.iter().any(|x| x.state == AimState::Active)
+            {
+                let e = self.want_hours.entry(a.id).or_default();
+                e.0 += u32::from(
+                    a.intent
+                        .active
+                        .is_some_and(|t| t.aim.is_some_and(|aim| a.aims.holds(aim))),
+                );
+                e.1 += 1;
+            }
+            let child = a.is_child(w.meta.tick);
+            self.stage_hours[usize::from(!child)][k] += 1;
+            self.stage_people[usize::from(!child)].insert(a.id);
+            if child {
+                continue;
+            }
+            if let Some(d) = a.dispositions {
+                let e = self
+                    .grown_hours
+                    .entry(a.id)
+                    .or_insert(([0; ACTIVITIES], [0.0; DISPOSITIONS]));
+                e.0[k] += 1;
+                e.1 = disposition_values(&d);
+            }
         }
         self.observe_grief(w.meta.tick, &people);
         let window = w.meta.tick / TERMS_EVERY;
@@ -602,8 +933,32 @@ impl AliveTally {
     /// community), anyone not alive and in `w.agents` now (a person away is not looked at), and
     /// anyone at all when the dead is an animal. The same death fed twice opens one bereavement
     /// per bereaved person; a person who lost two people has two.
+    ///
+    /// The ice keys (OST-348) are read here too: every `Fished` row on the ice, and every death
+    /// whose cause contains "through the ice" (see `observe_ice_death`).
     pub fn observe_events(&mut self, w: &World, events: &[Event]) {
+        self.ice_now = self.ice_now.max(w.meta.tick);
         for e in events {
+            if let EventKind::Fished {
+                agent,
+                count,
+                ice: true,
+            } = &e.kind
+            {
+                self.observe_ice_morning(*agent, e.tick, *count);
+                continue;
+            }
+            // Where the ice gave way under someone (OST-606): pushed before their death, so the
+            // death below is read at this tile, the one the fear of the ice (`fears.rs`) reads.
+            if let EventKind::WentThroughIce {
+                agent,
+                at,
+                survived: false,
+            } = &e.kind
+            {
+                self.ice_fell.insert(*agent, *at);
+                continue;
+            }
             let EventKind::Died { agent, cause } = &e.kind else {
                 continue;
             };
@@ -613,6 +968,9 @@ impl AliveTally {
                 continue;
             }
             self.observe_death_cause(record, cause);
+            if cause.contains(ICE_CAUSE) {
+                self.observe_ice_death(w, e, dead);
+            }
             let mut kin: BTreeSet<AgentId> = BTreeSet::new();
             if let Some(d) = record {
                 kin.extend(
@@ -678,6 +1036,104 @@ impl AliveTally {
         {
             self.lesson_ignored += 1;
         }
+    }
+
+    /// A morning on the ice (OST-348): `who` fished through the ice at `tick` and caught `count`.
+    /// The fish go to `ice_fish`; the day goes to `who`'s own days on the ice (kept for the
+    /// `ICE_WINDOW_DAYS` before a later death), and to every death through the ice `who`
+    /// witnessed whose window after still holds this day. A second morning on one day counts once.
+    fn observe_ice_morning(&mut self, who: AgentId, tick: u64, count: u32) {
+        self.ice_fish += u64::from(count);
+        let day = tick / TICKS_PER_DAY;
+        let days = self.ice_days.entry(who).or_default();
+        if days.back() != Some(&day) {
+            days.push_back(day);
+        }
+        while days.front().is_some_and(|&d| d + ICE_WINDOW_DAYS < day) {
+            days.pop_front();
+        }
+        for death in &mut self.ice_deaths {
+            if day < death.day() || day > death.day() + ICE_WINDOW_DAYS {
+                continue;
+            }
+            if let Some(after) = death.after.get_mut(&who) {
+                after.insert(day);
+            }
+        }
+    }
+
+    /// A death through the ice (OST-348), the `Died` row `e` of `dead`. The water tile is the
+    /// `at` of the `WentThroughIce` row fed before it (OST-606), else a guess from the death's
+    /// place (`ice_water`); its witnesses are the people `perception::witnesses`
+    /// gives for that tile at this tick (alive, awake, on its level, within 12 tiles and in line of
+    /// sight; children too) other than the dead. Each witness's mornings on the ice in the
+    /// `ICE_WINDOW_DAYS` days before are read from `ice_days` now. A death with neither a fall
+    /// row nor a place has no water tile and no witnesses, and is not recorded. Each row is to be
+    /// fed once: the same `Died` fed twice records the death twice, and the same `Fished` twice
+    /// counts its fish twice (the soak feeds each tick's rows once).
+    fn observe_ice_death(&mut self, w: &World, e: &Event, dead: AgentId) {
+        let fell = self.ice_fell.remove(&dead);
+        let Some(water) = fell.or_else(|| e.at.map(|at| ice_water(w, at))) else {
+            return;
+        };
+        let day = e.tick / TICKS_PER_DAY;
+        let first = day.saturating_sub(ICE_WINDOW_DAYS);
+        let mut before = BTreeMap::new();
+        for i in crate::mind::perception::witnesses(
+            w,
+            water,
+            crate::mind::perception::SIGHT_RADIUS,
+            false,
+        ) {
+            let who = w.agents[i].id;
+            if who == dead {
+                continue;
+            }
+            let n = self
+                .ice_days
+                .get(&who)
+                .map_or(0, |days| days.iter().filter(|&&d| d >= first).count());
+            before.insert(who, n as u32);
+        }
+        let after = before.keys().map(|&who| (who, BTreeSet::new())).collect();
+        self.ice_deaths.push(IceDeath {
+            tick: e.tick,
+            dead,
+            water,
+            before,
+            after,
+        });
+    }
+
+    /// Every death through the ice seen so far, in order (OST-348).
+    pub fn ice_deaths(&self) -> &[IceDeath] {
+        &self.ice_deaths
+    }
+
+    /// (`ice_deaths`, `ice_witnesses`, `ice_witness_return`, `ice_witness_before`): see `report`.
+    fn ice_keys(&self) -> (f64, f64, f64, f64) {
+        let witnesses: usize = self.ice_deaths.iter().map(|d| d.before.len()).sum();
+        let (mut n, mut after, mut before) = (0u32, 0u64, 0u64);
+        for d in self.ice_deaths.iter().filter(|d| d.settled(self.ice_now)) {
+            for (who, b) in &d.before {
+                n += 1;
+                before += u64::from(*b);
+                after += d.after.get(who).map_or(0, |days| days.len() as u64);
+            }
+        }
+        let per = |sum: u64| {
+            if n == 0 {
+                0.0
+            } else {
+                sum as f64 / f64::from(n)
+            }
+        };
+        (
+            self.ice_deaths.len() as f64,
+            witnesses as f64,
+            per(after),
+            per(before),
+        )
     }
 
     /// The hourly part of the grief keys (#1492): work out each sampled person's mood against the
@@ -852,15 +1308,29 @@ impl AliveTally {
     /// - `mood_spread`: the median over the observed hours of that hour's s.d.
     /// - `mood_p25`, `mood_p75`: the 25th and 75th percentiles (rank floor(q * (n - 1))) of all
     ///   sampled moods; `mood_below_m03`: the share below -0.3 (OST-904).
-    /// - `mood_term_needs`, `mood_term_recent`, `mood_term_long`, `mood_term_thoughts`: the mean
-    ///   of each term of `systems::needs::mood_terms` over every sampled person at the first look
-    ///   of each 10-day window (OST-904); 0.0 before any look.
+    /// - `mood_term_needs`, `mood_term_recent`, `mood_term_long`, `mood_term_thoughts`,
+    ///   `mood_term_temperament`: the mean of each term of `systems::needs::mood_terms` over
+    ///   every sampled person at the first look of each 10-day window (OST-904, OST-206); 0.0
+    ///   before any look.
     ///
     /// The activity keys (#1490; FIXLOG 2026-11-14 #1490) read the same sampled people. "Waking
     /// hours" are all sampled person-hours except `sleeping`.
     /// - `standing_share`, `unreadable_share`, `work_share`, `talk_share`: the share of waking
     ///   hours in idle + loitering; idle + loitering + going; working; talking. 0.0 when nobody
     ///   was sampled awake.
+    /// - `child_standing_share`, `child_unreadable_share`, `child_work_share`,
+    ///   `child_talk_share`: the same four over the hours sampled while the person was a child
+    ///   (`Agent::is_child` at the sampled tick); `adult_...`: over every other sampled hour
+    ///   (OST-554). The per-activity table, children, adults and disposition quartiles, is
+    ///   `activity_table`.
+    /// - `work_hours_build`, `..._farm`, `..._cook`, `..._craft`, `..._haul`, `..._hunt_fish`,
+    ///   `..._mine`, `..._tend`: the pooled sampled `Working` hours by the `work_family` of the
+    ///   order worked, the walk and the fetching for it included (OST-553). An hour whose order
+    ///   is no longer in `w.designations` is in none of them.
+    /// - `work_top_family_share`: over people sampled at least `min_hours` hours (in any
+    ///   activity) with at least one such working hour, the median share of a person's working
+    ///   hours that fall in the one family they worked most; `work_top_family_n`: how many people
+    ///   that is. Both 0.0 when none.
     /// - `day_distance`: over people sampled at least `min_hours` hours, each person's share
     ///   vector is their hours in each of the ten activities (sleeping included) over their own
     ///   sampled hours; the colony's mean day is the mean of those vectors (each person counts
@@ -868,6 +1338,19 @@ impl AliveTally {
     ///   is the median of the distances (the mean of the two middle ones for an even count).
     /// - `act_entropy_sd`: over the same people, the population s.d. (divide by n) of each
     ///   person's Shannon entropy in bits (log base 2) of their share vector.
+    ///
+    /// The day-spread keys (OST-334) read the people sampled at least 2,400 hours (100 game days;
+    /// `with_min_hours` lowers it with the others), each person's share of their own sampled
+    /// hours in each activity (sleeping included, `READABLE` order, as `day_distance`), in points
+    /// (0 to 100). All 0.0 when nobody qualifies.
+    /// - `day_people`: how many people that is.
+    /// - `day_<activity>_mean`, `..._min`, `..._max`: the mean, least and greatest of those
+    ///   shares; `day_<activity>_spread`: the 90th percentile minus the 10th, each the share at
+    ///   rank floor(q * (n - 1)) once sorted, as `mood_p25` (two people share one rank for both, so
+    ///   their spread is 0.0).
+    /// - `want_hours`: the same people's sampled hours holding an active want (`aims`) and
+    ///   neither sleeping nor eating, pooled; `want_lift_share`: the share of them spent on a goal
+    ///   one of those wants lifts. Nothing lifts a goal before OST-337, so it is 0.0 until then.
     ///
     /// The tie keys (#1491; FIXLOG 2026-11-14 #1491) are all 0.0 before `observe_ties` is called
     /// or when nobody has a tie. All but `ties_hostile` read the latest `observe_ties` only
@@ -901,6 +1384,24 @@ impl AliveTally {
     /// - `lesson_ignored`: deaths where the victim held a lesson (`confidence >= 0.5`) whose cue
     ///   `cues_for` maps the cause to, so the two can tell "a lesson existed and was ignored" from
     ///   "there was nothing to learn".
+    ///
+    /// The ice keys (OST-348) come from the deaths whose cause contains "through the ice" and the
+    /// `Fished` rows on the ice that `observe_events` has seen. A "morning on the ice" is a game
+    /// day on which a person fished through the ice at least once.
+    /// - `ice_deaths`: the deaths through the ice with a place, a count (`fish::caught` kills
+    ///   where the fisher stands, so every one the game makes has one).
+    /// - `ice_witnesses`: the witnesses of them, one per witness per death: the people alive,
+    ///   awake and in line of sight of the water tile within 12 tiles on its level at the tick of
+    ///   the death, other than the dead (`perception::witnesses`).
+    /// - `ice_witness_return`: the witnesses' mornings on the ice in the 20 game days after the
+    ///   death (its own day, after it, to the 20th day after), per witness. A witness who dies or
+    ///   leaves in those days still counts, with the mornings they had.
+    /// - `ice_witness_before`: their mornings on the ice in the 20 game days before (the 20th day
+    ///   before to the death's own day, up to it), per witness.
+    ///   Both read only the deaths whose 20 days after have run out by the latest
+    ///   `observe_events`, so a death late in a run is not read as a short return; 0.0 when none
+    ///   has.
+    /// - `ice_fish`: the fish caught through the ice by anyone, a count.
     /// - `grief_n`: the bereavements opened (one per bereaved person per death), including any
     ///   with no point yet; each key below reads the bereavements that have what it needs, so it
     ///   can rest on fewer than `grief_n`.
@@ -938,10 +1439,13 @@ impl AliveTally {
         };
         let mut spread = self.spread.clone();
         spread.sort_by(f32::total_cmp);
-        let (standing, unreadable, work, talk) = self.waking_shares();
+        let (standing, unreadable, work, talk) = waking_shares(&self.pooled_hours());
+        let (c_standing, c_unreadable, c_work, c_talk) = waking_shares(&self.stage_hours[0]);
+        let (a_standing, a_unreadable, a_work, a_talk) = waking_shares(&self.stage_hours[1]);
         let (day_distance, act_entropy_sd) = self.person_mix_keys();
         let (grief_2d, grief_10d, grief_days, grief_n) = self.grief_keys();
         let (glance_missed, glance_n, glance_by_kind) = self.glance_keys();
+        let (ice_deaths, ice_witnesses, ice_return, ice_before) = self.ice_keys();
         let mut rows = vec![
             ("mood_median", median(&sorted)),
             ("mood_p10", percentile10(&sorted)),
@@ -956,10 +1460,19 @@ impl AliveTally {
             ("mood_term_recent", self.term_mean(1)),
             ("mood_term_long", self.term_mean(2)),
             ("mood_term_thoughts", self.term_mean(3)),
+            ("mood_term_temperament", self.term_mean(4)),
             ("standing_share", standing),
             ("unreadable_share", unreadable),
             ("work_share", work),
             ("talk_share", talk),
+            ("child_standing_share", c_standing),
+            ("child_unreadable_share", c_unreadable),
+            ("child_work_share", c_work),
+            ("child_talk_share", c_talk),
+            ("adult_standing_share", a_standing),
+            ("adult_unreadable_share", a_unreadable),
+            ("adult_work_share", a_work),
+            ("adult_talk_share", a_talk),
             ("day_distance", day_distance),
             ("act_entropy_sd", act_entropy_sd),
             (
@@ -982,6 +1495,11 @@ impl AliveTally {
             ("grief_n", grief_n),
             ("cause_repeat", f64::from(self.cause_repeat)),
             ("lesson_ignored", f64::from(self.lesson_ignored)),
+            ("ice_deaths", ice_deaths),
+            ("ice_witnesses", ice_witnesses),
+            ("ice_witness_return", ice_return),
+            ("ice_witness_before", ice_before),
+            ("ice_fish", self.ice_fish as f64),
             ("glance_major_n", glance_n),
             ("glance_missed_major", glance_missed),
             ("feed_lines_day", self.feed_means().0),
@@ -997,7 +1515,49 @@ impl AliveTally {
             "glance_missed_major_returned",
         ];
         rows.extend(GLANCE_KEYS.into_iter().zip(glance_by_kind));
+        let (top_share, top_n) = self.top_family_keys();
+        rows.push(("work_top_family_share", top_share));
+        rows.push(("work_top_family_n", top_n));
+        rows.extend(WORK_HOUR_KEYS.into_iter().zip(self.pooled_family_hours()));
+        let (people, spreads) = self.day_spread();
+        rows.push(("day_people", people as f64));
+        for (keys, d) in DAY_KEYS.iter().zip(spreads) {
+            rows.extend(keys.iter().copied().zip([d.mean, d.min, d.max, d.spread]));
+        }
+        let (want_hours, want_share) = self.want_keys();
+        rows.push(("want_hours", want_hours));
+        rows.push(("want_lift_share", want_share));
         AliveReport { rows }
+    }
+
+    /// (`work_top_family_share`, `work_top_family_n`): see `report`.
+    fn top_family_keys(&self) -> (f64, f64) {
+        let mut shares: Vec<f32> = self
+            .family_hours
+            .iter()
+            .filter(|(id, _)| {
+                self.activity_hours
+                    .get(id)
+                    .is_some_and(|h| h.iter().sum::<u32>() >= self.min_hours)
+            })
+            .map(|(_, h)| {
+                let top = h.iter().copied().max().unwrap_or(0);
+                top as f32 / h.iter().sum::<u32>() as f32
+            })
+            .collect();
+        shares.sort_by(f32::total_cmp);
+        (median(&shares), shares.len() as f64)
+    }
+
+    /// Everyone's working hours in each family, added up, in `WorkFamily` order.
+    fn pooled_family_hours(&self) -> [f64; WORK_FAMILIES] {
+        let mut total = [0.0; WORK_FAMILIES];
+        for hours in self.family_hours.values() {
+            for (t, h) in total.iter_mut().zip(hours) {
+                *t += f64::from(*h);
+            }
+        }
+        total
     }
 
     /// The mean of mood term `i` over the 10-day looks; 0.0 when there is none.
@@ -1008,25 +1568,104 @@ impl AliveTally {
         self.term_sums[i] / f64::from(self.term_n)
     }
 
-    /// (standing, unreadable, work, talk) as shares of every sampled person's waking hours.
-    fn waking_shares(&self) -> (f64, f64, f64, f64) {
+    /// Every sampled person's hours in each activity, added up.
+    fn pooled_hours(&self) -> [u64; ACTIVITIES] {
         let mut total = [0u64; ACTIVITIES];
         for hours in self.activity_hours.values() {
             for (t, h) in total.iter_mut().zip(hours) {
                 *t += u64::from(*h);
             }
         }
-        let waking = total.iter().sum::<u64>() - total[SLEEPING];
-        if waking == 0 {
-            return (0.0, 0.0, 0.0, 0.0);
+        total
+    }
+
+    /// The day-spread of each activity and how many people it reads (OST-334): see `report`.
+    pub fn day_spread(&self) -> (usize, [DaySpread; ACTIVITIES]) {
+        let hours: Vec<[u32; ACTIVITIES]> = self.activity_hours.values().copied().collect();
+        day_spread(&hours, self.day_min_hours)
+    }
+
+    /// (`want_hours`, `want_lift_share`) over the people the day-spread keys read: see `report`.
+    fn want_keys(&self) -> (f64, f64) {
+        let (lifted, all) = self
+            .want_hours
+            .iter()
+            .filter(|(id, _)| {
+                self.activity_hours
+                    .get(id)
+                    .is_some_and(|h| h.iter().sum::<u32>() >= self.day_min_hours)
+            })
+            .fold((0u64, 0u64), |(l, n), (_, h)| {
+                (l + u64::from(h.0), n + u64::from(h.1))
+            });
+        let share = if all == 0 {
+            0.0
+        } else {
+            lifted as f64 / all as f64
+        };
+        (all as f64, share)
+    }
+
+    /// The table behind OST-554, one row per group; shares are of the group's pooled sampled
+    /// hours, sleeping included, in `READABLE` order.
+    /// - `children`: every hour sampled while the person was a child (`Agent::is_child`).
+    /// - `adults`: every other sampled hour.
+    /// - `<disposition>_bottom`, `<disposition>_top` for each of `DISPOSITION_NAMES`: of the people
+    ///   with dispositions sampled at least `min_hours` hours while not a child, ordered by that
+    ///   core disposition (equal values: lower id first), the first and the last quarter (n / 4
+    ///   rounded down, so with fewer than four people there are no quartile rows). Only their
+    ///   hours as grown-ups count.
+    pub fn activity_table(&self) -> Vec<ActivityRow> {
+        let row = |group: String, people: usize, hours: &[u64; ACTIVITIES]| {
+            let n = hours.iter().sum::<u64>();
+            ActivityRow {
+                group,
+                people,
+                hours: n,
+                shares: hours.map(|h| if n == 0 { 0.0 } else { h as f64 / n as f64 }),
+            }
+        };
+        let grown: Vec<_> = self
+            .grown_hours
+            .iter()
+            .filter(|(_, (h, _))| h.iter().sum::<u32>() >= self.min_hours)
+            .collect();
+        let mut rows = vec![
+            row(
+                "children".to_string(),
+                self.stage_people[0].len(),
+                &self.stage_hours[0],
+            ),
+            row(
+                "adults".to_string(),
+                self.stage_people[1].len(),
+                &self.stage_hours[1],
+            ),
+        ];
+        let q = grown.len() / 4;
+        if q == 0 {
+            return rows;
         }
-        let share = |hours: u64| hours as f64 / waking as f64;
-        (
-            share(total[IDLE] + total[LOITERING]),
-            share(total[IDLE] + total[LOITERING] + total[GOING]),
-            share(total[WORKING]),
-            share(total[TALKING]),
-        )
+        for (d, name) in DISPOSITION_NAMES.iter().enumerate() {
+            let mut order = grown.clone();
+            order.sort_by(|a, b| a.1 .1[d].total_cmp(&b.1 .1[d]).then(a.0.cmp(b.0)));
+            let pool = |people: &[(&AgentId, &Grown)]| {
+                let mut total = [0u64; ACTIVITIES];
+                for (_, (h, _)) in people {
+                    for (t, x) in total.iter_mut().zip(h) {
+                        *t += u64::from(*x);
+                    }
+                }
+                total
+            };
+            rows.push(row(format!("{name}_bottom"), q, &pool(&order[..q])));
+            rows.push(row(
+                format!("{name}_top"),
+                q,
+                &pool(&order[order.len() - q..]),
+            ));
+        }
+        rows
     }
 
     /// (`day_distance`, `act_entropy_sd`) over the people sampled at least `min_hours` hours;
@@ -1070,6 +1709,63 @@ impl AliveTally {
             .collect();
         (median(&distance), f64::from(std_dev(&entropy)))
     }
+}
+
+/// One activity's spread over people (OST-334), in points (0 to 100) of each person's own sampled
+/// hours: the mean, least and greatest share, and the 90th percentile minus the 10th (ranks
+/// floor(q * (n - 1)) once sorted).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DaySpread {
+    pub mean: f64,
+    pub min: f64,
+    pub max: f64,
+    pub spread: f64,
+}
+
+/// How many of `hours` (each person's sampled hours by activity, `READABLE` order) were sampled
+/// at least `min_hours` hours, and the `DaySpread` of each activity over them; all zero when
+/// none was. Pure, so a probe can pool the people of several runs and read them alike.
+pub fn day_spread(hours: &[[u32; ACTIVITIES]], min_hours: u32) -> (usize, [DaySpread; ACTIVITIES]) {
+    let mixes: Vec<[f64; ACTIVITIES]> = hours
+        .iter()
+        .filter(|h| h.iter().sum::<u32>() >= min_hours.max(1))
+        .map(|h| {
+            let n = f64::from(h.iter().sum::<u32>());
+            h.map(|c| f64::from(c) / n * 100.0)
+        })
+        .collect();
+    let mut out = [DaySpread::default(); ACTIVITIES];
+    if mixes.is_empty() {
+        return (0, out);
+    }
+    for (k, d) in out.iter_mut().enumerate() {
+        let mut v: Vec<f64> = mixes.iter().map(|m| m[k]).collect();
+        v.sort_by(f64::total_cmp);
+        let at = |pct: usize| v[(v.len() - 1) * pct / 100];
+        *d = DaySpread {
+            mean: v.iter().sum::<f64>() / v.len() as f64,
+            min: v[0],
+            max: v[v.len() - 1],
+            spread: at(90) - at(10),
+        };
+    }
+    (mixes.len(), out)
+}
+
+/// (standing, unreadable, work, talk) as shares of the waking hours (all but sleeping) in
+/// `total`; all 0.0 when there are none.
+fn waking_shares(total: &[u64; ACTIVITIES]) -> (f64, f64, f64, f64) {
+    let waking = total.iter().sum::<u64>() - total[SLEEPING];
+    if waking == 0 {
+        return (0.0, 0.0, 0.0, 0.0);
+    }
+    let share = |hours: u64| hours as f64 / waking as f64;
+    (
+        share(total[IDLE] + total[LOITERING]),
+        share(total[IDLE] + total[LOITERING] + total[GOING]),
+        share(total[WORKING]),
+        share(total[TALKING]),
+    )
 }
 
 /// Population standard deviation (divide by n, not n - 1: these are everyone present).

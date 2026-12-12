@@ -108,6 +108,7 @@ fn all_nine_intended_shores_are_reinspected() {
     w.agents[i].set_activity(Activity::Drinking {
         ticks_left: 40,
         back: None,
+        source: None,
     });
     for n in 0..20 {
         w.meta.tick = 9 * hf_sim::time::TICKS_PER_HOUR + n;
@@ -166,6 +167,7 @@ fn crowded_intended_and_unrelated_notes_respect_full_memory_budget() {
     w.agents[i].set_activity(Activity::Drinking {
         ticks_left: 40,
         back: None,
+        source: None,
     });
     for n in 0..20 {
         w.meta.tick = 9 * hf_sim::time::TICKS_PER_HOUR + n;

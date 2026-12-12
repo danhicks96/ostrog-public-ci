@@ -47,6 +47,9 @@ pub struct Prepared {
 
 /// Capture the world and copy the chronicle (both must happen on the simulation thread).
 pub fn prepare(world: &World, chronicle: &mut Chronicle, dir: &Path) -> Result<Prepared> {
+    // A caller can save immediately after a construction step, before a Session write.
+    // The order ID makes persisting the same provenance again safe.
+    chronicle.record_tick(&[], &world.surface_builds)?;
     let snap = Snapshot::capture(world);
     let world_bytes = encode(&snap)?;
     let chron = match chronicle.path() {
@@ -149,6 +152,11 @@ pub fn write(world: &World, chronicle: &mut Chronicle, dir: &Path) -> Result<()>
 }
 
 /// Verify a save directory without loading it. Returns the manifest.
+///
+/// Checks the manifest, both file hashes, and that the chronicle records nothing after the
+/// manifest's tick: two saves stitched together pass the hashes once the manifest is edited to
+/// match, yet resume refuses the pair (#981). The world is not decoded, so a manifest whose seed
+/// or tick alone was edited still passes here and is refused on load.
 pub fn verify(dir: &Path) -> Result<Manifest> {
     let m: Manifest =
         serde_json::from_slice(&fs::read(dir.join("manifest.json")).context("manifest missing")?)?;
@@ -172,7 +180,39 @@ pub fn verify(dir: &Path) -> Result<Manifest> {
     if chron_sha != m.chronicle_sha256 {
         bail!("chronicle.sqlite does not match manifest (corrupt or interrupted write)");
     }
+    if let Some(mt) = recorded_last_tick(&dir.join("chronicle.sqlite"))
+        .context("the save's chronicle could not be read")?
+    {
+        if mt > m.tick {
+            bail!(
+                "chronicle is ahead of the world ({} > {}): the files are from different saves",
+                mt,
+                m.tick
+            );
+        }
+    }
     Ok(m)
+}
+
+/// The last tick a save's chronicle file records, read in place without sidecar files (one
+/// indexed lookup). A chronicle with no history table yet, as the load path would create it,
+/// records nothing.
+fn recorded_last_tick(path: &Path) -> Result<Option<u64>> {
+    use rusqlite::OpenFlags;
+    let c = rusqlite::Connection::open_with_flags(
+        immutable_uri(path)?,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+    )?;
+    let has_history: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'real_history')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_history {
+        return Ok(None);
+    }
+    let last: Option<i64> = c.query_row("SELECT MAX(tick) FROM real_history", [], |r| r.get(0))?;
+    Ok(last.map(|t| t.max(0) as u64))
 }
 
 /// Load a save. Runs the migration chain if the format is older. The chronicle is opened
@@ -207,14 +247,8 @@ fn read_verified(dir: &Path, m: Manifest) -> Result<(World, Chronicle)> {
     // The save's chronicle file is never opened for writing: it is copied into a fresh
     // working chronicle so the save on disk stays byte-identical to its manifest.
     let mut chronicle = Chronicle::working()?;
-    {
-        let src = rusqlite::Connection::open_with_flags(
-            dir.join("chronicle.sqlite"),
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-        )?;
-        let backup = rusqlite::backup::Backup::new(&src, &mut chronicle.conn)?;
-        backup.run_to_completion(1024, std::time::Duration::from_millis(0), None)?;
-    }
+    copy_recorded_chronicle(&dir.join("chronicle.sqlite"), &mut chronicle.conn)
+        .context("the save's chronicle could not be read")?;
     // The backup replaces the freshly initialized schema with the save's older one. Re-apply
     // additive tables and indexes before simulation can record events introduced since the save.
     chronicle.ensure_schema()?;
@@ -228,6 +262,59 @@ fn read_verified(dir: &Path, m: Manifest) -> Result<(World, Chronicle)> {
         }
     }
     Ok((world, chronicle))
+}
+
+/// Copy a save's verified chronicle file into `dst`, reading only that file.
+///
+/// The file carries the working chronicle's WAL flag, so an ordinary read-only open needs a
+/// shared-memory file beside it: in a read-only folder it fails, and beside a stale one left
+/// by another reader it can wait forever. Its bytes were just checked against the manifest and
+/// nothing writes a save in place, so it is opened as immutable: no locks, no sidecar files
+/// read or created. The copy gives up after a bounded wait instead of retrying for ever.
+fn copy_recorded_chronicle(path: &Path, dst: &mut rusqlite::Connection) -> Result<()> {
+    use rusqlite::backup::{Backup, StepResult};
+    use rusqlite::OpenFlags;
+    let src = rusqlite::Connection::open_with_flags(
+        immutable_uri(path)?,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+    )?;
+    let backup = Backup::new(&src, dst)?;
+    let mut waits = 0;
+    loop {
+        match backup.step(1024)? {
+            StepResult::Done => return Ok(()),
+            StepResult::More => waits = 0,
+            _ if waits < 50 => {
+                waits += 1;
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            _ => bail!("the chronicle stayed locked for a second"),
+        }
+    }
+}
+
+/// A read-only, immutable SQLite URI for `path` (absolute, `/`-separated, percent-encoded).
+fn immutable_uri(path: &Path) -> Result<String> {
+    use std::fmt::Write;
+    let absolute = std::path::absolute(path)?;
+    let text = absolute
+        .to_str()
+        .ok_or_else(|| anyhow!("the save's path is not valid Unicode"))?
+        .replace('\\', "/");
+    let mut uri = String::from("file://");
+    if !text.starts_with('/') {
+        uri.push('/'); // a Windows drive: file:///C:/...
+    }
+    for b in text.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' | b':' => {
+                uri.push(b as char)
+            }
+            _ => write!(uri, "%{b:02X}")?,
+        }
+    }
+    uri.push_str("?mode=ro&immutable=1");
+    Ok(uri)
 }
 
 /// Ring slot paths `base.0.hfsave` .. `base.{n-1}.hfsave`.

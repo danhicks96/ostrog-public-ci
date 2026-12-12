@@ -91,8 +91,12 @@ impl World {
             switches: 0,
             last_meal: None,
             last_sleep: self.meta.tick,
+            last_bed: None,
             bereaved: Vec::new(),
             aims: Default::default(),
+            intent: Default::default(),
+            experience: Default::default(),
+            cooperation: Default::default(),
             work_cooldowns: Default::default(),
             tool: None,
             weapon: None,
@@ -118,6 +122,7 @@ impl World {
             leaving: false,
             bound_for: None,
             stuck_leaving: 0,
+            mud_on_feet: 0,
             genome,
             mother: None,
             father: None,
@@ -186,6 +191,8 @@ impl World {
             conditions: Vec::new(),
             named_at: None,
             told: Vec::new(),
+            home_from_road: 0,
+            fears: Default::default(),
             conscience: Default::default(),
         });
         if human {
@@ -206,7 +213,7 @@ impl World {
         let id = self.alloc_agent_id();
         let tick = self.meta.tick;
         let mut r = stream(self.meta.seed, &[purpose::AGENT_BIRTH, id.0 as u64, tick]);
-        let (mg, fg, pos, community, kind, mother_kind, mother_rite, mother_culture, body) = {
+        let (parents, pos, community, kind, mother_kind, mother_rite, mother_culture, body) = {
             let m = self.agents.iter().find(|a| a.id == mother)?;
             let f = self.agents.iter().find(|a| a.id == father)?;
             // A child of two kinds is one parent's kind whole, drawn even (P9, decision 1):
@@ -217,8 +224,7 @@ impl World {
                 m
             };
             (
-                m.genome,
-                f.genome,
+                [(mother, m.people, m.genome), (father, f.people, f.genome)],
                 m.pos,
                 m.community,
                 of.people,
@@ -228,7 +234,7 @@ impl World {
                 (m.people != f.people).then_some(of.genome.body),
             )
         };
-        let mut genome = crate::genetics::Genome::inherit(&mg, &fg, &mut r);
+        let mut genome = crate::lineage::child(self, id, parents, &mut r);
         if let Some(b) = body {
             genome.body = b;
         }
@@ -267,8 +273,12 @@ impl World {
             switches: 0,
             last_meal: None,
             last_sleep: tick,
+            last_bed: None,
             bereaved: Vec::new(),
             aims: Default::default(),
+            intent: Default::default(),
+            experience: Default::default(),
+            cooperation: Default::default(),
             work_cooldowns: Default::default(),
             tool: None,
             weapon: None,
@@ -294,6 +304,7 @@ impl World {
             leaving: false,
             bound_for: None,
             stuck_leaving: 0,
+            mud_on_feet: 0,
             genome,
             mother: Some(mother),
             father: Some(father),
@@ -352,6 +363,8 @@ impl World {
             conditions: Vec::new(),
             named_at: None,
             told: Vec::new(),
+            home_from_road: 0,
+            fears: Default::default(),
             conscience: Default::default(),
         });
         if let Some(c) = community {
@@ -530,13 +543,69 @@ impl World {
         at: TilePos,
         community: Option<crate::ids::CommunityId>,
     ) -> Vec<crate::ids::AgentId> {
+        let positions = self.party_positions(n, at);
+        self.arrive_at_positions(positions, community)
+    }
+
+    fn party_positions(&self, n: usize, at: TilePos) -> Vec<TilePos> {
+        (0..n as i32)
+            .map(|i| {
+                self.grid.surface(
+                    (at.x + (i % 4) - 2).clamp(1, self.grid.width - 2),
+                    (at.y + (i / 4)).clamp(1, self.grid.height - 2),
+                )
+            })
+            .collect()
+    }
+
+    /// External arrivals need actual dry footholds, not merely a reachable anchor. Keep the
+    /// ordinary spread when it is safe, or step onto a nearby dry tile. If the entire party
+    /// cannot enter, record nobody. Founding parties and cavern arrivals keep their own setup.
+    pub(crate) fn arrive_party_from_edge(
+        &mut self,
+        n: usize,
+        at: TilePos,
+        home: TilePos,
+    ) -> Option<Vec<crate::ids::AgentId>> {
+        self.ensure_nav();
+        let mut positions = Vec::with_capacity(n);
+        let spread = self.party_positions(n, at);
+        for &nominal in &spread {
+            let mut candidates = (0_i32..=4).flat_map(|radius| {
+                (-radius..=radius).flat_map(move |dy| {
+                    (-radius..=radius).filter_map(move |dx| {
+                        (dx.abs().max(dy.abs()) == radius).then_some((dx, dy))
+                    })
+                })
+            });
+            let (dx, dy) = candidates.find(|&(dx, dy)| {
+                let x = nominal.x + dx;
+                let y = nominal.y + dy;
+                if !(1..self.grid.width - 1).contains(&x) || !(1..self.grid.height - 1).contains(&y)
+                {
+                    return false;
+                }
+                let p = self.grid.surface(x, y);
+                !positions.contains(&p)
+                    && (p == nominal || !spread.contains(&p))
+                    && self.grid.walkable(p)
+                    && !self.grid.get(p).is_water()
+                    && !self.grid.over_head(p)
+                    && crate::par::path_between(self, p, home).is_some()
+            })?;
+            positions.push(self.grid.surface(nominal.x + dx, nominal.y + dy));
+        }
+        Some(self.arrive_at_positions(positions, None))
+    }
+
+    fn arrive_at_positions(
+        &mut self,
+        positions: Vec<TilePos>,
+        community: Option<crate::ids::CommunityId>,
+    ) -> Vec<crate::ids::AgentId> {
         let tick = self.meta.tick;
-        let mut ids = Vec::new();
-        for i in 0..n as i32 {
-            let p = self.grid.surface(
-                (at.x + (i % 4) - 2).clamp(1, self.grid.width - 2),
-                (at.y + (i / 4)).clamp(1, self.grid.height - 2),
-            );
+        let mut ids = Vec::with_capacity(positions.len());
+        for p in positions {
             let id = self.spawn_agent(Species::Person, p);
             if let Some(c) = community {
                 self.join_community(id, c);

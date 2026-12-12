@@ -4,7 +4,7 @@
 use crate::ids::TilePos;
 use crate::items::ItemPlace;
 use crate::mind::knowledge::Known;
-use crate::mind::perception::line_of_sight;
+use crate::mind::perception::line_of_sight_by;
 use crate::mind::{Evidence, Observation, ObservationKind};
 use crate::structures::StructureKind;
 use crate::world::TileFlags;
@@ -403,7 +403,13 @@ pub fn sight_radius(w: &World, a: &crate::agents::Agent, tick: u64) -> i32 {
     } else {
         lit
     };
-    a.species_def().sight_radius(light)
+    use crate::body::Part;
+    (a.species_def().sight_radius(light) as f32 * a.body.sensory_share([Part::EYE_L, Part::EYE_R]))
+        .round() as i32
+}
+fn hearing(a: &crate::agents::Agent) -> f32 {
+    use crate::body::Part;
+    a.body.sensory_share([Part::EAR_L, Part::EAR_R])
 }
 
 /// What one looker takes away from a look. Computed from a shared read-only view of the
@@ -411,6 +417,7 @@ pub fn sight_radius(w: &World, a: &crate::agents::Agent, tick: u64) -> i32 {
 /// so the thread count changes only how long a look takes, never what it notes (#428, D55;
 /// WP-01 slice 1.2: the per-looker work is ~75 % of the 500-person mean tick).
 struct LookOut {
+    contacts: crate::view::senses::Contacts,
     /// The community whose map-cells this looker explores.
     community: Option<crate::ids::CommunityId>,
     /// Expert observations, in the order they were noticed.
@@ -429,6 +436,9 @@ struct LookOut {
     wet: Option<TilePos>,
     /// Expert cues for the traced person only.
     percepts: Vec<crate::why::Percept>,
+    /// The death of the nearest body left lying that this looker smells (OST-466, D116).
+    stench: Option<crate::ids::EventId>,
+    meal_scent: Option<TilePos>,
 }
 
 pub fn step(w: &mut World) {
@@ -450,12 +460,12 @@ pub fn step(w: &mut World) {
     let needed: std::collections::BTreeSet<Cell> = lookers
         .iter()
         .flat_map(|&i| {
-            // As far as any of their senses could reach (P4).
+            // As far as any of their senses could reach (P4), a meal's smell included (D116).
             let sp = w.agents[i].species_def();
             let reach = sp
                 .sight_radius(1.0)
                 .max(sp.hearing_radius())
-                .max(sp.smell_radius());
+                .max(COOKING_REACH + sp.smell_radius());
             Index::near(w.agents[i].pos, reach)
         })
         .collect();
@@ -473,9 +483,59 @@ pub fn step(w: &mut World) {
     } else {
         Vec::new()
     };
-    let outs = crate::par::map(&lookers, |&i| look(w, i, tick, &index, &stores, &stuck));
-    for (&i, out) in lookers.iter().zip(outs) {
-        apply(w, i, tick, out);
+    let bodies = lying(w, tick);
+    let mut outs = crate::par::map(&lookers, |&i| {
+        look(w, i, tick, &index, &stores, &stuck, &bodies)
+    });
+    if let Some(trace) = &mut w.sense_trace {
+        if tick.is_multiple_of(200) {
+            trace
+                .looks
+                .retain(|_, c| c.0.iter().any(|r| tick.saturating_sub(r.tick) <= 40));
+            trace
+                .sounds
+                .retain(|_, c| c.iter().any(|r| tick.saturating_sub(r.tick) <= 100));
+        }
+        for (&i, out) in lookers.iter().zip(&mut outs) {
+            trace
+                .looks
+                .insert(w.agents[i].id, std::mem::take(&mut out.contacts));
+        }
+    }
+    // Small batches are cheaper to apply directly. For a crowd, no two jobs own the
+    // same looking agent. Keep exploration, the inspect trace, and hazards ordered.
+    let learning = w.policy.learning;
+    let senses = w.policy.remembers_senses();
+    let travel = learning && w.policy.version >= 4;
+    let notes: usize = outs.iter().map(|out| out.notes.len()).sum();
+    if lookers.len() < 4 || notes < 256 {
+        for (&i, out) in lookers.iter().zip(outs) {
+            let shared = apply_agent(&mut w.agents[i], tick, out, learning, senses, travel);
+            apply_shared(w, i, shared);
+        }
+        return;
+    }
+    let mut tail = &mut w.agents[..];
+    let mut next = 0;
+    let jobs: Vec<_> = lookers
+        .iter()
+        .copied()
+        .zip(outs)
+        .map(|(i, out)| {
+            // Lookers are in ascending roster index and contain no duplicates.
+            let (a, rest) = std::mem::take(&mut tail)[i - next..]
+                .split_first_mut()
+                .expect("looker's roster index");
+            tail = rest;
+            next = i + 1;
+            (a, out)
+        })
+        .collect();
+    let shared = crate::par::map_owned(jobs, |(a, out)| {
+        apply_agent(a, tick, out, learning, senses, travel)
+    });
+    for (i, out) in lookers.into_iter().zip(shared) {
+        apply_shared(w, i, out);
     }
 }
 
@@ -488,8 +548,12 @@ fn look(
     ix: &Index,
     st: &std::collections::BTreeMap<crate::ids::CommunityId, SharedStore>,
     stuck: &[StuckSite],
+    bodies: &[(TilePos, crate::ids::EventId)],
 ) -> LookOut {
+    use crate::view::senses::Channel;
+    let tracing = w.sense_trace.is_some();
     let mut out = LookOut {
+        contacts: Default::default(),
         community: None,
         expert: Vec::new(),
         notes: Vec::new(),
@@ -499,6 +563,8 @@ fn look(
         forgets: Vec::new(),
         wet: None,
         percepts: Vec::new(),
+        stench: None,
+        meal_scent: None,
     };
     let me = w.agents[i].pos;
     out.community = w.agents[i].community;
@@ -508,34 +574,87 @@ fn look(
     // living things.
     let sp = w.agents[i].species_def();
     let sight = sight_radius(w, &w.agents[i], tick);
-    let hear = sp.hearing_radius();
+    let hear = (sp.hearing_radius() as f32 * hearing(&w.agents[i])).round() as i32;
     let smell = sp.smell_radius();
-    let reach = sight.max(hear).max(smell);
+    // Strong smells (D110, D116): the hungry heed a meal's smell, everyone a body's.
+    let cooking = cooking_reach(&w.agents[i], smell);
+    let reach = sight.max(hear).max(smell).max(cooking);
     let grid = &w.grid;
     let d = |p: TilePos| (p.x - me.x).abs().max((p.y - me.y).abs());
     // Line of sight is most of a look's cost, and many things share a tile (a stockpile's
     // items, a crowd): each tile's answer is worked out once a look (#205).
     let side = (2 * sight + 1).max(1) as usize;
     let los_memo = std::cell::RefCell::new(vec![0u8; side * side]);
+    let slot = |p: TilePos| (p.y - me.y + sight) as usize * side + (p.x - me.x + sight) as usize;
+    // Rays across this same immutable square share intermediate tiles. Cache a tile's
+    // opacity as well as a target's visibility, keeping the identical Bresenham path.
     let sees = |p: TilePos| {
         if p.z != me.z || d(p) > sight {
             return false;
         }
-        let at = (p.y - me.y + sight) as usize * side + (p.x - me.x + sight) as usize;
+        const VISIBLE: u8 = 1;
+        const HIDDEN: u8 = 2;
+        const TARGET: u8 = VISIBLE | HIDDEN;
+        const VISITED: u8 = 4;
+        const BLOCKED: u8 = 8;
+        let at = slot(p);
         let mut memo = los_memo.borrow_mut();
-        if memo[at] == 0 {
-            memo[at] = if line_of_sight(grid, me, p) { 1 } else { 2 };
+        if memo[at] & TARGET == 0 {
+            let lit = line_of_sight_by(me, p, |through| {
+                let m = &mut memo[slot(through)];
+                if *m & VISITED == 0 {
+                    *m |= VISITED;
+                    if grid.get(through).blocks_sight() {
+                        *m |= BLOCKED;
+                    }
+                }
+                *m & BLOCKED != 0
+            });
+            memo[at] |= if lit { VISIBLE } else { HIDDEN };
         }
-        memo[at] == 1
+        memo[at] & VISIBLE != 0
     };
     let near = |p: TilePos, r: i32| p.z == me.z && d(p) <= r;
-    // Items on the ground: seen, or food smelled.
+    // Items on the ground: seen, or food smelled (keen smell), or a meal smelled by the
+    // hungry (OST-467).
     for c in Index::near(me, reach) {
         for &(k, p, tag) in ix.items.get(&c).into_iter().flatten() {
             let food = matches!(k, Known::Item(id) if ix.food.contains(&id));
-            if (food && near(p, smell)) || sees(p) {
+            if w.policy.remembers_senses()
+                && cooking > 0
+                && tag == crate::items::ItemKind::Meal as u16
+                && out.meal_scent.is_none_or(|at| me.dist(p) < me.dist(at))
+                && smells(grid, p, me, cooking)
+            {
+                out.meal_scent = Some(p);
+            }
+            if (food && near(p, smell))
+                || sees(p)
+                || (cooking > 0
+                    && tag == crate::items::ItemKind::Meal as u16
+                    && smells(grid, p, me, cooking))
+            {
                 seen.push((k, p, tag));
             }
+        }
+    }
+    out.stench = stench(grid, me, smell, bodies);
+    if tracing {
+        for &(k, p, tag) in &seen {
+            if sees(p) {
+                out.contacts.note(me, p, Channel::Sight, "item", tick);
+            }
+            if matches!(k,Known::Item(id) if ix.food.contains(&id)) && near(p, smell) {
+                out.contacts.note(me, p, Channel::Smell, "food", tick);
+            } else if cooking > 0
+                && tag == crate::items::ItemKind::Meal as u16
+                && smells(grid, p, me, cooking)
+            {
+                out.contacts.note(me, p, Channel::Smell, "meal", tick);
+            }
+        }
+        if let Some((p, _)) = bodies.iter().find(|(_, id)| Some(*id) == out.stench) {
+            out.contacts.note(me, *p, Channel::Smell, "stench", tick);
         }
     }
     // The community's store is shared knowledge: members know what sits on their own
@@ -557,6 +676,7 @@ fn look(
             }
         }
     }
+    let local_start = seen.len();
     // Food plants with fruit, structures (beds, hearths, stockpiles), and other people.
     for c in Index::near(me, reach) {
         for &(k, p, tag) in ix.plants.get(&c).into_iter().flatten() {
@@ -601,6 +721,40 @@ fn look(
             n += 1;
             keep[n - 1]
         });
+    }
+    if tracing {
+        for &(key, p, _) in &seen[local_start..] {
+            let fruit = matches!(key, Known::FoodPlant(_));
+            if sees(p) {
+                out.contacts.note(
+                    me,
+                    p,
+                    Channel::Sight,
+                    if fruit { "fruit" } else { "structure" },
+                    tick,
+                );
+            }
+            if fruit && near(p, smell) {
+                out.contacts.note(me, p, Channel::Smell, "fruit", tick);
+            }
+        }
+        for &(_, p, _) in &others {
+            if sees(p) {
+                out.contacts.note(me, p, Channel::Sight, "creature", tick);
+            }
+            if near(p, smell) {
+                out.contacts.note(me, p, Channel::Smell, "creature", tick);
+            }
+            if near(p, hear)
+                && ix.agents.get(&cell(p)).is_some_and(|group| {
+                    group
+                        .iter()
+                        .any(|(j, _, q, _)| *q == p && *j != i && ix.awake.contains(j))
+                })
+            {
+                out.contacts.note(me, p, Channel::Hearing, "activity", tick);
+            }
+        }
     }
     seen.extend(others);
     // A look-alike plant is food to whoever does not know it for one (#286): filtered
@@ -775,6 +929,13 @@ fn look(
             reading: None,
         });
         out.wet = Some(p);
+        if tracing {
+            if me == p {
+                out.contacts.note(me, p, Channel::Touch, "water", tick);
+            } else if sees(p) {
+                out.contacts.note(me, p, Channel::Sight, "water", tick);
+            }
+        }
     }
     let traced = w.why_target() == Some(w.agents[i].id);
     let due = (tick / STRIPE as u64 + i as u64).is_multiple_of(EXPERT_EVERY);
@@ -795,12 +956,22 @@ fn look(
     // sweep, so the sweep saw the fresh position (which matches the index wherever it is
     // visible) and kept it. Skipping noted keys here is the same outcome without applying
     // the notes twice.
-    let noted: std::collections::BTreeSet<Known> = out.notes.iter().map(|&(k, _, _)| k).collect();
+    // Missing people or water are not corrected by this sweep.
+    let tracks_missing = |k: &Known| {
+        matches!(
+            k,
+            Known::Item(_) | Known::FoodPlant(_) | Known::Structure(_)
+        )
+    };
+    let noted: std::collections::BTreeSet<Known> = out
+        .notes
+        .iter()
+        .filter_map(|&(k, _, _)| tracks_missing(&k).then_some(k))
+        .collect();
     let a = &w.agents[i];
     out.forgets = a
         .knowledge
-        .map
-        .iter()
+        .iter_kind(tracks_missing)
         .filter(|(k, b)| {
             if noted.contains(*k) {
                 return false;
@@ -821,9 +992,76 @@ fn look(
     out
 }
 
-/// The calling-thread half of a look: `out`, computed in parallel by `look`, applied in
-/// looker order, so every write lands exactly where the serial pass put it.
-fn apply(w: &mut World, i: usize, tick: u64, out: LookOut) {
+struct SharedLook {
+    community: Option<crate::ids::CommunityId>,
+    percepts: Vec<crate::why::Percept>,
+    wet: Option<TilePos>,
+}
+
+/// These writes concern only one person's own knowledge and learning.
+fn apply_agent(
+    a: &mut crate::agents::Agent,
+    tick: u64,
+    out: LookOut,
+    learning: bool,
+    senses: bool,
+    travel: bool,
+) -> SharedLook {
+    if travel {
+        a.experience.visit(a.pos, tick);
+    }
+    if senses {
+        use crate::experience::senses::{notice, Sense};
+        if let Some(p) = out.meal_scent {
+            notice(a, tick, Sense::Cooking, p, 1.);
+        }
+        if out.stench.is_some() {
+            notice(a, tick, Sense::Stench, a.pos, -1.);
+        }
+        if let Some(p) = out.wet.filter(|p| *p == a.pos) {
+            notice(a, tick, Sense::WetGround, p, -(1. - 0.6 * a.needs.warmth));
+        }
+    }
+    for o in out.expert {
+        a.learning.observe(o);
+    }
+    for (k, p, tag) in out.notes {
+        a.knowledge.note(k, p, tick, tag);
+    }
+    if let Some((p, tag)) = out.water_note {
+        a.knowledge.note(Known::Water(p), p, tick, tag);
+    }
+    if let Some(obs) = out.water_obs {
+        a.learning.observe(obs);
+    }
+    for p in out.foul {
+        a.knowledge
+            .note(Known::Water(p), p, tick, crate::floods::TAG_WATER_FOUL);
+    }
+    for k in out.forgets {
+        // A bare bush contradicts a particular tip even if seen before
+        // starting to gather. Ordinary peripheral changes are not failures.
+        if learning && a.experience.reported(k) {
+            if let Known::FoodPlant(pos) = k {
+                crate::experience::depleted(a, tick, k, pos);
+            }
+        }
+        a.knowledge.forget(k);
+    }
+    // Refreshed while it is smelled, never stacked: one thought, not one a look.
+    if let Some(death) = out.stench {
+        a.thoughts
+            .add(crate::mind::ThoughtKind::Stench, tick, Some(death));
+    }
+    SharedLook {
+        community: out.community,
+        percepts: out.percepts,
+        wet: out.wet,
+    }
+}
+
+/// Apply shared consequences in roster order, after the independent personal updates.
+fn apply_shared(w: &mut World, i: usize, out: SharedLook) {
     let me = w.agents[i].pos;
     // What the community has seen of the map: the cell stood in and its neighbours.
     if let Some(cid) = out.community {
@@ -844,27 +1082,321 @@ fn apply(w: &mut World, i: usize, tick: u64, out: LookOut) {
             }
         }
     }
-    let a = &mut w.agents[i];
-    for o in out.expert {
-        a.learning.observe(o);
-    }
-    for (k, p, tag) in out.notes {
-        a.knowledge.note(k, p, tick, tag);
-    }
-    if let Some((p, tag)) = out.water_note {
-        a.knowledge.note(Known::Water(p), p, tick, tag);
-    }
-    if let Some(obs) = out.water_obs {
-        a.learning.observe(obs);
-    }
-    for p in out.foul {
-        a.knowledge
-            .note(Known::Water(p), p, tick, crate::floods::TAG_WATER_FOUL);
-    }
-    for k in out.forgets {
-        a.knowledge.forget(k);
-    }
     if let Some(p) = out.wet {
         crate::systems::hazards::observe_water(w, i, p);
+    }
+}
+
+// ---- Smell (OST-466, OST-467, D110, D116) ----
+//
+// Ordinary smell for every kind with a nose, humans included: a strong smell reaches out to its
+// own reach, less `SMELL_WALL_COST` tiles for each solid tile on the line from it, plus the
+// smeller's keen smell radius (`SpeciesDef::smell_radius`, 0 for humans). On one level only.
+// Smelled on each person's striped look (once a game-minute): what smells lingers, unlike a
+// scream. Two smells so far: a body left lying, and a meal on the ground, which only the hungry
+// heed.
+
+/// How far the smell of a body left lying carries in the open, in tiles (D116).
+pub const CARRION_REACH: i32 = 8;
+/// How far the smell of a meal carries in the open, in tiles (D116).
+pub const COOKING_REACH: i32 = 4;
+/// Tiles of reach a smell loses for each solid tile on the line (D116): air gets through the
+/// cracks of a built wall and under a shut door. Rock and soil cost the same, so only distance
+/// and the count of solid tiles stop a smell; there is no cost by material.
+pub const SMELL_WALL_COST: i32 = 1;
+/// A body smells once it has lain this long: half an hour, so it smells before the hour the
+/// dead lie ahead of their rite is up (#255) and anyone comes for it.
+pub const STINK_AFTER: u64 = crate::time::TICKS_PER_HOUR / 2;
+/// Fullness below which a person heeds the smell of food (OST-467). Mirrors the literal 0.5 of
+/// `hungry` in `systems/decide.rs` (the scoring context's `a.needs.hunger < 0.5`); change both
+/// together.
+pub const HEEDS_FOOD_BELOW: f32 = 0.5;
+
+/// Does a smell at `from` with `reach` reach `to`: same level, Chebyshev distance plus
+/// `SMELL_WALL_COST` for each solid tile between within reach. The wall trace only in range.
+fn smells(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, reach: i32) -> bool {
+    let d = (from.x - to.x).abs().max((from.y - to.y).abs());
+    if from.z != to.z || d > reach {
+        return false;
+    }
+    let most = (reach - d) / SMELL_WALL_COST.max(1);
+    d + SMELL_WALL_COST * walls_between(grid, from, to, most) <= reach
+}
+
+/// How far a meal's smell reaches this looker (OST-467): the cooking reach and their keen
+/// smell if they are hungry, else 0 (the fed pay it no heed).
+fn cooking_reach(a: &crate::agents::Agent, keen: i32) -> i32 {
+    if a.needs.hunger < HEEDS_FOOD_BELOW {
+        COOKING_REACH + keen
+    } else {
+        0
+    }
+}
+
+/// The death of the nearest body left lying whose smell reaches a looker at `me` with keen
+/// smell `keen` (OST-466), the first of equals in rite order.
+fn stench(
+    grid: &crate::world::WorldGrid,
+    me: TilePos,
+    keen: i32,
+    bodies: &[(TilePos, crate::ids::EventId)],
+) -> Option<crate::ids::EventId> {
+    bodies
+        .iter()
+        .filter(|&&(p, _)| smells(grid, p, me, CARRION_REACH + keen))
+        .min_by_key(|&&(p, _)| (p.x - me.x).abs().max((p.y - me.y).abs()))
+        .map(|&(_, death)| death)
+}
+
+/// The dead lying in the valley waiting for their rite, half an hour or more (the same bodies whose
+/// lying a day sickens those near, `health.rs`), with their deaths, in rite order. Gone to
+/// their rite or left unrested, they are off the list and smell no more.
+fn lying(w: &World, tick: u64) -> Vec<(TilePos, crate::ids::EventId)> {
+    w.rites_due
+        .iter()
+        .filter(|r| !r.away && tick.saturating_sub(r.since) >= STINK_AFTER)
+        .filter_map(|r| {
+            w.agents
+                .iter()
+                .find(|a| a.id == r.dead)
+                .map(|a| (a.pos, r.death))
+        })
+        .collect()
+}
+
+// ---- Hearing (OST-462, D110, D111) ----
+//
+// Ordinary hearing for every kind with ears, humans included: a loud sound reaches out to its
+// own loudness, less `WALL_COST` tiles for each solid tile on the line from it, plus the
+// listener's keen hearing radius (`SpeciesDef::hearing_radius`, 0 for humans). It is heard
+// whole or not at all, as a `Noise` observation at the source tile, awake or asleep: what a
+// sleeper does with it is OST-463's, what a parent does is OST-464's.
+
+/// How far a scream carries in the open, in tiles (D111).
+pub const SCREAM_LOUDNESS: i32 = 16;
+/// Tiles of reach a sound loses for each solid tile on the straight line from it (D111).
+pub const WALL_COST: i32 = 6;
+
+thread_local! {
+    static HEAR_CHECKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    static HEAR_TRACES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Sound-to-listener distance checks the hearing pass has made on this thread (cost tests).
+pub fn hear_checks() -> u64 {
+    HEAR_CHECKS.with(|c| c.get())
+}
+
+/// Wall traces the hearing pass has made on this thread: one per listener in a sound's reach.
+pub fn hear_traces() -> u64 {
+    HEAR_TRACES.with(|c| c.get())
+}
+
+/// One loud sound this tick: where it is, how far it carries in the open, and what made it.
+/// Transient (`World::sounds`), never saved.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sound {
+    pub at: TilePos,
+    pub loudness: i32,
+    pub kind: crate::mind::SoundKind,
+    /// Who made it, who then does not hear it as a noise.
+    pub source: Option<crate::ids::AgentId>,
+    /// The event it came with, kept on the observation so a later pass can tell whose cry.
+    pub event: Option<crate::ids::EventId>,
+}
+
+impl Sound {
+    pub fn scream(
+        at: TilePos,
+        source: Option<crate::ids::AgentId>,
+        event: Option<crate::ids::EventId>,
+    ) -> Sound {
+        Sound {
+            at,
+            loudness: crate::mind::SoundKind::Scream.loudness(),
+            kind: crate::mind::SoundKind::Scream,
+            source,
+            event,
+        }
+    }
+}
+
+/// Deaths that come without a cry: the body gives out. Every other death of a person in the
+/// valley is sudden (a fall, a beast, rock, water) and is screamed.
+fn quiet_death(cause: &str) -> bool {
+    matches!(
+        cause,
+        "old age" | "starvation" | "thirst" | "fever" | "poisoning" | "bled out" | "froze"
+    ) || cause.starts_with("turned to stone")
+}
+
+/// The tick's screams, from its events: a person wounded (not by frostbite, which creeps) or
+/// dying a sudden death cries out where it happened. One scream a person a tick, the first.
+fn screams(w: &World, out: &mut Vec<Sound>) {
+    use crate::events::EventKind;
+    for e in &w.last_events {
+        let agent = match &e.kind {
+            EventKind::Wounded { agent, kind, .. }
+                if kind != crate::body::WoundKind::Frostbite.label() =>
+            {
+                *agent
+            }
+            EventKind::Died { agent, cause } if !quiet_death(cause) => *agent,
+            _ => continue,
+        };
+        let Some(at) = e.at else {
+            continue;
+        };
+        if out.iter().any(|s| s.source == Some(agent)) {
+            continue;
+        }
+        let person = w
+            .agents
+            .iter()
+            .any(|a| a.id == agent && a.species == crate::agents::Species::Person);
+        if person {
+            out.push(Sound::scream(at, Some(agent), Some(e.id)));
+        }
+    }
+}
+
+/// Solid tiles on the Bresenham line between two tiles of one level, the ends not counted
+/// (the same line `line_of_sight` walks). Stops counting past `most`.
+fn walls_between(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, most: i32) -> i32 {
+    let (mut x0, mut y0) = (from.x, from.y);
+    let (x1, y1) = (to.x, to.y);
+    let dx = (x1 - x0).abs();
+    let dy = -(y1 - y0).abs();
+    let sx = if x0 < x1 { 1 } else { -1 };
+    let sy = if y0 < y1 { 1 } else { -1 };
+    let mut err = dx + dy;
+    let mut walls = 0;
+    loop {
+        if (x0, y0) == (x1, y1) {
+            return walls;
+        }
+        if (x0, y0) != (from.x, from.y) && grid.get(TilePos::new(x0, y0, from.z)).blocks_sight() {
+            walls += 1;
+            if walls > most {
+                return walls;
+            }
+        }
+        let e2 = 2 * err;
+        if e2 >= dy {
+            err += dy;
+            x0 += sx;
+        }
+        if e2 <= dx {
+            err += dx;
+            y0 += sy;
+        }
+    }
+}
+
+/// The hearing pass (OST-462), after `flush`: every living person, awake or asleep, against
+/// every sound of the tick. A distance check first (same level, within the sound's loudness
+/// plus their keen radius); only then the wall trace. Serial: a tick has at most a handful of
+/// sounds, most have none, and 20 sounds over 500 people is 10,000 subtractions, less than
+/// handing the work to the pool would cost. Heard noises are applied in roster order, each
+/// listener's in sound order.
+pub fn hear(w: &mut World) {
+    let mut sounds = std::mem::take(&mut w.sounds);
+    screams(w, &mut sounds);
+    if w.policy.remembers_senses() {
+        use crate::{events::EventKind, mind::SoundKind};
+        for e in &w.last_events {
+            let (agent, at) = match e.kind {
+                EventKind::Built { agent, at, .. } => (agent, at),
+                EventKind::Crafted { agent, .. } => {
+                    let Some(at) = e.at else { continue };
+                    (agent, at)
+                }
+                _ => continue,
+            };
+            sounds.push(Sound {
+                at,
+                loudness: SoundKind::Workshop.loudness(),
+                kind: SoundKind::Workshop,
+                source: Some(agent),
+                event: Some(e.id),
+            });
+        }
+    }
+    if sounds.is_empty() {
+        return;
+    }
+    let tick = w.meta.tick;
+    let (mut checks, mut traces) = (0u64, 0u64);
+    let mut heard: Vec<(usize, Observation)> = Vec::new();
+    for (i, a) in w.agents.iter().enumerate() {
+        if !a.alive || a.species != crate::agents::Species::Person {
+            continue;
+        }
+        let keen = a.species_def().hearing_radius();
+        let share = hearing(a);
+        if share == 0.0 {
+            continue;
+        }
+        for s in &sounds {
+            checks += 1;
+            let reach = ((s.loudness + keen) as f32 * share).round() as i32;
+            let d = (s.at.x - a.pos.x).abs().max((s.at.y - a.pos.y).abs());
+            if s.at.z != a.pos.z || d > reach || s.source == Some(a.id) {
+                continue;
+            }
+            traces += 1;
+            let felt = d + WALL_COST * walls_between(&w.grid, s.at, a.pos, (reach - d) / WALL_COST);
+            if felt > reach {
+                continue;
+            }
+            heard.push((
+                i,
+                Observation {
+                    tick,
+                    pos: s.at,
+                    kind: ObservationKind::Noise,
+                    // How loud it came: 1 at the source, falling to near 0 at the edge of reach.
+                    strength: 1.0 - felt as f32 / (reach + 1) as f32,
+                    evidence: Evidence::Direct,
+                    event: s.event,
+                    full: false,
+                    reading: Some(crate::mind::Reading::Heard(s.kind)),
+                },
+            ));
+        }
+    }
+    HEAR_CHECKS.with(|c| c.set(c.get() + checks));
+    HEAR_TRACES.with(|c| c.set(c.get() + traces));
+    for (i, o) in heard {
+        if let Some(trace) = &mut w.sense_trace {
+            let a = &w.agents[i];
+            let label = if matches!(
+                o.reading,
+                Some(crate::mind::Reading::Heard(crate::mind::SoundKind::Scream))
+            ) {
+                if w.policy.version >= 4 && w.policy.learning {
+                    use crate::experience::Response;
+                    match crate::experience::appraisal(a, w.policy.personality).0 {
+                        Response::Ignore => "cry · low interest",
+                        Response::Observe => "cry · curiosity",
+                        Response::Concern => "cry · concern",
+                        Response::Check => "cry",
+                    }
+                } else {
+                    "cry"
+                }
+            } else {
+                "workshop"
+            };
+            trace.transient(
+                a.id,
+                a.pos,
+                o.pos,
+                label,
+                tick,
+                crate::view::senses::Channel::Hearing,
+            );
+        }
+        w.agents[i].learning.observe(o);
     }
 }

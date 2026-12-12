@@ -35,7 +35,31 @@ class WindowsPackageTest(unittest.TestCase):
             self.assertEqual(package.returncode, 0, package.stdout + package.stderr)
             self._check_portable(checkout)
 
-    def _package(self, root, launcher=b"launcher"):
+    def test_missing_pack_data_is_refused(self):
+        # embed_pck=false: an export with no separate ostrog.pck has no game data in it,
+        # so packaging must stop before either ZIP is created.
+        with tempfile.TemporaryDirectory(prefix="hf-windows-package-") as raw:
+            checkout, package = self._package(Path(raw), pck="missing")
+            self.assertNotEqual(package.returncode, 0, package.stdout + package.stderr)
+            self.assertIn("ostrog.pck", package.stderr)
+            self.assertFalse((checkout / "releases/ostrog-windows-x64.zip").exists())
+            self.assertFalse((checkout / "releases/ostrog-windows-x64-portable.zip").exists())
+
+    def test_empty_pack_data_is_refused(self):
+        with tempfile.TemporaryDirectory(prefix="hf-windows-package-") as raw:
+            checkout, package = self._package(Path(raw), pck="empty")
+            self.assertNotEqual(package.returncode, 0, package.stdout + package.stderr)
+            self.assertIn("ostrog.pck", package.stderr)
+            self.assertFalse((checkout / "releases/ostrog-windows-x64-portable.zip").exists())
+
+    def test_wrong_magic_pack_data_is_refused(self):
+        with tempfile.TemporaryDirectory(prefix="hf-windows-package-") as raw:
+            checkout, package = self._package(Path(raw), pck="wrong-magic")
+            self.assertNotEqual(package.returncode, 0, package.stdout + package.stderr)
+            self.assertIn("GDPC", package.stderr)
+            self.assertFalse((checkout / "releases/ostrog-windows-x64-portable.zip").exists())
+
+    def _package(self, root, launcher=b"launcher", pck="valid"):
         checkout = root / "checkout"
         checkout.mkdir()
         (checkout / "tools").mkdir()
@@ -45,12 +69,26 @@ class WindowsPackageTest(unittest.TestCase):
             script.read_bytes().replace(b"\r\n", b"\n")
         )
         (checkout / "docs/privacy").mkdir(parents=True)
+        (checkout / "tools/release").mkdir()
+        (checkout / "tools/release/verify_windows_pck.sh").write_bytes(
+            (SOURCE_ROOT / "tools/release/verify_windows_pck.sh")
+            .read_bytes().replace(b"\r\n", b"\n")
+        )
         shutil.copy2(SOURCE_ROOT / "docs/REFERENCE.md", checkout / "docs/REFERENCE.md")
         shutil.copy2(
             SOURCE_ROOT / "docs/privacy/READ-ME-FIRST.txt",
             checkout / "docs/privacy/READ-ME-FIRST.txt",
         )
 
+        # The fake export honours embed_pck=false like the real one: the pack data lands
+        # beside the exe as ostrog.pck. The payload is 36 bytes starting with the GDPC
+        # magic, past the 32-byte plausible-header minimum the package script requires.
+        pck_lines = {
+            "valid": b"printf 'GDPCfixture-pack-data-for-tests-0000' > \"$(dirname \"$out\")/ostrog.pck\"\n",
+            "missing": b"",
+            "empty": b": > \"$(dirname \"$out\")/ostrog.pck\"\n",
+            "wrong-magic": b"printf 'XXXXfixture-pack-data-for-tests-0000' > \"$(dirname \"$out\")/ostrog.pck\"\n",
+        }
         godot = checkout / "tools/godot"
         godot.write_bytes(
             b"#!/usr/bin/env bash\n"
@@ -58,6 +96,7 @@ class WindowsPackageTest(unittest.TestCase):
             b"mkdir -p \"$(dirname \"$out\")\"\n"
             b"printf export > \"$out\"\n"
             b"printf bridge > \"$(dirname \"$out\")/hf_godot.dll\"\n"
+            + pck_lines[pck]
         )
         godot.chmod(0o755)
         target = checkout / "target/x86_64-pc-windows-msvc/release"
@@ -118,11 +157,14 @@ class WindowsPackageTest(unittest.TestCase):
         portable_archive = checkout / "releases/ostrog-windows-x64-portable.zip"
         self.assertTrue(app_archive.is_file())
         self.assertTrue(portable_archive.is_file())
+        with zipfile.ZipFile(app_archive) as package:
+            self.assertIn("ostrog-windows-x64/ostrog.pck", set(package.namelist()))
         with zipfile.ZipFile(portable_archive) as package:
             names = set(package.namelist())
             self.assertIn("ostrog-windows-x64-portable/ostrog-launcher.exe", names)
             self.assertIn("ostrog-windows-x64-portable/app/ostrog.exe", names)
             self.assertIn("ostrog-windows-x64-portable/app/hf_godot.dll", names)
+            self.assertIn("ostrog-windows-x64-portable/app/ostrog.pck", names)
             self.assertIn("ostrog-windows-x64-portable/data/.keep", names)
             self.assertIn("ostrog-windows-x64-portable/launcher.toml", names)
             # WP-09 9.12: the player's guide, byte for byte the generated one.

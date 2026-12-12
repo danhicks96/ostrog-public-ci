@@ -104,8 +104,8 @@ fn save_manifest_seed_edit_rejected_on_load() {
     let edited = txt.replace("\"seed\": 9,", "\"seed\": 10,");
     assert_ne!(edited, txt, "the edit must change the manifest seed line");
     std::fs::write(&mp, edited).unwrap();
-    // verify() stays hash-only by design: the files still match the manifest hashes,
-    // so it accepts; its printed seed/tick are manifest claims, not verified facts.
+    // verify() does not decode the world: the files still match the manifest hashes, so it
+    // accepts; its printed seed is a manifest claim, not a verified fact.
     assert!(save::verify(&path).is_ok());
     let err = match save::read(&path) {
         Ok(_) => panic!("a seed-edited manifest must be refused on load"),
@@ -136,6 +136,60 @@ fn save_manifest_tick_edit_rejected_on_load() {
         Err(e) => e.to_string(),
     };
     assert!(err.contains("tick"), "{err}");
+}
+
+#[test]
+fn a_save_stitched_from_two_saves_fails_verify() {
+    // Soak seed 1811043 (1409e18, #981): one save's world.bin with a later save's
+    // chronicle.sqlite, the manifest hash edited to match, passed verify and was then refused
+    // by resume ("chronicle is ahead of the world"). Verify now refuses it too.
+    let dir = tempfile::tempdir().unwrap();
+    let early = dir.path().join("early.hfsave");
+    let late = dir.path().join("late.hfsave");
+    let mut s = Session::new(small_world(9), Chronicle::in_memory().unwrap());
+    s.run(100).unwrap();
+    save::write(&s.world, &mut s.chronicle, &early).unwrap();
+    let early_tick = s.world.tick();
+    // Run on until the chronicle records something after the early save.
+    let mut ran = 0;
+    while s.chronicle.max_tick().unwrap().unwrap_or(0) as u64 <= early_tick {
+        s.run(1_200).unwrap();
+        ran += 1_200;
+        assert!(ran <= 10 * 28_800, "nothing was recorded in ten days");
+    }
+    save::write(&s.world, &mut s.chronicle, &late).unwrap();
+    // Intact control: both saves verify and load.
+    for p in [&early, &late] {
+        assert!(save::verify(p).is_ok());
+        assert!(save::read(p).is_ok());
+    }
+    let stitched = dir.path().join("stitched.hfsave");
+    std::fs::create_dir(&stitched).unwrap();
+    for f in ["world.bin", "manifest.json"] {
+        std::fs::copy(early.join(f), stitched.join(f)).unwrap();
+    }
+    std::fs::copy(
+        late.join("chronicle.sqlite"),
+        stitched.join("chronicle.sqlite"),
+    )
+    .unwrap();
+    let mut m = save::verify(&early).unwrap();
+    m.chronicle_sha256 = save::verify(&late).unwrap().chronicle_sha256;
+    std::fs::write(
+        stitched.join("manifest.json"),
+        serde_json::to_vec_pretty(&m).unwrap(),
+    )
+    .unwrap();
+    let err = save::verify(&stitched).unwrap_err().to_string();
+    assert!(err.contains("chronicle is ahead of the world"), "{err}");
+    let err = match save::read(&stitched) {
+        Ok(_) => panic!("a stitched save must be refused on load"),
+        Err(e) => e.to_string(),
+    };
+    assert!(err.contains("chronicle is ahead of the world"), "{err}");
+    // The ring passes over it to the newest save that verifies.
+    let pick = save::newest_valid(&[stitched.clone(), early.clone()]).unwrap();
+    assert_eq!(pick.0, early);
 }
 
 #[test]

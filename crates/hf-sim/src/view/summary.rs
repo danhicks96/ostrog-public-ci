@@ -94,6 +94,34 @@ const CHANGE_KINDS: [&str; 12] = [
     "role",
 ];
 
+/// A generic wildlife death is still real history, but is not a named life change.
+fn anonymous_wildlife_death(w: &World, e: &Event) -> Option<crate::agents::Species> {
+    let crate::events::EventKind::Died { agent, .. } = &e.kind else {
+        return None;
+    };
+    let a = w
+        .agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .find(|a| a.id == *agent)?;
+    (a.species != crate::agents::Species::Person
+        && a.kept.is_none()
+        && (a.named_at.is_some_and(|t| t > e.tick)
+            || a.name.chars().next().is_some_and(char::is_lowercase)))
+    .then_some(a.species)
+}
+
+/// Inside Catch Up, several anonymous creatures of the same kind dying for the same
+/// reason share one detail. The feed and full History keep their own presentation.
+fn catch_up_key(w: &World, e: &Event) -> Option<String> {
+    if let (Some(species), crate::events::EventKind::Died { cause, .. }) =
+        (anonymous_wildlife_death(w, e), &e.kind)
+    {
+        return Some(format!("wild_death:{species:?}:{cause}"));
+    }
+    crate::view::fold::key(e)
+}
+
 /// One life event of the catch-up card: who, the row it comes from, when, and its line.
 pub struct Change {
     /// The first person the row names (a pairing names the first of the two); `None` for a row
@@ -108,7 +136,7 @@ pub struct Change {
 /// deaths, births, pairings, arrivals, and so on through `CHANGE_KINDS`, ordered by that list,
 /// then by tick. Every line is narrated from a recorded row (D9), and only rows the viewer may
 /// be told of (view::known) are read. A role counts only the first time the person took it.
-/// Not wired into the card yet (#1445).
+/// Anonymous wildlife deaths appear among the folded details, not the named changes.
 pub fn changes(w: &World, c: &Chronicle, from: u64, to: u64) -> Result<Vec<Change>> {
     changes_i64(w, c, from as i64, to as i64)
 }
@@ -138,6 +166,9 @@ fn changes_i64(w: &World, c: &Chronicle, from: i64, to: i64) -> Result<Vec<Chang
         .into_iter()
         .filter_map(|(id, tick, kind, detail)| {
             let e = crate::view::history::event_from_row(id, tick, &detail)?;
+            if anonymous_wildlife_death(w, &e).is_some() {
+                return None;
+            }
             let rank = CHANGE_KINDS.iter().position(|k| *k == kind)?;
             Some((
                 rank,
@@ -240,7 +271,7 @@ fn catch_up_details_i64(
     let mut details: Vec<CatchUpDetail> = Vec::new();
     let mut by_key = BTreeMap::<String, usize>::new();
     visit_catch_up_rows(w, c, from, to, excluded, |id, event| {
-        let key = crate::view::fold::key(&event);
+        let key = catch_up_key(w, &event);
         if let Some(&index) = key.as_ref().and_then(|key| by_key.get(key)) {
             details[index].add_repeat(event.tick);
             return;
@@ -320,7 +351,7 @@ fn displayed_catch_up_details(
             return;
         }
         let bucket = kinds.entry(kind).or_default();
-        let key = crate::view::fold::key(&event);
+        let key = catch_up_key(w, &event);
         if let Some(slot) = key.as_ref().and_then(|key| by_key.get(key)) {
             if let Some(slot) = slot {
                 details[*slot].add_repeat(event.tick);

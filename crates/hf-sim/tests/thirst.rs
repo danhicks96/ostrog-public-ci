@@ -297,6 +297,7 @@ fn thirsty_and_hungry_they_drink_first() {
         material: Material::AIR,
         story: None,
         rot: 0.0,
+        kept_by: None,
     });
     let a = &w.agents[i];
     let s = hf_sim::systems::decide::secured(&w, a, None);
@@ -716,6 +717,39 @@ fn every_place_offered_to_drink_gives_a_drink() {
     assert!(checked > 20, "{checked} places checked");
 }
 
+#[test]
+fn a_parched_person_drinks_beside_a_winter_hearth_with_an_isolated_upper_stand() {
+    let (mut w, people) = by_a_pond(4338, 1);
+    mild(&mut w, -8.0);
+    let i = people[0];
+    let hearth = TilePos::new(34, 30, 2);
+    let ledge = hearth.offset(0, 1, 1);
+    w.place_structure(StructureKind::Hearth, hearth, Material::STONE_BLOCK, true);
+    w.grid.set(ledge.offset(0, 0, -1), wall_tile());
+    w.rebuild_caches();
+    w.ensure_nav();
+    let start = w.agents[i].pos;
+    assert!(w.grid.walkable(ledge));
+    assert!(hf_sim::water::reaches(ledge, hearth));
+    assert!(!w.nav.as_ref().unwrap().reach(start, ledge));
+    let spot = hf_sim::water::nearest(&w, start, 60).expect("a reachable way to drink");
+    assert_eq!(spot.source, hearth);
+    assert_eq!(spot.stand.z, hearth.z);
+    assert!(w.nav.as_ref().unwrap().reach(start, spot.stand));
+    let a = &mut w.agents[i];
+    a.needs.thirst = 0.1;
+    a.needs.hunger = 1.0;
+    a.needs.rest = 1.0;
+    a.activity = hf_sim::mind::Activity::Idle;
+    for _ in 0..TICKS_PER_HOUR {
+        w.step();
+        if w.agents[i].needs.thirst > 0.8 {
+            return;
+        }
+    }
+    panic!("the parched person never drank beside the hearth");
+}
+
 /// #608: a drink that fails where they stand sends them to other water, not back to the same
 /// place again and again.
 #[test]
@@ -732,6 +766,7 @@ fn a_stand_where_no_drink_was_had_is_passed_over_for_other_water() {
     w.agents[i].activity = hf_sim::mind::Activity::Drinking {
         ticks_left: 1,
         back: None,
+        source: Some(hf_sim::water::DrinkSource::OpenWater(dry)),
     };
     hf_sim::systems::act::step(&mut w);
     assert!(w.agents[i]

@@ -1,6 +1,8 @@
-"""Guard WP-06.2/6.3's opt-in Rust/rayon batch path and its default-off fallback."""
+"""Guard the renderer's default-off batch path and its staged-plant routes."""
 
+import ast
 from pathlib import Path
+import re
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,7 +18,25 @@ def require(text: str, needle: str) -> None:
     assert needle in text, needle
 
 
+def check_staged_plants() -> None:
+    # The generator's NEW_STAGED families have only numbered base sheets.
+    # If a family is missing from this route the renderer tries <family>.png.
+    module = ast.parse((ROOT / "tools/art/plants.py").read_text())
+    staged = next(
+        node.value for node in module.body if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "NEW_STAGED" for target in node.targets)
+    )
+    generated = {ast.literal_eval(entry.elts[0]) for entry in staged.elts}
+    table = re.search(r"(?ms)^const STAGED := \[(.*?)\]", ENTITY)
+    assert table is not None, "no staged plant route"
+    routed = set(re.findall(r'"([a-z_]+)"', table.group(1)))
+    assert not generated - routed, f"stage-only plant families not routed: {sorted(generated - routed)}"
+    require(ENTITY, 'elif name in STAGED:')
+    require(ENTITY, 'tex = _season_tex("plants/%s_%d" % [name, stage])')
+
+
 def main() -> None:
+    check_staged_plants()
     require(RUST, "par_iter()")
     require(RUST, "pub const INSTANCE_STRIDE: usize = 8")
     require(RUST, "pub const STATIC_STRIDE: usize = 8")

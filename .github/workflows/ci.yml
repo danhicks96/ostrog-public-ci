@@ -65,6 +65,7 @@ jobs:
       - run: python3 -I tools/docs/readme_flags.py
       - run: python3 -I tools/tests/ci_changes_test.py
       - run: python3 -I tools/tests/changes_job_test.py
+      - run: python3 -I tools/tests/rust_shard_gate_test.py
 
   export-structure:
     # Structural absence check only; not privacy, rights, build or publication clearance.
@@ -77,11 +78,16 @@ jobs:
       - run: python3 -I tools/check_export_structure.py
       - run: python3 -I tools/check_source_only.py
 
-  rust:
+  rust-shards:
+    name: Rust suite (${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -98,13 +104,17 @@ jobs:
       - name: Install procedural test dependencies
         run: python -m pip install -r tools/requirements-ci-art.txt
       - name: Source asset guards
+        if: matrix.shard == 1
         run: python3 -I tools/tests/source_assets_test.py
       - name: Generate required ephemeral test PNGs
         run: python3 tools/ci_source_assets.py
       - name: Fallback integrity and provenance
+        if: matrix.shard == 1
         run: python3 -I tools/art/provenance_check.py
       - run: cargo fmt --all -- --check
+        if: matrix.shard == 1
       - run: cargo clippy --workspace --all-targets -- -D warnings
+        if: matrix.shard == 1
       - name: Install cargo-nextest 0.9.148
         shell: bash
         run: |
@@ -117,14 +127,38 @@ jobs:
           printf '%s  %s\n' 223ba936714cc861a9cdedad5a8eb664dfdd69d6fbdf6cea6aa8184f523290dc "$archive" | sha256sum --check
           tar -xzf "$archive" cargo-nextest
           install -m 0755 cargo-nextest "${CARGO_HOME:-$HOME/.cargo}/bin/cargo-nextest"
-      # Use the profile that gives timing-sensitive tests every available slot.
-      - run: cargo nextest run --workspace --profile default --test-threads 2
+      # Keep the same profile and slot count. All shards select the same suite
+      # before nextest apportions it into three disjoint slices.
+      - name: Run the assigned nextest slice
+        env:
+          NEXTEST_SLICE: ${{ matrix.shard }}
+        run: cargo nextest run --workspace --profile default --test-threads 2 --partition "slice:$NEXTEST_SLICE/3"
       - run: cargo test --workspace --doc
+        if: matrix.shard == 1
       - name: README tables
+        if: matrix.shard == 1
         run: |
           python3 -I tools/tests/readme_tables_guard_test.py
           python3 -I tools/docs/readme_tables.py --check || {
             python3 -I tools/docs/readme_tables.py && git --no-pager diff docs/REFERENCE.md; exit 1; }
+
+  rust:
+    # Preserve one verdict for the complete Rust suite, even if a slice fails
+    # or is cancelled. Docs-only changes still follow the existing cheap path.
+    needs: [changes, rust-shards]
+    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every slice and required preflight passed
+        env:
+          CLASSIFIER: ${{ needs.changes.result }}
+          SHARDS: ${{ needs.rust-shards.result }}
+        run: |
+          if [ "$CLASSIFIER" != success ] || [ "$SHARDS" != success ]; then
+            printf 'Rust evidence incomplete: classifier=%s shards=%s\n' "$CLASSIFIER" "$SHARDS" >&2
+            exit 1
+          fi
 
   digest:
     needs: changes

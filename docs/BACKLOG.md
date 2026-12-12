@@ -2,6 +2,9 @@
 
 This is the public backlog for developers working on Ostrog. `OST-` IDs are stable: use them in public claims and PRs, and keep them if an entry moves sections or changes state. Only link public PRs and published release pages here. Maintain any crosswalk to previous trackers separately; it does not belong in this file or in public PR metadata.
 
+[Open the work queues](WORK-QUEUES.md) to find release checks, work and shelter issues,
+epics, design questions and merged changes that still need measurements.
+
 ## Claiming and closing work
 
 1. Pick a `Ready` item. Open a small public PR against `main` changing only that entry to `Claimed` and adding your public name or initials. A claim wins **only when its PR lands**. A draft, open PR, or mention is not a reservation. If someone else already has a claim PR open, pick another item rather than starting a duplicate.
@@ -264,17 +267,21 @@ Add a pure `ActKind` / `act_of` helper in `mind` that classifies a person's curr
 
 ### OST-1101 · Add a Lonely thought when the social need runs low
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Tamsin (TS) · **Public PR:** [#727](https://github.com/danhicks96/ostrog-public-ci/pull/727)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Tamsin (TS) · **Public PR:** [#727](https://github.com/danhicks96/ostrog-public-ci/pull/727)
 
 Add a `Lonely` thought, appended to the thought list, that appears while an awake person's social need is low and fades when it recovers. Check current owners and overlapping public work before starting; do not touch unrelated behaviour.
+
+**Verification.** The awake and sleeping controls, fixture migration, Catch Up ordering, breakdown ranking and enum prefix checks passed.
 
 **Acceptance:** An awake person with a low social need gets the thought and it clears after recovery; a sleeper does not. The thought enum gains the new variant at the end, old saves load unchanged, and the Catch Up and breakdown-explanation ranking still pass.
 
 ### OST-1102 · Draw Gourmet and Tidy traits from the genome
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Tamsin (TS) · **Public PR:** [#743](https://github.com/danhicks96/ostrog-public-ci/pull/743)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Tamsin (TS) · **Public PR:** [#743](https://github.com/danhicks96/ostrog-public-ci/pull/743)
 
 Draw the Gourmet and Tidy traits from the genome so that people can have them. Check current owners and overlapping public work before starting; do not touch unrelated behaviour.
+
+**Verification.** The 500-genome cap and determinism check, matched hauling choice and enum prefix comparison passed.
 
 **Acceptance:** Over 500 genomes each trait appears on at least 10 people and no person carries more than the existing trait cap. Existing trait discriminants and determinism hold, and hauling responds to a matched disposition.
 
@@ -402,13 +409,15 @@ Exile reactions have no census. Measure re-pairing delay, following, grudges aga
 
 ### OST-437 · Every couple is equally likely to have a child: nobody wants children more or less than anyone else
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Social (SF) · **Public PR:** [#817](https://github.com/danhicks96/ostrog-public-ci/pull/817)
 
 Merged in #817 with its guard tests; the measured part of the acceptance is not yet recorded, so the entry stays in review.
 
 Every eligible couple has the same chance of a child. Give each person a saved desire for children drawn from dispositions and a seeded term, modified by family events, existing children and food security. Combine the two desires while retaining the current mean chance before tuning. Tracking issue: [#111](https://github.com/danhicks96/ostrog-public-ci/issues/111).
 
 **Acceptance:** Test `crates/hf-sim/tests/generations.rs::couples_who_want_children_have_more`: over 400 built couple-years, the top desire quartile has at least twice the births of the bottom. Done when the test passes and seed 5's births are within 15% of before (mean unchanged; a related item tunes the level).
+
+The seed-5 comparison finished at day 600 with 19 births before the change and 20 after it (+5.26%, inside the ±15% band). The named guard also passed. [Measured acceptance](https://github.com/danhicks96/ostrog-public-ci/issues/111#issuecomment-7465327835).
 
 ### OST-438 · A couple who want a child never do anything about it: no home made ready, no staying near
 
@@ -940,7 +949,7 @@ Mood adds every long memory together with no bound, no fading and no habituation
 
 A suspicion held by three neighbours reads like one held by one. When three different community members come to hold a suspicion of the same person, say it once per person per twenty days with an appended Notable `WidelySuspected` event, and not again for a fourth.
 
-Merged in #730. The separate 600-day frequency measurement is tracked in [#731](https://github.com/danhicks96/ostrog-public-ci/issues/731).
+Merged in #730. The separate [600-day frequency measurement](https://github.com/danhicks96/ostrog-public-ci/issues/731#issuecomment-7465328664) recorded 701 whispers about 96 people, with no repeat gap shorter than 20 days.
 
 **Acceptance:** Three neighbours who suspect a marked sleeper on different nights give exactly one `WidelySuspected` with a count of three, on the night of the third, and none after a fourth. The enum-order check passes and a FIXLOG entry is added.
 
@@ -994,17 +1003,21 @@ Only below ground does the dark weigh on anyone; out of doors at night only sigh
 
 ### OST-103 · Count who decided what got built
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#771](https://github.com/danhicks96/ostrog-public-ci/pull/771)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#771](https://github.com/danhicks96/ostrog-public-ci/pull/771)
 
 Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, for each structure finished (the `Built` and `HouseStage` events), records the project that caused it if any (`w.projects` with `work == Some(d)` or `site`), its proposer, and the hands who did the work. It prints the shares by kind: decided by a person, decided by nobody (the planner), and decider also built. Tracking issue: [#20](https://github.com/danhicks96/ostrog-public-ci/issues/20). Reads only; no simulation change.
+
+**Verification.** The planted table test passed. The merged PR records the 60-day baseline for seeds 1–4.
 
 **Acceptance:** `crates/hf-sim/tests/projects.rs::builders_census_sees_a_planner_table_as_undecided` passes through the census helper on a planted house, and the census prints today's baseline on seeds 1-4.
 
 ### OST-908 · Combat nerve reads pain, not raw wound severity
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Systems (OS) · **Public PR:** [#775](https://github.com/danhicks96/ostrog-public-ci/pull/775)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Systems (OS) · **Public PR:** [#775](https://github.com/danhicks96/ostrog-public-ci/pull/775)
 
 `Body::pain(now, tended_until)` is the one agreed number for how much hurts: each wound weighed by its kind and depth, eased by treatment and tending, plus illness and lasting harm. Combat's `nerve` still sums raw wound severities, so a splinted or tended person loses as much nerve as one left bleeding. Make `nerve` (for people) read `pain` instead of `battered`, keeping `battered` for the felling rule and for creatures.
+
+**Verification.** The treatment test passed. The [fix log](history/FIXLOG.md) records the change in how treatment affects nerve.
 
 **Acceptance:** `crates/hf-sim/tests/combat.rs::treatment_steadies_the_nerve` shows two people with the same open wound where the treated one has more nerve, and an unwounded person's nerve is unchanged. `docs/history/FIXLOG.md` has an entry.
 
@@ -1018,7 +1031,9 @@ Two foragers racing for one bush explained about a third of the bare-bush failur
 
 ### OST-133 · Find out why six leavers stood on one tile for 38 hours and died of thirst
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#783](https://github.com/danhicks96/ostrog-public-ci/pull/783)
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#783](https://github.com/danhicks96/ostrog-public-ci/pull/783)
+
+The read-only probe and FIXLOG entry merged in #783. Its two transient waits were at z 2, with a walkable and reachable target and no remembered path failure. The reported six-person z-3 stall did not reproduce. The cause of the original event still needs its matching checkpoint or revision.
 
 Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100, six people who had set out to leave the valley stood at one tile for 38 hours and died of thirst, while six others reached the east edge. Reproduce it with a probe example, then record which of three causes held: (a) the straight-line edge target is unreachable and the failed path is remembered, (b) every path crossed water over the head during the flood, or (c) the higher ground they fled to is a ledge whose way down was cut. Reads only; no simulation change.
 
@@ -1026,7 +1041,9 @@ Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100,
 
 ### OST-1313 · Someone leaving the valley still drinks, eats and sleeps when a need turns critical
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#785](https://github.com/danhicks96/ostrog-public-ci/pull/785)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#785](https://github.com/danhicks96/ostrog-public-ci/pull/785)
+
+The focused need-and-departure guard landed in #785. The newer interruption and edge-poll cases are tracked separately in #960 and #966. The umbrella measurement remains open.
 
 Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving with no community, and `decide::step` skips them entirely (`crates/hf-sim/src/systems/decide.rs`, the `a.leaving && a.community.is_none()` check), so they never choose to drink, eat or sleep whatever their needs. In the report behind #49, six people leaving on seed 6 died of thirst on one tile. Let a leaver with a critical need (thirst, hunger, exhaustion) decide for that need and then go on walking, without bringing back the old problem of a hurt raider wandering inland from the edge. Note: an earlier draft of this fix was held because its drinking guard did not establish a successful departure, so the departure itself must be checked as well as the drinking.
 
@@ -1042,7 +1059,9 @@ Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighb
 
 ### OST-1315 · Someone leaving the valley heads for an edge tile they can reach
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#803](https://github.com/danhicks96/ostrog-public-ci/pull/803)
+
+The guarded reachable-edge change merged in #803. Both the blocked-nearest and open-nearest cases are in `crates/hf-sim/tests/leavers.rs`.
 
 Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the valley at the nearest of four straight-line edge points on the surface (`crates/hf-sim/src/systems/society.rs`, the `target` in `leavers`). If that tile is water, a ledge or otherwise not joined to where they stand, the walk fails, the failure is remembered, and the same target is tried again 200 ticks later, so they stand still. Aim them instead at the nearest edge tile they can reach, using `expedition::edge_tile` for each of the four sides from where they stand, and keep the straight-line target only when no side has one.
 
@@ -1050,7 +1069,9 @@ Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the v
 
 ### OST-1316 · Someone leaving the valley with no way out turns back after a day
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#803](https://github.com/danhicks96/ostrog-public-ci/pull/803)
+
+The guarded one-day turnback merged in #803.
 
 Tracking issue: #49 (a slice). A leaver whose every route to an edge fails stood where they were for ever. After a day of failed checks they now stop leaving and settle down, with a line on record.
 
@@ -1058,7 +1079,9 @@ Tracking issue: #49 (a slice). A leaver whose every route to an edge fails stood
 
 ### OST-1317 · A small child does not walk off the map alone
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#911](https://github.com/danhicks96/ostrog-public-ci/pull/911)
+
+The original guard landed in #803. The stricter same-level, nearby-parent escort rule and its tests landed in #911.
 
 Tracking issue: #49 (a slice). A child with no community stood at the edge of the map and left, even when no parent was leaving with them. A child at the edge with no leaving parent now stays.
 
@@ -1342,9 +1365,11 @@ Add `soak --alive`: feed the director the same events and suggestions the bridge
 
 ### OST-864 · Count how many feed lines a day are the same news again
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#714](https://github.com/danhicks96/ostrog-public-ci/pull/714)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#714](https://github.com/danhicks96/ostrog-public-ci/pull/714)
 
 Extend the alive report with, per game-day, the number of lines that reach the feed at notable or above, the number after folding, and the top fold keys. Tracking issue: [#408](https://github.com/danhicks96/ostrog-public-ci/issues/408). Uses the existing `view::known::told` and `view::fold::fold`.
+
+**Verification.** The two-day seed 1 check printed both daily feed keys. The original PR explicitly lists the full 300-day matrix as outstanding.
 
 **Acceptance:** `ostrog soak --alive` prints `feed_lines_day` and `feed_folded_day`. Baseline and folded counts per day are reported for seeds 1-8 and all three deities over 300 days, or the report says which were not run.
 
@@ -1430,9 +1455,11 @@ Run `examples/threat_census.rs` for seeds 1-8 × 3 deities at 600 days with `Wor
 
 ### OST-132 · Six of Fenaethi's party died of thirst on one tile 38 hours after setting out; their small children walked off
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** Ostrog CI (OC) · **Public PR:** [#960](https://github.com/danhicks96/ostrog-public-ci/pull/960), [#966](https://github.com/danhicks96/ostrog-public-ci/pull/966)
 
 **Tracking issue:** #49
+
+The reach, turnback and parent-escort implementation is on main. Realm hamlets count actual arrivals at the exit, with `a_valley_hamlet_counts_who_arrived` guarding that distinction. Historical route attribution and the full candidate matrix remain open.
 
 In seed 6 (Relentless) on day 100, after a flood, six of those who set out to leave the valley reached the edge while six others stood on one tile until they died of thirst, and their small children walked off alone. Find which cause held, then let leavers drink, eat and sleep when a need turns critical, aim at a reachable edge, turn back if they cannot get out within a day, keep small children beside a parent, and count only those who arrive in the realm hamlet.
 
@@ -1485,6 +1512,8 @@ When every community has ended a one-paragraph card shows, and at launch the cli
 Notable and major feed lines are never folded, every shown line is dropped 45 real seconds after it arrives whatever the game speed, and nothing keeps the lines to scroll back. Add one fold rule per event kind in `view/fold.rs`, shared by the feed, the catch-up card, biographies and History; send the fold key with each feed row so the client folds repeats; keep lines for a span of game time by severity; and add a feed log panel of the last 400 folded lines. View and client only.
 
 **Depends on:** its slices, including OST-153, and the feed census, fold keys on feed rows, client folding, game-time lifetimes, the feed log panel and "again" toasts, not yet opened publicly.
+
+**Feed measurement.** OST-864 reports raw and folded lines per day. Both keys printed in the two-day seed 1 check. [The original report](https://github.com/danhicks96/ostrog-public-ci/pull/714) lists the unrun 300-day matrix for all eight seeds and three deities. Keep that comparison separate from the instrumentation.
 
 **Acceptance:** With the feed keys in the alive report on seeds 1-8 and all three deities, after folding no fold key yields more than 2 feed lines in one game-day, and the number of notable-or-worse feed lines per day falls by at least half on seed 5 against today.
 
@@ -2104,9 +2133,9 @@ Epic M9: breadth (content lists). Tracking issue: [#146](https://github.com/danh
 
 ### OST-802 · rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** None · **Public PR:** None
 
-rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE). Tracking issue: [#153](https://github.com/danhicks96/ostrog-public-ci/issues/153).
+rng: two purpose tags share the value 56 (WORLDGEN_SCREE and CASCADE). Tracking issue: [#153](https://github.com/danhicks96/ostrog-public-ci/issues/153). Already implemented on main before the public history (first source-only snapshot): `WORLDGEN_SCREE` is 61, and `rng::tests::purpose_tags_are_unique` guards it.
 
 **Acceptance:** See the tracking issue.
 
@@ -2270,7 +2299,7 @@ A toy gives a child a possession, a memory and a link to whoever made it. That i
 
 ### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1067](https://github.com/danhicks96/ostrog-public-ci/pull/1067)
 
 RimWorld's cleaning is the most common small chore, and it gives room quality a lever people pull. Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
 
@@ -2358,9 +2387,11 @@ Inner life and story. The Sims shows a sim missing an absent loved one and a bur
 
 ### OST-831 · The inspect panel calls everyone above +0.4 a "friend" and cannot say rival, mentor or enemy
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
 A watcher clicking someone should see the people that matter to them, named as what they are. Tracking issue: [#314](https://github.com/danhicks96/ostrog-public-ci/issues/314).
+
+**Depends on:** OST-403 (tie kinds on a relation); mentor and apprentice also need the OST-402 slice that adds them.
 
 **Acceptance:** Test `crates/hf-sim/tests/client_view.rs::inspect_names_a_rival_as_a_rival` (or the godot crate's own test module if the view test cannot reach it): a Rival at -0.5 reads "rival", not "dislikes". Done when the test passes and a screenshot of the panel is attached to the PR.
 
@@ -2402,7 +2433,7 @@ Standing that cannot be seen cannot be followed. Tracking issue: [#330](https://
 
 ### OST-837 · People cannot hear: a scream, a fight or a roof falling in next door goes unheard by everyone
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Inner life and the living world. - In Dwarf Fortress, noise and screams carry. In RimWorld, sleep is disturbed by noise. In The Sims, a crash or a crying baby next door draws people. - A watcher should see a house wake at a scream, a parent run towards a cry, and people drift to the hearth where singing is. - Humans being deaf is not a design statement. It is an unbuilt one: the design doc's own reason for hearing ("hear a fight or a collapse they cannot see") applies to people most of all. Tracking issue: [#334](https://github.com/danhicks96/ostrog-public-ci/issues/334).
 
@@ -2410,7 +2441,7 @@ Standing that cannot be seen cannot be followed. Tracking issue: [#330](https://
 
 ### OST-838 · Decided: every kind with ears hears loud sounds and every kind with a nose smells strong smells; keen senses add range
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1031](https://github.com/danhicks96/ostrog-public-ci/pull/1031)
 
 OST-837 and OST-839 need a ruling. Either the stat changes for humans, which reshapes every human's look and the P4 tests, or a second notion, ordinary senses for loud sounds and strong smells, sits beside it. Tracking issue: [#337](https://github.com/danhicks96/ostrog-public-ci/issues/337).
 
@@ -2428,7 +2459,7 @@ OST-837 and OST-839 need a ruling. Either the stat changes for humans, which res
 
 ### OST-840 · The inspect panel cannot tell a watcher that someone is soaked to the skin
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Rule 10: a visual clue must have a physical cause. Once `wet` exists, the panel and later a sprite tint can show it truthfully. Tracking issue: [#343](https://github.com/danhicks96/ostrog-public-ci/issues/343).
 
@@ -2622,7 +2653,7 @@ Part of a related item. RimWorld's letters stay until read; DF's announcements c
 
 Part of a related item. RimWorld's letters arrive on their own and wait at the screen edge; a pure watcher should get the day's life changes the same way, never as a pause. Tracking issue: [#401](https://github.com/danhicks96/ostrog-public-ci/issues/401).
 
-**Acceptance:** Test `tools/gd_test.gd::test_dawn_letter_stacks_and_never_pauses` (three dawns with news give three letters, `speed_idx` unchanged; a dawn without news adds none). Done when a 3-day run at 10x leaves three letters.
+**Acceptance:** Test `tools/gd_test.gd::test_dawn_letter_stacks_and_never_pauses` with a quiet native card and three distinct days of native news. Play three days at 10× in the Linux client. Leave three dated letters waiting, with no change in speed and no panel opening by itself. Click the oldest to read its original day, then leave the other two waiting.
 
 ### OST-865 · A feed line you missed is gone for good: there is no log to scroll back through
 
@@ -2758,7 +2789,7 @@ Watcher. The share of the screen drawn as pose 0 is the number OST-811 exists to
 
 ### OST-888 · A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#923](https://github.com/danhicks96/ostrog-public-ci/pull/923)
 
 A bereaved partner is never counted as kin of the dead when a camp decides to move: moving.rs's partner checks can never be true (die unpairs first). Tracking issue: [#463](https://github.com/danhicks96/ostrog-public-ci/issues/463).
 
@@ -2798,7 +2829,7 @@ Outcomes must be readable lines, not spam. Tracking issue: [#19](https://github.
 
 ### OST-107 · The feed never says that two people became close friends or sworn enemies
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
 A watcher learns who matters to whom from the feed. Tracking issue: [#24](https://github.com/danhicks96/ostrog-public-ci/issues/24).
 
@@ -2822,7 +2853,7 @@ A verdict that weighs the accused's standing (a known healer vs a known brawler)
 
 ### OST-111 · The world keeps no daily read of how rich and how many the colony is, so nothing can scale a threat to it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1075](https://github.com/danhicks96/ostrog-public-ci/pull/1075)
 
 Story engine. A threat budget like RimWorld's needs these inputs first. See OST-110. Tracking issue: [#28](https://github.com/danhicks96/ostrog-public-ci/issues/28).
 
@@ -2880,9 +2911,11 @@ Story engine. The model only matters once it runs by default. Tracking issue: [#
 
 ### OST-117 · The code says a grudge of two sends a host while the rule is four, and no tool counts hosts per town
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending (comment fix only; the per-site census table is not done)
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#825](https://github.com/danhicks96/ostrog-public-ci/pull/825), [#897](https://github.com/danhicks96/ostrog-public-ci/pull/897)
 
 Story engine. The escalation slices of a related item need a per-town count of hosts, sizes and how each one ended. Tracking issue: [#34](https://github.com/danhicks96/ostrog-public-ci/issues/34).
+
+**Remaining check.** The [site census](https://github.com/danhicks96/ostrog-public-ci/issues/34#issuecomment-7465329410) recorded 20 hosts from Nis against the target of at least 26.
 
 **Acceptance:** Measured: the seed 8 Steady 600-day run reproduces Nis: 26 or more hosts, all of size 10. Paste the table into a related item. Done when the census prints the per-site table and the comment is fixed.
 
@@ -2898,7 +2931,7 @@ Story engine. In Dwarf Fortress, a siege's size reflects the civilisation behind
 
 ### OST-119 · A town routed three times in a year never gives up its grudge: let it set the grudge aside, on record
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1062](https://github.com/danhicks96/ostrog-public-ci/pull/1062)
 
 Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the valley's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
 
@@ -3042,11 +3075,13 @@ Part of OST-141. DF's legends let you open any year; a watcher should be able to
 
 ### OST-143 · A year's record mixes deaths with buildings and dreams: there is no way to read only the lives
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
 Merged in #843 (which replaced #824). The grouped-record test passes. The client does not yet expose the five links; the OST-142 History year panel still needs to pass the selected group to the record query.
 
 Part of OST-141. DF's legends filter events by type; the commonest question is "who died, who was born". Tracking issue: [#60](https://github.com/danhicks96/ostrog-public-ci/issues/60).
+
+**Verification.** The year filter test passed. The Godot history panel produced links for Lives, Troubles, Customs, Building and World.
 
 **Acceptance:** Test `crates/hf-sim/tests/history.rs::year_record_filters_by_group` (a year with a death, a raid, a custom and a house: `Lives` keeps the death only; `Troubles` the raid only). Done when the five links show in the panel.
 
@@ -3142,7 +3177,7 @@ A target raised in code but not in the rubric (or the reverse) makes the soak an
 
 ### OST-159 · Prove the alive report is the same at one and four sim threads before gating CI on it
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#968](https://github.com/danhicks96/ostrog-public-ci/pull/968)
 
 A gate that flakes under load gets loosened or disabled, as the wall-clock budgets nearly were. Tracking issue: [#75](https://github.com/danhicks96/ostrog-public-ci/issues/75).
 
@@ -3158,7 +3193,7 @@ Watcher. A glance should land on the story; a related item V4 needs a number. Tr
 
 ### OST-167 · Mirre answers plenty by spreading sickness because a five-sided die said so: choose its lever over the valley from what the valley has not felt lately
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1070](https://github.com/danhicks96/ostrog-public-ci/pull/1070)
 
 Story engine. Mirre is "amused": what amuses is what is new. Chosen from the valley's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
 
@@ -3208,7 +3243,7 @@ A person silently outside every community loses feuds, roles and the welcome rul
 
 ### OST-500 · Add the shared "two temperaments in the same rain" scene and print how far apart their days are today
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1020](https://github.com/danhicks96/ostrog-public-ci/pull/1020)
 
 Inner life: the audit's roadmap says "two people in the same rain do different things"; related items need that as a test, not a hope. Tracking issue: [#91](https://github.com/danhicks96/ostrog-public-ci/issues/91).
 
@@ -3388,7 +3423,7 @@ Story engine and the labour rule. Amends the watcher can see (Galmar carrying th
 
 ### OST-523 · "To be alone a while" is drawn from a list, even for someone at ease: let a solitary person go away alone when something weighs on them (stress, a quarrel, a loss), and say what
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1058](https://github.com/danhicks96/ostrog-public-ci/pull/1058)
 
 Inner life. A solitary person who walks out of the valley for a week after a third quarrel with a brother has a reason the watcher can follow, and the absence is felt. The same departure from someone content is noise. Tracking issue: [#230](https://github.com/danhicks96/ostrog-public-ci/issues/230).
 
@@ -3458,7 +3493,7 @@ Inner life. Winter that is hard for most and a delight for a few is a scene the 
 
 ### OST-536 · Every member takes up a new custom the moment it forms, and every newcomer does once they know two people: let others adopt it when someone they trust tells it at the hearth
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1065](https://github.com/danhicks96/ostrog-public-ci/pull/1065)
 
 Story engine and inner life. Customs spread person to person, and some people never take one up: the newcomer who does not trust the keeper, the one who thinks the rest day is idleness. A community split over a custom is a living one; one that takes up everything at once is a script. Tracking issue: [#527](https://github.com/danhicks96/ostrog-public-ci/issues/527).
 
@@ -3500,9 +3535,9 @@ Living world and inner life. People notice rotting food by smell and throw it ou
 
 ### OST-544 · Scarfang had hurt three people and is brought down at last, and nobody it frightened is relieved: give the same relief at a beast slain and a fire put out
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#799](https://github.com/danhicks96/ostrog-public-ci/pull/799)
 
-Merged in #799 with its guard tests; the `crisis_census` measurement is not yet run, so the entry stays in review.
+Code landed in #799 with its guard test. Acceptance is not verified: the 600-day seed 1–4 measurement ([receipt](https://github.com/danhicks96/ostrog-public-ci/issues/535#issuecomment-7472679430)) lowered pooled `mood_hi` (0.0029 to 0.0027), but seeds 3 (0.0013 to 0.0014) and 4 (0.0005 to 0.0038) rose. "Unchanged or lower on seeds 1-4" is not met. Tracked in [#984](https://github.com/danhicks96/ostrog-public-ci/issues/984).
 
 Inner life. Relief that the beast is dead is the end of a story the watcher has followed; it is also the release that lets mood come back up honestly after a related item. Tracking issue: [#535](https://github.com/danhicks96/ostrog-public-ci/issues/535).
 
@@ -3512,9 +3547,9 @@ Inner life. Relief that the beast is dead is the end of a story the watcher has 
 
 ### OST-545 · A skilled maker content for a week never has a good spell: let five good days in a row bring a day of inspired work
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
-Merged in #843 (which replaced #824). The `Inspired` rows per 100 person-days on seeds 1-4 and the soak check of `mood_hi` are not yet run.
+Merged in #843 (which replaced #824). Measured ([receipt](https://github.com/danhicks96/ostrog-public-ci/issues/537#issuecomment-7472680264)): the alive report on seeds 1–4 over 600 days is identical before and after #843, so `mood_hi` is unchanged. `examples/inspired_census.rs` (#945) saw 2 transitions in 57,520 person-days on seeds 1–4, 0.0035 per 100. Limit: the census looks hourly. The rule grants `Inspired` at 05:00:13 and the census first looks at 06:00, so a grant lost before then (for example by a death) is not counted. The rate is a lower bound.
 
 Inner life and story. RimWorld's inspirations are what a good mood is for: a watcher sees a contented smith turn out fine work for a day. Here it would come from a cause, a week of good days, and only to someone with the skill to use it. Tracking issue: [#537](https://github.com/danhicks96/ostrog-public-ci/issues/537).
 
@@ -3522,9 +3557,11 @@ Inner life and story. RimWorld's inspirations are what a good mood is for: a wat
 
 ### OST-547 · Two foragers chat every evening and neither ever learns where the other found berries: let a warm talk pass on a known food plant or water
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#944](https://github.com/danhicks96/ostrog-public-ci/pull/944)
 
 Living world and rule 3 (knowledge belongs to people and moves by telling). "The blackberries by the ford are ripe" is the commonest thing people tell each other, and it makes foragers' paths follow talk, which a watcher can see. Tracking issue: [#556](https://github.com/danhicks96/ostrog-public-ci/issues/556).
+
+Code landed in #944. Acceptance is not verified: over seeds 1–4 together, "nothing to gather" per person-day fell from 2.353 to 1.610 and starvation deaths from 31 to 5 ([receipt](https://github.com/danhicks96/ostrog-public-ci/pull/944)). But "nothing to gather" rose on seed 2 (1.852 to 2.933) and seed 4 (0.972 to 1.297), so "neither worse" is not established on every seed. Tracked in [#985](https://github.com/danhicks96/ostrog-public-ci/issues/985).
 
 **Acceptance:** Test `crates/hf-sim/tests/knowledge.rs::a_friend_tells_where_the_berries_are`: A has seen a fruiting bush 25 tiles away; B has not. After one warm talk B holds `Known::FoodPlant` for it with A's seen tick and confidence 0.6, and B's next forage goes there; a cold talk passes nothing. Measured: "nothing to gather" per person-day (a related item's tally) and starvation deaths on seeds 1-4 before and after; neither worse. development-history entry.
 
@@ -3538,15 +3575,17 @@ Inner life. When the stores run short, the hard workers should be the first out 
 
 ### OST-553 · Nobody can say whether a person sticks to one kind of work: add work hours by family to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1029](https://github.com/danhicks96/ostrog-public-ci/pull/1029) · **Public PR:** None
 
 Inner life. Sibling items need a before number for "the carpenter mostly saws". Tracking issue: [#562](https://github.com/danhicks96/ostrog-public-ci/issues/562).
+
+**Verification.** The six craft hours and two haul hours test passed. The [600-day measurements](https://github.com/danhicks96/ostrog-public-ci/issues/562#issuecomment-7621185832) are summarized under OST-282 before that preference rule lands.
 
 **Acceptance:** Test `crates/hf-sim/tests/alive_report.rs::work_family_hours_count_a_staged_day`: one person `Working` a craft designation for 6 sampled hours and a haul for 2: top-family share 0.75 and craft hours 6. Measured: the baseline top-family share on seeds 1-8 at 600 days, tabled in a related item before a related item lands. Not a sim change (no development-history entry).
 
 ### OST-554 · Children spend their hours like adults and only curiosity changes how anyone idles, but no report splits either: report children apart and quartiles per activity
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#988](https://github.com/danhicks96/ostrog-public-ci/pull/988)
 
 Inner life. a related item (childhood) and a related item/a related item (temperament, leisure) need these before-numbers on every seed. Tracking issue: [#563](https://github.com/danhicks96/ostrog-public-ci/issues/563).
 
@@ -3586,7 +3625,7 @@ The parent sleeping beside the child makes the want visible. Tracking issue: [#5
 
 ### OST-562 · A miner caught below by a cave-in goes back down an unlit gallery the next day: fear of the dark, from a cave-in or the FearsTheDark trait, keeps them out unless a lamp is lit
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A miner who will not go down without a lamp gives caution a face. Tracking issue: [#571](https://github.com/danhicks96/ostrog-public-ci/issues/571).
 
@@ -3594,7 +3633,7 @@ A miner who will not go down without a lamp gives caution a face. Tracking issue
 
 ### OST-563 · Someone burned standing in a fire runs at the next one as readily as anyone: a burn leaves a fear of fire that holds them back when others can fight it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A person who hangs back from a fire they were burned in is legible caution. Tracking issue: [#572](https://github.com/danhicks96/ostrog-public-ci/issues/572).
 
@@ -3602,7 +3641,7 @@ A person who hangs back from a fire they were burned in is legible caution. Trac
 
 ### OST-564 · A builder who fell two storeys and broke a bone takes the next upper-floor order as readily as anyone: a bad fall leaves a fear of heights
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 A builder who will not work the upper floor gives caution a face. Upper storeys still get built by others (D79/D81). Tracking issue: [#573](https://github.com/danhicks96/ostrog-public-ci/issues/573).
 
@@ -3610,7 +3649,7 @@ A builder who will not work the upper floor gives caution a face. Upper storeys 
 
 ### OST-565 · A fear once formed is never beaten: five safe mornings doing the feared work halve it, with a FacedFear thought and an OvercameFear line
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Without a way out, fears only accumulate. Overcoming gives the watcher an arc: "Bofau fished the ice again, and at last without shaking". Tracking issue: [#574](https://github.com/danhicks96/ostrog-public-ci/issues/574).
 
@@ -3658,7 +3697,7 @@ Living world and watcher. In DF and RimWorld, each piece of furniture exists bec
 
 ### OST-601 · Lean-tos would litter the camp once everyone has beds: strike one when its owner has a bed
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1059](https://github.com/danhicks96/ostrog-public-ci/pull/1059)
 
 It keeps the camp's look honest, and the logs and hides go back to the store. Tracking issue: [#119](https://github.com/danhicks96/ostrog-public-ci/issues/119).
 
@@ -3674,7 +3713,7 @@ The prodigal's return, welcomed or turned away, closes an exile's story; it also
 
 ### OST-606 · A fisher who drowns through the ice leaves no record of where the ice gave way
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1012](https://github.com/danhicks96/ostrog-public-ci/pull/1012)
 
 A death needs a place before it can become a warning, a lesson or a taboo. Tracking issue: [#158](https://github.com/danhicks96/ostrog-public-ci/issues/158).
 
@@ -3682,7 +3721,7 @@ A death needs a place before it can become a warning, a lesson or a taboo. Track
 
 ### OST-607 · Going through the ice is a flat 1% roll, whether the ice is one night old or a whole winter thick
 
-**Milestone:** Fill in the living world · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 New ice and rotten spring ice kill. Midwinter ice does not. Once ice has a thickness, the danger sits where a person could learn to see it. Tracking issue: [#168](https://github.com/danhicks96/ostrog-public-ci/issues/168).
 
@@ -3692,7 +3731,7 @@ New ice and rotten spring ice kill. Midwinter ice does not. Once ice has a thick
 
 ### OST-608 · Find out whether drinking can use the new ice thickness without causing a winter of thirst
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Two rules for the same ice would contradict each other on screen: a fisher on the ice beside someone drinking at open water. But switching drinking over blind could cause a thirst crisis. Tracking issue: [#186](https://github.com/danhicks96/ostrog-public-ci/issues/186).
 
@@ -3700,15 +3739,17 @@ Two rules for the same ice would contradict each other on screen: a fisher on th
 
 ### OST-609 · Find out why the same people take the flux from foul water up to ten times
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#899](https://github.com/danhicks96/ostrog-public-ci/pull/899)
 
 The 300-day Steady seed-7 trace attributed 20 repeat cases. Ten drank from a different tile at the chosen stand, eight chose water they already believed foul under need, and two came to believe their chosen water was foul before drinking it. None used a below-bank source. The run did not establish memory eviction or explain the historical cohorts. See the [fix log](history/FIXLOG.md) for the full tally and digest. Tracking issue [#203](https://github.com/danhicks96/ostrog-public-ci/issues/203) covers the investigation. Correcting the source mismatch is separate work.
 
 **Acceptance:** Record the attribution in the fix log and tracking issue. The armed, unarmed, and unmodified runs match, and the existing `tests/debuglog.rs` digest guard passes.
 
+The selected-source mismatch has its own behavior follow-up in [#900](https://github.com/danhicks96/ostrog-public-ci/issues/900).
+
 ### OST-610 · A valley that buries several people from the same ice never makes a rule, a taboo or a mark about it
 
-**Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Fill in the living world · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Living world and story engine. Dwarf Fortress's civilisations carry ethics and values, and its sites carry engraved records of what happened there; the place remembers. - ostrog already has the custom machinery ("we do not eat X, because Y fell ill of it"). The ice and the foul pond are the obvious next customs: "we do not go on the north pond after the first thaw, because Fenemar and Fenalin went through it". - What a watcher sees: a taboo born, kept and later lapsed. A stake at the bank that a stranger heeds. Tracking issue: [#221](https://github.com/danhicks96/ostrog-public-ci/issues/221).
 
@@ -3726,7 +3767,7 @@ A taboo nobody keeps is cosplay. It should change what the people who keep it do
 
 ### OST-201 · Nobody can see what mood is made of across a colony: add the mood-term keys to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
 
 Every mood change in this group of items needs a before/after number. Without one, a retune is judged by feel, which is how a related item's breakdown storm got in. Tracking issue: [#193](https://github.com/danhicks96/ostrog-public-ci/issues/193).
 
@@ -3734,7 +3775,7 @@ Every mood change in this group of items needs a before/after number. Without on
 
 ### OST-206 · Cheerful and downcast people have the same mood: temperament never sets a baseline
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1063](https://github.com/danhicks96/ostrog-public-ci/pull/1063)
 
 In The Sims a cheerful or gloomy temperament shifts the resting emotion; here two people of opposite temperament cannot be told apart by mood. Tracking issue: [#245](https://github.com/danhicks96/ostrog-public-ci/issues/245).
 
@@ -3752,7 +3793,7 @@ The slices before this one change the shape of the formula with first-cut consta
 
 ### OST-209 · Ten quarrels in two days weigh −3.0 but four ghost sightings weigh one: stack thoughts with limits
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1035](https://github.com/danhicks96/ostrog-public-ci/pull/1035) · **Public PR:** None
 
 RimWorld gives each thought def a stack limit and a multiplier for each extra copy, so a run of the same misfortune hurts more than one, but not without bound. Without it a bad day of squabbles reads as a catastrophe and a haunting reads as nothing. Tracking issue: [#254](https://github.com/danhicks96/ostrog-public-ci/issues/254).
 
@@ -3760,7 +3801,7 @@ RimWorld gives each thought def a stack limit and a multiplier for each extra co
 
 ### OST-210 · A good meal every day keeps a full +0.15 thought for life: let routine good thoughts wear off
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Audit · **Public PR:** [#1044](https://github.com/danhicks96/ostrog-public-ci/pull/1044)
 
 The Sims and RimWorld both treat the ordinary as ordinary: RimWorld subtracts an expectation as a colony grows comfortable; a Sim's routine needs being met gives no lasting emotion. Habituation makes the absence of the routine (a night on the ground after a season in bed) felt, and its presence quiet. Tracking issue: [#258](https://github.com/danhicks96/ostrog-public-ci/issues/258).
 
@@ -3788,7 +3829,7 @@ Once routine positives habituate (OST-210) and stacks are bounded (OST-209), the
 
 ### OST-213 · The mood panel says "a quarrel" but not with whom: name the subject of each thought
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1057](https://github.com/danhicks96/ostrog-public-ci/pull/1057)
 
 "Mood: low, because: a quarrel with Huflio, grieving for Gooskge" is a story; "a quarrel, grieving" is a stat. Tracking issue: [#267](https://github.com/danhicks96/ostrog-public-ci/issues/267).
 
@@ -3846,15 +3887,17 @@ A sulk is the commonest real-life reaction to a grievance and the easiest for a 
 
 ### OST-226 · A tantrum breaks whatever is nearest: aim it at the resented person's things
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Audit · **Public PR:** [#1041](https://github.com/danhicks96/ostrog-public-ci/pull/1041)
 
 A tantrum at the bed of the one you resent is a scene with two people in it, and a grievance for the other to carry. Tracking issue: [#309](https://github.com/danhicks96/ostrog-public-ci/issues/309).
+
+**Remaining check.** The merged PR reports 45 of 97 tantrums broke nothing, above the 25% ceiling.
 
 **Acceptance:** Test: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things` (A angry at B; B's bed 10 tiles away, a stool beside A: the bed or a piece next to it breaks, not the stool, and the offence's victim is B). Done when the test passes and OST-223's table shows tantrums breaking nothing at ≤ 25% on seeds 1-4.
 
 ### OST-228 · A widowed partner hears of the death from whoever happens to talk to them next: tell kin first
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1076](https://github.com/danhicks96/ostrog-public-ci/pull/1076)
 
 What would a normal person do here? Someone who saw the death goes to find the partner and tells them. That walk, and the telling, are the scene. Tracking issue: [#316](https://github.com/danhicks96/ostrog-public-ci/issues/316).
 
@@ -4014,7 +4057,7 @@ Inner life. Grief is shared: people sit with whoever else loved the dead. Today 
 
 ### OST-252 · After a quarrel, anger does not keep the two apart; only the general aversion filter does
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1071](https://github.com/danhicks96/ostrog-public-ci/pull/1071)
 
 Inner life. A watcher should see two people who just fell out keep apart for a while, then come round. Tracking issue: [#390](https://github.com/danhicks96/ostrog-public-ci/issues/390).
 
@@ -4066,7 +4109,7 @@ Inner life without breaking rule 7: temperament must never kill anyone. Tracking
 
 ### OST-261 · No census reports how bunched waking and bedtimes are, or the spread of sleep between people
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#951](https://github.com/danhicks96/ostrog-public-ci/pull/951)
 
 Inner life and the watcher. OST-262 to a related item need these as the before numbers. Tracking issue: [#409](https://github.com/danhicks96/ostrog-public-ci/issues/409).
 
@@ -4092,9 +4135,11 @@ Inner life. Someone who keeps late is the last at the fire. That is a picture a 
 
 ### OST-264 · Everyone needs exactly eight hours' sleep and tires at exactly the same rate
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
 Inner life. Some people need nine hours and some get by on six and a half. Tracking issue: [#419](https://github.com/danhicks96/ostrog-public-ci/issues/419).
+
+**Depends on:** a per-person sleep rhythm on the agent, derived from the genome and saved with a default (the first slice of OST-260; no public entry yet).
 
 **Acceptance:** Test: `tests/night_sleep.rs::long_sleeper_sleeps_longer`. Two people with need_h 9.0 and 6.5, no night clamp (nocturnal off, daytime nap): from rest 0 to 0.99, the first sleeps at least 2 h longer. Done when it passes and OST-261 shows the sleep-share sd at 2.5 or above.
 
@@ -4136,7 +4181,7 @@ Inner life. This tells whether a related item (a personal work window) or a scor
 
 ### OST-270 · Find out how much of the day goes to failed starts, failed walks and the loiter after each
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1072](https://github.com/danhicks96/ostrog-public-ci/pull/1072)
 
 Inner life and the watcher. A failure costs not only the act but also the loiter that follows it, which shows on screen as standing about. Tracking issue: [#436](https://github.com/danhicks96/ostrog-public-ci/issues/436).
 
@@ -4170,7 +4215,7 @@ Story engine. A crowd gathering, or scattering, at a fight is what makes a fight
 
 ### OST-275 · A partner walks in after a ten-day trading trip and the other goes on sitting at the hearth
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#913](https://github.com/danhicks96/ostrog-public-ci/pull/913)
 
 Inner life. In The Sims, Sims greet each other when one comes home. It is the simplest way to show that a bond exists. Tracking issue: [#107](https://github.com/danhicks96/ostrog-public-ci/issues/107).
 
@@ -4213,6 +4258,15 @@ Inner life. Searching on after the lost one is safe, until word comes, is human 
 **Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Inner life and story. In Dwarf Fortress, a dwarf's preferences come from what they have lived. A smith who lost a hand at the forge and came to hate it is a story. Tracking issue: [#456](https://github.com/danhicks96/ostrog-public-ci/issues/456).
+
+**Before changes to work preferences.** OST-553 recorded the [eight-seed baseline](https://github.com/danhicks96/ostrog-public-ci/issues/562#issuecomment-7621185832)
+on `9056d7e` with `ostrog soak --opening --seed N --days 600 --alive`. Each value is the median
+fraction of a qualifying person's work hours spent in their most frequent work family.
+Compare like-for-like populations when testing a change to preferences.
+
+| Seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Top family | 0.420 | 0.379 | 0.415 | 0.393 | 0.424 | 0.395 | 0.454 | 0.452 |
 
 **Acceptance:** Test: `tests/dispositions.rs::a_masterwork_makes_a_liking`. A person who does not like craft makes a masterwork at a bench; within a day craft is liked, with a `Chose` row. Done when it passes.
 
@@ -4424,9 +4478,11 @@ Inner life and watcher. The Sims' children have their own needs and their own pl
 
 ### OST-304 · Children become friends by standing four tiles apart, whatever they are doing
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
 Friendship from play should come from playing (OST-303). Tracking issue: [#480](https://github.com/danhicks96/ostrog-public-ci/issues/480).
+
+**Depends on:** OST-287 (the Leisure activity) and OST-818 (children's play), so a child can be seen at play.
 
 **Acceptance:** `crates/hf-sim/tests/childhood.rs::only_children_who_play_together_bond`: two awake children 3 tiles apart, both loitering: no gain. Both in `Play` together: +0.04 each. Done when the test passes.
 
@@ -4460,9 +4516,11 @@ Inner life and watcher. In The Sims, neat sims clean up unasked and lazy ones le
 
 ### OST-308 · An industrious person with no posted order stands about beside a broken stockpile
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#1007](https://github.com/danhicks96/ostrog-public-ci/pull/1007)
 
 This is the first self-chosen chore: the clearest way industry can show (OST-307). Tracking issue: [#483](https://github.com/danhicks96/ostrog-public-ci/issues/483).
+
+**Verification.** Both guards passed. An industrious person mended the stockpile and hunger took precedence.
 
 **Acceptance:** `crates/hf-sim/tests/chores.rs::an_industrious_person_mends_the_broken_stockpile`: a secure camp, a stockpile at 0.4, planks in store, no planner orders. An industry-0.9 person mends it within a day; an industry-0.1 person given the same day does not take it up first. `crates/hf-sim/tests/chores.rs::nobody_mends_while_hungry`. Done when both pass.
 
@@ -4488,7 +4546,7 @@ Chores matter only if they make people different (OST-307). Tracking issue: [#48
 
 ### OST-311 · Tables and stools are built and nobody sits at them: people eat standing where the food lies
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Inner life, living world and watcher. - In RimWorld, eating without a table is a small mood penalty, and chairs and tables are why a dining room exists. The Sims makes every chair and table an object people use. - DF dwarves seek a table and chair in a dining hall and grumble without one. Here, furniture is set dressing that costs the colony planks and gives nobody anything. A watcher sees a furnished house next to people eating berries off the ground beside it. Tracking issue: [#487](https://github.com/danhicks96/ostrog-public-ci/issues/487).
 
@@ -4496,7 +4554,7 @@ Inner life, living world and watcher. - In RimWorld, eating without a table is a
 
 ### OST-312 · People eat standing where the food lies even with a table and stools beside them
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1003](https://github.com/danhicks96/ostrog-public-ci/pull/1003)
 
 The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) becomes the place furniture shows (OST-311). Tracking issue: [#488](https://github.com/danhicks96/ostrog-public-ci/issues/488).
 
@@ -4504,7 +4562,7 @@ The most frequent act of the day (eating is 7.7-12.3% of hours on seeds 5-8) bec
 
 ### OST-313 · Eating off the ground in a house with a table costs nothing, and a meal at table gives nothing
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1009](https://github.com/danhicks96/ostrog-public-ci/pull/1009)
 
 RimWorld's small "ate without table" thought is the bar: small, frequent, and the reason a table matters. Tracking issue: [#489](https://github.com/danhicks96/ostrog-public-ci/issues/489).
 
@@ -4524,15 +4582,17 @@ A chair should be worth having. In The Sims, comfort comes from what you sit on.
 
 ### OST-315 · A house of six gets one table and two stools, whoever lives there
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1002](https://github.com/danhicks96/ostrog-public-ci/pull/1002)
 
 Rule 1 says built things are sized by who needs them. A seat per sleeper is what makes "eat at the table" (OST-312) possible for a whole household. Tracking issue: [#491](https://github.com/danhicks96/ostrog-public-ci/issues/491).
+
+**Remaining check.** The four-person example passes. The [day-200 census](https://github.com/danhicks96/ostrog-public-ci/issues/491#issuecomment-7495980300) found enough seats in 8 of 23 occupied houses. Repeat on the current layouts before accepting the 80% target.
 
 **Acceptance:** `crates/hf-sim/tests/grown_houses.rs::a_household_of_four_gets_four_seats`: a house with four beds and planks in store has four stools and a table within 3 game-days. a related item census: at least one seat per sleeper in 80% of houses by day 200, seeds 1-8. Done when both hold.
 
 ### OST-316 · A cramped, bare, cluttered hut and a roomy furnished house feel the same to sleep in
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Inner life and living world. - RimWorld's room stats (space, wealth, beauty, cleanliness, then impressiveness) feed a thought in every bedroom and dining room. That is why players build, and why colonists envy a fine bedroom. - DF's room value does the same for nobles. Here a person's surroundings never touch their feelings, except a one-day bonus for fine stone. So building better has no felt result, and a watcher has no reason to look inside a house. Tracking issue: [#492](https://github.com/danhicks96/ostrog-public-ci/issues/492).
 
@@ -4540,7 +4600,7 @@ Inner life and living world. - RimWorld's room stats (space, wealth, beauty, cle
 
 ### OST-317 · Sleeping in a cramped, bare hut and in a fine roomy house give the same night's feeling
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1014](https://github.com/danhicks96/ostrog-public-ci/pull/1014)
 
 This is the felt result of building well, and the RimWorld bedroom-impressiveness thought (OST-316). Tracking issue: [#493](https://github.com/danhicks96/ostrog-public-ci/issues/493).
 
@@ -4548,7 +4608,7 @@ This is the felt result of building well, and the RimWorld bedroom-impressivenes
 
 ### OST-318 · Floors never get dirty, so a room's care can never show
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1005](https://github.com/danhicks96/ostrog-public-ci/pull/1005)
 
 RimWorld's cleanliness is the most visible room stat, and the one people can fix themselves. Tracking issue: [#494](https://github.com/danhicks96/ostrog-public-ci/issues/494).
 
@@ -4556,7 +4616,7 @@ RimWorld's cleanliness is the most visible room stat, and the one people can fix
 
 ### OST-319 · With two free beds at the same distance, people pick by id, not by which room is better
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#1000](https://github.com/danhicks96/ostrog-public-ci/pull/1000)
 
 A normal person takes the better bed when it costs nothing. Envy and ownership come later (the audit's wants and possessions item). Tracking issue: [#495](https://github.com/danhicks96/ostrog-public-ci/issues/495).
 
@@ -4598,7 +4658,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-325 · mind/intentions.rs is 522 dead lines and an earlier item was closed on it: fold its useful parts into aims
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1055](https://github.com/danhicks96/ostrog-public-ci/pull/1055)
 
 Two goal systems, one dead, mislead the next developer. Two parts are worth keeping: - the bounded `slip_chance` (`intentions.rs:338-368`); - the reason codes of `SlipReason` (`:50-84`). Tracking issue: [#501](https://github.com/danhicks96/ostrog-public-ci/issues/501).
 
@@ -4614,11 +4674,13 @@ Each later rule needs a number to tune against (the targets in OST-324, OST-339)
 
 ### OST-327 · Two nights on the ground and nobody wants a bed of their own: add the daily aims stage and first rule
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 This is the first visible want, and the cause is a plain one. It opens the stage every later rule plugs into. Tracking issue: [#503](https://github.com/danhicks96/ostrog-public-ci/issues/503).
 
 **Depends on:** OST-326
+
+**Verification.** Both rough-sleep tests passed. The merged PR recorded bed wants and a stated cause for all 15 events on seed 1 over 60 days. See the [digest note](history/ITERATION_LOG.md#2026-12-04--wants-a-person-holds-ost-324-326-327-328).
 
 **Acceptance:** Test `crates/hf-sim/tests/aims.rs::a_night_on_the_ground_twice_forms_a_want_for_a_bed`: a scenario with no beds, two nights, then `OwnBed` active with a cause event. Test `aims.rs::a_night_in_a_bed_does_not_form_the_want`. `aims_census` on seed 1, 60 days, shows OwnBed wants. Digest change logged in ITERATION_LOG. Done when: rough sleepers form the want and the feed says why.
 
@@ -4664,7 +4726,7 @@ A watcher can't connect a departure to anything the person heard or lived. Track
 
 ### OST-334 · Everyone's day looks the same and nothing measures it per person: add day-spread keys to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1066](https://github.com/danhicks96/ostrog-public-ci/pull/1066)
 
 OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. Tracking issue: [#510](https://github.com/danhicks96/ostrog-public-ci/issues/510).
 
@@ -4672,7 +4734,7 @@ OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. T
 
 ### OST-335 · How far along a want is cannot be read: add a pure progress function per want kind
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1068](https://github.com/danhicks96/ostrog-public-ci/pull/1068)
 
 Both pursuit (OST-333) and outcomes (OST-339) need one honest, testable reading of "how close am I", taken from world state rather than stored guesses. Tracking issue: [#511](https://github.com/danhicks96/ostrog-public-ci/issues/511).
 
@@ -4788,7 +4850,7 @@ A rebuffed suitor should be less likely to try the same person again. A proud ma
 
 ### OST-347 · Nobody comes to fear anything: people fish through the ice where neighbours drowned, a thousand times more
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Pillars: inner life and story. - In The Sims, fears are the counterpart to wants: a person may come to fear failing at work, dying, or being alone. A realised fear lowers mood, and the fear can later be overcome. - DF dwarves acquire lasting dislikes and are shaken by what they have seen. - RimWorld's traumas from witnessed deaths are thoughts with long durations. - A person who saw a neighbour go under the ice and keeps fishing there reads as a machine. Tracking issue: [#525](https://github.com/danhicks96/ostrog-public-ci/issues/525).
 
@@ -4796,7 +4858,7 @@ A rebuffed suitor should be less likely to try the same person again. A proud ma
 
 ### OST-348 · Nothing counts whether people go back to where they saw someone die: add witness-return keys, starting with the ice
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1028](https://github.com/danhicks96/ostrog-public-ci/pull/1028)
 
 OST-347's target (halve ice drownings without losing more than 25% of the fish) and a related item's (no second ice death within 10 days) need a repeatable number. It belongs in the alive report that every soak prints, not in a separate example. Tracking issue: [#523](https://github.com/danhicks96/ostrog-public-ci/issues/523).
 
@@ -4814,7 +4876,7 @@ A near miss is the most natural source of fear, and a story beat in its own righ
 
 ### OST-350 · Watching a neighbour drown through the ice leaves no fear: form fear of ice from what was seen or survived
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1015](https://github.com/danhicks96/ostrog-public-ci/pull/1015)
 
 This is the source the watcher can follow: someone saw it happen, and now won't go there. Tracking issue: [#104](https://github.com/danhicks96/ostrog-public-ci/issues/104).
 
@@ -4822,7 +4884,7 @@ This is the source the watcher can follow: someone saw it happen, and now won't 
 
 ### OST-351 · People afraid of the ice still take every ice-fishing order: weigh fear against it, unless starving
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is where the watcher sees the fear: the ice gets left to those who did not see. Tracking issue: [#120](https://github.com/danhicks96/ostrog-public-ci/issues/120).
 
@@ -4832,7 +4894,7 @@ This is where the watcher sees the fear: the ice gets left to those who did not 
 
 ### OST-352 · Warnings pass between people but fears do not: fears told by the trusted, and taken up by children
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1046](https://github.com/danhicks96/ostrog-public-ci/pull/1046)
 
 A parent's dread of the river shaping a child is how fears become family and culture. Tracking issue: [#123](https://github.com/danhicks96/ostrog-public-ci/issues/123).
 
@@ -4842,7 +4904,7 @@ A parent's dread of the river shaping a child is how fears become family and cul
 
 ### OST-378 · No food or thing on the ground is anyone's: add a keeper to items, set when stowed in a household's chest
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1061](https://github.com/danhicks96/ostrog-public-ci/pull/1061)
 
 Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack that is not in hand. Tracking issue: [#263](https://github.com/danhicks96/ostrog-public-ci/issues/263).
 
@@ -4850,7 +4912,7 @@ Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack t
 
 ### OST-379 · A fed parent never carries a meal to a starving child: add giving food, with gratitude and a debt
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 It is the most ordinary kindness there is, and the one a watcher understands at a glance. Tracking issue: [#265](https://github.com/danhicks96/ostrog-public-ci/issues/265).
 
@@ -4878,7 +4940,7 @@ A hoard is a story only when someone notices it. Tracking issue: [#270](https://
 
 ### OST-383 · The dead's named clothes are set on the ground beside the heir, who then puts on someone else's
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1023](https://github.com/danhicks96/ostrog-public-ci/pull/1023)
 
 Wearing a dead partner's coat is a quiet, visible act of grief. Tracking issue: [#276](https://github.com/danhicks96/ostrog-public-ci/issues/276).
 
@@ -4982,7 +5044,7 @@ Living world and story. Dwarf Fortress families keep grudges, friendships and lo
 
 ### OST-448 · Nobody who sees a neighbour go through the ice learns anything about that ice
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1019](https://github.com/danhicks96/ostrog-public-ci/pull/1019)
 
 Seeing someone go through the ice is the oldest lesson there is. It is the first step from a death to a changed choice (OST-449). Tracking issue: [#155](https://github.com/danhicks96/ostrog-public-ci/issues/155).
 
@@ -4990,7 +5052,7 @@ Seeing someone go through the ice is the oldest lesson there is. It is the first
 
 ### OST-449 · A person who saw the ice take someone still takes the next fishing order on that ice
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is where a lesson finally changes a choice that a watcher can see. Tracking issue: [#161](https://github.com/danhicks96/ostrog-public-ci/issues/161).
 
@@ -5018,7 +5080,7 @@ People soften old frights unless the danger shows itself again. That also lets a
 
 ### OST-452 · A lesson dies with the one who learned it: nobody warns a neighbour about the ice or the foul pond
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Inner life and the living world. In Dwarf Fortress, knowledge and rumour move person to person and place to place, so what one person lived through reaches others changed. - Ostrog already does this for techniques, plants and deaths. It skips the one kind of knowledge that keeps people alive. - What a watcher should see: a survivor tells friends "don't go on the north pond", a rival tells it wrong, and someone heeds it or does not. Tracking issue: [#232](https://github.com/danhicks96/ostrog-public-ci/issues/232).
 
@@ -5026,7 +5088,7 @@ People soften old frights unless the danger shows itself again. That also lets a
 
 ### OST-453 · Talk can pass on a technique or a bad plant, but never a lesson like "the ice on that pond kills"
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is the first channel by which one person's lesson reaches another. Tracking issue: [#169](https://github.com/danhicks96/ostrog-public-ci/issues/169).
 
@@ -5046,7 +5108,7 @@ Rule 9 asks for this explicitly: "another person may share, withhold, distort or
 
 ### OST-455 · A death told truly as "drowned" warns nobody, while the same death retold as "taken" makes the place feared
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 The truth should warn at least as well as the rumour. A drowning heard of is how most people in a village learn about the ice. Tracking issue: [#171](https://github.com/danhicks96/ostrog-public-ci/issues/171).
 
@@ -5064,7 +5126,7 @@ The truth should warn at least as well as the rumour. A drowning heard of is how
 
 ### OST-457 · The look sees where people are but never what they are doing
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
 
 This is the channel itself. Everything else in OST-456 reads it. Tracking issue: [#173](https://github.com/danhicks96/ostrog-public-ci/issues/173).
 
@@ -5112,7 +5174,7 @@ The channel must pay for itself in watched behaviour and must not cost the tick 
 
 ### OST-462 · A scream next door enters nobody's mind: there is no pass that hears sounds
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1036](https://github.com/danhicks96/ostrog-public-ci/pull/1036)
 
 This is the pass itself. Waking, going towards a cry and feelings (OST-463-OST-465) read what it writes. Tracking issue: [#178](https://github.com/danhicks96/ostrog-public-ci/issues/178).
 
@@ -5120,7 +5182,7 @@ This is the pass itself. Waking, going towards a cry and feelings (OST-463-OST-4
 
 ### OST-463 · A scream or a falling roof in the night wakes no one
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 Rule 7: a scream in the night wakes the house. A watcher sees lights and figures stir: an unmissable beat. Tracking issue: [#180](https://github.com/danhicks96/ostrog-public-ci/issues/180).
 
@@ -5130,7 +5192,7 @@ Rule 7: a scream in the night wakes the house. A watcher sees lights and figures
 
 ### OST-464 · A parent who hears their child cry out does not go to them
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 This is the most recognisable human reaction there is. Who goes toward a scream and who stays put shows personality and ties at a glance. Tracking issue: [#181](https://github.com/danhicks96/ostrog-public-ci/issues/181).
 
@@ -5140,7 +5202,7 @@ This is the most recognisable human reaction there is. Who goes toward a scream 
 
 ### OST-465 · A scream through the wall frightens nobody and singing at the hearth cheers nobody out of sight
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 The Sims' environment-driven emotion: what you hear colours your mood. It also gives the feelings model (OST-459) a second input besides sight. Tracking issue: [#182](https://github.com/danhicks96/ostrog-public-ci/issues/182).
 
@@ -5150,7 +5212,7 @@ The Sims' environment-driven emotion: what you hear colours your mood. It also g
 
 ### OST-466 · A body left lying for a day sickens the people nearby, and none of them notices the smell
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
 
 In RimWorld, a rotting corpse nearby is a strong negative thought and a reason to haul it away. Here the danger is real but has no sign. Burying the dead sooner is also what a normal person does. Tracking issue: [#183](https://github.com/danhicks96/ostrog-public-ci/issues/183).
 
@@ -5158,7 +5220,7 @@ In RimWorld, a rotting corpse nearby is a strong negative thought and a reason t
 
 ### OST-467 · A hungry person beside a wall cannot smell the meal cooking on the other side
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1039](https://github.com/danhicks96/ostrog-public-ci/pull/1039)
 
 A small, legible behaviour: the hungry drift toward the smell of supper. Tracking issue: [#184](https://github.com/danhicks96/ostrog-public-ci/issues/184).
 
@@ -5166,7 +5228,7 @@ A small, legible behaviour: the hungry drift toward the smell of supper. Trackin
 
 ### OST-468 · Rain does not exist for a person: nobody gets wet, minds a storm, enjoys a shower or shelters from it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Inner life and the living world. - In The Sims, the environment drives emotions: a downpour makes most people uncomfortable, while a few love it. In Dwarf Fortress, rain and weather are things a creature experiences, and some dwarves are noted as liking rain. - A watcher who sees rain should see people react: some run for a roof, some turn their faces up, and the soaked shiver by the fire afterwards. Today the rain falls on a colony that does not notice it. Tracking issue: [#185](https://github.com/danhicks96/ostrog-public-ci/issues/185).
 
@@ -5174,7 +5236,7 @@ A small, legible behaviour: the hungry drift toward the smell of supper. Trackin
 
 ### OST-469 · People stand about in the rain until they are cold enough to need a fire
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 It is the visible half of OST-468: rain sends some people indoors and leaves others out. Personality shows in a single shower. Tracking issue: [#187](https://github.com/danhicks96/ostrog-public-ci/issues/187).
 
@@ -5182,7 +5244,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-470 · Nothing anyone knows ever grows stale: a berry bush seen last summer is trusted like one seen this morning
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
 - Living world and rule 8 ("each with source, confidence and age"). - In Dwarf Fortress, information about the world arrives, ages and can be out of date. Old rumours are treated as old. - A person here walks across the valley to a bush they saw in spring, finds nothing, and does it again tomorrow. A watcher reads that as a machine. Tracking issue: [#188](https://github.com/danhicks96/ostrog-public-ci/issues/188).
 
@@ -5190,7 +5252,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-472 · Being out in dangerous heat gives a "hot" thought but leaves no observation a lesson could grow from
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1056](https://github.com/danhicks96/ostrog-public-ci/pull/1056)
 
 `docs/design-minds-observation.md` section 7 lists "desert heat produces different shade, water, work and shelter responses" as an acceptance scenario. An observation is the first link in that chain. Tracking issue: [#190](https://github.com/danhicks96/ostrog-public-ci/issues/190).
 
@@ -5346,9 +5408,11 @@ All four pillars. The goal is "toward 10/10" against The Sims, RimWorld and Dwar
 
 ### OST-493 · Add `tests/alive_lint.rs`: three 30-day openings, every key printed, first gates on time spent standing about
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#950](https://github.com/danhicks96/ostrog-public-ci/pull/950)
 
 Inner life and watcher: the standing-about share is the number a related item will move; it needs a floor under it the day it improves. Tracking issue: [#220](https://github.com/danhicks96/ostrog-public-ci/issues/220).
+
+**Verification.** The merged PR documents the negative control. [Post-merge verification](https://github.com/danhicks96/ostrog-public-ci/issues/220#issuecomment-7475073215) recorded 211.3, 218.0 and 210.3 CPU seconds for the three runs.
 
 **Acceptance:** `crates/hf-sim/tests/alive_lint.rs::the_colony_is_not_mostly_standing_about` passes on main; with `Loiter`'s score tripled locally in `systems/decide.rs` (not committed) it fails naming `standing_share`. Done when both hold and each run's printed CPU time is under 4 minutes on the reference machine.
 
@@ -5384,7 +5448,7 @@ Inner life. Dwarf Fortress's personality facets and The Sims' traits each visibl
 
 ### OST-497 · Find out why the industrious work no more than the idle (r +0.12): too few orders, or a weight that cannot win
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#975](https://github.com/danhicks96/ostrog-public-ci/pull/975)
 
 Inner life and the "people are the players" rule. If the cause is supply (the planner posts too little), no weight change will make industry show; if it is the score, a weight change will. The two lead to different issues. Tracking issue: [#226](https://github.com/danhicks96/ostrog-public-ci/issues/226).
 
@@ -5402,7 +5466,7 @@ Measurement. If each inner-life fix writes its own bereavement scene, the scenes
 
 ### OST-499 · Add the shared "partner dies" scene and print today's grief curve on it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1016](https://github.com/danhicks96/ostrog-public-ci/pull/1016)
 
 Inner life: a related item will claim "grief lasts"; they need the same scene and a printed before. Tracking issue: [#228](https://github.com/danhicks96/ostrog-public-ci/issues/228).
 
@@ -5445,44 +5509,3 @@ No entries yet. Use this section only when work must wait for a named capability
 ## Stretch goals
 
 No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-

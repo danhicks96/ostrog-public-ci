@@ -8,9 +8,9 @@ pub mod beliefs;
 pub mod bereavement;
 pub mod conscience;
 pub mod dispositions;
+pub mod fears;
 pub mod feelings;
 pub mod fragment;
-pub mod intentions;
 pub mod knowledge;
 pub mod learning;
 pub mod memory;
@@ -29,7 +29,7 @@ pub use beliefs::Beliefs;
 pub use dispositions::{Dispositions, SurfaceTrait};
 pub use knowledge::{Knowledge, Known};
 pub use learning::{
-    Evidence, Learning, Lesson, Observation, ObservationKind, OutcomeKind, Reading,
+    Evidence, Learning, Lesson, Observation, ObservationKind, OutcomeKind, Reading, SoundKind,
 };
 pub use memory::{MemKind, Memories, Memory, Record, Relation, Subject};
 pub use needs::Needs;

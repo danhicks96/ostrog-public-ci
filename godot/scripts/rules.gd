@@ -14,7 +14,7 @@ const HUD_MAX := 900.0
 const INSPECT_W := 340.0
 ## The panels read in the middle of the screen: announcements wait while one is open (D91,
 ## FIXLOG 2026-11-14). The inspect, block and help panels sit at the edges, clear of them.
-const TOAST_HOLDING_PANELS := [&"summary", &"legends", &"people", &"waiting", &"favourites", &"timelapse"]
+const TOAST_HOLDING_PANELS := [&"summary", &"legends", &"people", &"waiting", &"favourites", &"timelapse", &"feedlog"]
 
 static func toasts_held(open_ids: Array, settings_open: bool) -> bool:
 	if settings_open:
@@ -28,11 +28,11 @@ static func toasts_held(open_ids: Array, settings_open: bool) -> bool:
 ## `ostrog describe` prints, kept as they are for the CLI and its tests). Shown raw they read
 ## as a debug print: "character: wetness +0.14 warmth +1.00 stoniness -0.36 (a mild valley), set
 ## by parameter", "flora not drawn: ..." (FIXLOG 2026-11-14). `label` is the preview's own
-## ("a mild valley"); a kind of ground under a tenth of the valley is left out.
+## ("a mild region"); a kind of ground under a tenth of the valley is left out.
 static func valley_note(lines: Array, label: String) -> String:
 	var out: PackedStringArray = []
 	if label != "":
-		# The label carries its own article ("a mild valley").
+		# The label carries its own article ("a mild region").
 		var said := label if label.begins_with("a ") or label.begins_with("an ") else "a " + label
 		out.append(said.substr(0, 1).to_upper() + said.substr(1) + ".")
 	for raw in lines:
@@ -77,7 +77,7 @@ static func setting_text(key: String, v: float) -> String:
 ## Loading the manual save (D94, FIXLOG 2026-11-14). With nothing saved the note says so in a
 ## player's words ("load failed: manifest missing" before); the bar's Load asks first, saying what
 ## would be lost. F9 stays an instant quick-load.
-const LOAD_NOTHING_SAVED := "nothing saved yet: Save (F5) keeps the valley to come back to"
+const LOAD_NOTHING_SAVED := "nothing saved yet: Save (F5) keeps the region to come back to"
 
 ## The game tick a save's manifest.json records, or -1.
 static func saved_tick(manifest_text: String) -> int:
@@ -88,7 +88,7 @@ static func saved_tick(manifest_text: String) -> int:
 
 ## The bar's Load question, with how much play would be lost (a game day is 28 800 ticks).
 static func load_question(saved: int, now: int) -> String:
-	var q := "Load the valley as you saved it?"
+	var q := "Load the region as you saved it?"
 	if saved < 0 or now <= saved:
 		return q
 	var days := int(float(now - saved) / 28800.0)
@@ -171,6 +171,20 @@ static func catch_up_rect(view: Vector2, hud_bottom: float, content_h: float) ->
 	var room := maxf(160.0, view.y - HELP_BAR_ROOM - top)
 	return Rect2(10.0, top, minf(CATCH_UP_W, view.x - 20.0), minf(content_h, room))
 
+## The feed log's width (#411, OST-865): wider than Catch Up, since its lines are the feed's own.
+const FEED_LOG_W := 560.0
+
+## Where the feed log goes: at the left edge under the HUD like Catch Up, but the full room down
+## to the bottom bar, since it is a scrollback to read through rather than a card as tall as
+## its text.
+static func feed_log_rect(view: Vector2, hud_bottom: float, beside_catch_up := false) -> Rect2:
+	var top := hud_bottom + 8.0
+	var room := maxf(160.0, view.y - HELP_BAR_ROOM - top)
+	var left := 10.0
+	if beside_catch_up and view.x >= CATCH_UP_W + FEED_LOG_W + 30.0:
+		left += CATCH_UP_W + 10.0
+	return Rect2(left, top, minf(FEED_LOG_W, view.x - 20.0), room)
+
 # People sheet columns for the dead (entity_layer.gd P_FALL, P_LYING).
 const P_FALL := 32
 const P_LYING := 33
@@ -204,8 +218,8 @@ static func close_save_choice_required(status: String, interactive: bool) -> boo
 	return interactive and status != "" and status != "ok"
 
 static func close_failure_text(status: String) -> String:
-	var problem := "Saving timed out" if status == "saving" else "Saving failed (%s)" % status
-	return problem + ". Return to the valley to retry with F5 or recover a save with F9. Exit only if you accept losing changes since the last save."
+	var problem := "Saving failed (%s)" % status
+	return problem + ". Return to retry with F5 or load your manual save with F9. Exit only if you accept losing changes since the last save."
 
 static func save_on_close(world_running: bool, review_run: bool, headless: bool, ring_arg: bool,
 		autosave_days: float, tick: int, last_autosave_tick: int) -> bool:
@@ -319,9 +333,12 @@ static func held_frame(base: int, t: float, times: Array) -> int:
 			return base + k
 	return base + times.size() - 1
 
-## The head-marking sheet a hairless kind wears in the hair slot (#485, tools/art/people.py
-## MARKED): one of three patterns by the hair-style gene, drawn per build and age.
+## The head-marking sheet a hairless kind wears in the hair slot (#485). Generated peoples
+## can roll no hair independently of body family. Only the families in tools/art/people.py's
+## MARKED table have three patterns per build and age. Other families show the bare body.
 static func marking_sheet(body_set: String, hair_gene: int, build_age: String) -> String:
+	if body_set not in ["murrow", "skarri", "screeling", "amphibious", "below"]:
+		return ""
 	return "people/marks_%s_%d_%s.png" % [body_set, posmod(hair_gene, 3) + 1, build_age]
 
 const TEND_TIMES := [0.6, 0.5, 0.7]
@@ -458,8 +475,8 @@ const BAR_ITEMS := [
 	{"id": "home", "group": "camera", "label": "Home", "key": "Home", "tip": "Centre camera on the settlement [Home]"},
 	{"id": "director", "group": "camera", "label": "Director", "key": "C", "tip": "Camera director: follows notable events automatically [C]"},
 	{"id": "favs", "group": "views", "label": "★ Favs", "key": "J", "tip": "Favourites: people you have marked to watch and follow [J]"},
-	{"id": "people", "group": "views", "label": "People", "key": "P", "tip": "People: everyone of the valley, here or away, what they are doing and why [P]"},
-	{"id": "history", "group": "views", "label": "History", "key": "H", "tip": "Open the valley and colony history [H]"},
+	{"id": "people", "group": "views", "label": "People", "key": "P", "tip": "People: everyone of the region, here or away, what they are doing and why [P]"},
+	{"id": "history", "group": "views", "label": "History", "key": "H", "tip": "Open the region and colony history [H]"},
 	{"id": "timelapse", "group": "views", "label": "Timelapse", "key": "T", "tip": "Record and review bounded daily snapshots of a watched view [T]"},
 	{"id": "legends", "group": "views", "label": "Legends", "key": "L", "tip": "Open the Legends browser and world map [L]"},
 	{"id": "known", "group": "views", "label": "Known", "key": "V", "tip": "Toggle between what the community has seen and everything [V]"},
@@ -467,9 +484,10 @@ const BAR_ITEMS := [
 	{"id": "announce", "group": "views", "label": "Alerts", "key": "N", "tip": "Cycle which events appear as top-screen announcements [N]"},
 	{"id": "pause_major", "group": "views", "label": "Pause!", "key": "Shift+N", "tip": "Toggle pausing automatically when a major event happens [Shift+N]"},
 	{"id": "catchup", "group": "views", "label": "Catch Up", "key": "U", "tip": "What happened while you were away; pick a span [U]"},
+	{"id": "feedlog", "group": "views", "label": "Feed log", "key": "E", "tip": "Feed log: scroll back through the last 400 feed lines, filter them, click one to look where it happened [E]"},
 	{"id": "waiting", "group": "views", "label": "Waiting", "key": "K", "tip": "Work nobody has taken, and why [K]"},
 	{"id": "bookmarks", "group": "views", "label": "Marks", "key": "F1–F8", "tip": "Camera bookmarks: jump to F1–F8 or save with Ctrl+F1–F8 [F1–F8]"},
-	{"id": "save", "group": "system", "label": "Save", "key": "F5", "tip": "Save the valley to the manual slot [F5]"},
+	{"id": "save", "group": "system", "label": "Save", "key": "F5", "tip": "Save the region to the manual slot [F5]"},
 	{"id": "load", "group": "system", "label": "Load", "key": "F9", "tip": "Load the manual save slot [F9]"},
 	{"id": "settings", "group": "system", "label": "Settings", "key": "O", "tip": "Open audio, autosave, and camera settings [O]"},
 	{"id": "help", "group": "system", "label": "?", "key": "?", "tip": "Show mouse and keyboard controls [? or /]"},
@@ -507,12 +525,34 @@ static func format_experience(d: Dictionary) -> String:
 			s += "  %s (%s; %s)%s; outcome: %s\n" % [p["kind"], p["status"], p["evidence"], action, p["outcome"]]
 	return s
 
+## Keep the purpose compact when the viewer is following someone. Expanding Why? reveals
+## the rest of the record, including ended goals, changing approaches and recent lessons.
+static func watch_section(title: String, lines: PackedStringArray) -> String:
+	if lines.is_empty():
+		return ""
+	return "\n[b][color=#acd9d2]%s[/color][/b]\n%s\n" % [title, "\n".join(lines)]
+
+static func format_purpose(d: Dictionary, expanded: bool) -> String:
+	var s := ""
+	for pair in [["intentions", "Intentions"], ["ambitions", "Ambitions"], ["commitments", "Help and teaching"], ["expectations", "Learning"]]:
+		var lines: PackedStringArray = d.get(pair[0], PackedStringArray())
+		if lines.is_empty() or (not expanded and pair[0] == "expectations"):
+			continue
+		if not expanded and lines.size() > 1:
+			s += watch_section(pair[1], lines.slice(0, 1))
+			s += "[color=#a4a9b2]Open Why? for %d more[/color]\n" % (lines.size() - 1)
+		else:
+			s += watch_section(pair[1], lines)
+	return s
+
 ## Format the Why? lens from `SimHost.inspect(id)` (#567): the traced person's latest decision
 ## cycle in full (how they came to decide, the reasons, every option with its score terms, what
 ## was rejected and why, what was put off), then the earlier cycles one line each. Only what the
 ## simulation's read model recorded; nothing is inferred here.
 static func format_why(d: Dictionary) -> String:
 	var s := "[b]Why?[/b]"
+	if d.has("decision_policy"):
+		s += " · %s" % d["decision_policy"]
 	if not bool(d.get("why_traced", false)):
 		return s + " [color=#9a9a9a]not tracing this person[/color]\n"
 	s += " [color=#9a9a9a](tracing; newest first)[/color]\n"
@@ -529,14 +569,36 @@ static func format_why(d: Dictionary) -> String:
 		s += "    because %s\n" % b
 	var options: Array = c.get("options", [])
 	if options.size() > 0:
-		s += "  weighed (score = base x feelings x secured gate x learned):\n"
+		s += "  weighed (rounded: base x feelings x secured gate x learned, with spirits and temperament where they apply):\n"
 		for o in options:
 			var rejected: String = String(o.get("rejected", ""))
 			if rejected != "":
 				s += "    [color=#9a8a8a]x %s: %s[/color]\n" % [o["what"], rejected]
 				continue
 			var mark := "> " if bool(o.get("chosen", false)) else "  "
-			s += "    %s[color=#8a9aa8]%s:[/color] %s  %.2f = %.2f x %.2f x %.2f x %.2f\n" % [mark, o["cycle"], o["what"], float(o["score"]), float(o["base"]), float(o["emotion"]), float(o["gate"]), float(o.get("learned", 1.0))]
+			var terms := "%.2f x %.2f x %.2f x %.2f" % [float(o["base"]), float(o["emotion"]), float(o["gate"]), float(o.get("learned", 1.0))]
+			for factor in ["spirits", "temperament"]:
+				var weight := float(o.get(factor, 1.0))
+				if absf(weight - 1.0) > 0.005:
+					terms += " x %.2f (%s)" % [weight, factor]
+			var adjustments: PackedFloat32Array = o.get("terms", PackedFloat32Array())
+			var labels := ["ambition", "commitment", "anticipated cost", "experience", "disposition"]
+			for n in mini(labels.size(), adjustments.size()):
+				if absf(adjustments[n]) >= 0.0005:
+					terms += " %+.3f (%s)" % [adjustments[n], labels[n]]
+			s += "    %s[color=#8a9aa8]%s:[/color] %s  %.2f = %s\n" % [mark, o["cycle"], o["what"], float(o["score"]), terms]
+			var details := PackedStringArray()
+			if float(o.get("sense_delta", 0.0)) != 0.0:
+				details.append("cue total %+.4f within experience · %s at tick %d" % [o.sense_delta, o.sense_cue, o.sense_tick])
+			if float(o.get("duration_minutes", 0.0)) > 0:
+				details.append("about %.1f min" % float(o["duration_minutes"]))
+			if float(o.get("risk", 0.0)) > 0:
+				details.append("risk index %.2f" % float(o["risk"]))
+			# The last entry measures sensitivity to a coefficient already in the base score.
+			if adjustments.size() == 6 and absf(adjustments[5]) >= 0.0005:
+				details.append("baseline weight alone would give %.3f" % (float(o["score"]) - adjustments[5]))
+			if not details.is_empty():
+				s += "      [color=#a4a9b2]%s[/color]\n" % " · ".join(details)
 	var put_off: PackedStringArray = c.get("put_off", PackedStringArray())
 	if put_off.size() > 0:
 		s += "  put off:\n"
@@ -586,7 +648,7 @@ static func format_body_summary(body: String) -> String:
 ## Format the block inspection dictionary from `SimHost.inspect_block(x, y, z)` as BBCode (#413).
 static func format_block(d: Dictionary) -> String:
 	if d.is_empty():
-		return "[b]Outside the valley[/b]"
+		return "[b]Outside the region[/b]"
 	var s := "[b]%s[/b]\n" % d.get("title", "Block")
 	var biome: String = d.get("biome", "")
 	var surf: int = int(d.get("surface_z", 0))
@@ -704,6 +766,76 @@ static func feed_fold(lines: Array, line: Dictionary) -> Array:
 	out2.append(line)
 	return out2
 
+# ---------------------------------------------------------------- feed log (#411, OST-865)
+## The showing feed forgets: it caps at a handful of lines and each expires by its hold, so a
+## line a watcher missed is gone for good. The log keeps the same folded lines, bounded, to
+## scroll back through. It is the client's own memory only: nothing here is saved, and the
+## chronicle and Catch Up keep their own records untouched.
+const FEED_LOG_MAX := 400
+## The "lives and deaths" filter keeps the rows the sim kinds as a birth or a death.
+const FEED_LOG_LIFE_KINDS := ["born", "died"]
+const FEED_LOG_BUILDING_KINDS := ["built", "house_stage", "walled", "moved_camp", "propped"]
+const FEED_LOG_TROUBLE_KINDS := [
+	"raided", "attacked", "starving", "parched", "cave_in", "collapse", "roof_fell",
+	"upper_floor_fell", "festered", "vermin_bite", "exhausted", "bitten", "raised_alarm",
+	"caravan_lost", "community_ended", "plan_failed", "breached", "would_not_stay",
+	"fire_started", "burned", "water_broke_in", "stores_failed", "fell_ill", "besieged",
+]
+const FEED_LOG_FILTERS := [
+	{"id": "all", "label": "Everything"},
+	{"id": "lives", "label": "Lives and deaths"},
+	{"id": "troubles", "label": "Troubles"},
+	{"id": "building", "label": "Building"},
+]
+
+## Add one feed line to the log: it folds exactly as the showing feed folds (feed_fold), and
+## the oldest lines fall off so the log never holds more than FEED_LOG_MAX.
+static func feed_log_push(log: Array, line: Dictionary) -> Array:
+	var out := feed_fold(log, line)
+	while out.size() > FEED_LOG_MAX:
+		out.pop_front()
+	return out
+
+## Whether one log line survives a category filter and a name search. The search reads the raw
+## line, so a name is found however the line was folded or coloured.
+static func feed_log_keeps(line: Dictionary, filter_id: String, name_query: String) -> bool:
+	var kind := str(line.get("kind", ""))
+	match filter_id:
+		"lives":
+			if not FEED_LOG_LIFE_KINDS.has(kind): return false
+		"troubles":
+			if not FEED_LOG_TROUBLE_KINDS.has(kind): return false
+		"building":
+			if not FEED_LOG_BUILDING_KINDS.has(kind): return false
+	var q := name_query.strip_edges().to_lower()
+	if q != "" and not str(line.get("raw", "")).to_lower().contains(q):
+		return false
+	return true
+
+## The lines the log panel shows: those the filter and the search keep, newest first.
+static func feed_log_filter(log: Array, filter_id: String, name_query: String) -> Array:
+	var out := []
+	for i in range(log.size() - 1, -1, -1):
+		if feed_log_keeps(log[i], filter_id, name_query):
+			out.append(log[i])
+	return out
+
+## Format each event as one paragraph with its own link, or plain text when it has no place.
+## Escape the content, so only the renderer can introduce a link or a paragraph break.
+static func feed_log_text(lines: Array) -> String:
+	if lines.is_empty():
+		return "[color=#b8b09a]No matching feed lines yet.[/color]"
+	var paragraphs := PackedStringArray()
+	for l in lines:
+		var p: Vector3i = l["pos"]
+		var raw := str(l["raw"]).replace("[", "[lb]").replace("\n", " ").replace("\r", " ")
+		var because := str(l["because"]).replace("[", "[lb]").replace("\n", " ").replace("\r", " ")
+		var txt := format_feed_line(raw, because, l["col"], l["fav"], l["sev"])
+		if p.x >= 0:
+			txt = "[url=%d]%s[/url]" % [l["serial"], txt]
+		paragraphs.append(txt)
+	return "\n".join(paragraphs)
+
 ## Which time this is that `key` is toasted within ten game-days (288 000 ticks): records `tick` in
 ## `key_counts` (key -> ticks, oldest first) and returns 1 for news, 2 and 3 for "again", 4 and on
 ## for not toasted at all (#1487, FIXLOG 2026-11-14). Seed 6 toasted a custom formed and lapsed
@@ -742,7 +874,14 @@ static func inspect_because_line(d: Dictionary) -> String:
 		return "because: noticed %s (%s)" % [r.get("problem", ""), r.get("reaction", "")]
 	return ""
 
-## Format a favourite inhabitant's row for the Favourites panel, including their because-line (#413 A5).
+## The People snapshot has thoughts and feelings, but no decision trace.
+static func mood_context(d: Dictionary) -> String:
+	var thoughts := String(d.get("why", "")).strip_edges()
+	if thoughts != "":
+		return "On their mind · " + thoughts
+	var feeling := String(d.get("feeling", "")).strip_edges()
+	return "Feels " + feeling if feeling != "" else ""
+
 static func format_favourite_row(d: Dictionary) -> String:
 	var alive := bool(d.get("alive", true))
 	var state_col := "#a8e0a0" if alive else "#e09090"
@@ -750,15 +889,11 @@ static func format_favourite_row(d: Dictionary) -> String:
 	var line := "[b]%s[/b] ([color=#b9d3ff]%s[/color], [color=%s]%s[/color]) — %s\n[color=#cfcfcf]%s[/color]" % [
 		d.get("name", ""), d.get("community", ""), state_col, state_word, d.get("where", ""), d.get("activity", "")
 	]
-	var why_txt := String(d.get("why", "")).strip_edges()
-	var feel_txt := String(d.get("feeling", "")).strip_edges()
-	if why_txt != "":
-		line += " [color=#d8c8a0]— because: %s[/color]" % why_txt
-	elif feel_txt != "":
-		line += " [color=#d8c8a0]— because: feels %s[/color]" % feel_txt
+	var context := mood_context(d)
+	if context != "":
+		line += " [color=#d8c8a0]— %s[/color]" % context
 	return line
 
-## Format the HUD hover preview for a person, including their because-line when present (#413 A5).
 ## The words beside a hovered person in the world (#1429): their name and what they are doing.
 static func hover_tag(d: Dictionary) -> String:
 	var name := String(d.get("name", "")).strip_edges()
@@ -772,10 +907,8 @@ static func hover_tag(d: Dictionary) -> String:
 static func format_hover(d: Dictionary) -> String:
 	if d.is_empty():
 		return ""
-	var why_txt := String(d.get("why", "")).strip_edges()
-	if why_txt == "" and String(d.get("feeling", "")).strip_edges() != "":
-		why_txt = "feels " + String(d["feeling"]).strip_edges()
-	var tail := (" — because: " + why_txt) if why_txt != "" else ""
+	var context := mood_context(d)
+	var tail := (" — " + context) if context != "" else ""
 	return "> %s  %s%s   (click to inspect)" % [d.get("name", ""), d.get("activity", ""), tail]
 
 ## An in-world marker (#351, WP-08 8.5; the #735 design, ported onto #738's marks layer)
@@ -871,7 +1004,7 @@ static func first_run_hint(inspected_person: bool, inspected_block: bool, used_b
 	if not inspected_block:
 		return "Hint: click any ground, water, or rock tile to inspect its material, water depth, minerals, and history."
 	if not used_bar:
-		return "Hint: use the bottom bar (or Space / 1–3 / G / H / L) to pace the valley, tune the feed rate [G], or browse History [H]."
+		return "Hint: use the bottom bar (or Space / 1–3 / G / H / L) to pace the region, tune the feed rate [G], or browse History [H]."
 	return ""
 
 ## The People panel's title (#351): how many are here and how many away.
@@ -883,7 +1016,42 @@ static func people_title(list: Array) -> String:
 			away += 1
 		else:
 			here += 1
-	var t := "People: %d in the valley" % here
+	var t := "People: %d in the region" % here
 	if away > 0:
 		t += ", %d away" % away
 	return t + "   (Inspect to look, Follow to keep them in view)"
+
+## Compare the recorded scores only. Holding all other terms fixed can
+## establish a reversal between two scores, never the result of a new run.
+static func sense_summary(cycles: Array, person: bool) -> String:
+	var title := "[b]Perception[/b]  ·  "
+	if not person:
+		return title + "animal contacts and travel\n"
+	if cycles.is_empty():
+		return title + "waiting for a choice\n"
+	var options: Array = cycles[0].get("options", [])
+	var winner: Dictionary = {}
+	var rival: Dictionary = {}
+	for option in options:
+		if option.get("chosen", false):
+			winner = option
+		elif option.get("rejected", "") == "" and (rival.is_empty() or option.score > rival.score):
+			rival = option
+	if winner.is_empty():
+		return title + "no scored choice\n"
+	var text := title + "last choice at tick %d\n" % int(cycles[0].tick)
+	var affected := false
+	for option in [winner, rival]:
+		var change := float(option.get("sense_delta", 0.0))
+		if change == 0.0:
+			continue
+		affected = true
+		text += "[color=#ceafff]%s  %+.4f[/color] · %s\n" % [option.what, change, option.sense_cue]
+	if not affected:
+		return text + "No recall adjustment to the leading options.\n"
+	if not rival.is_empty():
+		var margin := float(winner.score) - float(rival.score)
+		var prior := margin - float(winner.get("sense_delta", 0.0)) + float(rival.get("sense_delta", 0.0))
+		if prior < 0.0 and margin > 0.0:
+			text += "Recall put this choice ahead of %s.\n" % rival.what
+	return text + "Why? shows the score for each option.\n"

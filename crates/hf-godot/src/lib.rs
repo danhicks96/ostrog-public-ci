@@ -6,11 +6,16 @@ use hf_sim::chronicle::Chronicle;
 use hf_sim::events::Severity;
 use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::view::director::Director;
-use hf_sim::view::{experience, narrate, summary};
+use hf_sim::view::{experience, narrate, summary, watcher};
 use hf_sim::world::gen::biome::Character;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
+mod character;
+mod colonies;
+mod packed_map;
+mod palette_swap;
+mod release_check;
 mod sim_thread;
 mod world_renderer;
 
@@ -242,7 +247,11 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
         from.y,
         step,
         pose,
-        lk.child as i32,
+        if w.meta.lives.is_some() && lk.child && !a.past_infancy(w.meta.tick) {
+            2
+        } else {
+            lk.child as i32
+        },
         lk.injured as i32,
         lk.elder as i32,
         lk.equipment as i32,
@@ -470,6 +479,10 @@ fn character_arg(character: &PackedFloat32Array) -> Option<Character> {
         warmth: character[1].clamp(-1.0, 1.0),
         stoniness: character[2].clamp(-1.0, 1.0),
     })
+}
+
+fn watch_lines(lines: Vec<String>) -> PackedStringArray {
+    lines.iter().map(|l| GString::from(l.as_str())).collect()
 }
 
 fn preview_dict(p: &hf_sim::setup::Preview) -> VarDictionary {
@@ -1656,7 +1669,8 @@ impl SimHost {
         };
         // The history panel's three parts (#203): the colony's years newest first, the
         // valley's own past newest first, and the wider world a line per century, each as
-        // [label, summary] ([label, summary, named lines] for a century).
+        // [label, summary] ([label, summary, year] for a colony year, which `history_year`
+        // opens; [label, summary, named lines] for a century).
         let row = |label: &str, summary: String| {
             let mut r = VarArray::new();
             r.push(&GString::from(label).to_variant());
@@ -1668,7 +1682,9 @@ impl SimHost {
         let mut world = VarArray::new();
         if let Ok(o) = hf_sim::view::history::overview(&s.world, &s.chronicle) {
             for e in &o.colony {
-                colony.push(&row(&e.label, hf_sim::view::history::summary(&e.counts)).to_variant());
+                let mut r = row(&e.label, hf_sim::view::history::summary(&e.counts));
+                r.push(&e.year.to_variant());
+                colony.push(&r.to_variant());
             }
             for e in &o.valley {
                 valley.push(&row(&e.label, hf_sim::view::history::summary(&e.counts)).to_variant());
@@ -1694,11 +1710,9 @@ impl SimHost {
             hf_sim::view::history::major(&s.world, &s.chronicle, limit.max(1) as usize)
         {
             for (hid, tick, line, detail) in list {
-                let mut text = format!("{}  {}", hf_sim::view::history::when(&s.world, tick), line);
                 // An event the record gives a cause for opens its chain.
-                if hf_sim::view::causes::has_cause(&s.chronicle, hid) {
-                    text.push_str(&format!("  [url=why:{hid}]why?[/url]"));
-                }
+                let mut text =
+                    hf_sim::view::history::record_text(&s.world, &s.chronicle, hid, tick, &line);
                 if let Some(dd) = detail {
                     text.push_str("\n    ");
                     text.push_str(&dd);
@@ -1727,6 +1741,63 @@ impl SimHost {
         d
     }
 
+    /// One page of an opened colony year (OST-142, view::history::year_page): "year", "label",
+    /// "page" (from 0, the earliest), "pages" (0 when nothing notable is recorded), "total" and
+    /// "lines". `year` counts as the colony rows of `history` do. Read-only.
+    #[func]
+    fn history_year(&mut self, year: i64, page: i64) -> VarDictionary {
+        self.history_year_page(year, page, hf_sim::view::history::RecordGroup::All)
+    }
+
+    /// The same page shape as `history_year`, filtered before paging (OST-143).
+    #[func]
+    fn history_year_in(&mut self, year: i64, page: i64, group: GString) -> VarDictionary {
+        use hf_sim::view::history::RecordGroup;
+        let group = match group.to_string().as_str() {
+            "all" => RecordGroup::All,
+            "lives" => RecordGroup::Lives,
+            "troubles" => RecordGroup::Troubles,
+            "customs" => RecordGroup::Customs,
+            "building" => RecordGroup::Building,
+            "world" => RecordGroup::World,
+            _ => return VarDictionary::new(),
+        };
+        self.history_year_page(year, page, group)
+    }
+
+    fn history_year_page(
+        &mut self,
+        year: i64,
+        page: i64,
+        group: hf_sim::view::history::RecordGroup,
+    ) -> VarDictionary {
+        self.settle();
+        let mut d = VarDictionary::new();
+        let Some(s) = self.session.as_ref() else {
+            return d;
+        };
+        match hf_sim::view::history::year_page_in(
+            &s.world,
+            &s.chronicle,
+            year,
+            group,
+            page.max(0) as usize,
+        ) {
+            Ok(p) => {
+                d.set("year", p.year);
+                d.set("label", &GString::from(p.label.as_str()));
+                d.set("page", p.page as i64);
+                d.set("pages", p.pages as i64);
+                d.set("total", p.total as i64);
+                let lines: PackedStringArray =
+                    p.lines.iter().map(|x| GString::from(x.as_str())).collect();
+                d.set("lines", &lines);
+            }
+            Err(e) => godot_error!("history year failed: {e}"),
+        }
+        d
+    }
+
     /// Cells (x/8, y/8) on `z` that community `cid` has seen, flat [cx, cy, cx, cy, ...].
     /// cid < 0 means the first living community.
     #[func]
@@ -1747,6 +1818,35 @@ impl SimHost {
             }
         }
         out
+    }
+
+    /// Live comparison uses one snapshot for both minds, even while the worker runs.
+    #[func]
+    fn compare_memories(&self, selected: i32, pinned: i32) -> PackedStringArray {
+        let Some(w) = self.world() else {
+            return PackedStringArray::new();
+        };
+        watch_lines(watcher::compare(
+            w,
+            AgentId(selected as u32),
+            AgentId(pinned as u32),
+        ))
+    }
+
+    /// Read the chronicle only on an explicit click. Keep this out of inspect's refresh loop.
+    #[func]
+    fn personal_moments(&mut self, id: i32) -> PackedStringArray {
+        self.settle();
+        let Some(s) = &self.session else {
+            return PackedStringArray::new();
+        };
+        match watcher::moments(&s.world, &s.chronicle, AgentId(id as u32)) {
+            Ok(lines) => watch_lines(lines),
+            Err(e) => {
+                godot_error!("Reading personal history failed: {e}");
+                watch_lines(vec!["Could not read this part of the chronicle.".into()])
+            }
+        }
     }
 
     /// Inspect an inhabitant by id.
@@ -1779,10 +1879,11 @@ impl SimHost {
         }
         let mut d = VarDictionary::new();
         let Some(w) = self.world() else { return d };
-        let Some(a) = w
+        let Some((i, a)) = w
             .agents
             .iter()
-            .find(|a| a.id.0 as i32 == id && !hf_sim::view::known::is_unfound(w, a.id))
+            .enumerate()
+            .find(|(_, a)| a.id.0 as i32 == id && !hf_sim::view::known::is_unfound(w, a.id))
         else {
             return d;
         };
@@ -1943,10 +2044,18 @@ impl SimHost {
         } else {
             format!("at ({}, {}, z{} — {rel_z})", a.pos.x, a.pos.y, a.pos.z)
         };
+        let activity = if w.meta.crossing.as_ref().is_some_and(|c| c.searching(a)) {
+            "looking for the missing".to_string()
+        } else {
+            a.activity.describe()
+        };
         d.set(
             "activity",
-            &GString::from(format!("{} — {where_str}", a.activity.describe()).as_str()),
+            &GString::from(format!("{activity} — {where_str}").as_str()),
         );
+        if let Some(s) = hf_sim::families::describe(w, a) {
+            d.set("vocation", &GString::from(s.as_str()));
+        }
         d.set("surface_z", surf);
         d.set("where", &GString::from(where_str.as_str()));
         d.set("activity_ticks", a.activity_ticks as i64);
@@ -1974,9 +2083,36 @@ impl SimHost {
         d.set("skills", &skills);
         d.set("known", a.knowledge.map.len() as i64);
         let mut known = VarArray::new();
-        for k in a.knowledge.map.keys().take(12) {
-            let line = hf_sim::view::known::describe(w, k);
-            known.push(&GString::from(line.as_str()).to_variant());
+        if person {
+            for line in watcher::remembered(w, i) {
+                known.push(&GString::from(line.as_str()).to_variant());
+            }
+            d.set(
+                "decision_policy",
+                if w.policy.is_baseline() {
+                    "Baseline"
+                } else if w.policy == hf_sim::policy::DecisionPolicy::previous() {
+                    "Enhanced (v2)"
+                } else if w.policy == hf_sim::policy::DecisionPolicy::v3() {
+                    "Enhanced (v3)"
+                } else if w.policy == hf_sim::policy::DecisionPolicy::v4() {
+                    "Enhanced (v4)"
+                } else if w.policy == hf_sim::policy::DecisionPolicy::enhanced() {
+                    "Enhanced"
+                } else {
+                    "Custom"
+                },
+            );
+            d.set("ambitions", &watch_lines(watcher::ambitions(w, i)));
+            d.set("intentions", &watch_lines(hf_sim::intent::explain(w, i)));
+            d.set(
+                "commitments",
+                &watch_lines(hf_sim::cooperation::explain(w, i)),
+            );
+            d.set(
+                "expectations",
+                &watch_lines(hf_sim::experience::explain(w, i)),
+            );
         }
         d.set("known_list", &known);
         d.set("mood", a.mood);
@@ -2209,9 +2345,9 @@ impl SimHost {
         d.set("z", a.pos.z);
         d.set("favourite", self.favourites.contains(&a.id));
 
-        // E16: personal experience only. This readout is derived from the selected agent's
-        // bounded records; it does not scan the world or expose another person's knowledge.
-        let experience = experience::inspect(a);
+        // E16: use this person’s bounded records. Resolve only the name of a recorded teller,
+        // even if the teller is away. Their knowledge is not part of this readout.
+        let experience = experience::inspect_with_tellers(a, |id| experience::teller_name(w, id));
         let mut observations = VarArray::new();
         for o in experience.observations {
             let mut row = VarDictionary::new();
@@ -2299,7 +2435,7 @@ impl SimHost {
         let mut cycles = VarArray::new();
         if let Some(t) = w.why.as_ref().filter(|_| traced) {
             for c in t.cycles.iter().rev() {
-                cycles.push(&Self::why_cycle(c));
+                cycles.push(&Self::why_cycle(c, w.meta.epoch));
             }
         }
         d.set("why_cycles", &cycles);
@@ -2338,10 +2474,10 @@ impl SimHost {
     }
 
     /// One decision cycle of the Why? lens as a dictionary (#567).
-    fn why_cycle(c: &hf_sim::why::Cycle) -> VarDictionary {
+    fn why_cycle(c: &hf_sim::why::Cycle, epoch: u64) -> VarDictionary {
         let mut row = VarDictionary::new();
         row.set("tick", c.tick as i64);
-        let cal = hf_sim::time::Calendar::from_tick(c.tick);
+        let cal = hf_sim::time::Calendar::from_tick(c.tick.saturating_sub(epoch));
         row.set(
             "when",
             format!(
@@ -2389,13 +2525,96 @@ impl SimHost {
             od.set("emotion", o.emotion);
             od.set("gate", o.gate);
             od.set("learned", o.learned);
+            od.set("spirits", o.spirits);
+            od.set("temperament", o.temperament);
+            od.set("terms", &PackedFloat32Array::from(o.terms.as_slice()));
+            od.set(
+                "duration_minutes",
+                f64::from(o.duration) / hf_sim::time::TICKS_PER_MINUTE as f64,
+            );
+            od.set("risk", o.risk);
             od.set("score", o.score);
+            od.set("sense_delta", o.recall.weight);
+            od.set("sense_cue", o.recall.label);
+            od.set("sense_tick", o.recall.tick as i64);
             od.set("rejected", o.rejected.unwrap_or(""));
             od.set("chosen", o.chosen);
             options.push(&od);
         }
         row.set("options", &options);
         row
+    }
+
+    /// Viewer-only sensing history. Enabling it starts fresh after a load.
+    #[func]
+    fn trace_senses(&mut self, enabled: bool) {
+        self.settle();
+        if let Some(s) = self.session.as_mut() {
+            s.world.sense_trace = enabled.then(Default::default);
+        }
+    }
+
+    /// Rows are observer id, sample x/y, contact x/y, channel and age in ticks.
+    /// Never substitute the current position of the sensed subject.
+    #[func]
+    fn sense_lines(&self, z: i32, selected: i32) -> VarDictionary {
+        use hf_sim::view::senses::Channel;
+        let mut out = VarDictionary::new();
+        let mut rows = PackedInt32Array::new();
+        let mut labels = PackedStringArray::new();
+        if let Some(w) = self.world() {
+            if let Some(trace) = &w.sense_trace {
+                for a in &w.agents {
+                    let id = a.id.0 as i32;
+                    if !a.alive
+                        || a.denned
+                        || a.pos.z != z
+                        || (selected >= 0 && selected != id)
+                        || hf_sim::view::known::is_unfound(w, a.id)
+                    {
+                        continue;
+                    }
+                    let mut push =
+                        |from: TilePos, to: TilePos, c: Channel, tick: u64, label: &str| {
+                            if from.z != z || to.z != z {
+                                return;
+                            }
+                            let age = w.meta.tick.saturating_sub(tick).min(i32::MAX as u64) as i32;
+                            for n in [id, from.x, from.y, to.x, to.y, c as i32, age] {
+                                rows.push(n);
+                            }
+                            labels.push(label);
+                        };
+                    for ray in trace.rays(a.id, w.meta.tick) {
+                        push(ray.from, ray.to, ray.channel, ray.tick, ray.label);
+                    }
+                    if let Some(&to) = a.path.first() {
+                        push(a.pos, to, Channel::Route, w.meta.tick, "destination");
+                    }
+                    if selected == id {
+                        if let Some(c) = w
+                            .why
+                            .as_ref()
+                            .filter(|t| t.agent == a.id)
+                            .and_then(|t| t.latest())
+                        {
+                            for o in c
+                                .options
+                                .iter()
+                                .filter(|o| o.chosen && o.recall.weight != 0.)
+                            {
+                                if let Some(at) = o.recall.at {
+                                    push(a.pos, at, Channel::Recall, o.recall.tick, o.recall.label);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        out.set("rows", &rows);
+        out.set("labels", &labels);
+        out
     }
 
     /// Trace inhabitant `id`'s decisions for the Why? lens (#567), or stop with -1. Selecting a
@@ -2529,10 +2748,19 @@ impl SimHost {
         if let Some(un) = Self::upper_house_note(w, TilePos::new(x, y, z)) {
             notes.push(un.as_str());
         }
-        // Who built it, from the chronicle's built record (#292 item 2, WP-08 8.6).
+        // Attribution is separate for the cell, the paving under it and the roof above.
         if let Some(s) = self.session.as_ref() {
-            if let Some(b) = hf_sim::view::built::line(w, &s.chronicle, TilePos::new(x, y, z)) {
-                notes.push(b.as_str());
+            use hf_sim::view::built;
+            let at = TilePos::new(x, y, z);
+            for line in [
+                built::line(w, &s.chronicle, at),
+                built::floor_below_line(w, &s.chronicle, at),
+                built::roof_line(w, &s.chronicle, at),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                notes.push(line.as_str());
             }
         }
         d.set("notes", &notes);
@@ -2684,6 +2912,7 @@ impl SimHost {
                 d.set(&GString::from("skills"), &top.to_variant());
                 // A few lines of who they were: answers first, then the hard things, then work.
                 let life = hf_sim::past::life(seed as u64, i, counts[i as usize], &it.traits);
+                character::preview(&mut d, &it, &life);
                 let mut lines: Vec<(u8, String)> = life
                     .events
                     .iter()
@@ -2868,6 +3097,16 @@ impl SimHost {
         let m = self.previews.map(seed as u64);
         let mut v = VarDictionary::new();
         v.set("size", m.size as i64);
+        let mut atlas = Vec::with_capacity(m.size * m.size * 4);
+        for i in 0..m.size * m.size {
+            atlas.extend([
+                m.biome[i] as u8,
+                (m.elevation[i] * 255.0) as u8,
+                m.river[i] as u8,
+                hf_sim::realm::embark::habitable(&m, i) as u8,
+            ]);
+        }
+        v.set("atlas", &PackedByteArray::from(atlas.as_slice()));
         v.set(
             "rgb",
             &PackedByteArray::from(hf_sim::realm::map::rgb(&m).as_slice()),
@@ -2960,7 +3199,7 @@ impl SimHost {
     /// Begin a world from the wizard's choices. Keys: seed, region (of the world map, -1 for
     /// the seed's), realm_years (the world's age), deity (key from `deities`),
     /// history_years, character ([w, w, s] or empty), chosen (three slots), rerolls (ten
-    /// counters), ideology ({topic key: stance -1..1}). Returns "" or what was wrong.
+    /// counters), ideology ({topic key: stance -1..1}), enhanced (bool). Returns "" or what was wrong.
     #[func]
     fn begin(&mut self, setup: VarDictionary) -> GString {
         self.settle();
@@ -2969,6 +3208,22 @@ impl SimHost {
             .and_then(|v| v.try_to::<i64>().ok())
             .unwrap_or(1);
         let mut s = hf_sim::setup::WorldSetup::new(seed as u64);
+        s.lifepaths = setup
+            .get("lifepaths")
+            .and_then(|v| v.try_to::<bool>().ok())
+            .unwrap_or(false);
+        s.ancient_years = setup
+            .get("ancient_years")
+            .and_then(|v| v.try_to::<i64>().ok())
+            .unwrap_or(0)
+            .max(0) as u64;
+        if let Some(value) = setup.get("premise") {
+            s.premise = match value.try_to::<GString>().map(|s| s.to_string()).as_deref() {
+                Ok("missing_seven") => hf_sim::crossing::Premise::MissingSeven,
+                Ok("classic") => hf_sim::crossing::Premise::Classic,
+                _ => return GString::from("Unknown opening scenario"),
+            };
+        }
         if let Some(r) = setup.get("region").and_then(|v| v.try_to::<i64>().ok()) {
             s.region = (r >= 0).then_some(r as usize);
         }
@@ -3042,7 +3297,15 @@ impl SimHost {
             }
             s.ideology.sort_by_key(|(t, _)| *t);
         }
-        self.attach(World::from_setup(&s));
+        let mut w = World::from_setup(&s);
+        if setup
+            .get("enhanced")
+            .and_then(|v| v.try_to::<bool>().ok())
+            .unwrap_or(false)
+        {
+            w.policy = hf_sim::policy::DecisionPolicy::enhanced();
+        }
+        self.attach(w);
         GString::from("")
     }
 
@@ -3119,6 +3382,20 @@ impl SimHost {
     }
 
     #[func]
+    fn colony_watch(&self, discovery: bool) -> VarArray {
+        self.world()
+            .map(|w| colonies::rows(w, discovery))
+            .unwrap_or_default()
+    }
+
+    #[func]
+    fn colony_relief(&self, discovery: bool) -> PackedByteArray {
+        self.world()
+            .map(|w| PackedByteArray::from(colonies::relief(w, discovery).as_slice()))
+            .unwrap_or_default()
+    }
+
+    #[func]
     fn settlement_centre(&self) -> Vector3i {
         match self.world() {
             Some(w) => {
@@ -3148,13 +3425,7 @@ impl SimHost {
         if let Some(w) = self.world() {
             let g = &w.grid;
             out.resize((g.width * g.height) as usize);
-            let mut i = 0;
-            for y in 0..g.height {
-                for x in 0..g.width {
-                    out[i] = g.get(TilePos::new(x, y, z)).pack() as i32;
-                    i += 1;
-                }
-            }
+            packed_map::write_level(g, z, out.as_mut_slice());
         }
         out
     }
@@ -3269,14 +3540,9 @@ impl SimHost {
 
     #[func]
     fn ground(&self) -> PackedInt32Array {
-        let mut out = PackedInt32Array::new();
-        if let Some(w) = self.world() {
-            out.resize(w.grid.ground.len());
-            for (i, g) in w.grid.ground.iter().enumerate() {
-                out[i] = *g;
-            }
-        }
-        out
+        self.world()
+            .map(|w| PackedInt32Array::from(w.grid.ground.as_slice()))
+            .unwrap_or_default()
     }
 
     /// Plants as [x, y, z, kind, growth*100, variant] groups of 6.
@@ -3325,6 +3591,68 @@ impl SimHost {
             d.set("hair", sp.art.hair);
             d.set("name", &GString::from(sp.name.as_str()));
             out.set(id.0 as i64, &d);
+        }
+        out
+    }
+
+    #[func]
+    fn profile(&self, id: i32) -> VarDictionary {
+        let Some(w) = self.world() else {
+            return VarDictionary::new();
+        };
+        w.agents
+            .iter()
+            .find(|a| {
+                a.id.0 as i32 == id
+                    && a.species == hf_sim::agents::Species::Person
+                    && !hf_sim::view::known::is_unfound(w, a.id)
+            })
+            .map(|a| character::profile(w, a))
+            .unwrap_or_default()
+    }
+
+    #[func]
+    fn character_looks(&self) -> VarDictionary {
+        let mut out = VarDictionary::new();
+        let Some(w) = self.world() else { return out };
+        for a in &w.agents {
+            if a.species == hf_sim::agents::Species::Person
+                && !a.denned
+                && (a.alive || self.bodies_view().pose(a.id, w.tick()).is_some())
+                && !hf_sim::view::known::is_unfound(w, a.id)
+            {
+                out.set(a.id.0 as i32, &character::look(w, a));
+            }
+        }
+        out
+    }
+
+    /// Per tile x, y, z, kind, amount, remaining fraction in thousandths, age.
+    #[func]
+    fn ground_marks(&self) -> PackedInt32Array {
+        let mut out = PackedInt32Array::new();
+        let Some(w) = self.world() else { return out };
+        for (p, k, v) in hf_sim::residue::visible(w) {
+            let left =
+                (v.until - w.tick()).saturating_mul(1000) / v.until.saturating_sub(v.since).max(1);
+            for n in [
+                p.x,
+                p.y,
+                p.z,
+                k as i32,
+                v.amount as i32,
+                left as i32,
+                w.tick().saturating_sub(v.since) as i32,
+            ] {
+                out.push(n);
+            }
+        }
+        for (p, &dirt) in &w.floor_dirt {
+            if dirt > 0.0 {
+                for n in [p.x, p.y, p.z, 1, (dirt * 255.0).max(45.0) as i32, 1000, 60] {
+                    out.push(n);
+                }
+            }
         }
         out
     }
@@ -3561,7 +3889,8 @@ impl SimHost {
     /// kind code: 0 wall, 1 door, 2 floor, 3 structure(+kind*100), 4 chop, 5 mine, 6 sow,
     /// 7 harvest, 8 haul, 9 cook, 10 dug stairs, 11 hunt, 12 craft, 13 tend, 14 douse,
     /// 15 beat out, 16 roof, 17 clear roof, 18 study, 19 dig clay or sand, 20 carve a wall,
-    /// 21 fish, 22 snare, 23 tame, 24 fetch water, 25 built stairs, 26 dig a channel, 27 uproot a weed.
+    /// 21 fish, 22 snare, 23 tame, 24 fetch water, 25 built stairs, 26 dig a channel, 27 uproot a weed,
+    /// 28 mend a worn structure, 29 sweep a house's floor.
     #[func]
     fn designations(&self) -> PackedInt32Array {
         use hf_sim::work::DesignationKind as K;
@@ -3600,6 +3929,8 @@ impl SimHost {
                     K::BuildStairs(_) => 25,
                     K::DigChannel => 26,
                     K::Uproot => 27,
+                    K::Mend(_) => 28,
+                    K::Sweep(_) => 29,
                 };
                 let progress = d
                     .work_total
@@ -3740,6 +4071,18 @@ impl SimHost {
                     / hf_sim::time::TICKS_PER_HOUR as f32
             })
             .unwrap_or(12.0)
+    }
+
+    #[func]
+    fn crossing_status(&self) -> GString {
+        self.world()
+            .and_then(|w| {
+                w.meta
+                    .crossing
+                    .as_ref()
+                    .map(|c| GString::from(c.headline(w).as_str()))
+            })
+            .unwrap_or_default()
     }
 
     #[func]
@@ -3953,8 +4296,10 @@ fn person_row(w: &World, aid: hf_sim::ids::AgentId) -> Option<VarDictionary> {
                 Some(how) if !how.is_empty() => format!("dead ({how})"),
                 _ => "dead".into(),
             }
+        } else if w.meta.crossing.as_ref().is_some_and(|c| c.searching(a)) {
+            "looking for the missing".into()
         } else {
-            a.activity.describe().to_string()
+            a.activity.describe()
         };
         row.set("activity", &GString::from(act_str.as_str()));
         let why_str = if a.alive {
@@ -3987,12 +4332,12 @@ fn person_row(w: &World, aid: hf_sim::ids::AgentId) -> Option<VarDictionary> {
             .unwrap_or_else(|| "wanderer".into());
         row.set("community", &GString::from(comm.as_str()));
         let where_str = if let Some((_, where_to, _)) = &a.journey {
-            format!("beyond the valley ({where_to})")
+            format!("beyond the region ({where_to})")
         } else {
             "away on an expedition".to_string()
         };
         row.set("where", &GString::from(where_str.as_str()));
-        row.set("activity", &GString::from("travelling beyond the valley"));
+        row.set("activity", &GString::from("travelling beyond the region"));
         row.set("why", &GString::new());
         row.set("feeling", &GString::new());
         return Some(row);
@@ -4253,6 +4598,7 @@ mod tests {
             a.activity = Activity::Drinking {
                 ticks_left: 20,
                 back: None,
+                source: None,
             };
         }
         let row = agent_row(&w, &w.agents[0], None);

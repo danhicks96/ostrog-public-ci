@@ -1,4 +1,6 @@
-# Ostrog: the handbook
+# Ostrog handbook · October 2026 archive
+
+> Historical snapshot. For current play see [First watch](FIRST-WATCH.md). For builds, controls and tests see [the reference](REFERENCE.md).
 
 Where the project is, where it is going, how it works, and how to carry it on.
 
@@ -363,7 +365,9 @@ age (adult at 15, elder at 50) and die. A child takes on some of what the people
 believe and know. Generations pass in about a month of real time at the default speed.
 
 When stress passes a person's threshold (lower for the less calm), they break: a fight, a tantrum
-that smashes furniture, withdrawal, or wandering off. Witnesses remember it.
+that smashes furniture, withdrawal, or wandering off. Witnesses remember it. A tantrum out of anger
+at someone is walked to their things (the bed they last slept in, or where they were), and they are
+the one wronged by it (OST-226).
 
 ### Building
 
@@ -1272,7 +1276,8 @@ wider world after the arrival until news comes by caravan. Every read model must
   `Snapshot`), `chronicle.sqlite`, and `manifest.json` (magic `OSTROG-SAVE`, format version,
   game version, seed, tick, SHA-256 of both files).
 - Writes are atomic: capture on the simulation thread, write a temp directory on a worker, rename
-  over the slot. `verify` checks the manifest and both hashes.
+  over the slot. `verify` checks the manifest, both hashes, and that the chronicle records nothing
+  after the manifest's tick (a save stitched from two saves fails it). It does not decode the world.
 - `FORMAT_VERSION` is 2 (D14). Format 1 is refused with a message.
 - The rule (top of `save/snapshot.rs`): a new field with `#[serde(default)]` is backward compatible.
   Removing, renaming or changing the meaning of a field needs a format bump, a migration step in
@@ -1437,6 +1442,10 @@ Thoughts each carry a weight and a duration, for example:
 - eating well: +0.15 for a day;
 - on the branches, sharing a drink +0.15 for a day, a ring +0.3 for 10 days, a masterwork +0.5 for
   15 days, a lost fey mood -0.4 for 5 days.
+
+A repeat of a thought refreshes it, except for a few kinds that stack to a limit, each further copy
+counting for less (`ThoughtKind::stacking`). Quarrels fall off so among those with one person, and
+again from one person to the next.
 
 Mood combines needs, recent memories and thoughts; stress rises with hardship and breaks a person
 past their threshold.

@@ -52,3 +52,26 @@ fn who_built_a_wall_is_named_while_it_stands() {
     // Another tile has no record.
     assert_eq!(c.built_at(TilePos::new(1, 1, 2)).unwrap(), None);
 }
+
+#[test]
+fn older_build_records_survive_without_inventing_a_surface() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("chronicle.sqlite");
+    let p = TilePos::new(3, 5, 1);
+    let old = hf_sim::ids::AgentId(3);
+    {
+        let db = rusqlite::Connection::open(&path).unwrap();
+        db.execute_batch(
+            "CREATE TABLE built_record (tick INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,
+             z INTEGER NOT NULL, agent INTEGER NOT NULL);
+             INSERT INTO built_record VALUES (29, 3, 5, 1, 3);",
+        )
+        .unwrap();
+    }
+    {
+        let c = Chronicle::open(path.to_str().unwrap()).unwrap();
+        assert_eq!(c.built_at(p).unwrap(), Some((29, old)));
+        assert_eq!(c.floor_built_at(p).unwrap(), None);
+        assert_eq!(c.roof_builder_at(p, 29).unwrap(), None);
+    }
+}

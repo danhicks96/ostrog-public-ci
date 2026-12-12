@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 if [ -f Cargo.toml ]; then
   cargo fmt --all -- --check
+  python3 -I tools/tests/debuglog_build_ref_test.py
   cargo clippy --workspace --all-targets -- -D warnings
   # The tests: with cargo-nextest (pinned 0.9.148, tools/boxci/README.md "Parallel tests") every
   # test runs as its own process, all binaries at once, so the long sim tests run side by side
@@ -55,6 +56,8 @@ python3 -I tools/tests/client_automation_guard_test.py
 # The release package keeps the launcher outside the replaceable app tree and preserves data on
 # clean uninstall; this uses stub exports, not a network or a game build.
 python3 -I tools/tests/package_layout_test.py
+# The Linux rehearsal uses no Windows binaries or feed, and bad exports cannot replace results.
+python3 -I tools/tests/linux_package_test.py
 # The Windows-only release path must not require Linux bridge artifacts (#626).
 python3 -I tools/tests/windows_package_test.py
 # Every file the Windows install audit found, and every packaged file, is in the files register (WP-09 9.11).
@@ -135,6 +138,7 @@ if [ -x tools/godot ]; then
     echo "GDScript tests failed" >&2
     exit 1
   fi
+  (cd godot && timeout 120 ../tools/godot --path . --headless -s "$ROOT/tools/tests/palette_swap_test.gd")
   # #294 (WP-08 8.9): the automation sweep — run the client through the --automation-json
   # surface and validate the contract end-to-end (schema, seed flow, determinism, NaN
   # normalization). Needs the godot binary and the import above.

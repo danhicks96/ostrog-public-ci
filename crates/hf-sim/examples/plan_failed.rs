@@ -136,6 +136,9 @@ fn main() {
     let mut fails = 0u64;
     let mut chose = 0u64;
     let mut run = 0f64;
+    // OST-547: living people counted at each midnight, to give "nothing to gather" per
+    // person-day.
+    let mut person_days = 0u64;
     for _ in 0..days * TICKS_PER_DAY {
         // Where each walker stands and the next tile of their path, before the step, to say
         // why a walk was blocked (HF553_BLOCK).
@@ -165,6 +168,13 @@ fn main() {
             streak.resize(w.agents.len(), 0);
         }
         let tick = w.meta.tick;
+        if tick.is_multiple_of(TICKS_PER_DAY) {
+            person_days += w
+                .agents
+                .iter()
+                .filter(|a| a.alive && a.species == Species::Person)
+                .count() as u64;
+        }
         if w.thin.strength > 0.3 {
             thin_open_ticks += 1;
         }
@@ -567,6 +577,10 @@ fn main() {
         for ((goal, age, picked, state, seasons), c) in rows.into_iter().take(40) {
             println!("{c:>8}  {goal} | {age} | {picked} | {state} | {seasons}");
         }
+        println!(
+            "   per person-day: {:.4} ({total} over {person_days} person-days)",
+            total as f64 / person_days.max(1) as f64
+        );
         for key in ["under 1 hour", "under 1 day", "under 5 days", "older"] {
             let n: u64 = gather
                 .iter()

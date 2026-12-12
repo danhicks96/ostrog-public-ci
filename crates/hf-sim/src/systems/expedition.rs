@@ -721,6 +721,7 @@ fn arrive(w: &mut World, ci: usize) {
             let mut a = w.overworld.away.remove(ix);
             a.caravan = None;
             a.last_caravan = tick;
+            a.home_from_road = tick;
             a.pos = depart;
             a.from = depart;
             a.path.clear();

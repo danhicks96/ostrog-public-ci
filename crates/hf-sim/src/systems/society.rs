@@ -104,21 +104,29 @@ fn newcomers(w: &mut World) {
     }
     // From an edge tile the camp can be reached from (#254: four arrivals on a rim a house
     // had shut off stood for days, starved, ate their dead and froze).
-    let nearest_home = w
+    let Some(nearest_home) = w
         .communities
         .iter()
         .filter(|c| !c.dissolved)
         .map(|c| c.home)
-        .min_by_key(|h| h.dist(p));
-    let p = match nearest_home {
-        Some(home) => match arrival_tile(w, p, side, home) {
-            Some(q) => q,
-            None => return,
-        },
-        None => p,
+        .min_by_key(|h| h.dist(p))
+    else {
+        return;
     };
+    let Some(p) = arrival_tile(w, p, side, nearest_home) else {
+        return;
+    };
+    let home = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .map(|c| c.home)
+        .min_by_key(|h| h.dist(p))
+        .unwrap_or(nearest_home);
     let n = if r.gen::<f32>() < 0.25 { 2 } else { 1 };
-    let ids = w.arrive_party(n, p, None);
+    let Some(ids) = w.arrive_party_from_edge(n, p, home) else {
+        return;
+    };
     // From a settlement on that side of the valley, of its people and species (P3); from
     // nowhere the world knows, human.
     let edge = [
@@ -162,32 +170,16 @@ fn newcomers(w: &mut World) {
     crate::lore::newcomers(w, &ids);
     // They tell what they passed on the way in, if anything: word of the lost comes only from
     // someone who was near them.
-    let home = w
-        .communities
-        .iter()
-        .filter(|c| !c.dissolved)
-        .map(|c| c.home)
-        .min_by_key(|h| h.dist(p));
-    if let Some(home) = home {
-        crate::opening::passed_on_the_way(w, &ids, p, home);
-    }
+    crate::opening::passed_on_the_way(w, &ids, p, home);
     // Head for the nearest community home.
-    if let Some(home) = w
-        .communities
-        .iter()
-        .filter(|c| !c.dissolved)
-        .map(|c| c.home)
-        .min_by_key(|h| h.dist(p))
-    {
-        for id in ids {
-            if let Some(i) = w.agents.iter().position(|a| a.id == id) {
-                w.agents[i].needs.hunger = 0.5;
-                if w.path_agent_to(i, home) {
-                    w.agents[i].activity = Activity::Wandering { to: home };
-                } else {
-                    // No way in after all: back the way they came (#254).
-                    w.agents[i].leaving = true;
-                }
+    for id in ids {
+        if let Some(i) = w.agents.iter().position(|a| a.id == id) {
+            w.agents[i].needs.hunger = 0.5;
+            if w.path_agent_to(i, home) {
+                w.agents[i].activity = Activity::Wandering { to: home };
+            } else {
+                // No way in after all: back the way they came (#254).
+                w.agents[i].leaving = true;
             }
         }
     }
@@ -235,27 +227,81 @@ pub fn leaver_target(w: &World, p: TilePos) -> TilePos {
     .unwrap()
 }
 
+/// Route retries must not cut off a need action that the leaver has already chosen.
+/// Include the approach so the stripe at the end of the walk can start the action.
+fn leaver_tending_need(activity: &Activity) -> bool {
+    match activity {
+        Activity::Eating { .. }
+        | Activity::Foraging { .. }
+        | Activity::Drinking { .. }
+        | Activity::Sleeping { .. } => true,
+        Activity::Going { then, .. } => leaver_tending_need(then),
+        _ => false,
+    }
+}
+
+/// The same departure band used while walking out and waiting for the exit poll.
+pub(super) fn at_departure_edge(p: TilePos, width: i32, height: i32) -> bool {
+    p.x.min(p.y).min(width - 1 - p.x).min(height - 1 - p.y) <= 2
+}
+
 fn leavers(w: &mut World) {
     let tick = w.meta.tick;
     let (wd, ht) = (w.grid.width, w.grid.height);
-    let n = w.agents.len();
+    let at_edge = |p| at_departure_edge(p, wd, ht);
     w.ensure_nav();
-    for i in 0..n {
+
+    enum ChildDeparture {
+        Together,
+        Wait,
+        Stay,
+    }
+    // Decide who can leave together before any parent is marked off the map. A parent still
+    // headed for the edge is not an escort yet. Tile distance rejects different levels.
+    let mut child_departures = w
+        .agents
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| {
+            a.alive && a.leaving && a.community.is_none() && !a.of_age(tick) && at_edge(a.pos)
+        })
+        .map(|(i, a)| {
+            let mut parents = w
+                .agents
+                .iter()
+                .filter(|q| {
+                    q.alive
+                        && q.leaving
+                        && q.community.is_none()
+                        && q.of_age(tick)
+                        && q.children.contains(&a.id)
+                })
+                .peekable();
+            let departure = if parents.peek().is_none() {
+                ChildDeparture::Stay
+            } else if parents.any(|q| at_edge(q.pos) && q.pos.dist(a.pos) <= 1) {
+                ChildDeparture::Together
+            } else {
+                ChildDeparture::Wait
+            };
+            (i, departure)
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .peekable();
+
+    for i in 0..w.agents.len() {
+        let child_departure = child_departures.next_if(|(child, _)| *child == i);
         let a = &w.agents[i];
         if !a.alive || !a.leaving || a.community.is_some() {
             continue;
         }
         let p = a.pos;
-        let edge_dist = p.x.min(p.y).min(wd - 1 - p.x).min(ht - 1 - p.y);
-        if edge_dist <= 2 {
+        if at_edge(p) {
             let id = a.id;
-            // A small child does not walk off the map alone (OST-1317): with no parent
-            // alive and leaving, they stay.
-            if !a.of_age(tick) {
-                let with_parent = w.agents.iter().any(|q| {
-                    q.alive && q.leaving && q.community.is_none() && q.children.contains(&id)
-                });
-                if !with_parent {
+            match child_departure {
+                Some((_, ChildDeparture::Wait)) => continue,
+                Some((_, ChildDeparture::Stay)) => {
                     w.agents[i].leaving = false;
                     w.agents[i].stuck_leaving = 0;
                     w.agents[i].bound_for = None;
@@ -265,12 +311,13 @@ fn leavers(w: &mut World) {
                         Severity::Minor,
                         EventKind::Chose {
                             agent: id,
-                            what: "stay in the valley".into(),
+                            what: "stay in the region".into(),
                             because: "no parent is leaving with them".into(),
                         },
                     );
                     continue;
                 }
+                Some((_, ChildDeparture::Together)) | None => {}
             }
             leave_valley(w, i);
             w.events.push(
@@ -281,7 +328,7 @@ fn leavers(w: &mut World) {
             );
             continue;
         }
-        if a.path.is_empty() && !a.is_moving() {
+        if a.path.is_empty() && !a.is_moving() && !leaver_tending_need(&a.activity) {
             let target = leaver_target(w, p);
             w.agents[i].activity = Activity::Wandering { to: target };
             w.agents[i].idle_ticks = 0;
@@ -302,7 +349,7 @@ fn leavers(w: &mut World) {
                         Severity::Minor,
                         EventKind::Chose {
                             agent: id,
-                            what: "stay in the valley".into(),
+                            what: "stay in the region".into(),
                             because: "found no way out".into(),
                         },
                     );

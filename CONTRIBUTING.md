@@ -32,6 +32,26 @@ Thanks for your interest in Ostrog. Read [docs/VISION.md](docs/VISION.md) and
 4. Every file under `godot/assets/` needs a row in `tools/art/provenance.toml`.
 5. Decisions that change how the game works go in [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## Linux package rehearsal
+
+On Linux x86_64, install Godot 4.6.3 and its official Linux export template. Prepare the checkout's
+assets as described below. Build the two native binaries, package them, and verify the checksums.
+
+```sh
+cargo build --locked --release -p hf-godot -p hf-launcher
+tools/package_linux.sh 0.1.0
+(cd releases/linux/0.1.0 && sha256sum -c SHA256SUMS)
+```
+
+Use a new version label or set `OSTROG_LINUX_RELEASE_ROOT` to a new scratch directory to repeat a
+label. A failed export leaves any completed version unchanged.
+Extract both tarballs into a disposable directory. Launch `ostrog.x86_64` from the app archive,
+then launch `ostrog-launcher` from the portable archive. Use an isolated Godot profile and check that
+a test valley saves and reloads. The portable launcher only starts its installed Linux app. This
+command does not build Windows packages or publish anything. Keep the candidate commit, template
+and binary hashes, archive checksums, and save/reload result with the rehearsal. Generated CI
+art tests the package path and does not clear production artwork.
+
 ## Maintaining the maps
 
 The [root README](README.md#architecture-map) is the quick route map. Put deeper contracts next to

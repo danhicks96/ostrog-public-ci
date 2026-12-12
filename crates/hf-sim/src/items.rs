@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{AgentId, ItemId, TilePos};
+use crate::ids::{AgentId, CommunityId, ItemId, TilePos};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 pub enum ItemKind {
@@ -284,6 +284,16 @@ pub enum ItemPlace {
     Held(AgentId),
 }
 
+/// Whose a stack that is not in hand is (OST-378). New kinds go at the end (saves name them).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Keeper {
+    /// One person's own.
+    Person(AgentId),
+    /// A household's, stowed in its house where its chest stands: the community, and the
+    /// house's index in that community's `house_sites` (`houses::chest_house_at`).
+    House(CommunityId, u16),
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Item {
     pub id: ItemId,
@@ -302,6 +312,11 @@ pub struct Item {
     /// that does not spoil.
     #[serde(default)]
     pub rot: f32,
+    /// Whose it is while it lies where it was stowed (OST-378): set when a haul puts it down in
+    /// a house where the household's chest stands (systems/work.rs), cleared when it leaves
+    /// that house. None for anything nobody keeps, and for everything carried or held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept_by: Option<Keeper>,
 }
 
 fn air() -> crate::world::Material {

@@ -10,10 +10,29 @@
 
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, TilePos};
-use crate::time::TICKS_PER_HOUR;
+use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world::{Material, Shape};
 use crate::World;
 use serde::{Deserialize, Serialize};
+
+/// Construction layers that do not replace one another in the Chronicle.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum SurfaceLayer {
+    Floor,
+    Roof,
+}
+
+/// A finished order for the attached Chronicle, not a simulation event or save field.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SurfaceBuild {
+    pub order: crate::work::DesignationId,
+    pub tick: u64,
+    pub at: TilePos,
+    pub agent: AgentId,
+    pub layer: SurfaceLayer,
+    /// Position among existing ordinary events without taking an event ID.
+    pub before_event: u32,
+}
 
 /// How far a roof reaches from the wall that holds it.
 pub const SPAN: i32 = 3;
@@ -118,7 +137,16 @@ pub fn roofed(w: &World, p: TilePos) -> bool {
     w.roofs.contains_key(&p) || w.grid.get(p.offset(0, 0, 1)).shape == Shape::Wall
 }
 
+/// Days a lean-to stands once its owner has a finished bed of their own (OST-601, #119).
+pub const LEAN_TO_SPARE_DAYS: u64 = 3;
+/// The hour of the day spare lean-tos are looked over: after the morning's bed claims.
+const LEAN_TO_HOUR: u64 = 7;
+/// A lean-to this near a camp its community left belongs to that camp (D41), as far as
+/// `houses::lean_to_site` puts one from home.
+const LEFT_CAMP_REACH: i32 = 12;
+
 /// Hourly: snow builds up and melts; roofs that have lost their wall or bear too much fall.
+/// Daily: lean-tos nobody needs any more are struck.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_HOUR != 41 {
@@ -128,6 +156,54 @@ pub fn step(w: &mut World) {
         step_roofs(w);
     }
     collapse_unsupported_upper(w);
+    if tick % TICKS_PER_DAY == LEAN_TO_HOUR * TICKS_PER_HOUR + 41 {
+        strike_spare_lean_tos(w);
+    }
+}
+
+/// A lean-to whose owner has had a finished bed of their own for `LEAN_TO_SPARE_DAYS` is
+/// struck (OST-601, #119): it goes, and a log is left on its tile. Only hide roofs return a hide.
+/// One in a camp its community left stands with the camp (D41).
+fn strike_spare_lean_tos(w: &mut World) {
+    use crate::items::{ItemKind, ItemPlace};
+    use crate::structures::StructureKind as K;
+    let tick = w.meta.tick;
+    let spare: Vec<_> = w
+        .structures
+        .iter()
+        .filter(|s| matches!(s.kind, K::LeanTo | K::BarkShelter) && s.progress >= 1.0)
+        .filter_map(|s| {
+            let o = s.owner?;
+            let bedded = w
+                .structures
+                .iter()
+                .any(|b| b.kind == K::Bed && b.progress >= 1.0 && b.owner == Some(o));
+            let left = w
+                .left_sites
+                .iter()
+                .any(|l| l.home.dist(s.pos) <= LEFT_CAMP_REACH);
+            (bedded && !left).then_some((s.id, s.pos, s.kind))
+        })
+        .collect();
+    w.spare_lean_tos
+        .retain(|id, _| spare.iter().any(|(s, _, _)| s == id));
+    for (id, pos, shelter) in spare {
+        let since = *w.spare_lean_tos.entry(id).or_insert(tick);
+        if tick - since < LEAN_TO_SPARE_DAYS * TICKS_PER_DAY {
+            continue;
+        }
+        w.spare_lean_tos.remove(&id);
+        w.structures.retain(|s| s.id != id);
+        for kind in [
+            Some(ItemKind::Log),
+            (shelter == K::LeanTo).then_some(ItemKind::Hide),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            w.create_lone_item(kind, 1, ItemPlace::Ground(pos), 0.5, "lean-to struck");
+        }
+    }
 }
 
 fn step_roofs(w: &mut World) {

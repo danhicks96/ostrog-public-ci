@@ -73,6 +73,59 @@ fn a_heap_on_one_tile_is_one_sight_line() {
 }
 
 #[test]
+fn a_visible_wall_still_blocks_tiles_beyond_it_in_either_visit_order() {
+    for endpoint_first in [false, true] {
+        let (mut w, li, me) = meadow();
+        w.items.clear();
+        w.structures.clear();
+        let wall = me.offset(1, 0, 0);
+        let behind = me.offset(2, 0, 0);
+        let around = me.offset(2, 1, 0);
+        let original = w.grid.get(wall);
+        w.grid.set(wall, Tile::solid(Material::GRANITE));
+        let order = if endpoint_first {
+            [wall, behind]
+        } else {
+            [behind, wall]
+        };
+        for p in order.into_iter().chain([around]) {
+            w.drop_item(ItemKind::Log, 1, p);
+        }
+        let memory_key = |w: &World, p| {
+            let item = w
+                .items
+                .iter()
+                .find(|i| i.place == ItemPlace::Ground(p))
+                .unwrap();
+            Known::Item(item.id)
+        };
+        let known_wall = memory_key(&w, wall);
+        let known_behind = memory_key(&w, behind);
+        let known_around = memory_key(&w, around);
+        one_look(&mut w);
+        let memory = &w.agents[li].knowledge;
+        assert!(
+            memory.get(known_wall).is_some(),
+            "a solid endpoint is visible"
+        );
+        assert!(
+            memory.get(known_behind).is_none(),
+            "the same tile blocks a ray through it"
+        );
+        assert!(
+            memory.get(known_around).is_some(),
+            "the unobstructed ray is unaffected"
+        );
+        w.grid.set(wall, original);
+        one_look(&mut w);
+        assert!(
+            w.agents[li].knowledge.get(known_behind).is_some(),
+            "a later look uses the changed tile"
+        );
+    }
+}
+
+#[test]
 fn beliefs_still_in_place_take_no_sight_line() {
     let (mut w, li, me) = meadow();
     w.items.clear();
@@ -110,6 +163,38 @@ fn gone_beliefs_on_one_tile_share_the_live_sight_line() {
         lines < 50,
         "150 gone beliefs on one tile took {lines} sight lines"
     );
+}
+
+#[test]
+fn gone_beliefs_only_sweep_missing_items_plants_and_structures() {
+    let (mut w, li, me) = meadow();
+    w.items.clear();
+    w.structures.clear();
+    let at = me.offset(2, 0, 0);
+    assert!(!w.grid.get(at).flags.has(TileFlags::WATER));
+    let forget = [
+        Known::Item(ItemId(u32::MAX)),
+        Known::FoodPlant(at),
+        Known::Structure(StructureId(u32::MAX)),
+    ];
+    let keep = [Known::Agent(AgentId(u32::MAX)), Known::Water(at)];
+    let memory = &mut w.agents[li].knowledge;
+    for k in forget.into_iter().chain(keep) {
+        memory.note(k, at, 3, 0);
+    }
+
+    one_look(&mut w);
+
+    let memory = &w.agents[li].knowledge;
+    for k in forget {
+        assert!(memory.get(k).is_none(), "{k:?} was not forgotten");
+    }
+    for k in keep {
+        let b = memory
+            .get(k)
+            .expect("not considered by the gone-belief sweep");
+        assert_eq!((b.pos, b.seen_tick, b.tag), (at, 3, 0));
+    }
 }
 
 /// The shared-store gather must run once a tick however many people look (#238,
@@ -634,4 +719,92 @@ fn fused_water_scan_preserves_smelled_foul_behind_a_wall() {
         )
     );
     assert!(w.agents[0].learning.observations.is_empty());
+}
+
+#[test]
+fn crowded_perception_writes_the_same_beliefs_and_trace_on_one_and_six_workers() {
+    let (mut w, _, me) = meadow();
+    w.agents.clear();
+    w.items.clear();
+    for _ in 0..120 {
+        w.spawn_agent(Species::Person, me);
+    }
+    for k in 0..100 {
+        w.drop_item(
+            ItemKind::StoneBlock,
+            1,
+            me.offset(-5 + k % 10, -5 + k / 10, 0),
+        );
+    }
+    let stripe = (w.meta.tick % perceive::STRIPE as u64) as usize;
+    w.trace_why(Some(w.agents[stripe].id));
+    let mut many = w.clone();
+    let sweep = |workers, world: &mut World| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(workers)
+            .build()
+            .unwrap()
+            .install(|| perceive::step(world));
+    };
+    sweep(1, &mut w);
+    sweep(6, &mut many);
+    let known: Vec<_> = many
+        .agents
+        .iter()
+        .filter_map(|a| (!a.knowledge.map.is_empty()).then_some(a.knowledge.map.len()))
+        .collect();
+    assert!(known.len() >= 4, "{known:?}");
+    assert!(known.iter().sum::<usize>() >= 256, "{known:?}");
+    assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&many));
+    assert_eq!(
+        w.why.as_ref().unwrap().percepts,
+        many.why.as_ref().unwrap().percepts
+    );
+}
+
+/// OST-462 (#178): the hearing pass checks each sound against each person once, by distance,
+/// and traces walls only for those within the sound's reach.
+#[test]
+fn hearing_pass_is_bounded() {
+    let (mut w, _, me) = meadow();
+    w.agents.clear();
+    w.items.clear();
+    w.last_events.clear();
+    let z = me.z;
+    for k in 0..500 {
+        w.spawn_agent(
+            Species::Person,
+            TilePos::new(6 + 2 * (k % 25), 6 + 2 * (k / 25), z),
+        );
+    }
+    let sounds: Vec<TilePos> = (0..20)
+        .map(|s| TilePos::new(8 + 2 * (s % 5) * 5, 8 + (s / 5) * 11, z))
+        .collect();
+    for &at in &sounds {
+        w.sounds.push(perceive::Sound::scream(at, None, None));
+    }
+    let reach = perceive::SCREAM_LOUDNESS;
+    let in_range = sounds
+        .iter()
+        .map(|&s| w.agents.iter().filter(|a| a.pos.dist(s) <= reach).count() as u64)
+        .sum::<u64>();
+    let (checks0, traces0) = (perceive::hear_checks(), perceive::hear_traces());
+    perceive::hear(&mut w);
+    let checks = perceive::hear_checks() - checks0;
+    let traces = perceive::hear_traces() - traces0;
+    assert!(checks <= 20 * 500, "{checks} distance checks");
+    assert_eq!(traces, in_range, "wall traces only for the in-range pairs");
+    assert!(in_range > 0 && in_range < checks, "{in_range} of {checks}");
+    assert!(w.sounds.is_empty(), "the buffer is emptied by the pass");
+    let heard = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.learning
+                .observations
+                .iter()
+                .any(|o| o.kind == ObservationKind::Noise)
+        })
+        .count();
+    assert!(heard > 0);
 }
