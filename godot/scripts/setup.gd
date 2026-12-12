@@ -26,16 +26,20 @@ var rerolls: Array = []
 var chosen: Array = []
 var deity := "steady"
 var history_years := 150
+var enhanced := false
+var lifepaths := true
+var premise := "missing_seven"
 ## The region of the world map the valley is (-1: the one the seed would choose), and the
 ## world's age in years before the portal (M3).
 var region_v := -1
 var realm_years := 500
-var world_rect: TextureRect
+const Atlas := preload("res://scripts/atlas.gd")
+var world_rect: Atlas
+var survey: Label
 var world_note: Label
-var world_rgb := PackedByteArray()
+var atlas_data := PackedByteArray()
 var world_size := 0
 var world_seed := -1
-const WORLD_SCALE := 1.5
 var use_character := false
 var character := PackedFloat32Array([0.0, 0.0, 0.0])
 ## topic key -> -1, 0 or 1
@@ -86,10 +90,21 @@ func _ready() -> void:
 	on.content_margin_top = 4; on.content_margin_bottom = 4
 	t.set_stylebox("pressed", "Button", on)
 	t.set_stylebox("hover_pressed", "Button", on)
+	for state in ["normal","hover","focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("1e3640") if state == "normal" else Color("305057")
+		style.set_corner_radius_all(4)
+		style.content_margin_left = 9
+		style.content_margin_right = 9
+		style.content_margin_top = 5
+		style.content_margin_bottom = 5
+		t.set_stylebox(state,"Button",style)
+	on.bg_color = Color("305557")
+	on.border_color = Color("ddbf80")
 	theme = t
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.04, 0.05, 0.06, 0.97)
+	bg.color = Color("101c23")
 	add_child(bg)
 
 	var margin := MarginContainer.new()
@@ -105,6 +120,7 @@ func _ready() -> void:
 
 	title_l = Label.new()
 	title_l.add_theme_font_size_override("font_size", 26)
+	title_l.add_theme_color_override("font_color", Color("f6e3bd"))
 	column.add_child(title_l)
 	steps_l = Label.new()
 	steps_l.add_theme_color_override("font_color", Color(0.55, 0.6, 0.68))
@@ -171,6 +187,8 @@ func goto(p: int) -> void:
 		c.queue_free()
 	cards_root = null
 	preview_rect = null
+	world_rect = null
+	world_note = null
 	sliders = []
 	title_l.text = "Ostrog: %s" % PAGES[page]
 	var marks := []
@@ -232,6 +250,20 @@ func _panel(selected: bool) -> PanelContainer:
 # --- Who watches ------------------------------------------------------------------------------
 
 func _deity_page() -> void:
+	var opening := OptionButton.new()
+	opening.name = "OpeningScenario"
+	opening.add_item("The Missing Seven")
+	opening.add_item("Classic arrival")
+	opening.select(0 if premise == "missing_seven" else 1)
+	opening.accessibility_name = "Opening scenario"
+	body.add_child(opening)
+	var story := _para("")
+	body.add_child(story)
+	var choose_opening := func(index: int):
+		premise = "missing_seven" if index == 0 else "classic"
+		story.text = "Only three reach the stone together. Each wants to learn what happened to the other seven. They decide when to search and what to tell one another. Press M in the valley to read their accounts." if index == 0 else "Three arrive together. The others live their own lives in the valley. Chance encounters and rumors can bring them together."
+	opening.item_selected.connect(choose_opening)
+	choose_opening.call(opening.selected)
 	body.add_child(_para("Ten came through the portal into a valley that was lived in long before " \
 		+ "them. Something watches it, and has watched it all along. It sends nothing; it leans " \
 		+ "on what the world already does. Choose who."))
@@ -268,7 +300,7 @@ func _valley_page() -> void:
 	top.add_theme_constant_override("separation", 18)
 	body.add_child(top)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(300, 0)
+	left.custom_minimum_size = Vector2(365, 0)
 	top.add_child(left)
 
 	var seed_row := HBoxContainer.new()
@@ -354,25 +386,66 @@ func _valley_page() -> void:
 		b.button_pressed = int(y) == realm_years
 		b.pressed.connect(func(): realm_years = int(y); goto(1))
 		age_row.add_child(b)
-	left.add_child(_para("The world: click where the valley lies (the ringed mark).", Color(0.9, 0.9, 0.92), 14))
-	world_rect = TextureRect.new()
-	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	world_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	world_rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	# Its own size, not the column's: a click maps to a region by the fixed scale.
-	world_rect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	world_rect.gui_input.connect(_on_world_click)
-	left.add_child(world_rect)
-	world_note = _para("", Color(0.72, 0.76, 0.82), 12)
-	world_note.custom_minimum_size = Vector2(288, 0)
-	left.add_child(world_note)
-	_draw_world()
+	var key := GridContainer.new()
+	key.columns = 2
+	key.add_theme_constant_override("h_separation",22)
+	key.add_theme_constant_override("v_separation",9)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 30
+	left.add_child(gap)
+	left.add_child(_para("TERRAIN",Color("efce8a"),16))
+	left.add_child(key)
+	for entry in [["Sea",0],["Lake",1],["Ice",2],["Tundra",3],["Taiga",4],["Forest",5],["Grassland",6],["Steppe",7],["Desert",8],["Savanna",9],["Rainforest",10],["Swamp",11],["Mountain",12],["River",-1]]:
+		var cell := HBoxContainer.new()
+		key.add_child(cell)
+		var chip := ColorRect.new()
+		chip.custom_minimum_size = Vector2(21,13)
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.color = Color(Atlas.PALETTE[entry[1]]) if entry[1]>=0 else Color("60c6d4")
+		cell.add_child(chip)
+		var caption := _para("  "+entry[0],Color("cedeD9"),14)
+		caption.custom_minimum_size.x = 110
+		cell.add_child(caption)
+	for c in left.get_children():
+		if c is Label:
+			c.custom_minimum_size.x = 340
+	var center := VBoxContainer.new()
+	top.add_child(center)
+	var bar := HBoxContainer.new()
+	center.add_child(bar)
+	var amber := Color("f3ce8b")
+	bar.add_child(_para("WORLD ATLAS",amber,17))
+	bar.get_child(0).custom_minimum_size.x = 150
+	bar.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var filter := CheckButton.new()
+	filter.text = "Show habitable land"
+	filter.toggled.connect(func(on): world_rect.shading = on; world_rect.queue_redraw())
+	bar.add_child(filter)
+	var reset := Button.new()
+	reset.text = "Fit world"
+	reset.pressed.connect(func(): world_rect.reset_view())
+	bar.add_child(reset)
+	world_rect = Atlas.new()
+	world_rect.picked.connect(choose_region)
+	world_rect.surveyed.connect(_survey)
+	center.add_child(world_rect)
+	center.add_child(_para("Click to settle     ·     Scroll to zoom     ·     Right-drag to pan", Color("acc7c6"),14))
+	survey = _para("",Color("efdab7"),14)
+	center.add_child(survey)
+
 
 	var right := VBoxContainer.new()
 	top.add_child(right)
+	right.custom_minimum_size.x = 430
+	right.add_child(_para("PORTAL VALLEY",amber,17))
+	world_note = _para("", Color("c5dcda"), 15)
+	world_note.custom_minimum_size.x = 430
+	right.get_child(0).custom_minimum_size.x = 430
+	right.add_child(world_note)
+	_draw_world()
 	preview_rect = TextureRect.new()
-	preview_rect.custom_minimum_size = Vector2(384, 384)
-	preview_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview_rect.custom_minimum_size = Vector2(430, 430)
+	preview_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	preview_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	preview_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	right.add_child(preview_rect)
@@ -387,24 +460,21 @@ func _draw_world() -> void:
 		return
 	if world_seed != seed_v:
 		var wp: Dictionary = sim.world_preview(seed_v)
-		world_rgb = wp["rgb"]
+		atlas_data = wp["atlas"]
 		world_size = int(wp["size"])
 		world_seed = seed_v
 		if region_v < 0:
 			region_v = int(wp["region"])
 	if world_size <= 0:
 		return
-	var img := Image.create_from_data(world_size, world_size, false, Image.FORMAT_RGB8, world_rgb)
-	mark_place(img, region_v % world_size, region_v / world_size)
-	world_rect.texture = ImageTexture.create_from_image(img)
-	world_rect.custom_minimum_size = Vector2(world_size, world_size) * WORLD_SCALE
+	world_rect.chart(seed_v, world_size, atlas_data, region_v)
 	var info: Dictionary = sim.region_info(seed_v, region_v)
 	if info.has("lines"):
 		world_note.text = "\n".join(info["lines"])
 
 ## The chosen place on the world map: a white centre in a dark ring with a thin white edge, so
 ## one part of it stands out on every ground, from ice to ocean. Sized to the map (a 192-region
-## map gets a mark 11 regions across, about 16 pixels at WORLD_SCALE). The centre may be
+## map gets a mark 11 regions across in the legacy legend). The centre may be
 ## coloured (the Legends map's marks for those away, #562).
 ## FIXLOG 2026-11-02 (#564): it was a 3x3 white square, lost on snow and ice.
 static func mark_place(img: Image, x: int, y: int, centre := Color(1, 1, 1)) -> void:
@@ -426,22 +496,22 @@ static func mark_place(img: Image, x: int, y: int, centre := Color(1, 1, 1)) -> 
 			elif d <= edge + 0.5:
 				img.set_pixel(px, py, Color(1, 1, 1))
 
-func _on_world_click(e: InputEvent) -> void:
-	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+func _survey(r: int) -> void:
+	if not is_instance_valid(survey):
 		return
-	if world_size <= 0:
+	if r < 0:
+		survey.text = ""
 		return
-	var x := clampi(int(e.position.x / WORLD_SCALE), 0, world_size - 1)
-	var y := clampi(int(e.position.y / WORLD_SCALE), 0, world_size - 1)
-	choose_region(y * world_size + x)
+	var info: Dictionary = sim.region_info(seed_v, r)
+	survey.text = "%d, %d    ·    " % [r % world_size, r / world_size] + "  ".join(info.get("lines", []))
 
 ## Put the valley at region r of the world map, if people could live there; else say why and
 ## keep the place chosen before. True when it moved.
 func choose_region(r: int) -> bool:
 	var info: Dictionary = sim.region_info(seed_v, r)
 	if not bool(info.get("habitable", false)):
-		if world_note != null:
-			world_note.text = "\n".join(info.get("lines", PackedStringArray())) + "\nChoose somewhere people could live."
+		if is_instance_valid(survey):
+			survey.text = "People cannot settle here. The gold pin still marks your valley."
 		return false
 	region_v = r
 	_draw_world()
@@ -514,7 +584,7 @@ func _collect_preview() -> void:
 	if p.is_empty():
 		return
 	var entry := {
-		"texture": ImageTexture.create_from_image(preview_art.image(p)),
+		"texture": ImageTexture.create_from_image(preview_art.relief(p)),
 		# In a player's words, not the describe command's (Rules.valley_note, FIXLOG 2026-11-14).
 		"lines": Rules.valley_note(Array(p["lines"]), str(p.get("label", ""))) + "\nThe red mark is where the portal opens.",
 	}
@@ -741,8 +811,19 @@ func _summary_page() -> void:
 	body.add_child(_para("Watched by %s." % d_name, Color(0.9, 0.9, 0.92), 16))
 	body.add_child(_para("Valley %d, %s." % [seed_v, p["label"]]))
 	body.add_child(_para("%s of the valley's past, in a world that has stood %d years." % ["No years" if history_years == 0 else "%d years" % history_years, realm_years]))
-	body.add_child(_para("%s come through together." % ", ".join(names)))
+	body.add_child(_para(("The Missing Seven" if premise == "missing_seven" else "Classic arrival") + "  ·  %s come through together." % ", ".join(names)))
 	body.add_child(_para("They hold in common: %s." % ("nothing beyond what each has lived" if common.is_empty() else "; ".join(common))))
+	var initiative := CheckBox.new()
+	initiative.text = "Enhanced decisions (experimental)"
+	initiative.button_pressed = enhanced
+	initiative.toggled.connect(func(on): enhanced = on)
+	body.add_child(initiative)
+	var lives := CheckBox.new()
+	lives.text = "Life paths  ·  Trained trades, rare classes and pregnancy"
+	lives.button_pressed = lifepaths
+	lives.toggled.connect(func(on): lifepaths = on)
+	body.add_child(lives)
+	body.add_child(_para("Let people act on personal goals, learn from setbacks and ask each other for help. Select a person and open Why? to see what shaped a choice. The world keeps this setting when saved.", Color(0.70, 0.78, 0.86), 13))
 	body.add_child(_para("Making the world runs the valley's past first; it takes a moment.", Color(0.6, 0.65, 0.72), 12))
 
 func setup() -> Dictionary:
@@ -754,6 +835,9 @@ func setup() -> Dictionary:
 			ideology[k] = float(held[k]) * 0.8
 	return {
 		"seed": seed_v,
+		"enhanced": enhanced,
+		"lifepaths": lifepaths,
+		"premise": premise,
 		"deity": deity,
 		"history_years": history_years,
 		"region": region_v,

@@ -679,8 +679,13 @@ fn describe_structures(w: &World, p: TilePos) -> Vec<String> {
         } else {
             "complete".to_string()
         };
+        let owner = s
+            .owner
+            .and_then(|id| super::experience::teller_name(w, id))
+            .map(|name| format!(" · belongs to {name}"))
+            .unwrap_or_default();
         out.push(format!(
-            "{} of {mat} ({state})",
+            "{} of {mat} ({state}){owner}",
             uppercase_first(&kind_words)
         ));
     }

@@ -23,9 +23,11 @@ pub mod legends;
 pub mod look;
 pub mod music;
 pub mod narrate;
+pub mod senses;
 pub mod sleep_census;
 pub mod summary;
 pub mod waiting;
+pub mod watcher;
 pub mod why;
 
 /// The sound the client plays for an event it has been told, if any: a fire put out, a fire

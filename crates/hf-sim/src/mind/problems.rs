@@ -19,7 +19,7 @@ pub enum ProblemKind {
     FoodSpoilage,
     /// Reserved: never constructed; wire when a food stock mechanic exists.
     FoodShortage,
-    /// Reserved: never constructed; wire when resource depletion is detected.
+    /// A known plant yielded nothing. Later attempts can revise this record.
     ResourceDepletion,
     /// Reserved: never constructed; wire when heat exposure is detected.
     HeatExposure,
@@ -34,7 +34,6 @@ pub enum ProblemKind {
 pub const RESERVED: &[ProblemKind] = &[
     ProblemKind::FoodSpoilage,
     ProblemKind::FoodShortage,
-    ProblemKind::ResourceDepletion,
     ProblemKind::HeatExposure,
     ProblemKind::StructuralDanger,
     ProblemKind::Other,

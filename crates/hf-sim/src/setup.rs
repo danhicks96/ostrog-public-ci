@@ -92,6 +92,10 @@ fn realm_default_years() -> u64 {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WorldSetup {
+    #[serde(default, skip_serializing_if = "crate::crossing::Premise::classic")]
+    pub premise: crate::crossing::Premise,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lifepaths: bool,
     pub seed: u64,
     /// The lie of the land (#352): drawn from the seed unless chosen.
     #[serde(default)]
@@ -123,6 +127,8 @@ impl WorldSetup {
     pub fn new(seed: u64) -> WorldSetup {
         WorldSetup {
             seed,
+            premise: Default::default(),
+            lifepaths: false,
             engine: Engine::default(),
             history_years: HISTORY_DEFAULT,
             character: None,
@@ -240,6 +246,7 @@ impl World {
         .collect();
         w.meta.engine = s.engine;
         w.meta.setup = Some(s.clone());
+        w.meta.lives = s.lifepaths.then(Default::default);
         if let (Some(m), Some(region)) = (&map, s.region) {
             let (realm, events) = crate::realm::sites::run_with(
                 s.seed,

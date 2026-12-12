@@ -11,7 +11,7 @@ const AwayMap := preload("res://scripts/away_map.gd")
 const HistoryPanel := preload("res://scripts/history_panel.gd")
 const DawnLetters := preload("res://scripts/dawn_letters.gd")
 ## The key list, shown on [?] (and once, on a first launch) instead of on every HUD line (#181).
-const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
+const HELP_TEXT := "[b]Mouse & Keys[/b]\n\n[b]Mouse[/b]\nClick any person or animal to inspect them (Follow, ★ Favourite, Go to)\nClick any ground, water, or rock tile to inspect what it holds\nDrag with any mouse button to pan (dragging stops following)\nMouse wheel zooms toward the pointer\nThe bottom bar has every command (B to hide/show)\nClick any feed line or top announcement to look where it happened\n\n[b]Keys[/b]\n[Space] pause   [1 2 3] speed   [Home] settlement\n[, .] or PgUp/PgDn   level up and down\n[C] camera director   [F] follow inspected   [J] ★ favourites\n[P] people   [H] history   [T] timelapse   [L] legends\n[V] what the community has seen   [G] feed rate   [K] waiting work\n[N] alerts   [Shift+N] pause on major   [B] toggle bar\n[F10] perception lines   [F11] next sense\n[F5] save   [F9] load   [O] settings   [?] help   [U] catch up   [E] feed log\n[Ctrl+F1–8] set bookmark, [F1–8] go to it"
 const UPDATE_NOTICE_INTERVAL_S := 30.0 * 60.0
 const TICKS_PER_SEC := 20.0
 const SPEEDS := [0, 1, 3, 10]
@@ -44,6 +44,7 @@ var focus_arg := Vector2i(-1, -1)
 var audio_log := ""
 ## --debug-hud: the HUD also shows the step time and the engine's strain (#1740); off by default.
 var debug_hud := false
+var sense_box: CheckBox
 ## --debug-log[=PATH] or env OSTROG_DEBUG_LOG: the decision log (#565); "" is off.
 var debug_log := ""
 var ignite_arg := Vector2i(-1, -1)  # --ignite=x,y: set the ground alight (review shots)
@@ -124,6 +125,12 @@ var why_open := false
 var why_traced_id := -1
 var why_name := ""
 var why_btn: Button
+var compare_btn: Button
+var pinned_id := -1
+var moments_btn: Button
+var moments_id := -1
+var moments_tick := 0
+var moments := PackedStringArray()
 var inspect_accum := 0.0
 var block_panel: PanelContainer
 var block_box: RichTextLabel
@@ -647,6 +654,9 @@ func _world_ready() -> void:
 # A loaded save replaced the world mid-session (F9). Reset what _world_ready set up for the
 # first world and everything the client remembered about the old one (issue 97).
 func _world_replaced() -> void:
+	if view.sense_enabled:
+		sim.trace_senses(true)
+	view.sense_id = -1
 	last_autosave_tick = sim.tick()
 	pending_autosave_tick = -1
 	autosave_retry_at = 0
@@ -663,6 +673,9 @@ func _world_replaced() -> void:
 	selected_id = -1
 	follow_id = -1
 	why_traced_id = -1
+	pinned_id = -1
+	moments_id = -1
+	moments.clear()
 	why_name = ""
 	hover_id = -1
 	hover_cache_id = -2
@@ -900,6 +913,26 @@ func _build_ui() -> void:
 		_fx("ui_click")
 	)
 	insp_btns.add_child(why_btn)
+	compare_btn = _make_btn("Pin memory", "Pin this person, then inspect a second person to compare their remembered places", func():
+		pinned_id = -1 if pinned_id >= 0 else selected_id
+		_update_inspect()
+		inspect_box.scroll_to_line(0)
+		_fx("ui_click")
+	)
+	insp_btns.add_child(compare_btn)
+	moments_btn = _make_btn("Moments", "Read recent records and open links to their recorded causes. Close and reopen to refresh.", func():
+		if moments_id == selected_id:
+			moments_id = -1
+			moments.clear()
+		else:
+			moments_id = selected_id
+			moments = sim.personal_moments(selected_id)
+			moments_tick = sim.tick()
+		_update_inspect()
+		inspect_box.scroll_to_line(0)
+		_fx("ui_click")
+	)
+	insp_btns.add_child(moments_btn)
 	insp_btns.add_child(_make_btn("Go to", "Centre the camera on this person now", func():
 		if selected_id >= 0:
 			var p := _agent_pos(selected_id)
@@ -922,6 +955,7 @@ func _build_ui() -> void:
 	insp_vbox.add_child(portrait)
 	inspect_box = RichTextLabel.new()
 	inspect_box.bbcode_enabled = true
+	inspect_box.meta_clicked.connect(_on_moment_link)
 	_style_text(inspect_box, 13)
 	inspect_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inspect_box.scroll_active = true
@@ -1711,6 +1745,17 @@ func _fill_people(box: VBoxContainer, empty_label: Label, list: Array, removable
 				_fx("ui_click")
 			))
 
+func _show_senses(on: bool) -> void:
+	view.sense_enabled = on
+	view.sense_id = selected_id
+	view.sense_filter = -1
+	sim.trace_senses(on)
+	view.overlay.queue_redraw()
+	if sense_box != null:
+		sense_box.set_pressed_no_signal(on)
+	_update_hud()
+	_update_inspect()
+
 func _update_hud() -> void:
 	var spd: int = SPEEDS[speed_idx]
 	var spd_txt := "paused" if spd == 0 else "%dx" % spd
@@ -1720,6 +1765,16 @@ func _update_hud() -> void:
 	# Wrapped only between fields (#218).
 	hud.text = Rules.hud_line([sim.world_name(), sim.calendar(), "z %d" % view.view_z, "pop %d" % sim.population(),
 		sim.communities_summary(), spd_txt, dir_txt] + Rules.hud_watch_fields(debug_hud, sim.deity_name(), sim.engine_strain(), step_ms_avg) + ["[?] keys", note])
+	var crossing: String = sim.crossing_status()
+	if crossing != "":
+		hud.text += "\n" + crossing + "  ·  [M] Accounts"
+	if view.sense_enabled:
+		if view.known_only:
+			hud.text += "\nPerception hidden in discovery view · V to show the map"
+		else:
+			var channel: String = "all channels" if view.sense_filter < 0 else view.overlay.CHANNELS[view.sense_filter]
+			hud.text += "\nF10  Perception   ·   F11  %s   ·   %s" % [channel, "select a creature to isolate" if selected_id < 0 else "selected creature"]
+			hud.text += "\nBlue sight   ·   Green smell   ·   Amber sound   ·   Pink touch   ·   Mint taste   ·   Orange wildlife   ·   Violet recall   ·   White route"
 	# A known band of strangers is an active problem: it stays on screen until they go.
 	for l in view.band_lines:
 		hud.text += "\n! " + l
@@ -1954,9 +2009,29 @@ func _agent_row(id: int) -> Array:
 	return []
 
 
+func _on_moment_link(meta) -> void:
+	var page := str(meta)
+	if page.begins_with("why:"):
+		_on_history_link(meta)
+	elif page.begins_with("inspect:") and page.substr(8).is_valid_int():
+		var other := int(page.substr(8))
+		if sim.inspect(other).is_empty():
+			_note("That person is no longer here.")
+			return
+		selected_id = other
+		_update_inspect()
+		_fx("ui_click")
+
 func _update_inspect() -> void:
+	if view != null and view.sense_id != selected_id:
+		view.sense_id = selected_id
+		if view.sense_enabled:
+			view.overlay.queue_redraw()
 	# Whoever is selected is traced for the Why? lens (#567); nobody selected, nobody traced.
 	if selected_id != why_traced_id:
+		moments_id = -1
+		moments.clear()
+		inspect_box.scroll_to_line(0)
 		sim.set_why_target(selected_id)
 		why_traced_id = selected_id
 		why_name = ""
@@ -1981,9 +2056,25 @@ func _update_inspect() -> void:
 			view.species_art = sim.species_art()
 		portrait.show_person(row, view.species_art.get(row[22], {}))
 	var s := "[b]%s[/b]  %s, %d years\n%s\n" % [d["name"], d["species"], d["age"], d["activity"]]
-	var top_because := Rules.inspect_because_line(d)
-	if top_because != "":
-		s += "[color=#d8c8a0]%s[/color]\n" % top_because
+	if d.has("vocation"):
+		s += "[color=#edc68b]%s[/color]\n" % d["vocation"]
+	# A mood can explain a feeling without explaining an unrelated action.
+	var cycles: Array = d.get("why_cycles", [])
+	if not cycles.is_empty() and not cycles[0].get("because", PackedStringArray()).is_empty():
+		s += "[color=#d8c8a0]Last choice · %s[/color]\n" % Rules.inspect_because_line(d)
+	if view.sense_enabled and not view.known_only:
+		s += Rules.sense_summary(cycles, d.has("ambitions"))
+	compare_btn.visible = d.has("ambitions")
+	moments_btn.visible = d.has("ambitions")
+	compare_btn.text = "Unpin memory" if pinned_id >= 0 else "Pin memory"
+	moments_btn.text = "Hide moments" if moments_id >= 0 else "Moments"
+	if pinned_id >= 0 and d.has("ambitions"):
+		s += Rules.watch_section("Remembered places", sim.compare_memories(selected_id, pinned_id))
+	if moments_id == selected_id:
+		s += Rules.watch_section("Moments · through tick %d" % moments_tick, moments)
+		if moments.is_empty():
+			s += "\nNo recent personal records.\n"
+	s += Rules.format_purpose(d, why_open)
 	if why_open:
 		s += Rules.format_why(d) + "\n"
 	if d.has("kind"):
@@ -2059,7 +2150,7 @@ func _update_inspect() -> void:
 			s += "  [color=#c9c9c9]%s[/color]\n" % m
 	# E16: personal experience is shown as bounded evidence, not as a global explanation.
 	s += Rules.format_experience(d)
-	s += "knows %d things\n" % d["known"]
+	s += "knows %d things · latest sightings\n" % d["known"]
 	for k in d["known_list"]:
 		s += "  [color=#9a9a9a]%s[/color]\n" % k
 	# Set only when it changed: setting the text re-parses it and sends the scroll back to the
@@ -2749,6 +2840,14 @@ func _unhandled_input(e: InputEvent) -> void:
 				panels.toggle(&"timelapse")
 				_sync_timelapse_panel()
 				_fx("ui_click")
+			KEY_M:
+				if sim.crossing_status() != "":
+					if panels.is_open(&"legends") and legends_text.get_meta("page", "") == "crossing:0":
+						panels.close(&"legends")
+					else:
+						legends_back.clear()
+						legends_text.set_meta("page", "crossing:0")
+						_show_legends("crossing:0")
 			KEY_L:
 				if panels.is_open(&"legends"): panels.close(&"legends"); _fx("ui_click")
 				else:
@@ -2765,6 +2864,16 @@ func _unhandled_input(e: InputEvent) -> void:
 				view.known_only = not view.known_only
 				view.refresh()
 				_note("view: %s" % ("what the community has seen" if view.known_only else "everything"))
+			KEY_F10:
+				_show_senses(not view.sense_enabled)
+			KEY_F11:
+				if not view.sense_enabled:
+					_show_senses(true)
+				view.sense_filter += 1
+				if view.sense_filter >= view.overlay.CHANNELS.size():
+					view.sense_filter = -1
+				view.overlay.queue_redraw()
+				_update_hud()
 			KEY_F5:
 				_queue_manual_save()
 			KEY_F9:
@@ -3092,6 +3201,11 @@ func _build_settings() -> void:
 	director_cb.toggled.connect(_on_director_toggled)
 	settings_box.add_child(director_cb)
 	# The live state: the flag or env var can have it on though the saved preference is off.
+	sense_box = CheckBox.new()
+	sense_box.text = "Perception lines (F10)    Cycle channels (F11)"
+	sense_box.button_pressed = view.sense_enabled
+	sense_box.toggled.connect(_show_senses)
+	settings_box.add_child(sense_box)
 	var log_cb := CheckBox.new(); log_cb.text = "Debug decision log (writes every decision to a file)"; log_cb.button_pressed = sim.debug_log_path() != ""
 	log_cb.toggled.connect(_on_debug_log_toggled)
 	settings_box.add_child(log_cb)

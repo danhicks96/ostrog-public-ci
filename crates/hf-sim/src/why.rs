@@ -39,9 +39,10 @@ pub struct Condition {
 }
 
 /// One option weighed, with its named score terms. `score` is
-/// `base * emotion * gate * learned * spirits * temperament`.
+/// `base * emotion * gate * learned * spirits * temperament + sum(terms[..5])`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Considered {
+    pub recall: crate::experience::senses::Influence,
     /// The stable name of the cycle the option belongs to ("go_for_meals", "talk", "work").
     pub cycle: &'static str,
     /// What it would have them do, in words.
@@ -62,6 +63,12 @@ pub struct Considered {
     /// (#906): the slot for the terms later slices move out of `base`. 1 for every option until
     /// then, and printed only when not 1.
     pub temperament: f32,
+    /// Ambition, commitment, anticipated cost, experience and disposition, followed by
+    /// the estimated contribution of the family coefficient already included in base.
+    pub terms: [f32; 6],
+    /// Estimated ticks to finish and the opportunity's normalized risk at decision time.
+    pub duration: u32,
+    pub risk: f32,
     pub score: f32,
     /// Why it was not a choice at all, when it was not.
     pub rejected: Option<&'static str>,
@@ -221,6 +228,12 @@ pub fn explain(c: &mut Cycle) {
             terms += &format!(", temperament x{:.2}", o.temperament);
         }
         because.push(terms);
+        if o.recall.weight != 0. {
+            because.push(format!(
+                "Personal cues {:+.3} in experience. Strongest cue at tick {} · {}",
+                o.recall.weight, o.recall.tick, o.recall.label
+            ));
+        }
         if let Some(next) = c
             .options
             .iter()
@@ -282,6 +295,10 @@ mod tests {
             learned: 1.0,
             spirits: 1.0,
             temperament: 1.0,
+            terms: [0.0; 6],
+            recall: Default::default(),
+            duration: 0,
+            risk: 0.0,
             score,
             rejected,
             chosen,

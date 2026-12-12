@@ -123,6 +123,10 @@ pub fn page(w: &World) -> String {
     if road == 0 {
         s += "Nobody is away.\n";
     }
+    if let Some(c) = &w.meta.crossing {
+        s.push_str(&c.journal(w));
+        return s;
+    }
     let lost = crate::view::known::unfound(w).len();
     if lost > 0 {
         s += &format!(

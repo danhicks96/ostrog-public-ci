@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-12 — learn from a failed supply trip
+
+On small seed 11, 506 of 522 rejected work trips ended at just two neighboring tiles. The route graph could connect them while the movement check could reject the path. A worker choosing a different order could try the same stack again. Version 3 checks the remembered pickup tile for deep water, avoids a failed approach for one, four or twelve hours and considers other known stacks. Existing site support and reservation rules now also filter proposals before ranking. See `autonomy_routes` and [the comparison](../EMERGENCE.md).
+
+## 2026-12-12 — preserve the purpose of an enhanced gathering trip
+
+A change in hunger during a walk could turn gathering for the store into
+eating the harvest. The decision and the executor were using different
+evidence. The executor now uses the recorded purpose when present and
+respects a promised delivery. The former hunger check still handles older
+worlds without a tactic. See
+`autonomy_choices::a_provisioning_trip_still_supplies_the_store_when_hunger_changes`
+and the pending food delivery case in `autonomy_social`.
+
 ## 2026-12-10 — the mood's reasons say who a thought is about (OST-213, #267)
 
 - Symptom: the inspect panel gave a low mood "because: quarrelled, slept on the ground", never

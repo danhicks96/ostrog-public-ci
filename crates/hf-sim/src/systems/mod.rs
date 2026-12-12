@@ -71,6 +71,8 @@ pub const PIPELINE: &[Stage] = &[
     ("work_sweep", work::sweep),
     ("perceive", perceive::step),
     ("needs", needs::step),
+    ("initiative", crate::initiative::step),
+    ("cooperation", crate::cooperation::step),
     ("decide", decide::step),
     ("act", act::step),
     ("animals", animals::step),

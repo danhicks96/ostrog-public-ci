@@ -2,6 +2,8 @@
 //! arrival (Going → then), timed activities, and their world effects.
 
 use crate::events::{EventKind, Severity};
+use crate::experience::senses::{notice, Sense};
+use crate::intent::Outcome;
 use crate::items::{ItemKind, ItemPlace};
 use crate::mind::knowledge::Known;
 use crate::mind::{Activity, MemKind, Skill, Subject};
@@ -45,13 +47,29 @@ pub fn step(w: &mut World) {
             }
             Activity::Going { to, then } => {
                 let a = &w.agents[i];
-                if a.path_blocked {
+                // A passing visitor may greet someone already within sight
+                // and earshot. Consent is still checked on contact.
+                let arrived = w.policy.version >= 4
+                    && w.policy.cooperation
+                    && !a.is_moving()
+                    && matches!(*then,Activity::Talking{with,..} if w.agents.iter().any(|b| b.id==with && b.alive && a.pos.dist(b.pos)<=2
+                    && crate::mind::perception::line_of_sight(&w.grid,a.pos,b.pos)));
+                if arrived {
+                    let a = &mut w.agents[i];
+                    a.path.clear();
+                    a.path_blocked = false;
+                    a.activity = *then;
+                    a.activity_ticks = 0;
+                } else if a.path_blocked {
                     crate::systems::hazards::path_failed(w, i);
                     fail(w, i, "path blocked");
                     gave_up_on_the_way(w, i, &then);
                 } else if a.path.is_empty() && !a.is_moving() {
                     if a.pos == to || a.pos.dist(to) <= 1 {
                         let a = &mut w.agents[i];
+                        if w.policy.learning && matches!(*then, Activity::Loitering { .. }) {
+                            crate::experience::checked(a, to, tick, w.policy.version >= 4);
+                        }
                         a.activity = *then;
                         a.activity_ticks = 0;
                     } else {
@@ -64,7 +82,11 @@ pub fn step(w: &mut World) {
             Activity::Wandering { to } => {
                 let a = &w.agents[i];
                 if a.path_blocked || (a.path.is_empty() && !a.is_moving()) {
-                    let _ = to;
+                    if a.path_blocked || a.pos.dist(to) > 1 {
+                        crate::experience::blocked(w, i, to);
+                        crate::intent::failed(w, i, Outcome::Blocked);
+                    }
+                    let a = &w.agents[i];
                     // What they carried to the new camp is set down there (C72).
                     let id = a.id;
                     let here = a.pos;
@@ -90,11 +112,15 @@ pub fn step(w: &mut World) {
                 let Some(source) = source else {
                     // A legacy save contains the stand but not the chosen source. Plan again
                     // instead of treating whatever water is next to it as the old choice.
+                    crate::intent::failed(w, i, Outcome::Missing);
                     finish(w, i, 0);
                     continue;
                 };
                 if ticks_left <= 1 {
                     if crate::water::drink_from(w, i, source) {
+                        let stand = w.agents[i].pos;
+                        crate::experience::drank(w, i, stand, source);
+                        crate::intent::complete(w, i);
                         // Back to where they were, the work or the company they left for it
                         // (#433: one who walked off to the water stayed there).
                         let here = w.agents[i].pos;
@@ -118,6 +144,17 @@ pub fn step(w: &mut World) {
                             w.agents[i]
                                 .work_cooldowns
                                 .insert(crate::water::dry_key(here), until);
+                        }
+                        if w.policy.learning {
+                            if let crate::water::DrinkSource::OpenWater(pos) = source {
+                                crate::experience::depleted(
+                                    &mut w.agents[i],
+                                    tick,
+                                    Known::Water(pos),
+                                    pos,
+                                );
+                                w.agents[i].knowledge.doubt(Known::Water(pos));
+                            }
                         }
                         fail(w, i, "selected water is unavailable");
                     }
@@ -146,7 +183,11 @@ pub fn step(w: &mut World) {
                 crate::systems::strain::smash(w, i, Some((at, over)));
             }
             Activity::Loitering { ticks_left } => {
-                if ticks_left <= 1 {
+                let watching = w.agents[i]
+                    .intent
+                    .active
+                    .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
+                if ticks_left <= 1 || (watching && !still_watching(w, i)) {
                     finish(w, i, 0);
                 } else if let Activity::Loitering { ticks_left } = &mut w.agents[i].activity {
                     *ticks_left -= 1;
@@ -155,6 +196,10 @@ pub fn step(w: &mut World) {
             Activity::Eating { item, ticks_left } => {
                 let Some(ix) = w.items.iter().position(|it| it.id == item) else {
                     let a = &mut w.agents[i];
+                    if w.policy.learning {
+                        let here = a.pos;
+                        crate::experience::depleted(a, tick, Known::Item(item), here);
+                    }
                     a.knowledge.forget(Known::Item(item));
                     fail(w, i, "food gone");
                     continue;
@@ -165,7 +210,25 @@ pub fn step(w: &mut World) {
                     ItemPlace::Carried(id) | ItemPlace::Held(id) => id == w.agents[i].id,
                 };
                 if !near {
-                    w.agents[i].knowledge.doubt(Known::Item(item));
+                    if w.policy.learning {
+                        crate::experience::depleted(
+                            &mut w.agents[i],
+                            tick,
+                            Known::Item(item),
+                            here,
+                        );
+                        // Never learn where it went from this failure. A sighting of the
+                        // new location during the walk still stands.
+                        if w.agents[i]
+                            .knowledge
+                            .get(Known::Item(item))
+                            .is_some_and(|b| b.pos.dist(here) <= 1)
+                        {
+                            w.agents[i].knowledge.forget(Known::Item(item));
+                        }
+                    } else {
+                        w.agents[i].knowledge.doubt(Known::Item(item));
+                    }
                     fail(w, i, "food moved");
                     continue;
                 }
@@ -176,6 +239,7 @@ pub fn step(w: &mut World) {
                 if ticks_left <= 1 {
                     let kind = w.items[ix].kind;
                     let quality = w.items[ix].quality;
+                    let rot = w.items[ix].rot;
                     let at_table = seated_at_table(w, here);
                     // Starving: too hungry to take it to a table (OST-312's line). A meal eaten at
                     // the table was not (they were taken there only when not starving), though the
@@ -206,6 +270,25 @@ pub fn step(w: &mut World) {
                     let valence = ((quality - 0.5) * 1.6 + if gain > 0.5 { 0.2 } else { 0.0 })
                         .clamp(-1.0, 1.0);
                     let a = &mut w.agents[i];
+                    if let Some(trace) = &mut w.sense_trace {
+                        trace.transient(
+                            a.id,
+                            here,
+                            here,
+                            kind.label(),
+                            tick,
+                            crate::view::senses::Channel::Taste,
+                        );
+                    }
+                    if w.policy.remembers_senses() {
+                        notice(
+                            a,
+                            tick,
+                            Sense::Taste(kind),
+                            here,
+                            (quality - 0.5) * 2. - rot,
+                        );
+                    }
                     let salience = 0.3 + (1.0 - a.needs.hunger).min(0.5);
                     a.remember(
                         tick,
@@ -227,6 +310,14 @@ pub fn step(w: &mut World) {
                     .iter()
                     .position(|p| p.pos == plant && p.alive && p.fruit > 0.3)
                 else {
+                    if w.policy.learning {
+                        crate::experience::depleted(
+                            &mut w.agents[i],
+                            tick,
+                            Known::FoodPlant(plant),
+                            plant,
+                        );
+                    }
                     w.agents[i].knowledge.forget(Known::FoodPlant(plant));
                     fail(w, i, "nothing to gather");
                     continue;
@@ -241,6 +332,7 @@ pub fn step(w: &mut World) {
                         continue;
                     }
                     // What the plant gives, from its row of data (plants.rs `lore`, #286).
+                    crate::experience::gathered(w, i, plant);
                     let lore = kind.lore();
                     let (item_kind, base) = match lore.gives {
                         crate::plants::Gives::Food(k) => (k, lore.yields),
@@ -252,11 +344,30 @@ pub fn step(w: &mut World) {
                     let me = w.agents[i].id;
                     // One who gathered for the store before they were hungry (#415, decide.rs)
                     // leaves it on the ground there for the haulers, not in their stomach.
-                    let for_store = w.agents[i].needs.hunger > STORE_GATHER_HUNGER;
+                    let promised =
+                        crate::cooperation::gathering(w, i) && item_kind.is_food() && count > 0;
+                    // Hunger can change on the walk. Honor the purpose selected at departure.
+                    let for_store = !promised
+                        && match w.agents[i].intent.active.map(|t| t.target.purpose) {
+                            Some(crate::intent::Purpose::Stock) => true,
+                            Some(crate::intent::Purpose::Forage) => false,
+                            _ => w.agents[i].needs.hunger > STORE_GATHER_HUNGER,
+                        };
+                    crate::intent::complete(w, i);
                     let here_tile = w.agents[i].pos;
+                    // One portion goes into the carrier's hands. Leave the rest for haulers.
+                    if promised && count > 1 {
+                        w.create_item(
+                            item_kind,
+                            count - 1,
+                            ItemPlace::Ground(here_tile),
+                            0.5 + skill / 40.0,
+                            "forage",
+                        );
+                    }
                     let id = w.create_item(
                         item_kind,
-                        count,
+                        if promised { 1 } else { count },
                         if for_store {
                             ItemPlace::Ground(here_tile)
                         } else {
@@ -279,6 +390,11 @@ pub fn step(w: &mut World) {
                             item: id,
                         },
                     );
+                    // Eating out of necessity still teaches foraging. Supplying
+                    // others is evidence of taking on a gathering job.
+                    if (for_store || promised) && count > 0 {
+                        crate::vocation::credit(w, i, crate::vocation::Trade::Gatherer);
+                    }
                     // A forage done counts toward gathering as a duty (#602, duties.rs).
                     crate::duties::credit(
                         w,
@@ -294,7 +410,7 @@ pub fn step(w: &mut World) {
                         0.3,
                         None,
                     );
-                    if for_store {
+                    if for_store || promised {
                         let seen = w.meta.tick;
                         w.agents[i].knowledge.note(
                             Known::Item(id),
@@ -385,6 +501,24 @@ pub fn step(w: &mut World) {
                         0.25,
                         None,
                     );
+                    if w.policy.remembers_senses() && hours >= 1. {
+                        let (sense, value) = if in_bed {
+                            (Sense::Bed, 1.)
+                        } else {
+                            (Sense::HardGround, -1.)
+                        };
+                        notice(a, tick, sense, here_p, value);
+                        if let Some(trace) = &mut w.sense_trace {
+                            trace.transient(
+                                a.id,
+                                here_p,
+                                here_p,
+                                if in_bed { "bed" } else { "hard ground" },
+                                tick,
+                                crate::view::senses::Channel::Touch,
+                            );
+                        }
+                    }
                     let anxious = a.traits.has(crate::mind::Trait::Cautious);
                     let curious = a.traits.has(crate::mind::Trait::Curious);
                     let settled = a.memories.consolidate(tick, anxious, curious);
@@ -442,10 +576,17 @@ pub fn step(w: &mut World) {
                     })
                     .unwrap_or(false);
                 if !near {
+                    crate::cooperation::missed(w, i, with);
                     fail(w, i, "they left");
                     continue;
                 }
                 let j = other.unwrap();
+                if w.policy.cooperation {
+                    if let Err(reason) = crate::cooperation::consent(w, i, j) {
+                        fail(w, i, reason);
+                        continue;
+                    }
+                }
                 // Face each other; the partner joins if free.
                 let (pi, pj) = (w.agents[i].pos, w.agents[j].pos);
                 w.agents[i].facing = crate::agents::Agent::facing_toward(pi, pj);
@@ -453,6 +594,10 @@ pub fn step(w: &mut World) {
                     w.agents[j].activity,
                     Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. }
                 ) {
+                    if w.policy.cooperation {
+                        // A willing listener may set aside a stroll, never finish it by talking.
+                        crate::intent::failed(w, j, Outcome::Interrupted);
+                    }
                     w.agents[j].activity = Activity::Talking {
                         with: w.agents[i].id,
                         ticks_left,
@@ -513,8 +658,10 @@ pub fn step(w: &mut World) {
                         // Each will judge it once they see how the other really was (#568).
                         w.agents[i].conscience.quarrelled(aj_id, Some(qid), tick);
                         w.agents[j].conscience.quarrelled(ai_id, Some(qid), tick);
+                        crate::intent::failed(w, i, Outcome::Different);
                         finish(w, i, 60);
                         if matches!(w.agents[j].activity, Activity::Talking { .. }) {
+                            crate::intent::failed(w, j, Outcome::Different);
                             finish(w, j, 60);
                         }
                         // #404 (2026-10-27 fix-404-feuds): between two who bear each other ill
@@ -534,6 +681,7 @@ pub fn step(w: &mut World) {
                         let a = &mut w.agents[k];
                         a.needs.social = (a.needs.social + 0.35).min(1.0);
                         a.skills.practise(Skill::Social, 0.1);
+                        crate::vocation::credit(w, k, crate::vocation::Trade::Speaker);
                     }
                     let (ai, aj) = (w.agents[i].id, w.agents[j].id);
                     w.events.push(
@@ -557,8 +705,14 @@ pub fn step(w: &mut World) {
                     crate::systems::beliefs::share(w, i, j, tick);
                     crate::lore::on_talk(w, i, j);
                     crate::accounts::on_talk(w, i, j);
-                    if warmth > TELLS_PLACES_ABOVE {
+                    // A specific question can draw a practical answer without the
+                    // warmth that would ordinarily prompt spontaneous sharing.
+                    let ask_i = crate::experience::question(w, i);
+                    let ask_j = crate::experience::question(w, j);
+                    if warmth > TELLS_PLACES_ABOVE || ask_j {
                         tell_places(w, i, j);
+                    }
+                    if warmth > TELLS_PLACES_ABOVE || ask_i {
                         tell_places(w, j, i);
                     }
                     w.agents[i].remember(
@@ -581,6 +735,9 @@ pub fn step(w: &mut World) {
                     w.agents[j].relate(ai, v * 0.12, 0.08, tick);
                     w.agents[i].met(aj, tick);
                     w.agents[j].met(ai, tick);
+                    if w.policy.cooperation {
+                        crate::cooperation::on_talk(w, i, j);
+                    }
                     finish(w, i, 40);
                     if matches!(w.agents[j].activity, Activity::Talking { .. }) {
                         finish(w, j, 40);
@@ -619,7 +776,10 @@ fn tell_places(w: &mut World, teller: usize, listener: usize) {
     let freshest = |want: &dyn Fn(&Known, &crate::mind::knowledge::Belief) -> bool| {
         let mut best: Option<(Known, crate::mind::knowledge::Belief)> = None;
         for (k, b) in t.knowledge.map.iter() {
-            if !want(k, b) || b.pos.dist(near) > TELL_PLACE_RANGE {
+            if !want(k, b)
+                || b.pos.dist(near) > TELL_PLACE_RANGE
+                || (w.policy.learning && l.experience.contradicted(*k, b))
+            {
                 continue;
             }
             if l.knowledge
@@ -654,9 +814,8 @@ fn tell_places(w: &mut World, teller: usize, listener: usize) {
             && b.tag != crate::floods::TAG_WATER_FOUL
             && b.tag != crate::floods::TAG_WATER_SALT
     });
-    let mind = &mut w.agents[listener].knowledge;
     for (k, b) in [plant, water].into_iter().flatten() {
-        mind.note_heard(k, b.pos, b.seen_tick, b.tag, HEARD_PLACE_CONFIDENCE);
+        crate::experience::tell(w, teller, listener, k, b);
     }
 }
 
@@ -717,11 +876,49 @@ fn ate_look_alike(
             b.shuns.push(kind);
         }
     }
+    crate::experience::unsafe_food(w, i, at);
+    crate::intent::failed(w, i, Outcome::Different);
     finish(w, i, 10);
 }
 
 /// A walk to `then` that found no way after all. A tantrum on the way to someone's things
 /// (OST-226) breaks what is nearest where it stopped, as one aimed at nobody does.
+// Only a visible, still distressed stranger sustains detached interest.
+// Reconsider immediately for personal ties, a care duty, or new fear.
+fn still_watching(w: &World, i: usize) -> bool {
+    let a = &w.agents[i];
+    if crate::experience::appraisal(a, w.policy.personality).0
+        != crate::experience::Response::Observe
+        || a.duties.held.contains(&crate::society::Role::Healer)
+    {
+        return false;
+    }
+    let range = crate::systems::perceive::sight_radius(w, a, w.meta.tick).min(2);
+    let mut witness = false;
+    for b in &w.agents {
+        if b.id == a.id
+            || !b.alive
+            || b.species != crate::agents::Species::Person
+            || !b.body.needs_care()
+            || b.pos.dist(a.pos) > range
+            || !crate::mind::perception::line_of_sight(&w.grid, a.pos, b.pos)
+        {
+            continue;
+        }
+        if a.partner == Some(b.id)
+            || a.mother == Some(b.id)
+            || a.father == Some(b.id)
+            || b.mother == Some(a.id)
+            || b.father == Some(a.id)
+            || a.opinion_of(b.id) > 0.3
+        {
+            return false;
+        }
+        witness = true;
+    }
+    witness
+}
+
 fn gave_up_on_the_way(w: &mut World, i: usize, then: &Activity) {
     if matches!(then, Activity::Smashing { .. }) {
         crate::systems::strain::smash(w, i, None);
@@ -729,6 +926,7 @@ fn gave_up_on_the_way(w: &mut World, i: usize, then: &Activity) {
 }
 
 fn finish(w: &mut World, i: usize, idle: u32) {
+    crate::intent::complete(w, i);
     let a = &mut w.agents[i];
     a.activity = Activity::Idle;
     a.activity_ticks = 0;
@@ -875,6 +1073,17 @@ fn to_the_table(w: &mut World, i: usize, ix: usize) -> bool {
 }
 
 fn fail(w: &mut World, i: usize, reason: &str) {
+    let outcome = match w.agents[i].activity {
+        Activity::Going { to, .. } => {
+            crate::experience::blocked(w, i, to);
+            Outcome::Blocked
+        }
+        Activity::Sleeping { .. } => Outcome::Busy,
+        Activity::Talking { .. } if reason == "conversation declined" => Outcome::Different,
+        Activity::Talking { .. } if reason == "conversation interrupted" => Outcome::Interrupted,
+        _ => Outcome::Missing,
+    };
+    crate::intent::failed(w, i, outcome);
     if at_a_meal(&w.agents[i].activity) {
         leave_seat(w, i);
     }

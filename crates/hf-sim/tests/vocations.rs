@@ -1,0 +1,261 @@
+use hf_sim::agents::{Childhood, Species};
+use hf_sim::save::{self, snapshot::Snapshot};
+use hf_sim::setup::WorldSetup;
+use hf_sim::time::{TICKS_PER_HOUR, TICKS_PER_YEAR};
+use hf_sim::vocation::{self, Career, Job, Trade::*, PATHS, TRADES};
+use hf_sim::{families, species, World};
+use std::collections::BTreeSet;
+
+fn colony() -> (World, usize, usize) {
+    let mut s = WorldSetup::new(77);
+    s.realm_years = 0;
+    s.history_years = 0;
+    s.lifepaths = true;
+    let mut w = World::from_setup(&s);
+    let ids: Vec<_> = w
+        .agents
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| families::present(a))
+        .map(|(i, _)| i)
+        .collect();
+    let (i, j) = (ids[0], ids[1]);
+    w.agents[i].partner = Some(w.agents[j].id);
+    w.agents[j].partner = Some(w.agents[i].id);
+    w.agents[j].community = w.agents[i].community;
+    for k in [i, j] {
+        let a = &mut w.agents[k];
+        a.age_scale = 1.0;
+        a.born = w.meta.tick as i64 - (25 * TICKS_PER_YEAR) as i64;
+        a.needs.rest = 1.0;
+    }
+    (w, i, j)
+}
+fn reload(w: &World) -> World {
+    save::decode(&save::encode(&Snapshot::capture(w)).unwrap())
+        .unwrap()
+        .restore()
+}
+
+#[test]
+fn every_job_can_be_chosen_and_remembers_its_own_xp() {
+    let (w, i, _) = colony();
+    let mut seen = BTreeSet::new();
+    for job in vocation::jobs() {
+        assert!(seen.insert(job.code()));
+        let mut c = Career::default();
+        for _ in 0..3 {
+            for t in [job.first, job.second] {
+                c.record(&w.agents[i], w.meta.tick, t);
+            }
+        }
+        assert_eq!(c.job, Some(job));
+        assert!(c.xp[&job.code()] > 0);
+        assert_eq!(Job::new(job.second, job.first), job);
+    }
+    assert!(seen.len() > 1000);
+    assert_eq!(vocation::rank(12, 4), (3, 0, 16));
+}
+#[test]
+fn every_class_and_branch_requires_both_stats_and_real_work() {
+    let (mut w, i, _) = colony();
+    let a = &mut w.agents[i];
+    for (k, path) in PATHS.iter().enumerate() {
+        let focus = *TRADES.iter().find(|t| t.skill() == path.focus).unwrap();
+        for (b, (s, _)) in path.branches.iter().enumerate() {
+            let side = *TRADES.iter().find(|t| t.skill() == *s).unwrap();
+            let mut c = Career::default();
+            a.genome.loci.fill(128);
+            for st in &mut a.skills.states {
+                st.level = 10.0;
+            }
+            for _ in 0..12 {
+                c.record(a, w.meta.tick, focus);
+            }
+            assert_eq!(c.class, None);
+            a.genome.loci.fill(255);
+            a.skills.states[path.focus as usize].level = 3.9;
+            c.record(a, w.meta.tick, focus);
+            assert_eq!(c.class, None);
+            a.skills.states[path.focus as usize].level = 4.0;
+            for _ in 0..6 {
+                c.record(a, w.meta.tick, focus);
+            }
+            assert_eq!(c.class, Some(k as u8));
+            for _ in 0..4 {
+                c.record(a, w.meta.tick, side);
+            }
+            assert_eq!(c.branch, None);
+            c.record(a, w.meta.tick, side);
+            assert_eq!(c.branch, Some(b as u8));
+        }
+    }
+}
+#[test]
+fn every_people_has_a_timed_birth_and_a_dependent_child() {
+    let (mut w, i, j) = colony();
+    let (a, b) = (w.agents[i].id, w.agents[j].id);
+    let peoples = (0..species::library().len())
+        .map(|x| species::SpeciesId(x as u16))
+        .chain((0..w.generated.len()).map(|x| species::SpeciesId(species::GENERATED + x as u16)));
+    for sp in peoples {
+        for k in [i, j] {
+            let id = w.agents[k].id;
+            species::give(&mut w, id, sp, None);
+            let parent = &mut w.agents[k];
+            parent.needs.rest = 1.0;
+            parent.born =
+                w.meta.tick as i64 - (parent.fertile_years().start * TICKS_PER_YEAR) as i64;
+        }
+        let prior = w.agents.len();
+        assert!(families::conceive(&mut w, a, b), "{sp:?}");
+        assert!(!families::conceive(&mut w, b, a));
+        let p = w.meta.lives.as_ref().unwrap().expecting[0].clone();
+        let [lo, hi] = w.kind(sp).life.litter;
+        assert!((lo..=hi).contains(&p.babies));
+        w.meta.tick = (p.due - 1) / TICKS_PER_HOUR * TICKS_PER_HOUR;
+        families::step(&mut w);
+        assert_eq!(w.agents.len(), prior);
+        w.meta.tick += TICKS_PER_HOUR;
+        families::step(&mut w);
+        families::step(&mut w);
+        assert_eq!(w.agents.len(), prior + p.babies as usize);
+        let baby = &w.agents[prior];
+        assert_eq!(baby.species, Species::Person);
+        assert_eq!(baby.people, sp);
+        assert_eq!(baby.childhood(w.meta.tick), Some(Childhood::Infant));
+        let id = baby.id;
+        vocation::credit(&mut w, prior, Porter);
+        assert!(!w.meta.lives.as_ref().unwrap().careers.contains_key(&id));
+        w.agents[prior].needs.social = 0.1;
+        families::step(&mut w);
+        assert!(w.agents[prior].needs.social > 0.1, "{sp:?}");
+        w.agents[prior].needs.social = 0.1;
+        for person in &mut w.agents {
+            person.needs.rest = 0.2;
+        }
+        families::step(&mut w);
+        assert_eq!(w.agents[prior].needs.social, 0.1);
+    }
+}
+#[test]
+fn saves_preserve_work_and_due_date_and_death_prevents_delivery() {
+    let (mut w, i, j) = colony();
+    let (a, b) = (w.agents[i].id, w.agents[j].id);
+    for _ in 0..8 {
+        vocation::credit(&mut w, i, Glass);
+    }
+    assert!(families::conceive(&mut w, a, b));
+    let mut copy = reload(&w);
+    let p = &w.meta.lives.as_ref().unwrap().expecting[0];
+    let l = copy.meta.lives.as_ref().unwrap();
+    assert_eq!(l.expecting[0].due, p.due);
+    assert_eq!(l.careers[&a].work[&Glass], 8);
+    copy.meta.tick = p.due.div_ceil(TICKS_PER_HOUR) * TICKS_PER_HOUR;
+    copy.agents
+        .iter_mut()
+        .find(|x| x.id == p.carrier)
+        .unwrap()
+        .alive = false;
+    families::step(&mut copy);
+    assert!(copy.meta.lives.unwrap().expecting.is_empty());
+    assert_eq!(copy.agents.len(), w.agents.len());
+}
+
+#[test]
+fn a_laid_clutch_can_pass_to_the_surviving_partner() {
+    let (mut w, i, j) = colony();
+    let sp = species::by_key("screeling").unwrap();
+    for k in [i, j] {
+        let id = w.agents[k].id;
+        species::give(&mut w, id, sp, None);
+        w.agents[k].born = w.meta.tick as i64 - (10 * TICKS_PER_YEAR) as i64;
+    }
+    let (a, b) = (w.agents[i].id, w.agents[j].id);
+    assert!(families::conceive(&mut w, a, b));
+    let p = w.meta.lives.as_ref().unwrap().expecting[0].clone();
+    w.meta.tick =
+        (p.conceived + (p.due - p.conceived) / 2).div_ceil(TICKS_PER_HOUR) * TICKS_PER_HOUR;
+    families::step(&mut w);
+    assert!(w.meta.lives.as_ref().unwrap().expecting[0].laid);
+    w.agents[i].alive = false;
+    let prior = w.agents.len();
+    w.meta.tick = p.due.div_ceil(TICKS_PER_HOUR) * TICKS_PER_HOUR;
+    families::step(&mut w);
+    assert_eq!(w.agents.len(), prior + p.babies as usize);
+    assert_eq!(w.agents[prior].pos, w.agents[j].pos);
+}
+#[test]
+fn work_credit_and_selection_survive_a_running_save() {
+    let (mut w, i, _) = colony();
+    for _ in 0..4 {
+        vocation::credit(&mut w, i, Porter);
+    }
+    let id = w.agents[i].id;
+    assert!(w.meta.lives.as_ref().unwrap().careers[&id].work.is_empty());
+    let mut copy = reload(&w);
+    for world in [&mut w, &mut copy] {
+        for _ in 0..14 {
+            vocation::credit(world, i, Porter);
+        }
+        let c = &world.meta.lives.as_ref().unwrap().careers[&id];
+        assert_eq!(c.work[&Porter], 3);
+        assert_eq!(c.job, Some(Job::new(Porter, Porter)));
+    }
+    for _ in 0..1600 {
+        w.step();
+        copy.step();
+    }
+    assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&copy));
+}
+
+#[test]
+fn exceptional_stat_pairs_are_rare_even_before_training() {
+    let (mut w, i, _) = colony();
+    let mut rng = hf_sim::rng::stream(42, &[577]);
+    let a = &mut w.agents[i];
+    let mut eligible = 0;
+    for _ in 0..10000 {
+        a.genome = hf_sim::genetics::Genome::random(&mut rng);
+        if PATHS.iter().any(|p| p.exceptional(a)) {
+            eligible += 1;
+        }
+    }
+    println!("{eligible} of 10000 random genomes have specialist potential");
+    assert!((200..700).contains(&eligible));
+}
+
+#[test]
+fn a_specialist_changes_work_fit_and_production_only_in_their_disciplines() {
+    let (mut w, i, _) = colony();
+    let a = &mut w.agents[i];
+    a.genome.loci.fill(255);
+    for st in &mut a.skills.states {
+        st.level = 6.0;
+        st.aptitude = 1.0;
+    }
+    let mut control = reload(&w);
+    let base = vocation::fit(&w, i, Framer);
+    let food = vocation::fit(&w, i, Cook);
+    for _ in 0..13 {
+        vocation::credit(&mut w, i, Framer);
+    }
+    assert!(vocation::fit(&w, i, Framer) > base);
+    assert_eq!(vocation::fit(&w, i, Cook), food);
+    let mut produced = [0, 0];
+    for (k, world) in [&mut control, &mut w].into_iter().enumerate() {
+        for _ in 0..100 {
+            produced[k] += vocation::extra(world, i, hf_sim::work::DesignationKind::Chop, 1);
+        }
+    }
+    assert!(produced[1] > produced[0]);
+    let before = vocation::fit(&w, i, Potter);
+    for _ in 0..5 {
+        vocation::credit(&mut w, i, Saw);
+    }
+    // Pottery shares the branch's skill, even though it isn't part of this job.
+    assert!(vocation::fit(&w, i, Potter) > before);
+    assert_eq!(vocation::fit(&w, i, Cook), food);
+    w.meta.lives = None;
+    assert_eq!(vocation::fit(&w, i, Framer), 1.0);
+}

@@ -93,6 +93,14 @@ fn record(w: &World, c: &Chronicle, kind: &str, id: u32, limit: usize) -> Vec<St
 
 /// One page: "world", "people:N", "site:N", "figure:N" or "polity:N".
 pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
+    if target == "crossing:0" {
+        return w
+            .meta
+            .crossing
+            .as_ref()
+            .map(|c| c.journal(w))
+            .unwrap_or_default();
+    }
     // Why it happened: the valley's own record, whatever the realm holds.
     if let Some(id) = target.strip_prefix("why:") {
         return crate::view::causes::page(w, c, id.parse().unwrap_or(0));

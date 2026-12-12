@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::agents::{Agent, Species};
-use crate::aims::{AimState, Aims};
+use crate::aims::AimState;
 use crate::events::{Event, EventKind, Severity};
 use crate::ids::{AgentId, CommunityId, TilePos};
 use crate::mind::learning::ObservationKind;
@@ -802,7 +802,11 @@ impl AliveTally {
                 && a.aims.wants.iter().any(|x| x.state == AimState::Active)
             {
                 let e = self.want_hours.entry(a.id).or_default();
-                e.0 += u32::from(pursues_want(&a.aims, &a.activity));
+                e.0 += u32::from(
+                    a.intent
+                        .active
+                        .is_some_and(|t| t.aim.is_some_and(|aim| a.aims.holds(aim))),
+                );
                 e.1 += 1;
             }
             let child = a.is_child(w.meta.tick);
@@ -1746,12 +1750,6 @@ pub fn day_spread(hours: &[[u32; ACTIVITIES]], min_hours: u32) -> (usize, [DaySp
         };
     }
     (mixes.len(), out)
-}
-
-/// Whether `activity` goes after one of the active wants in `aims` (OST-334). No want lifts a
-/// goal yet: OST-337 gives `OwnBed` the first arm here, so `want_lift_share` is 0.0 until then.
-fn pursues_want(_aims: &Aims, _activity: &Activity) -> bool {
-    false
 }
 
 /// (standing, unreadable, work, talk) as shares of the waking hours (all but sleeping) in

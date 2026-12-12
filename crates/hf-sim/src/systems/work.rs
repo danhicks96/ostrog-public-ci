@@ -102,6 +102,11 @@ pub fn run(w: &mut World, i: usize) -> bool {
         w.reservations.renew(who, tick + 20 * 60 * 2);
     }
     let Some(step) = plan.current().cloned() else {
+        // A delivery to a construction site only advances the order. A
+        // stockpile haul, by contrast, has no further work step.
+        if w.designations[dix].kind == DesignationKind::Haul {
+            crate::intent::complete(w, i);
+        }
         return finish(w, i);
     };
     // A minute at a work order counts toward its kind of work (duties.rs, #454).
@@ -119,12 +124,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 w.designations[dix].kind
             {
                 let tame = matches!(w.designations[dix].kind, DesignationKind::Tame(_));
-                let Some(p) = w
-                    .agents
-                    .iter()
-                    .find(|o| o.id == prey && o.alive)
-                    .map(|o| o.pos)
-                else {
+                let seen = if w.policy.version >= 4 {
+                    crate::work::planner::sighting(w, &w.agents[i], prey)
+                } else {
+                    w.agents
+                        .iter()
+                        .find(|o| o.id == prey && o.alive)
+                        .map(|o| o.pos)
+                };
+                let Some(p) = seen else {
                     return abort(w, i, "the prey is gone");
                 };
                 let me = w.agents[i].pos;
@@ -140,7 +148,10 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     };
                     return abort(w, i, why);
                 }
-                if p.dist(to) > 2 && w.agents[i].path.len().is_multiple_of(8) {
+                if (p.dist(to) > 2
+                    || (w.policy.version >= 4 && w.agents[i].path.is_empty() && p != to))
+                    && w.agents[i].path.len().is_multiple_of(8)
+                {
                     w.designations[dix].pos = p;
                     if let Activity::Working { plan } = &mut w.agents[i].activity {
                         if let Some(Step::GoTo { to, .. }) = plan.steps.get_mut(plan.cursor) {
@@ -323,6 +334,16 @@ pub fn run(w: &mut World, i: usize) -> bool {
                             / (had + delivered as f32).max(1.0);
                         r.delivered += delivered;
                     }
+                    if delivered > 0 {
+                        crate::vocation::credit(w, i, crate::vocation::Trade::Porter);
+                    }
+                    if delivered > 0 && w.policy.intentions {
+                        if let Some(t) = &mut w.agents[i].intent.active {
+                            t.last_progress = tick;
+                            t.failures = 0;
+                            t.obstacle = None;
+                        }
+                    }
                     if first_stone && delivered > 0 {
                         crate::tiers::worked(w, dx, material);
                     }
@@ -352,6 +373,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     // Into a same-kind stack on the tile, else beside it (`put_down`).
                     let id = w.items[ix].id;
                     put_down(w, ix, to);
+                    crate::vocation::credit(w, i, crate::vocation::Trade::Porter);
                     w.events.push(
                         tick,
                         Some(to),
@@ -380,12 +402,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if let DesignationKind::Hunt(prey) | DesignationKind::Tame(prey) =
                 w.designations[dix].kind
             {
-                let Some(p) = w
-                    .agents
-                    .iter()
-                    .find(|o| o.id == prey && o.alive)
-                    .map(|o| o.pos)
-                else {
+                let seen = if w.policy.version >= 4 {
+                    crate::work::planner::sighting(w, &w.agents[i], prey)
+                } else {
+                    w.agents
+                        .iter()
+                        .find(|o| o.id == prey && o.alive)
+                        .map(|o| o.pos)
+                };
+                let Some(p) = seen else {
                     return abort(w, i, "the prey is gone");
                 };
                 if !near3(here, p) {
@@ -407,7 +432,11 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if !w.designations[dix].materials_complete() {
                 return abort(w, i, "materials missing");
             }
-            let skill = skill_for(w.designations[dix].kind);
+            let skill = if w.meta.lives.is_some() {
+                crate::vocation::trade(w.designations[dix].kind).skill()
+            } else {
+                skill_for(w.designations[dix].kind)
+            };
             let kind_now = w.designations[dix].kind;
             // Tools: hard work goes faster with a good tool in hand, and wears it down.
             let tool_factor = if uses_tool(kind_now) {
@@ -514,19 +543,42 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 * tool_factor
                 * body_factor
                 * crate::systems::moods::inspired_factor(&w.agents[i], skill);
+            let base = speed.max(0.2).ceil() as u32;
+            let extra = crate::vocation::extra(w, i, kind_now, base);
             let done_now = {
                 let d = &mut w.designations[dix];
-                let dec = (speed * 1.0).max(0.2);
-                d.work_left = d.work_left.saturating_sub(dec.ceil() as u32);
+                d.work_left = d.work_left.saturating_sub(base + extra);
                 d.work_left == 0
             };
             w.agents[i].facing = crate::agents::Agent::facing_toward(here, dpos);
             if w.meta.tick.is_multiple_of(20) {
+                if let Some(t) = &mut w.agents[i].intent.active {
+                    t.last_progress = tick;
+                }
                 w.agents[i].skills.practise(skill, 1.0 / 60.0);
                 w.agents[i].needs.hunger = (w.agents[i].needs.hunger - 0.004).max(0.0);
             }
             if done_now {
-                apply_effect(w, i, designation, station);
+                if w.policy.projects
+                    && crate::initiative::is_project(&w.designations[dix])
+                    && !crate::initiative::still_useful(w, i, &w.designations[dix])
+                {
+                    let cancelled = w.designations.remove(dix);
+                    w.give_back(vec![cancelled]);
+                    return abort(w, i, "the site or need has changed");
+                }
+                if apply_effect(w, i, designation, station) {
+                    if kind_now != DesignationKind::Haul {
+                        crate::vocation::credit(w, i, crate::vocation::trade(kind_now));
+                    }
+                    crate::experience::worked(w, i, dpos);
+                    crate::experience::practiced(w, i, dpos, skill);
+                    crate::intent::complete(w, i);
+                } else {
+                    // No product, or the site became unsafe. Finishing the
+                    // attempt is not evidence of a successful approach.
+                    crate::intent::failed(w, i, crate::intent::Outcome::Different);
+                }
                 let label = match &w.agents[i].activity {
                     Activity::Working { plan } => plan.label.clone(),
                     _ => String::new(),
@@ -591,12 +643,27 @@ fn uses_tool(kind: DesignationKind) -> bool {
 /// Agent `i` has spent hours over a record or tool from the old valley (C13). Whether it gives
 /// up its craft depends on what it is (a record says more than a tool), on their curiosity and
 /// their hands; it can be studied again by someone else, or by them after a while.
-fn study(w: &mut World, i: usize, item: crate::ids::ItemId) {
+pub(crate) fn study(w: &mut World, i: usize, item: crate::ids::ItemId) {
     use crate::mind::techniques::{Learned, Technique};
     let tick = w.meta.tick;
     let Some(it) = w.items.iter().find(|it| it.id == item).cloned() else {
         return;
     };
+    if w.policy.learning {
+        let a = &w.agents[i];
+        let present = match it.place {
+            ItemPlace::Ground(p) => p.dist(a.pos) <= 1,
+            ItemPlace::Held(id) | ItemPlace::Carried(id) => id == a.id,
+        };
+        if !present
+            || !w
+                .reservations
+                .is_free_for(crate::work::ResKey::Item(item), a.id)
+        {
+            crate::intent::failed(w, i, crate::intent::Outcome::Missing);
+            return;
+        }
+    }
     let Some(s) = it.story.as_ref() else { return };
     let Some(t): Option<Technique> = s.teaches else {
         return;
@@ -801,6 +868,20 @@ fn finish(w: &mut World, i: usize) -> bool {
 }
 
 fn abort(w: &mut World, i: usize, reason: &str) -> bool {
+    use crate::intent::Outcome;
+    let outcome = match reason {
+        "cannot reach" | "cannot reach the prey" | "path blocked" => {
+            if let Activity::Working { plan } = &w.agents[i].activity {
+                if let Some(Step::GoTo { to, .. }) = plan.current() {
+                    crate::experience::blocked(w, i, *to);
+                }
+            }
+            Outcome::Blocked
+        }
+        "the site or need has changed" => Outcome::Superseded,
+        _ => Outcome::Missing,
+    };
+    crate::intent::failed(w, i, outcome);
     let who = w.agents[i].id;
     let (label, did) = match &w.agents[i].activity {
         Activity::Working { plan } => (plan.label.clone(), Some(plan.designation)),
@@ -815,7 +896,15 @@ fn abort(w: &mut World, i: usize, reason: &str) -> bool {
     }
     if let Some(did) = did {
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
-            d.failures += 1;
+            // One person's bad route or stale memory need not discourage
+            // everybody. The person still remembers the setback.
+            if !w.policy.learning || d.owner == Some(who) {
+                d.failures += 1;
+            } else {
+                w.agents[i]
+                    .work_cooldowns
+                    .insert(did.0, w.meta.tick + crate::time::TICKS_PER_HOUR / 4);
+            }
         }
     }
     w.reservations.release_all(who);
@@ -845,11 +934,12 @@ fn apply_effect(
     i: usize,
     did: DesignationId,
     station: Option<crate::ids::StructureId>,
-) {
+) -> bool {
+    let mut achieved = true;
     let tick = w.meta.tick;
     let who: AgentId = w.agents[i].id;
     let Some(dix) = w.designations.iter().position(|d| d.id == did) else {
-        return;
+        return false;
     };
     let d = w.designations[dix].clone();
     let pos = d.pos;
@@ -913,7 +1003,7 @@ fn apply_effect(
             let above = pos.offset(0, 0, 1);
             let Some((lower_shape, upper_shape)) = crate::building::built_stair_shapes(w, pos)
             else {
-                return;
+                return false;
             };
             let material = built_of(&d, m);
             w.grid.set(
@@ -961,12 +1051,12 @@ fn apply_effect(
                 w.grid.set(below, Tile::solid(m));
                 below
             } else if stair {
-                return;
+                return false;
             } else if crate::building::floor_supported(w, pos) {
                 w.grid.set(pos, Tile::floor(m));
                 pos
             } else {
-                return;
+                return false;
             };
             w.built_of.insert(at, built_of(&d, m));
             w.surface_builds.push(crate::building::SurfaceBuild {
@@ -1051,7 +1141,13 @@ fn apply_effect(
                 progress: 1.0,
                 active: kind.emits_light(),
                 condition: 1.0,
-                owner: None,
+                // A communal bed remains unclaimed. The personal proposal
+                // already names its occupant and costs the same materials.
+                owner: if w.policy.projects && kind.is_sleeping_place() {
+                    d.owner
+                } else {
+                    None
+                },
                 quality: d
                     .requirements
                     .first()
@@ -1183,7 +1279,7 @@ fn apply_effect(
             let t = w.grid.get(pos);
             // Damp stone, water close behind it: a cautious digger leaves it (#390).
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
-                return;
+                return false;
             }
             // The roof: would this cut leave part of the excavation unheld?
             if t.shape == Shape::Wall {
@@ -1194,7 +1290,7 @@ fn apply_effect(
                     let d = &mut w.designations[dix];
                     d.work_left = d.work_total;
                     d.failures += 3;
-                    return;
+                    return false;
                 }
                 if !unheld.is_empty() {
                     if w.agents[i]
@@ -1207,7 +1303,7 @@ fn apply_effect(
                         let d = &mut w.designations[dix];
                         d.work_left = d.work_total;
                         d.failures += if can { 1 } else { 3 };
-                        return;
+                        return false;
                     }
                     let who = w.agents[i].id;
                     let mut r = crate::rng::stream(
@@ -1218,7 +1314,7 @@ fn apply_effect(
                         let fall: Vec<_> = unheld.into_iter().filter(|q| *q != pos).collect();
                         if !fall.is_empty() {
                             crate::underground::collapse(w, i, pos, &fall);
-                            return;
+                            return false;
                         }
                     }
                 }
@@ -1401,7 +1497,7 @@ fn apply_effect(
         DesignationKind::DigStairs => {
             let t = w.grid.get(pos);
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
-                return;
+                return false;
             }
             if t.shape == Shape::Wall {
                 let yields = w.grid.materials.get(t.material).yields;
@@ -1773,6 +1869,7 @@ fn apply_effect(
                 }
                 None => true,
             };
+            achieved = good;
             if good {
                 let base = 0.25 + skill / 24.0;
                 // Soft copper takes no fine edge, bronze a better one, stone a crude one.
@@ -1812,8 +1909,15 @@ fn apply_effect(
                 // Work done in a fey mood (systems/moods.rs) is the finest of a life.
                 let fey = w.agents[i].fey.as_ref().is_some_and(|f| f.work == did);
                 let quality = if fey { 1.0 } else { quality };
-                if let Some(t) = craft_t {
-                    if craft_bonus > 0.0 {
+                // Some recipes, including carpentry, require a craft but have
+                // no output quality bonus. Their work can still be observed.
+                let shown = if w.policy.version >= 3 && w.policy.learning {
+                    rcs::craft_of(r).or(craft_t)
+                } else {
+                    craft_t
+                };
+                if let Some(t) = shown {
+                    if w.agents[i].techniques.bonus(t) > 0.0 {
                         crate::systems::learn::witnessed(w, i, t);
                     }
                 }
@@ -2093,7 +2197,7 @@ fn apply_effect(
         r.delivered = 0;
     }
     w.designations[dix].done = true;
-    let _ = tick;
+    achieved
 }
 
 /// Set the stack at `ix` down at `to`: into a stack there of the same kind and material while
@@ -2149,6 +2253,13 @@ fn want_light(w: &mut World, i: usize, here: crate::ids::TilePos) {
     w.agents[i]
         .work_cooldowns
         .insert(LIGHT_KEY, tick + 4 * crate::time::TICKS_PER_HOUR);
+    if w.policy.projects
+        && w.designations
+            .iter()
+            .any(|d| !d.done && d.owner == Some(w.agents[i].id) && crate::initiative::is_project(d))
+    {
+        return;
+    }
     let lamp_near = w
         .structures
         .iter()

@@ -345,7 +345,7 @@ pub fn news_for(w: &World, i: usize) -> Vec<usize> {
                 || !o.alive
                 || o.species != crate::agents::Species::Person
                 || o.community != Some(cid)
-                || o.activity.is_asleep()
+                || ((!w.policy.cooperation || w.policy.version < 3) && o.activity.is_asleep())
                 || !o.old_enough_for(crate::agents::Childhood::Older, now)
                 || !kin_of(d, o)
                 || out.contains(&k)
