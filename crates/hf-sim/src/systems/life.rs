@@ -14,6 +14,9 @@ use crate::world_state::World;
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     starvation(w);
+    crate::families::step(w);
+    crate::development::step(w);
+    crate::archives::step(w);
     thirst(w);
     if tick % TICKS_PER_DAY != TICKS_PER_HOUR * 5 {
         return;
@@ -541,7 +544,11 @@ fn births(w: &mut World) {
             .count();
         let crowd = if community_people >= 40 { 0.5 } else { 1.0 };
         if r.gen::<f32>() < per_day * crowd * desire {
-            let _ = w.give_birth(a, b);
+            if w.meta.lives.is_some() {
+                crate::families::conceive(w, a, b);
+            } else {
+                let _ = w.give_birth(a, b);
+            }
         }
     }
 }

@@ -113,9 +113,9 @@ fn world_page_links_the_valley_communities() {
         .filter(|(k, _)| k == "community")
         .collect();
     assert_eq!(found.len(), 2, "{page}");
-    let valley = page.find("The valley").expect("a valley section");
+    let valley = page.find("The region").expect("a region section");
     let world = page.find("The world").expect("the world section");
-    assert!(valley < world, "the valley comes first");
+    assert!(valley < world, "the region comes first");
     let first = legends::page(&w, &c, &format!("community:{}", found[0].1));
     assert!(first.contains(&w.communities[0].name), "{first}");
     assert!(first.contains("[url=world:0]"), "{first}");

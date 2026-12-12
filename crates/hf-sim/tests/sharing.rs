@@ -934,3 +934,31 @@ fn kept_stacks_do_not_merge_with_the_store() {
     assert_eq!(stacks_at(&w, ItemKind::Berries, yard), vec![(8, None)]);
     assert_eq!(stacks_at(&w, ItemKind::Berries, t), vec![(3, None)]);
 }
+
+#[test]
+fn a_giver_leaves_a_meal_claimed_during_the_walk() {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::ResKey;
+    let (mut w, a, _) = meadow();
+    let recipient = person(&mut w, Some(a), 30, 30, 2, 0.10);
+    let giver = person(&mut w, Some(a), 31, 30, 2, 0.9);
+    let other = person(&mut w, Some(a), 32, 30, 2, 0.9);
+    let at = ItemPlace::Ground(TilePos::new(31, 30, 2));
+    let item = w.create_item(ItemKind::Meal, 2, at, 0.6, "test");
+    w.agents
+        .iter_mut()
+        .find(|p| p.id == giver)
+        .unwrap()
+        .activity = Activity::Giving {
+        to: recipient,
+        item,
+        tries: 0,
+    };
+    let key = ResKey::Item(item);
+    assert!(w.reservations.acquire_all(other, &[key], w.meta.tick + 100));
+    hf_sim::systems::act::step(&mut w);
+    let stack = w.items.iter().find(|it| it.id == item).unwrap();
+    assert_eq!((stack.place, stack.count), (at, 2));
+    assert_eq!(w.reservations.holder(key), Some(other));
+    assert_eq!(carried_by(&w, recipient, ItemKind::Meal), 0);
+}

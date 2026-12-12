@@ -62,6 +62,9 @@ pub fn share(w: &mut World, i: usize, j: usize, tick: u64) {
             trigger: problem.trigger,
         });
     }
+    if let Some(c) = &mut w.meta.crossing {
+        c.exchange(w.agents[i].id, w.agents[j].id, tick);
+    }
     // Word of the lost passes on too, a little less exact each time it is told.
     for (t, l) in [(i, j), (j, i)] {
         let teller = w.agents[t].id;

@@ -23,3 +23,6 @@ Use fixed seed or save, engine, build mode, tick count and machine class. Record
 the same command. Use the CLI profile for per-system time; soak for longer-tail timing, stalls and memory.
 Measure [snapshot copy](../hf-godot/README.md), [Godot frames](../../godot/README.md) and
 [save capture/write](../hf-sim/src/save/README.md) independently.
+
+For new worlds, `run --policy enhanced` opts into the [autonomous decisions experiment](../../docs/AUTONOMY.md). This selects version 5. Use `v4`, `v3` or `previous` to replay versions 4, 3 or 2 and `baseline` for the original rules.
+The default is `baseline`. Use the [paired runner](../../docs/AUTONOMY-EXPERIMENTS.md) to vary weights and compare outcomes.

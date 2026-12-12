@@ -601,38 +601,6 @@ or 0. Tick 0 is world generation, which this does not touch. A longer run's save
 once a host is routed or driven off (its tick is kept in `beaten`), and what happens moves once
 a place has had three hosts beaten in a year.
 
-## 2026-12-10 — A fed parent carries a meal to a starving child (OST-379, #265)
-
-An adult who has eaten (hunger 0.6 or more) now takes food to kin, or to a friend not across a
-feud, who is going hungry (under 0.3) and awake within 30 tiles: the most nourishing food they carry,
-else the nearest food ready to eat they know of on the ground within 20 tiles, the stores
-included (D124). One is handed over; the one fed
-thinks 0.15 better of the giver and owes them. `GaveFood` is Notable once a pair a day. The
-sharing census counts the gifts: over 120 days, 22 on seed 5 (Steady) and 54 on seed 6 (Relentless).
-Starving person-hours do not fall (seed 5: 94 on main, 98 here; seed 6: 90 and 99), because on
-both builds about 9 in 10 of them are spent with food already in hand.
-
-Seed 7's day-3 digest moves and seed 3's does not: in the first three days (Steady) the sharing
-census counts 2 gifts on seed 7 and none on seed 3, and weighing a gift that is not made changes
-nothing (no rng is drawn). Tick 0 is world generation, which this does not touch.
-`tools/ci_digests.py` on main `8c5ca51` and on this branch:
-
-| run | main `8c5ca51` | this branch |
-|---|---|---|
-| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
-| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
-| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
-| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `accff0261a7f7ae2f27f2341c5b1774b82d97920f954463aadd94d0b1e109966` |
-
-On top of merge train A (#1077), whose seed 3 day 3 is `c6e94ad34197c69b85eef0baf3a95f3abda97c9dd543a451071b94ec45350179`
-and seed 7 day 3 `bf980ab9eae562f14a2200d39b80afb37c6c3a1b15e805fb289e8d8f0af2fdb4` (tick 0 as above),
-this branch leaves seed 3 as it is and moves seed 7 day 3 to
-`6b5e459a01663e39008fb90381d4ce3f192e5c7534ee5d8cf9d0cc44820e8f3e`.
-
-Also: the merged tree failed `threats::the_watch_passes_round` (19 of 38 nights with a choice of
-watcher). Gifts are not on any nightfall walk and rest falls only with time awake; the bar of one
-in two was a knife-edge and is now two in five (FIXLOG, same date).
-
 ## 2026-12-10 — Dangerous heat is noticed as heat (OST-472, #190)
 
 A person out in heat above their people's comfort (outdoors, above ground, awake: the same terms
@@ -714,6 +682,38 @@ this branch gives main's four digests at `8c5ca51`: seed 3 tick 0
 | seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `e63226002b5caf514569b534a6b9949069bb13baa258dc4ccdd44b0ef4a899cf` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `64dfb270c84959ede56917f2dad95bf2ba807786c0911d19aee2103a4265e45b` |
+## 2026-12-10 — A fed parent carries a meal to a starving child (OST-379, #265)
+
+An adult who has eaten (hunger 0.6 or more) now takes food to kin, or to a friend not across a
+feud, who is going hungry (under 0.3) and awake within 30 tiles: the most nourishing food they carry,
+else the nearest food ready to eat they know of on the ground within 20 tiles, the stores
+included (D124). One is handed over; the one fed
+thinks 0.15 better of the giver and owes them. `GaveFood` is Notable once a pair a day. The
+sharing census counts the gifts: over 120 days, 22 on seed 5 (Steady) and 54 on seed 6 (Relentless).
+Starving person-hours do not fall (seed 5: 94 on main, 98 here; seed 6: 90 and 99), because on
+both builds about 9 in 10 of them are spent with food already in hand.
+
+Seed 7's day-3 digest moves and seed 3's does not: in the first three days (Steady) the sharing
+census counts 2 gifts on seed 7 and none on seed 3, and weighing a gift that is not made changes
+nothing (no rng is drawn). Tick 0 is world generation, which this does not touch.
+`tools/ci_digests.py` on main `8c5ca51` and on this branch:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `accff0261a7f7ae2f27f2341c5b1774b82d97920f954463aadd94d0b1e109966` |
+
+On top of merge train A (#1077), whose seed 3 day 3 is `c6e94ad34197c69b85eef0baf3a95f3abda97c9dd543a451071b94ec45350179`
+and seed 7 day 3 `bf980ab9eae562f14a2200d39b80afb37c6c3a1b15e805fb289e8d8f0af2fdb4` (tick 0 as above),
+this branch leaves seed 3 as it is and moves seed 7 day 3 to
+`6b5e459a01663e39008fb90381d4ce3f192e5c7534ee5d8cf9d0cc44820e8f3e`.
+
+Also: the merged tree failed `threats::the_watch_passes_round` (19 of 38 nights with a choice of
+watcher). Gifts are not on any nightfall walk and rest falls only with time awake; the bar of one
+in two was a knife-edge and is now two in five (FIXLOG, same date).
+
 ## 2026-12-10 — After a quarrel the two keep apart for most of a day (OST-252, #390)
 
 Anger at a person now leans against talking with them (D127): a Talk with someone is multiplied
@@ -761,3 +761,55 @@ On seed 7 one custom forms in the first three days, and on main one person takes
 familiarity rule (`custom_census 3 7`: formed 1, adopted 1). On this branch they have not heard it
 told by someone they think well of by day 3 (formed 1, adopted 0). Seed 3 has no adoption either
 way. Tick 0 is world generation, which this does not touch.
+## 2026-12-11 — The storyteller keeps a daily read of the colony's wealth and grown people (OST-111, #28)
+
+A new stage reads the colony at 04:30 each day into `World::storyteller`: how much food and
+other wealth lies near the live communities' homes, how many grown people they have, and the
+days since the latest party. Nothing reads these yet.
+The read draws no rng, and the snapshot writes the field only after the first read.
+
+The read is serialized once it has run, so the saved state and the digest move from day 1. The
+tick-0 digests are unchanged, since world generation does not run the stage. `tools/ci_digests.py`
+gives these on main at `7fe9dde` and on this branch:
+
+| run | main `7fe9dde` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `2a7549c9197103a98530f28d5c3ee083a2fbafb56f37a891872af62557f9e9b9` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `061ad2e8ac7e5ab99631c20d4ef8a51c1f56a489ec96ad89d0628000399bcef8` |
+
+The new serialized field is the only cause: no behaviour reads it yet. The guard is
+`tests/storyteller.rs::storyteller_reads_wealth_and_population`. `foundations.rs::digest_deterministic`
+and the save tests pass unchanged.
+
+## 2026-12-11 — A widowed partner is told by whoever saw the death (OST-228, #316)
+
+Someone who saw a death within the last 10 days now goes to find its kin in their own community
+who have not heard (partner, parent, child, brother or sister) and tells them (D123). The kin
+holds the account as it was seen, from the teller, and the record says it once as the Notable
+`BrokeTheNews`: "X found Y and told them Z was dead." The walk gives way to food and shelter not
+secured, and while someone has news to bring they seek no other talk. Before this a partner away
+from the death heard of it in whatever talk came next, on seed 8 five days on, after 24 others.
+
+`tools/ci_digests.py` gives the same four digests on main and on this branch:
+
+| run | main `41d9772` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | unchanged |
+
+No death happens in the first three days, so nothing here is reached; tick 0 is world
+generation, which this does not touch. Built and run on both main and this branch: identical.
+A longer run's saved state and its events move from the first death someone sees or someone lays
+to rest, because the witness (or the one who laid the dead to rest) now walks to the kin and a
+line is added.
+
+The one who lays the dead to rest also holds an account of it now (`accounts::laid`), and
+carries it to kin as a witness does: most deaths with a partner on the map had no witness at all.
+`news_census` over 150 days on seeds 1-4, a partner who never heard counting as never. Main: 9
+deaths, 2 heard (5.75 h, 94.5 h), 7 never; median never. This branch: 11 deaths, all heard,
+median 6.0 h; delays in hours 0.85, 1.7, 1.8, 1.8, 2.8, 6.0, 7.0, 7.0, 105, 243, 466 (the last
+three are three deaths on one day, seed 2).

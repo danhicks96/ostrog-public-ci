@@ -1,6 +1,6 @@
 //! What a person is reaching for (OST-324 and the slices after it): up to three wants held at
 //! once, each formed from a recorded cause (never from dice alone), each with a deadline,
-//! none of them pursued yet (pursuit and outcomes are separate slices). A want is one person's
+//! scored through the decision policy when enabled. A want is one person's
 //! own, so it lives on the agent and is lost with them.
 //!
 //! Generation runs once a game day (`step`); `progress` is a pure reading of world state.
@@ -33,6 +33,20 @@ pub enum AimKind {
     GetEven(AgentId),
     /// To make something fine in a craft they are already good at.
     MakeFine(Skill),
+    SecureFood,
+    Belong,
+    CareFor(AgentId),
+    Reconcile(AgentId),
+    Train(u32),
+    Master(Skill),
+    Finish(crate::work::DesignationId),
+    Understand(crate::ids::ItemId),
+    NearFamily(crate::ids::TilePos),
+    Household,
+    GatheringPlace,
+    Revisit(crate::ids::TilePos),
+    Carve,
+    EarnRole,
 }
 
 impl AimKind {
@@ -42,6 +56,20 @@ impl AimKind {
             AimKind::Win(_) => "win",
             AimKind::GetEven(_) => "get_even",
             AimKind::MakeFine(_) => "make_fine",
+            AimKind::SecureFood => "secure_food",
+            AimKind::Belong => "belong",
+            AimKind::CareFor(_) => "care_for",
+            AimKind::Reconcile(_) => "reconcile",
+            AimKind::Train(_) => "train",
+            AimKind::Master(_) => "master",
+            AimKind::Finish(_) => "finish",
+            AimKind::Understand(_) => "understand",
+            AimKind::NearFamily(_) => "near_family",
+            AimKind::Household => "household",
+            AimKind::GatheringPlace => "gathering_place",
+            AimKind::Revisit(_) => "revisit",
+            AimKind::Carve => "carve",
+            AimKind::EarnRole => "earn_role",
         }
     }
 }
@@ -122,7 +150,7 @@ pub fn progress(w: &World, i: usize, aim: &Aim) -> f32 {
                 .structures
                 .iter()
                 .any(|s| s.owner == Some(a.id) && s.kind.is_sleeping_place() && s.progress >= 1.0);
-            if owned || a.rough_nights == 0 {
+            if owned || (!w.policy.projects && a.rough_nights == 0) {
                 1.0
             } else {
                 // Short of that: how much has been brought to an order of their own for one.
@@ -138,6 +166,38 @@ pub fn progress(w: &World, i: usize, aim: &Aim) -> f32 {
                     .min(NEAR)
             }
         }
+        AimKind::NearFamily(at) => f32::from(w.structures.iter().any(|s| {
+            s.owner == Some(a.id)
+                && s.kind.is_sleeping_place()
+                && s.progress >= 1.
+                && s.pos.dist(at) <= 5
+        })),
+        AimKind::Household => f32::from(w.structures.iter().any(|s| {
+            s.owner == Some(a.id)
+                && s.kind.is_sleeping_place()
+                && s.progress >= 1.
+                && crate::building::roofed(w, s.pos)
+        })),
+        AimKind::GatheringPlace => f32::from(
+            a.community
+                .and_then(|c| crate::systems::culture::hearth_of(w, c))
+                .is_some(),
+        ),
+        AimKind::Revisit(at) => f32::from(a.pos.dist(at) <= 1),
+        AimKind::Carve => f32::from(
+            w.engravings
+                .values()
+                .any(|e| e.carver == a.id && e.carved >= aim.since),
+        ),
+        AimKind::EarnRole => {
+            if a.role.is_some() {
+                1.
+            } else {
+                (a.duties.minutes.iter().copied().max().unwrap_or(0) as f32
+                    / crate::duties::DUTY_MINUTES as f32)
+                    .min(NEAR)
+            }
+        }
         AimKind::Win(x) => {
             if a.partner == Some(x) {
                 1.0
@@ -147,7 +207,57 @@ pub fn progress(w: &World, i: usize, aim: &Aim) -> f32 {
                 (known / 0.8).clamp(0.0, NEAR)
             }
         }
-        AimKind::GetEven(_) => 0.0,
+        AimKind::GetEven(x) | AimKind::Reconcile(x) => {
+            if w.policy.ambitions
+                && a.relationships
+                    .get(&x)
+                    .is_some_and(|r| r.met > aim.since && r.opinion >= 0.0)
+            {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        AimKind::SecureFood => a.community.map_or(0., |c| {
+            (crate::systems::settlement::food_days(w, c) / 2.).clamp(0., 1.)
+        }),
+        AimKind::Belong => a
+            .relationships
+            .values()
+            .filter(|r| r.met > aim.since && r.opinion > 0.)
+            .map(|r| (r.familiarity / 0.35).clamp(0., 1.))
+            .fold(0., f32::max),
+        AimKind::CareFor(x) => f32::from(
+            w.agents
+                .iter()
+                .any(|p| p.id == x && p.alive && !p.body.needs_care()),
+        ),
+        AimKind::Train(count) => f32::from(a.cooperation.taught >= count),
+        AimKind::Master(skill) => (a.skills.level(skill) / 8.).clamp(0., 1.),
+        AimKind::Finish(id) => w.designations.iter().find(|d| d.id == id).map_or_else(
+            || {
+                f32::from(a.intent.history.iter().any(|r| {
+                    r.tick >= aim.since
+                        && r.target.purpose == crate::intent::Purpose::Work
+                        && r.target.id == Some(id.0)
+                        && r.outcome == crate::intent::Outcome::Completed
+                }))
+            },
+            |d| {
+                if d.done {
+                    1.
+                } else {
+                    (1. - d.work_left as f32 / d.work_total.max(1) as f32).clamp(0., NEAR)
+                }
+            },
+        ),
+        AimKind::Understand(id) => f32::from(
+            w.items
+                .iter()
+                .find(|it| it.id == id)
+                .and_then(|it| it.story.as_ref()?.teaches)
+                .is_some_and(|t| a.techniques.knows(t)),
+        ),
         // The finest piece they have made since taking the want up, against a piece fine
         // enough to be named (legend.rs). Only storied pieces carry their maker.
         AimKind::MakeFine(Skill::Crafting) => w
@@ -266,6 +376,15 @@ pub fn step(w: &mut World) {
             &[purpose::AIMS, u64::from(w.agents[i].id.0), day],
         );
         if let Some((kind, days, because)) = form(w, i, &mut r) {
+            if w.policy.ambitions
+                && w.agents[i]
+                    .aims
+                    .done
+                    .iter()
+                    .any(|x| x.kind == kind && tick <= x.deadline.saturating_add(TICKS_PER_DAY))
+            {
+                continue;
+            }
             if w.agents[i].aims.take(kind, tick, days) {
                 let who = w.agents[i].id;
                 let what = describe(w, kind);
@@ -289,7 +408,14 @@ fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)>
     let a = &w.agents[i];
     let tick = w.meta.tick;
     // A bed of their own: two or more nights on the ground running.
-    if a.rough_nights >= 2 && !a.aims.holds(AimKind::OwnBed) {
+    if a.rough_nights >= 2
+        && !a.aims.holds(AimKind::OwnBed)
+        && (!w.policy.ambitions
+            || !w
+                .structures
+                .iter()
+                .any(|s| s.owner == Some(a.id) && s.kind.is_sleeping_place() && s.progress >= 1.))
+    {
         return Some((
             AimKind::OwnBed,
             10,
@@ -337,6 +463,7 @@ fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)>
                     && o.community == a.community
                     && o.of_age(tick)
                     && a.opinion_of(o.id) >= 0.6
+                    && (!w.policy.ambitions || crate::systems::decide::suitable(w, i, o.id))
                     && !a.aims.holds(AimKind::Win(o.id))
             })
             .max_by(|p, q| {
@@ -364,6 +491,219 @@ fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)>
             return Some((AimKind::MakeFine(s), 30, "they are good at it".into()));
         }
     }
+    if w.policy.ambitions {
+        return additional(w, i);
+    }
+    None
+}
+
+// Daily, derived from recorded contacts, promises and work. Use the same
+// capacity and deadlines as the older wants. Avoid cycling expired wants.
+fn additional(w: &World, i: usize) -> Option<(AimKind, u64, String)> {
+    use crate::mind::Known;
+    use AimKind::*;
+    let a = &w.agents[i];
+    let now = w.meta.tick;
+    let d = a.current_dispositions().unwrap_or_default();
+    let available = |k| {
+        !a.aims.holds(k)
+            && !a
+                .aims
+                .done
+                .iter()
+                .any(|x| x.kind == k && now <= x.deadline.saturating_add(TICKS_PER_DAY))
+    };
+    let cid = a.community?;
+    for &id in &a.children {
+        if available(CareFor(id))
+            && a.knowledge
+                .get(Known::Agent(id))
+                .is_some_and(|b| now.saturating_sub(b.seen_tick) < TICKS_PER_HOUR)
+            && w.agents
+                .iter()
+                .any(|p| p.id == id && p.alive && p.community == Some(cid) && p.body.needs_care())
+        {
+            return Some((
+                CareFor(id),
+                2,
+                "they saw that their child needed care".into(),
+            ));
+        }
+    }
+    if a.cooperation.promise.is_some_and(|p| {
+        p.provider == a.id && matches!(p.service, crate::cooperation::Service::Lesson(_))
+    }) && available(Train(a.cooperation.taught + 1))
+    {
+        return Some((
+            Train(a.cooperation.taught + 1),
+            2,
+            "they agreed to teach a lesson".into(),
+        ));
+    }
+    if d.industry > 0.5
+        && available(SecureFood)
+        && crate::systems::settlement::food_days(w, cid) < 1.0
+    {
+        return Some((SecureFood, 4, "less than a day of food in store".into()));
+    }
+    if d.warmth > 0.55 {
+        for (&id, r) in &a.relationships {
+            if r.familiarity > 0.4
+                && r.opinion < 0.
+                && r.opinion > -0.3
+                && available(Reconcile(id))
+                && !a.aims.holds(GetEven(id))
+            {
+                return Some((
+                    Reconcile(id),
+                    5,
+                    "they had fallen out with someone familiar".into(),
+                ));
+            }
+        }
+    }
+    if a.needs.social < 0.4 && available(Belong) {
+        return Some((Belong, 4, "they were lonely".into()));
+    }
+    if d.curiosity > 0.6 {
+        for (k, b) in a
+            .knowledge
+            .iter_kind(|k| matches!(k, Known::Item(_)))
+            .take(16)
+        {
+            let Known::Item(id) = *k else { continue };
+            if available(Understand(id))
+                && b.confidence >= 0.9
+                && w.items
+                    .iter()
+                    .find(|it| it.id == id)
+                    .and_then(|it| it.story.as_ref()?.teaches)
+                    .is_some_and(|t| !a.techniques.knows(t))
+            {
+                return Some((
+                    Understand(id),
+                    4,
+                    "they had seen a piece of unfamiliar craft".into(),
+                ));
+            }
+        }
+    }
+    if d.industry > 0.55 {
+        for job in &w.designations {
+            if job.community == Some(cid)
+                && job.owner.is_none()
+                && !job.done
+                && job.work_left < job.work_total
+                && now.saturating_sub(job.created) > TICKS_PER_DAY
+                && a.pos.dist(job.pos) < 10
+                && available(Finish(job.id))
+            {
+                return Some((
+                    Finish(job.id),
+                    3,
+                    "unfinished work nearby had stood for a day".into(),
+                ));
+            }
+        }
+    }
+    for skill in [
+        Skill::Crafting,
+        Skill::Construction,
+        Skill::Cooking,
+        Skill::Farming,
+    ] {
+        if (4.0..8.).contains(&a.skills.level(skill))
+            && d.curiosity > 0.65
+            && available(Master(skill))
+        {
+            return Some((
+                Master(skill),
+                10,
+                "practice had given them a grounding in the work".into(),
+            ));
+        }
+    }
+    // A sleeping site preference can refine an existing shelter project. A remembered
+    // family location is fixed when forming the goal, never updated from a live position.
+    if w.policy.projects && a.aims.holds(OwnBed) {
+        if let Some(pos) = a
+            .partner
+            .and_then(|x| a.knowledge.get(Known::Agent(x)))
+            .filter(|b| now.saturating_sub(b.seen_tick) < TICKS_PER_DAY)
+            .map(|b| b.pos)
+        {
+            if available(NearFamily(pos))
+                && !a.aims.wants.iter().any(|t| matches!(t.kind, NearFamily(_)))
+            {
+                return Some((
+                    NearFamily(pos),
+                    5,
+                    "they wanted to sleep near their partner".into(),
+                ));
+            }
+        }
+        if d.independence > 0.65 && available(Household) {
+            return Some((
+                Household,
+                8,
+                "they wanted their own place under a roof".into(),
+            ));
+        }
+    }
+    if w.policy.projects
+        && d.sociability > 0.65
+        && available(GatheringPlace)
+        && crate::systems::culture::hearth_of(w, cid).is_none()
+        && a.community.is_some_and(|c| {
+            w.communities
+                .iter()
+                .any(|site| site.id == c && site.home.dist(a.pos) <= 12)
+        })
+    {
+        return Some((
+            GatheringPlace,
+            6,
+            "there was no hearth at home to gather round".into(),
+        ));
+    }
+    if d.curiosity > 0.5
+        && available(Carve)
+        && w.designations.iter().any(|job| {
+            !job.done
+                && job.community == Some(cid)
+                && matches!(job.kind, DesignationKind::Engrave)
+                && job.owner.is_none_or(|x| x == a.id)
+        })
+    {
+        return Some((Carve, 4, "a wall was waiting to be carved".into()));
+    }
+    if d.industry > 0.6
+        && a.role.is_none()
+        && a.duties.minutes.iter().any(|&m| m >= 30)
+        && available(EarnRole)
+    {
+        return Some((EarnRole, 6, "they had begun to contribute regularly".into()));
+    }
+    if d.curiosity > 0.6 {
+        // Only a move the agent can remember through a known landmark nearby.
+        for site in w.left_sites.iter().rev().take(4) {
+            if site.community == cid
+                && site.left >= a.came
+                && site.left > now.saturating_sub(5 * TICKS_PER_DAY)
+                && (6..=40).contains(&a.pos.dist(site.home))
+                && available(Revisit(site.home))
+                && a.knowledge
+                    .iter_kind(|k| matches!(k, Known::Structure(_)))
+                    .any(|(_, b)| b.seen_tick <= site.left && b.pos.dist(site.home) <= 5)
+            {
+                return Some((
+                    Revisit(site.home),
+                    4,
+                    "they remembered the camp they left".into(),
+                ));
+            }
+        }
+    }
     None
 }
 
@@ -379,6 +719,20 @@ fn describe(w: &World, kind: AimKind) -> String {
         AimKind::Win(x) => format!("to win {}", name(x)),
         AimKind::GetEven(x) => format!("to get even with {}", name(x)),
         AimKind::MakeFine(s) => format!("to make something fine ({s:?})"),
+        AimKind::SecureFood => "two days of food in store".into(),
+        AimKind::Belong => "to make a friend".into(),
+        AimKind::CareFor(x) => format!("to look after {}", name(x)),
+        AimKind::Reconcile(x) => format!("to make peace with {}", name(x)),
+        AimKind::Train(_) => "to pass on a craft".into(),
+        AimKind::Master(s) => format!("to become proficient in {s:?}"),
+        AimKind::Finish(id) => format!("to finish work #{}", id.0),
+        AimKind::Understand(id) => format!("to learn from item #{}", id.0),
+        AimKind::NearFamily(at) => format!("a sleeping place near family at {at}"),
+        AimKind::Household => "a place of their own under a roof".into(),
+        AimKind::GatheringPlace => "a hearth where people can gather".into(),
+        AimKind::Revisit(at) => format!("to revisit their former camp at {at}"),
+        AimKind::Carve => "to carve something beautiful".into(),
+        AimKind::EarnRole => "to earn a role in the community".into(),
     }
 }
 

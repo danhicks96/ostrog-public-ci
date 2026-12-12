@@ -58,6 +58,11 @@ pub struct WorldMeta {
     /// worlds made without an arrival.
     #[serde(default)]
     pub setup: Option<crate::setup::WorldSetup>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lives: Option<crate::vocation::Lives>,
+    /// Private accounts of the crossing, only for The Missing Seven.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crossing: Option<crate::crossing::Crossing>,
     /// The limited wild-flora community (#486); None for saves from before the draw.
     #[serde(default)]
     pub flora_draw: Option<crate::world::gen::flora::FloraDraw>,
@@ -151,7 +156,12 @@ pub struct World {
     pub fallow: Option<crate::resettle::Fallow>,
     /// Where the next tick's decisions begin (decide.rs round robin).
     pub decide_cursor: usize,
+    pub policy: crate::policy::DecisionPolicy,
+    /// Opt-in measurements. Never serialized or read for scoring.
+    pub autonomy_metrics: crate::intent::Metrics,
     pub deity_watch: crate::deity::Watch,
+    /// The storyteller's daily read of the colony: wealth, grown people, days (storyteller.rs).
+    pub storyteller: crate::storyteller::Storyteller,
     /// Signs read and waiting to be borne out, observances kept (faith.rs, #297).
     pub faith: crate::faith::Faith,
     /// The world the valley is part of: its peoples, settlements, figures and realms (M3).
@@ -171,6 +181,7 @@ pub struct World {
     /// its tile. The tile itself stays timber or stone to everything that asks; an entry counts
     /// only while the tile is still a built one, and a rebuild overwrites it.
     pub built_of: std::collections::BTreeMap<crate::ids::TilePos, crate::world::Material>,
+    pub residue: crate::residue::Patches,
     /// Dirt tracked onto house floors, keyed by the floor tile (OST-318): mud carried in on
     /// people's feet (systems/movement.rs). `houses::room_stats` sums a house's tiles.
     pub floor_dirt: std::collections::BTreeMap<crate::ids::TilePos, f32>,
@@ -225,6 +236,8 @@ pub struct World {
     /// The person the viewer's Why? lens traces, and their recent decision cycles (#567).
     /// Never saved and never read by a system, so tracing cannot change the simulation.
     pub why: Option<crate::why::WhyTrace>,
+    /// Opt-in diagnostic contacts, never read by behaviour or saved.
+    pub sense_trace: Option<crate::view::senses::Trace>,
     /// The census behind #940: how often a chosen Talk, Tend, Forage or EatItem acted on
     /// someone (or a claim) the chooser could not see. Read-only tallying; never read by a
     /// system, so it cannot change the simulation.
@@ -302,6 +315,8 @@ impl World {
             epoch,
             arrived: 0,
             setup: None,
+            crossing: None,
+            lives: None,
             flora_draw: Some(g.flora_draw),
         };
         let mut w = World::from_parts(meta, g.grid, g.plants, Vec::new());
@@ -367,7 +382,10 @@ impl World {
             thin: Default::default(),
             fallow: None,
             decide_cursor: 0,
+            policy: Default::default(),
+            autonomy_metrics: Default::default(),
             deity_watch: Default::default(),
+            storyteller: Default::default(),
             faith: Default::default(),
             realm: Default::default(),
             realm_map: None,
@@ -382,6 +400,7 @@ impl World {
             engravings: Default::default(),
             built_of: Default::default(),
             floor_dirt: Default::default(),
+            residue: Default::default(),
             spare_lean_tos: Default::default(),
             projects: Vec::new(),
             channels: Vec::new(),
@@ -402,6 +421,7 @@ impl World {
             nav: None,
             astar: None,
             why: None,
+            sense_trace: None,
             knowing: Default::default(),
         };
         w.rebuild_caches();
@@ -733,6 +753,7 @@ impl World {
         self.surface_builds.clear();
         self.meta.tick += 1;
         crate::systems::run_pipeline(self);
+        crate::residue::weather(self);
     }
 
     pub fn run(&mut self, ticks: u64) {

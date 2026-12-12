@@ -114,7 +114,7 @@ impl Dispositions {
 }
 
 impl crate::agents::Agent {
-    fn current_dispositions(&self) -> Option<Dispositions> {
+    pub(crate) fn current_dispositions(&self) -> Option<Dispositions> {
         let pain = self.body.worst_wound().max(self.body.ill());
         self.dispositions.map(|d| {
             d.expressed(&self.needs, self.mood, self.stress, pain)

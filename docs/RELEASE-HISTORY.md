@@ -6,6 +6,15 @@ Ostrog began with a second-monitor idea: a colony that would live its own life w
 
 The early dates below are **development milestones**, not public launches. The October 14 records mention Linux and Windows packages made during hardening, but do not establish their distribution. The November records document a published Windows **0.1.0 pre-release build** used for validation by November 13. They also record **0.1.1 and 0.1.2 update test builds**; those tests do not establish separate public releases. The **November 19 public GitHub publication was a source snapshot for CI**, not a game or media release. These records do not establish a general public binary launch.
 
+## December 12, 2026 · 0.2.0 development build
+
+Three changes reached `main`. [Autonomous lives](https://github.com/danhicks96/ostrog-public-ci/pull/1080)
+added the opening scenario, earlier records and experimental decisions.
+[First watch](https://github.com/danhicks96/ostrog-public-ci/pull/1081) added quiet viewing and character sheets.
+[Colony watch](https://github.com/danhicks96/ostrog-public-ci/pull/1082) added local settlement navigation
+and expanded shelter decisions. See [First watch](FIRST-WATCH.md) for settings. Windows
+packaging, art approval and release qualification remain open.
+
 ## October 13, 2026: A world that ran but felt empty
 
 The first milestones established a seeded valley with layers above and below ground, navigation between levels, a save format, an event history, and a Godot view. Inhabitants could look for food, sleep, explore, and act on things they knew rather than on a complete map. An automatic camera, an event feed, and an inspection panel gave the watcher ways to follow them.

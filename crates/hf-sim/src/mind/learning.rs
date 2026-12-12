@@ -83,6 +83,8 @@ pub enum Reading {
 pub enum SoundKind {
     /// A person cried out at a wound or a violent death.
     Scream,
+    /// Construction or craft work, with no identity or recipe attached.
+    Workshop,
 }
 
 impl SoundKind {
@@ -90,12 +92,14 @@ impl SoundKind {
     pub fn loudness(self) -> i32 {
         match self {
             SoundKind::Scream => 16,
+            SoundKind::Workshop => 7,
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
             SoundKind::Scream => "a scream",
+            SoundKind::Workshop => "tools at work",
         }
     }
 }
@@ -301,11 +305,12 @@ mod tests {
 
     #[test]
     fn reserved_cues_are_listed() {
-        // Hand-kept: the kinds that perception or learning write today. Fire, Smoke, Spoilage
-        // and ResourceDepletion are not written yet and are wired by separate slices; add each
+        // Hand-kept: the kinds that perception or learning write today. Fire, Smoke and Spoilage
+        // are not written yet and are wired by separate slices; add each
         // here when it is. Cold is written by a fall through the ice (OST-448), Heat by standing
         // out in dangerous heat (OST-472).
         let written = [
+            ObservationKind::ResourceDepletion,
             ObservationKind::Cold,
             ObservationKind::Heat,
             ObservationKind::WaterDepth,

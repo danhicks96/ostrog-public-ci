@@ -5,7 +5,7 @@ object breadth is now governed by D57 and `docs/OBJECT_CATALOG.md`. Existing gen
 are not the final catalog; future forms, parts, condition states and custody records must grow
 from the real material chains described here and remain traceable in the chronicle.
 
-Programme row M4 in docs/PLAN-FINISH.md. Written 2026-10-18 on top of what exists: 29 item kinds
+Historical [roadmap](history/ROADMAP.md) milestone M4. Written 2026-10-18 on top of what exists: 29 item kinds
 (items.rs), 9 data recipes at stations (work/recipes.rs: planks, copper and iron bars, tools,
 cloth, clothes, poultices), tool wear and storied items (legend.rs), a ledger that balances every
 item's creation and use, and caravans to the world's real settlements (C27).

@@ -2,6 +2,9 @@
 
 This is the public backlog for developers working on Ostrog. `OST-` IDs are stable: use them in public claims and PRs, and keep them if an entry moves sections or changes state. Only link public PRs and published release pages here. Maintain any crosswalk to previous trackers separately; it does not belong in this file or in public PR metadata.
 
+[Open the work queues](WORK-QUEUES.md) to find release checks, work and shelter issues,
+epics, design questions and merged changes that still need measurements.
+
 ## Claiming and closing work
 
 1. Pick a `Ready` item. Open a small public PR against `main` changing only that entry to `Claimed` and adding your public name or initials. A claim wins **only when its PR lands**. A draft, open PR, or mention is not a reservation. If someone else already has a claim PR open, pick another item rather than starting a duplicate.
@@ -264,17 +267,21 @@ Add a pure `ActKind` / `act_of` helper in `mind` that classifies a person's curr
 
 ### OST-1101 · Add a Lonely thought when the social need runs low
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Tamsin (TS) · **Public PR:** [#727](https://github.com/danhicks96/ostrog-public-ci/pull/727)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Tamsin (TS) · **Public PR:** [#727](https://github.com/danhicks96/ostrog-public-ci/pull/727)
 
 Add a `Lonely` thought, appended to the thought list, that appears while an awake person's social need is low and fades when it recovers. Check current owners and overlapping public work before starting; do not touch unrelated behaviour.
+
+**Verification.** The awake and sleeping controls, fixture migration, Catch Up ordering, breakdown ranking and enum prefix checks passed.
 
 **Acceptance:** An awake person with a low social need gets the thought and it clears after recovery; a sleeper does not. The thought enum gains the new variant at the end, old saves load unchanged, and the Catch Up and breakdown-explanation ranking still pass.
 
 ### OST-1102 · Draw Gourmet and Tidy traits from the genome
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Tamsin (TS) · **Public PR:** [#743](https://github.com/danhicks96/ostrog-public-ci/pull/743)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Tamsin (TS) · **Public PR:** [#743](https://github.com/danhicks96/ostrog-public-ci/pull/743)
 
 Draw the Gourmet and Tidy traits from the genome so that people can have them. Check current owners and overlapping public work before starting; do not touch unrelated behaviour.
+
+**Verification.** The 500-genome cap and determinism check, matched hauling choice and enum prefix comparison passed.
 
 **Acceptance:** Over 500 genomes each trait appears on at least 10 people and no person carries more than the existing trait cap. Existing trait discriminants and determinism hold, and hauling responds to a matched disposition.
 
@@ -996,17 +1003,21 @@ Only below ground does the dark weigh on anyone; out of doors at night only sigh
 
 ### OST-103 · Count who decided what got built
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#771](https://github.com/danhicks96/ostrog-public-ci/pull/771)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#771](https://github.com/danhicks96/ostrog-public-ci/pull/771)
 
 Add `crates/hf-sim/examples/builders_census.rs`. It steps an opening world and, for each structure finished (the `Built` and `HouseStage` events), records the project that caused it if any (`w.projects` with `work == Some(d)` or `site`), its proposer, and the hands who did the work. It prints the shares by kind: decided by a person, decided by nobody (the planner), and decider also built. Tracking issue: [#20](https://github.com/danhicks96/ostrog-public-ci/issues/20). Reads only; no simulation change.
+
+**Verification.** The planted table test passed. The merged PR records the 60-day baseline for seeds 1–4.
 
 **Acceptance:** `crates/hf-sim/tests/projects.rs::builders_census_sees_a_planner_table_as_undecided` passes through the census helper on a planted house, and the census prints today's baseline on seeds 1-4.
 
 ### OST-908 · Combat nerve reads pain, not raw wound severity
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Systems (OS) · **Public PR:** [#775](https://github.com/danhicks96/ostrog-public-ci/pull/775)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Systems (OS) · **Public PR:** [#775](https://github.com/danhicks96/ostrog-public-ci/pull/775)
 
 `Body::pain(now, tended_until)` is the one agreed number for how much hurts: each wound weighed by its kind and depth, eased by treatment and tending, plus illness and lasting harm. Combat's `nerve` still sums raw wound severities, so a splinted or tended person loses as much nerve as one left bleeding. Make `nerve` (for people) read `pain` instead of `battered`, keeping `battered` for the felling rule and for creatures.
+
+**Verification.** The treatment test passed. The [fix log](history/FIXLOG.md) records the change in how treatment affects nerve.
 
 **Acceptance:** `crates/hf-sim/tests/combat.rs::treatment_steadies_the_nerve` shows two people with the same open wound where the treated one has more nerve, and an unwounded person's nerve is unchanged. `docs/history/FIXLOG.md` has an entry.
 
@@ -1354,9 +1365,11 @@ Add `soak --alive`: feed the director the same events and suggestions the bridge
 
 ### OST-864 · Count how many feed lines a day are the same news again
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#714](https://github.com/danhicks96/ostrog-public-ci/pull/714)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#714](https://github.com/danhicks96/ostrog-public-ci/pull/714)
 
 Extend the alive report with, per game-day, the number of lines that reach the feed at notable or above, the number after folding, and the top fold keys. Tracking issue: [#408](https://github.com/danhicks96/ostrog-public-ci/issues/408). Uses the existing `view::known::told` and `view::fold::fold`.
+
+**Verification.** The two-day seed 1 check printed both daily feed keys. The original PR explicitly lists the full 300-day matrix as outstanding.
 
 **Acceptance:** `ostrog soak --alive` prints `feed_lines_day` and `feed_folded_day`. Baseline and folded counts per day are reported for seeds 1-8 and all three deities over 300 days, or the report says which were not run.
 
@@ -1499,6 +1512,8 @@ When every community has ended a one-paragraph card shows, and at launch the cli
 Notable and major feed lines are never folded, every shown line is dropped 45 real seconds after it arrives whatever the game speed, and nothing keeps the lines to scroll back. Add one fold rule per event kind in `view/fold.rs`, shared by the feed, the catch-up card, biographies and History; send the fold key with each feed row so the client folds repeats; keep lines for a span of game time by severity; and add a feed log panel of the last 400 folded lines. View and client only.
 
 **Depends on:** its slices, including OST-153, and the feed census, fold keys on feed rows, client folding, game-time lifetimes, the feed log panel and "again" toasts, not yet opened publicly.
+
+**Feed measurement.** OST-864 reports raw and folded lines per day. Both keys printed in the two-day seed 1 check. [The original report](https://github.com/danhicks96/ostrog-public-ci/pull/714) lists the unrun 300-day matrix for all eight seeds and three deities. Keep that comparison separate from the instrumentation.
 
 **Acceptance:** With the feed keys in the alive report on seeds 1-8 and all three deities, after folding no fold key yields more than 2 feed lines in one game-day, and the number of notable-or-worse feed lines per day falls by at least half on seed 5 against today.
 
@@ -2284,7 +2299,7 @@ A toy gives a child a possession, a memory and a link to whoever made it. That i
 
 ### OST-820 · Nobody sweeps: floors never get dirty and never get cleaned
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1067](https://github.com/danhicks96/ostrog-public-ci/pull/1067)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1067](https://github.com/danhicks96/ostrog-public-ci/pull/1067)
 
 RimWorld's cleaning is the most common small chore, and it gives room quality a lever people pull. Tracking issue: [#279](https://github.com/danhicks96/ostrog-public-ci/issues/279).
 
@@ -2838,7 +2853,7 @@ A verdict that weighs the accused's standing (a known healer vs a known brawler)
 
 ### OST-111 · The world keeps no daily read of how rich and how many the colony is, so nothing can scale a threat to it
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1075](https://github.com/danhicks96/ostrog-public-ci/pull/1075)
 
 Story engine. A threat budget like RimWorld's needs these inputs first. See OST-110. Tracking issue: [#28](https://github.com/danhicks96/ostrog-public-ci/issues/28).
 
@@ -2896,9 +2911,11 @@ Story engine. The model only matters once it runs by default. Tracking issue: [#
 
 ### OST-117 · The code says a grudge of two sends a host while the rule is four, and no tool counts hosts per town
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** Pending (comment fix only; the per-site census table is not done)
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Watcher (OW) · **Public PR:** [#825](https://github.com/danhicks96/ostrog-public-ci/pull/825), [#897](https://github.com/danhicks96/ostrog-public-ci/pull/897)
 
 Story engine. The escalation slices of a related item need a per-town count of hosts, sizes and how each one ended. Tracking issue: [#34](https://github.com/danhicks96/ostrog-public-ci/issues/34).
+
+**Remaining check.** The [site census](https://github.com/danhicks96/ostrog-public-ci/issues/34#issuecomment-7465329410) recorded 20 hosts from Nis against the target of at least 26.
 
 **Acceptance:** Measured: the seed 8 Steady 600-day run reproduces Nis: 26 or more hosts, all of size 10. Paste the table into a related item. Done when the census prints the per-site table and the comment is fixed.
 
@@ -2914,7 +2931,7 @@ Story engine. In Dwarf Fortress, a siege's size reflects the civilisation behind
 
 ### OST-119 · A town routed three times in a year never gives up its grudge: let it set the grudge aside, on record
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1062](https://github.com/danhicks96/ostrog-public-ci/pull/1062)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1062](https://github.com/danhicks96/ostrog-public-ci/pull/1062)
 
 Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the valley's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
 
@@ -3058,11 +3075,13 @@ Part of OST-141. DF's legends let you open any year; a watcher should be able to
 
 ### OST-143 · A year's record mixes deaths with buildings and dreams: there is no way to read only the lives
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
 Merged in #843 (which replaced #824). The grouped-record test passes. The client does not yet expose the five links; the OST-142 History year panel still needs to pass the selected group to the record query.
 
 Part of OST-141. DF's legends filter events by type; the commonest question is "who died, who was born". Tracking issue: [#60](https://github.com/danhicks96/ostrog-public-ci/issues/60).
+
+**Verification.** The year filter test passed. The Godot history panel produced links for Lives, Troubles, Customs, Building and World.
 
 **Acceptance:** Test `crates/hf-sim/tests/history.rs::year_record_filters_by_group` (a year with a death, a raid, a custom and a house: `Lives` keeps the death only; `Troubles` the raid only). Done when the five links show in the panel.
 
@@ -3174,7 +3193,7 @@ Watcher. A glance should land on the story; a related item V4 needs a number. Tr
 
 ### OST-167 · Mirre answers plenty by spreading sickness because a five-sided die said so: choose its lever over the valley from what the valley has not felt lately
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1070](https://github.com/danhicks96/ostrog-public-ci/pull/1070)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1070](https://github.com/danhicks96/ostrog-public-ci/pull/1070)
 
 Story engine. Mirre is "amused": what amuses is what is new. Chosen from the valley's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
 
@@ -3404,7 +3423,7 @@ Story engine and the labour rule. Amends the watcher can see (Galmar carrying th
 
 ### OST-523 · "To be alone a while" is drawn from a list, even for someone at ease: let a solitary person go away alone when something weighs on them (stress, a quarrel, a loss), and say what
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1058](https://github.com/danhicks96/ostrog-public-ci/pull/1058)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1058](https://github.com/danhicks96/ostrog-public-ci/pull/1058)
 
 Inner life. A solitary person who walks out of the valley for a week after a third quarrel with a brother has a reason the watcher can follow, and the absence is felt. The same departure from someone content is noise. Tracking issue: [#230](https://github.com/danhicks96/ostrog-public-ci/issues/230).
 
@@ -3474,7 +3493,7 @@ Inner life. Winter that is hard for most and a delight for a few is a scene the 
 
 ### OST-536 · Every member takes up a new custom the moment it forms, and every newcomer does once they know two people: let others adopt it when someone they trust tells it at the hearth
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1065](https://github.com/danhicks96/ostrog-public-ci/pull/1065)
 
 Story engine and inner life. Customs spread person to person, and some people never take one up: the newcomer who does not trust the keeper, the one who thinks the rest day is idleness. A community split over a custom is a living one; one that takes up everything at once is a script. Tracking issue: [#527](https://github.com/danhicks96/ostrog-public-ci/issues/527).
 
@@ -3559,6 +3578,8 @@ Inner life. When the stores run short, the hard workers should be the first out 
 **Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Audit · **Public PR:** [#1029](https://github.com/danhicks96/ostrog-public-ci/pull/1029) · **Public PR:** None
 
 Inner life. Sibling items need a before number for "the carpenter mostly saws". Tracking issue: [#562](https://github.com/danhicks96/ostrog-public-ci/issues/562).
+
+**Verification.** The six craft hours and two haul hours test passed. The [600-day measurements](https://github.com/danhicks96/ostrog-public-ci/issues/562#issuecomment-7621185832) are summarized under OST-282 before that preference rule lands.
 
 **Acceptance:** Test `crates/hf-sim/tests/alive_report.rs::work_family_hours_count_a_staged_day`: one person `Working` a craft designation for 6 sampled hours and a haul for 2: top-family share 0.75 and craft hours 6. Measured: the baseline top-family share on seeds 1-8 at 600 days, tabled in a related item before a related item lands. Not a sim change (no development-history entry).
 
@@ -3676,7 +3697,7 @@ Living world and watcher. In DF and RimWorld, each piece of furniture exists bec
 
 ### OST-601 · Lean-tos would litter the camp once everyone has beds: strike one when its owner has a bed
 
-**Milestone:** Fill in the living world · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1059](https://github.com/danhicks96/ostrog-public-ci/pull/1059)
+**Milestone:** Fill in the living world · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1059](https://github.com/danhicks96/ostrog-public-ci/pull/1059)
 
 It keeps the camp's look honest, and the logs and hides go back to the store. Tracking issue: [#119](https://github.com/danhicks96/ostrog-public-ci/issues/119).
 
@@ -3754,7 +3775,7 @@ Every mood change in this group of items needs a before/after number. Without on
 
 ### OST-206 · Cheerful and downcast people have the same mood: temperament never sets a baseline
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1063](https://github.com/danhicks96/ostrog-public-ci/pull/1063)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1063](https://github.com/danhicks96/ostrog-public-ci/pull/1063)
 
 In The Sims a cheerful or gloomy temperament shifts the resting emotion; here two people of opposite temperament cannot be told apart by mood. Tracking issue: [#245](https://github.com/danhicks96/ostrog-public-ci/issues/245).
 
@@ -3780,7 +3801,7 @@ RimWorld gives each thought def a stack limit and a multiplier for each extra co
 
 ### OST-210 · A good meal every day keeps a full +0.15 thought for life: let routine good thoughts wear off
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Audit · **Public PR:** [#1044](https://github.com/danhicks96/ostrog-public-ci/pull/1044)
 
 The Sims and RimWorld both treat the ordinary as ordinary: RimWorld subtracts an expectation as a colony grows comfortable; a Sim's routine needs being met gives no lasting emotion. Habituation makes the absence of the routine (a night on the ground after a season in bed) felt, and its presence quiet. Tracking issue: [#258](https://github.com/danhicks96/ostrog-public-ci/issues/258).
 
@@ -3808,7 +3829,7 @@ Once routine positives habituate (OST-210) and stacks are bounded (OST-209), the
 
 ### OST-213 · The mood panel says "a quarrel" but not with whom: name the subject of each thought
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1057](https://github.com/danhicks96/ostrog-public-ci/pull/1057)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1057](https://github.com/danhicks96/ostrog-public-ci/pull/1057)
 
 "Mood: low, because: a quarrel with Huflio, grieving for Gooskge" is a story; "a quarrel, grieving" is a stat. Tracking issue: [#267](https://github.com/danhicks96/ostrog-public-ci/issues/267).
 
@@ -3866,15 +3887,17 @@ A sulk is the commonest real-life reaction to a grievance and the easiest for a 
 
 ### OST-226 · A tantrum breaks whatever is nearest: aim it at the resented person's things
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Audit · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Audit · **Public PR:** [#1041](https://github.com/danhicks96/ostrog-public-ci/pull/1041)
 
 A tantrum at the bed of the one you resent is a scene with two people in it, and a grievance for the other to carry. Tracking issue: [#309](https://github.com/danhicks96/ostrog-public-ci/issues/309).
+
+**Remaining check.** The merged PR reports 45 of 97 tantrums broke nothing, above the 25% ceiling.
 
 **Acceptance:** Test: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things` (A angry at B; B's bed 10 tiles away, a stool beside A: the bed or a piece next to it breaks, not the stool, and the offence's victim is B). Done when the test passes and OST-223's table shows tantrums breaking nothing at ≤ 25% on seeds 1-4.
 
 ### OST-228 · A widowed partner hears of the death from whoever happens to talk to them next: tell kin first
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1076](https://github.com/danhicks96/ostrog-public-ci/pull/1076)
 
 What would a normal person do here? Someone who saw the death goes to find the partner and tells them. That walk, and the telling, are the scene. Tracking issue: [#316](https://github.com/danhicks96/ostrog-public-ci/issues/316).
 
@@ -4034,7 +4057,7 @@ Inner life. Grief is shared: people sit with whoever else loved the dead. Today 
 
 ### OST-252 · After a quarrel, anger does not keep the two apart; only the general aversion filter does
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1071](https://github.com/danhicks96/ostrog-public-ci/pull/1071)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1071](https://github.com/danhicks96/ostrog-public-ci/pull/1071)
 
 Inner life. A watcher should see two people who just fell out keep apart for a while, then come round. Tracking issue: [#390](https://github.com/danhicks96/ostrog-public-ci/issues/390).
 
@@ -4158,7 +4181,7 @@ Inner life. This tells whether a related item (a personal work window) or a scor
 
 ### OST-270 · Find out how much of the day goes to failed starts, failed walks and the loiter after each
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1072](https://github.com/danhicks96/ostrog-public-ci/pull/1072)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1072](https://github.com/danhicks96/ostrog-public-ci/pull/1072)
 
 Inner life and the watcher. A failure costs not only the act but also the loiter that follows it, which shows on screen as standing about. Tracking issue: [#436](https://github.com/danhicks96/ostrog-public-ci/issues/436).
 
@@ -4235,6 +4258,15 @@ Inner life. Searching on after the lost one is safe, until word comes, is human 
 **Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Inner life and story. In Dwarf Fortress, a dwarf's preferences come from what they have lived. A smith who lost a hand at the forge and came to hate it is a story. Tracking issue: [#456](https://github.com/danhicks96/ostrog-public-ci/issues/456).
+
+**Before changes to work preferences.** OST-553 recorded the [eight-seed baseline](https://github.com/danhicks96/ostrog-public-ci/issues/562#issuecomment-7621185832)
+on `9056d7e` with `ostrog soak --opening --seed N --days 600 --alive`. Each value is the median
+fraction of a qualifying person's work hours spent in their most frequent work family.
+Compare like-for-like populations when testing a change to preferences.
+
+| Seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Top family | 0.420 | 0.379 | 0.415 | 0.393 | 0.424 | 0.395 | 0.454 | 0.452 |
 
 **Acceptance:** Test: `tests/dispositions.rs::a_masterwork_makes_a_liking`. A person who does not like craft makes a masterwork at a bench; within a day craft is liked, with a `Chose` row. Done when it passes.
 
@@ -4484,9 +4516,11 @@ Inner life and watcher. In The Sims, neat sims clean up unasked and lazy ones le
 
 ### OST-308 · An industrious person with no posted order stands about beside a broken stockpile
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#1007](https://github.com/danhicks96/ostrog-public-ci/pull/1007)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#1007](https://github.com/danhicks96/ostrog-public-ci/pull/1007)
 
 This is the first self-chosen chore: the clearest way industry can show (OST-307). Tracking issue: [#483](https://github.com/danhicks96/ostrog-public-ci/issues/483).
+
+**Verification.** Both guards passed. An industrious person mended the stockpile and hunger took precedence.
 
 **Acceptance:** `crates/hf-sim/tests/chores.rs::an_industrious_person_mends_the_broken_stockpile`: a secure camp, a stockpile at 0.4, planks in store, no planner orders. An industry-0.9 person mends it within a day; an industry-0.1 person given the same day does not take it up first. `crates/hf-sim/tests/chores.rs::nobody_mends_while_hungry`. Done when both pass.
 
@@ -4548,9 +4582,11 @@ A chair should be worth having. In The Sims, comfort comes from what you sit on.
 
 ### OST-315 · A house of six gets one table and two stools, whoever lives there
 
-**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1002](https://github.com/danhicks96/ostrog-public-ci/pull/1002)
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1002](https://github.com/danhicks96/ostrog-public-ci/pull/1002)
 
 Rule 1 says built things are sized by who needs them. A seat per sleeper is what makes "eat at the table" (OST-312) possible for a whole household. Tracking issue: [#491](https://github.com/danhicks96/ostrog-public-ci/issues/491).
+
+**Remaining check.** The four-person example passes. The [day-200 census](https://github.com/danhicks96/ostrog-public-ci/issues/491#issuecomment-7495980300) found enough seats in 8 of 23 occupied houses. Repeat on the current layouts before accepting the 80% target.
 
 **Acceptance:** `crates/hf-sim/tests/grown_houses.rs::a_household_of_four_gets_four_seats`: a house with four beds and planks in store has four stools and a table within 3 game-days. a related item census: at least one seat per sleeper in 80% of houses by day 200, seeds 1-8. Done when both hold.
 
@@ -4622,7 +4658,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 ### OST-325 · mind/intentions.rs is 522 dead lines and an earlier item was closed on it: fold its useful parts into aims
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1055](https://github.com/danhicks96/ostrog-public-ci/pull/1055)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1055](https://github.com/danhicks96/ostrog-public-ci/pull/1055)
 
 Two goal systems, one dead, mislead the next developer. Two parts are worth keeping: - the bounded `slip_chance` (`intentions.rs:338-368`); - the reason codes of `SlipReason` (`:50-84`). Tracking issue: [#501](https://github.com/danhicks96/ostrog-public-ci/issues/501).
 
@@ -4638,11 +4674,13 @@ Each later rule needs a number to tune against (the targets in OST-324, OST-339)
 
 ### OST-327 · Two nights on the ground and nobody wants a bed of their own: add the daily aims stage and first rule
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#827](https://github.com/danhicks96/ostrog-public-ci/pull/827)
 
 This is the first visible want, and the cause is a plain one. It opens the stage every later rule plugs into. Tracking issue: [#503](https://github.com/danhicks96/ostrog-public-ci/issues/503).
 
 **Depends on:** OST-326
+
+**Verification.** Both rough-sleep tests passed. The merged PR recorded bed wants and a stated cause for all 15 events on seed 1 over 60 days. See the [digest note](history/ITERATION_LOG.md#2026-12-04--wants-a-person-holds-ost-324-326-327-328).
 
 **Acceptance:** Test `crates/hf-sim/tests/aims.rs::a_night_on_the_ground_twice_forms_a_want_for_a_bed`: a scenario with no beds, two nights, then `OwnBed` active with a cause event. Test `aims.rs::a_night_in_a_bed_does_not_form_the_want`. `aims_census` on seed 1, 60 days, shows OwnBed wants. Digest change logged in ITERATION_LOG. Done when: rough sleepers form the want and the feed says why.
 
@@ -4688,7 +4726,7 @@ A watcher can't connect a departure to anything the person heard or lived. Track
 
 ### OST-334 · Everyone's day looks the same and nothing measures it per person: add day-spread keys to the alive report
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1066](https://github.com/danhicks96/ostrog-public-ci/pull/1066)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1066](https://github.com/danhicks96/ostrog-public-ci/pull/1066)
 
 OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. Tracking issue: [#510](https://github.com/danhicks96/ostrog-public-ci/issues/510).
 
@@ -4696,7 +4734,7 @@ OST-333's target (a spread ≥ 15 points) needs an in-tree, repeatable number. T
 
 ### OST-335 · How far along a want is cannot be read: add a pure progress function per want kind
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1068](https://github.com/danhicks96/ostrog-public-ci/pull/1068)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1068](https://github.com/danhicks96/ostrog-public-ci/pull/1068)
 
 Both pursuit (OST-333) and outcomes (OST-339) need one honest, testable reading of "how close am I", taken from world state rather than stored guesses. Tracking issue: [#511](https://github.com/danhicks96/ostrog-public-ci/issues/511).
 
@@ -4866,7 +4904,7 @@ A parent's dread of the river shaping a child is how fears become family and cul
 
 ### OST-378 · No food or thing on the ground is anyone's: add a keeper to items, set when stowed in a household's chest
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1061](https://github.com/danhicks96/ostrog-public-ci/pull/1061)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1061](https://github.com/danhicks96/ostrog-public-ci/pull/1061)
 
 Hoarding and theft (OST-380, a related item) need "this is theirs" for a stack that is not in hand. Tracking issue: [#263](https://github.com/danhicks96/ostrog-public-ci/issues/263).
 
@@ -5214,7 +5252,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-472 · Being out in dangerous heat gives a "hot" thought but leaves no observation a lesson could grow from
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1056](https://github.com/danhicks96/ostrog-public-ci/pull/1056)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1056](https://github.com/danhicks96/ostrog-public-ci/pull/1056)
 
 `docs/design-minds-observation.md` section 7 lists "desert heat produces different shade, water, work and shelter responses" as an acceptance scenario. An observation is the first link in that chain. Tracking issue: [#190](https://github.com/danhicks96/ostrog-public-ci/issues/190).
 
@@ -5370,9 +5408,11 @@ All four pillars. The goal is "toward 10/10" against The Sims, RimWorld and Dwar
 
 ### OST-493 · Add `tests/alive_lint.rs`: three 30-day openings, every key printed, first gates on time spent standing about
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OX) · **Public PR:** [#950](https://github.com/danhicks96/ostrog-public-ci/pull/950)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#950](https://github.com/danhicks96/ostrog-public-ci/pull/950)
 
 Inner life and watcher: the standing-about share is the number a related item will move; it needs a floor under it the day it improves. Tracking issue: [#220](https://github.com/danhicks96/ostrog-public-ci/issues/220).
+
+**Verification.** The merged PR documents the negative control. [Post-merge verification](https://github.com/danhicks96/ostrog-public-ci/issues/220#issuecomment-7475073215) recorded 211.3, 218.0 and 210.3 CPU seconds for the three runs.
 
 **Acceptance:** `crates/hf-sim/tests/alive_lint.rs::the_colony_is_not_mostly_standing_about` passes on main; with `Loiter`'s score tripled locally in `systems/decide.rs` (not committed) it fails naming `standing_share`. Done when both hold and each run's printed CPU time is under 4 minutes on the reference machine.
 
@@ -5469,44 +5509,3 @@ No entries yet. Use this section only when work must wait for a named capability
 ## Stretch goals
 
 No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-
-## Gated by a published release
-
-No entries yet. Use this section only when work must wait for a named capability to ship. Record the capability and verification criteria; move the item out of this section only after linking the qualifying published release. Code availability, merge and CI prerequisites belong under ordinary dependencies.
-
-## Stretch goals
-
-No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
-

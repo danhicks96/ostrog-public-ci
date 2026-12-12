@@ -1,62 +1,37 @@
 # Fix log
 
-## 2026-12-10 — a fed parent carries a meal to a starving child (OST-379, #265)
+## 2026-12-12 — watching without the commentary
 
-- Symptom: a starving child could stand a few tiles from their mother while she carried two meals,
-  and she never brought them one. The sharing census (#1113) counts the starving beside food that
-  others of their community carry, and only a repaid good turn ever moved food from one person to
-  another.
-- Cause: no goal took food to someone else (`systems/decide.rs`). `social::step`'s repayment
-  (#295) hands food only to one who did the giver a good turn and already stands beside them.
-- Fix: the appended `Goal::GiveFood(to, item, at)`, offered by `decide.rs` `give_food` to an
-  adult at hunger 0.6 or more (`GIVE_FED`) with no undertaking of their own under way. It is for
-  one of their kin (`feuds::kin`), or a friend they think 0.5 or more of (`GIVE_FRIEND`) and not
-  across a feud from them. That person is within 30 tiles (`GIVE_RANGE`) with a way there, at
-  hunger under 0.3 (`GIVE_HUNGRY`), awake, not eating or on the way to a meal, with no food in
-  hand, and nobody else is already bringing them some. The food is the most nourishing the giver
-  carries, else the nearest food ready to eat (not raw food a cook would make a meal of) they know
-  of on the ground within 20 tiles (`GIVE_FETCH`, the stores included) that nobody else is set on
-  and no haul has claimed. Its weight is `(0.3 - their hunger) * 4 * (0.5 +
-  opinion held to 0..1)`, and it is not gated as leisure (rule 7, D56). The walk ends in the
-  appended `Activity::Giving { to, item, tries }` (`systems/act.rs` `give`). Food lying there is
-  taken up, one of a stack split off as hauling does. One is handed over if the person is beside
-  the giver; else the giver walks on after them, at most 3 times (`GIVE_WALKS`). One who has eaten
-  since (hunger 0.3 or more) is not given it. The one fed knows of the food in their hands
-  (`knowledge.note`). The appended `EventKind::GaveFood { by, to }` is Notable once a pair a day
-  (a cooldown kept by the giver) and Trace after that. `social::observe` reads it: the one fed
-  thinks 0.15 better of the giver (`GIFT_WARMTH`) and owes them, so a later hunger of the giver's
-  is repaid (#295). `examples/sharing_census.rs` now counts `gave_food`. D124.
-- Guards: `tests/sharing.rs::a_fed_parent_carries_a_meal_to_a_starving_child`: a mother at hunger
-  0.9, eight tiles from her six-year-old at 0.10, hands over one of her two meals within two
-  hours. The child carries it and knows of it, she keeps the other, and the child thinks 0.15
-  better of her and owes her. `tests/sharing.rs::nobody_gives_food_across_a_feud_unless_kin`: a
-  friend at 0.8 brings food when there is no feud and none across one in the same two hours; a
-  brother across the feud brings it. Both fail to compile on the old code (`EventKind::GaveFood`
-  does not exist). With the goal's `consider` call taken out, both fail: no gift within two
-  hours. With the feud check taken out, the second fails at the friend across the feud. The
-  census tests count `GaveFood` of either severity.
-- A first cut also fetched raw food from the stores and brought it to sleepers. On CI,
-  `tests/left_sites.rs::a_moving_community_carries_food_and_sets_it_down_at_the_new_camp` then
-  found 1 unit of food at the new camp after a day instead of at least 4: sheaves taken from the
-  store and handed over raw were eaten raw (2 hours each) instead of cooked into meals (6 hours,
-  D33), and a sleeper wakes to eat when they must anyway. With both left out the test finds 5,
-  against 7 with no gifts at all.
-- Also: with the twelve changes of merge train A (#1077) and this one, `threats::the_watch_passes_round`
-  failed: "only 19 of 38 sampled nights had two or more fit to watch". Giving food is not the
-  cause. Nobody was on a gift walk at any nightfall call in the probes (0 of about 500 person-nights
-  counted), a giver in the day before was no more tired than the rest (8 of 13 against 324 of 458),
-  and rest falls only with time awake, not with walking (`mind/needs.rs`). "Fit" at the call
-  (`threat::watch_candidates`) turns on rest above 0.15, and about seven in ten of the grown are
-  past that at 21:29 on every build, with or without gifts. Fit people then number 1 to 2 on a
-  typical night, so the share of nights with a choice moves with who wakes and naps when, and any
-  change that moves a trajectory moves it. Seeds 1-10 on the merged tree, nights with a choice:
-  no gifts 29 of 42; gifts by odd-numbered givers only 28 of 42; even-numbered only 23 of 38;
-  all gifts 18 of 39. On seeds 11-20 gifts come out ahead: 23 of 30 against 19 of 27 without.
-  Over all 20 seeds: 41 of 69 with gifts, 48 of 69 without. The broken regime the bar exists for
-  (OST-1314's 0.3 bar kept at nightfall) is 13 of 50. Of the runs above, "more than half" left the
-  all-gifts run 2 nights short and the others 4 to 8 over, so with the sample and the trajectory
-  both moving the bar was a knife-edge, and the test is now "more than two in five" (13 of 50 is
-  still far under it). The guard on the same few people keeping every watch is unchanged.
+One event could appear in the feed, above the map and over the people involved. The new [Quiet view](../FIRST-WATCH.md) opens with one strip. The full interface stays available through Details. [Mouse checks](../../tools/click_session.gd) exercise both layouts and use More to reach secondary controls.
+
+## 2026-12-12 — recognising a traveller
+
+The old portrait had a different silhouette from the map and could show a head dressing for an unrelated injury. The roster, sheet and regular map now use the same drawing code. The [client check](../../tools/tests/first_watch.gd) also verifies that a reused drawing sheds its last occupant’s injuries.
+
+## 2026-12-12 — the first view and a change of world
+
+The settlement centre could put new arrivals behind the feed. Fresh crossings now frame the portal and leave manual camera choices alone. Arrival cards and the trade directory clear when a world is replaced. A previous map's lighting texture could have incompatible dimensions, so the client now discards the sky mask too. See [first_watch.gd](../../tools/tests/first_watch.gd).
+
+The directory and hover text used a mood summary as the reason for an activity. They now label the person's thoughts separately. The inspector still shows recorded decision reasons. See [the client tests](../../tools/gd_test.gd).
+
+## 2026-12-12 — retain the cost of a discovery
+
+A failed study could receive completion credit. Life paths now checks for a new technique. Sealed finds must survive age, occupy at most one local slot and warn an untrained reader before opening. See the [earlier ages checks](../AGES.md).
+
+## 2026-12-12 — learn from a failed supply trip
+
+On small seed 11, 506 of 522 rejected work trips ended at just two neighboring tiles. The route graph could connect them while the movement check could reject the path. A worker choosing a different order could try the same stack again. Version 3 checks the remembered pickup tile for deep water, avoids a failed approach for one, four or twelve hours and considers other known stacks. Existing site support and reservation rules now also filter proposals before ranking. See `autonomy_routes` and [the comparison](../EMERGENCE.md).
+
+## 2026-12-12 — preserve the purpose of an enhanced gathering trip
+
+A change in hunger during a walk could turn gathering for the store into
+eating the harvest. The decision and the executor were using different
+evidence. The executor now uses the recorded purpose when present and
+respects a promised delivery. The former hunger check still handles older
+worlds without a tactic. See
+`autonomy_choices::a_provisioning_trip_still_supplies_the_store_when_hunger_changes`
+and the pending food delivery case in `autonomy_social`.
+
 ## 2026-12-10 — the mood's reasons say who a thought is about (OST-213, #267)
 
 - Symptom: the inspect panel gave a low mood "because: quarrelled, slept on the ground", never
@@ -222,6 +197,64 @@
   they choose next. It does not compile on the old code (no `observe_failure`, `after_failure`
   or `all_day`).
 
+## 2026-12-10 — a fed parent carries a meal to a starving child (OST-379, #265)
+
+- Symptom: a starving child could stand a few tiles from their mother while she carried two meals,
+  and she never brought them one. The sharing census (#1113) counts the starving beside food that
+  others of their community carry, and only a repaid good turn ever moved food from one person to
+  another.
+- Cause: no goal took food to someone else (`systems/decide.rs`). `social::step`'s repayment
+  (#295) hands food only to one who did the giver a good turn and already stands beside them.
+- Fix: the appended `Goal::GiveFood(to, item, at)`, offered by `decide.rs` `give_food` to an
+  adult at hunger 0.6 or more (`GIVE_FED`) with no undertaking of their own under way. It is for
+  one of their kin (`feuds::kin`), or a friend they think 0.5 or more of (`GIVE_FRIEND`) and not
+  across a feud from them. That person is within 30 tiles (`GIVE_RANGE`) with a way there, at
+  hunger under 0.3 (`GIVE_HUNGRY`), awake, not eating or on the way to a meal, with no food in
+  hand, and nobody else is already bringing them some. The food is the most nourishing the giver
+  carries, else the nearest food ready to eat (not raw food a cook would make a meal of) they know
+  of on the ground within 20 tiles (`GIVE_FETCH`, the stores included) that nobody else is set on
+  and no haul has claimed. Its weight is `(0.3 - their hunger) * 4 * (0.5 +
+  opinion held to 0..1)`, and it is not gated as leisure (rule 7, D56). The walk ends in the
+  appended `Activity::Giving { to, item, tries }` (`systems/act.rs` `give`). Food lying there is
+  taken up, one of a stack split off as hauling does. One is handed over if the person is beside
+  the giver; else the giver walks on after them, at most 3 times (`GIVE_WALKS`). One who has eaten
+  since (hunger 0.3 or more) is not given it. The one fed knows of the food in their hands
+  (`knowledge.note`). The appended `EventKind::GaveFood { by, to }` is Notable once a pair a day
+  (a cooldown kept by the giver) and Trace after that. `social::observe` reads it: the one fed
+  thinks 0.15 better of the giver (`GIFT_WARMTH`) and owes them, so a later hunger of the giver's
+  is repaid (#295). `examples/sharing_census.rs` now counts `gave_food`. D124.
+- Guards: `tests/sharing.rs::a_fed_parent_carries_a_meal_to_a_starving_child`: a mother at hunger
+  0.9, eight tiles from her six-year-old at 0.10, hands over one of her two meals within two
+  hours. The child carries it and knows of it, she keeps the other, and the child thinks 0.15
+  better of her and owes her. `tests/sharing.rs::nobody_gives_food_across_a_feud_unless_kin`: a
+  friend at 0.8 brings food when there is no feud and none across one in the same two hours; a
+  brother across the feud brings it. Both fail to compile on the old code (`EventKind::GaveFood`
+  does not exist). With the goal's `consider` call taken out, both fail: no gift within two
+  hours. With the feud check taken out, the second fails at the friend across the feud. The
+  census tests count `GaveFood` of either severity.
+- A first cut also fetched raw food from the stores and brought it to sleepers. On CI,
+  `tests/left_sites.rs::a_moving_community_carries_food_and_sets_it_down_at_the_new_camp` then
+  found 1 unit of food at the new camp after a day instead of at least 4: sheaves taken from the
+  store and handed over raw were eaten raw (2 hours each) instead of cooked into meals (6 hours,
+  D33), and a sleeper wakes to eat when they must anyway. With both left out the test finds 5,
+  against 7 with no gifts at all.
+- Also: with the twelve changes of merge train A (#1077) and this one, `threats::the_watch_passes_round`
+  failed: "only 19 of 38 sampled nights had two or more fit to watch". Giving food is not the
+  cause. Nobody was on a gift walk at any nightfall call in the probes (0 of about 500 person-nights
+  counted), a giver in the day before was no more tired than the rest (8 of 13 against 324 of 458),
+  and rest falls only with time awake, not with walking (`mind/needs.rs`). "Fit" at the call
+  (`threat::watch_candidates`) turns on rest above 0.15, and about seven in ten of the grown are
+  past that at 21:29 on every build, with or without gifts. Fit people then number 1 to 2 on a
+  typical night, so the share of nights with a choice moves with who wakes and naps when, and any
+  change that moves a trajectory moves it. Seeds 1-10 on the merged tree, nights with a choice:
+  no gifts 29 of 42; gifts by odd-numbered givers only 28 of 42; even-numbered only 23 of 38;
+  all gifts 18 of 39. On seeds 11-20 gifts come out ahead: 23 of 30 against 19 of 27 without.
+  Over all 20 seeds: 41 of 69 with gifts, 48 of 69 without. The broken regime the bar exists for
+  (OST-1314's 0.3 bar kept at nightfall) is 13 of 50. Of the runs above, "more than half" left the
+  all-gifts run 2 nights short and the others 4 to 8 over, so with the sample and the trajectory
+  both moving the bar was a knife-edge, and the test is now "more than two in five" (13 of 50 is
+  still far under it). The guard on the same few people keeping every watch is unchanged.
+
 ## 2026-12-10 — food stowed in a house with a chest is the household's (OST-378, #263)
 
 - Symptom: no stack on the ground was anyone's. Berries carried into a house and set down by
@@ -299,6 +332,70 @@
   `progress_is_pure_and_does_not_touch_rng`. With the old readings in place the first, second and
   fourth fail (an owned bed reads 0, skill alone reads 1, familiarity 0.4 reads 0).
   `tests/aims.rs::progress_reads_only_the_holders_own_view` now sets familiarity.
+## 2026-12-10 — the storyteller keeps a daily read of the colony's wealth and grown people (OST-111, #28)
+
+- Symptom: nothing in the world kept how rich or how many the colony was. `engine::tension`
+  reads strain and the work backlog, and `deity::notice` reads food per head, the starving, the
+  sick, killings and quiet, but neither keeps wealth, grown population or time since arrival
+  where a generator could read it. A threat budget (OST-110) had nothing to scale by.
+- Cause: no stage computed or stored those numbers.
+- Fix: `storyteller.rs`, a new stage `storyteller` right after `deity`, reads the colony once a
+  day at 04:30 into `World::storyteller`. `wealth` is the food portions lying on the ground
+  within 40 tiles (`TilePos::dist`) of a non-dissolved community's home, plus `trade::worth` x
+  count of every other item lying there, plus 5 per finished structure there (stockpile zones,
+  graves and the portal stone not counted). Each item or structure counts once, however many homes
+  are near it. `grown` is the living members of age (`Agent::of_age`) of the communities not
+  dissolved, and `days` the whole days since the latest party (`World::since_party`). The
+  `tension`, `points`, `last_crisis_end` and `quiet_until` fields are kept for OST-112 on and stay
+  0. Nothing reads any of it yet. `purpose::STORYTELLER = 65` is reserved; this read draws no rng.
+  The snapshot field is serde-defaulted and not written before the first read.
+- Guard: `tests/storyteller.rs::storyteller_reads_wealth_and_population`: 10 grown people and 30
+  meals read as `grown == 10` and `wealth >= 30`. With 20 more people and 60 more meals both rise
+  the next day. On the old code the test does not compile (no `storyteller` module or field).
+
+## 2026-12-11 — a widowed partner hears of the death from the one who saw it (OST-228, #316)
+
+- Symptom: someone who saw a death did nothing about it until the next talk with whoever was
+  near. On seed 8 Mordric died on run-day 477 and 24 people had been told by the next day; Coraelin,
+  the partner, heard on day 482, in the first talk after coming back. Nobody went to find them.
+  What a normal person does is go and find the partner and say so.
+- Cause: accounts passed only through `accounts::on_talk`, and talk partners were chosen by
+  who was near and who was liked, with no weight for who needed to know. Kin of the dead
+  were no more likely to be told than anyone.
+- Fix: `accounts::news_for` lists kin of someone whose death `i` saw in the last 10 days
+  (`NEWS_WITHIN`), in their own community, awake and old enough, who hold no account of it and
+  whom no other witness is already walking to. `decide::choose` weighs each as a new
+  `Goal::Tell` (`NEWS_BASE` 1.8, times 0.4 while their food or shelter is not secured) and
+  skips ordinary talk while there is news to bring. When the two talk (`act.rs`),
+  `accounts::break_news` gives the kin the account as it was seen, from the teller, and pushes
+  the appended Notable `EventKind::BrokeTheNews { teller, kin, dead }` (`broke_the_news`), "X
+  found Y and told them Z was dead." Kin who are away on the road are not sought. No rng. D123.
+- Guard: `tests/accounts.rs::kin_are_told_first`. A witness stands by the dead; the partner is 20
+  tiles off and three others are near the witness and did not see it. Within four hours the
+  partner holds the account from the witness, as a sickness, before any of the three, and the
+  `BrokeTheNews` line is on record. With the fix removed it fails at `the partner was told
+  within four hours`.
+- Why the first census found only 1 of 7 told: most of those deaths had no witness at all
+  (a person alone, or far from the rest), so nobody held an account and nobody had anything to
+  carry; on seeds 1 and 4 the dead lay 50 to 80 tiles from the partner with nobody in sight. The
+  rite was the only time their people took notice, and it left the one who laid the dead to
+  rest knowing nothing of it in the accounts (on seed 4 the partner herself gave the rite in
+  absence at six hours and still held no account).
+- Second fix: `accounts::laid`, called from `rites::lay_to_rest`, gives whoever laid the dead
+  to rest (at the body, or in absence when the body cannot be reached) an account of the death
+  if they hold none: seen if they came to the body, told with no teller if they mourned it in
+  absence. `news_for` and `break_news` carry such an account as they do a witnessed one
+  (`accounts::carried`), so the one who found the body goes to the partner. No rng.
+- Guard: `tests/accounts.rs::the_one_who_lays_the_dead_to_rest_carries_the_news`: nobody sees
+  the death, the partner is 70 tiles off; someone holds the account first-hand after the rite
+  and the partner holds it within the day.
+- Census: `news_census 150 1,2,3,4` follows each death with a partner on the map; a partner who
+  never heard counts as never in the median. Main `41d9772`: 9 deaths, 2 heard (5.75 h and 94.5
+  h, seed 2), 7 never heard by the end; the median is never. This branch: 11 deaths, all heard,
+  in hours: seed 1 7.0; seed 2 1.7, 105, 243, 466; seed 3 2.8, 1.8, 1.8; seed 4 0.85, 6.0, 7.0.
+  Median 6.0 h (under a day); 8 of 11 within 7 hours. The three slowest are three deaths on one
+  day on seed 2, whose partners heard in talk after several days. The runs differ between main and
+  the branch from the first telling, so the deaths are not the same ones.
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.

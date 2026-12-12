@@ -254,6 +254,7 @@ pub mod times {
             K::Nest => 60,
             // The tent's time: raised alone, the same day (#1081).
             K::LeanTo => 30,
+            K::BarkShelter => 60,
             // A plinth and an upright, dressed and set with care.
             K::Shrine => 240,
             _ => 60,
@@ -297,6 +298,7 @@ pub fn structure_cost(kind: StructureKind) -> Vec<(ItemKind, u32)> {
         // two poled logs and two hides (thatch bundles would do as well, but structure_cost
         // has no "either" mechanism yet — judgement call, see FIXLOG 2026-11-16).
         K::LeanTo => vec![(ItemKind::Log, 2), (ItemKind::Hide, 2)],
+        K::BarkShelter => vec![(ItemKind::Log, 3)],
         // Of stone; one of timber is costed in settlement.rs `make` (#297).
         K::Shrine => vec![(ItemKind::StoneBlock, 4)],
         _ => vec![(ItemKind::Log, 2)],

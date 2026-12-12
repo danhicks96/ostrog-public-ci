@@ -122,3 +122,15 @@ fn a_lean_to_stands_while_its_owner_has_no_bed_or_its_camp_was_left() {
         "a lean-to in a left camp stands with the camp"
     );
 }
+
+#[test]
+fn a_struck_bark_shelter_cannot_create_hides() {
+    let (mut w, _, id, at) = camp(true);
+    w.structures.iter_mut().find(|s| s.id == id).unwrap().kind = StructureKind::BarkShelter;
+    let logs = ground(&w, ItemKind::Log, at);
+    let hides = ground(&w, ItemKind::Hide, at);
+    run_until(&mut w, 0, 3, 8);
+    assert!(!w.structures.iter().any(|s| s.id == id));
+    assert_eq!(ground(&w, ItemKind::Log, at), logs + 1);
+    assert_eq!(ground(&w, ItemKind::Hide, at), hides);
+}

@@ -301,6 +301,17 @@ pub fn step(w: &mut World) {
                 me.z,
             ))
         };
+        if let Some(trace) = &mut w.sense_trace {
+            use crate::view::senses::Channel;
+            let seen = trace.looks.entry(w.agents[i].id).or_default();
+            seen.0.clear();
+            if let Some(at) = threat.filter(|_| species != Species::Wolf) {
+                seen.note(me, at, Channel::Wildlife, "nearby person", tick);
+            }
+            if let Some(at) = carrion {
+                seen.note(me, at, Channel::Wildlife, "carrion", tick);
+            }
+        }
         if let Some(g) = goal {
             if w.grid.walkable(g) && w.path_agent_to(i, g) {
                 // A new walk is a new activity (issue 17: the counter never reset for
@@ -461,6 +472,16 @@ pub fn graze_bite(w: &mut World, i: usize) {
     let need = 1.0 - w.agents[i].needs.hunger;
     let take = (need * BELLY).min(w.plants[k].growth - GRAZED_DOWN);
     w.plants[k].growth -= take;
+    // A substantial feed leaves sign at the grazing spot.
+    if take >= 0.1 * BELLY && !w.grid.get(me).is_water() {
+        use crate::residue::{spill, Kind};
+        let kind = if w.agents[i].species == Species::Slime {
+            Kind::Slime
+        } else {
+            Kind::Dung
+        };
+        spill(&mut w.residue, me, kind, w.meta.tick, 65);
+    }
     w.agents[i].needs.hunger = (w.agents[i].needs.hunger + take / BELLY).min(1.0);
     // Its fill, for the food web (ecology.rs): fed grazers bear young, the unfed starve.
     if w.agents[i].needs.hunger >= 0.5 {

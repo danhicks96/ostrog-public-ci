@@ -34,6 +34,8 @@ pub enum CustomKind {
     /// The community favours building upward when a household needs another room (#483).
     /// The custom's origin and narrative retain why that preference was learned.
     UpperStorey,
+    /// A lesson passed on repeatedly, renewed by successful teaching.
+    Apprenticeship,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -78,6 +80,7 @@ impl Custom {
                     None => format!("roof with {roof}"),
                 }
             }
+            CustomKind::Apprenticeship => "train others to carry on the trade".into(),
             CustomKind::UpperStorey => "build upward when another room is needed".into(),
             CustomKind::Welcome(n) => (match n {
                 crate::society::WelcomeNorm::Open => "take in every stranger",

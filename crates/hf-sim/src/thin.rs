@@ -563,6 +563,9 @@ fn echo(w: &mut World, s: TilePos) {
     // Seen, their fate is known as finding them would have made it.
     match k {
         Some(k) if !found => {
+            if let Some(c) = &mut w.meta.crossing {
+                c.witness(id, dead_id, false, tick);
+            }
             w.survivor_pool[k].state = SurvivorState::Lost {
                 agent: dead_id,
                 found: true,

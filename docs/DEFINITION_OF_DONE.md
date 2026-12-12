@@ -1,9 +1,11 @@
 # Definition of done
 
+See the [development status](STATUS.md) and [release rehearsal evidence](#current-release-rehearsal-evidence) for newer builds. The phase and checkpoint entries below preserve the original evidence and outstanding requirements.
+
 The release is done only when every row of the acceptance matrix is **verified** with the
 evidence listed. Status values: `incomplete` (default), `partial` (some behaviour, missing
 integration, presentation or verification; the row says what), `blocked` (reason recorded),
-`deferred` (explicit, written in ROADMAP.md as a deferral, never counts as done), `verified`.
+`deferred` (explicit, written in [the roadmap](history/ROADMAP.md) as a deferral, never counts as done), `verified`.
 
 A subsystem test passing advances a row; it never completes one. Completion requires working
 behaviour, integration into the running game, appropriate presentation, and verification.
@@ -70,5 +72,5 @@ production assets, the published candidate, or another platform.
 | Soak | 24 h × 4 seeds at 10×: 0 deadlocks, stalled < 1 %, no oscillation flags, no save corruption |
 | Save | ≤ 150 MB; write ≤ 1 s off-thread; load ≤ 3 s |
 
-Targets are revised only in writing, in STATUS.md, with the measurement that justified it, and
+Targets are revised only in writing, in [STATUS.md](STATUS.md), with the measurement that justified it, and
 never by lowering the experience requirements.

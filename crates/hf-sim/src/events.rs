@@ -1620,6 +1620,13 @@ pub enum EventKind {
     GrudgeSetAside {
         site: String,
     },
+    /// Appended (OST-228): `teller`, who saw `dead` die, found `kin` of theirs and told them
+    /// (accounts.rs `break_news`).
+    BrokeTheNews {
+        teller: AgentId,
+        kin: AgentId,
+        dead: AgentId,
+    },
     /// Appended (OST-379): `by` brought `to`, kin or a friend going hungry, food unasked.
     /// Notable once a pair a day; a second gift that day is Trace.
     GaveFood {
@@ -1787,6 +1794,7 @@ impl Event {
                 teller, listener, ..
             } => vec![*teller, *listener],
             GraveRead { agent, .. } => vec![*agent],
+            BrokeTheNews { teller, kin, .. } => vec![*teller, *kin],
             RoleLeft { agent, .. } => vec![*agent],
             Thinned { agent, .. } => vec![*agent],
             CameOver { agent } => vec![*agent],
@@ -2069,6 +2077,7 @@ impl Event {
             StoodAgainst { .. } => "stood_against",
             Routed { .. } => "routed",
             GrudgeSetAside { .. } => "grudge_set_aside",
+            BrokeTheNews { .. } => "broke_the_news",
             Shifted { .. } => "shifted",
             Rose { .. } => "rose",
             SocietyFormed { .. } => "society_formed",

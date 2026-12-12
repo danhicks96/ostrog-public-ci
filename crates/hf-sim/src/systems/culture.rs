@@ -115,8 +115,7 @@ pub fn hearth_habit(w: &World, cid: CommunityId) -> f32 {
 
 /// One telling at each community's hearth, by someone sitting there who has not yet told
 /// tonight: a tale of the old valley that others there have not heard, or how they came to
-/// hold what their own life taught them. The first such evening becomes a custom; each one
-/// after renews it.
+/// hold what their own life taught them. Version 5 tracks returning participants.
 fn hearth_evening(w: &mut World) {
     let tick = w.meta.tick;
     let day = tick / TICKS_PER_DAY;
@@ -190,7 +189,7 @@ fn hearth_evening(w: &mut World) {
                     w.agents[t].met(lid, tick);
                 }
                 let ids: Vec<AgentId> = listeners.iter().map(|&l| w.agents[l].id).collect();
-                w.events.push(
+                let event = w.events.push(
                     tick,
                     Some(h),
                     Severity::Notable,
@@ -200,6 +199,9 @@ fn hearth_evening(w: &mut World) {
                         what: format!("how their people tell it: {telling}"),
                     },
                 );
+                if w.policy.traditions() {
+                    crate::traditions::evening(w, cid, t, &listeners, event);
+                }
                 if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
                     if c.hearth_told.0 != day {
                         c.hearth_told = (day, Vec::new());
@@ -390,7 +392,13 @@ fn hearth_evening(w: &mut World) {
             }
             c.hearth_told.1.push(teller);
         }
-        // The habit: the first evening becomes a custom, each evening after renews it.
+        if w.policy.traditions() {
+            crate::traditions::evening(w, cid, t, &listeners, event);
+        }
+        if w.policy.version >= 5 {
+            continue;
+        }
+        // Historical policies made the first evening a custom.
         if has_custom(w, cid, |k| *k == CustomKind::HearthNight) {
             for c in w
                 .customs
@@ -441,8 +449,7 @@ fn sitting_at(w: &World, cid: CommunityId, h: crate::ids::TilePos) -> Vec<usize>
 /// to tell: the one fewest of those sitting hold (ties by id), among those someone sitting could
 /// still take up. Each listener 8 or older who does not hold it takes it up when they think well
 /// enough of the teller (`CUSTOM_TRUST`); the rest have heard it and not taken it, and are not
-/// told it again for a year (`HEARTH_RETELL`). This is the only way a custom passes to someone
-/// after it forms (OST-536).
+/// told it again for a year (`HEARTH_RETELL`). In v5, social customs spread only through participation.
 fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
     let tick = w.meta.tick;
     let may_tell =
@@ -461,6 +468,7 @@ fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
             let c = &w.customs[i];
             c.community == cid
                 && !c.lapsed
+                && !(w.policy.version >= 5 && crate::traditions::social(&c.kind))
                 && sitting
                     .iter()
                     .any(|&k| c.adopted_by.contains(&w.agents[k].id) && may_tell(w, k))
@@ -895,9 +903,12 @@ fn observe_rest_days(w: &mut World) {
 fn fade(w: &mut World) {
     let tick = w.meta.tick;
     let mut lapsed = Vec::new();
+    if w.policy.traditions() {
+        crate::traditions::review(w);
+    }
     for c in w.customs.iter_mut().filter(|c| !c.lapsed) {
         // A habit kept by doing it fades in weeks when it is not kept; the rest over a year.
-        c.intensity *= if c.kind == CustomKind::HearthNight {
+        c.intensity *= if matches!(c.kind, CustomKind::HearthNight | CustomKind::Apprenticeship) {
             0.96
         } else {
             0.995
@@ -908,7 +919,12 @@ fn fade(w: &mut World) {
             .iter()
             .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
             .count();
-        if c.intensity < 0.1 || holders_alive == 0 {
+        let minimum = if w.policy.traditions() && crate::traditions::social(&c.kind) {
+            2
+        } else {
+            1
+        };
+        if c.intensity < 0.1 || holders_alive < minimum {
             c.lapsed = true;
             lapsed.push((c.community, c.id.0, c.label()));
         }
@@ -1044,7 +1060,7 @@ pub const DEAD_TALE_REST: u64 = 20 * crate::time::TICKS_PER_DAY;
 /// The words for what someone was known for, by justice domain.
 fn dead_words(dom: u8) -> &'static str {
     match dom {
-        0 => "kept the valley fed",
+        0 => "kept the region fed",
         1 => "stood against strangers",
         2 => "saw the dead laid to rest",
         _ => "stood by the hurt and the lonely",

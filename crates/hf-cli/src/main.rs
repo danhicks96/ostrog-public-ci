@@ -28,6 +28,9 @@ struct Cli {
 enum Cmd {
     /// Generate a world and run it for N ticks, printing a digest and timing.
     Run {
+        /// Decision preset for a new world. Saved worlds retain their original policy.
+        #[arg(long, default_value = "baseline", value_parser = ["baseline", "previous", "v3", "v4", "enhanced"])]
+        policy: String,
         #[arg(long, default_value_t = 1)]
         seed: u64,
         /// Ticks to run (28,800 ticks is one game-day; see docs/TIME.md).
@@ -293,6 +296,7 @@ fn main() -> Result<()> {
     };
     match cli.cmd {
         Cmd::Run {
+            policy,
             seed,
             ticks,
             days,
@@ -338,6 +342,15 @@ fn main() -> Result<()> {
                 w.meta.engine = engine;
                 w
             };
+            if policy == "v4" {
+                world.policy = hf_sim::policy::DecisionPolicy::v4();
+            } else if policy == "v3" {
+                world.policy = hf_sim::policy::DecisionPolicy::v3();
+            } else if policy == "previous" {
+                world.policy = hf_sim::policy::DecisionPolicy::previous();
+            } else if policy == "enhanced" {
+                world.policy = hf_sim::policy::DecisionPolicy::enhanced();
+            }
             if agents > 0 && !opening {
                 world.found_party(agents as usize);
             }

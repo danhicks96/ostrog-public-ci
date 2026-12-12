@@ -35,6 +35,7 @@ pub fn stream(seed: u64, parts: &[u64]) -> ChaCha8Rng {
 /// Every new tag MUST be added to [`ALL`]; the uniqueness test below fails the build if two
 /// tags ever share a value again (#780).
 pub mod purpose {
+    pub const DELIBERATION: u64 = 0x4445_4c49_4245_5241;
     /// Every purpose tag, for the uniqueness guard. Keep in the same order as below.
     pub const ALL: &[u64] = &[
         WORLDGEN_HEIGHT,
@@ -51,6 +52,7 @@ pub mod purpose {
         PLANTS,
         AGENT_BIRTH,
         AGENT_DECISION,
+        DELIBERATION,
         AGENT_PERCEPTION,
         AGENT_SOCIAL,
         AGENT_WORK,
@@ -142,6 +144,9 @@ pub mod purpose {
     pub const RESETTLE: u64 = 66;
     /// What a person is reaching for: wants formed from recorded causes (aims.rs, OST-324).
     pub const AIMS: u64 = 63;
+    /// The storyteller's threat budget (storyteller.rs, OST-111 to OST-116). Reserved: the
+    /// daily read of OST-111 draws nothing.
+    pub const STORYTELLER: u64 = 65;
 }
 
 #[cfg(test)]

@@ -42,7 +42,7 @@ pub fn inspect(w: &World, p: TilePos) -> BlockInfo {
             x: p.x,
             y: p.y,
             z: p.z,
-            title: format!("Outside the valley ({}, {}, z{})", p.x, p.y, p.z),
+            title: format!("Outside the region ({}, {}, z{})", p.x, p.y, p.z),
             ..Default::default()
         };
     }
@@ -60,7 +60,14 @@ pub fn inspect(w: &World, p: TilePos) -> BlockInfo {
     let plants = describe_plants(w, p);
     let items = describe_items(w, p);
     let structures = describe_structures(w, p);
-    let notes = describe_notes(w, p);
+    let mut notes = describe_notes(w, p);
+    for (_, kind, patch) in crate::residue::visible(w).filter(|(tile, _, _)| *tile == p) {
+        let minutes = (w.tick() - patch.since) * 60 / crate::time::TICKS_PER_HOUR;
+        notes.push(format!("{} · deposited {minutes} min ago", kind.label()));
+    }
+    if w.floor_dirt.contains_key(&p) {
+        notes.push("mud tracked indoors".into());
+    }
 
     BlockInfo {
         x: p.x,
@@ -679,8 +686,13 @@ fn describe_structures(w: &World, p: TilePos) -> Vec<String> {
         } else {
             "complete".to_string()
         };
+        let owner = s
+            .owner
+            .and_then(|id| super::experience::teller_name(w, id))
+            .map(|name| format!(" · belongs to {name}"))
+            .unwrap_or_default();
         out.push(format!(
-            "{} of {mat} ({state})",
+            "{} of {mat} ({state}){owner}",
             uppercase_first(&kind_words)
         ));
     }

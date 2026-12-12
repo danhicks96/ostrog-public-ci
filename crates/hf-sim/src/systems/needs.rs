@@ -126,6 +126,9 @@ pub fn step(w: &mut World) {
         .enumerate()
         .filter(|(i, a)| a.alive && a.is_child(tick) && *i % STRIPE as usize == stripe)
         .filter_map(|(i, a)| {
+            if w.policy.version >= 3 && w.policy.learning {
+                return super::learn::watched_skill(w, i).map(|skill| (i, skill));
+            }
             w.agents
                 .iter()
                 .find(|o| {
