@@ -340,3 +340,27 @@ fn a_child_at_a_workshop_does_not_sound_like_a_child_in_distress() {
     assert!(parent.activity.is_asleep());
     assert!(parent.heard_cry.is_none());
 }
+
+#[test]
+fn an_arrival_can_witness_what_a_scream_wakes_a_sleeper_to() {
+    use hf_sim::mind::{perception::witnesses, SoundKind};
+    use hf_sim::systems::perceive::{hear, Sound};
+    let (mut w, sleeper) = lying_down(463, 22, 0.2, 1.0);
+    let at = w.agents[sleeper].pos.offset(1, 0, 0);
+    let id = w.spawn_agent(Species::Person, at.offset(0, 1, 0));
+    let arrival = w.agents.iter().position(|a| a.id == id).unwrap();
+    w.sounds.push(Sound {
+        at,
+        loudness: SoundKind::Scream.loudness(),
+        kind: SoundKind::Scream,
+        source: None,
+        event: None,
+    });
+    hear(&mut w);
+    assert!(!w.agents[sleeper].activity.is_asleep());
+    let saw = witnesses(&w, at, 3, false);
+    assert!(saw.contains(&arrival));
+    assert!(!saw.contains(&sleeper));
+    w.meta.tick += 1;
+    assert!(witnesses(&w, at, 3, false).contains(&sleeper));
+}
