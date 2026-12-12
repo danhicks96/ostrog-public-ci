@@ -3933,39 +3933,39 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:2000 | ran toward {name}'s cry |
 | systems/decide.rs:2002 | their child cried out |
 | systems/decide.rs:2004 | someone dear to them cried out |
-| systems/decide.rs:2525 | no way there they know of |
-| systems/decide.rs:2527 | in the flood's way |
-| systems/decide.rs:2533 | found no way there lately |
-| systems/decide.rs:2721 | recent failed approach |
-| systems/decide.rs:2722 | the ground there is under water |
-| systems/decide.rs:2723 | someone else is already at it |
-| systems/decide.rs:2726 | off work since they broke down |
-| systems/decide.rs:2728 | weighs nothing now |
-| systems/decide.rs:2757 | target |
-| systems/decide.rs:2757 | aim |
-| systems/decide.rs:2757 | belief |
-| systems/decide.rs:2758 | duration_ticks |
-| systems/decide.rs:2758 | risk |
-| systems/decide.rs:2758 | rejected |
-| systems/decide.rs:2759 | base |
-| systems/decide.rs:2759 | emotion |
-| systems/decide.rs:2759 | gate |
-| systems/decide.rs:2759 | learned |
-| systems/decide.rs:2759 | fear |
-| systems/decide.rs:2760 | mood |
-| systems/decide.rs:2760 | temperament |
-| systems/decide.rs:2760 | vocation |
-| systems/decide.rs:2760 | terms |
-| systems/decide.rs:2760 | recall |
-| systems/decide.rs:4225 | hunger |
-| systems/decide.rs:4230 | thirst |
-| systems/decide.rs:4235 | tiredness |
-| systems/decide.rs:4240 | days of food in store |
-| systems/decide.rs:4246 | exposed to rain |
-| systems/decide.rs:4248 | night near with no bed or roof |
-| systems/decide.rs:4254 | arrival urge |
-| systems/decide.rs:4259 | leisure weight |
-| systems/decide.rs:4268 | nothing |
+| systems/decide.rs:2543 | no way there they know of |
+| systems/decide.rs:2545 | in the flood's way |
+| systems/decide.rs:2551 | found no way there lately |
+| systems/decide.rs:2739 | recent failed approach |
+| systems/decide.rs:2740 | the ground there is under water |
+| systems/decide.rs:2741 | someone else is already at it |
+| systems/decide.rs:2744 | off work since they broke down |
+| systems/decide.rs:2746 | weighs nothing now |
+| systems/decide.rs:2775 | target |
+| systems/decide.rs:2775 | aim |
+| systems/decide.rs:2775 | belief |
+| systems/decide.rs:2776 | duration_ticks |
+| systems/decide.rs:2776 | risk |
+| systems/decide.rs:2776 | rejected |
+| systems/decide.rs:2777 | base |
+| systems/decide.rs:2777 | emotion |
+| systems/decide.rs:2777 | gate |
+| systems/decide.rs:2777 | learned |
+| systems/decide.rs:2777 | fear |
+| systems/decide.rs:2778 | mood |
+| systems/decide.rs:2778 | temperament |
+| systems/decide.rs:2778 | vocation |
+| systems/decide.rs:2778 | terms |
+| systems/decide.rs:2778 | recall |
+| systems/decide.rs:4243 | hunger |
+| systems/decide.rs:4248 | thirst |
+| systems/decide.rs:4253 | tiredness |
+| systems/decide.rs:4258 | days of food in store |
+| systems/decide.rs:4264 | exposed to rain |
+| systems/decide.rs:4266 | night near with no bed or roof |
+| systems/decide.rs:4272 | arrival urge |
+| systems/decide.rs:4277 | leisure weight |
+| systems/decide.rs:4286 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4102,33 +4102,33 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:615 | died out ({d}) |
 | systems/moving.rs:647 | {}: they {how}. |
 | systems/moving.rs:650 |  /  |
-| systems/perceive.rs:674 | item |
-| systems/perceive.rs:677 | food |
-| systems/perceive.rs:682 | meal |
-| systems/perceive.rs:686 | stench |
-| systems/perceive.rs:779 | fruit |
-| systems/perceive.rs:779 | structure |
-| systems/perceive.rs:784 | fruit |
-| systems/perceive.rs:789 | creature |
-| systems/perceive.rs:792 | creature |
-| systems/perceive.rs:801 | activity |
-| systems/perceive.rs:978 | water |
-| systems/perceive.rs:980 | water |
-| systems/perceive.rs:1277 | old age |
-| systems/perceive.rs:1277 | starvation |
-| systems/perceive.rs:1277 | thirst |
-| systems/perceive.rs:1277 | fever |
-| systems/perceive.rs:1277 | poisoning |
-| systems/perceive.rs:1277 | bled out |
-| systems/perceive.rs:1277 | froze |
-| systems/perceive.rs:1278 | turned to stone |
-| systems/perceive.rs:1462 | cry · low interest |
-| systems/perceive.rs:1463 | cry · curiosity |
-| systems/perceive.rs:1464 | cry · concern |
-| systems/perceive.rs:1465 | cry |
-| systems/perceive.rs:1468 | cry |
-| systems/perceive.rs:1474 | singing |
-| systems/perceive.rs:1476 | workshop |
+| systems/perceive.rs:702 | item |
+| systems/perceive.rs:705 | food |
+| systems/perceive.rs:710 | meal |
+| systems/perceive.rs:714 | stench |
+| systems/perceive.rs:809 | fruit |
+| systems/perceive.rs:809 | structure |
+| systems/perceive.rs:814 | fruit |
+| systems/perceive.rs:819 | creature |
+| systems/perceive.rs:822 | creature |
+| systems/perceive.rs:831 | activity |
+| systems/perceive.rs:1008 | water |
+| systems/perceive.rs:1010 | water |
+| systems/perceive.rs:1307 | old age |
+| systems/perceive.rs:1307 | starvation |
+| systems/perceive.rs:1307 | thirst |
+| systems/perceive.rs:1307 | fever |
+| systems/perceive.rs:1307 | poisoning |
+| systems/perceive.rs:1307 | bled out |
+| systems/perceive.rs:1307 | froze |
+| systems/perceive.rs:1308 | turned to stone |
+| systems/perceive.rs:1492 | cry · low interest |
+| systems/perceive.rs:1493 | cry · curiosity |
+| systems/perceive.rs:1494 | cry · concern |
+| systems/perceive.rs:1495 | cry |
+| systems/perceive.rs:1498 | cry |
+| systems/perceive.rs:1504 | singing |
+| systems/perceive.rs:1506 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
@@ -4225,9 +4225,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:3091 | west |
 | systems/settlement.rs:3092 | south |
 | systems/settlement.rs:3093 | north |
-| systems/settlement.rs:4463 | a need for another room |
-| systems/settlement.rs:4465 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4531 | We {label}, as our first house was built. |
+| systems/settlement.rs:4502 | a need for another room |
+| systems/settlement.rs:4504 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4570 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

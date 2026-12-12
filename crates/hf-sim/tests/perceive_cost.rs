@@ -840,3 +840,29 @@ fn seen_acts_add_no_sight_lines() {
     assert!(noted_with, "the sleeper in view is noted");
     assert_eq!(with, without, "and costs no sight line");
 }
+
+#[test]
+fn a_look_judges_stores_like_the_planner_even_at_the_exact_threshold() {
+    use hf_sim::systems::settlement::{food_days, food_days_below};
+    let (mut w, i, at) = meadow();
+    let cid = w.agents[i].community.unwrap();
+    w.items.clear();
+    let check = |w: &World| {
+        let days = food_days(w, cid);
+        for limit in [0.0, days, days + 0.01, 2.0] {
+            assert_eq!(food_days_below(w, cid, limit), days < limit);
+        }
+    };
+    check(&w);
+    w.create_item(
+        ItemKind::Meal,
+        3,
+        ItemPlace::Carried(w.agents[i].id),
+        0.6,
+        "test",
+    );
+    w.drop_item(ItemKind::Log, 8, at);
+    check(&w);
+    w.drop_item(ItemKind::Berries, 7, at);
+    check(&w);
+}

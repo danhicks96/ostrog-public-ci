@@ -3719,21 +3719,23 @@ pub fn food_days_below(w: &World, cid: crate::ids::CommunityId, limit: f32) -> b
     let mut members = c.members.clone();
     members.sort_unstable();
     let day = people * EATING_HOURS_A_DAY;
-    // The scan of the items is spread across the pool. Each term is a whole count times a
-    // multiple of a half hour, so the parts add to the same hours in any order.
-    let chunks: Vec<&[crate::items::Item]> = w.items.chunks(2048).collect();
-    let parts = crate::par::map(&chunks, |chunk| {
-        chunk
-            .iter()
-            .filter(|it| it.kind.is_food())
-            .filter(|it| match it.place {
+    // Called while a sight worker is initializing a shared OnceLock. Do not
+    // schedule nested work on the same pool from inside that lock. Nutrition
+    // cannot decrease as the scan advances, so a stocked community can stop early.
+    let mut hours = 0.0;
+    for it in &w.items {
+        if it.kind.is_food()
+            && match it.place {
                 ItemPlace::Carried(id) => members.binary_search(&id).is_ok(),
                 _ => here.holds_item(it),
-            })
-            .map(|it| it.count as f32 * it.kind.nutrition_hours())
-            .sum::<f32>()
-    });
-    let hours: f32 = parts.iter().sum();
+            }
+        {
+            hours += it.count as f32 * it.kind.nutrition_hours();
+            if hours / day >= limit {
+                return false;
+            }
+        }
+    }
     hours / day < limit
 }
 
