@@ -13,7 +13,9 @@ impl Goal {
             Self::Forage(p) | Self::Stock(p) => Known::FoodPlant(p),
             Self::Drink(_, crate::water::DrinkSource::OpenWater(p)) => Known::Water(p),
             Self::SleepBed(id, _) | Self::Chore(ChoreKind::Mend(id), _) => Known::Structure(id),
-            Self::Talk(id, _) | Self::Tell(id, _) | Self::Tend(id, _) => Known::Agent(id),
+            Self::Talk(id, _) | Self::Tell(id, _) | Self::GiveFood(id, ..) | Self::Tend(id, _) => {
+                Known::Agent(id)
+            }
             _ => return None,
         };
         let belief = w.agents[i].knowledge.get(key)?;
@@ -56,6 +58,7 @@ impl Goal {
             Self::Watch(p) => (P::Watch, p, None),
             Self::Chore(ChoreKind::Mend(id), p) => (P::Mend, p, Some(id.0)),
             Self::Chore(ChoreKind::Sweep(_), p) => (P::Sweep, p, None),
+            Self::GiveFood(id, _, p) => (P::GiveFood, p, Some(id.0)),
             Self::Tell(id, p) => (P::Tell, p, Some(id.0)),
         };
         Target { purpose, at, id }
@@ -121,7 +124,7 @@ fn relevance(
         {
             0.55
         }
-        (CareFor(x), Goal::Tend(y, _)) if x == *y => 1.0,
+        (CareFor(x), Goal::GiveFood(y, _, _) | Goal::Tend(y, _)) if x == *y => 1.0,
         (Reconcile(x), Goal::Talk(y, _) | Goal::Tend(y, _)) if x == *y => 0.55,
         (Belong, Goal::Gather(_) | Goal::Talk(..)) => 0.55,
         (Train(_), Goal::Talk(y, _))
@@ -266,7 +269,7 @@ pub(super) fn evaluate(
     if safe && p.personality {
         let temper = match g {
             Goal::Study(..) | Goal::StudyThin(_) => d.curiosity,
-            Goal::Tend(..) => d.warmth,
+            Goal::Tend(..) | Goal::GiveFood(..) => d.warmth,
             Goal::Tell(..) => d.sociability,
             Goal::Chore(ChoreKind::Mend(_), _) => d.independence,
             Goal::Work(_) if work.is_some_and(|d| d.owner == Some(a.id)) => d.independence,

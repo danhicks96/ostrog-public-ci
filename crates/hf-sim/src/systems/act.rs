@@ -985,6 +985,7 @@ fn give(w: &mut World, i: usize, to: crate::ids::AgentId, item: crate::ids::Item
             .iter()
             .any(|it| it.kind.is_food() && it.place == ItemPlace::Carried(to))
     {
+        crate::intent::failed(w, i, Outcome::Different);
         finish(w, i, 10);
         return;
     }

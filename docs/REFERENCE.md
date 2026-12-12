@@ -2070,13 +2070,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | initiative.rs:715 | after noticing food going off here |
 | initiative.rs:770 | changed the materials for the {} |
 | initiative.rs:776 | proposed work on {} |
-| intent.rs:383 |  · {name} |
-| intent.rs:386 |  #{id} |
-| intent.rs:389 | {text} at {} |
-| intent.rs:393 | {} · estimated {} min · risk {:.0}% |
-| intent.rs:399 | Pursuing {} |
-| intent.rs:405 | Put aside · {} · {} setbacks |
-| intent.rs:414 | Day {} {:02}:{:02} · {:?} · {} |
+| intent.rs:385 |  · {name} |
+| intent.rs:388 |  #{id} |
+| intent.rs:391 | {text} at {} |
+| intent.rs:395 | {} · estimated {} min · risk {:.0}% |
+| intent.rs:401 | Pursuing {} |
+| intent.rs:407 | Put aside · {} · {} setbacks |
+| intent.rs:416 | Day {} {:02}:{:02} · {:?} · {} |
 | items.rs:166 | log |
 | items.rs:167 | berry |
 | items.rs:168 | root |
@@ -3578,10 +3578,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:970 | food moved |
 | systems/act.rs:975 | they were gone |
 | systems/act.rs:979 | lost sight of the recipient |
-| systems/act.rs:1008 | they had gone on |
-| systems/act.rs:1013 | food gone |
-| systems/act.rs:1243 | conversation declined |
-| systems/act.rs:1244 | conversation interrupted |
+| systems/act.rs:1009 | they had gone on |
+| systems/act.rs:1014 | food gone |
+| systems/act.rs:1244 | conversation declined |
+| systems/act.rs:1245 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
@@ -4227,11 +4227,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:2173 | hunt |
 | systems/work.rs:2316 | set about putting a lamp where they work below |
 | systems/work.rs:2317 | because it is too dark down there to see the rock |
-| systems/decide/deliberation.rs:21 | key |
-| systems/decide/deliberation.rs:21 | at |
-| systems/decide/deliberation.rs:21 | seen |
-| systems/decide/deliberation.rs:22 | confidence |
-| systems/decide/deliberation.rs:23 | reported_by |
+| systems/decide/deliberation.rs:23 | key |
+| systems/decide/deliberation.rs:23 | at |
+| systems/decide/deliberation.rs:23 | seen |
+| systems/decide/deliberation.rs:24 | confidence |
+| systems/decide/deliberation.rs:25 | reported_by |
 | view/alive.rs:50 | died |
 | view/alive.rs:50 | captured |
 | view/alive.rs:50 | broke |
