@@ -38,6 +38,7 @@ pub enum Purpose {
     Sweep,
     Tell,
     Observe,
+    AnswerCry,
     GiveFood,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -62,6 +63,7 @@ impl Target {
                 | Purpose::Tend
                 | Purpose::Stock
                 | Purpose::Investigate
+                | Purpose::AnswerCry
                 | Purpose::GiveFood
                 | Purpose::Observe
                 | Purpose::Tell
@@ -379,7 +381,12 @@ pub fn explain(w: &World, i: usize) -> Vec<String> {
         if let Some(id) = t.id {
             if matches!(
                 t.purpose,
-                Purpose::Talk | Purpose::Tell | Purpose::Tend | Purpose::GiveFood | Purpose::Mourn
+                Purpose::Talk
+                    | Purpose::Tell
+                    | Purpose::Tend
+                    | Purpose::AnswerCry
+                    | Purpose::GiveFood
+                    | Purpose::Mourn
             ) {
                 if let Some(name) = crate::view::experience::teller_name(w, AgentId(id)) {
                     text.push_str(&format!(" · {name}"));
@@ -459,6 +466,7 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
             P::Seek
                 | P::Warm
                 | P::Revisit
+                | P::AnswerCry
                 | P::Investigate
                 | P::Observe
                 | P::Gather
