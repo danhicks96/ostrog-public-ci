@@ -1,5 +1,11 @@
 # Fix log
 
+## 2026-12-12 — the first view and a change of world
+
+The settlement centre could put new arrivals behind the feed. Fresh crossings now frame the portal and leave manual camera choices alone. Arrival cards and the trade directory clear when a world is replaced. A previous map's lighting texture could have incompatible dimensions, so the client now discards the sky mask too. See [first_watch.gd](../../tools/tests/first_watch.gd).
+
+The directory and hover text used a mood summary as the reason for an activity. They now label the person's thoughts separately. The inspector still shows recorded decision reasons. See [the client tests](../../tools/gd_test.gd).
+
 ## 2026-12-12 — retain the cost of a discovery
 
 A failed study could receive completion credit. Life paths now checks for a new technique. Sealed finds must survive age, occupy at most one local slot and warn an untrained reader before opening. See the [earlier ages checks](../AGES.md).

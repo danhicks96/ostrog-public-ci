@@ -13,7 +13,8 @@ signal confirmed(setup: Dictionary)
 
 const COUNT := 10
 const STARTING := 3
-const PAGES := ["Who watches", "Arrival region", "The peoples", "Who came through", "What they hold", "Begin"]
+const CrossingArt := preload("res://scripts/crossing_art.gd")
+const PAGES := ["Opening", "Arrival region", "Peoples", "Travellers", "Beliefs", "Review"]
 const RARITIES := ["common", "uncommon", "rare", "legendary"]
 const ValleyPreview := preload("res://scripts/valley_preview.gd")
 const Rules := preload("res://scripts/rules.gd")
@@ -55,7 +56,13 @@ var peoples_list: VBoxContainer
 var page := 0
 
 var title_l: Label
-var steps_l: Label
+var steps_l: HBoxContainer
+var progress: Label
+var quick: Button
+var page_scroll: ScrollContainer
+var previous_page := 0
+var swapping := -1
+var show_backgrounds := false
 var body: VBoxContainer
 var status: Label
 var back_button: Button
@@ -94,6 +101,10 @@ func _ready() -> void:
 	for state in ["normal","hover","focus"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color("1e3640") if state == "normal" else Color("305057")
+		if state == "focus":
+			style.bg_color = Color.TRANSPARENT
+			style.border_color = Color("e6c682")
+			style.set_border_width_all(2)
 		style.set_corner_radius_all(4)
 		style.content_margin_left = 9
 		style.content_margin_right = 9
@@ -119,16 +130,32 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 
+	var header := HBoxContainer.new()
+	column.add_child(header)
 	title_l = Label.new()
-	title_l.add_theme_font_size_override("font_size", 26)
+	title_l.text = "O S T R O G"
+	title_l.add_theme_font_size_override("font_size", 24)
 	title_l.add_theme_color_override("font_color", Color("f6e3bd"))
-	column.add_child(title_l)
-	steps_l = Label.new()
-	steps_l.add_theme_color_override("font_color", Color(0.55, 0.6, 0.68))
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title_l)
+	progress = Label.new()
+	progress.add_theme_color_override("font_color",Color("a5c8ca"))
+	header.add_child(progress)
+	steps_l = HBoxContainer.new()
 	column.add_child(steps_l)
+	for i in PAGES.size():
+		var step := Button.new()
+		step.text = "%02d     %s" % [i+1,PAGES[i]]
+		step.toggle_mode = true
+		step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		step.custom_minimum_size.y = 39
+		step.pressed.connect(func(): goto(i))
+		steps_l.add_child(step)
 
 	var scroll := ScrollContainer.new()
+	page_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 	body = VBoxContainer.new()
@@ -140,14 +167,35 @@ func _ready() -> void:
 	column.add_child(actions)
 	back_button = Button.new()
 	back_button.text = "Back"
-	back_button.pressed.connect(func(): goto(page - 1))
+	back_button.custom_minimum_size = Vector2(115,44)
+	back_button.pressed.connect(func(): goto(previous_page if page == 5 else page-1))
 	actions.add_child(back_button)
 	next_button = Button.new()
 	next_button.pressed.connect(_next)
-	actions.add_child(next_button)
+	next_button.custom_minimum_size = Vector2(232,44)
+	_primary(next_button)
 	status = Label.new()
 	status.add_theme_color_override("font_color", Color(0.75, 0.79, 0.85))
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	actions.add_child(status)
+	quick = Button.new()
+	quick.custom_minimum_size = Vector2(190,44)
+	quick.text = "Review current choices"
+	quick.tooltip_text = "Skip the remaining steps. You can still change anything before the crossing."
+	quick.pressed.connect(func(): goto(5))
+	actions.add_child(quick)
+	actions.add_child(next_button)
+
+func _primary(b: Button) -> void:
+	for key in ["normal","hover","pressed"]:
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color("efd099") if key=="normal" else Color("ffe4ac")
+		bg.set_corner_radius_all(5)
+		b.add_theme_stylebox_override(key,bg)
+		b.add_theme_color_override("font_"+key+"_color",Color("10242b"))
+	b.add_theme_color_override("font_color",Color("10242b"))
+	b.add_theme_color_override("font_focus_color",Color("10242b"))
 
 ## A New game. Without a seed (p_seed < 0) the valley is a fresh random one each time (#559);
 ## going back and forth through the pages keeps it, and the place chosen on the world map.
@@ -183,21 +231,29 @@ static func roll_seed() -> int:
 	return rng.randi_range(0, SEED_MAX)
 
 func goto(p: int) -> void:
-	page = clampi(p, 0, PAGES.size() - 1)
+	var old := page
+	page = clampi(p,0,PAGES.size()-1)
+	if old != 5 and page == 5:
+		previous_page = old
+	if page != old:
+		page_scroll.scroll_vertical = 0
+		swapping = -1
 	for c in body.get_children():
+		body.remove_child(c)
 		c.queue_free()
 	cards_root = null
 	preview_rect = null
 	world_rect = null
 	world_note = null
 	sliders = []
-	title_l.text = "Ostrog: %s" % PAGES[page]
-	var marks := []
-	for k in PAGES.size():
-		marks.append(("[%s]" if k == page else "%s") % PAGES[k])
-	steps_l.text = "  ·  ".join(marks)
-	back_button.disabled = page == 0
-	next_button.text = "Begin" if page == PAGES.size() - 1 else "Next"
+	progress.text = "WORLD SETUP     /     %d OF %d" % [page+1, PAGES.size()]
+	for i in PAGES.size():
+		var step := steps_l.get_child(i) as Button
+		step.set_pressed_no_signal(i==page)
+		step.add_theme_color_override("font_pressed_color", Color("ffdda2"))
+	back_button.visible = page > 0
+	quick.visible = page < 4 and swapping < 0
+	next_button.text = "Begin the crossing" if page == 5 else "Next    ·    "+PAGES[page+1]
 	status.text = ""
 	match page:
 		0: _deity_page()
@@ -220,11 +276,19 @@ func _validate() -> void:
 	status.add_theme_color_override("font_color", Color(0.75, 0.79, 0.85))
 	if page == 3:
 		ok = chosen.size() == STARTING
-		status.text = "%d chosen; three came through here." % chosen.size()
+		status.text = "%d of 3 selected   ·   Choose a traveller to replace one of the three." % chosen.size() if chosen.size()==3 else "%d of 3 selected   ·   Choose %d more." % [chosen.size(), 3-chosen.size()]
+		if swapping >= 0:
+			ok = false
+			status.text = "Choose a highlighted traveller to replace, or cancel the swap."
 	# A world nobody could live in cannot begin (#147, set AF step 3): say so before Begin.
+	if page == 0:
+		status.text = "Keep the defaults and review, or choose where the three arrive."
+	if page == 5 and chosen.size() != STARTING:
+		ok = false
+		status.text = "Select three people on the Travellers page before beginning."
 	if page == PAGES.size() - 1 and sim.peoples_preview(seed_v, _peoples_setup()).is_empty():
 		ok = false
-		status.text = "Nobody could live in that world: go back to the peoples and leave in a kind that lives above ground."
+		status.text = "Open Peoples and include at least one kind that lives above ground."
 		status.add_theme_color_override("font_color", Color(0.95, 0.6, 0.5))
 	next_button.disabled = not ok
 
@@ -240,9 +304,10 @@ func _para(text: String, colour := Color(0.82, 0.85, 0.9), size := 14) -> Label:
 func _panel(selected: bool) -> PanelContainer:
 	var p := PanelContainer.new()
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.10, 0.12, 0.15, 0.95) if selected else Color(0.06, 0.07, 0.09, 0.9)
-	bg.border_color = Color(0.55, 0.72, 0.95, 0.9) if selected else Color(0.2, 0.22, 0.26, 0.8)
 	bg.set_border_width_all(2 if selected else 1)
+	bg.set_corner_radius_all(7)
+	bg.bg_color = Color("193943") if selected else Color("142832")
+	bg.border_color = Color("e7c58b") if selected else Color("30505c")
 	bg.content_margin_left = 12; bg.content_margin_right = 12
 	bg.content_margin_top = 10; bg.content_margin_bottom = 10
 	p.add_theme_stylebox_override("panel", bg)
@@ -257,42 +322,61 @@ func _deity_page() -> void:
 	opening.add_item("Classic arrival")
 	opening.select(0 if premise == "missing_seven" else 1)
 	opening.accessibility_name = "Opening scenario"
+	opening.custom_minimum_size.y = 290
+	opening.tooltip_text = "Change opening scenario"
+	opening.add_theme_color_override("font_color",Color.TRANSPARENT)
 	body.add_child(opening)
-	var story := _para("")
-	body.add_child(story)
+	var art := CrossingArt.new()
+	opening.add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var content := VBoxContainer.new()
+	art.add_child(content)
+	content.position = Vector2(36,30)
+	content.add_theme_constant_override("separation",10)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var category := _para("OPENING SCENARIO       /       CHANGE  ▾",Color("a7dedd"),15)
+	var heading := _para("",Color("ffe7b6"),44)
+	var story := _para("",Color("ebf1ee"),19)
+	var guide := _para("Follow their choices, hear their stories and see what they build.", Color("acd3d2"),16)
+	for line in [category,heading,story,guide]:
+		line.custom_minimum_size.x = 650
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content.add_child(line)
 	var choose_opening := func(index: int):
 		premise = "missing_seven" if index == 0 else "classic"
-		story.text = "Only three reach the stone together. Each wants to learn what happened to the other seven. They decide when to search and what to tell one another. Press M in the region to read their accounts." if index == 0 else "Three arrive together. The others live their own lives in the region. Chance encounters and rumors can bring them together."
+		heading.text = opening.get_item_text(index)
+		story.text = "Ten stepped through the portal. Three reached the stone together. What happened to the other seven? Each survivor decides when to search and whom to believe." if index==0 else "Three travellers reach the stone together. The others are scattered across the region. A chance meeting or a rumour may bring them back together."
 	opening.item_selected.connect(choose_opening)
 	choose_opening.call(opening.selected)
-	body.add_child(_para("Ten came through the portal into a region that was lived in long before " \
-		+ "them. Something watches it, and has watched it all along. It sends nothing; it leans " \
-		+ "on what the world already does. Choose who."))
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 12)
-	row.add_theme_constant_override("v_separation", 12)
+	opening.mouse_entered.connect(func(): category.add_theme_color_override("font_color",Color("ffdc94")))
+	opening.mouse_exited.connect(func(): category.add_theme_color_override("font_color",Color("a7dedd")))
+	body.add_child(_para("Who watches this world?", Color("ffe3ad"),22))
+	body.add_child(_para("The watcher shapes the region's history and weather. The people make their own decisions.",Color("b6cfd1"),16))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
 	body.add_child(row)
 	for d in sim.deities():
 		var key := String(d["key"])
 		var card := _panel(key == deity)
-		card.custom_minimum_size = Vector2(300, 170)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(300, 172)
 		var col := VBoxContainer.new()
 		card.add_child(col)
 		var n := Label.new()
 		n.text = "%s, %s" % [d["name"], d["title"]]
 		n.add_theme_font_size_override("font_size", 18)
 		col.add_child(n)
-		var a := _para(String(d["about"]), Color(0.78, 0.8, 0.84), 13)
+		var a := _para(String(d["about"]).replace("Valleys under", "Regions under"), Color("c2d4da"), 15)
 		a.custom_minimum_size = Vector2(276, 0)
+		a.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		col.add_child(a)
 		var pick := Button.new()
-		pick.text = "Watching" if key == deity else "Choose"
+		pick.text = "✓  Selected" if key == deity else "Choose " + String(d["name"])
+		pick.add_theme_color_override("font_disabled_color",Color("f8d89c"))
 		pick.disabled = key == deity
 		pick.pressed.connect(func(): deity = key; goto(0))
 		col.add_child(pick)
 		row.add_child(card)
-	body.add_child(_para("The one you choose also watched the region's past, so the people who " \
-		+ "live beyond it may already have noticed what it does.", Color(0.6, 0.65, 0.72), 12))
 
 # --- The valley -------------------------------------------------------------------------------
 
@@ -612,8 +696,7 @@ func _show_preview(entry: Dictionary) -> void:
 # --- Who came through -------------------------------------------------------------------------
 
 func _party_page() -> void:
-	body.add_child(_para("Ten came through. Only three of you are here together; the rest were " \
-		+ "thrown elsewhere, alive or dead, nobody here knows which. Choose the three who begin."))
+	body.add_child(_para("Choose who arrives together. The others are scattered across the region. Rerolling changes a person’s background and skills."))
 	var reroll_all := Button.new()
 	reroll_all.text = "Reroll all ten"
 	reroll_all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -621,7 +704,15 @@ func _party_page() -> void:
 		for i in COUNT:
 			rerolls[i] = int(rerolls[i]) + 1
 		goto(3))
-	body.add_child(reroll_all)
+	var actions := HBoxContainer.new()
+	body.add_child(actions)
+	var past := Button.new()
+	past.text = "Hide backgrounds" if show_backgrounds else "Show backgrounds"
+	past.pressed.connect(func():
+		show_backgrounds = not show_backgrounds
+		goto(3))
+	actions.add_child(past)
+	actions.add_child(reroll_all)
 	cards_root = GridContainer.new()
 	var view_size := get_viewport_rect().size
 	cards_root.columns = clampi(int(maxf(view_size.x - 56.0, 320.0) / 220.0), 2, 5)
@@ -634,11 +725,14 @@ func _party_page() -> void:
 func _toggle(i: int) -> void:
 	if chosen.has(i):
 		chosen.erase(i)
+		if swapping >= 0:
+			chosen.append(swapping)
+			swapping = -1
 	elif chosen.size() < STARTING:
 		chosen.append(i)
 	else:
+		swapping = -1 if swapping == i else i
 		goto(3)
-		status.text = "Only three came through here. Let one of them go first."
 		return
 	goto(3)
 
@@ -647,11 +741,14 @@ func _card(card: Dictionary) -> Control:
 	var root := _panel(chosen.has(i))
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.custom_minimum_size = Vector2(160, 130)
+	if i==swapping:
+		root.modulate = Color("a0ffed")
 	var col := VBoxContainer.new()
 	root.add_child(col)
 	var name_l := Label.new()
 	name_l.text = "%s" % card["name"]
-	name_l.add_theme_font_size_override("font_size", 14)
+	name_l.add_theme_font_size_override("font_size", 17)
+	if chosen.has(i): name_l.add_theme_color_override("font_color",Color("ffda94"))
 	col.add_child(name_l)
 	var age_l := Label.new()
 	age_l.text = "%d years · %s" % [int(card["age"]), card["traits"]]
@@ -667,18 +764,23 @@ func _card(card: Dictionary) -> Control:
 		sk.add_theme_color_override("font_color", Color(0.66, 0.7, 0.76))
 		col.add_child(sk)
 	# Who they were: a few lines of the life they lived before the portal.
-	for line in card.get("past", []):
+	for line in card.get("past", []) if show_backgrounds else []:
 		var pl := Label.new()
 		pl.text = line
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pl.custom_minimum_size = Vector2(140, 0)
-		pl.add_theme_font_size_override("font_size", 11)
+		pl.add_theme_font_size_override("font_size", 13)
 		pl.add_theme_color_override("font_color", Color(0.85, 0.78, 0.65))
 		col.add_child(pl)
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(space)
 	var row := HBoxContainer.new()
 	col.add_child(row)
 	var pick := Button.new()
-	pick.text = "Here" if chosen.has(i) else "Choose"
+	pick.text = "Remove" if chosen.has(i) else ("Swap in" if chosen.size()==3 else "Choose")
+	if swapping >= 0:
+		pick.text = "Replace" if chosen.has(i) else ("Cancel" if i==swapping else "Swap in")
 	pick.pressed.connect(func(): _toggle(i))
 	row.add_child(pick)
 	var roll := Button.new()
@@ -807,35 +909,58 @@ func _summary_page() -> void:
 	for d in sim.deities():
 		if String(d["key"]) == deity:
 			d_name = "%s, %s" % [d["name"], d["title"]]
-	var names := []
 	var cards: Array = sim.survivor_cards(seed_v, PackedInt64Array(rerolls))
-	for card in cards:
-		if chosen.has(int(card["index"])):
-			names.append(String(card["name"]))
 	var common := []
 	for t in sim.ideology_topics():
 		var v: int = int(held[String(t["key"])])
 		if v != 0:
 			common.append(String(t["for"] if v > 0 else t["against"]))
 	var p: Dictionary = sim.valley_character(seed_v, _chosen_character(), region_v)
-	body.add_child(_para("Watched by %s." % d_name, Color(0.9, 0.9, 0.92), 16))
-	body.add_child(_para("Region %d, %s." % [seed_v, p["label"]]))
-	body.add_child(_para("%s of the region's past, with %d years of world chronicles." % ["No years" if history_years == 0 else "%d years" % history_years, realm_years]))
-	body.add_child(_para(("The Missing Seven" if premise == "missing_seven" else "Classic arrival") + "  ·  %s come through together." % ", ".join(names)))
-	body.add_child(_para("They hold in common: %s." % ("nothing beyond what each has lived" if common.is_empty() else "; ".join(common))))
+	body.add_child(_para("The Missing Seven" if premise == "missing_seven" else "Classic arrival",Color("ffe4b0"),32))
+	var landing := region_v if region_v >= 0 else int(sim.world_preview(seed_v)["region"])
+	body.add_child(_para("World seed %d    /    Region %d    /    %s    /    Watched by %s" % [seed_v,landing,p["label"],d_name],Color("c2d8dd"),16))
+	body.add_child(_para("ARRIVING TOGETHER",Color("a5dad4"),15))
+	var party := HBoxContainer.new()
+	party.add_theme_constant_override("separation",12)
+	body.add_child(party)
+	for card in cards:
+		if not chosen.has(int(card["index"])):
+			continue
+		var panel := _panel(false)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		party.add_child(panel)
+		var details := VBoxContainer.new()
+		panel.add_child(details)
+		var lines := [
+			_para("%s   ·   %d years" % [card["name"],card["age"]],Color("ffe3ad"),19),
+			_para(String(card["traits"]),Color("bacdd4"),15),
+			_para("   /   ".join(card["skills"]),Color("abdbd5"),14)]
+		for line in lines:
+			line.custom_minimum_size.x = 180
+			details.add_child(line)
+	body.add_child(_para("Shared beliefs    /    "+("Each brings their own" if common.is_empty() else ", ".join(common)),Color("c2d8dd"),15))
+	body.add_child(_para("LIFE IN THE REGION",Color("a5dad4"),15))
 	var initiative := CheckBox.new()
 	initiative.text = "Enhanced decisions (experimental)"
 	initiative.button_pressed = enhanced
 	initiative.toggled.connect(func(on): enhanced = on)
 	body.add_child(initiative)
+	body.add_child(_para("People can initiate projects, weigh personal and shared needs, and ask each other for help. Open Why? to see what shaped a choice.", Color("b7cbd1"),15))
 	var lives := CheckBox.new()
-	lives.text = "Life paths  ·  Training, families and %d years of earlier ages" % ancient_years
+	lives.text = "Life paths"
 	lives.button_pressed = lifepaths
-	lives.toggled.connect(func(on): lifepaths = on)
 	body.add_child(lives)
-	body.add_child(_para("Open Legends with L to trace earlier societies and the works they left. Inhabitants must discover surviving copies themselves.", Color("acc7c6"),13))
-	body.add_child(_para("Let people act on personal goals, learn from setbacks and ask each other for help. Select a person and open Why? to see what shaped a choice. The world keeps this setting when saved.", Color(0.70, 0.78, 0.86), 13))
-	body.add_child(_para("Making the world runs the region's past first; it takes a moment.", Color(0.6, 0.65, 0.72), 12))
+	var note := _para("",Color("b7cbd1"),15)
+	body.add_child(note)
+	var describe := func(on: bool):
+		lifepaths = on
+		note.text = "Track careers, rare classes, pregnancy and childhood." if on else "Life paths and earlier ages are off. Local history and annual chronicles still run."
+		if on and ancient_years > 0:
+			note.text += " Earlier ages cover %d years. People may find and study surviving records." % ancient_years
+	lives.toggled.connect(describe)
+	describe.call(lifepaths)
+	body.add_child(_para("The world will recount %d years of annual chronicles and %d years of local history before the crossing." % [realm_years,history_years],Color("a5dad4"),15))
+	status.text = "Use the tabs to edit any choice before you begin."
 
 func setup() -> Dictionary:
 	var ordered := chosen.duplicate()
@@ -862,6 +987,8 @@ func setup() -> Dictionary:
 	}
 
 func _begin() -> void:
+	if chosen.size()!=STARTING or (page==5 and next_button.disabled):
+		return
 	confirmed.emit(setup())
 
 ## The world could not be made as chosen (#147): show why, on the page it concerns, and stay.
