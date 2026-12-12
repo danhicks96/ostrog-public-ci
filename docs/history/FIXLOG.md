@@ -4,6 +4,10 @@
 
 One event could appear in the feed, above the map and over the people involved. The new [Quiet view](../FIRST-WATCH.md) opens with one strip. The full interface stays available through Details. [Mouse checks](../../tools/click_session.gd) exercise both layouts and use More to reach secondary controls.
 
+## 2026-12-12 — Windows rehearsal artwork (#1086)
+
+Pillow on Windows compressed identical sprites differently and stopped the source build. The developer bootstrap can verify the dimensions and decoded RGBA channels for all 2,782 PNGs, including the 113 protected fallback sprites. The references came from files verified against the existing byte manifest. Strict byte checks remain in the Linux build and release provenance. The [source tests](../../tools/tests/source_assets_test.py) exercise a second compression level and reject a changed channel or image shape.
+
 ## 2026-12-12 — recognising a traveller
 
 The old portrait had a different silhouette from the map and could show a head dressing for an unrelated injury. The roster, sheet and regular map now use the same drawing code. The [client check](../../tools/tests/first_watch.gd) also verifies that a reused drawing sheds its last occupant’s injuries.

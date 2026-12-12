@@ -792,7 +792,11 @@ OUT32 = os.path.join(ROOT, 'godot', 'assets', 'items32')
 def main():
     # FIXLOG 2026-11-19: preserve protected fallback slots; validate before any write.
     import replacement_policy
-    protected = replacement_policy.audit()
+    pixels = None
+    if '--rehearsal' in sys.argv:
+        from rehearsal_png import references
+        pixels = references()
+    protected = replacement_policy.audit(pixels)
     os.makedirs(OUT, exist_ok=True)
     for name, tpl in ICONS.items():
         if "godot/assets/items/" + name + ".png" in protected:
