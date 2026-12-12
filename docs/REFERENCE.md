@@ -98,6 +98,12 @@ expected hashes and refuses to overwrite existing media. Generate sound afterwar
 On later runs reuse those files. If the initial generation fails, check the dependency
 versions and retry in a clean checkout. Keep any local art you are working on.
 
+Verify the PNGs with `--check` before adding audio. Windows source builds accept
+a different PNG encoding only when the dimensions and decoded RGBA pixels match
+the pinned reference. Use `--rehearsal` to run this check on Linux. The default
+Linux check and `--exact` on either platform require identical file bytes.
+Release provenance still requires the original hashes.
+
 **Windows x64, PowerShell.** Install the MSVC C++ build tools with a Windows SDK.
 Use the path to your Godot console executable if it differs from the example.
 
@@ -105,6 +111,7 @@ Use the path to your Godot console executable if it differs from the example.
 py -3 -m venv .tools/docenv
 .tools\docenv\Scripts\python.exe -m pip install -r tools\requirements-ci-art.txt
 .tools\docenv\Scripts\python.exe tools\ci_source_assets.py
+.tools\docenv\Scripts\python.exe tools\ci_source_assets.py --check
 .tools\docenv\Scripts\python.exe tools\audio\sfx.py
 .tools\docenv\Scripts\python.exe tools\audio\music.py
 cargo build --locked --release -p hf-godot
@@ -121,6 +128,7 @@ $engine = ".tools\godot4.exe"
 python3 -m venv .tools/docenv
 .tools/docenv/bin/python -m pip install -r tools/requirements-ci-art.txt
 .tools/docenv/bin/python tools/ci_source_assets.py
+.tools/docenv/bin/python tools/ci_source_assets.py --check
 .tools/docenv/bin/python tools/audio/sfx.py
 .tools/docenv/bin/python tools/audio/music.py
 cargo build --locked --release -p hf-godot
