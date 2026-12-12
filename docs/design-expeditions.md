@@ -72,7 +72,7 @@ fields (D14, no format bump).
   overworld events.
 - Gates: `caravan_lost_leaves_history`, `expedition_memories_consolidate`, and a seeded
   30-day run (3 seeds) showing expeditions alongside trade, splits and customs — the row 5
-  evidence. Soak metrics recorded in STATUS.md.
+  evidence. Record the soak metrics and build in [STATUS.md](STATUS.md).
 
 ## 10d — Presentation (the Windows edge)
 

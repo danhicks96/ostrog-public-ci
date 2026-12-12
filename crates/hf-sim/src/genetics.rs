@@ -114,11 +114,22 @@ impl Genome {
 
     /// Each locus comes from one parent; a few mutate by a bounded step; rarely a large jump.
     pub fn inherit(mother: &Genome, father: &Genome, r: &mut ChaCha8Rng) -> Genome {
+        Self::inherit_pair(mother, father, r).0
+    }
+
+    pub(crate) fn inherit_pair(
+        mother: &Genome,
+        father: &Genome,
+        r: &mut ChaCha8Rng,
+    ) -> (Genome, [u8; LOCI]) {
         let mut g = Genome::default();
-        for i in 0..LOCI {
+        let mut alternate = [0; LOCI];
+        for (i, other) in alternate.iter_mut().enumerate() {
             let base = if r.gen_bool(0.5) {
+                *other = father.loci[i];
                 mother.loci[i]
             } else {
+                *other = mother.loci[i];
                 father.loci[i]
             };
             let roll: f32 = r.gen();
@@ -150,7 +161,7 @@ impl Genome {
             };
             g.body[k] = v.clamp(0, 255) as u8;
         }
-        g
+        (g, alternate)
     }
 
     fn fb(&self, k: usize) -> f32 {

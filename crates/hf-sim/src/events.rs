@@ -1615,6 +1615,18 @@ pub enum EventKind {
         agent: AgentId,
         of: crate::mind::fears::FearOf,
     },
+    /// Appended (OST-119): a place whose hosts the valley beat three times in a year has set
+    /// its grudge aside for now (threat.rs `sites_daily`).
+    GrudgeSetAside {
+        site: String,
+    },
+    /// Appended (OST-228): `teller`, who saw `dead` die, found `kin` of theirs and told them
+    /// (accounts.rs `break_news`).
+    BrokeTheNews {
+        teller: AgentId,
+        kin: AgentId,
+        dead: AgentId,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1694,7 +1706,7 @@ impl Event {
             }
             Shifted { agent } => vec![*agent],
             Rose { beast, .. } => vec![*beast],
-            Routed { .. } => vec![],
+            Routed { .. } | GrudgeSetAside { .. } => vec![],
             SocietyFormed { against, .. } => vec![*against],
             Betrayed { by, to, .. } => vec![*by, *to],
             NewStone { agent, .. } => vec![*agent],
@@ -1776,6 +1788,7 @@ impl Event {
                 teller, listener, ..
             } => vec![*teller, *listener],
             GraveRead { agent, .. } => vec![*agent],
+            BrokeTheNews { teller, kin, .. } => vec![*teller, *kin],
             RoleLeft { agent, .. } => vec![*agent],
             Thinned { agent, .. } => vec![*agent],
             CameOver { agent } => vec![*agent],
@@ -2055,6 +2068,8 @@ impl Event {
             Fought { .. } => "fought",
             StoodAgainst { .. } => "stood_against",
             Routed { .. } => "routed",
+            GrudgeSetAside { .. } => "grudge_set_aside",
+            BrokeTheNews { .. } => "broke_the_news",
             Shifted { .. } => "shifted",
             Rose { .. } => "rose",
             SocietyFormed { .. } => "society_formed",

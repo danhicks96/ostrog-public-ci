@@ -102,3 +102,41 @@ func image(p: Dictionary) -> Image:
 			if absi(dx) + absi(dy) <= 2:
 				img.set_pixel(clampi(f.x + dx, 0, w - 1), clampi(f.y + dy, 0, h - 1), PORTAL)
 	return img
+
+## Keep the survey at native resolution for queries. This display copy adds
+## individual crowns and a ring centred on the same founding tile.
+func relief(p: Dictionary) -> Image:
+	var w := int(p.width)
+	var h := int(p.height)
+	var plants: PackedByteArray = p.plants
+	var ground := p.duplicate()
+	var bare := PackedByteArray()
+	bare.resize(plants.size())
+	ground.plants = bare
+	var img := image(ground)
+	var unit := 8
+	img.resize(w*unit,h*unit,Image.INTERPOLATE_CUBIC)
+	for i in plants.size():
+		if not plants[i]: continue
+		var x := i%w
+		var y := i/w
+		var color = _canopy(plants[i],x,y)
+		if color == null: continue
+		var cx := x*unit+4
+		var cy := y*unit+4
+		for dy in range(-4,5):
+			for dx in range(-4,5):
+				var r := dx*dx+dy*dy
+				if r<=15:
+					var c: Color = color.lerp(Color("245438"),0.55)
+					if r>10: c=c.darkened(0.36)
+					elif dx+dy<0: c=c.lightened(0.29)
+					img.set_pixel(cx+dx,cy+dy,c)
+	var f: Vector3i = p.founding
+	for y in range(-25,26):
+		for x in range(-25,26):
+			var d := sqrt(float(x*x+y*y))
+			if d<11 or (d>15 and d<24):
+				var marker := PORTAL if d<11 else (Color("f8deb1") if d>17 and d<22 else Color("332b29"))
+				img.set_pixel(clampi(f.x*unit+4+x,0,w*unit-1),clampi(f.y*unit+4+y,0,h*unit-1),marker)
+	return img

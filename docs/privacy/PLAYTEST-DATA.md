@@ -1,13 +1,12 @@
 # What Ostrog collects from playtests, and why
 
-Epic #682, work package WP-09 (not included in this source snapshot). This file is the **register**:
-the single source of truth for everything the game may send. The in-game "What we collect" page, the
-download-page text and the report schema are generated from it (the companion
-[FILES-ON-YOUR-COMPUTER.md](FILES-ON-YOUR-COMPUTER.md) explains every file the install creates), and a CI check fails if they disagree
-(slice 9.9). If a field is not in this table, the game must not collect or send it.
+**Proposed register.** This document describes possible future playtest reporting.
+The maintainer must approve the field list before any playtest data can be collected.
+A field absent from the approved list cannot be collected or sent. The proposed
+in-game disclosure, download page and report schema must agree with this list.
 
-Status of this register: **proposed**. The maintainer signs off the field list in slice 9.1; until then nothing
-in the game may collect anything.
+For a description of local saves, settings and update files, see
+[Files on your computer](FILES-ON-YOUR-COMPUTER.md).
 
 ## Principles
 1. **Opt-in.** Nothing is recorded for sending, and nothing is sent, until the player says yes on a

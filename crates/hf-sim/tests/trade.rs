@@ -346,7 +346,7 @@ fn a_trade_shows_on_the_map_and_the_settlements_page() {
     let k = (0..w.overworld.sites.len())
         .filter(|i| w.overworld.sites[*i].realm_site.is_some() && w.overworld.sites[*i].people > 0)
         .max_by_key(|i| far(&w.overworld.sites[*i]))
-        .expect("a settlement of the world beside the valley");
+        .expect("a settlement of the world beside the region");
     assert!(
         far(&w.overworld.sites[k]) >= 2,
         "a settlement two regions off"
@@ -365,7 +365,7 @@ fn a_trade_shows_on_the_map_and_the_settlements_page() {
     let page = hf_sim::view::legends::page(&w, &c, &format!("site:{rs}"));
     assert!(page.contains("They hold for trade:"), "{page}");
     assert!(
-        page.contains(&format!("A caravan from the valley traded {took} logs for")),
+        page.contains(&format!("A caravan from the region traded {took} logs for")),
         "{page}"
     );
 }

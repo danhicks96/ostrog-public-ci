@@ -125,7 +125,7 @@ fn bar(w: &World, a: &Agent, d: &Designation, now: u64) -> Option<usize> {
     None
 }
 
-/// "waiting for 3 stone; none lies anywhere in the valley", when a material still to be
+/// "waiting for 3 stone; none lies anywhere in the region", when a material still to be
 /// brought exists nowhere on the ground (decide.rs: such a site is not a job yet).
 fn materials_nowhere(w: &World, d: &Designation) -> Option<String> {
     let (kind, need, want) = d.missing_wants().next()?;
@@ -148,7 +148,7 @@ fn materials_nowhere(w: &World, d: &Designation) -> Option<String> {
         None => label.to_string(),
     };
     Some(format!(
-        "waiting for {need} {what}; none lies anywhere in the valley"
+        "waiting for {need} {what}; none lies anywhere in the region"
     ))
 }
 

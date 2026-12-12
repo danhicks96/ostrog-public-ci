@@ -1,5 +1,7 @@
 //! #926: what the hours spent "loitering" (23.8% of them, seeds 5-8) actually were, and when in
 //! the day work happens. Steps and prints only; the tally itself is `view::day_shape::DayShape`.
+//! After the hours, #436: the person-hours a day spent loitering or idle after a failed start or
+//! walk, by reason, and their share of all loitering.
 //!
 //! Run: cargo run --release -p hf-sim --example day_shape [days] [seed]
 
@@ -26,7 +28,7 @@ fn main() {
     for _ in 0..ticks {
         w.step();
         debuglog::flush();
-        read_at = read_decisions(&log_path, read_at, &mut day_shape);
+        read_at = read_rows(&log_path, read_at, &mut day_shape);
         day_shape.observe_tick(&w);
     }
     debuglog::disable();
@@ -43,11 +45,56 @@ fn main() {
             println!("  {label}: {hours:.2} h");
         }
     }
+
+    let per_day = |h: f64| h / days.max(1) as f64;
+    let people = per_day((0..24).map(|h| report.total(h)).sum::<f64>()) / 24.0;
+    let loitering = report.all_day("loitering");
+    println!("after a failure (person-hours a day; {people:.1} people on average):");
+    let mut reasons: Vec<&str> = report
+        .after_failure
+        .iter()
+        .map(|(r, _, _)| r.as_str())
+        .collect();
+    reasons.dedup();
+    let (mut lo_sum, mut idle_sum) = (0.0, 0.0);
+    for reason in reasons {
+        let lo = report.after_failure(reason, "loitering");
+        let idle = report.after_failure(reason, "idle");
+        lo_sum += lo;
+        idle_sum += idle;
+        println!(
+            "  {reason}: {:.2} loitering + {:.2} idle = {:.2}",
+            per_day(lo),
+            per_day(idle),
+            per_day(lo + idle)
+        );
+    }
+    println!(
+        "failures cost {:.1} person-hours a day ({:.2} a person), {:.1}% of loitering ({:.1} of {:.1})",
+        per_day(lo_sum + idle_sum),
+        per_day(lo_sum + idle_sum) / people.max(1e-9),
+        100.0 * lo_sum / loitering.max(1e-9),
+        per_day(lo_sum),
+        per_day(loitering)
+    );
 }
 
-/// Read every `decide` line appended to the log since byte `from`, feeding each into
-/// `day_shape.observe_decision`; returns the new read offset.
-fn read_decisions(path: &std::path::Path, from: u64, day_shape: &mut DayShape) -> u64 {
+/// Read every line appended to the log since byte `from`, in order: each `decide` line into
+/// `day_shape.observe_decision`, each `plan_failed` and `abandoned` line (bar a plan dropped
+/// for a need, "interrupted by ...", which is not a failure) into `observe_failure` by its
+/// reason. Returns the new read offset.
+fn read_rows(path: &std::path::Path, from: u64, day_shape: &mut DayShape) -> u64 {
+    if fs::metadata(path).map_or(0, |m| m.len()) < from {
+        // The log passed `debuglog::MAX_BYTES` since the last read and was moved to `<path>.1`:
+        // finish that one, then read the new file from its start.
+        read_lines(&path.with_extension("jsonl.1"), from, day_shape);
+        return read_lines(path, 0, day_shape);
+    }
+    read_lines(path, from, day_shape)
+}
+
+/// `read_rows` for one file: its lines from byte `from` to its end, which is returned.
+fn read_lines(path: &std::path::Path, from: u64, day_shape: &mut DayShape) -> u64 {
     let Ok(mut f) = fs::File::open(path) else {
         return from;
     };
@@ -63,16 +110,20 @@ fn read_decisions(path: &std::path::Path, from: u64, day_shape: &mut DayShape) -
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else {
             continue;
         };
-        if v.get("t").and_then(|t| t.as_str()) != Some("decide") {
-            continue;
-        }
         let Some(agent) = v.get("agent").and_then(|a| a.as_u64()) else {
             continue;
         };
-        let Some(chose) = v.get("chose").and_then(|c| c.as_str()) else {
-            continue;
-        };
-        day_shape.observe_decision(AgentId(agent as u32), chose);
+        let agent = AgentId(agent as u32);
+        let text = |k: &str| v.get(k).and_then(|c| c.as_str());
+        match (text("t"), text("chose"), text("reason")) {
+            (Some("decide"), Some(chose), _) => day_shape.observe_decision(agent, chose),
+            (Some("plan_failed" | "abandoned"), _, Some(reason))
+                if !reason.starts_with("interrupted by") =>
+            {
+                day_shape.observe_failure(agent, reason)
+            }
+            _ => {}
+        }
     }
     len
 }

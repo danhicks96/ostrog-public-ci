@@ -1,4 +1,6 @@
-# Ostrog: the handbook
+# Ostrog handbook · October 2026 archive
+
+> Historical snapshot. For current play see [First watch](FIRST-WATCH.md). For builds, controls and tests see [the reference](REFERENCE.md).
 
 Where the project is, where it is going, how it works, and how to carry it on.
 

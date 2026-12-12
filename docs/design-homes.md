@@ -1,10 +1,11 @@
 # Design: homes, shelter, materials and moving camp (milestone MH, C56 to C60)
 
-Written 2026-10-19 at the start of MH, from the maintainer's questions of 2026-10-19 and the answers checked
-against the code in docs/history/PLAN-NEXT.md section MH (what exists, with file and function, is there
-and is not repeated here). The rules that bind every part: nothing happens on a schedule or by
-order; each home, shelter, trip and move has a proposer and a recorded cause; no LLM; the world
-is deterministic; nothing is invented.
+This October 2026 design describes the original housing milestones. For the playable
+behavior, see [shelter through the first rain](FIRST-WATCH.md#shelter-through-the-first-rain).
+For open work, see [the household and shelter checks](WORK-QUEUES.md#first-gameplay-pass).
+
+The design goal is for each home, shelter, trip and move to have a proposer and a recorded
+cause. The simulation resolves the outcome locally and deterministically.
 
 ## 1. C56: walls keep their material
 

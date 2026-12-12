@@ -247,6 +247,10 @@ pub fn lay_to_rest(
             crate::accounts::buried(w, dead, death, ev, Some(by_id));
         }
     }
+    // Whoever laid them to rest now knows of the death (OST-228), and takes it to their kin.
+    if let Some(death) = death {
+        crate::accounts::laid(w, by_id, dead, death, in_absence);
+    }
     for &i in &living {
         let a = &mut w.agents[i];
         if a.rite != rite

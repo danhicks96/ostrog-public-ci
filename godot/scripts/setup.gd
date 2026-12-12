@@ -13,7 +13,8 @@ signal confirmed(setup: Dictionary)
 
 const COUNT := 10
 const STARTING := 3
-const PAGES := ["Who watches", "The valley", "The peoples", "Who came through", "What they hold", "Begin"]
+const CrossingArt := preload("res://scripts/crossing_art.gd")
+const PAGES := ["Opening", "Arrival region", "Peoples", "Travellers", "Beliefs", "Review"]
 const RARITIES := ["common", "uncommon", "rare", "legendary"]
 const ValleyPreview := preload("res://scripts/valley_preview.gd")
 const Rules := preload("res://scripts/rules.gd")
@@ -26,16 +27,21 @@ var rerolls: Array = []
 var chosen: Array = []
 var deity := "steady"
 var history_years := 150
+var enhanced := false
+var lifepaths := true
+var premise := "missing_seven"
 ## The region of the world map the valley is (-1: the one the seed would choose), and the
 ## world's age in years before the portal (M3).
 var region_v := -1
 var realm_years := 500
-var world_rect: TextureRect
+var ancient_years := 5000
+const Atlas := preload("res://scripts/atlas.gd")
+var world_rect: Atlas
+var survey: Label
 var world_note: Label
-var world_rgb := PackedByteArray()
+var atlas_data := PackedByteArray()
 var world_size := 0
 var world_seed := -1
-const WORLD_SCALE := 1.5
 var use_character := false
 var character := PackedFloat32Array([0.0, 0.0, 0.0])
 ## topic key -> -1, 0 or 1
@@ -50,13 +56,22 @@ var peoples_list: VBoxContainer
 var page := 0
 
 var title_l: Label
-var steps_l: Label
+var steps_l: HBoxContainer
+var progress: Label
+var quick: Button
+var page_scroll: ScrollContainer
+var previous_page := 0
+var swapping := -1
+var selected_traveller := 0
+var selected_tab := 0
+var sheet
+var portrait_assets = preload("res://scripts/assets.gd").new()
+var party_controls := []
 var body: VBoxContainer
 var status: Label
 var back_button: Button
 var next_button: Button
-var cards_root: GridContainer
-var card_scroll: ScrollContainer
+var cards_root: VBoxContainer
 var preview_rect: TextureRect
 var preview_lines: Label
 ## The valley pictures made this New game (#560), by seed, region and character, so going back
@@ -86,10 +101,25 @@ func _ready() -> void:
 	on.content_margin_top = 4; on.content_margin_bottom = 4
 	t.set_stylebox("pressed", "Button", on)
 	t.set_stylebox("hover_pressed", "Button", on)
+	for state in ["normal","hover","focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("1e3640") if state == "normal" else Color("305057")
+		if state == "focus":
+			style.bg_color = Color.TRANSPARENT
+			style.border_color = Color("e6c682")
+			style.set_border_width_all(2)
+		style.set_corner_radius_all(4)
+		style.content_margin_left = 9
+		style.content_margin_right = 9
+		style.content_margin_top = 5
+		style.content_margin_bottom = 5
+		t.set_stylebox(state,"Button",style)
+	on.bg_color = Color("305557")
+	on.border_color = Color("ddbf80")
 	theme = t
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.04, 0.05, 0.06, 0.97)
+	bg.color = Color("101c23")
 	add_child(bg)
 
 	var margin := MarginContainer.new()
@@ -103,15 +133,32 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 
+	var header := HBoxContainer.new()
+	column.add_child(header)
 	title_l = Label.new()
-	title_l.add_theme_font_size_override("font_size", 26)
-	column.add_child(title_l)
-	steps_l = Label.new()
-	steps_l.add_theme_color_override("font_color", Color(0.55, 0.6, 0.68))
+	title_l.text = "O S T R O G"
+	title_l.add_theme_font_size_override("font_size", 24)
+	title_l.add_theme_color_override("font_color", Color("f6e3bd"))
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title_l)
+	progress = Label.new()
+	progress.add_theme_color_override("font_color",Color("a5c8ca"))
+	header.add_child(progress)
+	steps_l = HBoxContainer.new()
 	column.add_child(steps_l)
+	for i in PAGES.size():
+		var step := Button.new()
+		step.text = "%02d     %s" % [i+1,PAGES[i]]
+		step.toggle_mode = true
+		step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		step.custom_minimum_size.y = 39
+		step.pressed.connect(func(): goto(i))
+		steps_l.add_child(step)
 
 	var scroll := ScrollContainer.new()
+	page_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 	body = VBoxContainer.new()
@@ -123,14 +170,35 @@ func _ready() -> void:
 	column.add_child(actions)
 	back_button = Button.new()
 	back_button.text = "Back"
-	back_button.pressed.connect(func(): goto(page - 1))
+	back_button.custom_minimum_size = Vector2(115,44)
+	back_button.pressed.connect(func(): goto(previous_page if page == 5 else page-1))
 	actions.add_child(back_button)
 	next_button = Button.new()
 	next_button.pressed.connect(_next)
-	actions.add_child(next_button)
+	next_button.custom_minimum_size = Vector2(232,44)
+	_primary(next_button)
 	status = Label.new()
 	status.add_theme_color_override("font_color", Color(0.75, 0.79, 0.85))
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	actions.add_child(status)
+	quick = Button.new()
+	quick.custom_minimum_size = Vector2(190,44)
+	quick.text = "Review current choices"
+	quick.tooltip_text = "Skip the remaining steps. You can still change anything before the crossing."
+	quick.pressed.connect(func(): goto(5))
+	actions.add_child(quick)
+	actions.add_child(next_button)
+
+func _primary(b: Button) -> void:
+	for key in ["normal","hover","pressed"]:
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color("efd099") if key=="normal" else Color("ffe4ac")
+		bg.set_corner_radius_all(5)
+		b.add_theme_stylebox_override(key,bg)
+		b.add_theme_color_override("font_"+key+"_color",Color("10242b"))
+	b.add_theme_color_override("font_color",Color("10242b"))
+	b.add_theme_color_override("font_focus_color",Color("10242b"))
 
 ## A New game. Without a seed (p_seed < 0) the valley is a fresh random one each time (#559);
 ## going back and forth through the pages keeps it, and the place chosen on the world map.
@@ -166,19 +234,32 @@ static func roll_seed() -> int:
 	return rng.randi_range(0, SEED_MAX)
 
 func goto(p: int) -> void:
-	page = clampi(p, 0, PAGES.size() - 1)
+	var old := page
+	page = clampi(p,0,PAGES.size()-1)
+	if old != 5 and page == 5:
+		previous_page = old
+	if page != old:
+		page_scroll.scroll_vertical = 0
+		swapping = -1
+	if is_instance_valid(sheet):
+		selected_tab = sheet.tab
+		sheet = null
 	for c in body.get_children():
+		body.remove_child(c)
 		c.queue_free()
 	cards_root = null
 	preview_rect = null
+	world_rect = null
+	world_note = null
 	sliders = []
-	title_l.text = "Ostrog: %s" % PAGES[page]
-	var marks := []
-	for k in PAGES.size():
-		marks.append(("[%s]" if k == page else "%s") % PAGES[k])
-	steps_l.text = "  ·  ".join(marks)
-	back_button.disabled = page == 0
-	next_button.text = "Begin" if page == PAGES.size() - 1 else "Next"
+	progress.text = "WORLD SETUP     /     %d OF %d" % [page+1, PAGES.size()]
+	for i in PAGES.size():
+		var step := steps_l.get_child(i) as Button
+		step.set_pressed_no_signal(i==page)
+		step.add_theme_color_override("font_pressed_color", Color("ffdda2"))
+	back_button.visible = page > 0
+	quick.visible = page < 4 and swapping < 0
+	next_button.text = "Begin the crossing" if page == 5 else "Next    ·    "+PAGES[page+1]
 	status.text = ""
 	match page:
 		0: _deity_page()
@@ -201,11 +282,19 @@ func _validate() -> void:
 	status.add_theme_color_override("font_color", Color(0.75, 0.79, 0.85))
 	if page == 3:
 		ok = chosen.size() == STARTING
-		status.text = "%d chosen; three came through here." % chosen.size()
+		status.text = "%d of 3 selected   ·   Choose a traveller to replace one of the three." % chosen.size() if chosen.size()==3 else "%d of 3 selected   ·   Choose %d more." % [chosen.size(), 3-chosen.size()]
+		if swapping >= 0:
+			ok = false
+			status.text = "Choose a highlighted traveller to replace, or cancel the swap."
 	# A world nobody could live in cannot begin (#147, set AF step 3): say so before Begin.
+	if page == 0:
+		status.text = "Keep the defaults and review, or choose where the three arrive."
+	if page == 5 and chosen.size() != STARTING:
+		ok = false
+		status.text = "Select three people on the Travellers page before beginning."
 	if page == PAGES.size() - 1 and sim.peoples_preview(seed_v, _peoples_setup()).is_empty():
 		ok = false
-		status.text = "Nobody could live in that world: go back to the peoples and leave in a kind that lives above ground."
+		status.text = "Open Peoples and include at least one kind that lives above ground."
 		status.add_theme_color_override("font_color", Color(0.95, 0.6, 0.5))
 	next_button.disabled = not ok
 
@@ -221,9 +310,10 @@ func _para(text: String, colour := Color(0.82, 0.85, 0.9), size := 14) -> Label:
 func _panel(selected: bool) -> PanelContainer:
 	var p := PanelContainer.new()
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.10, 0.12, 0.15, 0.95) if selected else Color(0.06, 0.07, 0.09, 0.9)
-	bg.border_color = Color(0.55, 0.72, 0.95, 0.9) if selected else Color(0.2, 0.22, 0.26, 0.8)
 	bg.set_border_width_all(2 if selected else 1)
+	bg.set_corner_radius_all(7)
+	bg.bg_color = Color("193943") if selected else Color("142832")
+	bg.border_color = Color("e7c58b") if selected else Color("30505c")
 	bg.content_margin_left = 12; bg.content_margin_right = 12
 	bg.content_margin_top = 10; bg.content_margin_bottom = 10
 	p.add_theme_stylebox_override("panel", bg)
@@ -232,34 +322,67 @@ func _panel(selected: bool) -> PanelContainer:
 # --- Who watches ------------------------------------------------------------------------------
 
 func _deity_page() -> void:
-	body.add_child(_para("Ten came through the portal into a valley that was lived in long before " \
-		+ "them. Something watches it, and has watched it all along. It sends nothing; it leans " \
-		+ "on what the world already does. Choose who."))
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 12)
-	row.add_theme_constant_override("v_separation", 12)
+	var opening := OptionButton.new()
+	opening.name = "OpeningScenario"
+	opening.add_item("The Missing Seven")
+	opening.add_item("Classic arrival")
+	opening.select(0 if premise == "missing_seven" else 1)
+	opening.accessibility_name = "Opening scenario"
+	opening.custom_minimum_size.y = 290
+	opening.tooltip_text = "Change opening scenario"
+	opening.add_theme_color_override("font_color",Color.TRANSPARENT)
+	body.add_child(opening)
+	var art := CrossingArt.new()
+	opening.add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var content := VBoxContainer.new()
+	art.add_child(content)
+	content.position = Vector2(36,30)
+	content.add_theme_constant_override("separation",10)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var category := _para("OPENING SCENARIO       /       CHANGE  ▾",Color("a7dedd"),15)
+	var heading := _para("",Color("ffe7b6"),44)
+	var story := _para("",Color("ebf1ee"),19)
+	var guide := _para("Follow their choices, hear their stories and see what they build.", Color("acd3d2"),16)
+	for line in [category,heading,story,guide]:
+		line.custom_minimum_size.x = 650
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content.add_child(line)
+	var choose_opening := func(index: int):
+		premise = "missing_seven" if index == 0 else "classic"
+		heading.text = opening.get_item_text(index)
+		story.text = "Ten stepped through the portal. Three reached the stone together. What happened to the other seven? Each survivor decides when to search and whom to believe." if index==0 else "Three travellers reach the stone together. The others are scattered across the region. A chance meeting or a rumour may bring them back together."
+	opening.item_selected.connect(choose_opening)
+	choose_opening.call(opening.selected)
+	opening.mouse_entered.connect(func(): category.add_theme_color_override("font_color",Color("ffdc94")))
+	opening.mouse_exited.connect(func(): category.add_theme_color_override("font_color",Color("a7dedd")))
+	body.add_child(_para("Who watches this world?", Color("ffe3ad"),22))
+	body.add_child(_para("The watcher shapes the region's history and weather. The people make their own decisions.",Color("b6cfd1"),16))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
 	body.add_child(row)
 	for d in sim.deities():
 		var key := String(d["key"])
 		var card := _panel(key == deity)
-		card.custom_minimum_size = Vector2(300, 170)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(300, 172)
 		var col := VBoxContainer.new()
 		card.add_child(col)
 		var n := Label.new()
 		n.text = "%s, %s" % [d["name"], d["title"]]
 		n.add_theme_font_size_override("font_size", 18)
 		col.add_child(n)
-		var a := _para(String(d["about"]), Color(0.78, 0.8, 0.84), 13)
+		var a := _para(String(d["about"]).replace("Valleys under", "Regions under"), Color("c2d4da"), 15)
 		a.custom_minimum_size = Vector2(276, 0)
+		a.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		col.add_child(a)
 		var pick := Button.new()
-		pick.text = "Watching" if key == deity else "Choose"
+		pick.text = "✓  Selected" if key == deity else "Choose " + String(d["name"])
+		pick.add_theme_color_override("font_disabled_color",Color("f8d89c"))
 		pick.disabled = key == deity
 		pick.pressed.connect(func(): deity = key; goto(0))
 		col.add_child(pick)
 		row.add_child(card)
-	body.add_child(_para("The one you choose also watched the valley's past, so the people who " \
-		+ "live beyond it may already have noticed what it does.", Color(0.6, 0.65, 0.72), 12))
 
 # --- The valley -------------------------------------------------------------------------------
 
@@ -268,13 +391,13 @@ func _valley_page() -> void:
 	top.add_theme_constant_override("separation", 18)
 	body.add_child(top)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(300, 0)
+	left.custom_minimum_size = Vector2(365, 0)
 	top.add_child(left)
 
 	var seed_row := HBoxContainer.new()
 	left.add_child(seed_row)
 	var sl := Label.new()
-	sl.text = "Valley"
+	sl.text = "World seed"
 	seed_row.add_child(sl)
 	var spin := SpinBox.new()
 	spin.min_value = 0
@@ -283,12 +406,12 @@ func _valley_page() -> void:
 	spin.value_changed.connect(func(v): _set_seed(int(v)))
 	seed_row.add_child(spin)
 	var another := Button.new()
-	another.text = "Another valley"
+	another.text = "Another world"
 	another.pressed.connect(func(): _set_seed((seed_v * 7919 + 104729) % 1000000); goto(1))
 	seed_row.add_child(another)
 
 	var own := CheckBox.new()
-	own.text = "Shape the valley myself"
+	own.text = "Shape the region myself"
 	own.button_pressed = use_character
 	own.toggled.connect(func(on): _shape_myself(on))
 	left.add_child(own)
@@ -322,7 +445,7 @@ func _valley_page() -> void:
 		hi.text = axes[k][1]
 		r.add_child(hi)
 
-	left.add_child(_para("How deep the valley's past runs", Color(0.9, 0.9, 0.92), 14))
+	left.add_child(_para("How deep the region's past runs", Color(0.9, 0.9, 0.92), 14))
 	var depth_row := HBoxContainer.new()
 	left.add_child(depth_row)
 	var group := ButtonGroup.new()
@@ -335,14 +458,14 @@ func _valley_page() -> void:
 		b.pressed.connect(func(): history_years = int(y); goto(1))
 		depth_row.add_child(b)
 	var depth_note := {
-		0: "No one lived here before. No ruins, no graves, no tales.",
+		0: "No recent hamlets or graves. Earlier works may still survive.",
 		50: "A generation or two of hamlets; their ruins are still standing.",
 		150: "Several lifetimes: hamlets founded, burned, emptied and settled again.",
 		300: "Centuries: old foundations under newer ones, stone ruins, long-dead names.",
 	}
 	left.add_child(_para(String(depth_note.get(history_years, "")), Color(0.72, 0.76, 0.82), 12))
 
-	left.add_child(_para("How long the world has stood", Color(0.9, 0.9, 0.92), 14))
+	left.add_child(_para("Annual world chronicles", Color(0.9, 0.9, 0.92), 14))
 	var age_row := HBoxContainer.new()
 	left.add_child(age_row)
 	var age_group := ButtonGroup.new()
@@ -354,25 +477,75 @@ func _valley_page() -> void:
 		b.button_pressed = int(y) == realm_years
 		b.pressed.connect(func(): realm_years = int(y); goto(1))
 		age_row.add_child(b)
-	left.add_child(_para("The world: click where the valley lies (the ringed mark).", Color(0.9, 0.9, 0.92), 14))
-	world_rect = TextureRect.new()
-	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	world_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	world_rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	# Its own size, not the column's: a click maps to a region by the fixed scale.
-	world_rect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	world_rect.gui_input.connect(_on_world_click)
-	left.add_child(world_rect)
-	world_note = _para("", Color(0.72, 0.76, 0.82), 12)
-	world_note.custom_minimum_size = Vector2(288, 0)
-	left.add_child(world_note)
-	_draw_world()
+	left.add_child(_para("Earlier ages before the annual chronicles",Color("efce8a"),14))
+	var depth := OptionButton.new()
+	depth.name = "EarlierAges"
+	for n in [0,100,500,1000,5000,10000,50000,100000]:
+		depth.add_item("None" if n==0 else "%d years" % n,n)
+		if n==ancient_years:
+			depth.select(depth.item_count-1)
+	depth.item_selected.connect(func(idx): ancient_years = depth.get_item_id(idx))
+	left.add_child(depth)
+	var key := GridContainer.new()
+	key.columns = 2
+	key.add_theme_constant_override("h_separation",22)
+	key.add_theme_constant_override("v_separation",9)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 9
+	left.add_child(gap)
+	left.add_child(_para("TERRAIN",Color("efce8a"),16))
+	left.add_child(key)
+	for entry in [["Sea",0],["Lake",1],["Ice",2],["Tundra",3],["Taiga",4],["Forest",5],["Grassland",6],["Steppe",7],["Desert",8],["Savanna",9],["Rainforest",10],["Swamp",11],["Mountain",12],["River",-1]]:
+		var cell := HBoxContainer.new()
+		key.add_child(cell)
+		var chip := ColorRect.new()
+		chip.custom_minimum_size = Vector2(21,13)
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.color = Color(Atlas.PALETTE[entry[1]]) if entry[1]>=0 else Color("60c6d4")
+		cell.add_child(chip)
+		var caption := _para("  "+entry[0],Color("cedeD9"),14)
+		caption.custom_minimum_size.x = 110
+		cell.add_child(caption)
+	for c in left.get_children():
+		if c is Label:
+			c.custom_minimum_size.x = 340
+	var center := VBoxContainer.new()
+	top.add_child(center)
+	var bar := HBoxContainer.new()
+	center.add_child(bar)
+	var amber := Color("f3ce8b")
+	bar.add_child(_para("WORLD ATLAS",amber,17))
+	bar.get_child(0).custom_minimum_size.x = 150
+	bar.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var filter := CheckButton.new()
+	filter.text = "Show habitable land"
+	filter.toggled.connect(func(on): world_rect.shading = on; world_rect.queue_redraw())
+	bar.add_child(filter)
+	var reset := Button.new()
+	reset.text = "Fit world"
+	reset.pressed.connect(func(): world_rect.reset_view())
+	bar.add_child(reset)
+	world_rect = Atlas.new()
+	world_rect.picked.connect(choose_region)
+	world_rect.surveyed.connect(_survey)
+	center.add_child(world_rect)
+	center.add_child(_para("Click to settle     ·     Scroll to zoom     ·     Right-drag to pan", Color("acc7c6"),14))
+	survey = _para("",Color("efdab7"),14)
+	center.add_child(survey)
+
 
 	var right := VBoxContainer.new()
 	top.add_child(right)
+	right.custom_minimum_size.x = 430
+	right.add_child(_para("ARRIVAL REGION",amber,17))
+	world_note = _para("", Color("c5dcda"), 15)
+	world_note.custom_minimum_size.x = 430
+	right.get_child(0).custom_minimum_size.x = 430
+	right.add_child(world_note)
+	_draw_world()
 	preview_rect = TextureRect.new()
-	preview_rect.custom_minimum_size = Vector2(384, 384)
-	preview_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview_rect.custom_minimum_size = Vector2(430, 430)
+	preview_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	preview_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	preview_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	right.add_child(preview_rect)
@@ -387,24 +560,21 @@ func _draw_world() -> void:
 		return
 	if world_seed != seed_v:
 		var wp: Dictionary = sim.world_preview(seed_v)
-		world_rgb = wp["rgb"]
+		atlas_data = wp["atlas"]
 		world_size = int(wp["size"])
 		world_seed = seed_v
 		if region_v < 0:
 			region_v = int(wp["region"])
 	if world_size <= 0:
 		return
-	var img := Image.create_from_data(world_size, world_size, false, Image.FORMAT_RGB8, world_rgb)
-	mark_place(img, region_v % world_size, region_v / world_size)
-	world_rect.texture = ImageTexture.create_from_image(img)
-	world_rect.custom_minimum_size = Vector2(world_size, world_size) * WORLD_SCALE
+	world_rect.chart(seed_v, world_size, atlas_data, region_v)
 	var info: Dictionary = sim.region_info(seed_v, region_v)
 	if info.has("lines"):
 		world_note.text = "\n".join(info["lines"])
 
 ## The chosen place on the world map: a white centre in a dark ring with a thin white edge, so
 ## one part of it stands out on every ground, from ice to ocean. Sized to the map (a 192-region
-## map gets a mark 11 regions across, about 16 pixels at WORLD_SCALE). The centre may be
+## map gets a mark 11 regions across in the legacy legend). The centre may be
 ## coloured (the Legends map's marks for those away, #562).
 ## FIXLOG 2026-11-02 (#564): it was a 3x3 white square, lost on snow and ice.
 static func mark_place(img: Image, x: int, y: int, centre := Color(1, 1, 1)) -> void:
@@ -426,22 +596,22 @@ static func mark_place(img: Image, x: int, y: int, centre := Color(1, 1, 1)) -> 
 			elif d <= edge + 0.5:
 				img.set_pixel(px, py, Color(1, 1, 1))
 
-func _on_world_click(e: InputEvent) -> void:
-	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+func _survey(r: int) -> void:
+	if not is_instance_valid(survey):
 		return
-	if world_size <= 0:
+	if r < 0:
+		survey.text = ""
 		return
-	var x := clampi(int(e.position.x / WORLD_SCALE), 0, world_size - 1)
-	var y := clampi(int(e.position.y / WORLD_SCALE), 0, world_size - 1)
-	choose_region(y * world_size + x)
+	var info: Dictionary = sim.region_info(seed_v, r)
+	survey.text = "%d, %d    ·    " % [r % world_size, r / world_size] + "  ".join(info.get("lines", []))
 
 ## Put the valley at region r of the world map, if people could live there; else say why and
 ## keep the place chosen before. True when it moved.
 func choose_region(r: int) -> bool:
 	var info: Dictionary = sim.region_info(seed_v, r)
 	if not bool(info.get("habitable", false)):
-		if world_note != null:
-			world_note.text = "\n".join(info.get("lines", PackedStringArray())) + "\nChoose somewhere people could live."
+		if is_instance_valid(survey):
+			survey.text = "People cannot settle here. The gold pin still marks your region."
 		return false
 	region_v = r
 	_draw_world()
@@ -496,7 +666,7 @@ func _refresh_preview() -> void:
 	if sim.valley_preview_begin(seed_v, _chosen_character(), region_v):
 		_collect_preview()
 		return
-	preview_lines.text = "Drawing the valley..."
+	preview_lines.text = "Drawing the region..."
 	set_process(true)
 
 func _process(_d: float) -> void:
@@ -514,7 +684,7 @@ func _collect_preview() -> void:
 	if p.is_empty():
 		return
 	var entry := {
-		"texture": ImageTexture.create_from_image(preview_art.image(p)),
+		"texture": ImageTexture.create_from_image(preview_art.relief(p)),
 		# In a player's words, not the describe command's (Rules.valley_note, FIXLOG 2026-11-14).
 		"lines": Rules.valley_note(Array(p["lines"]), str(p.get("label", ""))) + "\nThe red mark is where the portal opens.",
 	}
@@ -532,80 +702,99 @@ func _show_preview(entry: Dictionary) -> void:
 # --- Who came through -------------------------------------------------------------------------
 
 func _party_page() -> void:
-	body.add_child(_para("Ten came through. Only three of you are here together; the rest were " \
-		+ "thrown elsewhere, alive or dead, nobody here knows which. Choose the three who begin."))
-	var reroll_all := Button.new()
-	reroll_all.text = "Reroll all ten"
-	reroll_all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	reroll_all.pressed.connect(func():
+	var header := HBoxContainer.new()
+	body.add_child(header)
+	var guide := _para("Select a name to compare the ten. Three will reach the stone together.",Color("b7cfd4"),17)
+	guide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(guide)
+	var shuffle := Button.new()
+	shuffle.text = "Reroll all ten"
+	shuffle.pressed.connect(func():
 		for i in COUNT:
-			rerolls[i] = int(rerolls[i]) + 1
+			rerolls[i] += 1
+		swapping = -1
 		goto(3))
-	body.add_child(reroll_all)
-	cards_root = GridContainer.new()
-	var view_size := get_viewport_rect().size
-	cards_root.columns = clampi(int(maxf(view_size.x - 56.0, 320.0) / 220.0), 2, 5)
-	cards_root.add_theme_constant_override("h_separation", 10)
-	cards_root.add_theme_constant_override("v_separation", 10)
-	body.add_child(cards_root)
-	for card in sim.survivor_cards(seed_v, PackedInt64Array(rerolls)):
-		cards_root.add_child(_card(card))
+	header.add_child(shuffle)
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation",18)
+	body.add_child(layout)
+	cards_root = VBoxContainer.new()
+	cards_root.custom_minimum_size = Vector2(360,0)
+	cards_root.add_theme_constant_override("separation",5)
+	layout.add_child(cards_root)
+	var cards: Array = sim.survivor_cards(seed_v,PackedInt64Array(rerolls))
+	var current: Dictionary = cards[selected_traveller]
+	var family := []
+	party_controls.clear()
+	for card in cards:
+		var index := int(card.index)
+		if index != selected_traveller and card.household == current.household:
+			family.append(card.name)
+		var row := HBoxContainer.new()
+		cards_root.add_child(row)
+		var portrait := preload("res://scripts/portrait.gd").new()
+		portrait.assets = portrait_assets
+		portrait.extent = Vector2(51,51)
+		row.add_child(portrait)
+		portrait.show_person(Array(card.figure),{})
+		var select := Button.new()
+		select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		select.text = ("✓   " if index in chosen else "     ") + String(card.name)
+		select.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		select.toggle_mode = true
+		select.button_pressed = index == selected_traveller
+		select.tooltip_text = "   ·   ".join(card.skills)
+		if index in chosen:
+			select.add_theme_color_override("font_color",Color("ffda94"))
+		select.pressed.connect(func():
+			selected_traveller = index
+			goto(3))
+		row.add_child(select)
+		var pick := Button.new()
+		pick.text = "Remove" if index in chosen else ("Swap in" if chosen.size()==STARTING else "Choose")
+		if swapping >= 0:
+			pick.text = "Replace" if index in chosen else ("Cancel" if index==swapping else "Swap in")
+		pick.custom_minimum_size.x = 92
+		pick.pressed.connect(func():
+			selected_traveller = swapping if swapping >= 0 and index in chosen else index
+			_toggle(index))
+		row.add_child(pick)
+		party_controls.append(pick)
+	var profile := _panel(false)
+	profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(profile)
+	var inner := VBoxContainer.new()
+	profile.add_child(inner)
+	sheet = preload("res://scripts/character_sheet.gd").new()
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inner.add_child(sheet)
+	sheet.display(current,Array(current.figure),{},{},portrait_assets,selected_tab,family)
+	var foot := HBoxContainer.new()
+	inner.add_child(foot)
+	var picked := _para("One of the three arrivals" if selected_traveller in chosen else "Travelling separately",Color("a4d4cc"),16)
+	picked.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(picked)
+	var roll := Button.new()
+	roll.text = "Reroll " + String(current.name)
+	roll.pressed.connect(func():
+		rerolls[selected_traveller] += 1
+		swapping = -1
+		goto(3))
+	foot.add_child(roll)
 
 func _toggle(i: int) -> void:
 	if chosen.has(i):
 		chosen.erase(i)
+		if swapping >= 0:
+			chosen.append(swapping)
+			swapping = -1
 	elif chosen.size() < STARTING:
 		chosen.append(i)
 	else:
+		swapping = -1 if swapping == i else i
 		goto(3)
-		status.text = "Only three came through here. Let one of them go first."
 		return
 	goto(3)
-
-func _card(card: Dictionary) -> Control:
-	var i: int = int(card["index"])
-	var root := _panel(chosen.has(i))
-	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.custom_minimum_size = Vector2(160, 130)
-	var col := VBoxContainer.new()
-	root.add_child(col)
-	var name_l := Label.new()
-	name_l.text = "%s" % card["name"]
-	name_l.add_theme_font_size_override("font_size", 14)
-	col.add_child(name_l)
-	var age_l := Label.new()
-	age_l.text = "%d years · %s" % [int(card["age"]), card["traits"]]
-	age_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	age_l.add_theme_font_size_override("font_size", 12)
-	age_l.custom_minimum_size = Vector2(140, 26)
-	age_l.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
-	col.add_child(age_l)
-	for s in card["skills"]:
-		var sk := Label.new()
-		sk.text = "  %s" % s
-		sk.add_theme_font_size_override("font_size", 12)
-		sk.add_theme_color_override("font_color", Color(0.66, 0.7, 0.76))
-		col.add_child(sk)
-	# Who they were: a few lines of the life they lived before the portal.
-	for line in card.get("past", []):
-		var pl := Label.new()
-		pl.text = line
-		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pl.custom_minimum_size = Vector2(140, 0)
-		pl.add_theme_font_size_override("font_size", 11)
-		pl.add_theme_color_override("font_color", Color(0.85, 0.78, 0.65))
-		col.add_child(pl)
-	var row := HBoxContainer.new()
-	col.add_child(row)
-	var pick := Button.new()
-	pick.text = "Here" if chosen.has(i) else "Choose"
-	pick.pressed.connect(func(): _toggle(i))
-	row.add_child(pick)
-	var roll := Button.new()
-	roll.text = "Reroll"
-	roll.pressed.connect(func(): rerolls[i] = int(rerolls[i]) + 1; goto(3))
-	row.add_child(roll)
-	return root
 
 # --- What they hold in common -----------------------------------------------------------------
 
@@ -639,7 +828,7 @@ func _held_page() -> void:
 # --- The peoples ------------------------------------------------------------------------------
 
 func _peoples_page() -> void:
-	body.add_child(_para("The world beyond the valley is lived in by peoples of several kinds. " \
+	body.add_child(_para("The world beyond the region is lived in by peoples of several kinds. " \
 		+ "Choose which kinds there can be and how rare each is. Rarity sets how a kind starts, not " \
 		+ "how it ends: a rare people has no land of its own and lives as households among others; " \
 		+ "a legendary one's land fails it over the centuries. The world's history decides the rest."))
@@ -727,23 +916,67 @@ func _summary_page() -> void:
 	for d in sim.deities():
 		if String(d["key"]) == deity:
 			d_name = "%s, %s" % [d["name"], d["title"]]
-	var names := []
 	var cards: Array = sim.survivor_cards(seed_v, PackedInt64Array(rerolls))
-	for card in cards:
-		if chosen.has(int(card["index"])):
-			names.append(String(card["name"]))
 	var common := []
 	for t in sim.ideology_topics():
 		var v: int = int(held[String(t["key"])])
 		if v != 0:
 			common.append(String(t["for"] if v > 0 else t["against"]))
 	var p: Dictionary = sim.valley_character(seed_v, _chosen_character(), region_v)
-	body.add_child(_para("Watched by %s." % d_name, Color(0.9, 0.9, 0.92), 16))
-	body.add_child(_para("Valley %d, %s." % [seed_v, p["label"]]))
-	body.add_child(_para("%s of the valley's past, in a world that has stood %d years." % ["No years" if history_years == 0 else "%d years" % history_years, realm_years]))
-	body.add_child(_para("%s come through together." % ", ".join(names)))
-	body.add_child(_para("They hold in common: %s." % ("nothing beyond what each has lived" if common.is_empty() else "; ".join(common))))
-	body.add_child(_para("Making the world runs the valley's past first; it takes a moment.", Color(0.6, 0.65, 0.72), 12))
+	body.add_child(_para("The Missing Seven" if premise == "missing_seven" else "Classic arrival",Color("ffe4b0"),32))
+	var landing := region_v if region_v >= 0 else int(sim.world_preview(seed_v)["region"])
+	body.add_child(_para("World seed %d    /    Region %d    /    %s    /    Watched by %s" % [seed_v,landing,p["label"],d_name],Color("c2d8dd"),16))
+	body.add_child(_para("ARRIVING TOGETHER",Color("a5dad4"),15))
+	var party := HBoxContainer.new()
+	party.add_theme_constant_override("separation",12)
+	body.add_child(party)
+	for card in cards:
+		if not chosen.has(int(card["index"])):
+			continue
+		var panel := _panel(false)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		party.add_child(panel)
+		var line_up := HBoxContainer.new()
+		panel.add_child(line_up)
+		var face := preload("res://scripts/portrait.gd").new()
+		face.assets = portrait_assets
+		face.extent = Vector2(78,80)
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line_up.add_child(face)
+		face.show_person(Array(card.figure),{})
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line_up.add_child(details)
+		var lines := [
+			_para("%s   ·   %d years" % [card["name"],card["age"]],Color("ffe3ad"),19),
+			_para(String(card["traits"]),Color("bacdd4"),15),
+			_para("   /   ".join(card["skills"]),Color("abdbd5"),14)]
+		for line in lines:
+			line.custom_minimum_size.x = 180
+			details.add_child(line)
+	body.add_child(_para("Shared beliefs    /    "+("Each brings their own" if common.is_empty() else ", ".join(common)),Color("c2d8dd"),15))
+	body.add_child(_para("LIFE IN THE REGION",Color("a5dad4"),15))
+	var initiative := CheckBox.new()
+	initiative.text = "Enhanced decisions (experimental)"
+	initiative.button_pressed = enhanced
+	initiative.toggled.connect(func(on): enhanced = on)
+	body.add_child(initiative)
+	body.add_child(_para("People can initiate projects, weigh personal and shared needs, and ask each other for help. Open Why? to see what shaped a choice.", Color("b7cbd1"),15))
+	var lives := CheckBox.new()
+	lives.text = "Life paths"
+	lives.button_pressed = lifepaths
+	body.add_child(lives)
+	var note := _para("",Color("b7cbd1"),15)
+	body.add_child(note)
+	var describe := func(on: bool):
+		lifepaths = on
+		note.text = "Track careers, rare classes, pregnancy and childhood." if on else "Life paths and earlier ages are off. Local history and annual chronicles still run."
+		if on and ancient_years > 0:
+			note.text += " Earlier ages cover %d years. People may find and study surviving records." % ancient_years
+	lives.toggled.connect(describe)
+	describe.call(lifepaths)
+	body.add_child(_para("The world will recount %d years of annual chronicles and %d years of local history before the crossing." % [realm_years,history_years],Color("a5dad4"),15))
+	status.text = "Use the tabs to edit any choice before you begin."
 
 func setup() -> Dictionary:
 	var ordered := chosen.duplicate()
@@ -754,6 +987,10 @@ func setup() -> Dictionary:
 			ideology[k] = float(held[k]) * 0.8
 	return {
 		"seed": seed_v,
+		"enhanced": enhanced,
+		"lifepaths": lifepaths,
+		"ancient_years": ancient_years if lifepaths else 0,
+		"premise": premise,
 		"deity": deity,
 		"history_years": history_years,
 		"region": region_v,
@@ -766,6 +1003,8 @@ func setup() -> Dictionary:
 	}
 
 func _begin() -> void:
+	if chosen.size()!=STARTING or (page==5 and next_button.disabled):
+		return
 	confirmed.emit(setup())
 
 ## The world could not be made as chosen (#147): show why, on the page it concerns, and stay.
