@@ -3828,15 +3828,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:2406 | temperament |
 | systems/decide.rs:2406 | terms |
 | systems/decide.rs:2406 | recall |
-| systems/decide.rs:3843 | hunger |
-| systems/decide.rs:3848 | thirst |
-| systems/decide.rs:3853 | tiredness |
-| systems/decide.rs:3858 | days of food in store |
-| systems/decide.rs:3864 | exposed to rain |
-| systems/decide.rs:3866 | night near with no bed or roof |
-| systems/decide.rs:3872 | arrival urge |
-| systems/decide.rs:3877 | leisure weight |
-| systems/decide.rs:3886 | nothing |
+| systems/decide.rs:3852 | hunger |
+| systems/decide.rs:3857 | thirst |
+| systems/decide.rs:3862 | tiredness |
+| systems/decide.rs:3867 | days of food in store |
+| systems/decide.rs:3873 | exposed to rain |
+| systems/decide.rs:3875 | night near with no bed or roof |
+| systems/decide.rs:3881 | arrival urge |
+| systems/decide.rs:3886 | leisure weight |
+| systems/decide.rs:3895 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |

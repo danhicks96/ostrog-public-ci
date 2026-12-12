@@ -1086,6 +1086,17 @@ and the pending food delivery case in `autonomy_social`.
 - Guards: `tests/moving.rs::a_bereaved_partner_is_kin_of_the_dead_when_a_camp_moves` (the widow, not the lowest id, proposes) and `a_bereaved_partner_stays_for_the_grave` (with low regard for another leader, the widow stays for "the graves of their own", not "does not trust"). Both fail on main.
 - Behaviour change: who proposes a move and who stays. Seeded digests move where a camp considers moving after a partner's death.
 
+## 2026-12-07 — pass over a haul whose stack has gone (#998)
+
+- A haul order outlived its stack once someone ate or gathered it: the planner sweeps stale
+  hauls only on the hour. Until then the work loop still weighed the order, `plan_for` found no
+  stack, and each taker stood about 40 ticks. On seed 5 this was 71% of the industrious's
+  decisions to work.
+- The baseline work loop now asks the planner whether a haul can start before scoring it.
+  This also covers a full stockpile. Current learning policies already use this check.
+  The dispositions tests give the same worker a second job and check that they start it
+  in both cases. Choosing to rest when real work is available is tracked separately in #997.
+
 ## 2026-12-07 — take a meal or water break before ordinary work becomes dangerous (#939)
 
 - Five people in the ten-day autonomy replay crossed into starvation while they kept tanning,
