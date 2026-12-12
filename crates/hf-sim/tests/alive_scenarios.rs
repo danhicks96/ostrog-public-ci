@@ -36,6 +36,7 @@ fn a_party_is_sampled_every_hour() {
 /// the scene, the survivor's grief and the looks behind the figures to be real. It does not pin
 /// the three figures, which any change to behaviour may move.
 ///
+/// Historical measurements below used the original meadow without a well.
 /// The figures do not measure grief alone. The death is at hour 0, as OST-499 sets the scene, so
 /// the baseline is read before any mood has been worked out. With the death's three writes of
 /// grief turned off (the hardship memory, the kin's bereavement, the mourners' feeling) the scene
@@ -85,7 +86,7 @@ fn a_bereaved_partner_is_measured() {
 
     // The survivor's bereavement was followed, from the first hour, and it has the day-10 point.
     // It need not be the only one: the colony runs itself for 20 days, and a hungry winter or an
-    // accident can bring other deaths (since OST-252, three people starve here on day 19).
+    // accident can bring other deaths.
     let followed = t.grief_points();
     let (_, _, since) = followed
         .iter()
@@ -308,4 +309,23 @@ fn two_temperaments_in_the_same_rain_are_measured() {
     }
     println!("days_apart_opposite = {apart}");
     println!("days_apart_identical = {}", alive::days_apart(&same, x, y));
+}
+
+/// A death stays in the tally, but an absent mourner cannot supply mood readings.
+/// This is the other side of the live day-ten comparison on the same seed.
+#[test]
+fn leaving_the_community_stops_a_mourners_curve() {
+    let (mut w, i, j, mut t) = alive::bereaved(5101);
+    let pair = (w.agents[i].id, w.agents[j].id);
+    alive::run_hours(&mut w, 1, &mut t);
+    w.agents[i].community = None;
+    w.meta.tick += 10 * TICKS_PER_DAY;
+    t.observe_hour(&w);
+    let points = t
+        .grief_points()
+        .into_iter()
+        .find(|(s, d, _)| (*s, *d) == pair)
+        .unwrap()
+        .2;
+    assert_eq!(points, vec![TICKS_PER_HOUR]);
 }
