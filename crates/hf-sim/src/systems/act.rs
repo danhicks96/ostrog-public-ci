@@ -66,8 +66,8 @@ pub fn step(w: &mut World) {
                     gave_up_on_the_way(w, i, &then);
                 } else if a.path.is_empty() && !a.is_moving() {
                     if crate::houses::individual_plans(w)
-                        && w.weather.sky.wet()
                         && matches!(*then, Activity::Sleeping { bed: None, .. })
+                        && (w.weather.sky.wet() || super::decide::damp_after_rest(a))
                         && !super::decide::safe_cover(w, a.pos)
                     {
                         fail(w, i, "the shelter was no longer usable");

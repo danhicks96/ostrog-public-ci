@@ -164,10 +164,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
         }
         Goal::Forage(at) => ("go_for_meals", format!("gather food at {at}")),
         Goal::SleepBed(_, at) => ("sleep", format!("sleep in the bed at {at}")),
-        Goal::SleepUnder(at) => (
-            "sleep",
-            format!("sleep out of the rain under cover at {at}"),
-        ),
+        Goal::SleepUnder(at) => ("sleep", format!("sleep under cover at {at}")),
         Goal::SleepHere => ("sleep", "sleep where they are".to_string()),
         Goal::Watch(at) => ("keep_watch", format!("keep the night watch at {at}")),
         Goal::Talk(id, _) => ("talk", format!("talk with {}", who(*id))),
@@ -1872,6 +1869,13 @@ impl Secured {
     }
 }
 
+/// A shower can pass while the camp sleeps. Damp clothes after a rough night
+/// can still prompt work at the next review. Warming up, finding a bed or
+/// losing the thought ends this reason to build.
+pub(crate) fn damp_after_rest(a: &crate::agents::Agent) -> bool {
+    a.wet >= 0.35 && a.rough_nights > 0 && a.thoughts.has(crate::mind::ThoughtKind::SleptRough)
+}
+
 /// A sleeping place can shed rain without a finished house around it.
 pub(crate) fn rain_cover(w: &World, p: TilePos) -> bool {
     crate::building::roofed(w, p)
@@ -2620,10 +2624,9 @@ fn choose(
     // Night is near with no bed known and no roof overhead: go under the community's roof if
     // there is one (#415); else the work of shelter weighs more (below).
     let wet_weather = crate::houses::individual_plans(w) && w.weather.sky.wet();
-    let dry_spot = if wet_weather
-        && !rain_cover(w, me)
-        && (a.wet > 0.0 || night || rest_p > 0.6 || a.body.ill() >= 0.4)
-    {
+    let wants_cover = wet_weather || (crate::houses::individual_plans(w) && damp_after_rest(a));
+    let exposed = wants_cover && !rain_cover(w, me);
+    let dry_spot = if exposed && (a.wet > 0.0 || night || rest_p > 0.6 || a.body.ill() >= 0.4) {
         nearby_cover(w, a)
     } else {
         None
@@ -2934,7 +2937,7 @@ fn choose(
             // The better room's bed, when the walk is the same (OST-319).
             let room = sleeping_places.room_factor(w, at);
             let own = sleeping_places.owners.get(&id) == Some(&a.id);
-            if wet_weather && !rain_cover(w, at) && (dry_spot.is_some() || safe_cover(w, me)) {
+            if wants_cover && !rain_cover(w, at) && (dry_spot.is_some() || safe_cover(w, me)) {
                 return false;
             }
             let score =
@@ -3562,10 +3565,8 @@ fn choose(
             }
             // A break in ordinary hours is for an urgent, familiar need only.
             // Rest and daylight fatigue remain real costs even when willing.
-            let rain_job = wet_weather
-                && roofless
-                && matches!(d.kind,
-                DesignationKind::BuildStructure(k, _) if k.shelters_sleeper());
+            let rain_job = exposed
+                && matches!(d.kind, DesignationKind::BuildStructure(k, _) if k.shelters_sleeper());
             let schedule = if ordinary_hours {
                 1.0
             } else if rain_job
@@ -3859,7 +3860,11 @@ fn choose(
                 ok: !short,
             },
             crate::why::Condition {
-                name: "night near with no bed or roof",
+                name: if wet_weather && roofless {
+                    "exposed to rain"
+                } else {
+                    "night near with no bed or roof"
+                },
                 value: if roofless { 1.0 } else { 0.0 },
                 ok: !roofless,
             },

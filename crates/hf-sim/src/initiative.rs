@@ -589,8 +589,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
         .max();
     if crate::houses::individual_plans(w)
         && !b.sleepers.contains(&a.id)
-        && w.weather.sky.wet()
-        && a.wet > 0.0
+        && ((w.weather.sky.wet() && a.wet > 0.0) || decide::damp_after_rest(a))
         && !decide::rain_cover(w, a.pos)
         && decide::nearby_cover(w, a).is_none()
     {
@@ -604,7 +603,9 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
                     replaces: None,
                     at,
                     job: Job::BuildStructure(kind, Material::WOOD),
-                    cause: if kind == Place::BarkShelter {
+                    cause: if !w.weather.sky.wet() {
+                        "still damp after sleeping rough, to have cover ready for another night"
+                    } else if kind == Place::BarkShelter {
                         "to strip bark from spare poles for a roof with no hides to hand"
                     } else {
                         "to get out of the rain with no dry place in sight"

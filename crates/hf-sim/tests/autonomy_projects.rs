@@ -700,3 +700,43 @@ fn poles_can_replace_hides_but_only_when_there_is_spare_timber() {
     }
     panic!("the poles never became cover");
 }
+
+#[test]
+fn a_shower_that_ended_by_morning_can_still_prompt_work() {
+    use hf_sim::{mind::ThoughtKind, systems::weather::Sky};
+    for (damp, remembers, has_cover) in [
+        (false, true, false),
+        (true, false, false),
+        (true, true, true),
+        (true, true, false),
+    ] {
+        let mut w = camp(1);
+        w.weather.sky = Sky::Clear;
+        w.agents[0].rough_nights = 1;
+        w.agents[0].wet = if damp { 0.8 } else { 0.0 };
+        if remembers {
+            w.agents[0]
+                .thoughts
+                .add(ThoughtKind::SleptRough, w.meta.tick - TICKS_PER_HOUR, None);
+        }
+        if has_cover {
+            w.roofs.insert(
+                HOME.offset(1, 0, 0),
+                hf_sim::building::Roof {
+                    material: Material::WOOD,
+                    quality: 0.7,
+                    built: 0,
+                    snow: 0.0,
+                },
+            );
+        }
+        stock(&mut w, Item::Log, 3);
+        initiative::step(&mut w);
+        assert_eq!(
+            w.designations
+                .iter()
+                .any(|d| matches!(d.kind, Job::BuildStructure(Place::BarkShelter, _))),
+            damp && remembers && !has_cover
+        );
+    }
+}
