@@ -350,7 +350,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         }
     }
 
-    // 6. Shelter: one house (7×6, wood) with beds for everyone; beds inside once walls stand.
+    // 6. Grow or extend shelter for those who still lack a sleeping place.
     // Places to sleep: beds, tents, nests (C57).
     let beds = w
         .structures
@@ -2701,6 +2701,20 @@ fn roofs_and_stages(w: &mut World, cid: crate::ids::CommunityId) {
                     post(w, DesignationKind::BuildWall(wall), q, 7);
                 }
             }
+            // A roof can start against a real standing wall before the
+            // enclosure is complete. Never borrow support from a planned wall.
+            if crate::houses::individual_plans(w) && w.weather.sky.wet() {
+                let at = inner.iter().copied().find(|p| {
+                    !w.roofs.contains_key(p)
+                        && w.grid.walkable(*p)
+                        && !super::decide::unsafe_ground(w, *p)
+                        && !w.designations.iter().any(|d| !d.done && d.pos == *p)
+                        && crate::building::held(w, *p, &|_| false)
+                });
+                if let Some(p) = at {
+                    post(w, DesignationKind::BuildRoof(Material::WOOD), p, 9);
+                }
+            }
             continue;
         }
         // Snow lying heavy on the roof: someone goes up and clears it, a stretch at a time.
@@ -3474,7 +3488,8 @@ fn spare_blocks(w: &World, here: &Here, cid: crate::ids::CommunityId) -> u32 {
         .iter()
         .filter(|it| {
             it.kind == ItemKind::StoneBlock
-                && here.holds_item(it)
+                && it.kept_by.is_none()
+                && matches!(it.place, ItemPlace::Ground(p) if here.holds(p) && w.nav.as_ref().is_some_and(|nav| nav.reach(here.home, p)))
                 && w.reservations
                     .holder(crate::work::ResKey::Item(it.id))
                     .is_none()

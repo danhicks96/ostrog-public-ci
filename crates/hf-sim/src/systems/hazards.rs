@@ -1053,7 +1053,11 @@ pub fn cold_step(w: &mut World) {
         let warm_near = hearths.iter().any(|h| h.dist(p) <= 4 && h.z == p.z)
             || fires.iter().any(|f| f.dist(p) <= 3);
         // Below ground the air keeps the same through the year (#346): no frost reaches it.
-        let inside = indoors(w, p) || crate::underground::below(w, p);
+        let inside = if crate::houses::individual_plans(w) {
+            super::decide::rain_cover(w, p)
+        } else {
+            indoors(w, p) || crate::underground::below(w, p)
+        };
         let clothed = w.agents[i].clothes_wear > 0.2;
         // Huddling: someone else within a tile shares the warmth.
         let huddled = people

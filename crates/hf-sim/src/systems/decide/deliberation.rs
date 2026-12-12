@@ -30,6 +30,7 @@ impl Goal {
             Self::EatItem(id, p) => (P::Eat, p, Some(id.0)),
             Self::Forage(p) => (P::Forage, p, None),
             Self::SleepBed(id, p) => (P::Sleep, p, Some(id.0)),
+            Self::SleepUnder(p) => (P::Sleep, p, None),
             Self::SleepHere => (P::Sleep, here, None),
             Self::Talk(id, p) => (P::Talk, p, Some(id.0)),
             Self::Wander(p) => (P::Wander, p, None),
@@ -72,6 +73,7 @@ pub(super) fn protective(g: &Goal) -> bool {
             | Goal::Warm(_)
             | Goal::EatItem(..)
             | Goal::Drink(..)
+            | Goal::SleepUnder(_)
             | Goal::SleepHere
             | Goal::SleepBed(..)
             | Goal::Forage(_)
@@ -247,7 +249,11 @@ pub(super) fn evaluate(
         && (safe
             || matches!(
                 g,
-                Goal::SleepBed(..) | Goal::SleepHere | Goal::EatItem(..) | Goal::Forage(_)
+                Goal::SleepBed(..)
+                    | Goal::SleepUnder(_)
+                    | Goal::SleepHere
+                    | Goal::EatItem(..)
+                    | Goal::Forage(_)
             ))
     {
         let mut cue =

@@ -651,3 +651,40 @@ fn dressed_blocks_can_run_out_partway_around_one_house() {
         8
     );
 }
+
+#[test]
+fn rain_prompts_a_supported_roof_before_the_last_wall() {
+    let (mut w, cid) = valley(6701, 2);
+    w.policy = hf_sim::policy::DecisionPolicy::enhanced();
+    a_morning(&mut w, cid);
+    w.weather.sky = hf_sim::systems::weather::Sky::Rain;
+    next_hour(&mut w);
+    let roof = |w: &World| {
+        w.designations
+            .iter()
+            .find(|d| matches!(d.kind, DesignationKind::BuildRoof(_)))
+            .map(|d| d.pos)
+    };
+    assert_eq!(roof(&w), None);
+    let plan = hf_sim::houses::plan(&w, w.communities[0].house_sites[0]);
+    let q = w
+        .designations
+        .iter()
+        .find(|d| {
+            matches!(d.kind, DesignationKind::BuildWall(_))
+                && plan
+                    .floor
+                    .iter()
+                    .any(|p| p.dist(d.pos) == 1 && (p.x == d.pos.x || p.y == d.pos.y))
+        })
+        .unwrap()
+        .pos;
+    w.grid.set(q, Tile::solid(Material::WOOD));
+    w.designations.retain(|d| d.pos != q);
+    next_hour(&mut w);
+    let at = roof(&w).expect("a dry corner while the perimeter is still open");
+    assert_eq!(at.dist(q), 1);
+    assert!(hf_sim::building::supported(&w, at));
+    assert!(!w.roofs.contains_key(&at));
+    assert!(!wall_orders(&w).is_empty());
+}

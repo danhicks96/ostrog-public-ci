@@ -39,6 +39,20 @@ Children start with zero earned skill XP. A child past infancy can learn by watc
 
 **Skills → Learned by watching** shows the number of observations, total XP earned this way and last person watched for each skill. This is a compact summary. It does not attribute every XP gain to the last teacher. Watching may also teach a technique the worker knows. Career experience, class and personal memories do not pass through genes.
 
+## Shelter through the first rain
+
+These experiments use **Enhanced decisions** on Review. Existing baseline worlds keep their decision rules. The observer never picks a roof, a builder or a site.
+
+**Tonight.** A tired person in rain can walk to the dry part of an unfinished house or under visible rock and sleep on the ground there. They look up to eight tiles on their level, within their own sight, and check access, flooding, fires and how they feel about the spot. A bed exposed to rain can lose to dry ground. Wet sleepers periodically reconsider when cover is visible. A route can fail or a roof can fall before they arrive. Without an alternative, exhaustion can still put someone to sleep outside. A finished tent or lean-to shelters its tile. Sleeping on dry ground can still be uncomfortable.
+
+**Making shelter.** A wet adult with no dry spot in sight can propose a lean-to from two logs and two hides, or a tent with one hide. The normal daytime work review checks what supplies they actually know how to reach. Hunger, fatigue and existing commitments can prevent a proposal. An order still needs someone to collect supplies and build it. At the morning review, exposure can motivate a home before the first rough night. When building stock is scarce, an experienced miner who normally lives in houses can propose a hollow after exposure or repeated rough nights. Their views on digging matter. The settlement looks for a suitable rock face or a place to dig down. Mining, stairs, fitting a door and furnishing the room remain separate work.
+
+**How the house grows.** The person marking out a room weighs distance from the gathering place, personal memories and familiarity with work there. A desire for company favors a shorter walk. Someone who values privacy can grow the floor in the other direction. A practiced builder also considers how much new wall an addition needs. The room still has to fit the ground. Builders bidding on individual wall jobs can favor continuing a visible run. One person marks the floor and others choose their own work. The footprint stays fixed during that stage. Further additions can change it.
+
+**Running short.** The initial wall orders can mix dressed blocks and planks. Corners get first use of spare blocks. When rain hits an incomplete building, workers can begin a supported roof section before the last wall goes up. A worker who sees an unstarted order waiting for material can propose a substitution during the daytime review. This applies to stone and wood walls and floors, and switching thatch to wood shingles. The alternative needs known, reachable spare stock. The old job must be at least two hours old, unclaimed, with no deliveries or work already invested. The new order has real costs. A reserved stack, an unfinished bundle or a private cache cannot supply a free tile. Unsupported roofs and excessive snow still cause real failures.
+
+**Limits.** Stock estimates and project priorities are shared at community level. Personal choices use bounded searches and provisional weights. A hollow is a home project and can outlast the storm. There is no automatic move into a larger house afterward. A person under rock deeper in the map can remain unaware of a better space on another floor. Neither an irregular outline nor a successful shelter is guaranteed.
+
 ## What leaves a mark?
 
 The regular map renderer, roster and sheets share a jointed figure. Sleep, pain, strong feelings, stress and mood inform the expression. A lost limb, a replacement and a dressed wound draw differently. The experimental batch renderer is separate.
@@ -67,6 +81,7 @@ To check the colony map, run the following with the same setup.
 
 ```sh
 cargo test --locked -p hf-godot colonies::
+cargo test --locked -p hf-sim --test autonomy_projects --test grown_houses
 tools/godot --headless --path godot -s "$PWD/tools/tests/colony_watch.gd" -- --fresh --seed=7 --steps=0
 ```
 

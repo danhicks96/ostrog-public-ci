@@ -65,7 +65,13 @@ pub fn step(w: &mut World) {
                     fail(w, i, "path blocked");
                     gave_up_on_the_way(w, i, &then);
                 } else if a.path.is_empty() && !a.is_moving() {
-                    if a.pos == to || a.pos.dist(to) <= 1 {
+                    if crate::houses::individual_plans(w)
+                        && w.weather.sky.wet()
+                        && matches!(*then, Activity::Sleeping { bed: None, .. })
+                        && !super::decide::safe_cover(w, a.pos)
+                    {
+                        fail(w, i, "the shelter was no longer usable");
+                    } else if a.pos == to || a.pos.dist(to) <= 1 {
                         let a = &mut w.agents[i];
                         if w.policy.learning && matches!(*then, Activity::Loitering { .. }) {
                             crate::experience::checked(a, to, tick, w.policy.version >= 4);
@@ -481,7 +487,20 @@ pub fn step(w: &mut World) {
                 };
                 // A fit sleeper has a reason to get up when the camp names them
                 // for the watch. Decide then chooses a way to the post.
-                let done = crate::threat::just_named_for_watch(w, &w.agents[i], tick)
+                // A shower can break an exposed sleep. Recheck periodically, not
+                // every tick, and do not keep waking someone with nowhere to go.
+                let a = &w.agents[i];
+                let soaked = crate::houses::individual_plans(w)
+                    && w.weather.sky.wet()
+                    && a.species == crate::agents::Species::Person
+                    && a.band.is_none()
+                    && a.wet >= 0.35
+                    && slept > 0
+                    && slept.is_multiple_of(TICKS_PER_HOUR / 4)
+                    && !super::decide::rain_cover(w, a.pos)
+                    && super::decide::nearby_cover(w, a).is_some();
+                let done = soaked
+                    || crate::threat::just_named_for_watch(w, &w.agents[i], tick)
                     || (tick >= until && !night)
                     || (rested && slept > TICKS_PER_HOUR && (!night || needs_up))
                     || tick >= until + TICKS_PER_HOUR * 6;
