@@ -55,6 +55,11 @@ pub fn bereaved(seed: u64) -> (World, usize, usize, AliveTally) {
     w.agents[dead].partner = Some(survivor_id);
     w.agents[survivor].relate(dead_id, 0.9, 0.5, tick);
     w.agents[dead].relate(survivor_id, 0.9, 0.5, tick);
+    // The flattened site lacks a nearby water source. Give this 20-day observation
+    // the same well as the temperament scene. Everyone still chooses their activities
+    // and can leave, die or be exiled.
+    let well = w.grid.surface(30, 27);
+    w.place_structure(StructureKind::Well, well, Material::GRANITE, true);
     hf_sim::systems::life::die(&mut w, dead_id, "bled out".into());
     w.meta.autoplan = true;
     let mut tally = AliveTally::default();
