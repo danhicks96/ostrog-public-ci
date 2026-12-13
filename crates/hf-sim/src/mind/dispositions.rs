@@ -220,6 +220,15 @@ impl crate::agents::Agent {
         }
     }
 
+    /// Appended (OST-464): how warm they are, read where a choice needs it (how hard a cry
+    /// from one of their own pulls). 0.5 for a legacy person, as `independence`.
+    pub fn warmth(&self) -> f32 {
+        match self.current_dispositions() {
+            Some(d) => d.warmth,
+            None => 0.5,
+        }
+    }
+
     /// Appended (OST-308): how readily they take up a chore nobody posted, such as mending a
     /// worn stockpile: 0.4 + 0.9 × industry, so the industrious are the ones seen at it.
     /// A legacy person reads by the industry traits.

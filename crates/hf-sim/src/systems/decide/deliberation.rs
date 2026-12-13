@@ -14,6 +14,10 @@ impl Goal {
             Self::Drink(_, crate::water::DrinkSource::OpenWater(p)) => Known::Water(p),
             Self::SleepBed(id, _) | Self::Chore(ChoreKind::Mend(id), _) => Known::Structure(id),
             Self::Talk(id, _) | Self::Tell(id, _) | Self::Tend(id, _) => Known::Agent(id),
+            Self::Answer(id, _) => {
+                let cry = w.agents[i].heard_cry.filter(|c| c.who == id)?;
+                return Some(serde_json::json!({"heard":cry.tick,"at":cry.at,"pull":cry.pull}));
+            }
             _ => return None,
         };
         let belief = w.agents[i].knowledge.get(key)?;
@@ -56,6 +60,7 @@ impl Goal {
             Self::Watch(p) => (P::Watch, p, None),
             Self::Chore(ChoreKind::Mend(id), p) => (P::Mend, p, Some(id.0)),
             Self::Chore(ChoreKind::Sweep(_), p) => (P::Sweep, p, None),
+            Self::Answer(id, p) => (P::AnswerCry, p, Some(id.0)),
             Self::Tell(id, p) => (P::Tell, p, Some(id.0)),
         };
         Target { purpose, at, id }
@@ -121,7 +126,7 @@ fn relevance(
         {
             0.55
         }
-        (CareFor(x), Goal::Tend(y, _)) if x == *y => 1.0,
+        (CareFor(x), Goal::Answer(y, _) | Goal::Tend(y, _)) if x == *y => 1.0,
         (Reconcile(x), Goal::Talk(y, _) | Goal::Tend(y, _)) if x == *y => 0.55,
         (Belong, Goal::Gather(_) | Goal::Talk(..)) => 0.55,
         (Train(_), Goal::Talk(y, _))
