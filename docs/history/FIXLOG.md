@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Resume fires and unsupported goods after loading (#1113, #1137)
+
+Keep the running burned-tile count in the snapshot and check for lost support the first time navigation runs after a load. Goods fall and carvings leave a missing wall even when a path lookup ran before the first tick. Older saves default to zero previously burned tiles.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
