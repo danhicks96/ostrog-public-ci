@@ -1351,7 +1351,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4102 strings (click to open)</summary>
+<details><summary>4103 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4176,78 +4176,79 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/weather.rs:160 | the storm passed |
 | systems/weather.rs:161 | the snow stopped |
 | systems/weather.rs:162 | the rain stopped |
-| systems/work.rs:96 | work order gone |
-| systems/work.rs:136 | the prey is gone |
-| systems/work.rs:145 | the beast wandered off |
-| systems/work.rs:147 | the prey got away |
-| systems/work.rs:162 | cannot reach the prey |
-| systems/work.rs:171 | path blocked |
-| systems/work.rs:183 | found len {} |
-| systems/work.rs:185 | unreachable |
-| systems/work.rs:186 | budget |
-| systems/work.rs:213 | found len {} via {} |
-| systems/work.rs:215 | unreachable |
-| systems/work.rs:216 | budget |
-| systems/work.rs:222 | z{z}:{:?} |
-| systems/work.rs:226 |   big-budget A*: {big}; reverse: {back}; column at goal {col:?} |
-| systems/work.rs:244 | cannot reach |
-| systems/work.rs:254 | item gone |
-| systems/work.rs:262 | item moved |
-| systems/work.rs:296 | not at the drop point |
-| systems/work.rs:303 | nothing carried |
-| systems/work.rs:312 | site gone |
-| systems/work.rs:352 | delivered |
-| systems/work.rs:414 | the prey is gone |
-| systems/work.rs:430 | not at the site |
-| systems/work.rs:433 | materials missing |
-| systems/work.rs:494 | from a slipped axe |
-| systems/work.rs:499 | from falling stone |
-| systems/work.rs:504 | at the building site |
-| systems/work.rs:568 | the site or need has changed |
-| systems/work.rs:586 | building |
-| systems/work.rs:586 | digging |
-| systems/work.rs:680 | the old region |
-| systems/work.rs:706 | studying the {what} left at {site} |
-| systems/work.rs:876 | cannot reach |
-| systems/work.rs:876 | cannot reach the prey |
-| systems/work.rs:876 | path blocked |
-| systems/work.rs:884 | the site or need has changed |
-| systems/work.rs:1271 | chop |
-| systems/work.rs:1353 | mine |
-| systems/work.rs:1355 | iron ore |
-| systems/work.rs:1364 | mine |
-| systems/work.rs:1366 | copper ore |
-| systems/work.rs:1369 | mine |
-| systems/work.rs:1379 | mine |
-| systems/work.rs:1381 | coal |
-| systems/work.rs:1401 | mine |
+| systems/work.rs:105 | work order gone |
+| systems/work.rs:145 | the prey is gone |
+| systems/work.rs:154 | the beast wandered off |
+| systems/work.rs:156 | the prey got away |
+| systems/work.rs:171 | cannot reach the prey |
+| systems/work.rs:180 | path blocked |
+| systems/work.rs:192 | found len {} |
+| systems/work.rs:194 | unreachable |
+| systems/work.rs:195 | budget |
+| systems/work.rs:222 | found len {} via {} |
+| systems/work.rs:224 | unreachable |
+| systems/work.rs:225 | budget |
+| systems/work.rs:231 | z{z}:{:?} |
+| systems/work.rs:235 |   big-budget A*: {big}; reverse: {back}; column at goal {col:?} |
+| systems/work.rs:253 | cannot reach |
+| systems/work.rs:263 | item gone |
+| systems/work.rs:271 | item moved |
+| systems/work.rs:305 | not at the drop point |
+| systems/work.rs:312 | nothing carried |
+| systems/work.rs:321 | site gone |
+| systems/work.rs:361 | delivered |
+| systems/work.rs:439 | the site or need has changed |
+| systems/work.rs:454 | the prey is gone |
+| systems/work.rs:470 | not at the site |
+| systems/work.rs:473 | materials missing |
+| systems/work.rs:534 | from a slipped axe |
+| systems/work.rs:539 | from falling stone |
+| systems/work.rs:544 | at the building site |
+| systems/work.rs:608 | the site or need has changed |
+| systems/work.rs:626 | building |
+| systems/work.rs:626 | digging |
+| systems/work.rs:720 | the old region |
+| systems/work.rs:746 | studying the {what} left at {site} |
+| systems/work.rs:916 | cannot reach |
+| systems/work.rs:916 | cannot reach the prey |
+| systems/work.rs:916 | path blocked |
+| systems/work.rs:924 | the site or need has changed |
+| systems/work.rs:1311 | chop |
+| systems/work.rs:1393 | mine |
+| systems/work.rs:1395 | iron ore |
+| systems/work.rs:1404 | mine |
+| systems/work.rs:1406 | copper ore |
 | systems/work.rs:1409 | mine |
-| systems/work.rs:1411 | rough gems |
-| systems/work.rs:1422 | mine |
-| systems/work.rs:1451 | {f} here |
-| systems/work.rs:1470 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1472 |  around a still pool |
-| systems/work.rs:1475 | a cave |
-| systems/work.rs:1550 | dig |
-| systems/work.rs:1566 | a way down |
-| systems/work.rs:1602 | dig |
-| systems/work.rs:1659 | harvest |
-| systems/work.rs:1761 | beating at a fire |
-| systems/work.rs:1773 | poultice |
-| systems/work.rs:1877 | {n} {} |
-| systems/work.rs:1879 |  and  |
-| systems/work.rs:1957 | craft |
-| systems/work.rs:1966 | craft |
-| systems/work.rs:1993 | set with a {gem_name} |
-| systems/work.rs:2047 | cook |
-| systems/work.rs:2060 | cook |
-| systems/work.rs:2123 | from a boar's tusk |
-| systems/work.rs:2125 | from a wolf's bite |
-| systems/work.rs:2141 | hunted |
-| systems/work.rs:2165 | hunt |
-| systems/work.rs:2173 | hunt |
-| systems/work.rs:2316 | set about putting a lamp where they work below |
-| systems/work.rs:2317 | because it is too dark down there to see the rock |
+| systems/work.rs:1419 | mine |
+| systems/work.rs:1421 | coal |
+| systems/work.rs:1441 | mine |
+| systems/work.rs:1449 | mine |
+| systems/work.rs:1451 | rough gems |
+| systems/work.rs:1462 | mine |
+| systems/work.rs:1491 | {f} here |
+| systems/work.rs:1510 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1512 |  around a still pool |
+| systems/work.rs:1515 | a cave |
+| systems/work.rs:1590 | dig |
+| systems/work.rs:1606 | a way down |
+| systems/work.rs:1642 | dig |
+| systems/work.rs:1699 | harvest |
+| systems/work.rs:1801 | beating at a fire |
+| systems/work.rs:1816 | poultice |
+| systems/work.rs:1920 | {n} {} |
+| systems/work.rs:1922 |  and  |
+| systems/work.rs:2000 | craft |
+| systems/work.rs:2009 | craft |
+| systems/work.rs:2036 | set with a {gem_name} |
+| systems/work.rs:2090 | cook |
+| systems/work.rs:2103 | cook |
+| systems/work.rs:2166 | from a boar's tusk |
+| systems/work.rs:2168 | from a wolf's bite |
+| systems/work.rs:2184 | hunted |
+| systems/work.rs:2208 | hunt |
+| systems/work.rs:2216 | hunt |
+| systems/work.rs:2359 | set about putting a lamp where they work below |
+| systems/work.rs:2360 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |

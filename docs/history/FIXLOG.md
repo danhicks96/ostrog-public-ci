@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Keep treatment within reach of the patient (#1134)
+
+A patient could leave during tending and still receive care at a distance. Check contact before work and treatment, follow a sighting briefly without collecting medicine again, and release obsolete orders. The tending_contact tests cover moving, absent and out-of-reach patients.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

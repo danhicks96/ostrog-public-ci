@@ -83,6 +83,15 @@ pub fn sweep(w: &mut World) {
     }
 }
 
+/// A moving patient may be followed to a current sighting, or to a
+/// remembered location. Neither observation substitutes for physical contact.
+fn beside_patient(w: &World, i: usize, patient: AgentId) -> Option<crate::ids::TilePos> {
+    let here = w.agents[i].pos;
+    let other = w.agents.iter().find(|p| p.id == patient && p.alive)?;
+    (here.dist(other.pos) <= 1 && crate::mind::perception::line_of_sight(&w.grid, here, other.pos))
+        .then_some(other.pos)
+}
+
 /// Run one tick of the plan for agent `i`. Returns true if the activity ended.
 pub fn run(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;
@@ -399,6 +408,37 @@ pub fn run(w: &mut World, i: usize) -> bool {
             station,
         } => {
             let here = w.agents[i].pos;
+            if let DesignationKind::Tend(patient) = w.designations[dix].kind {
+                if let Some(at) = beside_patient(w, i, patient) {
+                    w.agents[i].path.clear();
+                    w.designations[dix].pos = at;
+                } else {
+                    // Keep the Work cursor and partial progress. Going back to
+                    // the start of the plan would collect the medicine twice.
+                    let target = crate::work::planner::sighting(w, &w.agents[i], patient);
+                    if let Some(at) = target {
+                        let healer = &w.agents[i];
+                        if healer.activity_ticks < crate::time::TICKS_PER_HOUR as u32
+                            && !healer.path_blocked
+                            && w.agents.iter().any(|a| a.id == patient && a.alive)
+                        {
+                            if healer.is_moving()
+                                || (!healer.path.is_empty() && w.designations[dix].pos == at)
+                            {
+                                return false;
+                            }
+                            w.designations[dix].pos = at;
+                            if w.path_agent_to(i, at) {
+                                return false;
+                            }
+                        }
+                    }
+                    // This personal order must not prevent somebody else
+                    // from responding to the next sighting.
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the site or need has changed");
+                }
+            }
             if let DesignationKind::Hunt(prey) | DesignationKind::Tame(prey) =
                 w.designations[dix].kind
             {
@@ -1764,6 +1804,9 @@ fn apply_effect(
             }
         }
         DesignationKind::Tend(patient) => {
+            if beside_patient(w, i, patient).is_none() {
+                return false;
+            }
             // The poultice in hand goes on the patient's wounds; a healer's care lingers a day.
             let poultice = w.items.iter().position(|it| {
                 it.place == ItemPlace::Carried(who) && it.kind == ItemKind::Poultice
