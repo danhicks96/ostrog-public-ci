@@ -621,15 +621,15 @@ where
             return Err(LauncherError::Layout(error));
         }
     };
-    let has_installed_build = settings.has_installed_build();
-    let mut logging_sink = LoggingProgressSink {
-        inner: sink,
-        user_data_dir: &settings.user_data_dir,
-        has_installed_build,
-    };
-    let sink = &mut logging_sink;
-    sink.on_progress(LauncherStage::Starting, 0, None);
-    let args: Vec<OsString> = args.into_iter().collect();
+    let guard = layout.lock_update().map_err(|error| {
+        let message = if matches!(error, StagingError::UpdateBusy) {
+            "Another launcher is updating this installation. Please wait and retry.".to_owned()
+        } else {
+            format!("Could not lock the installation: {error}")
+        };
+        sink.on_progress(LauncherStage::Failure { message }, 0, None);
+        LauncherError::Staging(error)
+    })?;
     if let Err(error) = layout.recover_interrupted() {
         sink.on_progress(
             LauncherStage::Failure {
@@ -640,9 +640,18 @@ where
         );
         return Err(LauncherError::Staging(error));
     }
+    let has_installed_build = settings.has_installed_build();
+    let mut logging_sink = LoggingProgressSink {
+        inner: sink,
+        user_data_dir: &settings.user_data_dir,
+        has_installed_build,
+    };
+    let sink = &mut logging_sink;
+    sink.on_progress(LauncherStage::Starting, 0, None);
+    let args: Vec<OsString> = args.into_iter().collect();
     // A finished update's backup and staged trees would make every later update fail at the swap
     // (BackupAlreadyExists) and pile up on disk. Failing to remove them must not stop the game.
-    if let Err(error) = layout.clear_finished_update() {
+    if let Err(error) = guard.clear_finished() {
         let _ = append_launcher_log(
             &settings.user_data_dir,
             &format!("could not clear the last update's leftovers: {error}"),
@@ -806,7 +815,7 @@ where
                 }
                 return start_current(settings, &args, runtime, sink, LaunchReason::SaveInProgress);
             }
-            let committed = match staged.commit() {
+            let committed = match staged.commit_for_launch() {
                 Ok(committed) => committed,
                 Err(error) => {
                     return fallback_or_fail_update(
@@ -830,10 +839,17 @@ where
                 );
                 return Err(LauncherError::Launch(error));
             }
-            match runtime.spawn(&settings.installed_executable_path(), &args) {
+            let launch = runtime
+                .spawn(&settings.installed_executable_path(), &args)
+                .and_then(check_startup);
+            match launch {
                 Ok(child) => {
-                    // The next start clears it if this fails.
-                    let _ = committed.finish();
+                    if let Err(error) = committed.finish() {
+                        let _ = append_launcher_log(
+                            &settings.user_data_dir,
+                            &format!("could not finish update: {error}"),
+                        );
+                    }
                     Ok(LaunchOutcome::UpdatedAndStarted {
                         child,
                         version: planned_version,
@@ -887,6 +903,27 @@ where
     }
 }
 
+/// Process creation alone does not detect a missing library or a rejected pack.
+/// Observe only a newly installed build, never delay ordinary launches.
+fn check_startup(mut child: Child) -> io::Result<Child> {
+    use std::time::{Duration, Instant};
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if !status.success() => {
+                return Err(io::Error::other(format!(
+                    "updated game exited during startup ({status})"
+                )))
+            }
+            // An unknown process state cannot justify starting a second game.
+            Ok(Some(_)) | Err(_) => break,
+            Ok(None) if Instant::now() >= deadline => break,
+            Ok(None) => std::thread::sleep(Duration::from_millis(50)),
+        }
+    }
+    Ok(child)
+}
+
 fn unpack_and_stage(
     layout: &InstallLayout,
     archive_path: &Path,
@@ -905,13 +942,12 @@ fn unpack_and_stage(
             return Err(StagingError::Archive(error));
         }
     };
-    let staged = layout.stage_from_dir(&package_dir);
+    let staged = fs::write(package_dir.join("VERSION"), format!("{version}\n"))
+        .map_err(StagingError::Io)
+        .and_then(|()| layout.stage_from_dir(&package_dir));
     let cleanup = fs::remove_dir_all(&extract_dir);
     match (staged, cleanup) {
-        (Ok(staged), Ok(())) => {
-            fs::write(staged.staging_dir().join("VERSION"), format!("{version}\n"))?;
-            Ok(staged)
-        }
+        (Ok(staged), Ok(())) => Ok(staged),
         (Err(error), _) => Err(error),
         (Ok(_), Err(error)) => Err(StagingError::Io(error)),
     }
@@ -1121,6 +1157,7 @@ mod tests {
         archive: Vec<u8>,
         archive_chunks: Vec<u64>,
         archive_error: Option<String>,
+        early_exit: bool,
         launch_failures: Cell<usize>,
         spawn_calls: Cell<usize>,
     }
@@ -1135,6 +1172,7 @@ mod tests {
                 archive,
                 archive_chunks: vec![mid, total],
                 archive_error: None,
+                early_exit: false,
                 launch_failures: Cell::new(0),
                 spawn_calls: Cell::new(0),
             }
@@ -1188,7 +1226,16 @@ mod tests {
             if call < self.launch_failures.get() {
                 return Err(io::Error::other("test launch failure"));
             }
-            Command::new(std::env::current_exe()?).arg("--help").spawn()
+            let arg = if self.early_exit && call == 0 {
+                "--invalid-test-argument"
+            } else {
+                "--help"
+            };
+            Command::new(std::env::current_exe()?)
+                .arg(arg)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
         }
     }
 
@@ -1419,6 +1466,10 @@ mod tests {
         if update_dir.exists() {
             for entry in fs::read_dir(&update_dir).unwrap() {
                 let entry = entry.unwrap();
+                if entry.file_name() == "launcher.lock" {
+                    assert!(entry.path().is_file());
+                    continue;
+                }
                 // Discarding a staged package may leave its empty parent.
                 assert_eq!(entry.file_name(), "staging");
                 assert!(fs::read_dir(entry.path()).unwrap().next().is_none());
@@ -1527,7 +1578,30 @@ mod tests {
     }
 
     #[test]
+    fn recovery_with_checks_disabled_starts_the_restored_game() {
+        let tree = TempTree::new("recover-disabled");
+        let mut cfg = settings();
+        cfg.application_dir = tree.path().join("app");
+        cfg.user_data_dir = tree.path().join("data");
+        cfg.check.enabled = false;
+        let backup = tree.path().join(".ostrog-update/backup");
+        fs::create_dir_all(&backup).unwrap();
+        fs::write(backup.join("ostrog.exe"), b"old").unwrap();
+        let (manifest, archive, _) = signed_archive();
+        let runtime = TestRuntime::with_manifest(manifest, archive);
+        let result = run_with_runtime(&cfg, 100, vec![], &runtime).unwrap();
+        assert!(matches!(result, LaunchOutcome::StartedCurrent { .. }));
+        assert_eq!(runtime.spawn_calls.get(), 1);
+        assert_eq!(fs::read(cfg.installed_executable_path()).unwrap(), b"old");
+    }
+
+    #[test]
     fn post_update_launch_failure_rolls_back_then_starts_installed_build() {
+        check_failed_start(false);
+        check_failed_start(true);
+    }
+
+    fn check_failed_start(early_exit: bool) {
         let tree = TempTree::new("launch-failure");
         let app = tree.path().join("app");
         let data = tree.path().join("data");
@@ -1538,7 +1612,8 @@ mod tests {
 
         let (manifest, archive, public_key) = signed_archive();
         let runtime = TestRuntime {
-            launch_failures: Cell::new(1),
+            early_exit,
+            launch_failures: Cell::new(usize::from(!early_exit)),
             ..TestRuntime::with_manifest(manifest, archive)
         };
         let mut launch_settings = settings();

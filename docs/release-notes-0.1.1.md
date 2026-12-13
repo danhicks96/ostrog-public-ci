@@ -58,7 +58,8 @@ does not remove them.
 - With no internet, it starts the version you already have.
 - An update waits if the game is in the middle of saving. The new version is unpacked beside the old
   one and swapped in whole, so an interrupted update leaves the previous version working, and a new
-  version that fails to start is rolled back.
+  version is rolled back if the system cannot start it or it exits with an error
+  within the first five seconds. A clean exit or a later crash does not trigger rollback.
 - An update replaces only the `app` folder. It never touches the launcher, its `data` folder, or your
   saves.
 - The launcher and the game send nothing about you or your games. Our server sees your internet

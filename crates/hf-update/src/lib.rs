@@ -32,6 +32,7 @@ pub use save_guard::{
 };
 pub use staging::{
     clear_finished_update, CommittedUpdate, InstallLayout, LayoutError, StagedUpdate, StagingError,
+    UpdateGuard,
 };
 pub use transport::{
     fetch_archive, fetch_archive_to_file, fetch_manifest, stream_reader_to_file, DownloadProgress,
