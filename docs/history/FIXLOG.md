@@ -4,6 +4,8 @@
 
 A patient could leave during tending and still receive care at a distance. Check contact before work and treatment, follow a sighting briefly without collecting medicine again, and release obsolete orders. The tending_contact tests cover moving, absent and out-of-reach patients.
 
+Following a patient changed the timing of an unrelated ice-fishing trial. The comparison witness drowned after six trips, leaving too little evidence to measure work choice. The test now follows the actual witness for twenty consecutive days and runs a copy of each morning without fear. Both start each day with the same people, needs, jobs and weather. A fall still ends the comparison for that day. This measures daily decisions conditional on the witness’s circumstances, not long-term survival. Keep the original minimum of fifteen trips, the 60% reduction in share, the thaw and starvation checks and all simulation rules.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
