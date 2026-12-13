@@ -1991,17 +1991,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | faith.rs:125 | is pleased with us |
 | faith.rs:126 | is displeased with us |
 | faith.rs:128 | {name} {s} |
-| families.rs:114 | screeling |
-| families.rs:140 | clan |
-| families.rs:140 | band |
-| families.rs:179 | Infant · dependent on care |
-| families.rs:180 | Child · learns by watching |
-| families.rs:181 | Older child · learning through practice |
-| families.rs:194 | Incubating a clutch |
-| families.rs:196 | Pregnant |
-| families.rs:198 | Expecting family |
-| families.rs:201 |  / {state} · due in {} days |
-| families.rs:207 |  / {} |
+| families.rs:123 | screeling |
+| families.rs:158 | clan |
+| families.rs:158 | band |
+| families.rs:197 | Infant · dependent on care |
+| families.rs:198 | Child · learns by watching |
+| families.rs:199 | Older child · learning through practice |
+| families.rs:212 | Incubating a clutch |
+| families.rs:214 | Pregnant |
+| families.rs:216 | Expecting family |
+| families.rs:219 |  / {state} · due in {} days |
+| families.rs:225 |  / {} |
 | fate.rs:13 | thriving |
 | fate.rs:13 | struggling |
 | fate.rs:13 | failing |
@@ -2636,14 +2636,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:481 | scenario |
-| scenario.rs:522 | brought by the founders |
-| scenario.rs:888 | scenario |
-| scenario.rs:895 | scenario |
-| scenario.rs:903 | scenario |
+| scenario.rs:515 | scenario |
+| scenario.rs:556 | brought by the founders |
 | scenario.rs:922 | scenario |
-| scenario.rs:942 | scenario |
-| scenario.rs:1112 | scenario |
+| scenario.rs:929 | scenario |
+| scenario.rs:937 | scenario |
+| scenario.rs:956 | scenario |
+| scenario.rs:976 | scenario |
+| scenario.rs:1146 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |

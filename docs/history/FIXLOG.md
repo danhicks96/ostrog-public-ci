@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Preserve births across departures (#1128, #1129)
+
+A missing local parent could erase a pregnancy. Wait for a living carrier to return, use the other parent’s travelling record for ancestry, and retry undelivered children without spending IDs. A shared parent in either slot now counts for half-siblings. The away_birth tests include twins, a reload and an unavailable record.
+
 ## 2026-12-13 — Keep treatment within reach of the patient (#1134)
 
 A patient could leave during tending and still receive care at a distance. Check contact before work and treatment, follow a sighting briefly without collecting medicine again, and release obsolete orders. The tending_contact tests cover moving, absent and out-of-reach patients.
