@@ -591,7 +591,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | WentThroughIce | through_ice | Notable | {agent} went through the ice. |
 | CameToFear | came_to_fear | Minor | {agent} has come to fear {what}. / the place where it happened / it |
 | GaveFood | gave_food | (computed at the push site) | {by} brought {to} something to eat. |
-| AimTaken | aim_taken | Minor | {agent} has set their mind on {what}: {because}. |
+| AimTaken | aim_taken | Minor | {agent} has set their mind on {goal}: {because}. / to learn from item # / studying an unfamiliar object |
 | RaisedAlarm | raised_alarm | Notable | {by} was keeping watch and called out: {what} at the stores. |
 | WidelySuspected | widely_suspected | Notable | {of} is whispered about: {count} now say {because}. |
 | Breached | breached | Major | {agent} broke through into {cavern}, a cavern of the deep. |
@@ -1351,7 +1351,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4100 strings (click to open)</summary>
+<details><summary>4101 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1468,13 +1468,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | aims.rs:726 | to pass on a craft |
 | aims.rs:727 | to become proficient in {s:?} |
 | aims.rs:728 | to finish work #{} |
-| aims.rs:729 | to learn from item #{} |
-| aims.rs:730 | a sleeping place near family at {at} |
-| aims.rs:731 | a place of their own under a roof |
-| aims.rs:732 | a hearth where people can gather |
-| aims.rs:733 | to revisit their former camp at {at} |
-| aims.rs:734 | to carve something beautiful |
-| aims.rs:735 | to earn a role in the community |
+| aims.rs:738 | studying the {} |
+| aims.rs:740 | studying an unfamiliar object |
+| aims.rs:743 | a sleeping place near family at {at} |
+| aims.rs:744 | a place of their own under a roof |
+| aims.rs:745 | a hearth where people can gather |
+| aims.rs:746 | to revisit their former camp at {at} |
+| aims.rs:747 | to carve something beautiful |
+| aims.rs:748 | to earn a role in the community |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | archives.rs:30 | bound book |
@@ -5237,27 +5238,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1877 | It was over {}. |
-| view/narrate.rs:1883 | because they were  |
-| view/narrate.rs:1884 | the missing |
-| view/narrate.rs:1885 | They were worried about the people still missing. |
-| view/narrate.rs:1887 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1888 | They broke down {cause}. |
-| view/narrate.rs:1891 | No one could name the cause. |
-| view/narrate.rs:1923 | some {} |
-| view/narrate.rs:1924 | a torch |
-| view/narrate.rs:1925 | a sheaf of grain |
-| view/narrate.rs:1926 | a stone block |
-| view/narrate.rs:1945 | aeiouAEIOU |
-| view/narrate.rs:1946 | {} {what} |
-| view/narrate.rs:1946 | an |
-| view/narrate.rs:1946 | a |
-| view/narrate.rs:1952 | first |
-| view/narrate.rs:1953 | second |
-| view/narrate.rs:1954 | third |
-| view/narrate.rs:1955 | fourth |
-| view/narrate.rs:1956 | fifth |
-| view/narrate.rs:1957 | {n}th |
+| view/narrate.rs:1883 | It was over {}. |
+| view/narrate.rs:1889 | because they were  |
+| view/narrate.rs:1890 | the missing |
+| view/narrate.rs:1891 | They were worried about the people still missing. |
+| view/narrate.rs:1893 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1894 | They broke down {cause}. |
+| view/narrate.rs:1897 | No one could name the cause. |
+| view/narrate.rs:1929 | some {} |
+| view/narrate.rs:1930 | a torch |
+| view/narrate.rs:1931 | a sheaf of grain |
+| view/narrate.rs:1932 | a stone block |
+| view/narrate.rs:1951 | aeiouAEIOU |
+| view/narrate.rs:1952 | {} {what} |
+| view/narrate.rs:1952 | an |
+| view/narrate.rs:1952 | a |
+| view/narrate.rs:1958 | first |
+| view/narrate.rs:1959 | second |
+| view/narrate.rs:1960 | third |
+| view/narrate.rs:1961 | fourth |
+| view/narrate.rs:1962 | fifth |
+| view/narrate.rs:1963 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |

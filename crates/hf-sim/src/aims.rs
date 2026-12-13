@@ -387,7 +387,7 @@ pub fn step(w: &mut World) {
             }
             if w.agents[i].aims.take(kind, tick, days) {
                 let who = w.agents[i].id;
-                let what = describe(w, kind);
+                let what = describe(w, i, kind);
                 w.events.push(
                     tick,
                     Some(w.agents[i].pos),
@@ -707,7 +707,7 @@ fn additional(w: &World, i: usize) -> Option<(AimKind, u64, String)> {
     None
 }
 
-fn describe(w: &World, kind: AimKind) -> String {
+fn describe(w: &World, i: usize, kind: AimKind) -> String {
     let name = |x: AgentId| {
         w.agents
             .iter()
@@ -726,7 +726,20 @@ fn describe(w: &World, kind: AimKind) -> String {
         AimKind::Train(_) => "to pass on a craft".into(),
         AimKind::Master(s) => format!("to become proficient in {s:?}"),
         AimKind::Finish(id) => format!("to finish work #{}", id.0),
-        AimKind::Understand(id) => format!("to learn from item #{}", id.0),
+        AimKind::Understand(id) => {
+            // Record only the kind the learner recognized at the time. The item's
+            // hidden technique, maker and later whereabouts are not part of the aim.
+            let belief = w.agents[i]
+                .knowledge
+                .get(crate::mind::knowledge::Known::Item(id));
+            let item = w.items.iter().find(|it| it.id == id && it.count > 0);
+            match (belief, item) {
+                (Some(b), Some(it)) if b.confidence >= 0.9 && b.tag == it.kind as u16 => {
+                    format!("studying the {}", it.kind.label_for_count(1))
+                }
+                _ => "studying an unfamiliar object".into(),
+            }
+        }
         AimKind::NearFamily(at) => format!("a sleeping place near family at {at}"),
         AimKind::Household => "a place of their own under a roof".into(),
         AimKind::GatheringPlace => "a hearth where people can gather".into(),
@@ -1024,5 +1037,49 @@ mod tests {
         let chance = remind_chance(1.0, 1.0, 1.0);
         assert!(chance > 0.1);
         assert!(chance <= 0.50);
+    }
+
+    #[test]
+    fn an_item_goal_preserves_only_the_kind_the_learner_recognized() {
+        use crate::mind::knowledge::Known;
+        let mut w = World::generate(1087, crate::world::gen::GenParams::small());
+        let at = w.grid.surface(20, 20);
+        let who = w.spawn_agent(Species::Person, at);
+        let i = w.agents.iter().position(|a| a.id == who).unwrap();
+        let id = w.create_item(ItemKind::Vessel, 1, ItemPlace::Ground(at), 0.6, "test");
+        let kind = AimKind::Understand(id);
+        let unknown = "studying an unfamiliar object";
+        assert_eq!(describe(&w, i, kind), unknown);
+        w.agents[i]
+            .knowledge
+            .note(Known::Item(id), at, w.meta.tick, ItemKind::Hammer as u16);
+        assert_eq!(describe(&w, i, kind), unknown);
+        w.agents[i].knowledge.note(
+            Known::Item(id),
+            at,
+            w.meta.tick + 1,
+            ItemKind::Vessel as u16,
+        );
+        let what = describe(&w, i, kind);
+        assert_eq!(what, "studying the pot");
+        w.items.retain(|it| it.id != id);
+        assert_eq!(describe(&w, i, kind), unknown);
+        let line = |what: String| {
+            let event = crate::events::Event {
+                id: crate::ids::EventId(1),
+                tick: w.meta.tick,
+                at: Some(at),
+                severity: Severity::Minor,
+                kind: EventKind::AimTaken {
+                    agent: who,
+                    what,
+                    because: "it was unfamiliar".into(),
+                },
+            };
+            crate::view::narrate::line(&w, &event)
+        };
+        assert!(line(what).contains("set their mind on studying the pot"));
+        let old = line("to learn from item #18".into());
+        assert!(old.contains(unknown) && !old.contains('#'));
     }
 }
