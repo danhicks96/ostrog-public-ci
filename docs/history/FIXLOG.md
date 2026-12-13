@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Show the actual illness in the body summary (#1138)
+
+The inspector labelled every disease as fever. Use the recorded diagnosis and retain the severity percentage. The illness regression checks all seven names.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

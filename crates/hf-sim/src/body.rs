@@ -521,7 +521,11 @@ impl Body {
             })
             .collect();
         if let Some(i) = self.illness {
-            parts.push(format!("fever {}%", (i.severity * 100.0).round() as i32));
+            parts.push(format!(
+                "{} {}%",
+                i.kind.name(),
+                (i.severity * 100.0).round() as i32
+            ));
         }
         if self.blood < 0.95 {
             parts.push(format!("blood {}%", (self.blood * 100.0).round() as i32));

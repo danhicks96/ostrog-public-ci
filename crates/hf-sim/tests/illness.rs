@@ -163,3 +163,29 @@ fn the_sick_lie_down_and_their_family_nurse_them_without_a_poultice() {
         "they lay down by day: {lying} of 24 daylight hours"
     );
 }
+
+#[test]
+fn inspector_preserves_the_diagnosis_and_severity() {
+    for kind in [
+        K::Fever,
+        K::WinterCough,
+        K::Flux,
+        K::Poisoned,
+        K::Wasting,
+        K::WoundRot,
+        K::BeastFever,
+    ] {
+        let body = hf_sim::body::Body {
+            illness: Some(Illness {
+                kind,
+                since: 0,
+                severity: 0.42,
+                treated: None,
+            }),
+            ..Default::default()
+        };
+        let line = body.summary();
+        assert!(line.contains(kind.name()), "{line}");
+        assert!(line.contains("42%"), "{line}");
+    }
+}
