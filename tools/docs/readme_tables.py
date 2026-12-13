@@ -403,6 +403,25 @@ def inventory_literals(src, covered=()):
         yield src.count('\n', 0, k.start()) + 1, unescape(s)
 
 
+def check_history_names(kinds):
+    """New colony events need an explicit filter, even if it is World."""
+    colony = {name for variant, name in kinds.items() if variant != 'Realm'}
+    realm = {name for _, expr, _ in sim('realm/chronicle.rs').fn_arms('kind_name')
+             for name in templates(expr)}
+    history = sim('view/history.rs')
+
+    def names(function):
+        return {key for pattern, _, _ in history.fn_arms(function)
+                for key in re.findall(r'"([a-z0-9_]+)"', pattern)}
+
+    groups = names('of')
+    missing = colony - groups
+    stale = (groups - colony) | (names('summary') - colony - realm)
+    if missing or stale:
+        raise ValueError(f'History needs groups for {sorted(missing)}, '
+                         f'unknown event names {sorted(stale)}')
+
+
 def strings_sim():
     files = {}
     parts = []
@@ -413,6 +432,7 @@ def strings_sim():
     # An arm that computes its name (the realm's events: realm/chronicle.rs) shows as computed.
     kinds = {variant(p): (templates(e) or ['(computed: realm/chronicle.rs)'])[0]
              for p, e, _ in events.fn_arms('kind_name')}
+    check_history_names(kinds)
     sev = severities()
     rows = []
     for p, e, line in narrate.fn_arms('line'):

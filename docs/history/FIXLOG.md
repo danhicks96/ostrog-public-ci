@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Show troubles, household changes and trade in History (#1126, #1127)
+
+The catch-all World filter hid important losses and arrivals, and the trade summary used a name no event emitted. Classify every colony event, retain the World fallback for other names, and use traded for completed trades. The reference generator checks the groups and summary keys against the chronicle. History tests cover the reported examples.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
