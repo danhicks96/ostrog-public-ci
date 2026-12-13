@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Put down loose materials when leaving work (#1108)
+
+A worker reconsidering after a cry could leave with job inputs and keep leases if another need won. Release the old job when changing activities, before reserving the next task. The work_needs_break test checks the stone, remaining work, prior delivery and station after choosing a meal.
+
 ## 2026-12-13 — Count finished lean-tos and bark shelters in the warmth census (#1111)
 
 The census classified their occupants as exposed. Reuse the sleeping-shelter predicate while preserving the tent/nest output category. The warmth bucket test checks completed and unfinished examples of all four kinds.
