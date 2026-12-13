@@ -1202,7 +1202,7 @@ pub fn cold_step(w: &mut World) {
 ///   3x3 test `building.rs::roof_old_houses` (lines 375-379 at master `dbf7f557`) uses, applied
 ///   to any tile rather than only a recorded house's floor: every one of the 8 neighbours is
 ///   either a built wall or itself roofed.
-/// - "tent/nest": standing on a `Tent` or `Nest` structure.
+/// - "tent/nest": standing on a finished tent, nest, lean-to or bark shelter.
 /// - "below ground": `underground::below` — the season never reaches here (#346).
 /// - "open": none of the above.
 pub fn warmth_bucket(w: &World, p: TilePos) -> &'static str {
@@ -1220,10 +1220,11 @@ pub fn warmth_bucket(w: &World, p: TilePos) -> &'static str {
     if roofed {
         return "roofed, open side";
     }
-    if w.structures
-        .iter()
-        .any(|s| s.pos == p && matches!(s.kind, StructureKind::Tent | StructureKind::Nest))
-    {
+    if w.structures.iter().any(|s| {
+        s.pos == p
+            && s.progress >= 1.0
+            && (s.kind.shelters_sleeper() || s.kind == StructureKind::Nest)
+    }) {
         return "tent/nest";
     }
     "open"
@@ -1293,6 +1294,21 @@ mod tests {
         let z = 2;
         let open = TilePos::new(5, 5, z);
         assert_eq!(warmth_bucket(&w, open), "open");
+        for (dx, kind) in [
+            StructureKind::Tent,
+            StructureKind::Nest,
+            StructureKind::LeanTo,
+            StructureKind::BarkShelter,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let at = open.offset(dx as i32, 0, 0);
+            w.place_structure(kind, at, Material::WOOD, true);
+            assert_eq!(warmth_bucket(&w, at), "tent/nest", "{kind:?}");
+            w.structures.last_mut().unwrap().progress = 0.5;
+            assert_eq!(warmth_bucket(&w, at), "open", "unfinished {kind:?}");
+        }
 
         // A fully walled 3x3 room with a floor and a roof, no hearth.
         let room = TilePos::new(10, 10, z);

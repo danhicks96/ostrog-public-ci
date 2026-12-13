@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Count finished lean-tos and bark shelters in the warmth census (#1111)
+
+The census classified their occupants as exposed. Reuse the sleeping-shelter predicate while preserving the tent/nest output category. The warmth bucket test checks completed and unfinished examples of all four kinds.
+
 ## 2026-12-13 — Distinguish ordinary waking from a scream (#1106, #1107)
 
 A completed rest could hide a witness while a scream counted as restful completion. Track who actually woke to a cry for the current tick and interrupt their active intent before the usual wake-up bookkeeping. The night_sleep tests compare both orders and the next tick.

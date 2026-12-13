@@ -3930,8 +3930,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:1215 | hearth |
 | systems/hazards.rs:1217 | roofed, no hearth |
 | systems/hazards.rs:1221 | roofed, open side |
-| systems/hazards.rs:1227 | tent/nest |
-| systems/hazards.rs:1229 | open |
+| systems/hazards.rs:1228 | tent/nest |
+| systems/hazards.rs:1230 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |
