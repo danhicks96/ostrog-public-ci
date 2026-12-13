@@ -83,7 +83,7 @@ struct Index {
     /// Food on the ground, which a nose finds without sight (P4).
     food: std::collections::BTreeSet<crate::ids::ItemId>,
     /// People and beasts awake: moving and working make the noise hearing picks up (P4).
-    awake: std::collections::BTreeSet<usize>,
+    awake: Vec<bool>,
 }
 
 impl Index {
@@ -127,6 +127,7 @@ impl Index {
             ));
             ix.standing.insert(s.id);
         }
+        ix.awake = vec![false; w.agents.len()];
         ix.acts = (0..w.agents.len()).map(|_| Default::default()).collect();
         ix.may = (0..w.agents.len()).map(|_| Default::default()).collect();
         ix.short = w
@@ -140,9 +141,7 @@ impl Index {
             .enumerate()
             .filter(|(_, o)| o.alive && want(o.pos))
         {
-            if !o.activity.is_asleep() {
-                ix.awake.insert(j);
-            }
+            ix.awake[j] = !o.activity.is_asleep();
             ix.agents.entry(cell(o.pos)).or_default().push((
                 j,
                 Known::Agent(o.id),
@@ -750,32 +749,36 @@ fn look(
         }
     }
     let mut others: Vec<(Known, TilePos, u16)> = Vec::new();
-    let mut acts: Vec<(i32, usize, crate::ids::AgentId)> = Vec::new();
+    let mut acts = Vec::new();
     for c in Index::near(me, reach) {
         for &(j, k, p, tag) in ix.agents.get(&c).into_iter().flatten() {
             if j == i {
                 continue;
             }
-            if near(p, smell) || (near(p, hear) && ix.awake.contains(&j)) || sees(p) {
+            if near(p, smell) || (near(p, hear) && ix.awake[j]) || sees(p) {
                 others.push((k, p, tag));
-            }
-            // An act is seen, not smelled or heard (OST-457): only one who could be doing an
-            // act, and in sight, through the look's line-of-sight memo.
-            if let Known::Agent(id) = k {
-                if ix.may_act(w, j) && sees(p) {
-                    acts.push((d(p), j, id));
+                let distance = d(p);
+                if distance <= sight && ix.may_act(w, j) {
+                    acts.push(std::cmp::Reverse((distance, j)));
                 }
             }
         }
     }
-    // The nearest two doing an act, equal distances by roster order; what each is doing is
-    // worked out for them in turn, not for everyone in sight.
-    acts.sort_unstable_by_key(|&(dist, j, _)| (dist, j));
-    out.acts = acts
-        .into_iter()
-        .filter_map(|(_, j, id)| ix.act(w, j).map(|act| (id, act)))
-        .take(ACTS_PER_LOOK)
-        .collect();
+    // Build the heap once. Only order as many candidates as the look needs.
+    // Roster position breaks ties even if a later cell is visited first. Smell
+    // and sound may reveal someone behind a wall, so sight still comes first.
+    let mut candidates = std::collections::BinaryHeap::from(acts);
+    while out.acts.len() < ACTS_PER_LOOK {
+        let Some(std::cmp::Reverse((_, j))) = candidates.pop() else {
+            break;
+        };
+        let other = &w.agents[j];
+        if sees(other.pos) {
+            if let Some(act) = ix.act(w, j) {
+                out.acts.push((other.id, act));
+            }
+        }
+    }
     // In a crowd, the nearest `PEOPLE_CAP` of them. Noting everyone sensed, a full mind
     // forgot people as fast as it noted them and kept whoever had the highest ids (all
     // were seen on the same tick, and ties go by key), and the churn was most of a fed
@@ -825,7 +828,7 @@ fn look(
                 && ix.agents.get(&cell(p)).is_some_and(|group| {
                     group
                         .iter()
-                        .any(|(j, _, q, _)| *q == p && *j != i && ix.awake.contains(j))
+                        .any(|(j, _, q, _)| *q == p && *j != i && ix.awake[*j])
                 })
             {
                 out.contacts.note(me, p, Channel::Hearing, "activity", tick);
