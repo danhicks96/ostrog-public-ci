@@ -223,6 +223,9 @@ pub struct World {
     /// must run before the `hear_observe` stage, or the sound would outlive its tick and be
     /// lost on a save and load.
     pub sounds: Vec<crate::systems::perceive::Sound>,
+    /// Woken by a cry during hearing. Only the current tick's witness pass
+    /// reads this scratch list, so it is outside the saved world.
+    pub(crate) cry_wakes: (u64, Vec<AgentId>),
     /// Finished surface orders from this tick, handed off to Session without changing history IDs.
     /// No system reads this and the world snapshot does not contain it.
     pub(crate) surface_builds: Vec<crate::building::SurfaceBuild>,
@@ -415,6 +418,7 @@ impl World {
             next_designation_id: 0,
             last_events: Vec::new(),
             sounds: Vec::new(),
+            cry_wakes: (0, Vec::new()),
             surface_builds: Vec::new(),
             weather: Default::default(),
             force_weather: None,

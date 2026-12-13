@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Distinguish ordinary waking from a scream (#1106, #1107)
+
+A completed rest could hide a witness while a scream counted as restful completion. Track who actually woke to a cry for the current tick and interrupt their active intent before the usual wake-up bookkeeping. The night_sleep tests compare both orders and the next tick.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

@@ -364,3 +364,57 @@ fn an_arrival_can_witness_what_a_scream_wakes_a_sleeper_to() {
     w.meta.tick += 1;
     assert!(witnesses(&w, at, 3, false).contains(&sleeper));
 }
+
+#[test]
+fn waking_normally_before_a_scream_is_different_from_being_woken_by_it() {
+    use hf_sim::{
+        intent::{Outcome, Purpose, Tactic, Target},
+        mind::{perception::witnesses, SoundKind},
+        systems::perceive::{hear, Sound},
+    };
+    for normal in [true, false] {
+        let (mut w, i) = lying_down(463, 22, 0.2, 1.0);
+        let pos = w.agents[i].pos;
+        let at = pos.offset(1, 0, 0);
+        let tick = w.tick();
+        w.agents[i].intent.active = Some(Tactic {
+            target: Target {
+                purpose: Purpose::Sleep,
+                at: pos,
+                id: None,
+            },
+            aim: None,
+            since: tick - 1,
+            last_progress: tick - 1,
+            expires: tick + 100,
+            expected: 1.,
+            duration: 100,
+            risk: 0.,
+            failures: 0,
+            obstacle: None,
+        });
+        if normal {
+            hf_sim::systems::act::rise(&mut w, i, tick, None);
+        }
+        w.sounds.push(Sound {
+            at,
+            loudness: SoundKind::Scream.loudness(),
+            kind: SoundKind::Scream,
+            source: None,
+            event: None,
+        });
+        hear(&mut w);
+        assert!(!w.agents[i].activity.is_asleep());
+        assert_eq!(witnesses(&w, at, 3, false).contains(&i), normal);
+        assert_eq!(
+            w.agents[i].intent.history.last().unwrap().outcome,
+            if normal {
+                Outcome::Completed
+            } else {
+                Outcome::Interrupted
+            }
+        );
+        w.meta.tick += 1;
+        assert!(witnesses(&w, at, 3, false).contains(&i));
+    }
+}

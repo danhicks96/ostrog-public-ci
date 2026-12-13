@@ -3126,7 +3126,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:251 | over {} at {:.2} |
 | why.rs:262 | {}: put off until food and shelter are secure |
 | why.rs:264 | {}: put off while the arrival is fresh |
-| world_state.rs:708 | returned |
+| world_state.rs:712 | returned |
 | experience/senses.rs:25 | smelled a meal |
 | experience/senses.rs:26 | noticed a stench |
 | experience/senses.rs:27 | felt water underfoot |
