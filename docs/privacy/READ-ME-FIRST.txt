@@ -56,10 +56,11 @@ Where: wherever you unpacked Ostrog
 
   .ostrog-update/
     Used during an update: the new version being unpacked, and a copy of your
-    previous version so an update that fails to start can be undone. Emptied
-    once the new version has started; the empty folder may stay.
+    previous version so an update that fails to start can be undone. The empty
+    launcher.lock file stays between launches. A pending-start marker protects
+    the backup until startup succeeds.
     Sent anywhere? No
-    Safe to delete? Yes, when no update is running
+    Safe to delete? Only after a successful launch, with the launcher closed
 
 
 YOUR SAVED GAMES AND SETTINGS

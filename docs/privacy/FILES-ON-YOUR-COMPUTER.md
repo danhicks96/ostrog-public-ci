@@ -32,7 +32,7 @@ build being distributed.
 | `READ ME FIRST.txt` | This guide in plain text. | No | Yes |
 | `app/` | The game itself. Every update replaces this folder completely, so never keep your own files in it. Contains `ostrog.exe` (the game program), `ostrog.pck` (the game's art, sounds and scripts), `hf_godot.dll` (the game's simulation engine) and copies of `README.md` and `VERSION`. | No | Only if you are uninstalling |
 | `data/` | The launcher's own folder. `logs/launcher.log` is a plain diary of what the launcher did ("checked for updates", "downloaded version X", "you cancelled the download"); it stays on your computer and grows by about half a kilobyte each time you start Ostrog. `.keep` is an empty placeholder. | No | The log, yes. Leave the rest |
-| `.ostrog-update/` | Used during an update: the new version being unpacked, and a copy of your previous version so an update that fails to start can be undone. Emptied once the new version has started; the empty folder may stay. | No | Yes, when no update is running |
+| `.ostrog-update/` | Used during an update: the new version being unpacked, and a copy of your previous version so an update that fails to start can be undone. The empty launcher.lock file stays between launches. A pending-start marker protects the backup until startup succeeds. | No | Only after a successful launch, with the launcher closed |
 
 ## Your game data
 The game stores your saves and settings through Godot's standard per-user folder, which on Windows is

@@ -40,6 +40,8 @@ pub enum StagingError {
     SymlinkNotAllowed(PathBuf),
     BackupAlreadyExists(PathBuf),
     NoBackup(PathBuf),
+    UpdateBusy,
+    ChangedPayload(PathBuf),
     Verification(VerificationError),
     Archive(ArchiveError),
 }
@@ -113,6 +115,34 @@ impl InstallLayout {
         &self.update_dir
     }
 
+    /// One writer per installation, including recovery and cleanup. The OS releases
+    /// the lock if the launcher dies. Never unlink the lock file while it is in use.
+    pub fn lock_update(&self) -> Result<UpdateGuard, StagingError> {
+        fs::create_dir_all(&self.update_dir)?;
+        UpdateGuard::acquire(&self.update_dir, &self.application_dir)
+    }
+
+    fn pending(&self) -> PathBuf {
+        self.update_dir.join("pending-start")
+    }
+
+    fn restore_backup(&self) -> Result<(), StagingError> {
+        if !self.backup_dir().try_exists()? {
+            return Err(StagingError::NoBackup(self.backup_dir()));
+        }
+        // Keep the only good tree intact if a Windows file handle blocks a
+        // rename. A retry can complete either half of this swap after a crash.
+        if self.application_dir.try_exists()? {
+            fs::rename(&self.application_dir, self.update_dir.join("failed-app"))?;
+        }
+        fs::rename(self.backup_dir(), &self.application_dir)?;
+        if self.pending().try_exists()? {
+            fs::remove_file(self.pending())?;
+        }
+        let _ = fs::remove_dir_all(self.update_dir.join("failed-app"));
+        Ok(())
+    }
+
     /// Copies a verified, unpacked package into a fresh sibling staging directory.
     pub fn stage_from_dir(
         &self,
@@ -134,11 +164,13 @@ impl InstallLayout {
         fs::create_dir_all(&staging_parent)?;
         let id = STAGING_COUNTER.fetch_add(1, Ordering::Relaxed);
         let staging_dir = staging_parent.join(format!("package-{}-{id}", std::process::id()));
+        let files = inventory(package_dir)?;
         copy_tree(package_dir, &staging_dir, &self.user_data_dir)?;
 
         Ok(StagedUpdate {
             layout: self.clone(),
             staging_dir,
+            files,
             backup_dir: self.update_dir.join("backup"),
         })
     }
@@ -205,11 +237,16 @@ impl InstallLayout {
     /// Restores the previous application when a process was interrupted after the old tree was
     /// moved aside but before the new tree was moved into place. Returns whether recovery ran.
     pub fn recover_interrupted(&self) -> Result<bool, StagingError> {
-        if self.application_dir.exists() || !self.backup_dir().exists() {
-            return Ok(false);
+        let pending = self.pending().try_exists()?;
+        if self.backup_dir().try_exists()? && (pending || !self.application_dir.try_exists()?) {
+            self.restore_backup()?;
+            return Ok(true);
         }
-        fs::rename(self.backup_dir(), &self.application_dir)?;
-        Ok(true)
+        // Interrupted before the first rename, or after restoring the old app.
+        if pending && self.application_dir.is_dir() {
+            fs::remove_file(self.pending())?;
+        }
+        Ok(false)
     }
 
     /// Removes what a finished update left in the update area; see [`clear_finished_update`].
@@ -241,20 +278,64 @@ pub fn clear_finished_update(application_dir: &Path) -> Result<bool, StagingErro
     if !update_dir.is_dir() {
         return Ok(false);
     }
-    let mut removed = false;
-    for entry in fs::read_dir(&update_dir)? {
-        let path = entry?.path();
-        let name = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or_default();
-        if path.is_dir() && (name == "backup" || name == "staging" || name.starts_with("extract-"))
-        {
-            fs::remove_dir_all(&path)?;
-            removed = true;
+    match UpdateGuard::acquire(&update_dir, application_dir) {
+        Ok(guard) => guard.clear_finished(),
+        Err(StagingError::UpdateBusy) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+#[derive(Debug)]
+pub struct UpdateGuard {
+    _lock: fs::File,
+    app: PathBuf,
+    directory: PathBuf,
+}
+
+impl UpdateGuard {
+    fn acquire(directory: &Path, app: &Path) -> Result<Self, StagingError> {
+        let lock = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .open(directory.join("launcher.lock"))?;
+        match lock.try_lock() {
+            Ok(()) => Ok(Self {
+                _lock: lock,
+                app: app.to_owned(),
+                directory: directory.to_owned(),
+            }),
+            Err(fs::TryLockError::WouldBlock) => Err(StagingError::UpdateBusy),
+            Err(fs::TryLockError::Error(error)) => Err(error.into()),
         }
     }
-    Ok(removed)
+
+    /// Do not mistake a failed launch for a successfully completed update.
+    pub fn clear_finished(&self) -> Result<bool, StagingError> {
+        let update_dir = &self.directory;
+        if !self.app.is_dir() || update_dir.join("pending-start").try_exists()? {
+            return Ok(false);
+        }
+        let mut removed = false;
+        for entry in fs::read_dir(update_dir)? {
+            let path = entry?.path();
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default();
+            if path.is_dir()
+                && (name == "backup"
+                    || name == "failed-app"
+                    || name == "staging"
+                    || name.starts_with("extract-"))
+            {
+                fs::remove_dir_all(&path)?;
+                removed = true;
+            }
+        }
+        Ok(removed)
+    }
 }
 
 /// A verified package copied outside the running application tree.
@@ -262,6 +343,7 @@ pub fn clear_finished_update(application_dir: &Path) -> Result<bool, StagingErro
 pub struct StagedUpdate {
     layout: InstallLayout,
     staging_dir: PathBuf,
+    files: Vec<(PathBuf, u64)>,
     backup_dir: PathBuf,
 }
 
@@ -272,11 +354,26 @@ impl StagedUpdate {
 
     /// Atomically swaps the application directory and retains the old tree for rollback.
     pub fn commit(self) -> Result<CommittedUpdate, StagingError> {
-        if self.backup_dir.exists() {
+        self.swap(false)
+    }
+
+    /// Until finish confirms startup, a new launcher must restore the old tree.
+    pub fn commit_for_launch(self) -> Result<CommittedUpdate, StagingError> {
+        self.swap(true)
+    }
+
+    fn swap(self, confirm_start: bool) -> Result<CommittedUpdate, StagingError> {
+        if inventory(&self.staging_dir)? != self.files {
+            return Err(StagingError::ChangedPayload(self.staging_dir));
+        }
+        if self.backup_dir.try_exists()? {
             return Err(StagingError::BackupAlreadyExists(self.backup_dir));
         }
 
-        if self.layout.application_dir.exists() {
+        if self.layout.application_dir.try_exists()? {
+            if confirm_start {
+                fs::File::create_new(self.layout.pending())?.sync_all()?;
+            }
             fs::rename(&self.layout.application_dir, &self.backup_dir)?;
         }
 
@@ -311,6 +408,9 @@ pub struct CommittedUpdate {
 impl CommittedUpdate {
     /// The new application started, so the previous tree is no longer needed for rollback.
     pub fn finish(self) -> Result<(), StagingError> {
+        if self.layout.pending().try_exists()? {
+            fs::remove_file(self.layout.pending())?;
+        }
         if self.backup_dir.exists() {
             fs::remove_dir_all(&self.backup_dir)?;
         }
@@ -318,15 +418,41 @@ impl CommittedUpdate {
     }
 
     pub fn rollback(self) -> Result<(), StagingError> {
-        if !self.backup_dir.exists() {
+        if !self.backup_dir.try_exists()? {
             return Err(StagingError::NoBackup(self.backup_dir));
         }
-        if self.layout.application_dir.exists() {
-            fs::remove_dir_all(&self.layout.application_dir)?;
+        if !self.layout.pending().try_exists()? {
+            fs::File::create_new(self.layout.pending())?.sync_all()?;
         }
-        fs::rename(self.backup_dir, self.layout.application_dir)?;
+        self.layout.restore_backup()
+    }
+}
+
+// Compare the staging tree with the verified source before replacing an install.
+fn inventory(root: &Path) -> Result<Vec<(PathBuf, u64)>, StagingError> {
+    fn visit(root: &Path, dir: &Path, files: &mut Vec<(PathBuf, u64)>) -> Result<(), StagingError> {
+        for entry in fs::read_dir(dir)? {
+            let path = entry?.path();
+            let meta = fs::symlink_metadata(&path)?;
+            if meta.is_dir() {
+                visit(root, &path, files)?;
+            } else if meta.is_file() {
+                files.push((
+                    path.strip_prefix(root)
+                        .expect("walked under root")
+                        .to_owned(),
+                    meta.len(),
+                ));
+            } else {
+                return Err(StagingError::SymlinkNotAllowed(path));
+            }
+        }
         Ok(())
     }
+    let mut files = Vec::new();
+    visit(root, root, &mut files)?;
+    files.sort_unstable();
+    Ok(files)
 }
 
 fn copy_tree(source: &Path, destination: &Path, user_data_dir: &Path) -> Result<(), StagingError> {
@@ -441,6 +567,71 @@ mod tests {
             key,
             archive,
         )
+    }
+
+    #[test]
+    fn concurrent_launcher_and_game_cleanup_leave_the_live_staging_tree_alone() {
+        let tree = TempTree::new("busy");
+        let app = tree.path().join("app");
+        let layout = InstallLayout::new(&app, tree.path().join("data")).unwrap();
+        write(&app.join("game"), b"old");
+        let guard = layout.lock_update().unwrap();
+        let staged = layout.update_dir.join("staging/live/game");
+        write(&staged, b"new");
+        assert!(matches!(
+            layout.lock_update(),
+            Err(StagingError::UpdateBusy)
+        ));
+        assert!(!layout.clear_finished_update().unwrap());
+        assert_eq!(fs::read(staged).unwrap(), b"new");
+        drop(guard);
+        assert!(layout.clear_finished_update().unwrap());
+    }
+
+    #[test]
+    fn missing_staged_file_aborts_before_the_swap() {
+        let tree = TempTree::new("incomplete");
+        let app = tree.path().join("app");
+        let layout = InstallLayout::new(&app, tree.path().join("data")).unwrap();
+        write(&app.join("game"), b"old");
+        let package = tree.path().join("package");
+        write(&package.join("game"), b"new");
+        write(&package.join("pack"), b"assets");
+        let staged = layout.stage_from_dir(package).unwrap();
+        fs::remove_file(staged.staging_dir.join("pack")).unwrap();
+        assert!(matches!(
+            staged.commit_for_launch(),
+            Err(StagingError::ChangedPayload(_))
+        ));
+        assert_eq!(fs::read(app.join("game")).unwrap(), b"old");
+        assert!(!layout.pending().exists());
+    }
+
+    #[test]
+    fn blocked_rollback_survives_cleanup_until_a_restart_can_restore_it() {
+        let tree = TempTree::new("blocked");
+        let app = tree.path().join("app");
+        let layout = InstallLayout::new(&app, tree.path().join("data")).unwrap();
+        write(&app.join("game"), b"old");
+        let package = tree.path().join("package");
+        write(&package.join("game"), b"new");
+        let committed = layout
+            .stage_from_dir(package)
+            .unwrap()
+            .commit_for_launch()
+            .unwrap();
+        let obstacle = layout.update_dir.join("failed-app");
+        write(&obstacle, b"busy");
+        assert!(committed.rollback().is_err());
+        assert!(layout.recover_interrupted().is_err());
+        assert!(!layout.clear_finished_update().unwrap());
+        assert_eq!(fs::read(layout.backup_dir().join("game")).unwrap(), b"old");
+        assert_eq!(fs::read(app.join("game")).unwrap(), b"new");
+        fs::remove_file(obstacle).unwrap();
+        assert!(layout.recover_interrupted().unwrap());
+        assert_eq!(fs::read(app.join("game")).unwrap(), b"old");
+        assert!(!layout.pending().exists());
+        assert!(!layout.recover_interrupted().unwrap());
     }
 
     #[test]
