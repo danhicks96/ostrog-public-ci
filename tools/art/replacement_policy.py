@@ -22,10 +22,14 @@ def load():
  if len(rows)!=113 or len({r['path'] for r in rows})!=113:raise ValueError('incomplete replacement policy')
  return {r['path']:r for r in rows}
 
-def audit():
+def audit(pixels=None):
  rows=load()
  for path,row in rows.items():
-  if hashlib.sha256(safe_file(path).read_bytes()).hexdigest()!=row['sha256']:raise ValueError('replacement asset drift')
+  data=safe_file(path).read_bytes()
+  if hashlib.sha256(data).hexdigest()==row['sha256']:continue
+  if pixels is None:raise ValueError('replacement asset drift')
+  from rehearsal_png import matches
+  if not matches(data,row,pixels):raise ValueError('replacement asset drift')
  return rows
 
 def reject_legacy():

@@ -100,6 +100,10 @@
     "sha256": "2aec8fe1a10ce18c9a14efa61d2c5ad016e5147012b2de6cacb687e42353e80f"
   },
   {
+    "path": "tools/art/ci-rgba.json",
+    "sha256": "f02f3d4364b5ef382d527079bb7a2b16e16303b1a280267365ccd30371b3714e"
+  },
+  {
     "path": "tools/art/contact_sheet.py",
     "sha256": "f8918f13e7b4506b344716d865313568152b921cacd7be7bdcd0aa76f9396f6b"
   },
@@ -121,7 +125,7 @@
   },
   {
     "path": "tools/art/fallback/generate.py",
-    "sha256": "b7dea404da83f9e306401dbe78d356de65b7a500f88d31d12ecbfaef0d76d351"
+    "sha256": "05bb03ffdd344e9b20ea7d22f6c18073762fe0ecfe5fdbf766bf10a71ebe20a7"
   },
   {
     "path": "tools/art/fallback/input/palette.json",
@@ -149,7 +153,7 @@
   },
   {
     "path": "tools/art/items.py",
-    "sha256": "dc97a222848c70386693b9d72efef0ac103906de7df28a786cacc025edf42a32"
+    "sha256": "94b6a356321c880fdf7e22a2320a850e4cda2a9a2ca18883f5c73bb1c5c17517"
   },
   {
     "path": "tools/art/light.py",
@@ -220,8 +224,12 @@
     "sha256": "559d7523ac50736f1fcb63fb2afc0d7afd667ceb2eb2df831b5a25e91e447084"
   },
   {
+    "path": "tools/art/rehearsal_png.py",
+    "sha256": "b0b0c7b8ea747439d0c31b5a71d182770e68a2713835ef0b5e8a4c5fe191e44a"
+  },
+  {
     "path": "tools/art/replacement_policy.py",
-    "sha256": "a1a496eacd26764b80717dac026a1170a9e746fdf6b839d29e7f779ae45169b5"
+    "sha256": "2f75f2d6259bb744640a41d6ac2a6deafb53ef0109bdf15fd157db4419f3017d"
   },
   {
     "path": "tools/art/silhouette_baseline.json",
