@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Keep treatment within reach of the patient (#1134)
+
+A patient could leave during tending and still receive care at a distance. Check contact before work and treatment, follow a sighting briefly without collecting medicine again, and release obsolete orders. The tending_contact tests cover moving, absent and out-of-reach patients.
+
 ## 2026-12-13 — a meal already in progress takes precedence (#1133)
 
 A giver could take the last portion from someone who started eating during the walk. Pickup now repeats the same portion count as planning. The sharing regression checks one and two eaters with and without a surplus.
