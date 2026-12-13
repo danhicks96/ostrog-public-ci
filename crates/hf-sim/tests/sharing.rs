@@ -1048,3 +1048,44 @@ fn a_change_of_recipient_state_leaves_the_meal_in_the_stores() {
         }
     }
 }
+
+#[test]
+fn a_late_eater_keeps_the_last_portion_but_not_the_whole_stack() {
+    use hf_sim::mind::Activity;
+    for (portions, eaters) in [(1, 0), (1, 1), (2, 1), (2, 2), (3, 2)] {
+        let (mut w, c, _) = meadow();
+        let giver = person(&mut w, Some(c), 30, 30, 2, 0.9);
+        let recipient = person(&mut w, Some(c), 31, 30, 2, 0.1);
+        let at = TilePos::new(30, 30, 2);
+        let item = w.create_item(ItemKind::Meal, portions, ItemPlace::Ground(at), 0.6, "test");
+        w.agents
+            .iter_mut()
+            .find(|p| p.id == giver)
+            .unwrap()
+            .activity = Activity::Giving {
+            to: recipient,
+            item,
+            tries: 0,
+        };
+        let mut eating = vec![];
+        for _ in 0..eaters {
+            let id = person(&mut w, Some(c), 30, 30, 2, 0.2);
+            eating.push(id);
+            w.agents.iter_mut().find(|p| p.id == id).unwrap().activity = Activity::Eating {
+                item,
+                ticks_left: 1,
+            };
+        }
+        hf_sim::systems::act::step(&mut w);
+        let expected = u32::from(portions > eaters);
+        assert_eq!(
+            carried_by(&w, recipient, ItemKind::Meal),
+            expected,
+            "{portions} portions, {eaters} eaters"
+        );
+        assert_eq!(carried_by(&w, giver, ItemKind::Meal), 0);
+        assert!(eating
+            .iter()
+            .all(|id| agent(&w, *id).last_meal == Some(w.tick())));
+    }
+}

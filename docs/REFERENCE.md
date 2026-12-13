@@ -1351,7 +1351,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4102 strings (click to open)</summary>
+<details><summary>4103 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3588,11 +3588,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:965 | food already claimed |
 | systems/act.rs:971 | they were gone |
 | systems/act.rs:975 | lost sight of the recipient |
-| systems/act.rs:1004 | food moved |
-| systems/act.rs:1025 | they had gone on |
-| systems/act.rs:1030 | food gone |
-| systems/act.rs:1260 | conversation declined |
-| systems/act.rs:1261 | conversation interrupted |
+| systems/act.rs:1000 | food already claimed |
+| systems/act.rs:1011 | food moved |
+| systems/act.rs:1032 | they had gone on |
+| systems/act.rs:1037 | food gone |
+| systems/act.rs:1267 | conversation declined |
+| systems/act.rs:1268 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |

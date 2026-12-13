@@ -2349,7 +2349,7 @@ fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
     Some((weight, Goal::GiveFood(to.id, item, at)))
 }
 
-fn spoken_for(
+pub(super) fn spoken_for(
     w: &World,
     i: usize,
 ) -> (

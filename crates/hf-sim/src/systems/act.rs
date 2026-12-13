@@ -993,6 +993,13 @@ fn give(w: &mut World, i: usize, to: crate::ids::AgentId, item: crate::ids::Item
     let held = match w.items[ix].place {
         ItemPlace::Carried(id) if id == me => item,
         ItemPlace::Ground(p) if p.dist(here) <= 1 => {
+            // A diner may have started eating after the gift was planned.
+            // Leave one portion per diner and split only an actual surplus.
+            let (_, claimed) = super::decide::spoken_for(w, i);
+            if claimed.get(&item).copied().unwrap_or(0) >= w.items[ix].count {
+                fail(w, i, "food already claimed");
+                return;
+            }
             let taken = one_of(w, ix, ItemPlace::Carried(me));
             if taken == item {
                 w.agents[i].knowledge.forget(Known::Item(item));
