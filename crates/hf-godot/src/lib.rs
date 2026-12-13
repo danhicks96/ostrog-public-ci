@@ -3709,13 +3709,14 @@ impl SimHost {
 
     /// Work nobody has taken (#292, WP-08 8.6): orders waiting an hour or more and held by
     /// nobody, oldest first, at most 20, from `hf_sim::view::waiting::stuck`. Each a dictionary:
-    /// label, reason, x, y, z, hours.
+    /// id, label, reason, x, y, z, hours.
     #[func]
     fn stuck_orders(&self) -> VarArray {
         let mut out = VarArray::new();
         if let Some(w) = self.world() {
             for s in hf_sim::view::waiting::stuck(w, hf_sim::time::TICKS_PER_HOUR, 20) {
                 let mut d = VarDictionary::new();
+                d.set("id", s.id.0);
                 d.set("label", &GString::from(s.label.as_str()));
                 d.set("reason", &GString::from(s.reason.as_str()));
                 d.set("x", s.pos.x);

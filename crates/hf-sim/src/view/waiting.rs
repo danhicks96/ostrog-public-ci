@@ -171,6 +171,7 @@ fn singular(what: &str) -> &str {
 /// One order nobody has taken (#292, WP-08 8.6: the inspect-wide list of stuck orders).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stuck {
+    pub id: crate::work::DesignationId,
     pub label: String,
     pub reason: String,
     pub pos: crate::ids::TilePos,
@@ -183,26 +184,22 @@ pub struct Stuck {
 /// panel: the valley-wide answer to "why is nobody doing X?".
 pub fn stuck(w: &World, min_age: u64, limit: usize) -> Vec<Stuck> {
     let now = w.meta.tick;
-    let mut out: Vec<(u64, u32, Stuck)> = w
+    let mut out: Vec<_> = w
         .designations
         .iter()
         .filter(|d| !d.done && now.saturating_sub(d.created) >= min_age)
         .filter(|d| w.reservations.holder(ResKey::Designation(d.id)).is_none())
-        .map(|d| {
-            let age = now.saturating_sub(d.created);
-            (
-                age,
-                d.id.0,
-                Stuck {
-                    label: d.label(),
-                    reason: reason(w, d),
-                    pos: d.pos,
-                    age,
-                },
-            )
-        })
         .collect();
-    // Oldest first; the order id breaks ties so the list reads the same every time.
-    out.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-    out.into_iter().take(limit).map(|(_, _, s)| s).collect()
+    // Only explain the visible rows. Each explanation can consult the whole settlement.
+    out.sort_unstable_by_key(|d| (std::cmp::Reverse(now.saturating_sub(d.created)), d.id.0));
+    out.into_iter()
+        .take(limit)
+        .map(|d| Stuck {
+            id: d.id,
+            label: d.label(),
+            reason: reason(w, d),
+            pos: d.pos,
+            age: now.saturating_sub(d.created),
+        })
+        .collect()
 }
