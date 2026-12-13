@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Show troubles, household changes and trade in History (#1126, #1127)
+
+The catch-all World filter hid important losses and arrivals, and the trade summary used a name no event emitted. Classify every colony event, retain the World fallback for other names, and use traded for completed trades. The reference generator checks the groups and summary keys against the chronicle. History tests cover the reported examples.
+
 ## 2026-12-13 — Preserve births across departures (#1128, #1129)
 
 A missing local parent could erase a pregnancy. Wait for a living carrier to return, use the other parent’s travelling record for ancestry, and retry undelivered children without spending IDs. A shared parent in either slot now counts for half-siblings. The away_birth tests include twins, a reload and an unavailable record.
