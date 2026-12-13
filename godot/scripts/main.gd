@@ -816,6 +816,13 @@ func _show_close_status(status: String, overdue: bool = false) -> void:
 		return
 	if world_only:
 		_set_world_only(false)
+	# Settings and Files live on a later canvas. Moving the dialog to the
+	# front of its own canvas cannot stop those panels taking its clicks.
+	if settings_panel != null:
+		settings_panel.hide()
+	if files_page != null:
+		# close() emits closed, which opens Settings again.
+		files_page.hide()
 	close_question_label.text = Rules.close_failure_text(status) if status != "saving" else (
 		"Saving is taking longer than expected. Ostrog will stay open until the write finishes." if overdue else "Saving before exit…")
 	close_actions.visible = status != "saving"
