@@ -651,6 +651,11 @@ pub fn step(w: &mut World) {
                 }
             }
         }
+        // A rethink can select food, sleep or another response instead
+        // of answering. Ordinary breaks release only after a path succeeds.
+        if !work_break && !matches!(goal, Some(Goal::Work(_))) {
+            leave_work(w, i);
+        }
         // A cry weighed is a cry answered or let go (OST-464).
         if w.agents[i].heard_cry.take().is_some() {
             if let Some(Goal::Answer(who, _)) = &goal {
@@ -1754,6 +1759,9 @@ fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
 
 /// Plan and lease a designation for agent `i`, or leave it for a while if that fails.
 fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u64) -> Activity {
+    if matches!(&w.agents[i].activity,Activity::Working{plan} if plan.designation != did) {
+        leave_work(w, i);
+    }
     let a_id = w.agents[i].id;
     let planned = w
         .designations
@@ -1911,9 +1919,9 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
     }
 }
 
-/// Going toward a cry (OST-464): work is dropped where it stands (what they carried for it put
-/// down, its leases given up), and the choice is on record.
-fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
+/// Leave completed deliveries in place and put loose inputs down before
+/// reserving anything for the next job. A snack carried for later stays put.
+fn leave_work(w: &mut World, i: usize) {
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
         let here = w.agents[i].pos;
@@ -1924,6 +1932,11 @@ fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
         }
         w.reservations.release_all(me);
     }
+}
+
+/// Record the choice to go toward a cry (OST-464).
+fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
+    let me = w.agents[i].id;
     let a = &w.agents[i];
     let theirs = a.children.contains(&who)
         || w.agents

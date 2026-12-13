@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Put down loose materials when leaving work (#1108)
+
+A worker reconsidering after a cry could leave with job inputs and keep leases if another need won. Release the old job when changing activities, before reserving the next task. The work_needs_break test checks the stone, remaining work, prior delivery and station after choosing a meal.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

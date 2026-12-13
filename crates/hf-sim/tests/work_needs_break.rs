@@ -249,3 +249,41 @@ fn emergency_work_or_no_known_food_or_no_urgent_need_keeps_the_work() {
     decide::step(&mut ordinary.world);
     still_working(&ordinary);
 }
+
+#[test]
+fn a_hungry_worker_sets_down_materials_even_if_they_decline_a_cry() {
+    let mut f = at_work();
+    let worker = f.world.agents[f.i].id;
+    let pos = f.world.agents[f.i].pos;
+    let at = pos.offset(4, 1, 0);
+    let who = f.world.spawn_agent(hf_sim::agents::Species::Person, at);
+    f.world.agents[f.i].heard_cry = Some(hf_sim::agents::HeardCry {
+        who,
+        at,
+        tick: f.world.tick(),
+        pull: 0.05,
+    });
+    let stone = f.world.create_item(
+        ItemKind::StoneBlock,
+        1,
+        ItemPlace::Carried(worker),
+        0.5,
+        "test",
+    );
+    decide::step(&mut f.world);
+    assert!(
+        matches!(&f.world.agents[f.i].activity, Activity::Going {then, ..}
+        if matches!(**then,Activity::Eating { item,.. } if item==f.food)),
+        "{:?}",
+        f.world.agents[f.i].activity
+    );
+    let place = f
+        .world
+        .items
+        .iter()
+        .find(|it| it.id == stone)
+        .unwrap()
+        .place;
+    assert_eq!(place, ItemPlace::Ground(pos));
+    progress_and_leases(&f);
+}
