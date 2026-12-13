@@ -1732,6 +1732,32 @@ func test_a_fire_in_view_lifts_the_music() -> void:
 	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6), 0.0), "no fire, no fight: strain alone (old callers unchanged)")
 
 ## #292 (WP-08 8.6): a row of the Waiting work panel says what, why and how long.
+func test_waiting_work_updates_in_place() -> void:
+	var main := preload("res://scripts/main.gd").new()
+	main.waiting_list_box = VBoxContainer.new()
+	var box := main.waiting_list_box
+	main.add_child(box)
+	main._fill_waiting([])
+	check(box.get_child(0) is Label, "empty on open")
+	var night := {"id": 31, "label": "mining", "reason": "it waits for morning", "hours": 3, "x": 1, "y": 2, "z": 3}
+	main._fill_waiting([night])
+	var row := box.get_child(0)
+	var button := row.get_child(1)
+	main._fill_waiting([night.duplicate()])
+	check(box.get_child(0) == row and row.get_child(1) == button, "no churn on identical bridge data")
+	var day := night.duplicate()
+	day["reason"] = "another job weighs more"
+	day["hours"] = 4
+	var older := night.duplicate()
+	older["id"] = 29
+	main._fill_waiting([older, day])
+	check(box.get_child(1) == row and row.get_child(0).text == Rules.format_stuck_row(day), "keep the same button with its order across dawn and reordering")
+	main._fill_waiting([older])
+	check(box.get_child_count() == 1 and row.get_parent() == null, "claimed job loses its button immediately even at a shared site")
+	main._fill_waiting([])
+	check(box.get_child_count() == 1 and box.get_child(0) is Label, "back to empty without reopening")
+	main.free()
+
 func test_waiting_work_row() -> void:
 	var row := Rules.format_stuck_row({"label": "felling", "reason": "nobody can: 2 will not fell a living tree", "hours": 5})
 	check(row == "Felling: nobody can: 2 will not fell a living tree (for 5 h)", "a row: %s" % row)

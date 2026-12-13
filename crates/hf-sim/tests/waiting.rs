@@ -183,3 +183,32 @@ fn the_waiting_list_names_old_untaken_orders_oldest_first() {
         "the limit holds"
     );
 }
+
+#[test]
+fn a_waiting_order_ages_changes_reason_and_leaves_the_list() {
+    use hf_sim::{time::TICKS_PER_HOUR, view::waiting::stuck};
+    let (mut w, ids) = world();
+    w.meta.tick = 4 * TICKS_PER_HOUR;
+    let index = order(&mut w, DesignationKind::Mine, vec![]);
+    let id = w.designations[index].id;
+    let rows = |w: &World| stuck(w, TICKS_PER_HOUR, 20);
+    assert!(rows(&w).is_empty());
+    w.meta.tick += TICKS_PER_HOUR;
+    let first = rows(&w);
+    assert_eq!(first[0].id, id);
+    assert_eq!(first[0].reason, "it waits for morning");
+    w.meta.tick += TICKS_PER_HOUR;
+    let next = rows(&w);
+    assert_eq!(next[0].id, id);
+    assert_ne!(first[0].reason, next[0].reason);
+    assert_eq!(next[0].age, 2 * TICKS_PER_HOUR);
+    let until = w.tick() + 100;
+    assert!(w
+        .reservations
+        .acquire_all(ids[0], &[ResKey::Designation(id)], until));
+    assert!(rows(&w).is_empty());
+    w.reservations.release_all(ids[0]);
+    assert_eq!(rows(&w), next);
+    w.designations[index].done = true;
+    assert!(rows(&w).is_empty());
+}

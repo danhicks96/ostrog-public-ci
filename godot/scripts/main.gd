@@ -152,6 +152,9 @@ var fav_panel: PanelContainer
 ## Work nobody has taken, and why (#292, WP-08 8.6).
 var waiting_panel: PanelContainer
 var waiting_list_box: VBoxContainer
+var waiting_rows: Array = []
+var waiting_accum := 0.0
+var waiting_tick := -1
 var fav_list_box: VBoxContainer
 var fav_empty_label: Label
 var people_panel: PanelContainer
@@ -1478,30 +1481,61 @@ func _build_ui() -> void:
 	toaster.looked.connect(_on_toast_looked)
 	_load_announce()
 
-## Fill and open the Waiting work panel from the bridge's stuck_orders (#292, WP-08 8.6).
+## Poll only while watching. Opening always reads again, even at the same tick.
 func _show_waiting() -> void:
-	for c in waiting_list_box.get_children():
-		c.queue_free()
-	var rows: Array = sim.stuck_orders()
+	waiting_accum = 0.0
+	_refresh_waiting()
+	panels.open(&"waiting")
+	_fx("ui_click")
+
+func _refresh_waiting() -> void:
+	waiting_tick = sim.tick()
+	_fill_waiting(sim.stuck_orders())
+
+func _look_at_order(order_id: int) -> void:
+	# A claim or completion may have arrived since the last half-second refresh.
+	_refresh_waiting()
+	for d in waiting_rows:
+		if int(d["id"]) == order_id:
+			_on_toast_looked(Vector3i(int(d["x"]), int(d["y"]), int(d["z"])))
+			return
+
+func _fill_waiting(rows: Array) -> void:
+	if waiting_list_box.get_child_count() > 0 and rows == waiting_rows:
+		return
+	waiting_rows = rows
+	# Keep the scroll container, surviving rows and their buttons in place.
+	var previous := {}
+	for child in waiting_list_box.get_children():
+		previous[child.get_meta("order_id", -1)] = child
 	if rows.is_empty():
 		var empty := Label.new()
 		empty.text = "Nothing is waiting: every order has been taken, or was posted within the hour."
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_text(empty, 13)
 		waiting_list_box.add_child(empty)
-	for d in rows:
-		var row := HBoxContainer.new()
-		var l := Label.new()
-		l.text = Rules.format_stuck_row(d)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_text(l, 13)
-		row.add_child(l)
-		var p := Vector3i(int(d["x"]), int(d["y"]), int(d["z"]))
-		row.add_child(_make_btn("Go to", "Look where it waits", func(): _on_toast_looked(p)))
-		waiting_list_box.add_child(row)
-	panels.open(&"waiting")
-	_fx("ui_click")
+	for index in rows.size():
+		var d: Dictionary = rows[index]
+		var order_id := int(d["id"])
+		var row: HBoxContainer = previous.get(order_id)
+		if row == null:
+			row = HBoxContainer.new()
+			row.set_meta("order_id", order_id)
+			var label := Label.new()
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_style_text(label, 13)
+			row.add_child(label)
+			row.add_child(_make_btn("Go to", "Look where it waits", _look_at_order.bind(order_id)))
+			waiting_list_box.add_child(row)
+		else:
+			previous.erase(order_id)
+		row.get_child(0).text = Rules.format_stuck_row(d)
+		if row.get_index() != index:
+			waiting_list_box.move_child(row, index)
+	for obsolete in previous.values():
+		waiting_list_box.remove_child(obsolete)
+		obsolete.queue_free()
 
 # Quiet viewing is a presentation preference. Neither this strip nor hiding
 # it changes the speed, the camera director, discovery or the event stream.
@@ -3317,6 +3351,12 @@ func _process(d: float) -> void:
 	if inspect_accum >= 0.25 or (selected_id >= 0 and inspect_text == "") or (selected_id < 0 and panels.is_open(&"inspect")):
 		inspect_accum = 0.0
 		_update_inspect()
+	if panels.is_open(&"waiting") and waiting_panel.is_visible_in_tree():
+		waiting_accum += d
+		if waiting_accum >= 0.5:
+			waiting_accum = 0.0
+			if waiting_tick != sim.tick():
+				_refresh_waiting()
 	fav_accum += d
 	if fav_accum >= 0.5 and panels.is_open(&"favourites") and not _favourite_button_held():
 		fav_accum = 0.0

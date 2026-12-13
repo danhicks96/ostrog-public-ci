@@ -9,7 +9,7 @@ use crate::agents::Agent;
 use crate::events::{Event, EventKind, Severity};
 use crate::ids::{AgentId, TilePos};
 use crate::mind::fears::{FearOf, Formed};
-use crate::work::DesignationId;
+use crate::work::{Designation, DesignationId, DesignationKind};
 use crate::World;
 
 /// How far off a fall through the ice is seen, in tiles.
@@ -113,20 +113,32 @@ pub fn starving(a: &Agent, food_days: Option<f32>) -> bool {
 /// Whether the order `did` is ice fishing: a `Fish` order at water that is ice now
 /// (`fish::is_ice`).
 pub fn ice_fishing(w: &World, did: DesignationId) -> bool {
-    w.designations.iter().any(|d| {
-        d.id == did
-            && matches!(d.kind, crate::work::DesignationKind::Fish)
-            && crate::fish::is_ice(w, d.pos)
-    })
+    w.designations
+        .iter()
+        .find(|d| d.id == did)
+        .is_some_and(|d| on_ice(w, d))
 }
 
-/// What `a`'s fears do to the weight of taking the work order `did` (OST-351, D107),
-/// `FEAR_FLOOR` to 1: an ice-fishing order weighs `1 - FEAR_WEIGHT * fear of the ice`; every
-/// other order, and every order for one starving (`starving`, with their community's
-/// `food_days`), 1. Goals other than work are not weighed by a fear yet (1).
+fn on_ice(w: &World, d: &Designation) -> bool {
+    matches!(d.kind, DesignationKind::Fish) && crate::fish::is_ice(w, d.pos)
+}
+
+/// Look up a single order by ID. Scoring already has the order in hand.
 pub fn lean(w: &World, a: &Agent, did: DesignationId, food_days: Option<f32>) -> f32 {
+    w.designations
+        .iter()
+        .find(|d| d.id == did)
+        .map_or(1.0, |d| lean_for_order(w, a, d, food_days))
+}
+
+/// What a fear does to the weight of the current order (OST-351, D107).
+/// No search of the queue here, even for an unrelated job.
+pub(crate) fn lean_for_order(w: &World, a: &Agent, d: &Designation, food_days: Option<f32>) -> f32 {
+    if !matches!(d.kind, DesignationKind::Fish) {
+        return 1.0;
+    }
     let ice = a.fears.strength(FearOf::Ice);
-    if ice <= 0.0 || starving(a, food_days) || !ice_fishing(w, did) {
+    if ice <= 0.0 || starving(a, food_days) || !crate::fish::is_ice(w, d.pos) {
         return 1.0;
     }
     (1.0 - FEAR_WEIGHT * ice).clamp(FEAR_FLOOR, 1.0)

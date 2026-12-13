@@ -706,35 +706,6 @@ pub fn step(w: &mut World) {
                 t.push(c);
             }
         }
-        // One who fears the ice and went out on it anyway because they are starving (OST-351,
-        // rule 7: `fears::lean` weighs nothing for them) says so, once a day.
-        if let Some(Goal::Work(did)) = &goal {
-            let a = &w.agents[i];
-            let days = a
-                .community
-                .and_then(|c| stores.iter().find(|s| s.0 == c))
-                .map(|s| s.1);
-            if a.fears.strength(crate::mind::fears::FearOf::Ice) > 0.0
-                && crate::fears::starving(a, days)
-                && crate::fears::ice_fishing(w, *did)
-                && a.work_cooldowns.get(&AFRAID_KEY).is_none_or(|t| *t <= tick)
-            {
-                let (pos, id) = (a.pos, a.id);
-                w.agents[i]
-                    .work_cooldowns
-                    .insert(AFRAID_KEY, tick + TICKS_PER_DAY);
-                w.events.push(
-                    tick,
-                    Some(pos),
-                    Severity::Minor,
-                    EventKind::Chose {
-                        agent: id,
-                        what: "fished the ice".into(),
-                        because: "though afraid of it, with nothing else to eat".into(),
-                    },
-                );
-            }
-        }
         // Make memory-driven choices visible: a strong liking or dislike that shaped the pick.
         if let Some(Goal::EatItem(iid, _)) = &goal {
             if let Some(it) = w.items.iter().find(|it| it.id == *iid) {
@@ -1032,7 +1003,16 @@ pub fn step(w: &mut World) {
                     ticks_left: TICKS_PER_HOUR as u32,
                 }),
             },
-            Some(Goal::Work(did)) => prepared.unwrap_or_else(|| start_work(w, i, did, tick)),
+            Some(Goal::Work(did)) => {
+                let attempt = prepared.unwrap_or_else(|| start_work(w, i, did, tick));
+                // Both the ranked fallback and the direct planner can fail to lease
+                // the order. Only a committed plan earns the daily choice line.
+                if matches!(&attempt, Activity::Working { plan } if plan.designation == did) {
+                    explain_ice_choice(w, i, did, stores);
+                }
+
+                attempt
+            }
             Some(Goal::Respond(p, t)) => {
                 let kind = match t {
                     crate::mind::Technique::CarryWater => crate::work::DesignationKind::Douse,
@@ -1342,10 +1322,44 @@ fn put_off_work(w: &World, i: usize, c: &mut crate::why::Cycle) {
     }
 }
 
-/// Throttle key for "fished the ice though afraid of it" (OST-351), once a day per person. In
+/// Throttle key for setting out to fish despite a fear of ice (OST-351), once a day per person. In
 /// the 0x7 block of said-once keys (0x7000_0000 to 0x7400_0000, 0x7F1E_0000), clear of the
 /// designation ids below 0x1000_0000 and the tile keys under 0xB and 0xD.
 const AFRAID_KEY: u32 = 0x7C1E_0000;
+
+fn explain_ice_choice(
+    w: &mut World,
+    i: usize,
+    did: crate::work::DesignationId,
+    stores: &[(crate::ids::CommunityId, f32)],
+) {
+    let tick = w.meta.tick;
+    let a = &w.agents[i];
+    let days = a
+        .community
+        .and_then(|c| stores.iter().find(|s| s.0 == c))
+        .map(|s| s.1);
+    if a.fears.strength(crate::mind::fears::FearOf::Ice) > 0.0
+        && crate::fears::starving(a, days)
+        && a.work_cooldowns.get(&AFRAID_KEY).is_none_or(|t| *t <= tick)
+        && crate::fears::ice_fishing(w, did)
+    {
+        let (pos, id) = (a.pos, a.id);
+        w.agents[i]
+            .work_cooldowns
+            .insert(AFRAID_KEY, tick + TICKS_PER_DAY);
+        w.events.push(
+            tick,
+            Some(pos),
+            Severity::Minor,
+            EventKind::Chose {
+                agent: id,
+                what: "set out to fish on the ice".into(),
+                because: "though afraid of it, with nothing else to eat".into(),
+            },
+        );
+    }
+}
 
 /// How long a walk that found no way is not chosen again (#553, FIXLOG 2026-11-01): an hour.
 pub const NO_WAY_TICKS: u64 = TICKS_PER_HOUR;
@@ -2616,27 +2630,19 @@ fn choose(
             _ => 1.0,
         }
     };
-    // What a lasting fear does to the weight of the feared work (OST-351, D107,
-    // `fears::lean`): one who fears the ice takes an ice-fishing order less, never below 0.3 of
-    // its weight, and the starving with nothing in the stores not less at all (rule 7). The
-    // lesson a person draws from one place (a later item's factor) is to combine with this by
-    // `min`, not by product, so one who both fears the ice and learned of this pond is not
-    // held back twice for the one thing.
-    let afraid = |g: &Goal| match g {
-        Goal::Work(did) => crate::fears::lean(w, a, *did, days),
-        _ => 1.0,
-    };
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
     let mut log = crate::debuglog::enabled().then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
         if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
             return;
         }
+        // Use the current designation directly. Non-work goals have no job or fear penalty.
         let (emotion, held, taught, fear, mood, disposition) = (
             lean(&g),
             gate(&g),
             learned(&g),
-            afraid(&g),
+            job.get()
+                .map_or(1.0, |d| crate::fears::lean_for_order(w, a, d, days)),
             spirits(&g),
             temperament(&g),
         );
@@ -2698,7 +2704,7 @@ fn choose(
                 serde_json::json!({
                   "target":offer.target,"aim":offer.aim,"belief":g.evidence(w,i),
                   "duration_ticks":offer.duration,"risk":offer.risk,"rejected":rejected,
-                  "base":base,"emotion":emotion,"gate":held,"learned":taught,
+                  "base":base,"emotion":emotion,"gate":held,"learned":taught,"fear":fear,
                   "mood":mood,"temperament":disposition,"terms":offer.terms,"recall":offer.recall
                 })
             } else {
