@@ -656,7 +656,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Tamed | tamed | Notable | {agent} tamed {animal} into the herd. |
 | Fished | fished | Minor | {agent} caught nothing {at}. / {agent} caught a fish {at}. / {agent} caught {n} fish {at}. / through the ice / at the water |
 | Drawn | drawn | Notable | {animal} has caught the smell of the stores and is coming in. |
-| StoresRaided | stores_raided | Major | {animal} got into the stores and ate {took} / , and broke the {broke} / . |
+| StoresRaided | stores_raided | (computed at the push site) | {animal} got into the stores /  and ate {took} /  and damaged the {broke} / . |
 | CameOfAge | came_of_age | Notable | {agent} came of age, best at {best}. |
 | MineSunk | mine_sunk | Notable | {community} set about sinking their shaft deeper, for {why}. |
 | ReachedDeep | reached_deep | Notable | {community}'s shaft came down into the {rock}, the deep under the region. |
@@ -5463,27 +5463,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1883 | It was over {}. |
-| view/narrate.rs:1889 | because they were  |
-| view/narrate.rs:1890 | the missing |
-| view/narrate.rs:1891 | They were worried about the people still missing. |
-| view/narrate.rs:1893 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1894 | They broke down {cause}. |
-| view/narrate.rs:1897 | No one could name the cause. |
-| view/narrate.rs:1929 | some {} |
-| view/narrate.rs:1930 | a torch |
-| view/narrate.rs:1931 | a sheaf of grain |
-| view/narrate.rs:1932 | a stone block |
-| view/narrate.rs:1951 | aeiouAEIOU |
-| view/narrate.rs:1952 | {} {what} |
-| view/narrate.rs:1952 | an |
-| view/narrate.rs:1952 | a |
-| view/narrate.rs:1958 | first |
-| view/narrate.rs:1959 | second |
-| view/narrate.rs:1960 | third |
-| view/narrate.rs:1961 | fourth |
-| view/narrate.rs:1962 | fifth |
-| view/narrate.rs:1963 | {n}th |
+| view/narrate.rs:1886 | It was over {}. |
+| view/narrate.rs:1892 | because they were  |
+| view/narrate.rs:1893 | the missing |
+| view/narrate.rs:1894 | They were worried about the people still missing. |
+| view/narrate.rs:1896 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1897 | They broke down {cause}. |
+| view/narrate.rs:1900 | No one could name the cause. |
+| view/narrate.rs:1932 | some {} |
+| view/narrate.rs:1933 | a torch |
+| view/narrate.rs:1934 | a sheaf of grain |
+| view/narrate.rs:1935 | a stone block |
+| view/narrate.rs:1954 | aeiouAEIOU |
+| view/narrate.rs:1955 | {} {what} |
+| view/narrate.rs:1955 | an |
+| view/narrate.rs:1955 | a |
+| view/narrate.rs:1961 | first |
+| view/narrate.rs:1962 | second |
+| view/narrate.rs:1963 | third |
+| view/narrate.rs:1964 | fourth |
+| view/narrate.rs:1965 | fifth |
+| view/narrate.rs:1966 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |

@@ -482,16 +482,22 @@ fn incursions(w: &mut World) {
             }
         }
         let animal = w.agents[i].id;
-        w.events.push(
-            tick,
-            Some(at),
-            Severity::Major,
-            EventKind::StoresRaided {
-                animal,
-                took,
-                broke,
-            },
-        );
+        if took > 0 || !broke.is_empty() {
+            w.events.push(
+                tick,
+                Some(at),
+                if took > 0 {
+                    Severity::Major
+                } else {
+                    Severity::Minor
+                },
+                EventKind::StoresRaided {
+                    animal,
+                    took,
+                    broke,
+                },
+            );
+        }
         // Anyone near may stand against it.
         if let Some(j) = (0..w.agents.len()).find(|&k| {
             let o = &w.agents[k];

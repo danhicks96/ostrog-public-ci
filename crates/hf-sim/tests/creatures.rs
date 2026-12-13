@@ -294,3 +294,54 @@ fn beasts_are_not_people_and_the_founders_come_first() {
         .expect("seed 7 has the White Hart");
     assert_eq!(hart.name, "the White Hart");
 }
+
+#[test]
+fn a_visit_to_the_stores_reports_only_real_losses() {
+    use hf_sim::{
+        events::Severity,
+        items::{ItemKind, ItemPlace},
+        view::narrate,
+    };
+    for (food, structures) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut w = World::opening_world(1);
+        let home = w.communities[0].home;
+        let bear = w.spawn_agent(Species::Bear, home);
+        w.items.retain(|it| !it.kind.is_food());
+        if food {
+            w.create_item(ItemKind::Meal, 2, ItemPlace::Ground(home), 0.6, "test");
+        }
+        if !structures {
+            w.structures.clear();
+        }
+        w.meta.tick = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR;
+        w.creatures.drawn = vec![(bear, home, w.meta.tick + 5 * TICKS_PER_HOUR)];
+        w.events.pending.clear();
+        hf_sim::creatures::step(&mut w);
+        let mut found = 0;
+        for e in &w.events.pending {
+            if let EventKind::StoresRaided {
+                animal,
+                took,
+                broke,
+            } = &e.kind
+            {
+                found += 1;
+                assert_eq!(*animal, bear);
+                assert_eq!(*took, if food { 2 } else { 0 });
+                assert_eq!(!broke.is_empty(), structures);
+                assert_eq!(
+                    e.severity,
+                    if food {
+                        Severity::Major
+                    } else {
+                        Severity::Minor
+                    }
+                );
+                let line = narrate::line(&w, e);
+                assert_eq!(line.contains("ate"), food, "{line}");
+                assert_eq!(line.contains("damaged"), structures, "{line}");
+            }
+        }
+        assert_eq!(found, usize::from(food || structures));
+    }
+}
