@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Count finished lean-tos and bark shelters in the warmth census (#1111)
+
+The census classified their occupants as exposed. Reuse the sleeping-shelter predicate while preserving the tent/nest output category. The warmth bucket test checks completed and unfinished examples of all four kinds.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
