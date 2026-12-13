@@ -3353,7 +3353,7 @@ fn choose(
                     || (a.father.is_some() && a.father == o.father);
                 let fondness = (1.0
                     + a.opinion_of(*id) * 0.8
-                    + a.memories.attitude(*id) * 0.6
+                    + a.memories.attitude_for(*id, &w.policy) * 0.6
                     + a.relationships
                         .get(id)
                         .map(|r| r.familiarity)
@@ -3487,7 +3487,7 @@ fn choose(
                             .unwrap_or(0.0);
                         let fondness = (1.0
                             + a.opinion_of(*id) * 0.8
-                            + a.memories.attitude(*id) * 0.6
+                            + a.memories.attitude_for(*id, &w.policy) * 0.6
                             + fam * 0.8)
                             .clamp(0.2, 1.8);
                         let drive = if sought && !hungry && !thirsty {
