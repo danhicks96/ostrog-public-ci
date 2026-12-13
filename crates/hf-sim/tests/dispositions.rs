@@ -461,16 +461,49 @@ fn a_haul_with_no_room_is_passed_over_for_other_work() {
 }
 
 fn unavailable_haul(occupied: bool) {
-    let (activity, (haul, chop)) = choice_scenario(4884, 1, |w, i| {
-        let haul_at = TilePos::new(36, 20, 2);
+    check_haul(occupied, hf_sim::policy::DecisionPolicy::baseline(), false);
+}
+
+#[test]
+fn unavailable_hauls_do_not_depend_on_learning() {
+    use hf_sim::policy::DecisionPolicy as Policy;
+    for mut policy in [
+        Policy::previous(),
+        Policy::v3(),
+        Policy::v4(),
+        Policy::enhanced(),
+    ] {
+        policy.learning = false;
+        for intentions in [true, false] {
+            policy.intentions = intentions;
+            policy.validate().unwrap();
+            check_haul(false, policy, true);
+            for occupied in [false, true] {
+                check_haul(occupied, policy, false);
+            }
+        }
+    }
+}
+
+fn check_haul(occupied: bool, policy: hf_sim::policy::DecisionPolicy, available: bool) {
+    let (mut world, i) = choice_world(4884, 1);
+    let (haul, chop) = {
+        let w = &mut world;
+        w.policy = policy;
+        // Make the valid haul the clear winner. On an even choice some
+        // policies pick the tree before checking the haul at all.
+        let x = if policy.is_baseline() { 36 } else { 21 };
+        let haul_at = TilePos::new(x, 20, 2);
         let chop_at = TilePos::new(4, 20, 2);
-        if occupied {
+        if occupied || available {
             w.drop_item(ItemKind::Log, 1, haul_at);
-            w.drop_item(ItemKind::Berries, 1, TilePos::new(37, 20, 2));
+        }
+        if occupied {
+            w.drop_item(ItemKind::Berries, 1, TilePos::new(x + 1, 20, 2));
         }
         w.place_structure(
             StructureKind::Stockpile,
-            TilePos::new(37, 20, 2),
+            TilePos::new(x + 1, 20, 2),
             Material::AIR,
             false,
         );
@@ -479,10 +512,20 @@ fn unavailable_haul(occupied: bool) {
         let chop = post(w, DesignationKind::Chop, chop_at, 9);
         w.agents[i].dispositions.as_mut().unwrap().order = 1.0;
         (haul, chop)
-    });
+    };
+    hf_sim::systems::decide::step(&mut world);
+    let activity = &world.agents[i].activity;
+    let attempts = world
+        .designations
+        .iter()
+        .find(|d| d.id == haul)
+        .unwrap()
+        .failures;
+    assert_eq!(attempts,0,"a fallback can hide an impossible first choice under {policy:?}, occupied {occupied}, available {available}");
+    let expected = if available { haul } else { chop };
     assert!(
-        matches!(&activity, Activity::Working { plan } if plan.designation == chop),
-        "{activity:?}"
+        matches!(activity, Activity::Working { plan } if plan.designation == expected),
+        "{activity:?} under {policy:?}, occupied {occupied}, available {available}"
     );
     assert_ne!(haul, chop);
 }
