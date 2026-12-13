@@ -1257,9 +1257,12 @@ pub fn line(w: &World, e: &Event) -> String {
             took,
             broke,
         } => {
-            let mut t = format!("{} got into the stores and ate {took}", beast(w, e.tick, *animal));
+            let mut t = format!("{} got into the stores", beast(w, e.tick, *animal));
+            if *took > 0 {
+                t.push_str(&format!(" and ate {took}"));
+            }
             if !broke.is_empty() {
-                t.push_str(&format!(", and broke the {broke}"));
+                t.push_str(&format!(" and damaged the {broke}"));
             }
             t + "."
         }

@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Report actual losses at the stores (#1143)
+
+An animal arriving after food was moved could trigger a major alert for eating zero. Suppress empty visits and use a minor damage notice when only a structure suffered. The creatures test checks all four combinations of food and nearby structures.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
