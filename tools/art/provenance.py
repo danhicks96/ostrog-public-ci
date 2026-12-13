@@ -88,7 +88,7 @@ def _write(path, header, rows):
         f.write(header + ''.join('[[asset]]\n' + b for _, b in rows))
 
 
-def refresh_folder(kind, describe):
+def refresh_folder(kind, describe, *, rehearsal=False):
     """Rewrite the rows for every file in godot/assets/<kind> in both art tables, after a
     generator run: provenance.toml gets the plain row, provenance_people.toml the detailed row
     (size, sha256 prefix, description from describe(filename)). Rows for other folders are left
@@ -97,9 +97,17 @@ def refresh_folder(kind, describe):
     from PIL import Image
     # Refuse whole protected folder refresh before either table is written.
     import replacement_policy
-    protected = replacement_policy.audit()
+    pixels = None
+    if rehearsal:
+        from rehearsal_png import references
+        pixels = references()
+    protected = replacement_policy.audit(pixels)
     if any(p.startswith('godot/assets/' + kind + '/') for p in protected):
         raise ValueError('protected provenance folder refresh')
+    # An alternate encoder can prove the same pixels for a local run.
+    # Its file hashes must never be entered in the production tables.
+    if rehearsal:
+        return
     folder = os.path.join(ASSETS, kind)
     names = sorted(n for n in os.listdir(folder) if n.endswith('.png') or n.endswith('.json'))
     prefix = 'godot/assets/%s/' % kind

@@ -97,7 +97,7 @@
   },
   {
     "path": "tools/art/animals.py",
-    "sha256": "2aec8fe1a10ce18c9a14efa61d2c5ad016e5147012b2de6cacb687e42353e80f"
+    "sha256": "a7a58f686775adb6faf9cc1320b9cd6c1d8b29e6fa72c41bbbb98e91556fcba6"
   },
   {
     "path": "tools/art/ci-rgba.json",
@@ -185,7 +185,7 @@
   },
   {
     "path": "tools/art/people.py",
-    "sha256": "f7eba866907dd670a49a47e29dbbbe545c5c3315acd9eab3c0cb2797c84cbbff"
+    "sha256": "1e7e45ca3076a1a4edd8fe53ccb7d7d838b8c6b7331bfe848fc09a3d8b62f427"
   },
   {
     "path": "tools/art/people_contact.py",
@@ -205,7 +205,7 @@
   },
   {
     "path": "tools/art/provenance.py",
-    "sha256": "956de8df367d919ee7ea6c5d70b3a60d8e7759e225bd3a27bc7b984a4893bcd6"
+    "sha256": "9f403873bc96bbc92a0d77d46fc967bd693f3b6f74fb4595946c17bff51e28b2"
   },
   {
     "path": "tools/art/provenance.toml",

@@ -107,7 +107,7 @@ def main():
              ('plants.py', []), ('items.py', ['--big']), ('light.py', []),
              ('effects.py', []), ('animals.py', []), ('people.py', [])]
     for name, flags in steps:
-        if args.portable and name in ("fallback/generate.py", "items.py"):
+        if args.portable and name in ("fallback/generate.py", "items.py", "animals.py", "people.py"):
             flags = [*flags, "--rehearsal"]
         subprocess.run([sys.executable, str(ROOT / 'tools/art' / name), *flags],
                        cwd=ROOT, env=env, check=True, timeout=900)

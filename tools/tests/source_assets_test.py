@@ -13,6 +13,39 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 class Guards(unittest.TestCase):
+    def test_sheet_rehearsal_checks_fallbacks_without_rewriting_provenance(self):
+        from unittest.mock import patch
+        from PIL import Image
+        sys.path.insert(0, str(ROOT / 'tools/art'))
+        self.addCleanup(sys.path.pop, 0)
+        import provenance
+        import rehearsal_png
+        import replacement_policy
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'test.png'
+            name = 'godot/assets/items/test.png'
+            image = Image.new('RGBA', (8, 4), (31, 40, 50, 0))
+            image.save(path, compress_level=0)
+            data = path.read_bytes()
+            rows = {name: {'path': name, 'sha256': hashlib.sha256(data).hexdigest()}}
+            pixels = {name: rehearsal_png.pixel_hash(data)}
+            image.save(path, compress_level=9)
+            with patch.object(replacement_policy, 'load', return_value=rows), \
+                 patch.object(replacement_policy, 'safe_file', return_value=path), \
+                 patch.object(rehearsal_png, 'references', return_value=pixels), \
+                 patch.object(provenance, '_write') as write:
+                for kind in ('animals', 'people'):
+                    provenance.refresh_folder(kind, str, rehearsal=True)
+                    with self.assertRaisesRegex(ValueError, 'replacement asset drift'):
+                        provenance.refresh_folder(kind, str)
+                with self.assertRaisesRegex(ValueError, 'protected provenance folder'):
+                    provenance.refresh_folder('items', str, rehearsal=True)
+                image.putpixel((0, 0), (32, 40, 50, 0))
+                image.save(path)
+                with self.assertRaisesRegex(ValueError, 'replacement asset drift'):
+                    provenance.refresh_folder('people', str, rehearsal=True)
+                write.assert_not_called()
+
     def test_rehearsal_allows_encoder_drift_only(self):
         from PIL import Image
         sys.path.insert(0, str(ROOT / 'tools/art'))
