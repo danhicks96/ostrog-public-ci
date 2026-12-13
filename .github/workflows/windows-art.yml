@@ -33,7 +33,17 @@ jobs:
       - name: Reject altered pixels and dimensions
         run: python -I tools/tests/source_assets_test.py
       - name: Generate rehearsal PNGs
-        run: python tools/ci_source_assets.py
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'generator.log'
+          python -u tools/ci_source_assets.py 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content -Path $log -Tail 14 | ForEach-Object {
+              $line = "$_".Replace('%', '%25')
+              Write-Output "::error title=PNG generation::$line"
+            }
+            exit 1
+          }
       - name: Verify the Windows default check on disk
         run: python tools/ci_source_assets.py --check
       - name: Build the native bridge
