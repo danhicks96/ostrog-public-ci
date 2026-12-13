@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Plan work for each settlement (#1135)
+
+After a split the new community counted its neighbours’ work as its own. Local orders now fill local quotas, including beds upstairs. Stockpiles, loose goods and set snares use the existing settlement boundaries when there are neighbours. A claim on the same target still matters across the boundary.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

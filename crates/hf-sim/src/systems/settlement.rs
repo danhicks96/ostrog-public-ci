@@ -1,6 +1,6 @@
 //! The community planner: looks at what the settlement has and lacks, and posts
 //! designations. It never does the work and never conjures materials. Runs hourly.
-//! Phase 4 scope: one community (the founding party) around the founding site.
+//! Each community plans around its own home and outstanding orders.
 
 use crate::ids::TilePos;
 use crate::items::{ItemKind, ItemPlace};
@@ -76,7 +76,14 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// The current community being planned for (set by `plan_community`).
+/// Work quotas belong to a community. A claim on a specific tile, stack or
+/// animal still excludes other communities from claiming the same target.
+fn open_orders(w: &World, cid: crate::ids::CommunityId) -> impl Iterator<Item = &Designation> {
+    w.designations
+        .iter()
+        .filter(move |d| !d.done && d.community == Some(cid))
+}
+
 fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return;
@@ -103,10 +110,15 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // 1. A stockpile zone next to the founding site.
     // A store under water is no store (#405, FIXLOG 2026-10-27): what lies there is hauled out
     // to dry ground, and the store grows elsewhere.
+    // With more than one settlement the first planner must not claim
+    // loose goods at its neighbour's store. Keep lone camps' long hauls.
+    let local = |p| here.others.is_empty() || here.holds(p);
     let stock_tiles: Vec<TilePos> = w
         .structures
         .iter()
-        .filter(|s| s.kind == StructureKind::Stockpile && !w.grid.get(s.pos).is_water())
+        .filter(|s| {
+            s.kind == StructureKind::Stockpile && local(s.pos) && !w.grid.get(s.pos).is_water()
+        })
         .map(|s| s.pos)
         .collect();
     if stock_tiles.is_empty()
@@ -231,7 +243,8 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .iter()
             .filter_map(|it| match it.place {
                 ItemPlace::Ground(p)
-                    if !stock_tiles.contains(&p)
+                    if local(p)
+                        && !stock_tiles.contains(&p)
                         && !site_tile(w, p)
                         && !out_of_reach(w, p)
                         && (it.kind != ItemKind::Tool || !on_finished_shelf(w, p)) =>
@@ -241,9 +254,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 _ => None,
             })
             .collect();
-        let hauls_open = w
-            .designations
-            .iter()
+        let hauls_open = open_orders(w, cid)
             .filter(|d| d.kind == DesignationKind::Haul)
             .count();
         // Hauling scales with hands: one open haul per three people, six at least.
@@ -272,9 +283,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let logs = count_kind(w, &here, ItemKind::Log);
     let chain = chain_needs(w, cid, &here);
     let logs_wanted = 6 + wanted_logs_for_sites(w) + chain.logs;
-    let chops_open = w
-        .designations
-        .iter()
+    let chops_open = open_orders(w, cid)
         .filter(|d| d.kind == DesignationKind::Chop)
         .count() as u32;
     if logs + chops_open * 3 < logs_wanted {
@@ -299,9 +308,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         } else {
             4
         };
-    let mines_open = w
-        .designations
-        .iter()
+    let mines_open = open_orders(w, cid)
         // Only cuts into stone give blocks (#177: an ore face counted too, so a community short
         // of stone could mine a vein for ever and never get a block).
         .filter(|d| {
@@ -310,9 +317,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     == crate::world::material::MaterialKind::Stone
         })
         .count() as u32;
-    let shafts_open = w
-        .designations
-        .iter()
+    let shafts_open = open_orders(w, cid)
         .filter(|d| d.kind == DesignationKind::DigStairs)
         .count() as u32;
     if blocks + mines_open * 2 < blocks_wanted && shafts_open == 0 {
@@ -526,9 +531,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         // spacing their bodies need. A household with a house adds to it if the ground beside
         // it allows; else a new house is grown from the nearest open ground.
         let gap = crate::houses::bed_gap(w, cid);
-        let posted_beds = w
-            .designations
-            .iter()
+        let posted_beds = open_orders(w,cid)
             .filter(|d| matches!(d.kind, DesignationKind::BuildStructure(k, _) if k.is_sleeping_place()))
             .count() as u32;
         let sleepers = people.saturating_sub(beds + posted_beds).max(2);
@@ -665,9 +668,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             // was `people.min(6) - beds` for the whole settlement, so later houses stood empty
             // and people slept rough; found by the test agent's three-year run, 2026-10-14.)
             let inside = |p: TilePos| plan.floor.contains(&p);
-            let posted_all = w
-                .designations
-                .iter()
+            let posted_all = open_orders(w, cid)
                 .filter(|d| {
                     matches!(
                         d.kind,
@@ -794,9 +795,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             }
             continue;
         }
-        let posted_all = w
-            .designations
-            .iter()
+        let posted_all = open_orders(w,cid)
             .filter(|d| matches!(d.kind, DesignationKind::BuildStructure(k, _) if k.is_sleeping_place()))
             .count() as u32;
         let mut to_post = people.saturating_sub(beds + posted_all);
@@ -1258,9 +1257,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     }
 
     // 7b. Hunting: when food is short and game is about, send someone after it.
-    let hunts_open = w
-        .designations
-        .iter()
+    let hunts_open = open_orders(w, cid)
         .filter(|d| matches!(d.kind, DesignationKind::Hunt(_)))
         .count();
     // One hunting party per six people when food runs short, each after its own animal.
@@ -1319,10 +1316,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
 
     // 7c. Fishing (#299): when food runs short and there is water near with fish in it, one
     // goes to the bank.
-    let fishing_open = w
-        .designations
-        .iter()
-        .any(|d| matches!(d.kind, DesignationKind::Fish));
+    let fishing_open = open_orders(w, cid).any(|d| matches!(d.kind, DesignationKind::Fish));
     if food < hunt_below && !fishing_open {
         // A cavern's pool is only a spot if the way down can be walked (fish::cave_spot).
         w.ensure_nav();
@@ -1335,13 +1329,15 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
 
     // 7d. Snares (#316): when food runs short, up to three set where small game runs; after
     // strangers have raided, one across the way they came.
-    let snares_open = w
-        .designations
-        .iter()
+    let snares_open = open_orders(w, cid)
         .filter(|d| matches!(d.kind, DesignationKind::Snare))
         .count();
-    if snares_open == 0 && w.traps.len() < 3 {
-        if let Some(spot) = crate::traps::spot(w, home, food < hunt_below) {
+    if snares_open == 0 && w.traps.iter().filter(|t| local(t.pos)).count() < 3 {
+        if let Some(spot) = crate::traps::spot(w, home, food < hunt_below).filter(|p| {
+            !w.designations
+                .iter()
+                .any(|d| d.pos == *p && d.kind == DesignationKind::Snare)
+        }) {
             let mut d = make(w, DesignationKind::Snare, spot, 6);
             d.requirements = vec![];
             w.designations.push(d);
@@ -1365,9 +1361,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         .sum::<u32>();
     let meals = count_kind(w, &here, ItemKind::Meal);
     if let Some(hp) = hearth {
-        let cooks_open = w
-            .designations
-            .iter()
+        let cooks_open = open_orders(w, cid)
             .filter(|d| d.kind == DesignationKind::Cook)
             .count() as u32;
         // Winter grows nothing: from autumn on, cook for the five dark days ahead.
@@ -2214,15 +2208,12 @@ fn plan_upper_sleeping(
         if !unmet && !cultural {
             return false;
         }
-        let posted_beds = w
-            .designations
-            .iter()
+        let posted_beds = open_orders(w, cid)
             .filter(|d| {
-                !d.done
-                    && matches!(
-                        d.kind,
-                        DesignationKind::BuildStructure(k, _) if k.is_sleeping_place()
-                    )
+                matches!(
+                    d.kind,
+                    DesignationKind::BuildStructure(k, _) if k.is_sleeping_place()
+                )
             })
             .count() as u32;
         let short = people.saturating_sub(beds + posted_beds).max(1);
@@ -2409,13 +2400,10 @@ fn plan_upper_sleeping(
         .beds
         .into_iter()
         .filter(|p| *p != upper_stair);
-    let posted_all = w
-        .designations
-        .iter()
-        .filter(|d| {
-            !d.done
-                && matches!(d.kind, DesignationKind::BuildStructure(k, _) if k.is_sleeping_place())
-        })
+    let posted_all = open_orders(w, cid)
+        .filter(
+            |d| matches!(d.kind, DesignationKind::BuildStructure(k, _) if k.is_sleeping_place()),
+        )
         .count() as u32;
     let mut to_post = people.saturating_sub(beds + posted_all);
     for p in spots {
