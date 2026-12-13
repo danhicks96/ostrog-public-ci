@@ -3585,13 +3585,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:859 | hard ground |
 | systems/act.rs:957 | food gone |
 | systems/act.rs:965 | food already claimed |
-| systems/act.rs:979 | food moved |
-| systems/act.rs:984 | they were gone |
-| systems/act.rs:988 | lost sight of the recipient |
-| systems/act.rs:1018 | they had gone on |
-| systems/act.rs:1023 | food gone |
-| systems/act.rs:1253 | conversation declined |
-| systems/act.rs:1254 | conversation interrupted |
+| systems/act.rs:971 | they were gone |
+| systems/act.rs:975 | lost sight of the recipient |
+| systems/act.rs:1004 | food moved |
+| systems/act.rs:1025 | they had gone on |
+| systems/act.rs:1030 | food gone |
+| systems/act.rs:1260 | conversation declined |
+| systems/act.rs:1261 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
