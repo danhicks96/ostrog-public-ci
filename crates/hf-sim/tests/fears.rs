@@ -13,6 +13,7 @@ use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::work::{DesignationId, DesignationKind, ResKey};
 use hf_sim::World;
 
+#[derive(Clone)]
 struct Pond {
     w: World,
     spot: TilePos,
@@ -261,7 +262,7 @@ fn hold_frozen(w: &mut World, c: f32) {
     w.weather = wx;
 }
 
-/// `days` of the pond world held frozen, the stores kept full (a fed valley: rule 7's
+/// A day of the pond world held frozen, the stores kept full (a fed valley: rule 7's
 /// override never fires) and a Fish order always open on the ice: each hour that no Fish order
 /// lies untaken, one is posted, so the order is there for `who` whenever they choose, not only
 /// when nobody else holds it. `who` stays in the valley: held as just back from the road
@@ -270,13 +271,12 @@ fn hold_frozen(w: &mut World, c: f32) {
 /// fishing is counted: (by `who`, by anyone while `who` is in the valley: a morning they are
 /// gone, on a journey or dead, is not one they could have taken). `fearless` clears `who`'s
 /// fears before every step.
-fn ice_mornings(p: &mut Pond, who: usize, days: u64, fearless: bool) -> (u32, u32) {
+fn ice_day(p: &mut Pond, id: AgentId, fearless: bool) -> (u32, u32) {
     let w = &mut p.w;
     let home = w.communities[0].home;
     let cid = w.communities[0].id;
-    let id = w.agents[who].id;
     let (mut mine, mut all) = (0, 0);
-    for t in 0..days * TICKS_PER_DAY {
+    for t in 0..TICKS_PER_DAY {
         hold_frozen(w, -5.0);
         if t % TICKS_PER_HOUR == 0 {
             if hf_sim::systems::settlement::food_days(w, cid) < 5.0 {
@@ -313,12 +313,11 @@ fn ice_mornings(p: &mut Pond, who: usize, days: u64, fearless: bool) -> (u32, u3
 }
 
 /// OST-351 (#120): one who saw a neighbour drown through the ice takes the ice-fishing order
-/// less, by twin valleys from the same moment, one where they came to fear it and one where
-/// the fear is taken from them: over twenty fed days with a Fish order always open on the ice,
-/// their share of the mornings on it, of those while they were in the valley, falls by 60% or
-/// more. On a day without ice the same order weighs on them as on anyone. The fall is of one
-/// pair of trajectories, and it is not a margin the rule keeps: the same scene started an hour
-/// or five hours later falls 13% and 39% (FIXLOG, OST-351, the 2026-12-09 regression).
+/// less. Over twenty consecutive fed days, compare each day to a copy of the
+/// same morning without their fear. This measures the effect on work from
+/// matched opportunities, including actual completed trips, while keeping a
+/// fatal fall in the comparison from censoring all subsequent days. Require
+/// a 60% reduction in share in this fixture. Other trajectories can differ.
 #[test]
 fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
     let mut p = frozen_pond(1);
@@ -345,22 +344,36 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
     assert_eq!(lean, 1.0, "no ice, nothing feared");
 
     let started = std::time::Instant::now();
-    let mut calm = Pond {
-        w: p.w.clone(),
-        spot: p.spot,
-        faller: p.faller,
-        others: p.others.clone(),
-    };
-    // The twins run side by side (about two and a half minutes each, optimised).
-    let ((afraid, all_afraid), (fearless, all_fearless)) = std::thread::scope(|sc| {
-        let twin = sc.spawn(|| ice_mornings(&mut calm, seer, 20, true));
-        let mine = ice_mornings(&mut p, seer, 20, false);
-        (mine, twin.join().expect("the fearless twin ran"))
-    });
+    let id = p.w.agents[seer].id;
+    let (mut afraid, mut all_afraid, mut fearless, mut all_fearless) = (0, 0, 0, 0);
+    for day in 0..20 {
+        // The witness continues uninterrupted. Only the counterfactual is
+        // disposable. Both start with the same people, needs and open orders.
+        assert!(
+            p.w.agents.iter().any(|a| a.id == id && a.alive),
+            "witness unavailable at the start of day {day}"
+        );
+        let mut calm = p.clone();
+        let ((mine, all), (control, total)) = std::thread::scope(|sc| {
+            let twin = sc.spawn(|| ice_day(&mut calm, id, true));
+            (
+                ice_day(&mut p, id, false),
+                twin.join().expect("the fearless twin ran"),
+            )
+        });
+        afraid += mine;
+        all_afraid += all;
+        fearless += control;
+        all_fearless += total;
+    }
     eprintln!(
         "ice mornings over 20 days, of those while the seer was in the valley: afraid {afraid} \
          of {all_afraid}, fearless {fearless} of {all_fearless} ({:.1}s)",
         started.elapsed().as_secs_f32()
+    );
+    assert!(
+        all_afraid > 0 && all_fearless > 0,
+        "both groups went fishing"
     );
     assert!(
         fearless >= 15,

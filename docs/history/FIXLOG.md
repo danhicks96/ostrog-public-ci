@@ -14,6 +14,8 @@ A giver could take the last portion from someone who started eating during the w
 
 A patient could leave during tending and still receive care at a distance. Check contact before work and treatment, follow a sighting briefly without collecting medicine again, and release obsolete orders. The tending_contact tests cover moving, absent and out-of-reach patients.
 
+Following a patient changed the timing of an unrelated ice-fishing trial. The comparison witness drowned after six trips, leaving too little evidence to measure work choice. The test now follows the actual witness for twenty consecutive days and runs a copy of each morning without fear. Both start each day with the same people, needs, jobs and weather. A fall still ends the comparison for that day. This measures daily decisions conditional on the witness’s circumstances, not long-term survival. Keep the original minimum of fifteen trips, the 60% reduction in share, the thaw and starvation checks and all simulation rules.
+
 ## 2026-12-13 — Preserve births across departures (#1128, #1129)
 
 A missing local parent could erase a pregnancy. Wait for a living carrier to return, use the other parent’s travelling record for ancestry, and retry undelivered children without spending IDs. A shared parent in either slot now counts for half-siblings. The away_birth tests include twins, a reload and an unavailable record.
