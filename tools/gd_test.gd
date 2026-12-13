@@ -2326,6 +2326,20 @@ func test_failed_close_save_offers_recovery_or_explicit_exit() -> void:
 	main.add_child(main.close_popup)
 	main.close_popup.add_child(main.close_question_label)
 	main.close_popup.visible = false
+	main.settings_panel = PanelContainer.new()
+	main.files_page = preload("res://scripts/files_page.gd").new()
+	main.add_child(main.settings_panel)
+	main.add_child(main.files_page)
+	main.files_page.closed.connect(func(): main.settings_panel.show())
+	for status in ["saving", "save failed: write"]:
+		for panel in [main.settings_panel, main.files_page]:
+			main.settings_panel.hide()
+			main.files_page.hide()
+			panel.show()
+			main._show_close_status(status)
+			check(main.close_popup.visible and not main.settings_panel.visible and not main.files_page.visible,
+				"Settings and Files cannot cover the close dialog for %s" % status)
+			main.close_popup.hide()
 	main._quitting = true
 	check(not main._close_save_allows_exit("saving", true), "a deadline does not release a live worker")
 	check(main.close_popup.visible and not main.close_actions.visible, "no recovery or exit while the marker is held")
