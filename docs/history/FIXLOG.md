@@ -2,7 +2,9 @@
 
 ## 2026-12-13 — Ease the influence of a fading personal memory
 
-The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. Attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
+The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. In Enhanced decisions with learning enabled, attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
+
+Versions 1 through 4 and custom policies without learning preserve the original calculation for replay. Applying the new arithmetic to all versions changed an unrelated baseline ice-fishing comparison. The control drowned on day three. The original twenty-day fixture, thresholds and ice rules are unchanged. A separate check exercises the same memory in each policy over twenty sleeps.
 
 ## 2026-12-13 — a meal already in progress takes precedence (#1133)
 
