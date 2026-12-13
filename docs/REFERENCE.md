@@ -102,7 +102,9 @@ Verify the PNGs with `--check` before adding audio. Windows source builds accept
 a different PNG encoding only when the dimensions and decoded RGBA pixels match
 the pinned reference. Use `--rehearsal` to run this check on Linux. The default
 Linux check and `--exact` on either platform require identical file bytes.
-Release provenance still requires the original hashes.
+A rehearsal checks the protected inputs again when it generates the animal and people
+sheets. It leaves the production provenance tables untouched. Release provenance still
+requires the original hashes.
 
 **Windows x64, PowerShell.** Install the MSVC C++ build tools with a Windows SDK.
 Use the path to your Godot console executable if it differs from the example.

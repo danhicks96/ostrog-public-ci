@@ -2793,7 +2793,7 @@ def main():
     keep = set()
     # `people.py PREFIX` redraws only the sheets whose names start with PREFIX (a full run takes
     # about 25 minutes); every other sheet is left as it is and still counts as written.
-    only = sys.argv[1] if len(sys.argv) > 1 else ''
+    only = next((arg for arg in sys.argv[1:] if arg != '--rehearsal'), '')
     for fn, kind, b, a, arg, plan, *sp in sheet_list():
         if fn.startswith(only):
             make_sheet(kind, b, a, arg, plan, sp[0] if sp else 'human').save(os.path.join(OUT, fn))
@@ -2806,7 +2806,7 @@ def main():
     if stale:
         print('not written by this generator (remove them): %s' % ' '.join(stale))
     import provenance
-    provenance.refresh_folder('people', describe)
+    provenance.refresh_folder('people', describe, rehearsal='--rehearsal' in sys.argv[1:])
 
 
 if __name__ == '__main__':

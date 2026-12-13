@@ -1517,7 +1517,7 @@ def main():
     blind_bear_sheet().save(os.path.join(OUT, 'blind_cave_bear.png'))
     print('wrote blind_cave_bear.png (the bear, pale)')
     import provenance
-    provenance.refresh_folder('animals', describe)
+    provenance.refresh_folder('animals', describe, rehearsal='--rehearsal' in sys.argv[1:])
 
 
 def describe(fn):
