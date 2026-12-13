@@ -100,6 +100,7 @@ var blob: Texture2D
 var disc: Texture2D
 var _pool := {}
 var _used := {}
+var person_heads := {}  # agent row -> head anchor in world pixels, for both art paths
 var animated := []   # [kind, node, data...] creatures, refreshed every frame
 var animated_static := []  # lit hearths and other animated structures
 # Relationship lines (#192, WP-08 8.4): the viewer asks who is bound to whom, and the
@@ -293,6 +294,7 @@ func rebuild(cull: Rect2i, with_static: bool) -> void:
 	for k in groups:
 		_used[k] = 0
 	animated.clear()
+	person_heads.clear()
 	previous_loads = loads
 	loads = {}
 	sun = v.sun_level()
@@ -352,20 +354,13 @@ func _draw_relationship_lines() -> void:
 	if rel_triples.is_empty() \
 			or get_viewport().get_canvas_transform().get_scale().x < 1.75:
 		return
-	# Row -> the person's head anchor, from the live entity nodes (person entries only;
-	# animals take rows but hold no relationships).
-	var head := {}
-	for e in animated:
-		if e[0] == "person":
-			# e[2] is the agents() array offset; the bridge numbers rows (0, 1, 2...).
-			head[int(e[2] / v.AGENT_STRIDE)] = e[1].position + Vector2(16, _person_offset(e[3]).y - 12)
 	for k in range(0, rel_triples.size(), 3):
-		var a = head.get(rel_triples[k], null)
-		var b = head.get(rel_triples[k + 1], null)
+		var a = person_heads.get(rel_triples[k], null)
+		var b = person_heads.get(rel_triples[k + 1], null)
 		if a == null or b == null:
 			continue
 		var ln := Line2D.new()
-		ln.points = PackedVector2Array([a, b])
+		ln.points = PackedVector2Array([a + Vector2.UP * 8, b + Vector2.UP * 8])
 		ln.default_color = REL_BAND_COLOUR.get(rel_triples[k + 2], Color(0.6, 0.6, 0.6))
 		ln.width = 2.0
 		rel_lines.add_child(ln)
@@ -587,6 +582,9 @@ func _figure(a: PackedInt32Array, i: int, foot: Vector2) -> void:
 	var pickup: float = prior[2] if prior[0]==kind and prior[1]==mat else v.anim_t
 	loads[id] = [kind,mat,pickup]
 	var tool := _icon(a[i+24]-1,0) if a[i+15] in [2,5] else null
+	# The figure's own transform includes age, body size and reclining pose.
+	var head: Vector2 = foot + fig.transform * Vector2(0, -30)
+	person_heads[i / v.AGENT_STRIDE] = head + Vector2.UP * (9 * fig.scale.y + 4)
 	animated.append(["figure",fig,pickup,_icon(kind,mat),tool])
 	_blob(foot+Vector2(16,-2),0.47,"blob",fig.scale.x)
 
@@ -703,6 +701,7 @@ func _agent(i: int) -> void:
 			carry.texture = v._tex("items/%s.png" % iname)
 	carry.visible = carry.texture != null
 	_blob(base + Vector2(16, TILE - 3), 0.4)
+	person_heads[i / v.AGENT_STRIDE] = foot + Vector2(16, _person_offset(plan).y - 4)
 	animated.append(["person", p, i, plan])
 
 # ---------------------------------------------------------------- per frame

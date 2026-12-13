@@ -387,19 +387,16 @@ static func hud_width(canvas_w: float, inspect_open: bool) -> float:
 ## without a word (#182).
 static func feed_text(lines: Array, dropped: int) -> String:
 	var txt := ""
-	for l in lines:
-		txt += l["text"] + "\n"
+	for i in lines.size():
+		var l: Dictionary = lines[i]
+		var pos: Vector3i = l.get("pos", Vector3i(-1, -1, -1))
+		var line: String = l["text"]
+		if pos.x >= 0:
+			line = "[url=%d]%s[/url]" % [i, line]
+		txt += line + "\n"
 	if dropped > 0:
 		txt += "[color=#8a8a8a]+%d quieter line%s[/color]\n" % [dropped, "" if dropped == 1 else "s"]
 	return txt.strip_edges(false, true)
-
-## The feed line under a click `y` pixels below the feed's top, given each line's height,
-## or -1.
-static func feed_line_at(y: float, line_h: float, count: int) -> int:
-	if y < 0.0 or line_h <= 0.0:
-		return -1
-	var k := int(y / line_h)
-	return k if k < count else -1
 
 ## Does a tile stop light (#180: hearth light leaked through walls onto the field): a wall,
 ## rock or soil face (shape 2), or a door (flag DOOR, 1 << 3, which blocks sight in the sim).
