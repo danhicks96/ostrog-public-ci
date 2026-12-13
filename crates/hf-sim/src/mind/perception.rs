@@ -68,11 +68,9 @@ pub fn witnesses(w: &crate::World, at: TilePos, r: i32, grown_only: bool) -> Vec
             a.alive
                 && a.species == crate::agents::Species::Person
                 && !a.activity.is_asleep()
-                // Hearing runs after flush. A sleeper woken by a scream has a pending
-                // Slept event. Arrivals also start with last_sleep == tick, but saw it.
-                && !(a.last_sleep == tick && w.events.pending.iter().any(|e| {
-                    e.tick == tick && matches!(e.kind, crate::events::EventKind::Slept { agent, .. } if agent == a.id)
-                }))
+                // An ordinary rise on this tick also records sleep. Only
+                // the people roused by the cry missed the event.
+                && !(w.cry_wakes.0 == tick && w.cry_wakes.1.contains(&a.id))
                 && !(grown_only && a.is_child(tick))
                 && a.pos.z == at.z
                 && a.pos.dist(at) <= r

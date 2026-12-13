@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Distinguish ordinary waking from a scream (#1106, #1107)
+
+A completed rest could hide a witness while a scream counted as restful completion. Track who actually woke to a cry for the current tick and interrupt their active intent before the usual wake-up bookkeeping. The night_sleep tests compare both orders and the next tick.
+
 ## 2026-12-13 — Report actual losses at the stores (#1143)
 
 An animal arriving after food was moved could trigger a major alert for eating zero. Suppress empty visits and use a minor damage notice when only a structure suffered. The creatures test checks all four combinations of food and nearby structures.
