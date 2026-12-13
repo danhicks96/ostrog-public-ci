@@ -35,6 +35,9 @@ pub struct Nav {
     /// The chunks whose tiles changed in the last `update` (systems/nav.rs drops items whose
     /// floor went with them).
     pub last_dirty: Vec<ChunkKey>,
+    /// Building regions consumes the current versions. The first simulation
+    /// pass still needs to check support, even if a path query built us early.
+    pub(crate) check_all_support: bool,
 }
 
 impl Nav {
@@ -57,6 +60,7 @@ impl Nav {
             seen_versions: BTreeMap::new(),
             rebuilds: 0,
             last_dirty: Vec::new(),
+            check_all_support: true,
         };
         let mut all: Vec<ChunkKey> = Vec::new();
         for z in grid.z_min..=grid.z_max {

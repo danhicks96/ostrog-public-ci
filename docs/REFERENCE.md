@@ -3564,9 +3564,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:313 | %{b:02X} |
 | save/mod.rs:316 | ?mode=ro&immutable=1 |
 | save/mod.rs:323 | {}.{i}.hfsave |
-| save/snapshot.rs:68 | crate::policy::DecisionPolicy::is_baseline |
-| save/snapshot.rs:69 | crate::policy::deserialize |
-| save/snapshot.rs:77 | crate::storyteller::Storyteller::is_unread |
+| save/snapshot.rs:71 | crate::policy::DecisionPolicy::is_baseline |
+| save/snapshot.rs:72 | crate::policy::deserialize |
+| save/snapshot.rs:80 | crate::storyteller::Storyteller::is_unread |
 | systems/act.rs:65 | path blocked |
 | systems/act.rs:73 | the shelter was no longer usable |
 | systems/act.rs:83 | did not arrive |

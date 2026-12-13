@@ -4,16 +4,13 @@ use crate::world_state::World;
 
 pub fn step(w: &mut World) {
     w.ensure_nav();
-    let grid = &w.grid;
-    let changed = match w.nav.as_mut() {
-        Some(nav) => nav.update(grid) > 0,
-        None => false,
-    };
-    if changed {
+    let Some(nav) = w.nav.as_mut() else { return };
+    let all = std::mem::take(&mut nav.check_all_support);
+    if nav.update(&w.grid) > 0 || all {
         if let Some(astar) = w.astar.as_mut() {
             astar.clear_failed_paths();
         }
-        drop_unsupported(w);
+        drop_unsupported(w, all);
         // A carving goes with its wall (dug out, burned, fallen): none is left on bare ground.
         let grid = &w.grid;
         w.engravings
@@ -23,7 +20,7 @@ pub fn step(w: &mut World) {
 
 /// Things lying where the floor has gone (a wall that burned under them, a tile dug out)
 /// fall to the first footing below, a few levels at most; nothing floats.
-fn drop_unsupported(w: &mut World) {
+fn drop_unsupported(w: &mut World, all: bool) {
     let Some(nav) = w.nav.as_ref() else { return };
     let cs = crate::world::CHUNK_SIZE as i32;
     let dirty: std::collections::BTreeSet<_> = nav.last_dirty.iter().copied().collect();
@@ -34,7 +31,7 @@ fn drop_unsupported(w: &mut World) {
         // Only where the tile itself or the one under it changed.
         let here = (p.x.div_euclid(cs), p.y.div_euclid(cs), p.z);
         let below = (here.0, here.1, p.z - 1);
-        if !dirty.contains(&here) && !dirty.contains(&below) {
+        if !all && !dirty.contains(&here) && !dirty.contains(&below) {
             continue;
         }
         if w.grid.walkable(p) {
