@@ -1,15 +1,14 @@
 //! M4 review gates: a community plans with what it holds, not with what the whole valley holds.
 //! After a split, each community builds its own hearth and beds and counts its own stores.
 
-use hf_sim::ids::TilePos;
+use hf_sim::ids::{CommunityId, TilePos};
 use hf_sim::structures::StructureKind;
 use hf_sim::time::TICKS_PER_HOUR;
 use hf_sim::work::DesignationKind;
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-#[test]
-fn a_community_that_split_off_builds_its_own_hearth() {
+fn split_homes() -> (World, CommunityId, CommunityId, TilePos) {
     let mut w = World::generate(4701, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -48,6 +47,12 @@ fn a_community_that_split_off_builds_its_own_hearth() {
             a.pos = theirs;
         }
     }
+    (w, first, second, theirs)
+}
+
+#[test]
+fn a_community_that_split_off_builds_its_own_hearth() {
+    let (mut w, first, second, _) = split_homes();
     w.meta.autoplan = true;
     w.ensure_nav();
     for _ in 0..2 {
@@ -200,4 +205,82 @@ fn a_workshop_is_built_on_the_communitys_own_ground() {
             d.pos
         );
     }
+}
+
+#[test]
+fn a_neighbours_queue_cannot_meet_local_needs() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    use hf_sim::plants::{Plant, PlantKind};
+    use hf_sim::systems::settlement;
+    use hf_sim::world::{Material, Shape, Tile, TileFlags};
+    use DesignationKind as D;
+    let (mut w, first, second, home) = split_homes();
+    let other = w.meta.founding_site;
+    for (kind, pos) in [
+        (StructureKind::Stockpile, home.offset(2, 0, 0)),
+        (StructureKind::Stockpile, other.offset(2, 0, 0)),
+        (StructureKind::Hearth, home.offset(-3, -3, 0)),
+    ] {
+        let id = w.alloc_structure_id();
+        w.structures.push(hf_sim::structures::Structure {
+            id,
+            kind,
+            pos,
+            material: Material::STONE_BLOCK,
+            progress: 1.,
+            active: true,
+            condition: 1.,
+            owner: None,
+            quality: 0.5,
+        });
+    }
+    let roots = home.offset(-2, -2, 0);
+    w.create_item(ItemKind::Root, 20, ItemPlace::Ground(roots), 0.5, "test");
+    for y in -3..3 {
+        w.plants
+            .push(Plant::new(home.offset(6, y, 0), PlantKind::Tree, 1., 3));
+    }
+    w.grid.set(
+        home.offset(0, 8, 0),
+        Tile {
+            material: Material::WATER,
+            shape: Shape::Floor,
+            flags: TileFlags(TileFlags::WATER),
+        },
+    );
+    w.meta.autoplan = true;
+    w.meta.tick += TICKS_PER_HOUR;
+    w.rebuild_caches();
+    w.ensure_nav();
+    let plan = |mut w: World, owner: Option<CommunityId>| {
+        if let Some(cid) = owner {
+            for (kind, n) in [(D::Cook, 2), (D::Fish, 1), (D::Chop, 6), (D::Haul, 6)] {
+                for k in 0..n {
+                    let pos = other.offset(4 + k, 4, 0);
+                    if kind == D::Haul {
+                        w.create_item(ItemKind::Root, 1, ItemPlace::Ground(pos), 0.5, "test");
+                    }
+                    let mut d = settlement::make(&mut w, kind, pos, 7);
+                    d.community = Some(cid);
+                    w.designations.push(d);
+                }
+            }
+        }
+        let start = w.designations.len();
+        settlement::step(&mut w);
+        let jobs = &w.designations[start..];
+        [D::Cook, D::Fish, D::Chop, D::Haul].map(|kind| {
+            jobs.iter()
+                .filter(|d| {
+                    d.community == Some(second)
+                        && d.kind == kind
+                        && (kind != D::Haul || d.pos == roots)
+                })
+                .count()
+        })
+    };
+    let free = plan(w.clone(), None);
+    assert!(free.iter().all(|n| *n > 0), "{free:?}");
+    assert_eq!(plan(w.clone(), Some(first)), free);
+    assert_eq!(plan(w, Some(second)), [0; 4]);
 }
