@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Ease the influence of a fading personal memory
+
+The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. Attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

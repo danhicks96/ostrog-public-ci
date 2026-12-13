@@ -201,21 +201,20 @@ impl Memories {
         b.clamp(0.2, 3.0)
     }
 
-    /// Net attitude toward a person from company memories (-1..1), weighted by strength.
+    /// A single memory loses influence as its strength approaches eviction.
+    /// With more than one full unit of evidence, average the contributions.
+    /// This is a preference. Safety still uses aversion_of independently.
     pub fn attitude(&self, who: AgentId) -> f32 {
-        let mut num = 0.0;
-        let mut den = 0.0;
+        let mut total = 0.0;
+        let mut evidence = 0.0f32;
         for m in &self.long {
             if m.subject == Subject::Person(who) {
-                num += m.valence * m.strength;
-                den += m.strength;
+                let weight = ((m.strength - FORGET_BELOW) / (1.0 - FORGET_BELOW)).clamp(0., 1.);
+                total += m.valence * weight;
+                evidence += weight;
             }
         }
-        if den > 0.0 {
-            num / den
-        } else {
-            0.0
-        }
+        total / evidence.max(1.0)
     }
 
     /// Feeling about a place (-1..1), from any memory kind at that tile.

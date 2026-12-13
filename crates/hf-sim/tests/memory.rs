@@ -204,3 +204,72 @@ fn nobody_has_eaten_until_they_eat() {
     let t = a.last_meal.expect("the hungry survivor ate");
     assert!(t >= start && t <= w.meta.tick, "a real tick, not the spawn");
 }
+
+#[test]
+fn fading_company_softens_attitude_before_the_record_disappears() {
+    use hf_sim::ids::{AgentId, EventId};
+    use hf_sim::mind::{Memories, Record};
+    let friend = AgentId(17);
+    for sign in [-1., 1.] {
+        let mut memories = Memories::default();
+        memories.record(Record {
+            tick: 0,
+            kind: MemKind::Company,
+            subject: Subject::Person(friend),
+            valence: 0.8 * sign,
+            salience: 0.85,
+            event: Some(EventId(7)),
+        });
+        memories.consolidate(0, false, false);
+        let fresh = memories.attitude(friend) * sign;
+        assert!(fresh > 0.);
+        for day in 1..=69 {
+            let before = memories.attitude(friend) * sign;
+            memories.consolidate(day * TICKS_PER_DAY, false, false);
+            let after = memories.attitude(friend) * sign;
+            assert!(
+                after > 0. && after < before,
+                "sleep {day}: {before} to {after}"
+            );
+        }
+        assert!(memories.attitude(friend).abs() < 0.005);
+        assert_eq!(memories.long[0].origins, [EventId(7)]);
+        memories.consolidate(70 * TICKS_PER_DAY, false, false);
+        assert!(memories.long.is_empty());
+        assert_eq!(memories.attitude(friend), 0.);
+    }
+}
+
+#[test]
+fn attitudes_respect_reinforcement_other_people_and_serious_harm() {
+    use hf_sim::ids::{AgentId, EventId};
+    use hf_sim::mind::{Memories, Record};
+    let (a, b) = (AgentId(12), AgentId(13));
+    let mut store = Memories::default();
+    let note = |store: &mut Memories, day: u64, who, kind, valence| {
+        store.record(Record {
+            tick: day * TICKS_PER_DAY,
+            kind,
+            subject: Subject::Person(who),
+            valence,
+            salience: 1.,
+            event: Some(EventId(day as u32)),
+        });
+        store.consolidate(day * TICKS_PER_DAY, false, false);
+    };
+    note(&mut store, 0, a, MemKind::Hardship, -1.);
+    let first = store.attitude(a);
+    note(&mut store, 1, a, MemKind::Hardship, -1.);
+    assert!(store.attitude(a) < first && first < 0.);
+    assert_eq!(store.attitude(b), 0.);
+    let before = store.attitude(a);
+    note(&mut store, 2, b, MemKind::Company, 1.);
+    assert!(store.attitude(b) > 0. && store.attitude(a) < 0.);
+    let mut neutral = store.clone();
+    neutral.long.retain(|m| m.subject == Subject::Person(a));
+    assert_eq!(neutral.attitude(a), store.attitude(a));
+    assert!(store.aversion_of(a) > 0.45);
+    note(&mut store, 3, a, MemKind::Company, 1.);
+    assert!(store.attitude(a) > before && store.attitude(a) < 0.);
+    assert_eq!(store.long[0].origins, [EventId(0), EventId(1)]);
+}
