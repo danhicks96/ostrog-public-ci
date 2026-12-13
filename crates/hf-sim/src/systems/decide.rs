@@ -2244,7 +2244,7 @@ fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
                 && p.species == crate::agents::Species::Person
                 && p.needs.hunger < GIVE_HUNGRY
                 && p.pos.dist(me) <= GIVE_RANGE
-                && (!w.policy.learning || located(w, i, p))
+                && located(w, i, p)
                 && !p.activity.is_asleep()
                 && !matches!(then(p), Activity::Eating { .. })
         })

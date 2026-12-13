@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,6 +13,38 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 class Guards(unittest.TestCase):
+    def test_rehearsal_allows_encoder_drift_only(self):
+        from PIL import Image
+        sys.path.insert(0, str(ROOT / 'tools/art'))
+        self.addCleanup(sys.path.pop, 0)
+        import rehearsal_png
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            name = "godot/assets/test.png"
+            p = root / name
+            p.parent.mkdir(parents=True)
+            image = Image.new("RGBA", (8, 4), (34, 45, 56, 255))
+            image.save(p, compress_level=0)
+            encoded = p.read_bytes()
+            rows = [{"path": name, "sha256": hashlib.sha256(encoded).hexdigest()}]
+            pixels = {name: rehearsal_png.pixel_hash(encoded)}
+            image.save(p, compress_level=9)
+            self.assertNotEqual(encoded, p.read_bytes())
+            m.verify_outputs(root, rows, pixels)
+            with self.assertRaises(ValueError):
+                m.verify_outputs(root, rows)
+            with self.assertRaises(ValueError):
+                m.verify_outputs(root, rows, {})
+            image.transpose(Image.Transpose.ROTATE_90).save(p)
+            with self.assertRaises(ValueError):
+                m.verify_outputs(root, rows, pixels)
+            for changed in [(35, 45, 56, 255), (34, 45, 56, 254)]:
+                image.putpixel((0, 0), changed)
+                image.save(p)
+                with self.assertRaises(ValueError):
+                    m.verify_outputs(root, rows, pixels)
+
+
     def test_missing_changed_and_linked_input_fail(self):
         with tempfile.TemporaryDirectory() as d:
             r = Path(d);p = r/'input';row = {'path':'input','sha256':hashlib.sha256(b'toy').hexdigest()}

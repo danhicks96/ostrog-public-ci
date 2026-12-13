@@ -259,6 +259,10 @@ var files_page: PanelContainer
 ## D94: the bar's Load asks before replacing the running valley.
 var load_popup: PanelContainer
 var load_question_label: Label
+## A failed close save leaves the valley open until the player chooses recovery or explicit exit.
+var close_popup: CenterContainer
+var close_actions: HBoxContainer
+var close_question_label: Label
 var settings_box: VBoxContainer
 var director_cb: CheckBox
 var debug_log_hint: Label
@@ -773,42 +777,87 @@ var _quitting := false
 
 ## Give the current write and any final autosave one shared shutdown deadline.
 func _save_and_quit() -> void:
-	if _quitting:
+	if _quitting or (close_popup != null and close_popup.visible):
 		return
 	_quitting = true
 	var review_run := shot_path != "" or footage_dir != "" or stage != "" or wizard_shot_path != "" or save_at_end != ""
 	var headless := DisplayServer.get_name() == "headless"
-	if sim != null and Rules.save_on_close(is_instance_valid(view), review_run, headless, ring_arg,
-			float(persist.settings["autosave_days"]), sim.tick(), -1):
+	var interactive := not review_run and not headless
+	var status := ""
+	if sim != null:
 		var deadline := Time.get_ticks_msec() + 30000
-		var waiting_for_auto := pending_autosave_tick >= 0
-		var st := _wait_for_save(deadline)
-		if st == "saving":
-			print(Rules.close_save_message(st, sim.tick()))
-		else:
-			if Time.get_ticks_msec() < deadline:
-				sim.sync()
+		# A manual save may be live even with automatic saves switched off.
+		if not review_run:
+			status = await _wait_for_save(deadline, interactive)
+		if status in ["", "ok"] and Rules.save_on_close(is_instance_valid(view), review_run, headless, ring_arg,
+				float(persist.settings["autosave_days"]), sim.tick(), -1):
+			sim.sync()
 			if sim.tick() > last_autosave_tick and not persist.ring_name.is_empty():
-				var tick: int = sim.tick()
 				if Time.get_ticks_msec() >= deadline:
-					st = "saving"
+					status = "no time left for the final checkpoint"
 				elif sim.save_to(sim.next_ring_slot(persist.ring_base(), persist.RING)):
 					pending_autosave_tick = sim.tick()
-					tick = pending_autosave_tick
-					st = _wait_for_save(deadline)
+					status = await _wait_for_save(deadline, interactive)
 				else:
-					st = _poll_save_result(false)
-				print(Rules.close_save_message(st, tick))
-			elif waiting_for_auto:
-				print(Rules.close_save_message(st, last_autosave_tick))
+					status = _poll_save_result(false)
+		if status != "":
+			print(Rules.close_save_message(status, sim.tick()))
+	if not _close_save_allows_exit(status, interactive):
+		return
 	if sim != null:
 		sim.debug_log_stop()
 	get_tree().quit()
 
-func _wait_for_save(deadline: int) -> String:
+func _show_close_status(status: String, overdue: bool = false) -> void:
+	if close_popup == null:
+		return
+	if world_only:
+		_set_world_only(false)
+	close_question_label.text = Rules.close_failure_text(status) if status != "saving" else (
+		"Saving is taking longer than expected. Ostrog will stay open until the write finishes." if overdue else "Saving before exit…")
+	close_actions.visible = status != "saving"
+	close_popup.visible = true
+	close_popup.move_to_front()
+
+func _close_save_allows_exit(status: String, interactive: bool) -> bool:
+	if not Rules.close_save_choice_required(status, interactive):
+		return true
+	_quitting = status == "saving"
+	_show_close_status(status, _quitting)
+	return false
+
+func _return_from_close() -> void:
+	if _quitting:
+		return
+	close_popup.hide()
+	_fx("ui_click")
+
+func _exit_without_saving() -> void:
+	# Guard the callback itself, including a click queued before the worker started.
+	if _quitting or close_popup == null or not close_popup.visible or not close_actions.visible:
+		return
+	if sim != null and _poll_save_result(false) == "saving":
+		return
+	_quitting = true
+	close_popup.hide()
+	print("EXIT WITHOUT SAVING AFTER FAILED CLOSE")
+	if sim != null:
+		sim.debug_log_stop()
+	get_tree().quit()
+
+func _wait_for_save(deadline: int, interactive: bool) -> String:
 	var st := _poll_save_result(false)
-	while st == "saving" and Time.get_ticks_msec() < deadline:
-		OS.delay_msec(20)
+	var overdue := false
+	if st == "saving" and interactive:
+		_show_close_status(st)
+	while st == "saving":
+		if not overdue and Time.get_ticks_msec() >= deadline:
+			if not interactive:
+				break
+			overdue = true
+			_show_close_status(st, true)
+		# Yield to the window manager. Only this coroutine consumes the worker result.
+		await get_tree().process_frame
 		st = _poll_save_result(false)
 	return st
 
@@ -832,6 +881,8 @@ func _poll_save_result(show_note: bool = true) -> String:
 	return st
 
 func _queue_manual_save() -> void:
+	if _quitting or (close_popup != null and close_popup.visible):
+		return
 	if _poll_save_result() != "saving":
 		if sim.save_to(persist.manual_path()):
 			_note("saving…")
@@ -1656,6 +1707,32 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	))
 	lp_btns.add_child(_make_btn("Load", "Load the saved region", _do_load_manual))
 	layer.add_child(load_popup)
+
+	# A failed close save must leave a recovery path, never an automatic loss of the valley.
+	close_popup = CenterContainer.new()
+	close_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	close_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	var close_panel := PanelContainer.new()
+	close_panel.custom_minimum_size = Vector2(540, 130)
+	close_popup.add_child(close_panel)
+	var close_bg: StyleBox = _panel_bg().duplicate()
+	(close_bg as StyleBoxFlat).bg_color.a = 1.0
+	close_panel.add_theme_stylebox_override("panel", close_bg)
+	close_popup.visible = false
+	var close_vbox := VBoxContainer.new()
+	close_vbox.add_theme_constant_override("separation", 12)
+	close_panel.add_child(close_vbox)
+	close_question_label = Label.new()
+	close_question_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_text(close_question_label, 15)
+	close_vbox.add_child(close_question_label)
+	close_actions = HBoxContainer.new()
+	close_actions.alignment = BoxContainer.ALIGNMENT_END
+	close_actions.add_theme_constant_override("separation", 10)
+	close_vbox.add_child(close_actions)
+	close_actions.add_child(_make_btn("Return / recover [Esc]", "Return to retry with F5 or recover a save with F9", _return_from_close))
+	close_actions.add_child(_make_btn("Exit without saving", "Discard changes since the last save and exit", _exit_without_saving))
+	layer.add_child(close_popup)
 
 	# Bookmarks popup for F1–F8 jump & set with the mouse (#413 A1).
 	bookmarks_popup = PanelContainer.new()
@@ -3156,6 +3233,8 @@ func _capture_timelapse() -> void:
 
 # ---------------------------------------------------------------- loop
 func _process(d: float) -> void:
+	if _quitting or (close_popup != null and close_popup.visible):
+		return
 	if help_panel != null and help_panel.visible:
 		_place_help()
 	if catchup_panel != null and catchup_panel.visible:
@@ -3321,6 +3400,8 @@ func _zoom_step(dir: int) -> void:
 ## Load the manual save: F9 at once, the bar's Load after asking (D94). With nothing saved, say
 ## so in a player's words (FIXLOG 2026-11-14).
 func _load_manual(ask_first: bool) -> void:
+	if _quitting or (close_popup != null and close_popup.visible):
+		return
 	if not sim.save_slot_exists(persist.manual_path()):
 		_note(Rules.LOAD_NOTHING_SAVED)
 		_fx("ui_click")
@@ -3333,6 +3414,8 @@ func _load_manual(ask_first: bool) -> void:
 	_do_load_manual()
 
 func _do_load_manual() -> void:
+	if _quitting or (close_popup != null and close_popup.visible):
+		return
 	load_popup.visible = false
 	var err: String = sim.load_from(persist.manual_path())
 	if err == "": _world_replaced(); _note("loaded manual save"); _fx("ui_chime")
@@ -3348,6 +3431,10 @@ func _close_panel(id: StringName) -> void:
 	panels.close(id)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if _quitting or (close_popup != null and close_popup.visible):
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+			_return_from_close()
+		return
 	# Nothing to steer and nobody to hover until a world exists: the arrival screen may be up.
 	if view == null or cam == null:
 		return

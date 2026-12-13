@@ -965,6 +965,31 @@ fn give(w: &mut World, i: usize, to: crate::ids::AgentId, item: crate::ids::Item
         fail(w, i, "food already claimed");
         return;
     }
+    // Reconsider before splitting a stack. The other person may have
+    // found food or moved out of sight during the walk to the stores.
+    let Some(j) = w.agents.iter().position(|o| o.id == to && o.alive) else {
+        fail(w, i, "they were gone");
+        return;
+    };
+    if !super::decide::located(w, i, &w.agents[j]) {
+        fail(w, i, "lost sight of the recipient");
+        return;
+    }
+    let activity = match &w.agents[j].activity {
+        Activity::Going { then, .. } => then.as_ref(),
+        activity => activity,
+    };
+    if matches!(activity, Activity::Eating { .. })
+        || w.agents[j].activity.is_asleep()
+        || w.agents[j].needs.hunger >= crate::systems::decide::GIVE_HUNGRY
+        || w.items
+            .iter()
+            .any(|it| it.kind.is_food() && it.place == ItemPlace::Carried(to))
+    {
+        crate::intent::failed(w, i, Outcome::Different);
+        finish(w, i, 10);
+        return;
+    }
     let held = match w.items[ix].place {
         ItemPlace::Carried(id) if id == me => item,
         ItemPlace::Ground(p) if p.dist(here) <= 1 => {
@@ -980,24 +1005,6 @@ fn give(w: &mut World, i: usize, to: crate::ids::AgentId, item: crate::ids::Item
             return;
         }
     };
-    let Some(j) = w.agents.iter().position(|o| o.id == to && o.alive) else {
-        fail(w, i, "they were gone");
-        return;
-    };
-    if w.policy.learning && !super::decide::located(w, i, &w.agents[j]) {
-        fail(w, i, "lost sight of the recipient");
-        return;
-    }
-    if w.agents[j].activity.is_asleep()
-        || w.agents[j].needs.hunger >= crate::systems::decide::GIVE_HUNGRY
-        || w.items
-            .iter()
-            .any(|it| it.kind.is_food() && it.place == ItemPlace::Carried(to))
-    {
-        crate::intent::failed(w, i, Outcome::Different);
-        finish(w, i, 10);
-        return;
-    }
     let there = w.agents[j].pos;
     if there.dist(here) > 1 {
         if tries < GIVE_WALKS

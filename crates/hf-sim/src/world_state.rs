@@ -767,6 +767,7 @@ impl World {
         self.surface_builds.clear();
         self.meta.tick += 1;
         crate::systems::run_pipeline_timed(self, out);
+        crate::residue::weather(self);
     }
 }
 

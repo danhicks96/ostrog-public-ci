@@ -77,7 +77,9 @@ instead of making uncalibrated numbers into merge gates.
 This repository contains source for CI, not a game or media release. Developers bootstrap a
 pristine checkout with `python3 tools/ci_source_assets.py` after installing the dependencies
 in `tools/requirements-ci-art.txt`. The bootstrap rejects missing inputs, unexpected media,
-and output hash drift. Run `--check` to verify existing generated inputs. Never commit or
+and changed pixels. Run `--check` before adding audio. Linux CI verifies exact PNG bytes.
+Windows rehearsal builds also accept identical dimensions and RGBA pixels from a different
+encoder. Use `--exact` to check file hashes on Windows. Never commit or
 upload generated PNGs or audio. The Rust job generates PNGs before its unchanged asset tests
 and docs checks; the other jobs do not need rendered inputs. Asset provenance now runs in
 that job after generation, preserving its coverage without a separate generation pass.

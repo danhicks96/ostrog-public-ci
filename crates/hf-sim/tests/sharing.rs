@@ -991,3 +991,60 @@ fn gifts_are_normalized_by_resident_adult_time() {
     assert_eq!(c.adult_hours, 48);
     assert!(c.line(1113, 2).contains("gifts per 100 adult-days 50.000"));
 }
+
+/// The giver has reached the stores. A remembered need is no reason to
+/// remove a meal if its recipient disappeared or already started eating.
+#[test]
+fn a_change_of_recipient_state_leaves_the_meal_in_the_stores() {
+    use hf_sim::mind::Activity;
+    use hf_sim::policy::DecisionPolicy;
+    use hf_sim::world::{Material, Tile};
+    for policy in [DecisionPolicy::baseline(), DecisionPolicy::enhanced()] {
+        for hidden in [false, true] {
+            let (mut w, a, _) = meadow();
+            w.policy = policy;
+            let giver = person(&mut w, Some(a), 30, 30, 2, 0.9);
+            let recipient = person(&mut w, Some(a), 34, 30, 2, 0.1);
+            let at = ItemPlace::Ground(TilePos::new(30, 30, 2));
+            let item = w.create_item(ItemKind::Meal, 2, at, 0.6, "test");
+            w.agents
+                .iter_mut()
+                .find(|p| p.id == giver)
+                .unwrap()
+                .activity = Activity::Giving {
+                to: recipient,
+                item,
+                tries: 0,
+            };
+            if hidden {
+                w.grid
+                    .set(TilePos::new(32, 30, 2), Tile::solid(Material::GRANITE));
+            } else {
+                let other = w.create_item(
+                    ItemKind::Meal,
+                    1,
+                    ItemPlace::Ground(TilePos::new(34, 30, 2)),
+                    0.6,
+                    "other",
+                );
+                w.agents
+                    .iter_mut()
+                    .find(|p| p.id == recipient)
+                    .unwrap()
+                    .activity = Activity::Eating {
+                    item: other,
+                    ticks_left: 20,
+                };
+            }
+            hf_sim::systems::act::step(&mut w);
+            let stack = w.items.iter().find(|it| it.id == item).unwrap();
+            assert_eq!(
+                (stack.place, stack.count),
+                (at, 2),
+                "hidden={hidden}, v{}",
+                policy.version
+            );
+            assert_eq!(carried_by(&w, giver, ItemKind::Meal), 0);
+        }
+    }
+}
