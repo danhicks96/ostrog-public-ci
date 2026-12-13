@@ -284,6 +284,15 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
         }
     }
     let mut a = w.agents.remove(j);
+    if let Some(trip) = a.caravan.take() {
+        if let Some(c) =
+            w.overworld.caravans.iter_mut().find(|c| {
+                c.id == trip && matches!(c.state, crate::expedition::CaravanState::Forming)
+            })
+        {
+            c.members.retain(|m| *m != id);
+        }
+    }
     a.activity = Activity::Idle;
     a.activity_ticks = 0;
     a.path.clear();
@@ -474,7 +483,7 @@ pub fn daily(w: &mut World) {
         } else if held_days >= 10 {
             // Nobody came for them: in time they are one of the valley.
             w.agents[i].held = None;
-            w.agents[i].community = Some(cid);
+            w.join_community(id, cid);
             let at = w.agents[i].pos;
             w.events.push(
                 tick,
@@ -513,6 +522,8 @@ pub fn daily(w: &mut World) {
             continue;
         };
         let mut a = w.overworld.away.remove(ix);
+        // A captive in an older save may still carry a departed party's id.
+        a.caravan = None;
         a.pos = edge;
         a.from = edge;
         a.path.clear();

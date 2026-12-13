@@ -660,14 +660,29 @@ impl World {
         ids
     }
 
-    pub fn join_community(&mut self, who: crate::ids::AgentId, cid: crate::ids::CommunityId) {
-        if let Some(a) = self.agents.iter_mut().find(|a| a.id == who) {
-            if let Some(old) = a.community {
-                if let Some(c) = self.communities.iter_mut().find(|c| c.id == old) {
-                    c.members.retain(|m| *m != who);
+    /// Relinquish the seats as well as the place on the roll. Another
+    /// decision may be made before the next leadership election.
+    pub(crate) fn leave_community(&mut self, i: usize) {
+        let a = &mut self.agents[i];
+        let Some(old) = a.community.take() else {
+            return;
+        };
+        if let Some(c) = self.communities.iter_mut().find(|c| c.id == old) {
+            c.members.retain(|m| *m != a.id);
+            for seat in &mut c.leaders {
+                if *seat == Some(a.id) {
+                    *seat = None;
                 }
             }
-            a.community = Some(cid);
+        }
+    }
+
+    pub fn join_community(&mut self, who: crate::ids::AgentId, cid: crate::ids::CommunityId) {
+        if let Some(i) = self.agents.iter().position(|a| a.id == who) {
+            if self.agents[i].community != Some(cid) {
+                self.leave_community(i);
+                self.agents[i].community = Some(cid);
+            }
         }
         if let Some(c) = self.communities.iter_mut().find(|c| c.id == cid) {
             if !c.members.contains(&who) {

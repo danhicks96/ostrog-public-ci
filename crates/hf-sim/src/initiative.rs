@@ -719,7 +719,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
     None
 }
 
-const PROPOSED: u32 = 0x5000_0002;
+pub(crate) const PROPOSED: u32 = 0x5000_0002;
 
 pub fn step(w: &mut World) {
     let now = w.meta.tick;

@@ -2301,7 +2301,7 @@ pub fn put_down(w: &mut World, ix: usize, to: crate::ids::TilePos) {
 }
 
 /// work_cooldowns key: this person last meant to set a lamp below ground.
-const LIGHT_KEY: u32 = 0x5000_0001;
+pub(crate) const LIGHT_KEY: u32 = 0x5000_0001;
 
 /// Working in the dark below ground, someone sets about putting a lamp there: their own order,
 /// unless a lamp stands or is wanted within five tiles, at most once in four hours.

@@ -872,7 +872,7 @@ pub fn step(w: &mut World) {
             Break::WalkOut => {
                 // Nobody holds them here: out of the valley, for good (society::leavers).
                 w.reservations.release_all(who);
-                w.agents[i].community = None;
+                w.leave_community(i);
                 w.agents[i].leaving = true;
             }
             Break::Firestart => {

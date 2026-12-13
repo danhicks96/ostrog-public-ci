@@ -60,6 +60,10 @@ When a source disappears or a destination fills, a worker can now choose another
 
 Require positive soak durations and save intervals and at least two regions per map axis. Reject missing legends records and off-map tile queries instead of printing fallback output. The interactive reader keeps its existing behaviour.
 
+## 2026-12-13 — Keep raid losses, stores and membership consistent (#1112, #1116–1121)
+
+A raider who leaves the band is no longer counted by every pursuer. Food eaten in camp stays out of the returning stores. Confrontation timers no longer suppress proposals or lighting. Capture cancels a place on a forming caravan. Taking someone in, walking out, changing camps and exile update the rolls and leadership before further decisions.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

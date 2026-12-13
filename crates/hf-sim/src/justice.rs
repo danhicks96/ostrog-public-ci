@@ -633,7 +633,7 @@ fn follow(w: &mut World) {
 fn judge_of(w: &World, cid: CommunityId, not: AgentId) -> Option<usize> {
     let c = w.communities.iter().find(|c| c.id == cid)?;
     if let Some(l) = c.leaders[Domain::Social as usize].filter(|l| *l != not) {
-        if let Some(i) = idx(w, l) {
+        if let Some(i) = idx(w, l).filter(|&i| w.agents[i].community == Some(cid)) {
             return Some(i);
         }
     }
@@ -775,7 +775,7 @@ fn exile(w: &mut World, i: usize) {
     let tick = w.meta.tick;
     let who = w.agents[i].id;
     let at = w.agents[i].pos;
-    w.agents[i].community = None;
+    w.leave_community(i);
     w.agents[i].leaving = true;
     w.agents[i].exiled = true;
     let to = w

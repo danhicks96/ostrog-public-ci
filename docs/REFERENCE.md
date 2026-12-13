@@ -2637,12 +2637,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:26 | water splash |
 | scenario.rs:515 | scenario |
 | scenario.rs:556 | brought by the founders |
-| scenario.rs:922 | scenario |
-| scenario.rs:929 | scenario |
 | scenario.rs:937 | scenario |
-| scenario.rs:956 | scenario |
-| scenario.rs:976 | scenario |
-| scenario.rs:1146 | scenario |
+| scenario.rs:944 | scenario |
+| scenario.rs:952 | scenario |
+| scenario.rs:971 | scenario |
+| scenario.rs:991 | scenario |
+| scenario.rs:1161 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -2678,10 +2678,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:148 | by the besiegers |
 | siege.rs:151 | fighting the besiegers |
 | siege.rs:245 | battered |
-| siege.rs:383 | the wall held |
-| siege.rs:384 | driven off |
-| siege.rs:385 | tired of waiting |
-| siege.rs:458 | a ransom |
+| siege.rs:392 | the wall held |
+| siege.rs:393 | driven off |
+| siege.rs:394 | tired of waiting |
+| siege.rs:467 | a ransom |
 | social.rs:320 | {name}'s family is at feud with theirs |
 | social.rs:322 | they think ill of {name} |
 | social.rs:330 | kept {} to themselves |
@@ -2950,28 +2950,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:797 | very thin |
 | thin.rs:798 | worn almost through |
 | thin.rs:801 |  For {days} days the air about it has been {how}. |
-| threat.rs:378 | a stranger |
-| threat.rs:610 | the last of them went to {} |
-| threat.rs:620 | their family's memory in {} |
-| threat.rs:899 | raided |
-| threat.rs:899 | carried off |
-| threat.rs:1045 | raided |
-| threat.rs:1320 | in a fight with a stranger |
-| threat.rs:1340 | in a fight with a stranger |
-| threat.rs:1513 | here |
-| threat.rs:1517 | east |
-| threat.rs:1518 | north-east |
-| threat.rs:1519 | north |
-| threat.rs:1520 | north-west |
-| threat.rs:1521 | west |
-| threat.rs:1522 | south-west |
-| threat.rs:1523 | south |
-| threat.rs:1524 | south-east |
-| threat.rs:1535 | near |
-| threat.rs:1537 | The strangers from {} are leaving. |
-| threat.rs:1540 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1544 | , told they may eat |
-| threat.rs:1546 | , and have taken {} from the stores |
+| threat.rs:395 | a stranger |
+| threat.rs:627 | the last of them went to {} |
+| threat.rs:637 | their family's memory in {} |
+| threat.rs:920 | raided |
+| threat.rs:920 | carried off |
+| threat.rs:1066 | raided |
+| threat.rs:1346 | in a fight with a stranger |
+| threat.rs:1366 | in a fight with a stranger |
+| threat.rs:1540 | here |
+| threat.rs:1544 | east |
+| threat.rs:1545 | north-east |
+| threat.rs:1546 | north |
+| threat.rs:1547 | north-west |
+| threat.rs:1548 | west |
+| threat.rs:1549 | south-west |
+| threat.rs:1550 | south |
+| threat.rs:1551 | south-east |
+| threat.rs:1562 | near |
+| threat.rs:1564 | The strangers from {} are leaving. |
+| threat.rs:1567 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1571 | , told they may eat |
+| threat.rs:1573 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traditions.rs:240 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:270 | watching it as a child |
@@ -3991,19 +3991,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:354 | this is home |
 | systems/moving.rs:356 | saw no reason to go |
 | systems/moving.rs:513 | the world beyond |
-| systems/moving.rs:561 | four |
-| systems/moving.rs:562 | five |
-| systems/moving.rs:563 | six |
-| systems/moving.rs:564 | seven |
-| systems/moving.rs:565 | eight |
-| systems/moving.rs:566 | nine |
-| systems/moving.rs:567 | ten |
-| systems/moving.rs:597 | left the region for {to} |
-| systems/moving.rs:608 | #last |
-| systems/moving.rs:615 | died out |
-| systems/moving.rs:617 | died out ({d}) |
-| systems/moving.rs:649 | {}: they {how}. |
-| systems/moving.rs:652 |  /  |
+| systems/moving.rs:558 | four |
+| systems/moving.rs:559 | five |
+| systems/moving.rs:560 | six |
+| systems/moving.rs:561 | seven |
+| systems/moving.rs:562 | eight |
+| systems/moving.rs:563 | nine |
+| systems/moving.rs:564 | ten |
+| systems/moving.rs:594 | left the region for {to} |
+| systems/moving.rs:605 | #last |
+| systems/moving.rs:612 | died out |
+| systems/moving.rs:614 | died out ({d}) |
+| systems/moving.rs:646 | {}: they {how}. |
+| systems/moving.rs:649 |  /  |
 | systems/perceive.rs:645 | item |
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |
