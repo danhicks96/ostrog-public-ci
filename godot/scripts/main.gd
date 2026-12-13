@@ -692,6 +692,13 @@ func _world_ready() -> void:
 	elif automation_json_path != "":
 		get_tree().quit(0 if _write_automation_json() else 1)
 
+func _clear_world_news() -> void:
+	feed_lines.clear()
+	toast_seen.clear()
+	minor_dropped.clear()
+	last_minor_ms = 0
+	toaster.clear_world()
+
 # A loaded save replaced the world mid-session (F9). Reset what _world_ready set up for the
 # first world and everything the client remembered about the old one (issue 97).
 func _world_replaced() -> void:
@@ -719,7 +726,7 @@ func _world_replaced() -> void:
 	pending_autosave_tick = -1
 	autosave_retry_at = 0
 	focus_lost_tick = -1
-	feed_lines.clear()
+	_clear_world_news()
 	feed_log_lines.clear()
 	feedlog_shown.clear()
 	feedlog_positions.clear()
@@ -3464,9 +3471,19 @@ func _do_load_manual() -> void:
 	if _quitting or (close_popup != null and close_popup.visible):
 		return
 	load_popup.visible = false
-	var err: String = sim.load_from(persist.manual_path())
-	if err == "": _world_replaced(); _note("loaded manual save"); _fx("ui_chime")
-	else: _note("load failed: " + err)
+	var err: String = persist.load_manual(sim)
+	if not err.is_empty():
+		_note("load failed: " + err)
+		return
+	_world_replaced()
+	# A manual save is not a checkpoint in the new ring. Even an immediate
+	# close should persist the choice when automatic saves are enabled.
+	last_autosave_tick = -1
+	if persist.ring_name.is_empty():
+		_note("Loaded manual save. Automatic saving is unavailable. Use F5 to save manually.", 30.0)
+	else:
+		_note("loaded manual save")
+	_fx("ui_chime")
 
 func _close_panel(id: StringName) -> void:
 	match id:
