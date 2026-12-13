@@ -144,6 +144,11 @@ fn one_kept_is_ransomed_by_their_own_people_and_else_taken_in() {
     w.agents[j].held = Some((cid, site, tick - 11 * TICKS_PER_DAY));
     hf_sim::siege::daily(&mut w);
     assert_eq!(w.agents[j].community, Some(cid), "taken in");
+    assert!(!w.communities[0].members.contains(&a));
+    assert_eq!(
+        w.communities[0].members.iter().filter(|&&m| m == b).count(),
+        1
+    );
 }
 
 #[test]
@@ -155,7 +160,8 @@ fn someone_carried_off_may_be_let_go_and_come_home() {
         .position(|a| a.alive && a.community.is_some())
         .unwrap();
     let who = w.agents[vi].id;
-    let a = w.agents.remove(vi);
+    let mut a = w.agents.remove(vi);
+    a.caravan = Some(23); // A captive from before the gathering fix.
     w.overworld.away.push(a);
     let tick = w.meta.tick;
     for s in w.overworld.sites.iter_mut().filter(|s| s.id == site) {
@@ -171,6 +177,7 @@ fn someone_carried_off_may_be_let_go_and_come_home() {
         hf_sim::siege::daily(&mut w);
         if w.agents.iter().any(|a| a.id == who) {
             home = true;
+            assert_eq!(w.agents.iter().find(|a| a.id == who).unwrap().caravan, None);
             let row = w
                 .events
                 .pending
@@ -280,6 +287,29 @@ fn a_host_does_not_strike_someone_already_down() {
 fn someone_down_is_carried_off_not_beaten() {
     let (mut w, k, vi) = downed_beside_a_host(0);
     let victim = w.agents[vi].id;
+    use hf_sim::expedition::{Caravan, CaravanState, Purpose};
+    let c = &w.communities[0];
+    let other = *c.members.iter().find(|&&m| m != victim).unwrap();
+    w.agents[vi].caravan = Some(23);
+    w.overworld.caravans.push(Caravan {
+        id: 23,
+        community: c.id,
+        members: vec![victim, other],
+        purpose: Purpose::Scout {
+            site: w.bands[k].site,
+        },
+        cargo: Vec::new(),
+        materials: Default::default(),
+        qualities: Default::default(),
+        rations: 0,
+        lost: 0,
+        state: CaravanState::Forming,
+        formed: w.meta.tick,
+        departed: 0,
+        finished: 0,
+        depart_tile: c.home,
+        log: Vec::new(),
+    });
     let since = match w.bands[k].state {
         hf_sim::threat::BandState::Camped(s) => s,
         _ => unreachable!(),
@@ -300,6 +330,8 @@ fn someone_down_is_carried_off_not_beaten() {
         .find(|a| a.id == victim)
         .expect("carried off");
     assert_eq!(a.body.wounds.len(), before, "carried off without a blow");
+    assert_eq!(a.caravan, None);
+    assert_eq!(w.overworld.caravans.last().unwrap().members, [other]);
 }
 
 /// Step until the host is leaving; every event kind recorded on the way.

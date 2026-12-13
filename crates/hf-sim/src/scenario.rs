@@ -211,29 +211,39 @@ impl World {
         mother: crate::ids::AgentId,
         father: crate::ids::AgentId,
     ) -> Option<crate::ids::AgentId> {
+        if mother == father {
+            return None;
+        }
+        let (parents, pos, community, maternal, mother_rite, mother_culture, paternal) = {
+            // Parentage survives a departure. Validate before allocating a birth ID
+            // so a delayed delivery does not reroll the next child's genome.
+            let m = self
+                .agents
+                .iter()
+                .find(|a| a.id == mother && a.alive && a.species == Species::Person)?;
+            let f = self
+                .agents
+                .iter()
+                .chain(&self.overworld.away)
+                .find(|a| a.id == father && a.species == Species::Person)?;
+            let genes = [(mother, m.people, m.genome), (father, f.people, f.genome)];
+            (genes, m.pos, m.community, m.kind, m.rite, m.culture, f.kind)
+        };
         let id = self.alloc_agent_id();
         let tick = self.meta.tick;
         let mut r = stream(self.meta.seed, &[purpose::AGENT_BIRTH, id.0 as u64, tick]);
-        let (parents, pos, community, kind, mother_kind, mother_rite, mother_culture, body) = {
-            let m = self.agents.iter().find(|a| a.id == mother)?;
-            let f = self.agents.iter().find(|a| a.id == father)?;
+        let (kind, mother_kind, body) = {
+            let m = parents[0];
+            let f = parents[1];
             // A child of two kinds is one parent's kind whole, drawn even (P9, decision 1):
             // that parent's species and body block. Raised to the mother's rite either way.
-            let of = if m.people != f.people && r.gen_bool(0.5) {
-                f
+            let mixed = m.1 != f.1;
+            let (of, definition) = if mixed && r.gen_bool(0.5) {
+                (f, paternal)
             } else {
-                m
+                (m, maternal)
             };
-            (
-                [(mother, m.people, m.genome), (father, f.people, f.genome)],
-                m.pos,
-                m.community,
-                of.people,
-                of.kind,
-                m.rite,
-                m.culture,
-                (m.people != f.people).then_some(of.genome.body),
-            )
+            (of.1, definition, mixed.then_some(of.2.body))
         };
         let mut genome = crate::lineage::child(self, id, parents, &mut r);
         if let Some(b) = body {
@@ -372,12 +382,16 @@ impl World {
         if let Some(c) = community {
             self.join_community(id, c);
         }
+        let parent_here = self
+            .agents
+            .iter()
+            .any(|a| a.id == father && crate::families::present(a));
         // Upbringing: a child starts with what their parents hold, lightly.
         let inherited = {
             let ps: Vec<(crate::ids::AgentId, &crate::mind::Beliefs)> = self
                 .agents
                 .iter()
-                .filter(|a| a.id == mother || a.id == father)
+                .filter(|a| a.id == mother || (parent_here && a.id == father))
                 .map(|a| (a.id, &a.beliefs))
                 .collect();
             crate::mind::Beliefs::inherit(&ps, tick)
@@ -386,15 +400,24 @@ impl World {
             c.beliefs = inherited;
         }
         for p in [mother, father] {
-            if let Some(a) = self.agents.iter_mut().find(|a| a.id == p) {
+            if let Some(a) = self
+                .agents
+                .iter_mut()
+                .chain(&mut self.overworld.away)
+                .find(|a| a.id == p)
+            {
                 a.children.push(id);
                 a.last_birth = tick;
-                a.relate(id, 0.6, 0.5, tick);
+                if p == mother || parent_here {
+                    a.relate(id, 0.6, 0.5, tick);
+                }
             }
         }
         if let Some(a) = self.agents.iter_mut().find(|a| a.id == id) {
             a.relate(mother, 0.6, 0.5, tick);
-            a.relate(father, 0.5, 0.4, tick);
+            if parent_here {
+                a.relate(father, 0.5, 0.4, tick);
+            }
             // A child of another kind is drawn in that kind's tones, read from the genome as
             // their parents' were, so kin look alike (the review of C38-C44).
             if kind != crate::species::SpeciesId::HUMAN {
@@ -418,6 +441,7 @@ impl World {
             let grandparents = [mother, father].into_iter().flat_map(|p| {
                 self.agents
                     .iter()
+                    .chain(&self.overworld.away)
                     .find(|a| a.id == p)
                     .into_iter()
                     .flat_map(|a| [a.mother, a.father])
@@ -426,11 +450,21 @@ impl World {
             let siblings = self
                 .agents
                 .iter()
-                .filter(|a| a.id != id && (a.mother == Some(mother) || a.father == Some(father)))
+                .filter(|a| {
+                    a.id != id
+                        && [a.mother, a.father]
+                            .into_iter()
+                            .flatten()
+                            .any(|p| p == mother || p == father)
+                })
                 .map(|a| a.id);
             grandparents
                 .chain(siblings)
-                .filter(|&k| self.agents.iter().any(|a| a.id == k && a.alive))
+                .filter(|&k| {
+                    k != mother && k != father && self.agents.iter().any(|a| a.id == k && a.alive)
+                })
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
                 .collect()
         };
         for k in &kin {
@@ -626,14 +660,29 @@ impl World {
         ids
     }
 
-    pub fn join_community(&mut self, who: crate::ids::AgentId, cid: crate::ids::CommunityId) {
-        if let Some(a) = self.agents.iter_mut().find(|a| a.id == who) {
-            if let Some(old) = a.community {
-                if let Some(c) = self.communities.iter_mut().find(|c| c.id == old) {
-                    c.members.retain(|m| *m != who);
+    /// Relinquish the seats as well as the place on the roll. Another
+    /// decision may be made before the next leadership election.
+    pub(crate) fn leave_community(&mut self, i: usize) {
+        let a = &mut self.agents[i];
+        let Some(old) = a.community.take() else {
+            return;
+        };
+        if let Some(c) = self.communities.iter_mut().find(|c| c.id == old) {
+            c.members.retain(|m| *m != a.id);
+            for seat in &mut c.leaders {
+                if *seat == Some(a.id) {
+                    *seat = None;
                 }
             }
-            a.community = Some(cid);
+        }
+    }
+
+    pub fn join_community(&mut self, who: crate::ids::AgentId, cid: crate::ids::CommunityId) {
+        if let Some(i) = self.agents.iter().position(|a| a.id == who) {
+            if self.agents[i].community != Some(cid) {
+                self.leave_community(i);
+                self.agents[i].community = Some(cid);
+            }
         }
         if let Some(c) = self.communities.iter_mut().find(|c| c.id == cid) {
             if !c.members.contains(&who) {

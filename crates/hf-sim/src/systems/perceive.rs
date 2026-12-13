@@ -1512,6 +1512,12 @@ fn react(w: &mut World, sounds: &[Sound], heard: &[(usize, usize, f32)]) {
         }
         if let crate::mind::Activity::Sleeping { bed, until } = w.agents[i].activity {
             if strength >= wakes_at(&w.agents[i]) {
+                if w.cry_wakes.0 != now {
+                    w.cry_wakes.0 = now;
+                    w.cry_wakes.1.clear();
+                }
+                w.cry_wakes.1.push(w.agents[i].id);
+                crate::intent::failed(w, i, crate::intent::Outcome::Interrupted);
                 crate::systems::act::rise(w, i, until, bed);
             }
         }

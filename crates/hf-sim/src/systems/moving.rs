@@ -521,12 +521,9 @@ pub fn consider(w: &mut World, cid: CommunityId) {
             }
             for m in &going {
                 if let Some(i) = w.agents.iter().position(|a| a.id == *m) {
-                    w.agents[i].community = None;
+                    w.leave_community(i);
                     w.agents[i].leaving = true;
                     w.agents[i].bound_for = pending;
-                }
-                if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
-                    c.members.retain(|x| x != m);
                 }
             }
             w.events.push(

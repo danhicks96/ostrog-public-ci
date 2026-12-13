@@ -201,8 +201,12 @@ impl Memories {
         b.clamp(0.2, 3.0)
     }
 
-    /// Net attitude toward a person from company memories (-1..1), weighted by strength.
-    pub fn attitude(&self, who: AgentId) -> f32 {
+    /// Policies through v4 replay the original strength-normalized mean.
+    /// Learning in enhanced worlds also accounts for the amount of evidence.
+    pub(crate) fn attitude_for(&self, who: AgentId, policy: &crate::policy::DecisionPolicy) -> f32 {
+        if policy.version >= 5 && policy.learning {
+            return self.attitude(who);
+        }
         let mut num = 0.0;
         let mut den = 0.0;
         for m in &self.long {
@@ -216,6 +220,22 @@ impl Memories {
         } else {
             0.0
         }
+    }
+
+    /// A single memory loses influence as its strength approaches eviction.
+    /// With more than one full unit of evidence, average the contributions.
+    /// This is a preference. Safety still uses aversion_of independently.
+    pub fn attitude(&self, who: AgentId) -> f32 {
+        let mut total = 0.0;
+        let mut evidence = 0.0f32;
+        for m in &self.long {
+            if m.subject == Subject::Person(who) {
+                let weight = ((m.strength - FORGET_BELOW) / (1.0 - FORGET_BELOW)).clamp(0., 1.);
+                total += m.valence * weight;
+                evidence += weight;
+            }
+        }
+        total / evidence.max(1.0)
     }
 
     /// Feeling about a place (-1..1), from any memory kind at that tile.
@@ -370,6 +390,39 @@ pub const RELATION_CAP: usize = 32;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_enhanced_learning_fades_a_personal_preference() {
+        use crate::policy::DecisionPolicy as Policy;
+        let friend = AgentId(12);
+        let mut memories = Memories::default();
+        memories.record(Record {
+            tick: 0,
+            kind: MemKind::Company,
+            subject: Subject::Person(friend),
+            valence: 0.5,
+            salience: 1.0,
+            event: Some(EventId(42)),
+        });
+        let mut no_learning = Policy::enhanced();
+        no_learning.learning = false;
+        let mut previous = 0.5;
+        for day in 0..20 {
+            memories.consolidate(day * crate::time::TICKS_PER_DAY, false, false);
+            for policy in [
+                Policy::baseline(),
+                Policy::previous(),
+                Policy::v3(),
+                Policy::v4(),
+                no_learning,
+            ] {
+                assert_eq!(memories.attitude_for(friend, &policy), 0.5);
+            }
+            let now = memories.attitude_for(friend, &Policy::enhanced());
+            assert!(now > 0.0 && now < previous);
+            previous = now;
+        }
+    }
 
     #[test]
     fn consolidation_is_bounded_and_biases() {

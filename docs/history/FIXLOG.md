@@ -1,5 +1,95 @@
 # Fix log
 
+## 2026-12-13 — Match the raid test to the participants in the encounter
+
+On the combined changes the original three worlds still produced twelve pickups. The people who carried those items did not meet the visiting band in the recorded fights. Summing all surviving item stories at shutdown could also credit an unrelated fight.
+
+Keep the original pickup threshold on seeds 3, 7 and 11, require a visitor encounter there, and exercise the item record independently on seed 1 with the same opening. Take membership before the step, since the encounter can send someone home. Require the participating settler's own item history to advance on that step. The change is confined to the test.
+
+## 2026-12-13 — Ease the influence of a fading personal memory
+
+The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. In Enhanced decisions with learning enabled, attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
+
+Versions 1 through 4 and custom policies without learning preserve the original calculation for replay. Applying the new arithmetic to all versions changed an unrelated baseline ice-fishing comparison. The control drowned on day three. The original twenty-day fixture, thresholds and ice rules are unchanged. A separate check exercises the same memory in each policy over twenty sleeps.
+
+## 2026-12-13 — a meal already in progress takes precedence (#1133)
+
+A giver could take the last portion from someone who started eating during the walk. Pickup now repeats the same portion count as planning. The sharing regression checks one and two eaters with and without a surplus.
+
+## 2026-12-13 — Keep treatment within reach of the patient (#1134)
+
+A patient could leave during tending and still receive care at a distance. Check contact before work and treatment, follow a sighting briefly without collecting medicine again, and release obsolete orders. The tending_contact tests cover moving, absent and out-of-reach patients.
+
+Following a patient changed the timing of an unrelated ice-fishing trial. The comparison witness drowned after six trips, leaving too little evidence to measure work choice. The test now follows the actual witness for twenty consecutive days and runs a copy of each morning without fear. Both start each day with the same people, needs, jobs and weather. A fall still ends the comparison for that day. This measures daily decisions conditional on the witness’s circumstances, not long-term survival. Keep the original minimum of fifteen trips, the 60% reduction in share, the thaw and starvation checks and all simulation rules.
+
+## 2026-12-13 — Preserve births across departures (#1128, #1129)
+
+A missing local parent could erase a pregnancy. Wait for a living carrier to return, use the other parent’s travelling record for ancestry, and retry undelivered children without spending IDs. A shared parent in either slot now counts for half-siblings. The away_birth tests include twins, a reload and an unavailable record.
+
+## 2026-12-13 — Show troubles, household changes and trade in History (#1126, #1127)
+
+The catch-all World filter hid important losses and arrivals, and the trade summary used a name no event emitted. Classify every colony event, retain the World fallback for other names, and use traded for completed trades. The reference generator checks the groups and summary keys against the chronicle. History tests cover the reported examples.
+
+## 2026-12-13 — Report actual losses at the stores (#1143)
+
+An animal arriving after food was moved could trigger a major alert for eating zero. Suppress empty visits and use a minor damage notice when only a structure suffered. The creatures test checks all four combinations of food and nearby structures.
+
+## 2026-12-13 — Distinguish ordinary waking from a scream (#1106, #1107)
+
+A completed rest could hide a witness while a scream counted as restful completion. Track who actually woke to a cry for the current tick and interrupt their active intent before the usual wake-up bookkeeping. The night_sleep tests compare both orders and the next tick.
+
+## 2026-12-13 — Count finished lean-tos and bark shelters in the warmth census (#1111)
+
+The census classified their occupants as exposed. Reuse the sleeping-shelter predicate while preserving the tent/nest output category. The warmth bucket test checks completed and unfinished examples of all four kinds.
+
+## 2026-12-13 — Put down loose materials when leaving work (#1108)
+
+A worker reconsidering after a cry could leave with job inputs and keep leases if another need won. Release the old job when changing activities, before reserving the next task. The work_needs_break test checks the stone, remaining work, prior delivery and station after choosing a meal.
+
+## 2026-12-13 — Show the actual illness in the body summary (#1138)
+
+The inspector labelled every disease as fever. Use the recorded diagnosis and retain the severity percentage. The illness regression checks all seven names.
+
+## 2026-12-13 — Keep a restless ghost after a marred rite (#1140)
+
+A witness could give a marred rite and immediately announce the opposite. Preserve whether a rite was held for existing callers, and let sightings record rest only after a successful rite. Paired conditions tests cover success and failure with the same witnesses.
+
+## 2026-12-13 — Name the right animal in injury records (#1142)
+
+An encounter with a bear could leave a wound attributed to a wolf. Keep the existing probability and its text together in one exhaustive species match. The work unit test checks each recorded cause and a non-injuring species.
+
+## 2026-12-13 — Resume fires and unsupported goods after loading (#1113, #1137)
+
+Keep the running burned-tile count in the snapshot and check for lost support the first time navigation runs after a load. Goods fall and carvings leave a missing wall even when a path lookup ran before the first tick. Older saves default to zero previously burned tiles.
+
+## 2026-12-13 — Check haul feasibility with learning disabled (#1109)
+
+When a source disappears or a destination fills, a worker can now choose another job under custom policies too. The unchanged v2 and v3 replay presets retain their decision streams. Learning policies from v4 still use the existing readiness check.
+
+## 2026-12-13 — Reject invalid simulation and inspection arguments (#1122, #1123)
+
+Require positive soak durations and save intervals and at least two regions per map axis. Reject missing legends records and off-map tile queries instead of printing fallback output. The interactive reader keeps its existing behaviour.
+
+## 2026-12-13 — Keep raid losses, stores and membership consistent (#1112, #1116–1121)
+
+A raider who leaves the band is no longer counted by every pursuer. Food eaten in camp stays out of the returning stores. Confrontation timers no longer suppress proposals or lighting. Capture cancels a place on a forming caravan. Taking someone in, walking out, changing camps and exile update the rolls and leadership before further decisions.
+
+## 2026-12-13 — Keep travellers in the record (#1132, #1149)
+
+A founder on the road retains their place and named accounts in the Missing Seven journal. The inspector can read their life before the crossing from the travelling party. A lookup that finds nobody leaves the cache untouched, so coming home never leaves a blank history behind.
+
+## 2026-12-13 — Take cover after waking in rain (#1130, #1131)
+
+A rested person soaked at night can choose a visible dry spot. A shared bed they actually used counts as shelter while it stays safe and dry at home. Losing that roof during the three-day wait keeps their lean-to standing.
+
+## 2026-12-13 — Preserve what someone built (#1125)
+
+A furniture completion records the kind at the time of construction. Replacing a bed with a hearth no longer credits the bed maker with the hearth. Older records say “finished building” when the kind is unknown. The descriptions of construction, breakage and fighting fires use ordinary words.
+
+## 2026-12-13 — Plan work for each settlement (#1135)
+
+After a split the new community counted its neighbours’ work as its own. Local orders now fill local quotas, including beds upstairs. Stockpiles, loose goods and set snares use the existing settlement boundaries when there are neighbours. A claim on the same target still matters across the boundary.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.

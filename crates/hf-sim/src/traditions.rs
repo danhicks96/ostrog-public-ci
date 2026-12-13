@@ -130,7 +130,7 @@ fn value(w: &World, i: usize, other: AgentId, role: Role) -> Appraisal {
         disposition: 0.40 * affinity,
         needs: 0.25 * comfort,
         opinion: 0.4 * a.opinion_of(other),
-        memory: 0.25 * a.memories.attitude(other),
+        memory: 0.25 * a.memories.attitude_for(other, &w.policy),
         mood: 0.2 * a.mood,
         stress: -0.4 * a.stress,
     }

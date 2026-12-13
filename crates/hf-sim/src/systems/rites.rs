@@ -172,6 +172,7 @@ pub fn left_unrested(w: &mut World, i: usize, death: EventId, why: &str, away: b
 /// in the community keeps it, else by the rite most of the living keep, by `by` (or, given
 /// none, whoever is nearest and closest). Those for whom the rite matters (Burial lean 0.3 or
 /// more) and who keep another rite are troubled by it.
+/// Returns whether anyone held the rite. A held rite can still be marred.
 pub fn lay_to_rest(
     w: &mut World,
     dead: AgentId,
@@ -179,6 +180,23 @@ pub fn lay_to_rest(
     by: Option<AgentId>,
     in_absence: bool,
 ) -> bool {
+    hold_rite(w, dead, community, by, in_absence) != RiteResult::NotHeld
+}
+
+#[derive(PartialEq, Eq)]
+pub(crate) enum RiteResult {
+    NotHeld,
+    Marred,
+    Completed,
+}
+
+pub(crate) fn hold_rite(
+    w: &mut World,
+    dead: AgentId,
+    community: crate::ids::CommunityId,
+    by: Option<AgentId>,
+    in_absence: bool,
+) -> RiteResult {
     let tick = w.meta.tick;
     // The row of the death, for the grave (accounts.rs): from the rite waiting, else from the
     // restlessness it left.
@@ -197,7 +215,7 @@ pub fn lay_to_rest(
         });
     w.rites_due.retain(|r| r.dead != dead);
     let Some(d) = w.agents.iter().find(|a| a.id == dead) else {
-        return false;
+        return RiteResult::NotHeld;
     };
     let (own, pos) = (d.rite, d.pos);
     let living: Vec<usize> = (0..w.agents.len())
@@ -207,7 +225,7 @@ pub fn lay_to_rest(
         })
         .collect();
     if living.is_empty() {
-        return false;
+        return RiteResult::NotHeld;
     }
     let rite = rite_for(w, own, &living);
     // The one who does it: kin who keep that rite first, then the nearest who keeps it.
@@ -260,8 +278,7 @@ pub fn lay_to_rest(
             a.thoughts.add(ThoughtKind::RiteBroken, tick, Some(ev));
         }
     }
-    outcome(w, dead, by, &living, at, in_absence, ev);
-    true
+    outcome(w, dead, by, &living, at, in_absence, ev)
 }
 
 /// #338: a rite does not simply happen. Who gathers, whether the one who leads it keeps the
@@ -275,7 +292,7 @@ fn outcome(
     at: TilePos,
     in_absence: bool,
     ev: crate::ids::EventId,
-) {
+) -> RiteResult {
     use rand::Rng;
     let tick = w.meta.tick;
     let mourners: Vec<usize> = living
@@ -308,7 +325,8 @@ fn outcome(
     );
     let roll: f32 = r.gen();
     let by_id = w.agents[by].id;
-    let (word, how) = if roll < p_mar {
+    let marred = roll < p_mar;
+    let (word, how) = if marred {
         let why = if wet {
             "the rain put out the fire"
         } else if mourners.is_empty() {
@@ -353,6 +371,11 @@ fn outcome(
                 how,
             },
         );
+    }
+    if marred {
+        RiteResult::Marred
+    } else {
+        RiteResult::Completed
     }
 }
 

@@ -585,3 +585,40 @@ fn history_group_pages_use_filtered_totals_before_slicing() {
         history::year_page(&w, &c, 1, 0).unwrap()
     );
 }
+
+#[test]
+fn troubles_and_changes_of_household_reach_their_filters() {
+    use hf_sim::view::history::RecordGroup as G;
+    for k in [
+        "raided",
+        "besieged",
+        "routed",
+        "fought",
+        "wounded",
+        "killing",
+        "broke",
+        "fire_started",
+        "burned",
+        "flooded",
+        "fell_ill",
+        "stores_failed",
+        "taken_below",
+    ] {
+        assert!(G::Troubles.keeps(k), "{k}");
+    }
+    for k in [
+        "exiled", "captured", "returned", "ransomed", "took_in", "divided",
+    ] {
+        assert!(G::Lives.keeps(k), "{k}");
+    }
+    for k in ["weather", "traded", "realm_founded", "unknown_future_event"] {
+        assert!(G::World.keeps(k), "{k}");
+    }
+}
+#[test]
+fn a_years_trades_are_counted() {
+    assert_eq!(
+        hf_sim::view::history::summary(&[("died".into(), 1), ("traded".into(), 3)]),
+        "died 1, trade 3"
+    );
+}

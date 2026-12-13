@@ -470,3 +470,35 @@ fn exile_hurts_those_who_loved_them() {
         .any(|t| t.kind == ThoughtKind::LovedOneExiled));
     assert_eq!(s.feelings.of(FeelingKind::Grief), 0.0);
 }
+
+#[test]
+fn an_exiled_leader_has_no_vote_in_the_next_case() {
+    let (mut w, people) = meadow(7706, 6);
+    let leader = w.agents[people[0]].id;
+    let second = w.agents[people[1]].id;
+    w.communities[0].leaders[Domain::Social as usize] = Some(leader);
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    for &i in &people[..2] {
+        let at = w.agents[i].pos;
+        justice::offence(&mut w, i, None, justice::ARSON, at);
+    }
+    at_hour(&mut w, 1, 18);
+    let cases: Vec<_> = w
+        .events
+        .pending
+        .iter()
+        .filter_map(|e| match e.kind {
+            EventKind::Judged { judge, of, .. } => Some((judge, of)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(cases.len(), 2);
+    assert_eq!(cases[0].1, leader);
+    assert_eq!(cases[1].1, second);
+    assert_ne!(cases[1].0, leader);
+    let c = &w.communities[0];
+    assert!(!c.leaders.contains(&Some(leader)));
+    for id in [leader, second] {
+        assert!(!c.members.contains(&id));
+    }
+}

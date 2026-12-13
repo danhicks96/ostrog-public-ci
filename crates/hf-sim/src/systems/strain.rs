@@ -872,7 +872,7 @@ pub fn step(w: &mut World) {
             Break::WalkOut => {
                 // Nobody holds them here: out of the valley, for good (society::leavers).
                 w.reservations.release_all(who);
-                w.agents[i].community = None;
+                w.leave_community(i);
                 w.agents[i].leaving = true;
             }
             Break::Firestart => {
@@ -1137,7 +1137,7 @@ pub(crate) fn smash(w: &mut World, i: usize, aim: Option<(TilePos, AgentId)>) {
         .map(|(s, over)| (s.id, s.kind, s.pos, s.owner, over));
     if let Some((sid, skind, spos, sowner, over)) = found {
         w.structures.retain(|s| s.id != sid);
-        let label = format!("{skind:?}").to_lowercase();
+        let label = skind.noun();
         // #1791: an owner who is not the breaker, and saw it, is wronged by it, not
         // just a stranger finding wreckage; the thing is named theirs.
         let owner_ix = sowner
@@ -1145,7 +1145,7 @@ pub(crate) fn smash(w: &mut World, i: usize, aim: Option<(TilePos, AgentId)>) {
             .and_then(|o| w.agents.iter().position(|a| a.id == o));
         let what = match owner_ix {
             Some(oi) => format!("{}'s {}", w.agents[oi].name, label),
-            None => label.clone(),
+            None => label.to_owned(),
         };
         let eid = w.events.push(
             tick,

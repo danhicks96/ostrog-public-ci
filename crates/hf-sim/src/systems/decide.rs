@@ -651,6 +651,11 @@ pub fn step(w: &mut World) {
                 }
             }
         }
+        // A rethink can select food, sleep or another response instead
+        // of answering. Ordinary breaks release only after a path succeeds.
+        if !work_break && !matches!(goal, Some(Goal::Work(_))) {
+            leave_work(w, i);
+        }
         // A cry weighed is a cry answered or let go (OST-464).
         if w.agents[i].heard_cry.take().is_some() {
             if let Some(Goal::Answer(who, _)) = &goal {
@@ -1754,6 +1759,9 @@ fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
 
 /// Plan and lease a designation for agent `i`, or leave it for a while if that fails.
 fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u64) -> Activity {
+    if matches!(&w.agents[i].activity,Activity::Working{plan} if plan.designation != did) {
+        leave_work(w, i);
+    }
     let a_id = w.agents[i].id;
     let planned = w
         .designations
@@ -1911,9 +1919,9 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
     }
 }
 
-/// Going toward a cry (OST-464): work is dropped where it stands (what they carried for it put
-/// down, its leases given up), and the choice is on record.
-fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
+/// Leave completed deliveries in place and put loose inputs down before
+/// reserving anything for the next job. A snack carried for later stays put.
+fn leave_work(w: &mut World, i: usize) {
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
         let here = w.agents[i].pos;
@@ -1924,6 +1932,11 @@ fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
         }
         w.reservations.release_all(me);
     }
+}
+
+/// Record the choice to go toward a cry (OST-464).
+fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
+    let me = w.agents[i].id;
     let a = &w.agents[i];
     let theirs = a.children.contains(&who)
         || w.agents
@@ -2349,7 +2362,7 @@ fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
     Some((weight, Goal::GiveFood(to.id, item, at)))
 }
 
-fn spoken_for(
+pub(super) fn spoken_for(
     w: &World,
     i: usize,
 ) -> (
@@ -2944,7 +2957,9 @@ fn choose(
     if let Some(t) = dry_spot {
         // Short-term shelter competes with work and food. Sleep gets its own
         // destination below, so taking cover need not waste an hour loitering.
-        if !night && rest_p <= 0.6 && a.wet > 0.0 {
+        // A soaked sleeper may wake past the point of wanting another sleep.
+        // Let them take cover without sending a rested person back to bed.
+        if (!night && rest_p <= 0.6 && a.wet > 0.0) || (night && rest_p <= 0.15 && a.wet >= 0.35) {
             consider((0.6 + a.wet) * dist_discount(t), Goal::Warm(t));
         }
     }
@@ -3353,7 +3368,7 @@ fn choose(
                     || (a.father.is_some() && a.father == o.father);
                 let fondness = (1.0
                     + a.opinion_of(*id) * 0.8
-                    + a.memories.attitude(*id) * 0.6
+                    + a.memories.attitude_for(*id, &w.policy) * 0.6
                     + a.relationships
                         .get(id)
                         .map(|r| r.familiarity)
@@ -3487,7 +3502,7 @@ fn choose(
                             .unwrap_or(0.0);
                         let fondness = (1.0
                             + a.opinion_of(*id) * 0.8
-                            + a.memories.attitude(*id) * 0.6
+                            + a.memories.attitude_for(*id, &w.policy) * 0.6
                             + fam * 0.8)
                             .clamp(0.2, 1.8);
                         let drive = if sought && !hungry && !thirsty {
@@ -3924,11 +3939,13 @@ fn choose(
             {
                 continue;
             }
-            // Between sweeps a haul can lose its source or its last usable destination
-            // (#998). Use the planner's own pickup, space and reservation rules. Learning
-            // policies from v4 already check these in ready(). Preserve v2/v3 replays.
-            if w.policy.version == 1
-                && d.kind == DesignationKind::Haul
+            // A haul can lose its source or destination between sweeps.
+            // Only the original v2/v3 replay presets keep the old choice.
+            // From v4 a learning policy already checks the plan in ready().
+            if d.kind == DesignationKind::Haul
+                && !(w.policy.version >= 4 && w.policy.learning)
+                && w.policy != crate::policy::DecisionPolicy::previous()
+                && w.policy != crate::policy::DecisionPolicy::v3()
                 && crate::work::planner::plan_for(w, a.id, d).is_none()
             {
                 continue;

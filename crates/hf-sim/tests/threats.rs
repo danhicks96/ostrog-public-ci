@@ -1431,3 +1431,75 @@ fn an_existing_watch_does_not_sound_the_alarm_for_invited_guests() {
         );
     }
 }
+
+#[test]
+fn several_pursuers_cannot_route_a_band_by_counting_one_loss_again() {
+    let mut w = hungry_camped_member();
+    let raider = w.agents[0].id;
+    let at = w.agents[0].pos;
+    w.meta.founding_site = at;
+    let residents = w.found_party(5);
+    for _ in 1..6 {
+        let id = w.spawn_agent(Species::Person, at);
+        w.agents.last_mut().unwrap().band = Some(1);
+        w.bands[0].members.push(id);
+    }
+    w.bands[0].size = 6;
+    w.communities[0].house_sites.clear();
+    w.communities[0].palisade = None;
+    hf_sim::systems::health::wound(
+        &mut w,
+        0,
+        hf_sim::body::Part::TORSO,
+        hf_sim::body::WoundKind::Cut,
+        0.45,
+        0.0,
+        "test",
+        None,
+    );
+    for (n, &id) in residents.iter().enumerate() {
+        let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+        a.pos = if n == 0 { at.offset(6, 0, 0) } else { at };
+        w.bands[0].pursuits.push((id, raider, w.meta.tick));
+    }
+    w.overworld.sites = World::opening_world(7).overworld.sites;
+    w.bands[0].site = w.overworld.sites[0].id;
+    w.overworld.sites[0].grudge = 0;
+    w.meta.tick += 13;
+    hf_sim::threat::step(&mut w);
+    let b = &w.bands[0];
+    assert_eq!(b.lost, 1);
+    assert_eq!(w.overworld.sites[0].grudge, 1);
+    assert_eq!(b.members.len(), 5);
+    assert!(!b.members.contains(&raider));
+    assert!(b.pursuits.is_empty());
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::Routed { .. })));
+}
+
+#[test]
+fn a_band_delivers_only_the_food_that_survived_the_journey() {
+    let mut w = hungry_camped_member();
+    w.meta.founding_site = w.agents[0].pos;
+    w.found_party(3);
+    w.overworld.sites = World::opening_world(7).overworld.sites;
+    let site = &mut w.overworld.sites[0];
+    site.food = 20.;
+    w.bands[0].site = site.id;
+    w.bands[0].state = BandState::Leaving;
+    w.bands[0].members.clear();
+    w.bands[0].taken = 12;
+    w.bands[0].eaten = 5;
+    w.meta.tick += 13;
+    hf_sim::threat::step(&mut w);
+    assert!(w.bands.is_empty());
+    assert!(w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::BandLeft { took: 12, .. })));
+    assert_eq!(w.overworld.sites[0].food, 27.);
+}

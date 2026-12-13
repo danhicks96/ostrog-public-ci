@@ -21,6 +21,29 @@ mod world_renderer;
 
 struct OstrogExtension;
 
+/// A missing id has no cache entry. Travellers keep their own chronicle rows.
+fn personal_past(s: &Session, id: AgentId) -> Option<Vec<String>> {
+    let w = &s.world;
+    if hf_sim::view::known::is_unfound(w, id) {
+        return None;
+    }
+    let a = w
+        .agents
+        .iter()
+        .chain(&w.overworld.away)
+        .find(|a| a.id == id)?;
+    Some(
+        a.past
+            .iter()
+            .filter_map(|r| s.chronicle.row(*r).ok().flatten())
+            .filter_map(|(hid, tick, detail)| {
+                hf_sim::view::history::event_from_row(hid, tick, &detail)
+            })
+            .map(|e| narrate::line(w, &e))
+            .collect(),
+    )
+}
+
 /// Where the settlement is: the centroid of built structures, else the founding site.
 use hf_sim::view::director::settlement_centre;
 
@@ -1858,23 +1881,9 @@ impl SimHost {
         if !self.past_cache.contains_key(&id) {
             self.settle();
             if let Some(s) = self.session.as_ref() {
-                let w = &s.world;
-                let lines: Vec<String> = w
-                    .agents
-                    .iter()
-                    .find(|a| a.id.0 as i32 == id)
-                    .map(|a| {
-                        a.past
-                            .iter()
-                            .filter_map(|r| s.chronicle.row(*r).ok().flatten())
-                            .filter_map(|(hid, tick, detail)| {
-                                hf_sim::view::history::event_from_row(hid, tick, &detail)
-                            })
-                            .map(|e| hf_sim::view::narrate::line(w, &e))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                self.past_cache.insert(id, lines);
+                if let Some(lines) = personal_past(s, AgentId(id as u32)) {
+                    self.past_cache.insert(id, lines);
+                }
             }
         }
         let mut d = VarDictionary::new();
@@ -4351,6 +4360,23 @@ mod tests {
     use super::*;
     use hf_sim::ids::ItemId;
     use hf_sim::mind::Activity;
+
+    #[test]
+    fn a_travellers_past_can_be_read_while_away_and_on_return() {
+        let mut s = Session::new(World::opening_world(7), Chronicle::in_memory().unwrap());
+        s.write_pending().unwrap();
+        let id = s.world.agents[0].id;
+        let before = personal_past(&s, id).unwrap();
+        assert!(!before.is_empty());
+        let hidden = hf_sim::view::known::unfound(&s.world)[0];
+        assert!(personal_past(&s, hidden).is_none());
+        let traveller = s.world.agents.remove(0);
+        assert!(personal_past(&s, id).is_none());
+        s.world.overworld.away.push(traveller);
+        assert_eq!(personal_past(&s, id).as_ref(), Some(&before));
+        s.world.agents.push(s.world.overworld.away.pop().unwrap());
+        assert_eq!(personal_past(&s, id), Some(before));
+    }
 
     /// FIXLOG 2026-11-14: the HUD counts a community's people away as the People panel does,
     /// everyone of it in another place, not only caravan members.

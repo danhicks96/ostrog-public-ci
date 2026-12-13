@@ -93,8 +93,17 @@ pub fn step(w: &mut World) {
     l.expecting.retain_mut(|p| {
         // The family tends a portable clutch after laying. If the first
         // caregiver dies the surviving partner can finish incubation.
+        // A living carrier away from the local map is not dead. Resume a due
+        // pregnancy on return; never teleport a clutch to the other parent.
+        let away = |who| w.overworld.away.iter().any(|a| a.id == who && a.alive);
+        if away(p.carrier) {
+            return true;
+        }
         if p.laid && !w.agents.iter().any(|a| a.id == p.carrier && a.alive) {
             std::mem::swap(&mut p.carrier, &mut p.partner);
+            if away(p.carrier) {
+                return true;
+            }
         }
         let other = w
             .agents
@@ -104,7 +113,7 @@ pub fn step(w: &mut World) {
         let Some(c) = w.agents.iter_mut().find(|a| a.id == p.carrier && a.alive) else {
             return false;
         };
-        if !present(c) {
+        if !present(c) || now < p.conceived {
             return true;
         }
         if now >= p.due {
@@ -124,8 +133,17 @@ pub fn step(w: &mut World) {
         true
     });
     for p in due {
-        for _ in 0..p.babies {
-            w.give_birth(p.carrier, p.partner);
+        for delivered in 0..p.babies {
+            if w.give_birth(p.carrier, p.partner).is_none() {
+                // Records can be temporarily unavailable during transfers.
+                if let Some(l) = &mut w.meta.lives {
+                    l.expecting.push(Pregnancy {
+                        babies: p.babies - delivered,
+                        ..p
+                    });
+                }
+                break;
+            }
         }
     }
     // One nearby waking caregiver at a time. Parents and foster parents get first

@@ -44,6 +44,9 @@ pub struct Snapshot<'a> {
     pub overworld: Option<Cow<'a, crate::expedition::Overworld>>,
     #[serde(default)]
     pub fires: Cow<'a, Vec<crate::systems::hazards::Fire>>,
+    /// Tiles already consumed by a fire that has not yet gone out.
+    #[serde(default, skip_serializing_if = "no_burned_tiles")]
+    pub fire_tiles: u32,
     #[serde(default)]
     pub flooded: Cow<'a, std::collections::BTreeSet<crate::ids::TilePos>>,
     /// The waters' survey and how high each stands (#393).
@@ -205,6 +208,7 @@ impl<'a> Snapshot<'a> {
             dug: Cow::Borrowed(&w.dug),
             overworld: Some(Cow::Borrowed(&w.overworld)),
             fires: Cow::Borrowed(&w.fires),
+            fire_tiles: w.fire_tiles,
             flooded: Cow::Borrowed(&w.flooded),
             waters: Cow::Borrowed(&w.waters),
             scorched: Cow::Borrowed(&w.scorched),
@@ -289,6 +293,7 @@ impl<'a> Snapshot<'a> {
             w.overworld = o.into_owned();
         }
         w.fires = self.fires.into_owned();
+        w.fire_tiles = self.fire_tiles;
         w.flooded = self.flooded.into_owned();
         w.waters = self.waters.into_owned();
         w.scorched = self.scorched.into_owned();
@@ -378,4 +383,8 @@ fn no_dirt(d: &std::collections::BTreeMap<crate::ids::TilePos, f32>) -> bool {
 
 fn no_spare_lean_tos(d: &std::collections::BTreeMap<crate::ids::StructureId, u64>) -> bool {
     d.is_empty()
+}
+
+fn no_burned_tiles(n: &u32) -> bool {
+    *n == 0
 }

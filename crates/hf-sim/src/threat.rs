@@ -196,8 +196,25 @@ pub const CONFRONT_REST: u64 = 10 * TICKS_PER_HOUR;
 
 /// work_cooldowns key for "has gone after this band lately".
 pub fn confront_key(band: u32) -> u32 {
-    0x5000_0000 | band
+    // The 0x5 block also holds the lamp, proposal and item timers.
+    // Keep all bands in a separate block. Old timers expire in place.
+    0x8000_0000 | (band & 0x0fff_ffff)
 }
+
+#[test]
+fn band_timers_do_not_delay_lighting_or_proposals() {
+    let mut keys = std::collections::BTreeSet::from([
+        crate::systems::work::LIGHT_KEY,
+        crate::initiative::PROPOSED,
+    ]);
+    assert_eq!(keys.len(), 2);
+    for band in [0, 1, 2, 3, 0x0700_0000, 0x0fff_ffff] {
+        let key = confront_key(band);
+        assert!(keys.insert(key));
+        assert_eq!(key >> 28, 8);
+    }
+}
+
 /// How far from the settlement a band camps.
 const CAMP_DIST: i32 = 24;
 const WATCH_RETRY: u64 = 15 * TICKS_PER_MINUTE;
@@ -791,7 +808,7 @@ fn bands_step(w: &mut World) {
             break;
         }
         let band = w.bands[k].clone();
-        let alive: Vec<AgentId> = band
+        let mut alive: Vec<AgentId> = band
             .members
             .iter()
             .copied()
@@ -807,6 +824,10 @@ fn bands_step(w: &mut World) {
         }
         // Pursuits: a settler who reaches a raider has it out with them.
         resolve_pursuits(w, k);
+        // Do not send a newly held captive back out with a routed band.
+        if band.members.len() != w.bands[k].members.len() {
+            alive.retain(|id| w.bands[k].members.contains(id));
+        }
         let band = w.bands[k].clone();
         match band.state {
             BandState::Approaching => {
@@ -942,7 +963,7 @@ fn bands_step(w: &mut World) {
                 if still == 0 {
                     let b = w.bands.remove(k);
                     if let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == b.site) {
-                        s.food += b.taken as f32;
+                        s.food += b.taken.saturating_sub(b.eaten) as f32;
                     }
                     w.events.push(
                         tick,
@@ -1280,6 +1301,11 @@ fn resolve_pursuits(w: &mut World, k: usize) {
     let pursuits = std::mem::take(&mut w.bands[k].pursuits);
     let mut keep = Vec::new();
     for (s, r, since) in pursuits {
+        // A previous pursuer may already have driven this person off or
+        // taken them in. They can still be alive and on the map.
+        if !w.bands[k].members.contains(&r) {
+            continue;
+        }
         let (Some(si), Some(ri)) = (idx(w, s), idx(w, r)) else {
             continue;
         };
@@ -1384,6 +1410,7 @@ fn resolve_pursuits(w: &mut World, k: usize) {
             go(w, ri, c);
         }
     }
+    keep.retain(|(_, r, _)| w.bands[k].members.contains(r));
     w.bands[k].pursuits.extend(keep);
     rout(w, k);
 }

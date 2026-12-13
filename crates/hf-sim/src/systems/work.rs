@@ -83,6 +83,15 @@ pub fn sweep(w: &mut World) {
     }
 }
 
+/// A moving patient may be followed to a current sighting, or to a
+/// remembered location. Neither observation substitutes for physical contact.
+fn beside_patient(w: &World, i: usize, patient: AgentId) -> Option<crate::ids::TilePos> {
+    let here = w.agents[i].pos;
+    let other = w.agents.iter().find(|p| p.id == patient && p.alive)?;
+    (here.dist(other.pos) <= 1 && crate::mind::perception::line_of_sight(&w.grid, here, other.pos))
+        .then_some(other.pos)
+}
+
 /// Run one tick of the plan for agent `i`. Returns true if the activity ended.
 pub fn run(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;
@@ -399,6 +408,37 @@ pub fn run(w: &mut World, i: usize) -> bool {
             station,
         } => {
             let here = w.agents[i].pos;
+            if let DesignationKind::Tend(patient) = w.designations[dix].kind {
+                if let Some(at) = beside_patient(w, i, patient) {
+                    w.agents[i].path.clear();
+                    w.designations[dix].pos = at;
+                } else {
+                    // Keep the Work cursor and partial progress. Going back to
+                    // the start of the plan would collect the medicine twice.
+                    let target = crate::work::planner::sighting(w, &w.agents[i], patient);
+                    if let Some(at) = target {
+                        let healer = &w.agents[i];
+                        if healer.activity_ticks < crate::time::TICKS_PER_HOUR as u32
+                            && !healer.path_blocked
+                            && w.agents.iter().any(|a| a.id == patient && a.alive)
+                        {
+                            if healer.is_moving()
+                                || (!healer.path.is_empty() && w.designations[dix].pos == at)
+                            {
+                                return false;
+                            }
+                            w.designations[dix].pos = at;
+                            if w.path_agent_to(i, at) {
+                                return false;
+                            }
+                        }
+                    }
+                    // This personal order must not prevent somebody else
+                    // from responding to the next sighting.
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the site or need has changed");
+                }
+            }
             if let DesignationKind::Hunt(prey) | DesignationKind::Tame(prey) =
                 w.designations[dix].kind
             {
@@ -932,6 +972,27 @@ fn abort(w: &mut World, i: usize, reason: &str) -> bool {
     true
 }
 
+// Keep the cause in the same row as the species that can inflict it.
+fn encounter_risk(species: crate::agents::Species) -> Option<(f32, &'static str)> {
+    use crate::agents::Species::*;
+    match species {
+        Boar => Some((0.25, "from a boar's tusk")),
+        Wolf => Some((0.35, "from a wolf's bite")),
+        Bear => Some((0.5, "from a bear")),
+        Person | Deer | Hare | Fox | Crow | Duck | Goat | Hart | Bat | Crawler | Burrower
+        | Slime | Rats | Centipede | BlindCaveBear | CaveCroc => None,
+    }
+}
+
+#[test]
+fn an_injury_names_the_animal_that_caused_it() {
+    use crate::agents::Species::*;
+    for (species, name) in [(Boar, "boar"), (Wolf, "wolf"), (Bear, "bear")] {
+        assert!(encounter_risk(species).unwrap().1.contains(name));
+    }
+    assert!(encounter_risk(Deer).is_none());
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -978,6 +1039,7 @@ fn apply_effect(
                 // One wall tile is not news: the house's stages are (settlement.rs).
                 Severity::Trace,
                 EventKind::Built {
+                    made: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -996,6 +1058,7 @@ fn apply_effect(
                 // One wall tile is not news: the house's stages are (settlement.rs).
                 Severity::Trace,
                 EventKind::Built {
+                    made: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1035,6 +1098,7 @@ fn apply_effect(
                 Some(pos),
                 Severity::Trace,
                 EventKind::Built {
+                    made: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1180,6 +1244,7 @@ fn apply_effect(
                 Some(pos),
                 sev,
                 EventKind::Built {
+                    made: Some(kind),
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1764,6 +1829,9 @@ fn apply_effect(
             }
         }
         DesignationKind::Tend(patient) => {
+            if beside_patient(w, i, patient).is_none() {
+                return false;
+            }
             // The poultice in hand goes on the patient's wounds; a healer's care lingers a day.
             let poultice = w.items.iter().position(|it| {
                 it.place == ItemPlace::Carried(who) && it.kind == ItemKind::Poultice
@@ -2094,14 +2162,7 @@ fn apply_effect(
             if let Some(j) = caught {
                 let species = w.agents[j].species;
                 let ppos = w.agents[j].pos;
-                // Boar and wolves fight back.
-                let fight = match species {
-                    crate::agents::Species::Boar => 0.25,
-                    crate::agents::Species::Wolf => 0.35,
-                    crate::agents::Species::Bear => 0.5,
-                    _ => 0.0,
-                };
-                if fight > 0.0 {
+                if let Some((fight, cause)) = encounter_risk(species) {
                     let mut r = crate::rng::stream(
                         w.meta.seed,
                         &[crate::rng::purpose::AGENT_BIRTH, 0x4EA4, who.0 as u64, tick],
@@ -2119,11 +2180,6 @@ fn apply_effect(
                             crate::body::Part::ARM_L,
                             crate::body::Part::ARM_R,
                         ][r.gen_range(0..4)];
-                        let cause = if species == crate::agents::Species::Boar {
-                            "from a boar's tusk"
-                        } else {
-                            "from a wolf's bite"
-                        };
                         let beast = w.agents[j].id;
                         crate::systems::health::wound(
                             w,
@@ -2249,7 +2305,7 @@ pub fn put_down(w: &mut World, ix: usize, to: crate::ids::TilePos) {
 }
 
 /// work_cooldowns key: this person last meant to set a lamp below ground.
-const LIGHT_KEY: u32 = 0x5000_0001;
+pub(crate) const LIGHT_KEY: u32 = 0x5000_0001;
 
 /// Working in the dark below ground, someone sets about putting a lamp there: their own order,
 /// unless a lamp stands or is wanted within five tiles, at most once in four hours.

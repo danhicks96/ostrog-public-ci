@@ -456,17 +456,8 @@ pub fn line(w: &World, e: &Event) -> String {
         Foraged { agent, .. } => format!("{} gathered food.", named_as(w, e.tick, *agent)),
         Harvested { agent, .. } => format!("{} harvested a crop.", named_as(w, e.tick, *agent)),
         Hauled { agent, .. } => format!("{} carried goods to the stockpile.", named_as(w, e.tick, *agent)),
-        Built { agent, at, .. } => match w.structures.iter().find(|s| s.pos == *at) {
-            Some(s) => {
-                let what = match s.kind {
-                    crate::structures::StructureKind::CookingPot => "cooking pot".to_string(),
-                    crate::structures::StructureKind::CarpenterBench => {
-                        "carpenter's bench".to_string()
-                    }
-                    k => format!("{k:?}").to_lowercase(),
-                };
-                format!("{} finished the {what}.", named_as(w, e.tick, *agent))
-            }
+        Built { agent, made, .. } => match made {
+            Some(kind) => format!("{} finished the {}.", named_as(w, e.tick, *agent), kind.noun()),
             None => format!("{} finished building.", named_as(w, e.tick, *agent)),
         },
         Mined { agent, found, .. } => match found {
@@ -1257,9 +1248,12 @@ pub fn line(w: &World, e: &Event) -> String {
             took,
             broke,
         } => {
-            let mut t = format!("{} got into the stores and ate {took}", beast(w, e.tick, *animal));
+            let mut t = format!("{} got into the stores", beast(w, e.tick, *animal));
+            if *took > 0 {
+                t.push_str(&format!(" and ate {took}"));
+            }
             if !broke.is_empty() {
-                t.push_str(&format!(", and broke the {broke}"));
+                t.push_str(&format!(" and damaged the {broke}"));
             }
             t + "."
         }

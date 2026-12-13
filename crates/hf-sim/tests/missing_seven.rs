@@ -90,6 +90,25 @@ fn only_a_witness_or_a_listener_gets_an_answer() {
         book.journal(&w),
         restored.meta.crossing.as_ref().unwrap().journal(&restored)
     );
+
+    // The eyewitness is still the source of the second founder's account on the road.
+    let before = book.journal(&w);
+    let witness = w.agents.remove(0);
+    let name = witness.name.clone();
+    w.overworld.away.push(witness);
+    let away = book.journal(&w);
+    assert_eq!(
+        away,
+        before.replace(
+            &format!("[b]{name}[/b]  ·  still seeking answers"),
+            &format!("[b]{name}[/b]  ·  away")
+        )
+    );
+    assert!(away.contains(&format!("[b]{name}[/b]  ·  away")));
+    let saved = reload(&w);
+    assert_eq!(away, saved.meta.crossing.as_ref().unwrap().journal(&saved));
+    w.agents.push(w.overworld.away.pop().unwrap());
+    assert_eq!(before, book.journal(&w));
 }
 
 #[test]
