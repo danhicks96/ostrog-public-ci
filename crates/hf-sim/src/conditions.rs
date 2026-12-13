@@ -295,7 +295,10 @@ fn sightings(w: &mut World) {
         if w.agents[j].beliefs.lean(Topic::Burial) >= 0.3 {
             if let Some(cid) = w.agents[j].community {
                 // The dead are given the rite where they lie, by one who saw them.
-                crate::systems::rites::lay_to_rest(w, of, cid, Some(w.agents[j].id), false);
+                use crate::systems::rites::{hold_rite, RiteResult};
+                if hold_rite(w, of, cid, Some(w.agents[j].id), false) != RiteResult::Completed {
+                    continue;
+                }
                 w.agents[i].conditions.remove(k);
                 w.events.push(
                     tick,

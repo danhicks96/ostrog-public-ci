@@ -1606,21 +1606,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:52 | the Stone-sleep |
 | conditions.rs:53 | the true-dream |
 | conditions.rs:228 | their death is carved, and remembered |
-| conditions.rs:306 | {} gave them their rite |
-| conditions.rs:354 | stone-sleep |
-| conditions.rs:363 | the stone that was {name} |
-| conditions.rs:364 | {name}, who touched the underworld's rock in {} |
-| conditions.rs:372 | turned to stone, since they touched the underworld's rock in {} |
-| conditions.rs:468 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
-| conditions.rs:501 | burned by the sun |
-| conditions.rs:568 | torn apart in the night |
-| conditions.rs:571 | they were gone on the night of the full moon |
-| conditions.rs:584 | a sleeper woke weak, with two small wounds |
-| conditions.rs:618 | for sleeping within the thin place's reach |
-| conditions.rs:658 | {} walking, unrested |
-| conditions.rs:659 | the stone that should not be |
-| conditions.rs:678 | they cry out in their sleep of things no one told them |
-| conditions.rs:721 | bitten in the night |
+| conditions.rs:309 | {} gave them their rite |
+| conditions.rs:357 | stone-sleep |
+| conditions.rs:366 | the stone that was {name} |
+| conditions.rs:367 | {name}, who touched the underworld's rock in {} |
+| conditions.rs:375 | turned to stone, since they touched the underworld's rock in {} |
+| conditions.rs:471 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
+| conditions.rs:504 | burned by the sun |
+| conditions.rs:571 | torn apart in the night |
+| conditions.rs:574 | they were gone on the night of the full moon |
+| conditions.rs:587 | a sleeper woke weak, with two small wounds |
+| conditions.rs:621 | for sleeping within the thin place's reach |
+| conditions.rs:661 | {} walking, unrested |
+| conditions.rs:662 | the stone that should not be |
+| conditions.rs:681 | they cry out in their sleep of things no one told them |
+| conditions.rs:724 | bitten in the night |
 | cooperation.rs:78 | occupied elsewhere |
 | cooperation.rs:79 | more pressing needs |
 | cooperation.rs:80 | another promise to keep |
@@ -4103,14 +4103,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:128 | there was no other way home |
 | systems/rites.rs:77 | nobody of their people was left |
 | systems/rites.rs:81 | nobody came to them in a day |
-| systems/rites.rs:313 | the rain put out the fire |
-| systems/rites.rs:315 | nobody came to stand with them |
-| systems/rites.rs:317 | a word was said wrong |
-| systems/rites.rs:333 | marred |
-| systems/rites.rs:340 | fitting |
-| systems/rites.rs:340 | {} stood with them |
-| systems/rites.rs:342 | plain |
-| systems/rites.rs:344 | plain |
+| systems/rites.rs:331 | the rain put out the fire |
+| systems/rites.rs:333 | nobody came to stand with them |
+| systems/rites.rs:335 | a word was said wrong |
+| systems/rites.rs:351 | marred |
+| systems/rites.rs:358 | fitting |
+| systems/rites.rs:358 | {} stood with them |
+| systems/rites.rs:360 | plain |
+| systems/rites.rs:362 | plain |
 | systems/settlement.rs:421 | , dug down into the ground for want of a rock face |
 | systems/settlement.rs:444 | , and no rock face near to dig into nor ground to dig down |
 | systems/settlement.rs:568 | added to |

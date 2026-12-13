@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Keep a restless ghost after a marred rite (#1140)
+
+A witness could give a marred rite and immediately announce the opposite. Preserve whether a rite was held for existing callers, and let sightings record rest only after a successful rite. Paired conditions tests cover success and failure with the same witnesses.
+
 ## 2026-12-13 — Show the actual illness in the body summary (#1138)
 
 The inspector labelled every disease as fever. Use the recorded diagnosis and retain the severity percentage. The illness regression checks all seven names.
