@@ -48,6 +48,18 @@ func select_ring(sim: SimHost, resume: bool) -> String:
 	recovery_needed = resume and ring_name.is_empty()
 	return ""
 
+## Loading a manual checkpoint can move the clock backwards or change region.
+## Never let those ticks compete with snapshots from the previous history.
+## A failed load keeps its original write target. A failed reservation leaves
+## automatic writes disabled, with manual saving still available.
+func load_manual(sim: SimHost) -> String:
+	var err := sim.load_from(manual_path())
+	if err.is_empty():
+		ring_name = ""
+		recovery_needed = false
+		start_separate_ring()
+	return err
+
 ## Reserve a distinct flat name so all rings still take the existing lock in `saves`.
 ## Empty reservations do not become resume candidates or make an untouched legacy ring unreadable.
 func start_separate_ring() -> bool:

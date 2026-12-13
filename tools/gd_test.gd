@@ -2429,6 +2429,83 @@ func _recovery_fixture_save(sim: SimHost, path: String) -> bool:
 		st = sim.save_status()
 	return st == "ok"
 
+func test_manual_load_keeps_histories_in_separate_rings() -> void:
+	var path := ProjectSettings.globalize_path("user://manual-rings-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	check(DirAccess.make_dir_recursive_absolute(path) == OK, "isolated manual saves")
+	var persist := _RecoveryPersist.new()
+	persist.test_dir = path
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(41)
+	var base := persist.ring_base()
+	check(not persist.load_manual(sim).is_empty() and persist.ring_base() == base, "failed load keeps the active history")
+	check(_recovery_fixture_save(sim, persist.manual_path()), "write the earlier manual checkpoint")
+	var checkpoint := sim.tick()
+	var hashes := {}
+	for i in 3:
+		sim.step(100)
+		var slot := sim.next_ring_slot(base, 3)
+		check(_recovery_fixture_save(sim, slot), "fill the later history")
+		hashes[slot] = FileAccess.get_sha256(slot.path_join("world.bin"))
+	check(persist.load_manual(sim).is_empty() and sim.tick() == checkpoint, "rewind with the same seed")
+	var branch := persist.ring_base()
+	check(branch != "" and branch != base, "manual rewind gets an independent ring")
+	var targets := {}
+	for i in 4:
+		sim.step(5)
+		var slot := sim.next_ring_slot(branch, 3)
+		check(_recovery_fixture_save(sim, slot), "save on the new timeline")
+		targets[slot] = true
+	check(targets.size() == 3, "all three slots rotate despite higher abandoned ticks")
+	var restart := _RecoveryPersist.new()
+	restart.test_dir = path
+	check(not restart.select_ring(sim, true).is_empty() and sim.tick() == checkpoint + 20, "resume the continued timeline")
+	var previous := sim.tick()
+	sim.stage_demo(42)
+	check(_recovery_fixture_save(sim, persist.manual_path()), "manual save in a different region")
+	check(not restart.select_ring(sim, true).is_empty() and sim.world_seed() == 41, "resume before cross-region load")
+	check(restart.load_manual(sim).is_empty() and sim.world_seed() == 42, "cross-region load")
+	check(restart.ring_base() not in [base, branch, ""], "a second load starts a third history")
+	check(_recovery_fixture_save(sim, sim.next_ring_slot(restart.ring_base(), 3)), "save region 42")
+	check(not sim.load_newest_save(branch, 3).is_empty() and sim.world_seed() == 41 and sim.tick() == previous, "region 41 still resumes")
+	for slot in hashes:
+		check(not hashes[slot].is_empty() and hashes[slot] == FileAccess.get_sha256(slot.path_join("world.bin")), "original history untouched")
+	sim.free()
+	for entry in DirAccess.get_directories_at(path):
+		var folder := path.path_join(entry)
+		for file in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(file))
+		DirAccess.remove_absolute(folder)
+	for file in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(file))
+	DirAccess.remove_absolute(path)
+
+func test_world_change_forgets_alerts_and_markers() -> void:
+	var main := preload("res://scripts/main.gd").new()
+	main.toaster = Toaster.new()
+	main.add_child(main.toaster)
+	main.toaster._ready()
+	main.toaster.hold(true)
+	main.toaster.toast("Old fire", "#ffe9a8", "fire", Vector3i(2, 3, 4))
+	main.toast_seen["fire"] = [900, 901, 902]
+	main.minor_dropped.append(123)
+	main._clear_world_news()
+	check(main.toaster._items.is_empty() and main.toaster._box.get_child_count() == 0, "old banners lose click targets even while held")
+	check(main.minor_dropped.is_empty() and Rules.toast_repeat(main.toast_seen, "fire", 50) == 1, "rewound major event can pause again")
+	var view := WorldView.new()
+	main.add_child(view)
+	view.sim = SimHost.new()
+	view.sim.stage_demo(41)
+	view.effects = Effects.new()
+	view.add_child(view.effects)
+	view.world_marks = preload("res://scripts/render/world_marks.gd").new()
+	view.add_child(view.world_marks)
+	view.world_marks.mark(Vector3i(3, 4, 5), Color.WHITE, "Old place")
+	view.reset_world()
+	check(view.world_marks.marks.is_empty(), "no event marker survives a replacement")
+	view.sim.free()
+	main.free()
+
 # #892: a ring with no readable checkpoint must not become the next valley's write target.
 func test_unreadable_autosaves_are_not_reused_by_a_new_valley() -> void:
 	var path := ProjectSettings.globalize_path("user://recovery-rings-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])

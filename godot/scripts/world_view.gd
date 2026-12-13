@@ -241,6 +241,8 @@ func setup(s: SimHost, a, benchmark_batches := false) -> void:
 func reset_world() -> void:
 	# 2026-10-30 #414 review: transient effects and id history belong to the old world too.
 	effects.reset_world()
+	if world_marks != null:
+		world_marks.clear()
 	# A replacement map can have a different footprint even at the same elevation.
 	if light != null:
 		light.sky_tex = null

@@ -51,6 +51,14 @@ func set_top(y: float) -> void:
 		_box.offset_top = y
 
 
+## Drop held banners too. Their coordinates and counts belonged to the old map.
+func clear_world() -> void:
+	_items.clear()
+	for banner in _box.get_children():
+		_box.remove_child(banner)
+		banner.queue_free()
+
+
 func hold(on: bool) -> void:
 	held = on
 	if _box != null:
