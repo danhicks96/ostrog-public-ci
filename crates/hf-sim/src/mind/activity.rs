@@ -65,6 +65,15 @@ pub enum Activity {
         at: TilePos,
         over: AgentId,
     },
+    /// Appended (OST-379): taking food to `to` (decide.rs `Goal::GiveFood`). On arrival the
+    /// food is taken up if it lies there, then handed over once `to` is beside them, else they
+    /// walk on after them; `tries` counts those walks (systems/act.rs `give`).
+    Giving {
+        to: AgentId,
+        item: ItemId,
+        #[serde(default)]
+        tries: u8,
+    },
 }
 
 impl Activity {
@@ -83,6 +92,7 @@ impl Activity {
             Activity::Mourning { .. } => "mourning",
             // Reads as "heading off to smash" on the way there.
             Activity::Smashing { .. } => "smash",
+            Activity::Giving { .. } => "giving",
         }
     }
     pub fn is_asleep(&self) -> bool {
@@ -104,6 +114,7 @@ impl Activity {
             Activity::Drinking { .. } => "drinking".into(),
             Activity::Mourning { .. } => "mourning at a grave".into(),
             Activity::Smashing { .. } => "breaking things".into(),
+            Activity::Giving { .. } => "taking food to someone".into(),
         }
     }
 }

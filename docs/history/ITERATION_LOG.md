@@ -724,6 +724,34 @@ this branch gives main's four digests at `8c5ca51`: seed 3 tick 0
 | seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | `e63226002b5caf514569b534a6b9949069bb13baa258dc4ccdd44b0ef4a899cf` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `64dfb270c84959ede56917f2dad95bf2ba807786c0911d19aee2103a4265e45b` |
+## 2026-12-10 — A fed parent carries a meal to a starving child (OST-379, #265)
+
+An adult who has eaten (hunger 0.6 or more) now takes food to kin, or to a friend not across a
+feud, who is going hungry (under 0.3) and awake within 30 tiles: the most nourishing food they carry,
+else the nearest food ready to eat they know of on the ground within 20 tiles, the stores
+included (D124). One is handed over; the one fed
+thinks 0.15 better of the giver and owes them. `GaveFood` is Notable once a pair a day. The
+sharing census counts the gifts: over 120 days, 22 on seed 5 (Steady) and 54 on seed 6 (Relentless).
+Starving person-hours do not fall (seed 5: 94 on main, 98 here; seed 6: 90 and 99), because on
+both builds about 9 in 10 of them are spent with food already in hand.
+
+Seed 7's day-3 digest moves and seed 3's does not: in the first three days (Steady) the sharing
+census counts 2 gifts on seed 7 and none on seed 3, and weighing a gift that is not made changes
+nothing (no rng is drawn). Tick 0 is world generation, which this does not touch.
+`tools/ci_digests.py` on main `8c5ca51` and on this branch:
+
+| run | main `8c5ca51` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `72819d1f0c31a28bc99a9ff1f5d09de06c04d2d5d19f7415e85fe77d6d0c35b8` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `accff0261a7f7ae2f27f2341c5b1774b82d97920f954463aadd94d0b1e109966` |
+
+On top of merge train A (#1077), whose seed 3 day 3 is `c6e94ad34197c69b85eef0baf3a95f3abda97c9dd543a451071b94ec45350179`
+and seed 7 day 3 `bf980ab9eae562f14a2200d39b80afb37c6c3a1b15e805fb289e8d8f0af2fdb4` (tick 0 as above),
+this branch leaves seed 3 as it is and moves seed 7 day 3 to
+`6b5e459a01663e39008fb90381d4ce3f192e5c7534ee5d8cf9d0cc44820e8f3e`.
+
 ## 2026-12-10 — After a quarrel the two keep apart for most of a day (OST-252, #390)
 
 Anger at a person now leans against talking with them (D127): a Talk with someone is multiplied

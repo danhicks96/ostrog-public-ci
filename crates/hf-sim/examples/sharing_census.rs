@@ -8,8 +8,9 @@
 //! gone below) are left out, as starving people and as holders: their needs do not run, and the
 //! census never walks `away`, so an item still marked as carried by one of them is not counted.
 //! Most departures put what the person carried on the ground; `taken.rs` `down_again` (a child
-//! sent below again) does not. It also tallies the events `Starving` and `Repaid`.
-//! `GaveFood`, `Stole` and `SetAside` do not exist yet (#1112's slices add them), so the line
+//! sent below again) does not. It also tallies the events `Starving`, `Repaid` and `GaveFood`
+//! (OST-379, food brought unasked to kin or a friend going hungry).
+//! `Stole` and `SetAside` do not exist yet (#1112's slices add them), so the line
 //! prints "n/a (no such event yet)" for them, never a 0 that could be read as a measurement. The
 //! slice that adds each of those events must replace its "n/a" in `Census::line` with a real
 //! count, matched by variant name in `Census::note` (so the compiler checks it), and add a test.
@@ -130,6 +131,8 @@ pub struct Census {
     pub engine: Engine,
     /// Game-hours sampled.
     pub hours: u64,
+    /// Living adults of on-map communities, summed hourly even when nobody is starving.
+    pub adult_hours: u64,
     /// Starving people summed over the hours (person-hours).
     pub starving: u64,
     /// Of those, the ones with any food carried by another beside them.
@@ -142,7 +145,9 @@ pub struct Census {
     /// `Starving` events ("is starving" lines).
     pub starving_lines: u64,
     pub repaid: u64,
-    // No `gave_food`, `stole` or `set_aside` here: no such event exists yet (see the header).
+    /// `GaveFood` events (OST-379), Notable and Trace alike: every gift, not only the lines kept.
+    pub gave_food: u64,
+    // No `stole` or `set_aside` here: no such event exists yet (see the header).
 }
 
 impl Census {
@@ -152,6 +157,16 @@ impl Census {
             return;
         }
         self.hours += 1;
+        self.adult_hours += w
+            .agents
+            .iter()
+            .filter(|a| {
+                a.alive
+                    && a.species == Species::Person
+                    && a.community.is_some()
+                    && !a.is_child(w.meta.tick)
+            })
+            .count() as u64;
         for b in starving_beside(w) {
             self.starving += 1;
             self.units += b.units as u64;
@@ -165,13 +180,14 @@ impl Census {
         }
     }
 
-    /// Count the events of one step. `GaveFood`, `Stole` and `SetAside` are not events yet; the
+    /// Count the events of one step. `Stole` and `SetAside` are not events yet; the
     /// slice that adds one adds its arm here, by variant, with a field, a line entry and a test.
     pub fn note(&mut self, events: &[Event]) {
         for e in events {
             match &e.kind {
                 EventKind::Starving { .. } => self.starving_lines += 1,
                 EventKind::Repaid { .. } => self.repaid += 1,
+                EventKind::GaveFood { .. } => self.gave_food += 1,
                 _ => {}
             }
         }
@@ -179,6 +195,14 @@ impl Census {
 
     pub fn line(&self, seed: u64, days: u64) -> String {
         let engine = self.engine;
+        // Report the overall rate alongside exposure. Counting only the hours when food
+        // was nearby would inflate this rate since gifts are counted at every tick.
+        let rate = if self.adult_hours == 0 {
+            "n/a".to_owned()
+        } else {
+            let days = self.adult_hours as f64 / hf_sim::time::HOURS_PER_DAY as f64;
+            format!("{:.3}", 100.0 * self.gave_food as f64 / days)
+        };
         let pct = |n: u64, of: u64| {
             if of == 0 {
                 0.0
@@ -190,7 +214,7 @@ impl Census {
             "SHARING seed {seed} engine {engine} days {days}: {} hours; starving (hunger < {STARVING_BELOW}) {} person-hours; \
              beside carried food {} ({:.1}%); beside kin/friend's food {} ({:.1}%); \
              units beside {} (kin/friend {}); is-starving lines {}; \
-             repaid {}; gave_food n/a (no such event yet); stole n/a (no such event yet); \
+             repaid {}; gave_food {}; adult-hours {}; gifts per 100 adult-days {rate}; stole n/a (no such event yet); \
              set_aside n/a (no such event yet)",
             self.hours,
             self.starving,
@@ -201,7 +225,9 @@ impl Census {
             self.units,
             self.kin_or_friend_units,
             self.starving_lines,
-            self.repaid
+            self.repaid,
+            self.gave_food,
+            self.adult_hours
         )
     }
 }
