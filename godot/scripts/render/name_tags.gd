@@ -73,13 +73,10 @@ func people() -> Array:
 	if v == null or v.entities == null:
 		return out
 	var A: PackedInt32Array = v.agents
-	for e in v.entities.animated:
-		if e[0] != "person":
-			continue
-		var i: int = e[2]
-		if i + v.AGENT_STRIDE > A.size():
-			continue
-		out.append([A[i], e[1].position + Vector2(TILE / 2.0, v.entities._person_offset(e[3]).y - 4)])
+	for row in v.entities.person_heads:
+		var i: int = row * v.AGENT_STRIDE
+		if i + v.AGENT_STRIDE <= A.size():
+			out.append([A[i], v.entities.person_heads[row]])
 	return out
 
 

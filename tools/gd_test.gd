@@ -95,7 +95,7 @@ class CatchUpClickMain:
 		super._open_catch_up(card, span_id)
 
 ## test_ methods that need frames: _init leaves them to _wizard_valley_tests.
-const FRAME_TESTS := ["test_since_you_looked_button_opens_spans"]
+const FRAME_TESTS := ["test_illustrated_people_and_chunk_versions_follow_the_rendered_snapshot", "test_since_you_looked_button_opens_spans"]
 
 var failed := 0
 var passed := 0
@@ -1131,8 +1131,11 @@ func test_feed_counts_what_it_drops() -> void:
 	check(t.contains("+3 quieter lines"), "dropped lines are counted: %s" % t)
 	check(not Rules.feed_text([{"text": "a"}], 0).contains("quieter"), "no note when none were dropped")
 	check(not Rules.feed_text([{"text": "a"}], 0).ends_with("\n"), "no empty last line to pad the box")
-	check(Rules.feed_line_at(25.0, 20.0, 3) == 1, "second line")
-	check(Rules.feed_line_at(70.0, 20.0, 3) == -1, "below the last line")
+	var messages := [{"text": "Long report ".repeat(30), "pos": Vector3i(1, 2, 3)},
+		{"text": "Second", "pos": Vector3i(4, 5, 6)}, {"text": "Third", "pos": Vector3i(7, 8, 9)},
+		{"text": "No place", "pos": Vector3i(-1, -1, -1)}]
+	var links := Rules.feed_text(messages, 2)
+	check(links.count("[url=") == 3 and links.contains("[url=1]Second[/url]") and links.contains("[url=2]Third[/url]"), "wrapped reports keep one link per located event and none on the quiet count")
 
 # #179: a roof sorts on its south edge: under it whoever stands on its rows, in front of it
 # whoever stands south of the house.
@@ -2126,7 +2129,7 @@ func test_hover_tag_draws_beside_the_person() -> void:
 		var n := Node2D.new()
 		n.position = Vector2(100 + 200 * k, 300)
 		nodes.append(n)
-		v.entities.animated.append(["person", n, k * v.AGENT_STRIDE, ""])
+		v.entities.person_heads[k] = n.position + Vector2(16, -44)
 	v.agents = rows
 	var tags = load("res://scripts/render/name_tags.gd").new()
 	root.add_child(tags)
@@ -2202,9 +2205,7 @@ func test_toast_repeat_across_days_says_again() -> void:
 
 ## Stand-ins for the name-tag layer's view, entity layer and bridge (#1429).
 class _TagEntities extends RefCounted:
-	var animated: Array = []
-	func _person_offset(_plan) -> Vector2:
-		return Vector2(0, -40)
+	var person_heads := {}
 
 class _TagView extends RefCounted:
 	var AGENT_STRIDE := 25
@@ -2248,6 +2249,40 @@ func test_playable_world_keeps_layered_art_with_the_batch_setting() -> void:
 		benchmark.call("setup", sim, assets, true)
 		check(benchmark.rust_renderer_enabled and benchmark.rust_renderer != null, "explicit benchmark can still select batches")
 		benchmark.free()
+	sim.free()
+
+func test_illustrated_people_and_chunk_versions_follow_the_rendered_snapshot() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var v := WorldView.new()
+	root.add_child(v)
+	v.setup(sim, preload("res://scripts/assets.gd").new())
+	var rows := sim.agents()
+	v.view_z = rows[3]
+	v.refresh()
+	v.entities.rebuild(Rect2i(0, 0, v.w, v.h), false)
+	var ids := []
+	for i in range(0, rows.size(), v.AGENT_STRIDE):
+		if rows[i + 3] == v.view_z and rows[i + 4] == 0:
+			ids.append(rows[i])
+			check(v.entities.person_heads.has(i / v.AGENT_STRIDE), "relationship line can find this person's row")
+	var people: Array = v.name_tags.people()
+	check(not ids.is_empty() and people.size() == ids.size(), "every illustrated person has a tag and hover anchor")
+	for pair in people:
+		check(ids.has(pair[0]) and pair[1].is_finite(), "anchor belongs to the drawn person")
+	v.entities.rebuild(Rect2i(-100, -100, 1, 1), false)
+	check(v.name_tags.people().is_empty(), "panning away clears old tags and relationship endpoints")
+	v._sync_chunks()
+	var seen := v.chunk_seen.duplicate()
+	check(not seen.is_empty(), "visible terrain is cached")
+	v._level_versions.fill(-1)
+	v._sync_chunks()
+	check(v.chunk_seen != seen, "the displayed level versions drive redraws independently of live simulation versions")
+	seen = v.chunk_seen.duplicate()
+	v._above_versions.fill(-2)
+	v._sync_chunks()
+	check(v.chunk_seen != seen, "a delayed upper snapshot causes its own redraw")
+	v.free()
 	sim.free()
 
 func test_rust_renderer_rebuilds_only_what_changed() -> void:

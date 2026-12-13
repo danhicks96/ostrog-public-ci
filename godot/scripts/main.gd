@@ -978,7 +978,8 @@ func _build_ui() -> void:
 	feed_box.offset_bottom = -54
 	feed_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	feed_box.mouse_filter = Control.MOUSE_FILTER_STOP
-	feed_box.gui_input.connect(_on_feed_input)
+	feed_box.meta_underlined = false
+	feed_box.meta_clicked.connect(_on_feed_meta)
 	layer.add_child(feed_box)
 
 	# Dawn Letters wait at the bottom right, left of where the inspect panel opens, growing up.
@@ -2592,12 +2593,11 @@ func _push_feed(rows: Array) -> void:
 	feed_box.offset_top = feed_box.offset_bottom - feed_box.get_content_height() - 16
 
 ## A click on a feed line looks at where it happened, on its level (#182).
-func _on_feed_input(e: InputEvent) -> void:
-	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+func _on_feed_meta(meta: Variant) -> void:
+	if not str(meta).is_valid_int():
 		return
-	var line_h := float(feed_box.get_content_height()) / maxf(1.0, float(feed_box.get_line_count()))
-	var k: int = Rules.feed_line_at(e.position.y - 8.0, line_h, feed_lines.size())
-	if k < 0:
+	var k := int(meta)
+	if k < 0 or k >= feed_lines.size():
 		return
 	var p: Vector3i = feed_lines[k]["pos"]
 	if p.x < 0:

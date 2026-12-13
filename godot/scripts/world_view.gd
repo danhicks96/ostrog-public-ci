@@ -89,6 +89,10 @@ var zmin := 0
 var zmax := 0
 var levels := {}   # z -> PackedInt32Array
 var levels_above := {}
+# A redraw acknowledges the tile snapshot we actually received, even if
+# another simulation step finishes before the next frame.
+var _level_versions := PackedInt64Array()
+var _above_versions := PackedInt64Array()
 var _above_z := -99999
 var _above_ms := 0
 var ground: PackedInt32Array
@@ -266,6 +270,8 @@ func reset_world() -> void:
 			n.queue_free()
 	chunk_nodes.clear()
 	chunk_seen.clear()
+	_level_versions.clear()
+	_above_versions.clear()
 	_variety.clear()
 	_variety_key = ""
 	_bg_key = Vector3i(-1, -1, -1)
@@ -295,6 +301,7 @@ func refresh() -> void:
 	for z in range(view_z - 6, view_z + 1):
 		if z >= zmin and z <= zmax:
 			levels[z] = sim.level_tiles(z)
+	_level_versions = sim.chunk_versions(view_z - 6, view_z)
 	# The levels just above the view, so a hill rising above it can show its own top. They
 	# change rarely; fetched when the view level changes or every two seconds.
 	if view_z != _above_z or Time.get_ticks_msec() - _above_ms > 2000:
@@ -302,6 +309,7 @@ func refresh() -> void:
 		for z in range(view_z + 1, view_z + 5):
 			if z >= zmin and z <= zmax:
 				levels_above[z] = sim.level_tiles(z)
+		_above_versions = sim.chunk_versions(view_z + 1, view_z + 4)
 		_above_z = view_z
 		_above_ms = Time.get_ticks_msec()
 	for z in levels_above:
@@ -607,7 +615,6 @@ func _sync_chunks() -> void:
 		return
 	var cw := (w + CH - 1) / CH
 	var chh := (h + CH - 1) / CH
-	var vers: PackedInt64Array = sim.chunk_versions(view_z - 6, view_z + 4)
 	var c := cull_rect()
 	var key := "%d|%s|%d|%d" % [view_z, _variety_key, int(snowing()), int(under_sky_at_centre())]
 	for cy in chh:
@@ -629,7 +636,10 @@ func _sync_chunks() -> void:
 			nodes[1].visible = vis
 			if not vis:
 				continue
-			var ver := "%s|%d" % [key, vers[cy * cw + cx] if cy * cw + cx < vers.size() else 0]
+			var idx := cy * cw + cx
+			var lower := _level_versions[idx] if idx < _level_versions.size() else 0
+			var upper := _above_versions[idx] if idx < _above_versions.size() else 0
+			var ver := "%s|%d|%d" % [key, lower, upper]
 			if chunk_seen.get(k, "") != ver:
 				chunk_seen[k] = ver
 				nodes[0].queue_redraw()
