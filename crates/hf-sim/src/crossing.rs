@@ -343,18 +343,17 @@ impl Crossing {
                 "All three learned what became of the seven. Their lives in the region continue.\n",
             );
         }
-        let name = |id| {
-            w.agents
-                .iter()
-                .find(|a| a.id == id)
-                .map_or("a companion", |a| a.name.as_str())
-        };
+        let away = |id| w.overworld.away.iter().find(|a| a.id == id);
+        let person = |id| w.agents.iter().find(|a| a.id == id).or_else(|| away(id));
+        let name = |id| person(id).map_or("a companion", |a| a.name.as_str());
         for t in &self.founders {
-            let Some(a) = w.agents.iter().find(|a| a.id == t.id) else {
+            let Some(a) = person(t.id) else {
                 continue;
             };
             let state = if !a.alive {
                 "died"
+            } else if away(t.id).is_some() {
+                "away"
             } else if self.known(a.id) == self.missing.len() {
                 "knows all seven accounts"
             } else if self.searching(a) {

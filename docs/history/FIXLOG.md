@@ -66,6 +66,10 @@ Require positive soak durations and save intervals and at least two regions per 
 
 A raider who leaves the band is no longer counted by every pursuer. Food eaten in camp stays out of the returning stores. Confrontation timers no longer suppress proposals or lighting. Capture cancels a place on a forming caravan. Taking someone in, walking out, changing camps and exile update the rolls and leadership before further decisions.
 
+## 2026-12-13 — Keep travellers in the record (#1132, #1149)
+
+A founder on the road retains their place and named accounts in the Missing Seven journal. The inspector can read their life before the crossing from the travelling party. A lookup that finds nobody leaves the cache untouched, so coming home never leaves a blank history behind.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
