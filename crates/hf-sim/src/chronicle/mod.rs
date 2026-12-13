@@ -538,6 +538,7 @@ mod surface_order_tests {
             at: Some(at),
             severity: Severity::Trace,
             kind: EventKind::Built {
+                made: None,
                 agent: AgentId(2),
                 structure: StructureId(1),
                 at,

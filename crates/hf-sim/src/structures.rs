@@ -52,6 +52,42 @@ pub enum StructureKind {
 }
 
 impl StructureKind {
+    /// A noun for the feed and historical records, without an article.
+    pub(crate) fn noun(self) -> &'static str {
+        match self {
+            Self::Bed => "bed",
+            Self::Table => "table",
+            Self::Chair => "chair",
+            Self::Stool => "stool",
+            Self::Chest => "chest",
+            Self::Shelf => "shelf",
+            Self::Hearth => "hearth",
+            Self::Workbench => "workbench",
+            Self::Loom => "loom",
+            Self::Anvil => "anvil",
+            Self::CookingPot => "cooking pot",
+            Self::Barrel => "barrel",
+            Self::Crate => "crate",
+            Self::Well => "well",
+            Self::FencePost => "fence post",
+            Self::Lamp => "lamp",
+            Self::Stockpile => "stockpile",
+            Self::CarpenterBench => "carpenter's bench",
+            Self::Smelter => "smelter",
+            Self::Furnace => "furnace",
+            Self::Kiln => "kiln",
+            Self::Grave => "grave",
+            Self::Support => "support",
+            Self::PortalStone => "portal stone",
+            Self::WardStone => "ward stone",
+            Self::Tent => "tent",
+            Self::Nest => "nest",
+            Self::Shrine => "shrine",
+            Self::LeanTo => "lean-to",
+            Self::BarkShelter => "bark shelter",
+        }
+    }
+
     /// Carries its own roof even when it stands in the open.
     pub fn shelters_sleeper(self) -> bool {
         matches!(self, Self::Tent | Self::LeanTo | Self::BarkShelter)

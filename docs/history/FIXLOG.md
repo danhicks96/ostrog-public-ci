@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Preserve what someone built (#1125)
+
+A furniture completion records the kind at the time of construction. Replacing a bed with a hearth no longer credits the bed maker with the hearth. Older records say “finished building” when the kind is unknown. The descriptions of construction, breakage and fighting fires use ordinary words.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
