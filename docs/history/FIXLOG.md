@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Show the actual illness in the body summary (#1138)
+
+The inspector labelled every disease as fever. Use the recorded diagnosis and retain the severity percentage. The illness regression checks all seven names.
+
 ## 2026-12-13 — Put down loose materials when leaving work (#1108)
 
 A worker reconsidering after a cry could leave with job inputs and keep leases if another need won. Release the old job when changing activities, before reserving the next task. The work_needs_break test checks the stone, remaining work, prior delivery and station after choosing a meal.

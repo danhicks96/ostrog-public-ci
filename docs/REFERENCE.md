@@ -1351,7 +1351,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4326 strings (click to open)</summary>
+<details><summary>4325 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1566,14 +1566,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:326 | {}% of its mass |
 | body.rs:328 | {} of {} segments |
 | body.rs:519 | , infected |
-| body.rs:524 | fever {}% |
-| body.rs:527 | blood {}% |
-| body.rs:534 | {} set crooked |
-| body.rs:535 | {} lost |
-| body.rs:537 | {} replaced by {what} |
-| body.rs:546 | {} scar{} |
-| body.rs:548 | s |
-| body.rs:556 | sound |
+| body.rs:531 | blood {}% |
+| body.rs:538 | {} set crooked |
+| body.rs:539 | {} lost |
+| body.rs:541 | {} replaced by {what} |
+| body.rs:550 | {} scar{} |
+| body.rs:552 | s |
+| body.rs:560 | sound |
 | building.rs:204 | lean-to struck |
 | building.rs:236 | with nothing left to hold it |
 | building.rs:238 | under the weight of the snow |
