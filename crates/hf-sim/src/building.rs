@@ -161,7 +161,26 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// A lean-to whose owner has had a finished bed of their own for `LEAN_TO_SPARE_DAYS` is
+/// A shared bed gives shelter only to someone who has used it, while it is
+/// still dry and in their current settlement. It conveys no ownership.
+pub(crate) fn uses_shared_bed(w: &World, a: &crate::agents::Agent) -> bool {
+    let (Some(id), Some(cid)) = (a.last_bed, a.community) else {
+        return false;
+    };
+    let Some(bed) = w.structures.iter().find(|s| s.id == id) else {
+        return false;
+    };
+    bed.kind == crate::structures::StructureKind::Bed
+        && bed.owner.is_none()
+        && bed.progress >= 1.0
+        && crate::systems::decide::safe_cover(w, bed.pos)
+        && w.communities
+            .iter()
+            .find(|c| c.id == cid && !c.dissolved)
+            .is_some_and(|c| crate::systems::settlement::Here::of(w, cid, c.home).holds(bed.pos))
+}
+
+/// A lean-to whose owner has had a bed for `LEAN_TO_SPARE_DAYS` is
 /// struck (OST-601, #119): it goes, and a log is left on its tile. Only hide roofs return a hide.
 /// One in a camp its community left stands with the camp (D41).
 fn strike_spare_lean_tos(w: &mut World) {
@@ -177,7 +196,12 @@ fn strike_spare_lean_tos(w: &mut World) {
             let bedded = w
                 .structures
                 .iter()
-                .any(|b| b.kind == K::Bed && b.progress >= 1.0 && b.owner == Some(o));
+                .any(|b| b.kind == K::Bed && b.progress >= 1.0 && b.owner == Some(o))
+                || (crate::houses::individual_plans(w)
+                    && w.agents
+                        .iter()
+                        .find(|a| a.id == o && a.alive)
+                        .is_some_and(|a| uses_shared_bed(w, a)));
             let left = w
                 .left_sites
                 .iter()

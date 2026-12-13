@@ -1574,23 +1574,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:546 | {} scar{} |
 | body.rs:548 | s |
 | body.rs:556 | sound |
-| building.rs:204 | lean-to struck |
-| building.rs:236 | with nothing left to hold it |
-| building.rs:238 | under the weight of the snow |
-| building.rs:276 | when the roof came down |
-| building.rs:292 | roof fell |
-| building.rs:422 | when the upper room came down |
-| building.rs:434 | when its lower support gave way |
-| building.rs:511 | stone |
-| building.rs:511 | timber |
-| building.rs:513 | An |
-| building.rs:518 | {a} {built} house |
-| building.rs:519 | {a} {built} house with thatch |
-| building.rs:520 | {a} {built} house with shingles |
-| building.rs:523 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:527 | {kind}: walls up, roof {} of {}. |
-| building.rs:536 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:540 | {kind}, roofed. |
+| building.rs:228 | lean-to struck |
+| building.rs:260 | with nothing left to hold it |
+| building.rs:262 | under the weight of the snow |
+| building.rs:300 | when the roof came down |
+| building.rs:316 | roof fell |
+| building.rs:446 | when the upper room came down |
+| building.rs:458 | when its lower support gave way |
+| building.rs:535 | stone |
+| building.rs:535 | timber |
+| building.rs:537 | An |
+| building.rs:542 | {a} {built} house |
+| building.rs:543 | {a} {built} house with thatch |
+| building.rs:544 | {a} {built} house with shingles |
+| building.rs:547 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:551 | {kind}: walls up, roof {} of {}. |
+| building.rs:560 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:564 | {kind}, roofed. |
 | cascade.rs:161 | {count} {what} |
 | cascade.rs:169 | drenched |
 | cascade.rs:219 | roof |
@@ -2061,24 +2061,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | heresy.rs:119 | took the keeping |
 | heresy.rs:157 | came back to the keeper |
 | heresy.rs:182 | they held the signs apart from the keeper |
-| initiative.rs:418 | short of planks, with a dressed block to hand |
-| initiative.rs:425 | short of blocks, with timber to hand |
-| initiative.rs:432 | short of floorboards, with stone to hand |
-| initiative.rs:439 | short of paving blocks, with a plank to hand |
-| initiative.rs:448 | no thatch to finish the roof, but enough planks for shingles |
-| initiative.rs:533 | after repeated setbacks left the project waiting for supplies |
-| initiative.rs:557 | because carpentry was needed and no free bench was known |
-| initiative.rs:607 | still damp after sleeping rough, to have cover ready for another night |
-| initiative.rs:609 | to strip bark from spare poles for a roof with no hides to hand |
-| initiative.rs:611 | to get out of the rain with no dry place in sight |
-| initiative.rs:625 | after wanting a sleeping place of their own |
-| initiative.rs:650 | after sleeping rough with only enough hides for a tent |
-| initiative.rs:666 | after seeing what the building site still lacked |
-| initiative.rs:684 | to practice making a fine piece |
-| initiative.rs:700 | to give the community a place to gather |
-| initiative.rs:715 | after noticing food going off here |
-| initiative.rs:770 | changed the materials for the {} |
-| initiative.rs:776 | proposed work on {} |
+| initiative.rs:420 | short of planks, with a dressed block to hand |
+| initiative.rs:427 | short of blocks, with timber to hand |
+| initiative.rs:434 | short of floorboards, with stone to hand |
+| initiative.rs:441 | short of paving blocks, with a plank to hand |
+| initiative.rs:450 | no thatch to finish the roof, but enough planks for shingles |
+| initiative.rs:535 | after repeated setbacks left the project waiting for supplies |
+| initiative.rs:559 | because carpentry was needed and no free bench was known |
+| initiative.rs:610 | still damp after sleeping rough, to have cover ready for another night |
+| initiative.rs:612 | to strip bark from spare poles for a roof with no hides to hand |
+| initiative.rs:614 | to get out of the rain with no dry place in sight |
+| initiative.rs:628 | after wanting a sleeping place of their own |
+| initiative.rs:653 | after sleeping rough with only enough hides for a tent |
+| initiative.rs:669 | after seeing what the building site still lacked |
+| initiative.rs:687 | to practice making a fine piece |
+| initiative.rs:703 | to give the community a place to gather |
+| initiative.rs:718 | after noticing food going off here |
+| initiative.rs:773 | changed the materials for the {} |
+| initiative.rs:779 | proposed work on {} |
 | intent.rs:392 |  · {name} |
 | intent.rs:395 |  #{id} |
 | intent.rs:398 | {text} at {} |
@@ -3859,15 +3859,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:2708 | temperament |
 | systems/decide.rs:2708 | terms |
 | systems/decide.rs:2708 | recall |
-| systems/decide.rs:4177 | hunger |
-| systems/decide.rs:4182 | thirst |
-| systems/decide.rs:4187 | tiredness |
-| systems/decide.rs:4192 | days of food in store |
-| systems/decide.rs:4198 | exposed to rain |
-| systems/decide.rs:4200 | night near with no bed or roof |
-| systems/decide.rs:4206 | arrival urge |
-| systems/decide.rs:4211 | leisure weight |
-| systems/decide.rs:4220 | nothing |
+| systems/decide.rs:4179 | hunger |
+| systems/decide.rs:4184 | thirst |
+| systems/decide.rs:4189 | tiredness |
+| systems/decide.rs:4194 | days of food in store |
+| systems/decide.rs:4200 | exposed to rain |
+| systems/decide.rs:4202 | night near with no bed or roof |
+| systems/decide.rs:4208 | arrival urge |
+| systems/decide.rs:4213 | leisure weight |
+| systems/decide.rs:4222 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |

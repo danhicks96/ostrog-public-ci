@@ -56,7 +56,9 @@ pub(crate) fn still_useful(w: &World, i: usize, d: &Designation) -> bool {
             .any(|it| it.kind.is_food() && it.place == ItemPlace::Ground(d.pos)),
         k if k.is_sleeping_place() => {
             (w.agents[i].aims.holds(AimKind::OwnBed)
-                || (crate::houses::individual_plans(w) && k.shelters_sleeper()))
+                || (crate::houses::individual_plans(w)
+                    && k.shelters_sleeper()
+                    && !crate::building::uses_shared_bed(w, &w.agents[i])))
                 && !w
                     .structures
                     .iter()
@@ -592,6 +594,7 @@ fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal
         && ((w.weather.sky.wet() && a.wet > 0.0) || decide::damp_after_rest(a))
         && !decide::rain_cover(w, a.pos)
         && decide::nearby_cover(w, a).is_none()
+        && !crate::building::uses_shared_bed(w, a)
     {
         // A wet person can act before acquiring a long-term ambition for a bed.
         for kind in [Place::LeanTo, Place::Tent, Place::BarkShelter] {
