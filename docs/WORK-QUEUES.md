@@ -64,9 +64,9 @@ For new experiments, check the [proposals](EMERGENCE-ENHANCEMENTS.md) for overla
 
 - [#128](https://github.com/danhicks96/ostrog-public-ci/issues/128), [#292](https://github.com/danhicks96/ostrog-public-ci/issues/292) concern who can propose or commit the colony to work. Preserve the distinction
   between an individual accepting a task and a planner forcing a result.
-- [#213](https://github.com/danhicks96/ostrog-public-ci/issues/213), [#214](https://github.com/danhicks96/ostrog-public-ci/issues/214), [#215](https://github.com/danhicks96/ostrog-public-ci/issues/215), [#369](https://github.com/danhicks96/ostrog-public-ci/issues/369), [#373](https://github.com/danhicks96/ostrog-public-ci/issues/373), [#376](https://github.com/danhicks96/ostrog-public-ci/issues/376) concern mood, recognition and persistent screen space.
-  Try the same scene in Quiet and Details. Check what someone can tell at normal zoom
-  before adding a permanent strip.
+- [#213](https://github.com/danhicks96/ostrog-public-ci/issues/213), [#214](https://github.com/danhicks96/ostrog-public-ci/issues/214) cover mood and recognition.
+  Check both Quiet and Details at normal zoom. The permanent portrait strip
+  and its dependent tasks were retired in #369, #373, #215 and #376.
 - Compare the task behind each request before combining two issues. If the tests differ,
   keep both tests. When one issue entirely covers another, link the surviving issue and
   transfer any unique evidence before retiring the duplicate.
@@ -80,7 +80,7 @@ misses them. Review the measure separately if the old baseline described differe
 | Example | What is still material |
 |---|---|
 | [#34](https://github.com/danhicks96/ostrog-public-ci/issues/34) | [Per-site count](https://github.com/danhicks96/ostrog-public-ci/issues/34#issuecomment-7465329410) found 20 departures from Nis against the requested 26. |
-| [#193](https://github.com/danhicks96/ostrog-public-ci/issues/193) | [Earlier versus current mood](https://github.com/danhicks96/ostrog-public-ci/issues/193#issuecomment-7490656911) needs a baseline decision after retuning. |
+| [#248](https://github.com/danhicks96/ostrog-public-ci/issues/248) | [Earlier versus current mood](https://github.com/danhicks96/ostrog-public-ci/issues/193#issuecomment-7490656911) compares two balance settings. The original reporting check in #193 is complete. |
 | [#261](https://github.com/danhicks96/ostrog-public-ci/issues/261) | [Grief and break rates](https://github.com/danhicks96/ostrog-public-ci/issues/261#issuecomment-7480590019) still differ from the allowed range. |
 | [#309](https://github.com/danhicks96/ostrog-public-ci/issues/309) | [#1041](https://github.com/danhicks96/ostrog-public-ci/pull/1041) reports 45 of 97 tantrums broke nothing. The ceiling is 25%. |
 | [#397](https://github.com/danhicks96/ostrog-public-ci/issues/397) | The physical second-screen return check is distinct from the scripted idle timer. |

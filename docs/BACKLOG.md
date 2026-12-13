@@ -5,6 +5,19 @@ This is the public backlog for developers working on Ostrog. `OST-` IDs are stab
 [Open the work queues](WORK-QUEUES.md) to find release checks, work and shelter issues,
 epics, design questions and merged changes that still need measurements.
 
+## Retired watcher tasks
+
+The following historical entries are closed and unavailable for claims. This list supersedes their former dependency and acceptance notes.
+
+| Task | Closed issue | Scope |
+|---|---|---|
+| OST-848 | #369 | Permanent portrait strip |
+| OST-849 | #373 | Strip overflow |
+| OST-490 | #215 | Mood frames on the strip |
+| OST-850 | #376 | Strip benchmark |
+
+Keep the recognition and navigation tests for OST-846 and OST-847 in People. Check the time it takes to find someone after a minute away, the priority of favourites and residents in trouble, and the cost of name tags under #914.
+
 ## Claiming and closing work
 
 1. Pick a `Ready` item. Open a small public PR against `main` changing only that entry to `Claimed` and adding your public name or initials. A claim wins **only when its PR lands**. A draft, open PR, or mention is not a reservation. If someone else already has a claim PR open, pick another item rather than starting a duplicate.
@@ -3765,11 +3778,11 @@ A taboo nobody keeps is cosplay. It should change what the people who keep it do
 
 **Acceptance:** Test: `crates/hf-sim/tests/culture.rs::a_taboo_keeps_them_off_the_winter_ice`. A keeper's fishing factor on the tabooed pond in winter is 0.1 or less, and 1.0 in summer. A member who has not adopted it gets 1.0. Done when the test passes.
 
-### OST-201 · Nobody can see what mood is made of across a colony: add the mood-term keys to the alive report
+### OST-201 · Mood terms in the colony report
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OX) · **Public PR:** [#638](https://github.com/danhicks96/ostrog-public-ci/pull/638)
 
-Every mood change in this group of items needs a before/after number. Without one, a retune is judged by feel, which is how a related item's breakdown storm got in. Tracking issue: [#193](https://github.com/danhicks96/ostrog-public-ci/issues/193).
+OST-904 delivered the report. The original seed 5 run on `c1dc4c3` reproduced the historical 600-day baseline. [#193](https://github.com/danhicks96/ostrog-public-ci/issues/193) is complete. Track subsequent mood balance under [#248](https://github.com/danhicks96/ostrog-public-ci/issues/248).
 
 **Acceptance:** Test: `tests/mood.rs::mood_terms_sum_to_mood` (a built person: the clamp of the four terms equals the stored mood after one needs stripe). Done when `ostrog soak --opening --alive --seed 5 --days 600` reproduces seed 5's figures within 2 points (median +1.00, ≥ 0.9 about 64%) and the output is pasted into this issue.
 
