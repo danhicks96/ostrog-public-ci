@@ -1351,7 +1351,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4102 strings (click to open)</summary>
+<details><summary>4106 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4212,42 +4212,46 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:876 | cannot reach the prey |
 | systems/work.rs:876 | path blocked |
 | systems/work.rs:884 | the site or need has changed |
-| systems/work.rs:1271 | chop |
-| systems/work.rs:1353 | mine |
-| systems/work.rs:1355 | iron ore |
-| systems/work.rs:1364 | mine |
-| systems/work.rs:1366 | copper ore |
-| systems/work.rs:1369 | mine |
-| systems/work.rs:1379 | mine |
-| systems/work.rs:1381 | coal |
-| systems/work.rs:1401 | mine |
-| systems/work.rs:1409 | mine |
-| systems/work.rs:1411 | rough gems |
+| systems/work.rs:939 | from a boar's tusk |
+| systems/work.rs:940 | from a wolf's bite |
+| systems/work.rs:941 | from a bear |
+| systems/work.rs:950 | boar |
+| systems/work.rs:950 | wolf |
+| systems/work.rs:950 | bear |
+| systems/work.rs:1292 | chop |
+| systems/work.rs:1374 | mine |
+| systems/work.rs:1376 | iron ore |
+| systems/work.rs:1385 | mine |
+| systems/work.rs:1387 | copper ore |
+| systems/work.rs:1390 | mine |
+| systems/work.rs:1400 | mine |
+| systems/work.rs:1402 | coal |
 | systems/work.rs:1422 | mine |
-| systems/work.rs:1451 | {f} here |
-| systems/work.rs:1470 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1472 |  around a still pool |
-| systems/work.rs:1475 | a cave |
-| systems/work.rs:1550 | dig |
-| systems/work.rs:1566 | a way down |
-| systems/work.rs:1602 | dig |
-| systems/work.rs:1659 | harvest |
-| systems/work.rs:1761 | beating at a fire |
-| systems/work.rs:1773 | poultice |
-| systems/work.rs:1877 | {n} {} |
-| systems/work.rs:1879 |  and  |
-| systems/work.rs:1957 | craft |
-| systems/work.rs:1966 | craft |
-| systems/work.rs:1993 | set with a {gem_name} |
-| systems/work.rs:2047 | cook |
-| systems/work.rs:2060 | cook |
-| systems/work.rs:2123 | from a boar's tusk |
-| systems/work.rs:2125 | from a wolf's bite |
-| systems/work.rs:2141 | hunted |
-| systems/work.rs:2165 | hunt |
-| systems/work.rs:2173 | hunt |
-| systems/work.rs:2316 | set about putting a lamp where they work below |
-| systems/work.rs:2317 | because it is too dark down there to see the rock |
+| systems/work.rs:1430 | mine |
+| systems/work.rs:1432 | rough gems |
+| systems/work.rs:1443 | mine |
+| systems/work.rs:1472 | {f} here |
+| systems/work.rs:1491 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1493 |  around a still pool |
+| systems/work.rs:1496 | a cave |
+| systems/work.rs:1571 | dig |
+| systems/work.rs:1587 | a way down |
+| systems/work.rs:1623 | dig |
+| systems/work.rs:1680 | harvest |
+| systems/work.rs:1782 | beating at a fire |
+| systems/work.rs:1794 | poultice |
+| systems/work.rs:1898 | {n} {} |
+| systems/work.rs:1900 |  and  |
+| systems/work.rs:1978 | craft |
+| systems/work.rs:1987 | craft |
+| systems/work.rs:2014 | set with a {gem_name} |
+| systems/work.rs:2068 | cook |
+| systems/work.rs:2081 | cook |
+| systems/work.rs:2150 | hunted |
+| systems/work.rs:2174 | hunt |
+| systems/work.rs:2182 | hunt |
+| systems/work.rs:2325 | set about putting a lamp where they work below |
+| systems/work.rs:2326 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |

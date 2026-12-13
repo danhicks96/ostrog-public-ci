@@ -932,6 +932,27 @@ fn abort(w: &mut World, i: usize, reason: &str) -> bool {
     true
 }
 
+// Keep the cause in the same row as the species that can inflict it.
+fn encounter_risk(species: crate::agents::Species) -> Option<(f32, &'static str)> {
+    use crate::agents::Species::*;
+    match species {
+        Boar => Some((0.25, "from a boar's tusk")),
+        Wolf => Some((0.35, "from a wolf's bite")),
+        Bear => Some((0.5, "from a bear")),
+        Person | Deer | Hare | Fox | Crow | Duck | Goat | Hart | Bat | Crawler | Burrower
+        | Slime | Rats | Centipede | BlindCaveBear | CaveCroc => None,
+    }
+}
+
+#[test]
+fn an_injury_names_the_animal_that_caused_it() {
+    use crate::agents::Species::*;
+    for (species, name) in [(Boar, "boar"), (Wolf, "wolf"), (Bear, "bear")] {
+        assert!(encounter_risk(species).unwrap().1.contains(name));
+    }
+    assert!(encounter_risk(Deer).is_none());
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -2094,14 +2115,7 @@ fn apply_effect(
             if let Some(j) = caught {
                 let species = w.agents[j].species;
                 let ppos = w.agents[j].pos;
-                // Boar and wolves fight back.
-                let fight = match species {
-                    crate::agents::Species::Boar => 0.25,
-                    crate::agents::Species::Wolf => 0.35,
-                    crate::agents::Species::Bear => 0.5,
-                    _ => 0.0,
-                };
-                if fight > 0.0 {
+                if let Some((fight, cause)) = encounter_risk(species) {
                     let mut r = crate::rng::stream(
                         w.meta.seed,
                         &[crate::rng::purpose::AGENT_BIRTH, 0x4EA4, who.0 as u64, tick],
@@ -2119,11 +2133,6 @@ fn apply_effect(
                             crate::body::Part::ARM_L,
                             crate::body::Part::ARM_R,
                         ][r.gen_range(0..4)];
-                        let cause = if species == crate::agents::Species::Boar {
-                            "from a boar's tusk"
-                        } else {
-                            "from a wolf's bite"
-                        };
                         let beast = w.agents[j].id;
                         crate::systems::health::wound(
                             w,
