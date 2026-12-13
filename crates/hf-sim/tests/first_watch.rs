@@ -262,3 +262,53 @@ fn a_childs_relationship_can_change_which_trade_they_watch() {
         }
     }
 }
+
+#[test]
+fn a_floor_stain_has_a_level_and_does_not_wound_a_bystander() {
+    let mut w = start();
+    let a = w
+        .agents
+        .iter()
+        .find(|a| hf_sim::families::present(a))
+        .unwrap();
+    let pos = a.pos;
+    let who = a.id;
+    let body = a.body.summary();
+    let below = pos.offset(0, 0, -1);
+    spill(&mut w.residue, pos, Kind::Blood, w.meta.tick, 80);
+    spill(&mut w.residue, pos, Kind::Water, w.meta.tick, 30);
+    spill(&mut w.residue, below, Kind::Blood, w.meta.tick, 15);
+    let loaded = load(&w);
+    let marks: std::collections::BTreeMap<_, _> = hf_sim::residue::visible(&loaded)
+        .map(|(p, k, v)| ((p, k), v.amount))
+        .collect();
+    assert_eq!(marks[&(pos, Kind::Blood)], 80);
+    assert_eq!(marks[&(pos, Kind::Water)], 30);
+    assert_eq!(marks[&(below, Kind::Blood)], 15);
+    assert_eq!(
+        loaded
+            .agents
+            .iter()
+            .find(|a| a.id == who)
+            .unwrap()
+            .body
+            .summary(),
+        body
+    );
+}
+
+#[test]
+fn timed_and_ordinary_steps_expire_the_same_deposits() {
+    use hf_sim::time::TICKS_PER_HOUR;
+    let mut w = start();
+    let p = w.meta.founding_site;
+    w.meta.tick -= w.meta.tick % TICKS_PER_HOUR;
+    spill(&mut w.residue, p, Kind::Water, w.meta.tick, 50);
+    w.meta.tick += TICKS_PER_HOUR - 1;
+    let mut profiled = load(&w);
+    w.step();
+    let mut times = vec![0.0; hf_sim::systems::PIPELINE.len()];
+    profiled.step_timed(&mut times);
+    assert!(!w.residue.contains_key(&(p, Kind::Water)));
+    assert_eq!(profiled.residue, w.residue);
+}
