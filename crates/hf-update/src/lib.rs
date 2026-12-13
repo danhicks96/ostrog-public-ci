@@ -35,8 +35,9 @@ pub use staging::{
     UpdateGuard,
 };
 pub use transport::{
-    fetch_archive, fetch_archive_to_file, fetch_manifest, stream_reader_to_file, DownloadProgress,
-    DownloadedArchive, FetchError, MAX_ARCHIVE_BYTES, MAX_MANIFEST_BYTES,
+    fetch_archive, fetch_archive_cancellable, fetch_archive_to_file, fetch_manifest,
+    stream_reader_to_file, DownloadProgress, DownloadedArchive, FetchError, MAX_ARCHIVE_BYTES,
+    MAX_MANIFEST_BYTES,
 };
 
 pub const MANIFEST_SCHEMA: u8 = 1;

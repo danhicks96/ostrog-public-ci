@@ -94,8 +94,13 @@ struct RawSettings {
 }
 
 impl LauncherSettings {
+    fn supports_windows_updates(&self) -> bool {
+        // The signed feed currently contains only the Windows application.
+        self.executable != Path::new("ostrog.x86_64")
+    }
+
     fn game_notice_value(&self) -> Option<String> {
-        if !self.check.enabled {
+        if !self.check.enabled || !self.supports_windows_updates() {
             return None;
         }
         // The version may have changed during the startup update, so read it at spawn.
@@ -288,6 +293,7 @@ pub enum LaunchPlan {
 
 #[derive(Debug)]
 pub enum LauncherError {
+    Cancelled,
     Config(ConfigError),
     Layout(hf_update::LayoutError),
     Fetch(FetchError),
@@ -414,8 +420,50 @@ pub fn append_launcher_log(user_data_dir: &Path, line: &str) -> io::Result<PathB
     Ok(log_path)
 }
 
+// Only the download may be cancelled. Resolve the last chunk / Cancel race
+// atomically so an accepted request can never be followed by a launch.
+#[cfg(any(windows, test))]
+#[derive(Default)]
+struct DownloadGate(std::sync::atomic::AtomicU8);
+
+#[cfg(any(windows, test))]
+impl DownloadGate {
+    const OPEN: u8 = 0;
+    const CANCELLED: u8 = 1;
+    const SEALED: u8 = 2;
+    fn cancel(&self) -> bool {
+        self.0
+            .compare_exchange(
+                Self::OPEN,
+                Self::CANCELLED,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            )
+            .is_ok()
+    }
+    fn cancelled(&self) -> bool {
+        self.0.load(Ordering::Relaxed) == Self::CANCELLED
+    }
+    fn seal(&self) -> bool {
+        self.0.compare_exchange(
+            Self::OPEN,
+            Self::SEALED,
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+        ) != Err(Self::CANCELLED)
+    }
+}
+
 /// Receives live stage transitions and byte-progress updates during `run`.
 pub trait ProgressSink {
+    fn cancelled(&self) -> bool {
+        false
+    }
+    /// Return false if cancellation won the race with verification or startup.
+    fn seal_download(&self) -> bool {
+        !self.cancelled()
+    }
+
     fn on_progress(&mut self, stage: LauncherStage, bytes: u64, total: Option<u64>);
 }
 
@@ -426,6 +474,13 @@ struct LoggingProgressSink<'a, S: ProgressSink + ?Sized> {
 }
 
 impl<S: ProgressSink + ?Sized> ProgressSink for LoggingProgressSink<'_, S> {
+    fn cancelled(&self) -> bool {
+        self.inner.cancelled()
+    }
+    fn seal_download(&self) -> bool {
+        self.inner.seal_download()
+    }
+
     fn on_progress(&mut self, stage: LauncherStage, bytes: u64, total: Option<u64>) {
         // Log stage transitions and final failure messages without spamming every 64 KiB chunk.
         if bytes == 0 || total.is_some_and(|t| bytes == t) {
@@ -475,6 +530,25 @@ pub trait LauncherRuntime {
         on_progress: &mut dyn FnMut(DownloadProgress),
     ) -> Result<DownloadedArchive, FetchError>;
 
+    /// Existing embedders can finish their transfer, but a cancelled result
+    /// must never reach verification or the offline fallback.
+    fn fetch_archive_cancellable(
+        &self,
+        url: &str,
+        config: CheckConfig,
+        keep_going: &mut dyn FnMut(DownloadProgress) -> bool,
+    ) -> Result<DownloadedArchive, FetchError> {
+        let mut active = true;
+        let result = self.fetch_archive(url, config, &mut |p| {
+            active = active && keep_going(p);
+        });
+        if active {
+            result
+        } else {
+            Err(FetchError::Cancelled)
+        }
+    }
+
     fn spawn(&self, executable: &Path, args: &[OsString]) -> io::Result<Child>;
 }
 
@@ -498,6 +572,15 @@ impl LauncherRuntime for SystemRuntime<'_> {
         on_progress: &mut dyn FnMut(DownloadProgress),
     ) -> Result<DownloadedArchive, FetchError> {
         hf_update::fetch_archive(url, config, on_progress)
+    }
+
+    fn fetch_archive_cancellable(
+        &self,
+        url: &str,
+        config: CheckConfig,
+        keep_going: &mut dyn FnMut(DownloadProgress) -> bool,
+    ) -> Result<DownloadedArchive, FetchError> {
+        hf_update::fetch_archive_cancellable(url, config, keep_going)
     }
 
     fn spawn(&self, executable: &Path, args: &[OsString]) -> io::Result<Child> {
@@ -665,6 +748,13 @@ where
         LaunchPlan::StartCurrent {
             reason: LaunchReason::SaveInProgress,
         }
+    } else if !settings.supports_windows_updates()
+        || (has_installed_build && hf_update::validate_version(&installed_version).is_err())
+    {
+        // Mixed-platform packages and local Git builds cannot safely select a release.
+        LaunchPlan::StartCurrent {
+            reason: LaunchReason::Disabled,
+        }
     } else if !settings.check.enabled && has_installed_build {
         match classify_version(settings, &installed_version, now, FetchResult::Offline) {
             Ok(plan) => plan,
@@ -751,9 +841,14 @@ where
                 0,
                 None,
             );
+            if sink.cancelled() {
+                return Err(LauncherError::Cancelled);
+            }
             let download_version = planned_version.clone();
-            let archive_result =
-                runtime.fetch_archive(&manifest.archive_url, settings.check, &mut |progress| {
+            let archive_result = runtime.fetch_archive_cancellable(
+                &manifest.archive_url,
+                settings.check,
+                &mut |progress| {
                     sink.on_progress(
                         LauncherStage::Downloading {
                             version: download_version.clone(),
@@ -761,7 +856,12 @@ where
                         progress.bytes_downloaded,
                         progress.total_bytes,
                     );
-                });
+                    !sink.cancelled()
+                },
+            );
+            if !sink.seal_download() || matches!(archive_result, Err(FetchError::Cancelled)) {
+                return Err(LauncherError::Cancelled);
+            }
             let archive = match archive_result {
                 Ok(archive) => archive,
                 Err(error) => {
@@ -991,6 +1091,9 @@ where
     R: LauncherRuntime + ?Sized,
     S: ProgressSink + ?Sized,
 {
+    if !sink.seal_download() {
+        return Err(LauncherError::Cancelled);
+    }
     if !settings.has_installed_build() {
         sink.on_progress(
             LauncherStage::Failure {
@@ -1575,6 +1678,103 @@ mod tests {
             hf_update::godot_user_dir_for("windows", env(&[]), "Ostrog"),
             None
         );
+    }
+
+    #[test]
+    fn cancellation_prevents_install_and_fallback_even_on_the_final_chunk() {
+        struct Sink {
+            gate: DownloadGate,
+            remaining: usize,
+        }
+        impl ProgressSink for Sink {
+            fn cancelled(&self) -> bool {
+                self.gate.cancelled()
+            }
+            fn seal_download(&self) -> bool {
+                self.gate.seal()
+            }
+            fn on_progress(&mut self, stage: LauncherStage, _: u64, _: Option<u64>) {
+                if matches!(stage, LauncherStage::Downloading { .. }) {
+                    if self.remaining == 0 {
+                        assert!(self.gate.cancel());
+                    } else {
+                        self.remaining -= 1;
+                    }
+                }
+                assert!(!matches!(
+                    stage,
+                    LauncherStage::Launching | LauncherStage::Installing | LauncherStage::Verifying
+                ));
+            }
+        }
+        for (remaining, fail, installed) in [
+            (0, false, true),
+            (1, false, true),
+            (2, false, true),
+            (1, true, true),
+            (1, false, false),
+        ] {
+            let tree = TempTree::new("cancel");
+            let mut cfg = settings();
+            cfg.application_dir = tree.path().join("app");
+            cfg.user_data_dir = tree.path().join("data");
+            if installed {
+                fs::create_dir_all(&cfg.application_dir).unwrap();
+                fs::write(cfg.installed_executable_path(), b"old").unwrap();
+            }
+            let (manifest, archive, key) = signed_archive();
+            cfg.public_key = key;
+            let mut runtime = TestRuntime::with_manifest(manifest, archive);
+            if fail {
+                runtime.archive_error = Some("lost connection".to_owned());
+            }
+            let mut sink = Sink {
+                remaining,
+                gate: DownloadGate::default(),
+            };
+            let result = run_with_runtime_and_progress(&cfg, 100, vec![], &runtime, &mut sink);
+            assert!(matches!(result, Err(LauncherError::Cancelled)));
+            assert_eq!(runtime.spawn_calls.get(), 0);
+            if installed {
+                assert_eq!(fs::read(cfg.installed_executable_path()).unwrap(), b"old");
+            } else {
+                assert!(!cfg.application_dir.exists());
+            }
+            assert!(!tree.path().join(".ostrog-update/backup").exists());
+        }
+        let gate = DownloadGate::default();
+        assert!(gate.seal());
+        assert!(!gate.cancel());
+        assert!(gate.seal());
+    }
+
+    #[test]
+    fn local_git_build_and_legacy_linux_package_ignore_windows_releases() {
+        for (exe, version) in [("ostrog.exe", "abc723d"), ("ostrog.x86_64", "1.2.3")] {
+            let tree = TempTree::new("local");
+            let mut cfg = settings();
+            cfg.application_dir = tree.path().join("app");
+            cfg.user_data_dir = tree.path().join("data");
+            cfg.executable = exe.into();
+            cfg.current_version = version.to_owned();
+            fs::create_dir_all(&cfg.application_dir).unwrap();
+            fs::write(cfg.installed_executable_path(), b"local").unwrap();
+            fs::write(cfg.application_dir.join("VERSION"), version).unwrap();
+            let (manifest, archive, key) = signed_archive();
+            cfg.public_key = key;
+            let runtime = TestRuntime::with_manifest(manifest, archive);
+            assert!(cfg.game_notice_value().is_none());
+            let result = run_with_runtime(&cfg, 100, vec![], &runtime).unwrap();
+            assert!(matches!(
+                result,
+                LaunchOutcome::StartedCurrent {
+                    reason: LaunchReason::Disabled,
+                    ..
+                }
+            ));
+            assert_eq!(runtime.spawn_calls.get(), 1);
+            assert_eq!(fs::read(cfg.installed_executable_path()).unwrap(), b"local");
+        }
     }
 
     #[test]
