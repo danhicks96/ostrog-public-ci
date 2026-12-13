@@ -45,12 +45,12 @@ cp target/release/hf-launcher releases/ostrog-linux-x86_64-portable/ostrog-launc
 cp target/x86_64-pc-windows-msvc/release/hf-launcher.exe \
   releases/ostrog-windows-x64-portable/ostrog-launcher.exe
 cat > releases/ostrog-linux-x86_64-portable/launcher.toml <<EOF
-manifest_url = "$MANIFEST_URL"
+manifest_url = ""
 public_key = "$PUBLIC_KEY"
 current_version = "$VERSION"
 channel = "stable"
 timeout_seconds = 10
-check_enabled = true
+check_enabled = false
 deferred_until = 0
 application_dir = "app"
 user_data_dir = "data"

@@ -19,8 +19,8 @@
 #![allow(clippy::upper_case_acronyms, clippy::type_complexity)]
 
 use crate::{
-    append_launcher_log, run_with_progress, LaunchOutcome, LauncherError, LauncherSettings,
-    LauncherStage, ProgressSink,
+    append_launcher_log, run_with_progress, DownloadGate, LaunchOutcome, LauncherError,
+    LauncherSettings, LauncherStage, ProgressSink,
 };
 use flate2::{write::ZlibEncoder, Compression};
 use std::{
@@ -31,7 +31,6 @@ use std::{
     path::{Path, PathBuf},
     ptr::{null, null_mut},
     sync::{
-        atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, Sender},
         Arc, Mutex, OnceLock,
     },
@@ -332,8 +331,9 @@ struct WindowSharedState {
     total: Option<u64>,
     download_started: Option<Instant>,
     heartbeat_tick: u64,
-    cancel_requested: Arc<AtomicBool>,
+    download_gate: Arc<DownloadGate>,
     rx: Option<Receiver<WorkerEvent>>,
+    close_when_done: bool,
     worker_running: bool,
     launching_hold_ticks: u32,
     exit_result: Result<(), String>,
@@ -351,12 +351,19 @@ static GLOBAL_STATE: OnceLock<Mutex<WindowSharedState>> = OnceLock::new();
 
 struct ChannelProgressSink {
     tx: Sender<WorkerEvent>,
-    cancel_requested: Arc<AtomicBool>,
+    download_gate: Arc<DownloadGate>,
 }
 
 impl ProgressSink for ChannelProgressSink {
+    fn cancelled(&self) -> bool {
+        self.download_gate.cancelled()
+    }
+    fn seal_download(&self) -> bool {
+        self.download_gate.seal()
+    }
+
     fn on_progress(&mut self, stage: LauncherStage, bytes: u64, total: Option<u64>) {
-        if self.cancel_requested.load(Ordering::Relaxed) {
+        if self.cancelled() {
             return;
         }
         let _ = self.tx.send(WorkerEvent::Progress(WorkerUpdate {
@@ -369,8 +376,8 @@ impl ProgressSink for ChannelProgressSink {
 
 fn spawn_worker(state: &mut WindowSharedState) {
     let (tx, rx) = mpsc::channel();
-    let cancel = Arc::new(AtomicBool::new(false));
-    state.cancel_requested = cancel.clone();
+    let cancel = Arc::new(DownloadGate::default());
+    state.download_gate = cancel.clone();
     state.rx = Some(rx);
     state.worker_running = true;
     state.download_started = None;
@@ -383,12 +390,12 @@ fn spawn_worker(state: &mut WindowSharedState) {
     std::thread::spawn(move || {
         let mut sink = ChannelProgressSink {
             tx: tx.clone(),
-            cancel_requested: cancel.clone(),
+            download_gate: cancel.clone(),
         };
         let outcome = run_with_progress(&settings, now, game_args, &mut sink);
-        if cancel.load(Ordering::Relaxed) {
+        if matches!(outcome, Err(LauncherError::Cancelled)) {
             let _ = append_launcher_log(&settings.user_data_dir, "user cancelled download");
-            let _ = tx.send(WorkerEvent::Done(Err("cancelled by user".into())));
+            let _ = tx.send(WorkerEvent::Done(Err("Download cancelled".into())));
             return;
         }
         match outcome {
@@ -723,6 +730,9 @@ unsafe extern "system" fn wnd_proc(
                     for ev in events {
                         match ev {
                             WorkerEvent::Progress(update) => {
+                                if state.download_gate.cancelled() {
+                                    continue;
+                                }
                                 if matches!(update.stage, LauncherStage::Downloading { .. })
                                     && state.download_started.is_none()
                                 {
@@ -734,6 +744,12 @@ unsafe extern "system" fn wnd_proc(
                             }
                             WorkerEvent::Done(result) => {
                                 state.worker_running = false;
+                                if state.download_gate.cancelled() {
+                                    state.stage = LauncherStage::Failure {
+                                        message: "Download cancelled".into(),
+                                    };
+                                }
+                                should_close = state.close_when_done;
                                 state.exit_result = result;
                                 disconnected = true;
                             }
@@ -764,13 +780,14 @@ unsafe extern "system" fn wnd_proc(
                 BTN_CANCEL_ID => {
                     if let Some(lock) = GLOBAL_STATE.get() {
                         if let Ok(mut state) = lock.lock() {
-                            state.cancel_requested.store(true, Ordering::Relaxed);
-                            state.worker_running = false;
-                            state.rx = None;
-                            state.stage = LauncherStage::Failure {
-                                message: "Download cancelled".into(),
-                            };
-                            state.exit_result = Err("Download cancelled".into());
+                            if state.worker_running
+                                && matches!(state.stage, LauncherStage::Downloading { .. })
+                                && state.download_gate.cancel()
+                            {
+                                state.stage = LauncherStage::Failure {
+                                    message: "Cancelling download…".into(),
+                                };
+                            }
                             sync_buttons(&state);
                         }
                     }
@@ -826,8 +843,12 @@ unsafe extern "system" fn wnd_proc(
         }
         WM_CLOSE => {
             if let Some(lock) = GLOBAL_STATE.get() {
-                if let Ok(state) = lock.lock() {
-                    state.cancel_requested.store(true, Ordering::Relaxed);
+                if let Ok(mut state) = lock.lock() {
+                    if state.worker_running {
+                        state.close_when_done = true;
+                        state.download_gate.cancel();
+                        return 0;
+                    }
                 }
             }
             DestroyWindow(hwnd);
@@ -970,8 +991,9 @@ pub fn run_windowed(
             total: None,
             download_started: None,
             heartbeat_tick: 0,
-            cancel_requested: Arc::new(AtomicBool::new(false)),
+            download_gate: Arc::new(DownloadGate::default()),
             rx: None,
+            close_when_done: false,
             worker_running: false,
             launching_hold_ticks: 0,
             exit_result: Ok(()),
@@ -1029,8 +1051,9 @@ pub fn dump_stage_screenshots(
             total: None,
             download_started: None,
             heartbeat_tick: 1,
-            cancel_requested: Arc::new(AtomicBool::new(false)),
+            download_gate: Arc::new(DownloadGate::default()),
             rx: None,
+            close_when_done: false,
             worker_running: true,
             launching_hold_ticks: 0,
             exit_result: Ok(()),

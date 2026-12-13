@@ -82,6 +82,7 @@ impl Drop for DownloadedArchive {
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum FetchError {
+    Cancelled,
     InvalidUrl(String),
     InvalidConfig(PolicyError),
     Transport(String),
@@ -139,15 +140,38 @@ pub fn fetch_archive_to_file<F>(
 where
     F: FnMut(DownloadProgress),
 {
-    let response = get_response(url, config)?;
-    let expected_total = parse_content_length(response.header("Content-Length"))?;
-    let mut reader = response.into_reader();
-    stream_reader_to_file(
-        &mut reader,
+    let mut on_progress = on_progress;
+    download_to_file(url, config, destination, |progress| {
+        on_progress(progress);
+        true
+    })
+}
+
+/// Stop streaming and remove the partial file when the observer returns false.
+pub fn fetch_archive_cancellable(
+    url: &str,
+    config: CheckConfig,
+    keep_going: impl FnMut(DownloadProgress) -> bool,
+) -> Result<DownloadedArchive, FetchError> {
+    let path = next_temp_archive_path();
+    let bytes = download_to_file(url, config, &path, keep_going)?;
+    Ok(DownloadedArchive { path, bytes })
+}
+
+fn download_to_file(
+    url: &str,
+    config: CheckConfig,
+    destination: &Path,
+    keep_going: impl FnMut(DownloadProgress) -> bool,
+) -> Result<u64, FetchError> {
+    let response = get_response(url, config, RequestKind::Archive)?;
+    let expected = parse_content_length(response.header("Content-Length"))?;
+    stream_while(
+        &mut response.into_reader(),
         destination,
-        expected_total,
+        expected,
         MAX_ARCHIVE_BYTES,
-        on_progress,
+        keep_going,
     )
 }
 
@@ -165,6 +189,19 @@ where
     R: Read + ?Sized,
     F: FnMut(DownloadProgress),
 {
+    stream_while(reader, destination, expected_total, maximum, |progress| {
+        on_progress(progress);
+        true
+    })
+}
+
+fn stream_while<R: Read + ?Sized>(
+    reader: &mut R,
+    destination: &Path,
+    expected_total: Option<u64>,
+    maximum: u64,
+    mut keep_going: impl FnMut(DownloadProgress) -> bool,
+) -> Result<u64, FetchError> {
     if let Some(total) = expected_total {
         if total > maximum {
             return Err(FetchError::ResponseTooLarge { maximum });
@@ -214,10 +251,14 @@ where
             return Err(FetchError::Io(error.to_string()));
         }
         downloaded = next_total;
-        on_progress(DownloadProgress {
+        if !keep_going(DownloadProgress {
             bytes_downloaded: downloaded,
             total_bytes: expected_total,
-        });
+        }) {
+            drop(file);
+            let _ = fs::remove_file(destination);
+            return Err(FetchError::Cancelled);
+        }
     }
 
     if let Some(expected) = expected_total {
@@ -237,11 +278,15 @@ where
         return Err(FetchError::Io(error.to_string()));
     }
 
-    if downloaded == 0 {
-        on_progress(DownloadProgress {
+    if downloaded == 0
+        && !keep_going(DownloadProgress {
             bytes_downloaded: 0,
             total_bytes: expected_total,
-        });
+        })
+    {
+        drop(file);
+        let _ = fs::remove_file(destination);
+        return Err(FetchError::Cancelled);
     }
 
     Ok(downloaded)
@@ -273,15 +318,34 @@ fn parse_content_length(header: Option<&str>) -> Result<Option<u64>, FetchError>
     Ok(Some(parsed))
 }
 
-fn get_response(url: &str, config: CheckConfig) -> Result<ureq::Response, FetchError> {
+enum RequestKind {
+    Manifest,
+    Archive,
+}
+
+fn agent(timeout: Duration, kind: RequestKind) -> ureq::Agent {
+    let builder = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout_connect(timeout);
+    // An archive can take minutes on a healthy connection. Bound inactivity
+    // on each read/write, while the small manifest retains its total deadline.
+    match kind {
+        RequestKind::Manifest => builder.timeout(timeout),
+        RequestKind::Archive => builder.timeout_read(timeout).timeout_write(timeout),
+    }
+    .build()
+}
+
+fn get_response(
+    url: &str,
+    config: CheckConfig,
+    kind: RequestKind,
+) -> Result<ureq::Response, FetchError> {
     validate_url(url)?;
     config.validate().map_err(FetchError::InvalidConfig)?;
 
     let timeout = Duration::from_secs(u64::from(config.timeout_seconds));
-    let agent = ureq::AgentBuilder::new()
-        .timeout(timeout)
-        .redirects(0)
-        .build();
+    let agent = agent(timeout, kind);
     let response = match agent.get(url).call() {
         Ok(response) => response,
         Err(ureq::Error::Status(status, _)) => return Err(FetchError::HttpStatus(status)),
@@ -294,7 +358,7 @@ fn get_response(url: &str, config: CheckConfig) -> Result<ureq::Response, FetchE
 }
 
 fn fetch_bytes(url: &str, config: CheckConfig, maximum: u64) -> Result<Vec<u8>, FetchError> {
-    let response = get_response(url, config)?;
+    let response = get_response(url, config, RequestKind::Manifest)?;
     let mut reader = response.into_reader();
     read_bounded(&mut reader, maximum)
 }
@@ -362,6 +426,57 @@ mod tests {
                     Err(io::Error::from(*kind))
                 }
             }
+        }
+    }
+
+    #[test]
+    fn cancelling_the_first_chunk_removes_the_partial_file() {
+        let path = next_temp_archive_path();
+        let mut data = &vec![0u8; 200_000][..];
+        let result = stream_while(&mut data, &path, None, 200_000, |_| false);
+        assert!(matches!(result, Err(FetchError::Cancelled)));
+        assert!(!data.is_empty());
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn archive_allows_steady_progress_beyond_timeout_but_not_stalls() {
+        use std::{net::TcpListener, thread};
+        for stall in [false, true] {
+            let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let url = format!("http://{}/", listener.local_addr().unwrap());
+            let server = thread::spawn(move || {
+                let (mut socket, _) = listener.accept().unwrap();
+                let _ = socket.read(&mut [0; 4096]).unwrap();
+                socket
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\na",
+                    )
+                    .unwrap();
+                for _ in 0..4 {
+                    thread::sleep(Duration::from_millis(if stall { 1500 } else { 350 }));
+                    if socket.write_all(b"b").is_err() || stall {
+                        break;
+                    }
+                }
+            });
+            // Test the production agent directly, keeping public HTTPS validation intact.
+            let mut response = agent(Duration::from_secs(1), RequestKind::Archive)
+                .get(&url)
+                .call()
+                .unwrap()
+                .into_reader();
+            let path = next_temp_archive_path();
+            let result = stream_reader_to_file(&mut response, &path, Some(5), 5, |_| {});
+            if stall {
+                assert!(matches!(result, Err(FetchError::Transport(_))));
+                assert!(!path.exists());
+            } else {
+                assert_eq!(result.unwrap(), 5);
+                assert_eq!(fs::read(&path).unwrap(), b"abbbb");
+                fs::remove_file(path).unwrap();
+            }
+            server.join().unwrap();
         }
     }
 

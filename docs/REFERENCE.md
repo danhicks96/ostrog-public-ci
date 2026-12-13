@@ -331,7 +331,7 @@ Footage has no wrapper script; call the client directly with `--footage=DIR --ev
 
 | Script | What it does |
 |---|---|
-| `tools/package.sh [VERSION]` | Builds the app and portable packages using prepared binaries, templates and external configuration. |
+| `tools/package.sh [VERSION]` | Builds the app and portable packages using prepared binaries, templates and external configuration. The Linux launcher skips Windows updates. A development build with a Git hash for its version starts locally without checking the release feed. |
 | `tools/package_linux.sh [VERSION]` | internal Linux x86_64 rehearsal using the native release bridge and launcher plus the 4.6.3 Linux template. Checks the separate `ostrog.pck` header and writes the two existing Linux tar layouts and their `SHA256SUMS` to `releases/linux/<version>/`. Set `OSTROG_LINUX_RELEASE_ROOT` to use a separate output root. The portable config has no update URL and disables update checks. See [the rehearsal workflow](../CONTRIBUTING.md#linux-package-rehearsal). |
 | [Windows packaging](../tools/package_windows.sh) | Check the script prerequisites and use the [release acceptance criteria](DEFINITION_OF_DONE.md) before distribution. |
 
