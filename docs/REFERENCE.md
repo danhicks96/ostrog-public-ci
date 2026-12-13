@@ -1349,7 +1349,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4077 strings (click to open)</summary>
+<details><summary>4079 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3179,8 +3179,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/feelings.rs:34 | glad |
 | mind/feelings.rs:35 | in awe |
 | mind/feelings.rs:36 | ashamed |
-| mind/learning.rs:101 | a scream |
-| mind/learning.rs:102 | tools at work |
+| mind/learning.rs:104 | a scream |
+| mind/learning.rs:105 | tools at work |
+| mind/learning.rs:106 | singing |
 | mind/problems.rs:45 | dangerous water |
 | mind/problems.rs:46 | flooding |
 | mind/problems.rs:47 | food spoiling |
@@ -3993,20 +3994,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/perceive.rs:755 | activity |
 | systems/perceive.rs:934 | water |
 | systems/perceive.rs:936 | water |
-| systems/perceive.rs:1229 | old age |
-| systems/perceive.rs:1229 | starvation |
-| systems/perceive.rs:1229 | thirst |
-| systems/perceive.rs:1229 | fever |
-| systems/perceive.rs:1229 | poisoning |
-| systems/perceive.rs:1229 | bled out |
-| systems/perceive.rs:1229 | froze |
-| systems/perceive.rs:1230 | turned to stone |
-| systems/perceive.rs:1380 | cry · low interest |
-| systems/perceive.rs:1381 | cry · curiosity |
-| systems/perceive.rs:1382 | cry · concern |
-| systems/perceive.rs:1383 | cry |
-| systems/perceive.rs:1386 | cry |
-| systems/perceive.rs:1389 | workshop |
+| systems/perceive.rs:1230 | old age |
+| systems/perceive.rs:1230 | starvation |
+| systems/perceive.rs:1230 | thirst |
+| systems/perceive.rs:1230 | fever |
+| systems/perceive.rs:1230 | poisoning |
+| systems/perceive.rs:1230 | bled out |
+| systems/perceive.rs:1230 | froze |
+| systems/perceive.rs:1231 | turned to stone |
+| systems/perceive.rs:1412 | cry · low interest |
+| systems/perceive.rs:1413 | cry · curiosity |
+| systems/perceive.rs:1414 | cry · concern |
+| systems/perceive.rs:1415 | cry |
+| systems/perceive.rs:1418 | cry |
+| systems/perceive.rs:1424 | singing |
+| systems/perceive.rs:1426 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
