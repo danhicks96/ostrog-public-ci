@@ -1351,7 +1351,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4102 strings (click to open)</summary>
+<details><summary>4103 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1690,20 +1690,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | crossing.rs:327 |   ·  {} is searching |
 | crossing.rs:334 |  / [b]{}[/b] / Ten stepped through together. Only three arrived at the stone. /  |
 | crossing.rs:343 | All three learned what became of the seven. Their lives in the region continue. /  |
-| crossing.rs:350 | a companion |
-| crossing.rs:357 | died |
-| crossing.rs:359 | knows all seven accounts |
-| crossing.rs:361 | searching |
-| crossing.rs:363 | still seeking answers |
-| crossing.rs:367 |  / [b]{}[/b]  ·  {state}  ·  {} accounts |
-| crossing.rs:372 | Search walks begun  ·  {} |
-| crossing.rs:379 | was seen alive |
-| crossing.rs:381 | had died |
-| crossing.rs:385 | firsthand |
-| crossing.rs:389 | from {} on day {learned} |
-| crossing.rs:392 | from {} on day {learned}, first seen by {} |
-| crossing.rs:398 | {} {fate}  ·  day {day}  ·  {source} |
-| crossing.rs:410 | Unverified leads  ·  {leads} |
+| crossing.rs:348 | a companion |
+| crossing.rs:354 | died |
+| crossing.rs:356 | away |
+| crossing.rs:358 | knows all seven accounts |
+| crossing.rs:360 | searching |
+| crossing.rs:362 | still seeking answers |
+| crossing.rs:366 |  / [b]{}[/b]  ·  {state}  ·  {} accounts |
+| crossing.rs:371 | Search walks begun  ·  {} |
+| crossing.rs:378 | was seen alive |
+| crossing.rs:380 | had died |
+| crossing.rs:384 | firsthand |
+| crossing.rs:388 | from {} on day {learned} |
+| crossing.rs:391 | from {} on day {learned}, first seen by {} |
+| crossing.rs:397 | {} {fate}  ·  day {day}  ·  {source} |
+| crossing.rs:409 | Unverified leads  ·  {leads} |
 | culture.rs:98 | oak |
 | culture.rs:99 | birch |
 | culture.rs:100 | pine |

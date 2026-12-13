@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Keep travellers in the record (#1132, #1149)
+
+A founder on the road retains their place and named accounts in the Missing Seven journal. The inspector can read their life before the crossing from the travelling party. A lookup that finds nobody leaves the cache untouched, so coming home never leaves a blank history behind.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
