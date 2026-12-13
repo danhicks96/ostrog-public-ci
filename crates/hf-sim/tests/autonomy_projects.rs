@@ -740,3 +740,90 @@ fn a_shower_that_ended_by_morning_can_still_prompt_work() {
         );
     }
 }
+
+#[test]
+fn even_a_rested_sleeper_woken_by_rain_can_take_cover_at_night() {
+    let mut w = camp(1);
+    rain(&mut w);
+    w.meta.tick = TICKS_PER_DAY * 30 + 2 * TICKS_PER_HOUR;
+    let dry = HOME.offset(1, 0, 0);
+    w.roofs.insert(
+        dry,
+        hf_sim::building::Roof {
+            material: Material::WOOD,
+            quality: 0.5,
+            built: 0,
+            snow: 0.0,
+        },
+    );
+    w.agents[0].activity = Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + TICKS_PER_HOUR * 3,
+    };
+    w.agents[0].activity_ticks = (TICKS_PER_HOUR / 4 - 1) as u32;
+    w.agents[0].needs.rest = 0.95;
+    hf_sim::systems::act::step(&mut w);
+    assert!(!w.agents[0].activity.is_asleep());
+    for _ in 0..=w.agents[0].idle_ticks {
+        w.meta.tick += 1;
+        decide::step(&mut w);
+    }
+    assert!(
+        matches!(w.agents[0].activity, Activity::Going {to,..} if to == dry),
+        "{:?}",
+        w.agents[0].activity
+    );
+}
+
+#[test]
+fn rain_checks_the_communal_bed_actually_used_at_home() {
+    for (used, finished, local, expect_order) in [
+        (true, true, true, false),
+        (false, true, true, true),
+        (true, false, true, true),
+        (true, true, false, true),
+    ] {
+        let mut w = camp(1);
+        rain(&mut w);
+        stock(&mut w, Item::Log, 2);
+        stock(&mut w, Item::Hide, 2);
+        let id = w.alloc_structure_id();
+        let pos = if local {
+            HOME.offset(15, 0, 0)
+        } else {
+            HOME.offset(29, 29, 0)
+        };
+        w.structures.push(hf_sim::structures::Structure {
+            id,
+            kind: Place::Bed,
+            pos,
+            material: Material::WOOD,
+            progress: if finished { 1.0 } else { 0.5 },
+            active: false,
+            condition: 1.0,
+            owner: None,
+            quality: 0.5,
+        });
+        w.roofs.insert(
+            pos,
+            hf_sim::building::Roof {
+                material: Material::WOOD,
+                quality: 0.5,
+                built: 0,
+                snow: 0.0,
+            },
+        );
+        if !local {
+            w.found_community(pos);
+        }
+        w.agents[0].last_bed = used.then_some(id);
+        initiative::step(&mut w);
+        assert_eq!(
+            w.designations
+                .iter()
+                .any(|d| matches!(d.kind, Job::BuildStructure(k,_) if k.shelters_sleeper())),
+            expect_order,
+            "used={used} finished={finished} local={local}"
+        );
+    }
+}

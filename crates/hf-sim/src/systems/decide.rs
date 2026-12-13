@@ -2957,7 +2957,9 @@ fn choose(
     if let Some(t) = dry_spot {
         // Short-term shelter competes with work and food. Sleep gets its own
         // destination below, so taking cover need not waste an hour loitering.
-        if !night && rest_p <= 0.6 && a.wet > 0.0 {
+        // A soaked sleeper may wake past the point of wanting another sleep.
+        // Let them take cover without sending a rested person back to bed.
+        if (!night && rest_p <= 0.6 && a.wet > 0.0) || (night && rest_p <= 0.15 && a.wet >= 0.35) {
             consider((0.6 + a.wet) * dist_discount(t), Goal::Warm(t));
         }
     }

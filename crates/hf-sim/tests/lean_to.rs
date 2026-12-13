@@ -134,3 +134,40 @@ fn a_struck_bark_shelter_cannot_create_hides() {
     assert_eq!(ground(&w, ItemKind::Log, at), logs + 1);
     assert_eq!(ground(&w, ItemKind::Hide, at), hides);
 }
+
+#[test]
+fn a_communal_bed_must_remain_usable_before_striking_the_shelter() {
+    for lost in [false, true] {
+        let (mut w, who, id, _) = camp(true);
+        w.policy = hf_sim::policy::DecisionPolicy::enhanced();
+        let bed = w
+            .structures
+            .iter_mut()
+            .find(|s| s.kind == StructureKind::Bed)
+            .unwrap();
+        bed.owner = None;
+        let pos = bed.pos;
+        let bid = bed.id;
+        let wall = pos.offset(1, 0, 0);
+        let before = w.grid.get(wall);
+        w.grid.set(wall, hf_sim::world::Tile::solid(Material::WOOD));
+        w.roofs.insert(
+            pos,
+            hf_sim::building::Roof {
+                material: Material::WOOD,
+                quality: 0.5,
+                built: 0,
+                snow: 0.0,
+            },
+        );
+        w.agents.iter_mut().find(|a| a.id == who).unwrap().last_bed = Some(bid);
+        let t = run_until(&mut w, 0, 2, 8);
+        assert!(w.spare_lean_tos.contains_key(&id));
+        if lost {
+            w.grid.set(wall, before);
+        }
+        run_until(&mut w, t, 4, 8);
+        assert_eq!(w.roofs.contains_key(&pos), !lost);
+        assert_eq!(w.structures.iter().any(|s| s.id == id), lost);
+    }
+}
