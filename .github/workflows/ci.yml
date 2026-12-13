@@ -132,7 +132,20 @@ jobs:
       - name: Run the assigned nextest slice
         env:
           NEXTEST_SLICE: ${{ matrix.shard }}
-        run: cargo nextest run --workspace --profile default --test-threads 2 --partition "slice:$NEXTEST_SLICE/3"
+        shell: bash
+        run: |
+          # Keep the nextest exit code. Surface failing test names in the check
+          # even when the runner log archive is unavailable.
+          log="$RUNNER_TEMP/nextest-$NEXTEST_SLICE.log"
+          cargo nextest run --workspace --profile default --test-threads 2 --partition "slice:$NEXTEST_SLICE/3" --color never 2>&1 | tee "$log" || {
+            rc=$?
+            awk '/^[[:space:]]*(FAIL|TIMEOUT|ABORT)[[:space:]]+\[.*\]/ && !seen[$NF]++ && n++ < 10 {
+              gsub(/%/, "%25")
+              gsub(/\r/, "%0D")
+              print "::error title=Failed Rust test::" $0
+            }' "$log"
+            exit "$rc"
+          }
       - run: cargo test --workspace --doc
         if: matrix.shard == 1
       - name: README tables
