@@ -374,8 +374,8 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
     );
 }
 
-/// How many times `who` said they fished the ice though afraid of it.
-fn fished_afraid(w: &World, who: AgentId) -> usize {
+/// How many times `who` set out to fish on the ice though afraid of it.
+fn set_out_afraid(w: &World, who: AgentId) -> usize {
     w.events
         .pending
         .iter()
@@ -383,7 +383,7 @@ fn fished_afraid(w: &World, who: AgentId) -> usize {
             e.severity == Severity::Minor
                 && matches!(&e.kind, EventKind::Chose { agent, what, because }
                     if *agent == who
-                        && what == "fished the ice"
+                        && what == "set out to fish on the ice"
                         && because == "though afraid of it, with nothing else to eat")
         })
         .count()
@@ -405,13 +405,26 @@ fn the_starving_still_fish_the_ice_and_say_they_were_afraid() {
     w.items.retain(|it| !it.kind.is_food());
     w.designations.clear();
     let order = post_fishing(w, p.spot);
+    // Keep this order competitive after its first planning failure.
+    w.designations[0].priority = 9;
     let cid = w.agents[seer].community.expect("one of the valley");
     let days = hf_sim::systems::settlement::food_days(w, cid);
     assert!(days < 1.0, "the stores hold {days} days");
     let id = w.agents[seer].id;
     w.trace_why(Some(id));
     let day = w.meta.tick / TICKS_PER_DAY;
-    for n in 0..2 {
+    // First the order scores, but the bank has no place to stand. Then open it,
+    // interrupt one real plan, and let the next one finish the same day.
+    let bank = w.grid.clone();
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            use hf_sim::world::{Material, Tile};
+            w.grid
+                .set(p.spot.offset(dx, dy, 0), Tile::solid(Material::STONE_BLOCK));
+        }
+    }
+    for n in 0..3 {
+        w.reservations.release_all(id);
         let a = &mut w.agents[seer];
         a.needs.hunger = 0.2;
         a.activity = Activity::Idle;
@@ -439,14 +452,46 @@ fn the_starving_still_fish_the_ice_and_say_they_were_afraid() {
         assert_eq!(chosen.what, "work: fishing", "decision {n}: {c:#?}");
         assert_eq!(chosen.fear, 1.0, "not held back: {chosen:?}");
         assert!(!c.because.join("; ").contains("afraid x"));
-        w.meta.tick += TICKS_PER_HOUR;
+        if n == 0 {
+            assert!(matches!(
+                w.agents[seer].activity,
+                Activity::Loitering { .. }
+            ));
+            assert!(!w.events.pending.iter().any(|e| matches!(&e.kind,
+                EventKind::Chose{agent, because, ..} if *agent==id && because.contains("though afraid"))));
+            w.grid = bank.clone();
+        } else {
+            assert!(
+                matches!(&w.agents[seer].activity, Activity::Working {plan} if plan.designation == order)
+            );
+            assert_eq!(set_out_afraid(w, id), 1);
+        }
+        assert!(!w
+            .events
+            .pending
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::Fished{agent,..} if agent==id)));
+        if n < 2 {
+            w.meta.tick += TICKS_PER_HOUR;
+        }
     }
     assert_eq!(w.meta.tick / TICKS_PER_DAY, day, "both on the one day");
     assert_eq!(
-        fished_afraid(w, id),
+        set_out_afraid(w, id),
         1,
         "said once that day, not at each decision"
     );
+    for _ in 0..TICKS_PER_HOUR * 6 {
+        hold_frozen(w, -5.0);
+        w.step();
+        if w.last_events
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::Fished{agent,ice:true,..} if agent==id))
+        {
+            return;
+        }
+    }
+    panic!("the second plan never reached the fishing action");
 }
 
 /// OST-352 (#123): grown people of the opening, settled down with middling dispositions,
