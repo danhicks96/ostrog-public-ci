@@ -323,6 +323,9 @@ pub enum EventKind {
         agent: AgentId,
         structure: StructureId,
         at: TilePos,
+        /// Captured at completion. Tile work and older records have no furniture kind.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        made: Option<crate::structures::StructureKind>,
     },
     Mined {
         agent: AgentId,

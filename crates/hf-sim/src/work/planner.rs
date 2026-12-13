@@ -658,6 +658,8 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Engrave => "carving the wall".into(),
             DesignationKind::Craft(_) => format!("making {}", d.label()),
             DesignationKind::Tend(_) => "tending the sick".into(),
+            DesignationKind::BeatOut => d.label(),
+            DesignationKind::BuildStructure(kind, _) => format!("building the {}", kind.noun()),
             DesignationKind::Douse => "fighting the fire".into(),
             DesignationKind::FetchWater => "fetching water".into(),
             _ => format!("building the {}", d.label()),

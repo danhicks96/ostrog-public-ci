@@ -519,7 +519,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Foraged | foraged | Minor | {agent} gathered food. |
 | Harvested | harvested | Minor | {agent} harvested a crop. |
 | Hauled | hauled | Trace, Minor | {agent} carried goods to the stockpile. |
-| Built | built | Trace | {k} / {agent} finished the {what}. / {agent} finished building. / cooking pot / carpenter's bench |
+| Built | built | Trace | {agent} finished the {kind}. / {agent} finished building. |
 | Mined | mined | Notable | {agent} struck {f} while mining. / {agent} mined rock. |
 | Cooked | cooked | Minor | {agent} cooked a meal. |
 | Talked | talked | Minor | {a} and {b} talked {how}. / warmly / a while |
@@ -927,6 +927,8 @@ Shown as the activity of someone working. `{label}` is the designation label (ne
 | Engrave | carving the wall |
 | Craft | making {label} |
 | Tend | tending the sick |
+| BeatOut |  |
+| BuildStructure | building the {kind} |
 | Douse | fighting the fire |
 | FetchWater | fetching water |
 | any other (building) | building the {label} |
@@ -1351,7 +1353,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4330 strings (click to open)</summary>
+<details><summary>4360 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2905,7 +2907,37 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | spells.rs:39 | A haze closed over the sun and the days went dim. |
 | spells.rs:40 | A sour wind came across the region, and people began to cough. |
 | spells.rs:41 | Everything that grew seemed to grow faster. |
-| structures.rs:160 | A {words} of {} |
+| structures.rs:58 | bed |
+| structures.rs:59 | table |
+| structures.rs:60 | chair |
+| structures.rs:61 | stool |
+| structures.rs:62 | chest |
+| structures.rs:63 | shelf |
+| structures.rs:64 | hearth |
+| structures.rs:65 | workbench |
+| structures.rs:66 | loom |
+| structures.rs:67 | anvil |
+| structures.rs:68 | cooking pot |
+| structures.rs:69 | barrel |
+| structures.rs:70 | crate |
+| structures.rs:71 | well |
+| structures.rs:72 | fence post |
+| structures.rs:73 | lamp |
+| structures.rs:74 | stockpile |
+| structures.rs:75 | carpenter's bench |
+| structures.rs:76 | smelter |
+| structures.rs:77 | furnace |
+| structures.rs:78 | kiln |
+| structures.rs:79 | grave |
+| structures.rs:80 | support |
+| structures.rs:81 | portal stone |
+| structures.rs:82 | ward stone |
+| structures.rs:83 | tent |
+| structures.rs:84 | nest |
+| structures.rs:85 | shrine |
+| structures.rs:86 | lean-to |
+| structures.rs:87 | bark shelter |
+| structures.rs:196 | A {words} of {} |
 | taken.rs:87 | brought back |
 | taken.rs:88 | lost |
 | taken.rs:89 | hurt |
@@ -4220,40 +4252,40 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:990 | boar |
 | systems/work.rs:990 | wolf |
 | systems/work.rs:990 | bear |
-| systems/work.rs:1332 | chop |
-| systems/work.rs:1414 | mine |
-| systems/work.rs:1416 | iron ore |
-| systems/work.rs:1425 | mine |
-| systems/work.rs:1427 | copper ore |
-| systems/work.rs:1430 | mine |
-| systems/work.rs:1440 | mine |
-| systems/work.rs:1442 | coal |
-| systems/work.rs:1462 | mine |
-| systems/work.rs:1470 | mine |
-| systems/work.rs:1472 | rough gems |
-| systems/work.rs:1483 | mine |
-| systems/work.rs:1512 | {f} here |
-| systems/work.rs:1531 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1533 |  around a still pool |
-| systems/work.rs:1536 | a cave |
-| systems/work.rs:1611 | dig |
-| systems/work.rs:1627 | a way down |
-| systems/work.rs:1663 | dig |
-| systems/work.rs:1720 | harvest |
-| systems/work.rs:1822 | beating at a fire |
-| systems/work.rs:1837 | poultice |
-| systems/work.rs:1941 | {n} {} |
-| systems/work.rs:1943 |  and  |
-| systems/work.rs:2021 | craft |
-| systems/work.rs:2030 | craft |
-| systems/work.rs:2057 | set with a {gem_name} |
-| systems/work.rs:2111 | cook |
-| systems/work.rs:2124 | cook |
-| systems/work.rs:2193 | hunted |
-| systems/work.rs:2217 | hunt |
-| systems/work.rs:2225 | hunt |
-| systems/work.rs:2368 | set about putting a lamp where they work below |
-| systems/work.rs:2369 | because it is too dark down there to see the rock |
+| systems/work.rs:1336 | chop |
+| systems/work.rs:1418 | mine |
+| systems/work.rs:1420 | iron ore |
+| systems/work.rs:1429 | mine |
+| systems/work.rs:1431 | copper ore |
+| systems/work.rs:1434 | mine |
+| systems/work.rs:1444 | mine |
+| systems/work.rs:1446 | coal |
+| systems/work.rs:1466 | mine |
+| systems/work.rs:1474 | mine |
+| systems/work.rs:1476 | rough gems |
+| systems/work.rs:1487 | mine |
+| systems/work.rs:1516 | {f} here |
+| systems/work.rs:1535 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1537 |  around a still pool |
+| systems/work.rs:1540 | a cave |
+| systems/work.rs:1615 | dig |
+| systems/work.rs:1631 | a way down |
+| systems/work.rs:1667 | dig |
+| systems/work.rs:1724 | harvest |
+| systems/work.rs:1826 | beating at a fire |
+| systems/work.rs:1841 | poultice |
+| systems/work.rs:1945 | {n} {} |
+| systems/work.rs:1947 |  and  |
+| systems/work.rs:2025 | craft |
+| systems/work.rs:2034 | craft |
+| systems/work.rs:2061 | set with a {gem_name} |
+| systems/work.rs:2115 | cook |
+| systems/work.rs:2128 | cook |
+| systems/work.rs:2197 | hunted |
+| systems/work.rs:2221 | hunt |
+| systems/work.rs:2229 | hunt |
+| systems/work.rs:2372 | set about putting a lamp where they work below |
+| systems/work.rs:2373 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |
@@ -5467,27 +5499,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:59 | An |
 | view/narrate.rs:60 | {article} {n} |
 | view/narrate.rs:71 | community {} |
-| view/narrate.rs:1886 | It was over {}. |
-| view/narrate.rs:1892 | because they were  |
-| view/narrate.rs:1893 | the missing |
-| view/narrate.rs:1894 | They were worried about the people still missing. |
-| view/narrate.rs:1896 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1897 | They broke down {cause}. |
-| view/narrate.rs:1900 | No one could name the cause. |
-| view/narrate.rs:1932 | some {} |
-| view/narrate.rs:1933 | a torch |
-| view/narrate.rs:1934 | a sheaf of grain |
-| view/narrate.rs:1935 | a stone block |
-| view/narrate.rs:1954 | aeiouAEIOU |
-| view/narrate.rs:1955 | {} {what} |
-| view/narrate.rs:1955 | an |
-| view/narrate.rs:1955 | a |
-| view/narrate.rs:1961 | first |
-| view/narrate.rs:1962 | second |
-| view/narrate.rs:1963 | third |
-| view/narrate.rs:1964 | fourth |
-| view/narrate.rs:1965 | fifth |
-| view/narrate.rs:1966 | {n}th |
+| view/narrate.rs:1877 | It was over {}. |
+| view/narrate.rs:1883 | because they were  |
+| view/narrate.rs:1884 | the missing |
+| view/narrate.rs:1885 | They were worried about the people still missing. |
+| view/narrate.rs:1887 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:1888 | They broke down {cause}. |
+| view/narrate.rs:1891 | No one could name the cause. |
+| view/narrate.rs:1923 | some {} |
+| view/narrate.rs:1924 | a torch |
+| view/narrate.rs:1925 | a sheaf of grain |
+| view/narrate.rs:1926 | a stone block |
+| view/narrate.rs:1945 | aeiouAEIOU |
+| view/narrate.rs:1946 | {} {what} |
+| view/narrate.rs:1946 | an |
+| view/narrate.rs:1946 | a |
+| view/narrate.rs:1952 | first |
+| view/narrate.rs:1953 | second |
+| view/narrate.rs:1954 | third |
+| view/narrate.rs:1955 | fourth |
+| view/narrate.rs:1956 | fifth |
+| view/narrate.rs:1957 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |

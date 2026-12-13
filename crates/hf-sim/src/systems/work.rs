@@ -1039,6 +1039,7 @@ fn apply_effect(
                 // One wall tile is not news: the house's stages are (settlement.rs).
                 Severity::Trace,
                 EventKind::Built {
+                    made: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1057,6 +1058,7 @@ fn apply_effect(
                 // One wall tile is not news: the house's stages are (settlement.rs).
                 Severity::Trace,
                 EventKind::Built {
+                    made: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1096,6 +1098,7 @@ fn apply_effect(
                 Some(pos),
                 Severity::Trace,
                 EventKind::Built {
+                    made: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1241,6 +1244,7 @@ fn apply_effect(
                 Some(pos),
                 sev,
                 EventKind::Built {
+                    made: Some(kind),
                     agent: who,
                     structure: sid,
                     at: pos,
