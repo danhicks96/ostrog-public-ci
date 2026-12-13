@@ -89,8 +89,7 @@ fn the_restless_are_only_the_unremembered() {
     );
 }
 
-#[test]
-fn a_ghost_seen_is_laid_to_rest_by_its_rite() {
+fn ready_for_rite() -> (World, u64, hf_sim::ids::AgentId, usize) {
     let mut w = World::opening_world(62);
     let h = home(&w);
     let lone = w.spawn_agent(hf_sim::agents::Species::Person, h.offset(5, 0, 0));
@@ -113,6 +112,43 @@ fn a_ghost_seen_is_laid_to_rest_by_its_rite() {
         hf_sim::mind::beliefs::Source::Event(hf_sim::ids::EventId(1)),
         t,
     );
+    (w, day, lone, i)
+}
+
+#[test]
+fn a_marred_rite_cannot_put_a_ghost_to_rest() {
+    let (mut w, day, lone, _) = ready_for_rite();
+    // Keep the same ghost and witnesses as the successful case below.
+    // Only change the event stream for the rite at dusk.
+    w.meta.seed = 21;
+    at(&mut w, day, 19);
+    assert_eq!(
+        pending(
+            &w,
+            |e| matches!(e,EventKind::RiteOutcome{agent,outcome,..} if *agent==lone && outcome=="marred")
+        ),
+        1
+    );
+    assert_eq!(
+        pending(
+            &w,
+            |e| matches!(e,EventKind::AtRest{agent,..} if *agent==lone)
+        ),
+        0
+    );
+    let dead = w.agents.iter().find(|a| a.id == lone).unwrap();
+    assert_eq!(
+        dead.conditions
+            .iter()
+            .filter(|c| c.kind == C::Unrested)
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn a_ghost_seen_is_laid_to_rest_by_its_rite() {
+    let (mut w, day, lone, i) = ready_for_rite();
     at(&mut w, day, 19);
     let seen = w.events.pending.iter().find_map(|e| match &e.kind {
         EventKind::GhostSeen { of, by, cause } if *of == lone => Some((*by, cause.clone())),

@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Keep a restless ghost after a marred rite (#1140)
+
+A witness could give a marred rite and immediately announce the opposite. Preserve whether a rite was held for existing callers, and let sightings record rest only after a successful rite. Paired conditions tests cover success and failure with the same witnesses.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
