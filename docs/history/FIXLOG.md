@@ -4,9 +4,17 @@
 
 One event could appear in the feed, above the map and over the people involved. The new [Quiet view](../FIRST-WATCH.md) opens with one strip. The full interface stays available through Details. [Mouse checks](../../tools/click_session.gd) exercise both layouts and use More to reach secondary controls.
 
+## 2026-12-12 — Windows rehearsal artwork (#1086)
+
+Pillow on Windows compressed identical sprites differently and stopped the source build. The developer bootstrap can verify the dimensions and decoded RGBA channels for all 2,782 PNGs, including the 113 protected fallback sprites. The references came from files verified against the existing byte manifest. Strict byte checks remain in the Linux build and release provenance. The [source tests](../../tools/tests/source_assets_test.py) exercise a second compression level and reject a changed channel or image shape.
+
 ## 2026-12-12 — recognising a traveller
 
 The old portrait had a different silhouette from the map and could show a head dressing for an unrelated injury. The roster, sheet and regular map now use the same drawing code. The [client check](../../tools/tests/first_watch.gd) also verifies that a reused drawing sheds its last occupant’s injuries.
+
+## 2026-12-12 — consistent expiry of floor deposits (#1091)
+
+A profiled simulation skipped weather cleanup after each tick. Both stepping paths now age deposits in the same way. The [first watch tests](../../crates/hf-sim/tests/first_watch.rs) also check that overlapping substances and distinct levels survive a save without giving a bystander an injury.
 
 ## 2026-12-12 — the first view and a change of world
 
@@ -877,6 +885,17 @@ and the pending food delivery case in `autonomy_social`.
 - A structure can only be worn by a bear's raid today. Shrines wear by the day but are kept by
   observance, so they are left out.
 
+## 2026-12-07 — keep a way through between an annexed house's rooms upstairs (#1006)
+
+- A house grown by an annex has a door between its two rooms. When it grew an upper storey,
+  every tile of the upper ring was walled, including the one over that door, so the annex half
+  of the upper floor was cut off from the stair. Its remaining walls were posted to builders who
+  could not reach them. On seed 5 they were 95% of the failing person-order pairs for build
+  orders in 60 days (#997), and they sat at 8-9 failures, weighed and lost at every decision.
+- Over a door with the house's floor on both sides, the upper ring is now a door. A wall order
+  already posted there is withdrawn, and a wall already standing there is given a door. The
+  storey's walls count as done only when that door stands.
+
 ## 2026-12-07 — refuse a save stitched from two saves at verify (#981)
 
 - A soak save built from one save's world and a later save's chronicle, with the manifest hash
@@ -1268,6 +1287,20 @@ and the pending food delivery case in `autonomy_social`.
 
 - On a Windows checkout with `core.autocrlf=true`, 65 pinned art recipes and species plans acquired CRLF bytes. `ci_source_assets.py` rejected the unchanged source files because `ci-inputs.json` pins their LF hashes.
 - `.gitattributes` now forces LF throughout `tools/art/` and `data/peoples/`; the pinned hashes are unchanged. The guard creates a temporary repository, checks out with Windows conversion enabled, proves a control file becomes CRLF, and requires both pinned trees to remain byte-for-byte LF.
+
+## 2026-12-12 — wait for the save writer before offering exit (#893)
+
+Closing during a slow write could leave the save marker behind and prevent the next
+launch from saving. The close handler now pauses play and polls once per frame, even
+for a manual save with autosaving off. After 30 seconds the window explains the delay.
+Only a completed failure offers recovery and explicit exit. The writer still owns and
+releases its marker. Repeated close requests and queued button presses cannot skip it.
+
+## 2026-12-05 — failed Windows close saves keep the valley open (#872, OST-800)
+
+- The close handler waited for the save worker but called `quit()` after both a failed write and a timeout, discarding changes without giving the player a choice.
+- Interactive runs now leave the valley open and show the failure, with Return / recover and an explicitly labelled Exit without saving action. Escape returns to the game; F5 retries and F9 recovers a save. Headless and review runs remain noninteractive.
+- Pure-rule and client guard tests cover success, no write, failure, timeout, automated exit, the visible recovery panel and the loss warning. A native induced-write-failure check is recorded with the Windows candidate evidence.
 
 ## 2026-12-06 — drink from the selected water source (#900)
 
