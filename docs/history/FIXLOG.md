@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — a meal already in progress takes precedence (#1133)
+
+A giver could take the last portion from someone who started eating during the walk. Pickup now repeats the same portion count as planning. The sharing regression checks one and two eaters with and without a surplus.
+
 ## 2026-12-13 — Ease the influence of a fading personal memory
 
 The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. Attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
