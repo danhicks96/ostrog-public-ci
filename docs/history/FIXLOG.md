@@ -1,5 +1,9 @@
 # Fix log
 
+## 2026-12-13 — Preserve births across departures (#1128, #1129)
+
+A missing local parent could erase a pregnancy. Wait for a living carrier to return, use the other parent’s travelling record for ancestry, and retry undelivered children without spending IDs. A shared parent in either slot now counts for half-siblings. The away_birth tests include twins, a reload and an unavailable record.
+
 ## 2026-12-12 — a readable learning goal (#1087)
 
 A traveller’s goal printed the internal item number in the feed. The event now records the kind the learner recognized, such as “studying the pot”. Uncertain memories and older events with only a number say “studying an unfamiliar object”. The simulation still tracks the particular item. A regression checks that a recorded goal stays readable after the object disappears.
