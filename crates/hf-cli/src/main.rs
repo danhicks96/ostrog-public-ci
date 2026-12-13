@@ -69,7 +69,7 @@ enum Cmd {
         #[arg(long, default_value_t = 1)]
         seed: u64,
         /// Game-days to run.
-        #[arg(long, default_value_t = 600)]
+        #[arg(long, default_value_t = 600, value_parser=clap::value_parser!(u64).range(1..))]
         days: u64,
         #[arg(long, default_value_t = 12)]
         agents: u32,
@@ -79,7 +79,7 @@ enum Cmd {
         /// PATH.2.hfsave; none = no saves.
         #[arg(long)]
         ring: Option<PathBuf>,
-        #[arg(long, default_value_t = 5)]
+        #[arg(long, default_value_t = 5, value_parser=clap::value_parser!(u64).range(1..))]
         save_days: u64,
         /// Soak the game as it is played: the arrival through the portal into a valley of its
         /// world, with the world's history before it (--agents is then ignored).
@@ -199,8 +199,8 @@ enum Cmd {
     Realm {
         #[arg(long, default_value_t = 1)]
         seed: u64,
-        #[arg(long, default_value_t = 192)]
-        size: usize,
+        #[arg(long, default_value_t = 192,value_parser=clap::value_parser!(u32).range(2..))]
+        size: u32,
         #[arg(long)]
         ppm: Option<std::path::PathBuf>,
         /// Run the peoples and their settlements this many years (0 = the map alone).
@@ -244,6 +244,59 @@ fn params(small: bool) -> GenParams {
     } else {
         GenParams::default()
     }
+}
+
+fn check_column(w: &World, x: i32, y: i32) -> Result<()> {
+    let g = &w.grid;
+    anyhow::ensure!(
+        g.in_bounds(hf_sim::ids::TilePos::new(x, y, g.z_min)),
+        "column ({x},{y}) outside the {} by {} map",
+        g.width,
+        g.height
+    );
+    Ok(())
+}
+
+/// The interactive reader can fall back to the index. A command that
+/// names a missing record must fail so its output can be used in checks.
+fn check_page(w: &World, c: &Chronicle, page: &str) -> Result<()> {
+    let (kind, number) = page.split_once(':').unwrap_or((page, "0"));
+    let realm = &w.realm;
+    let exists = if kind == "why" && page.contains(':') {
+        number
+            .parse::<i64>()
+            .is_ok_and(|id| !hf_sim::view::causes::chain(w, c, id, 0).0.is_empty())
+    } else {
+        let id = number
+            .parse::<u32>()
+            .map_err(|_| anyhow::anyhow!("invalid legends page {page:?}"))?;
+        let index = id as usize;
+        match kind {
+            "archives" => page.contains(':') && id == 0 && w.meta.lives.is_some(),
+            "work" => {
+                page.contains(':')
+                    && w.meta
+                        .lives
+                        .as_ref()
+                        .is_some_and(|l| index < l.archives.works.len())
+            }
+            "crossing" => page == "crossing:0" && w.meta.crossing.is_some(),
+            _ if realm.peoples.is_empty() => false,
+            "world" | "known" => id == 0,
+            "site" => index < realm.sites.len(),
+            "figure" => index < realm.figures.len(),
+            "people" => index < realm.peoples.len(),
+            "polity" => index < realm.polities.len(),
+            "war" => index < realm.wars.len(),
+            "beast" => index < realm.beasts.len(),
+            "culture" => index < realm.cultures.len(),
+            "species" => w.kinds().into_iter().any(|(k, _)| k.0 as u32 == id),
+            "community" => w.communities.iter().any(|v| v.id.0 == id),
+            _ => false,
+        }
+    };
+    anyhow::ensure!(exists, "no such legends page {page:?}");
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -979,6 +1032,7 @@ fn main() -> Result<()> {
         }
         Cmd::Tile { seed, x, y } => {
             let w = World::generate(seed, params(false));
+            check_column(&w, x, y)?;
             let g = &w.grid;
             println!("column ({x},{y}) ground {}", g.ground_z(x, y));
             for z in (g.z_min..=g.z_max).rev() {
@@ -1077,6 +1131,7 @@ fn main() -> Result<()> {
             let w = World::from_setup(&hf_sim::setup::WorldSetup::new(seed));
             let mut s = Session::new(w, hf_sim::chronicle::Chronicle::in_memory()?);
             s.write_pending()?;
+            check_page(&s.world, &s.chronicle, &page)?;
             println!(
                 "{}",
                 hf_sim::view::legends::page(&s.world, &s.chronicle, &page)
@@ -1090,7 +1145,7 @@ fn main() -> Result<()> {
         } => {
             use hf_sim::realm::{self, RBiome};
             let p = realm::RealmParams {
-                size,
+                size: size as usize,
                 ..Default::default()
             };
             let t0 = std::time::Instant::now();
@@ -2060,6 +2115,53 @@ fn soak(
 mod tests {
     use super::*;
     use hf_sim::engine::Engine;
+
+    #[test]
+    fn simulation_limits_are_checked_before_startup() {
+        for (cmd, flag, limit) in [
+            ("soak", "--save-days", 1),
+            ("soak", "--days", 1),
+            ("realm", "--size", 2),
+        ] {
+            for n in 0..=limit {
+                let arg = n.to_string();
+                assert_eq!(
+                    Cli::try_parse_from(["ostrog", cmd, flag, &arg]).is_ok(),
+                    n == limit,
+                    "{cmd} {flag} {arg}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn inspections_must_name_real_columns_and_pages() {
+        let w = World::from_setup(&hf_sim::setup::WorldSetup::new(1));
+        let c = Chronicle::in_memory().unwrap();
+        let (width, height) = (w.grid.width, w.grid.height);
+        for (x, y) in [(0, 0), (width - 1, height - 1)] {
+            check_column(&w, x, y).unwrap();
+        }
+        for (x, y) in [(-1, 0), (0, -1), (width, 0), (0, height), (9999, 9999)] {
+            assert!(check_column(&w, x, y).is_err());
+        }
+        for page in ["world", "world:0", "known:0", "people:0"] {
+            check_page(&w, &c, page).unwrap();
+        }
+        for page in [
+            "nonsense",
+            "people:9999",
+            "world:1",
+            "figure:x",
+            "people:",
+            "people:0:0",
+            "why:999999",
+            "site:-1",
+            "work:999999",
+        ] {
+            assert!(check_page(&w, &c, page).is_err(), "{page}");
+        }
+    }
 
     /// #1505: `ostrog soak` could only ever run Steady, so no soak table showed what
     /// Relentless or Whimsical do to a colony. The soak's world carries the engine it is given,
