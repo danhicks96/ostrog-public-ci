@@ -28,6 +28,14 @@ Check the navigation component before counting a stand toward the limit.
 The same ordered list feeds the nearest-source helper and the decision.
 An inaccessible source no longer counts as a fresh alternative to foul water.
 
+## 2026-12-14 — Carry the music between the surface and the deep (OST-1521)
+
+A straight fade in decibels left a hole between cues. Crossfade in linear
+gain, check the view at the cadence and cancel a pending stop when a player
+is reused. Keep the melody and tension in step across both players.
+The cave score now has a muted pulse and a high reply. Rebuild the deep
+stems to hear the new parts. Existing audio still uses the new mix.
+
 ## 2026-12-14 — Return mixed deliveries by material (#1202)
 
 A cancelled order could return every log as the first species brought.

@@ -9,6 +9,8 @@ extends Node2D
 
 const Rules := preload("res://scripts/rules.gd")
 const TILE := 32
+# Leave space for the score and nearby work above the continuous environment.
+const LOOP_TRIM_DB := -4.0
 const VOICES := 16
 # Work-sound codes from SimHost.agents() (field 20): 6 is cooking, 7 is carrying water to a fire.
 const WORK := {1: "chop", 2: "mine", 3: "hammer", 4: "hoe", 5: "saw", 6: "cook", 7: "douse"}
@@ -192,7 +194,7 @@ func _process(d: float) -> void:
 
 func _fade(p: AudioStreamPlayer, target_lin: float) -> void:
 	var cur := db_to_linear(p.volume_db)
-	var nxt := lerpf(cur, target_lin, 0.15)
+	var nxt := lerpf(cur, target_lin * db_to_linear(LOOP_TRIM_DB), 0.15)
 	p.volume_db = linear_to_db(maxf(0.00001, nxt))
 
 func _ambience() -> void:
@@ -255,7 +257,7 @@ func _positional_loops() -> void:
 					bd = d2
 					best = p2
 	water_voice.position = best
-	water_voice.volume_db = lerpf(water_voice.volume_db, -2.0 if bd < 1e17 else -80.0, 0.3)
+	water_voice.volume_db = lerpf(water_voice.volume_db, -2.0 + LOOP_TRIM_DB if bd < 1e17 else -80.0, 0.3)
 
 func _work_and_calls() -> void:
 	var A: PackedInt32Array = v.agents
