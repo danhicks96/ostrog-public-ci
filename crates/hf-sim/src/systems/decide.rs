@@ -2054,7 +2054,7 @@ pub(crate) fn damp_after_rest(a: &crate::agents::Agent) -> bool {
 }
 
 /// A sleeping place can shed rain without a finished house around it.
-pub(crate) fn rain_cover(w: &World, p: TilePos) -> bool {
+pub fn rain_cover(w: &World, p: TilePos) -> bool {
     crate::building::roofed(w, p)
         || crate::underground::below(w, p)
         || w.structures
