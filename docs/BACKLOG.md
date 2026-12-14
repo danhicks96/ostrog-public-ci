@@ -160,6 +160,30 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** Measure the nine source cues and a staged in-engine transition. Keep the current mix controls, music moments, rests, existing stem provenance and phrase timing. Check short changes of view, returning from a rest, crossfade levels and headroom with effects. Record what remains for listening review.
 
+### OST-1522 · Apply a learned plant warning to earlier food memories
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
+
+**Acceptance:** A believed warning changes personal foraging and shared gathering from the same memory. Keep a plausible mistake for an uninformed person, respect herb lore and avoid revealing unseen plants. Test an alternative, the last known plant and a save boundary.
+
+### OST-1523 · Make a choice readable and its recorded score reproducible
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
+
+**Acceptance:** Carry vocation and fear through an existing decision trace into the client. Verify the product and adjustments before rounding. Give the watcher a short explanation and an alternative when available. Keep detailed diagnostics accessible, including neutral factors and interrupted decisions. Leave scoring unchanged.
+
+### OST-1524 · Keep names distinct when discovery notices arrive together
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
+
+**Acceptance:** Keep a single notice but preserve the different discovery lines for one-click review. Keep solitary notices and unrelated grouping intact. Never count a repeated line as another person or update the founders' knowledge from a watcher notice.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
