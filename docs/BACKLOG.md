@@ -120,6 +120,38 @@ Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** Use a non-default arrival and fixed seed. Preserve atlas geography, survey and navigation through start, relaunch and year changes. Keep historical layers and the slider. Verify the saved location and compare paired native views.
 
+### OST-1517 · Keep names, counts and causes readable from the feed through Legends
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1151](https://github.com/danhicks96/ostrog-public-ci/issues/1151).
+
+**Acceptance:** Check each reported wording case, including zero and singular counts, old labels, attributed causes, animals and empty history. Check a short multi-seed event sample for regressions. Preserve facts and avoid changing decisions for prose.
+
+### OST-1518 · Keep each historical grave readable and wells distinct
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1141](https://github.com/danhicks96/ostrog-public-ci/issues/1141).
+
+**Acceptance:** Reproduce the overlap across 30 openings. Keep graves readable where hamlets overlap, including a stacked legacy case. Avoid duplicate wells, preserve valid terrain, and check deterministic generation and reload.
+
+### OST-1519 · Keep construction clear of dry stream beds
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1136](https://github.com/danhicks96/ostrog-public-ci/issues/1136).
+
+**Acceptance:** Stage drought and returning water with the real planner. Check unoccupied and occupied tiles, existing open-floor furnishings, pending work and reload. Keep ordinary dry land usable.
+
+### OST-1520 · Handle unavailable comparison frames and unreadable save metadata
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
+
+**Acceptance:** Exercise missing and returning timelapse frames and malformed save metadata. Show an honest unavailable state, never a stale image or invented tick. Keep valid comparisons, load warnings and recovery intact. Check client output for errors and verify a native start, watch, save and reopen.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
