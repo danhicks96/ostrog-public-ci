@@ -42,7 +42,7 @@ Tracking issue: [#1184](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1507 · Keep simultaneous career changes visible
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1189](https://github.com/danhicks96/ostrog-public-ci/pull/1189)
 
 Tracking issue: [#1180](https://github.com/danhicks96/ostrog-public-ci/issues/1180).
 

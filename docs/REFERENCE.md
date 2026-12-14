@@ -1355,7 +1355,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4360 strings (click to open)</summary>
+<details><summary>4361 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3114,19 +3114,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:307 | Psion |
 | vocation.rs:312 | Empath |
 | vocation.rs:314 | Mindweaver |
-| vocation.rs:382 | took up the work of a {} |
-| vocation.rs:383 | returned to that work repeatedly |
-| vocation.rs:401 | became a {} |
-| vocation.rs:403 | exceptional aptitude and sustained practice in {:?} |
-| vocation.rs:423 | specialized as a {name} |
-| vocation.rs:424 | combined {:?} with {skill:?} |
-| vocation.rs:467 | {}   ·   Lv {l}   ·   {x}/{b} XP |
-| vocation.rs:469 | Exploring trades |
-| vocation.rs:473 |  / {}   ·   Lv {}   ·   {} XP |
-| vocation.rs:479 |    /   {name}   ·   Lv {} |
-| vocation.rs:488 |  · dormant |
-| vocation.rs:493 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
-| vocation.rs:502 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
+| vocation.rs:394 | became a {} |
+| vocation.rs:396 | exceptional aptitude and sustained practice in {:?} |
+| vocation.rs:416 | specialized as a {name} |
+| vocation.rs:417 | combined {:?} with {skill:?} |
+| vocation.rs:434 | took up the work of a {} |
+| vocation.rs:435 | returned to that work repeatedly |
+| vocation.rs:438 | took up {} through repeated work and {what} |
+| vocation.rs:472 | {}   ·   Lv {l}   ·   {x}/{b} XP |
+| vocation.rs:474 | Exploring trades |
+| vocation.rs:478 |  / {}   ·   Lv {}   ·   {} XP |
+| vocation.rs:484 |    /   {name}   ·   Lv {} |
+| vocation.rs:493 |  · dormant |
+| vocation.rs:498 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
+| vocation.rs:507 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:96 | a stand at {stand} does not reach {source} (#608) |
 | water.rs:486 | the flux from foul water |
 | wells.rs:96 | found no place by home to dig it |

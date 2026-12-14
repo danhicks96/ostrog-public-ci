@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-14 — Keep both career milestones from one contribution (#1180)
+
+An eighth construction credit could turn a mason into a mason and forester and
+earn Runewright at the same time. The promotion replaced the pending occupation
+line. The new job and the promotion now share one History event with both
+reasons. A branch can coincide with a change of trade in the same way.
+Earnings, eligibility, event IDs and saved career fields are unchanged.
+
 ## 2026-12-13 — Match the raid test to the participants in the encounter
 
 On the combined changes the original three worlds still produced twelve pickups. The people who carried those items did not meet the visiting band in the recorded fights. Summing all surviving item stories at shutdown could also credit an unrelated fight.
