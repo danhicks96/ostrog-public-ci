@@ -2346,6 +2346,8 @@ fn want_light(w: &mut World, i: usize, here: crate::ids::TilePos) {
         .map(|(dx, dy)| here.offset(*dx, *dy, 0))
         .find(|p| {
             w.grid.walkable(*p)
+                && !w.grid.get(*p).is_water()
+                && !w.waters.dry_channel(*p)
                 && !w.structures.iter().any(|s| s.pos == *p)
                 && !w.designations.iter().any(|d| !d.done && d.pos == *p)
         });

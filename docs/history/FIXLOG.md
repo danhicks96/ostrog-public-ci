@@ -15,6 +15,13 @@ line. The new job and the promotion now share one History event with both
 reasons. A branch can coincide with a change of trade in the same way.
 Earnings, eligibility, event IDs and saved career fields are unchanged.
 
+## 2026-12-14 — Leave exposed stream beds for the returning water (#1136)
+
+A dried channel stays walkable. Keep it out of building and field sites,
+including the doorstep and the alternate sites for lamps and benches.
+Returning water leaves an existing structure or an unfinished build dry,
+even if it stands on an open tile. Other shallows can fill as before.
+
 ## 2026-12-14 — Keep a roof on another floor opaque (#1200)
 
 The inspected person's horizontal position could fade an unrelated roof after
