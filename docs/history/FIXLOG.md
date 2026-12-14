@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-14 — Bring the night harp forward (OST-1526)
+
+The plucked night melody sat 17 to 20 dB below the sustained backing in its
+opening phrase. Balance its two appearances before setting the stem level.
+The audio report now checks the encoded opening against its accompaniment
+in every season. The night bus and the separate tension harp keep their gains.
+
 ## 2026-12-14 — Carry the tune through a change of place (OST-1525)
 
 A brief look below at a phrase boundary could start the cave score. Hold a

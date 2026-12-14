@@ -667,6 +667,11 @@ def render(score):
         buf = np.zeros((n, 2))
         for (beat, beats, pitches, vel, inst) in score['parts'][stem]:
             x = voice(inst, pitches, beats * spb, vel, r, cue)
+            # A pluck dies away much sooner than the sustained night bells.
+            # Balance just the two harp statements before normalising the stem.
+            # Keep the counterpoint, backing and overall night gain unchanged.
+            if cue['time'] == 'night' and stem == 'melody' and inst == 'harp':
+                x *= 10 ** (11 / 20)
             p = PAN[inst] + (r.uniform(-0.45, 0.45) if inst == 'bell' else 0.0)
             # a few milliseconds of human timing on plucks and drums
             jit = int(SR * r.uniform(0, 0.012)) if inst in ('lute', 'harp', 'dum', 'tek') else 0
