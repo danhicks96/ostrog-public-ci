@@ -104,7 +104,7 @@ Nobody felt the day their own partner died. In the hour of the death on each of 
 
 ### OST-218 · The dead are brought to mind by their grave, their things and their child
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#768](https://github.com/danhicks96/ostrog-public-ci/pull/768)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#768](https://github.com/danhicks96/ostrog-public-ci/pull/768)
 
 A widow carried the dead partner's blade and nothing linked it to them. Each hour a bereaved person is now reminded of the dead by their grave in sight, an item whose story names them, or their child nearby, once a day.
 
@@ -112,7 +112,7 @@ A widow carried the dead partner's blade and nothing linked it to them. Each hou
 
 ### OST-550 · A grief daze is spent at the grave
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#764](https://github.com/danhicks96/ostrog-public-ci/pull/764)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#764](https://github.com/danhicks96/ostrog-public-ci/pull/764)
 
 A daze of grief for someone lost stood the mourner in place. It now walks them to the grave and stands them there for the daze, when they know of one.
 
@@ -120,7 +120,7 @@ A daze of grief for someone lost stood the mourner in place. It now walks them t
 
 ### OST-217 · Mourners visit the grave
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#763](https://github.com/danhicks96/ostrog-public-ci/pull/763)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#763](https://github.com/danhicks96/ostrog-public-ci/pull/763)
 
 Graves were read only by strangers. A bereaved person now walks to the grave of someone they lost, once a day when secure, and stands there an hour; each visit eases the loss a little.
 
@@ -128,7 +128,7 @@ Graves were read only by strangers. A bereaved person now walks to the grave of 
 
 ### OST-216 · A widow does not take a new partner for weeks
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#762](https://github.com/danhicks96/ostrog-public-ci/pull/762)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#762](https://github.com/danhicks96/ostrog-public-ci/pull/762)
 
 The only bar to a new pairing was a seven-day thought, so the widowed re-paired on day 8. Pairing is now barred while a close partner's death is under about twenty days old (fourteen to twenty by independence).
 
@@ -136,7 +136,7 @@ The only bar to a new pairing was a seven-day thought, so the widowed re-paired 
 
 ### OST-215 · Mourning: a loss that stays and eases over weeks
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#749](https://github.com/danhicks96/ostrog-public-ci/pull/749)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#749](https://github.com/danhicks96/ostrog-public-ci/pull/749)
 
 A death left a seven-day thought. Each bereaved partner, child or parent now carries a record that weighs on mood as a Mourning thought and eases by half every third of forty (or twenty) days.
 
@@ -144,7 +144,7 @@ A death left a seven-day thought. Each bereaved partner, child or parent now car
 
 ### OST-323 · A break daze lasts hours, not a day
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#748](https://github.com/danhicks96/ostrog-public-ci/pull/748)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#748](https://github.com/danhicks96/ostrog-public-ci/pull/748)
 
 A daze stood the person where they were for a whole game-day and night. It now lasts two to about six and a half game-hours by stress, and an hour when it starts at night.
 
@@ -943,7 +943,7 @@ A house has no succession when its householder dies or leaves. Pass it to a livi
 
 ### OST-242 · Give a broken or short night its own thought
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#747](https://github.com/danhicks96/ostrog-public-ci/pull/747)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#747](https://github.com/danhicks96/ostrog-public-ci/pull/747)
 
 A sleep under six hours gave no thought, so a night cut short by cold, hunger or a raid was not felt. It now leaves a small "a broken night" thought, unless it is a nap soon after a full night.
 
@@ -959,7 +959,7 @@ A breakdown and a quarrel each knock a fixed amount off mood, and the next needs
 
 ### OST-173 · Do not repeat a suspicion without new evidence
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#700](https://github.com/danhicks96/ostrog-public-ci/pull/700)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#700](https://github.com/danhicks96/ostrog-public-ci/pull/700)
 
 `conditions::suspect` writes "has come to suspect" every few nights for the same two people. When someone already holds a suspicion of the same person from the same kind of evidence within the last 20 days, reinforce that memory instead of writing a new event; a new kind of evidence still counts as new.
 
@@ -986,7 +986,7 @@ A living keeper who knows about a reachable treasured tool on the ground can wal
 
 ### OST-203 · Use the bounded long-memory term in mood
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#742](https://github.com/danhicks96/ostrog-public-ci/pull/742)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#742](https://github.com/danhicks96/ostrog-public-ci/pull/742)
 
 Mood still added every long memory together. It now reads the bounded, fading, habituating term from OST-202.
 
@@ -994,7 +994,7 @@ Mood still added every long memory together. It now reads the bounded, fading, h
 
 ### OST-204 · Average the recent-memory term in mood
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#746](https://github.com/danhicks96/ostrog-public-ci/pull/746)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#746](https://github.com/danhicks96/ostrog-public-ci/pull/746)
 
 The recent-memory part of mood summed ten records and could add up to +2.5. It is now a salience-weighted mean scaled to +-0.3.
 
@@ -1002,7 +1002,7 @@ The recent-memory part of mood summed ten records and could add up to +2.5. It i
 
 ### OST-205 · Let the worst need bite in mood
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#708](https://github.com/danhicks96/ostrog-public-ci/pull/708)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#708](https://github.com/danhicks96/ostrog-public-ci/pull/708)
 
 The needs term of mood was a plain mean of the six needs centred on half-full, so one need at zero with the rest full still read as mildly pleased. It is now centred on "fine" and the neediest need bites on its own.
 
@@ -1028,7 +1028,7 @@ Merged in #730. The separate [600-day frequency measurement](https://github.com/
 
 ### OST-507 · Tell a lived belief only to those who have not heard it from this teller this year
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#739](https://github.com/danhicks96/ostrog-public-ci/pull/739)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#739](https://github.com/danhicks96/ostrog-public-ci/pull/739)
 
 When no tale is fresh, the hearth teller tells "how they came to hold that ..." nightly to the same circle, and every retelling raises each listener's confidence in the belief. Record, per listener, which lived-belief telling they have heard from which teller and when; tell a lived belief (or the line about the other side of the portal) only when at least one other sitter has not heard it from this teller within a year, and pass the belief on only to those who had not.
 
@@ -1052,7 +1052,7 @@ Everyone awake near the hearth sits, and any sitter can be the teller, so a four
 
 ### OST-549 · A grieving person and an angry one break differently
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#745](https://github.com/danhicks96/ostrog-public-ci/pull/745)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#745](https://github.com/danhicks96/ostrog-public-ci/pull/745)
 
 The kind of a breakdown ignores what the person feels. Read the cause first and weight the kind by it: anger at someone near brings a fight (else a tantrum), grief a daze, shame withdrawal or walking out, hunger a binge; with no cause the bag is untouched.
 
@@ -1060,7 +1060,7 @@ The kind of a breakdown ignores what the person feels. Read the cause first and 
 
 ### OST-543 · A birth gladdens the wider family
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#752](https://github.com/danhicks96/ostrog-public-ci/pull/752)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#752](https://github.com/danhicks96/ostrog-public-ci/pull/752)
 
 A birth gives the new thought to the parents only. Let the grandparents, the child's brothers and sisters and the parents' close friends be glad too: strongly for kin, a little for friends.
 
@@ -1068,7 +1068,7 @@ A birth gives the new thought to the parents only. Let the grandparents, the chi
 
 ### OST-542 · Give the awake out in the night dark a mild thought
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#756](https://github.com/danhicks96/ostrog-public-ci/pull/756)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#756](https://github.com/danhicks96/ostrog-public-ci/pull/756)
 
 Only below ground does the dark weigh on anyone; out of doors at night only sight shrinks. Give awake people out of doors at night, with no fire or lit light-giving structure within six tiles, a mild thought of the dark, and a little fear to one who fears it.
 
@@ -1182,7 +1182,7 @@ Nobody has a reputation: the only function that would compute one is never calle
 
 ### OST-546 · A teller at the hearth tells what a dead member of the valley was known for
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#787](https://github.com/danhicks96/ostrog-public-ci/pull/787)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#787](https://github.com/danhicks96/ostrog-public-ci/pull/787)
 
 **Tracking issue:** #539
 
@@ -5265,7 +5265,7 @@ Rule 7: a scream in the night wakes the house. A watcher sees lights and figures
 
 ### OST-464 · A parent who hears their child cry out does not go to them
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1048](https://github.com/danhicks96/ostrog-public-ci/pull/1048)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1048](https://github.com/danhicks96/ostrog-public-ci/pull/1048)
 
 This is the most recognisable human reaction there is. Who goes toward a scream and who stays put shows personality and ties at a glance. Tracking issue: [#181](https://github.com/danhicks96/ostrog-public-ci/issues/181).
 
@@ -5275,7 +5275,7 @@ This is the most recognisable human reaction there is. Who goes toward a scream 
 
 ### OST-465 · A scream through the wall frightens nobody and singing at the hearth cheers nobody out of sight
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1049](https://github.com/danhicks96/ostrog-public-ci/pull/1049)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** [#1049](https://github.com/danhicks96/ostrog-public-ci/pull/1049)
 
 The Sims' environment-driven emotion: what you hear colours your mood. It also gives the feelings model (OST-459) a second input besides sight. Tracking issue: [#182](https://github.com/danhicks96/ostrog-public-ci/issues/182).
 
