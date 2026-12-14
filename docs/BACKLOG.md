@@ -34,7 +34,7 @@ Keep the original checks on the linked issues under [#1185](https://github.com/d
 
 ### OST-1506 · Protect acceptance checks during triage
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1192](https://github.com/danhicks96/ostrog-public-ci/pull/1192)
 
 Tracking issue: [#1184](https://github.com/danhicks96/ostrog-public-ci/issues/1184).
 
@@ -50,7 +50,7 @@ Tracking issue: [#1180](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1508 · Measure occupations through a shortage and recovery
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1194](https://github.com/danhicks96/ostrog-public-ci/pull/1194)
 
 Tracking issue: [#1179](https://github.com/danhicks96/ostrog-public-ci/issues/1179).
 
@@ -58,7 +58,7 @@ Tracking issue: [#1179](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1509 · Identify incomplete evidence in unattended work traces
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1195](https://github.com/danhicks96/ostrog-public-ci/pull/1195)
 
 Tracking issue: [#1183](https://github.com/danhicks96/ostrog-public-ci/issues/1183).
 
@@ -66,7 +66,7 @@ Tracking issue: [#1183](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1510 · Compare planned shelter with the following night
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1197](https://github.com/danhicks96/ostrog-public-ci/pull/1197)
 
 Tracking issue: [#1181](https://github.com/danhicks96/ostrog-public-ci/issues/1181).
 
@@ -74,7 +74,7 @@ Tracking issue: [#1181](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1511 · Follow learned claims through four generations
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1196](https://github.com/danhicks96/ostrog-public-ci/pull/1196)
 
 Tracking issue: [#1182](https://github.com/danhicks96/ostrog-public-ci/issues/1182).
 
@@ -82,7 +82,7 @@ Tracking issue: [#1182](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1512 · Apply the recipe skill throughout production
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1191](https://github.com/danhicks96/ostrog-public-ci/pull/1191)
 
 Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/1139).
 
