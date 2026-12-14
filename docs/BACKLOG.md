@@ -2220,7 +2220,7 @@ Inner life and story. The Sims plays out mourning at the urn or grave over days 
 
 **Depends on:** OST-801, OST-830
 
-**Acceptance:** Done when every slice is closed and, on seeds 1-8 × three deities: share of widowed people who re-pair within 10 days ≤ 10% (now 17 of 29), median gap ≥ 20 days (one year); for each death of a partner or child with a surviving mourner, the mourner's 30-day mean mood afterwards is at least 0.2 below the 30 days before (needs a related item); at least one grave visit by a mourner for 80% of such deaths whose grave exists; Remembered events ≤ 1 per mourner per 5 days (no spam). What would a normal person do here? Mourn for weeks, go to the grave, wear the dead one's blade and think of them, not c
+**Acceptance:** Done when every slice is closed and, on seeds 1-8 × three deities: share of widowed people who re-pair within 10 days ≤ 10% (now 17 of 29), median gap ≥ 20 days (one year); for each death of a partner or child with a surviving mourner, the mourner's 30-day mean mood afterwards is at least 0.2 below the 30 days before (needs a related item); at least one grave visit by a mourner for 80% of such deaths whose grave exists; Remembered events ≤ 1 per mourner per 5 days (no spam). What would a normal person do here? Mourn for weeks, go to the grave, wear the dead one's blade and think of them, and avoid courting someone new on day 8.
 
 ### OST-804 · Mourning, grave visits and remembering need words in the feed and a line in the inspect panel
 
@@ -3304,7 +3304,7 @@ Story engine. Care for the dead is the oldest religious act, and a grave going t
 
 Story engine and rule 3 (knowledge belongs to people). A custom begins when someone says "we should": the widow, the one who found the body, the cook who fell ill. Formed by a rule at dawn, nobody owns it and nothing can be argued. Proposed at the hearth, it has a face, a moment the watcher can see, and listeners who can take it up or not. Tracking issue: [#86](https://github.com/danhicks96/ostrog-public-ci/issues/86).
 
-**Acceptance:** Test `crates/hf-sim/tests/culture.rs::a_custom_starts_with_the_one_who_saw_it`: a staged death seen by one member; at the next hearth evening with that member and 3 others sitting, one `CustomFormed` naming them as proposer, adopted by the proposer and those who think well of them. Test `crates/hf-sim/tests/culture.rs::a_death_nobody_saw_makes_no_custom`: a death away from the valley that nobody holds a memory of: no custom in 30 days. Measured: probe seeds 1-5 at 700 days, `custom_formed` per seed before (10, 5, 7, 31, 29) and after, all naming a proposer. `tools/enum_order.py` passes. docs/h
+**Acceptance:** Test `crates/hf-sim/tests/culture.rs::a_custom_starts_with_the_one_who_saw_it`: a staged death seen by one member; at the next hearth evening with that member and 3 others sitting, one `CustomFormed` naming them as proposer, adopted by the proposer and those who think well of them. Test `crates/hf-sim/tests/culture.rs::a_death_nobody_saw_makes_no_custom`: a death away from the valley that nobody holds a memory of: no custom in 30 days. Measured: probe seeds 1-5 at 700 days, `custom_formed` per seed before (10, 5, 7, 31, 29) and after, all naming a proposer. `tools/enum_order.py` passes. Record the change in `docs/history/FIXLOG.md`.
 
 ### OST-172 · Ulounor was out of every community for about 90 days on seed 5 with no walk-out, exile or split line: find which code cleared it
 
@@ -3408,7 +3408,7 @@ Inner life. Seeing your partner dragged off is a wound that should show in every
 
 **Depends on:** OST-513
 
-**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::a_partner_who_sees_the_capture_is_struck`: a staged host carries off A while A's partner B stands 6 tiles away awake and an unrelated C stands 6 tiles away. B holds `Taken`, a Grief feeling about A of at least 0.5, and B's mood falls by at least 0.3 within 2 hours; C holds no `Taken`. Test `sieges.rs::the_taken_thought_ends_when_they_come_home`: the same, then A is let go: B's `Taken` is gone within the hour of `Returned`. Measured: `crisis_census` on seeds 1-5 at 700 days: captives whose present kin hold a thought about them, before (0) and after (all). de
+**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::a_partner_who_sees_the_capture_is_struck`: a staged host carries off A while A's partner B stands 6 tiles away awake and an unrelated C stands 6 tiles away. B holds `Taken`, a Grief feeling about A of at least 0.5, and B's mood falls by at least 0.3 within 2 hours; C holds no `Taken`. Test `sieges.rs::the_taken_thought_ends_when_they_come_home`: the same, then A is let go: B's `Taken` is gone within the hour of `Returned`. Measured: `crisis_census` on seeds 1-5 at 700 days: captives whose present kin hold a thought about them, before (0) and after (all). Add a development-history entry.
 
 ### OST-515 · Kin who were not there never learn that someone was carried off: let word of a capture pass in talk, as an account of a death does
 
@@ -3428,7 +3428,7 @@ Story engine and organic rule. The rescue is proposed by the people who feel the
 
 **Depends on:** OST-514
 
-**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::kin_carry_a_ransom_and_bring_the_captive_home`: a staged capture of A by a hungry site with grudge 2; A's partner B holds `Taken`. Within 3 days B proposes a `Ransom` journey; the party carries food from the stores (the store count falls by what was loaded); at the site A is freed; A is back in `w.agents` with the party. Test `sieges.rs::a_fed_town_with_a_grudge_keeps_the_food_and_the_captive`: the same with a fed site at grudge 3: A stays in `captives`, the site's food rose, its grudge is 2. Measured: `crisis_census` on seeds 1-5 at 700 days: captures foll
+**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::kin_carry_a_ransom_and_bring_the_captive_home`: a staged capture of A by a hungry site with grudge 2; A's partner B holds `Taken`. Within 3 days B proposes a `Ransom` journey; the party carries food from the stores (the store count falls by what was loaded); at the site A is freed; A is back in `w.agents` with the party. Test `sieges.rs::a_fed_town_with_a_grudge_keeps_the_food_and_the_captive`: the same with a fed site at grudge 3: A stays in `captives`, the site's food rose, its grudge is 2. Measured: `crisis_census` on seeds 1-5 at 700 days: captures followed by a ransom journey, captives freed by ransom, those let go and those never freed, before (0, 0) and after. Add a development-history entry and reference the related decision.
 
 ### OST-517 · A valley under siege for days keeps its mood at +1.00: being besieged weighs on everyone while it lasts, and leaves a memory of the place the host camped
 
@@ -3440,7 +3440,7 @@ Inner life. Days penned in behind a wall with a host outside, stores watched and
 
 **Depends on:** OST-513
 
-**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::a_siege_weighs_on_the_valley_while_it_lasts`: a staged host camped 3 days against a walled community of 6: on each day every grown member holds `UnderSiege` and the community's mean mood is at least 0.25 below a staged twin without the host. Test `sieges.rs::a_siege_is_remembered_at_the_camp`: after it lifts, each member holds a Hardship memory about the camp tile. Measured: `crisis_census` on seeds 1-5 at 700 days: median mood in the 5 days of and after a siege against the 5 days before, before (no change) and after; `mood_hi` and `mood_clamped` stated. de
+**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::a_siege_weighs_on_the_valley_while_it_lasts`: a staged host camped 3 days against a walled community of 6: on each day every grown member holds `UnderSiege` and the community's mean mood is at least 0.25 below a staged twin without the host. Test `sieges.rs::a_siege_is_remembered_at_the_camp`: after it lifts, each member holds a Hardship memory about the camp tile. Measured: `crisis_census` on seeds 1-5 at 700 days: median mood in the 5 days of and after a siege against the 5 days before, before (no change) and after; `mood_hi` and `mood_clamped` stated. Add a development-history entry.
 
 ### OST-518 · Seed 1's people "made for higher ground" 69 times in two days of flood and none of them thought about it: escaping the water leaves a thought and a memory of the place
 
@@ -3482,7 +3482,7 @@ Inner life and story engine. The family meeting the one who walked home is the m
 
 Story engine. A hearing is where a community shows what it is: who comes, who speaks, who looks away. A watcher who sees people drift to the fire at dusk and stand round two of their own learns that something happened without reading the feed. Tracking issue: [#204](https://github.com/danhicks96/ostrog-public-ci/issues/204).
 
-**Acceptance:** Test `crates/hf-sim/tests/justice.rs::a_verdict_waits_for_the_accused_to_come_to_the_hearth`: a staged accusation; the accused is held working 30 tiles away until 20:00 (a forced `Working` activity), then released. No `Judged` before the accused is within 4 tiles of the hearth; one after, placed at the hearth, with a `Hearing` listing judge and accused. Test `justice.rs::one_who_never_comes_is_judged_in_their_absence`: the accused kept away for two evenings: a verdict on the second evening reading "(did not come)". Measured: `examples/justice_census.rs` on seeds 1-5 at 700 days: verdicts with
+**Acceptance:** Test `crates/hf-sim/tests/justice.rs::a_verdict_waits_for_the_accused_to_come_to_the_hearth`: a staged accusation; the accused is held working 30 tiles away until 20:00 (a forced `Working` activity), then released. No `Judged` before the accused is within 4 tiles of the hearth; one after, placed at the hearth, with a `Hearing` listing judge and accused. Test `justice.rs::one_who_never_comes_is_judged_in_their_absence`: the accused kept away for two evenings: a verdict on the second evening reading "(did not come)". Measured: `examples/justice_census.rs` on seeds 1-5 at 700 days: verdicts with the judge and accused present (before 0, after all except absentees), plus the spread of verdict times. Add a development-history entry and reference the related decision.
 
 ### OST-522 · "To make amends" is two opinion numbers changing at 18:15: make it work owed to the wronged, carried to them where people can see, with the grudge easing only when it is done
 
@@ -3580,7 +3580,7 @@ Story engine and inner life. A commemoration is people who were there going back
 
 **Depends on:** OST-536
 
-**Acceptance:** Test `crates/hf-sim/tests/culture.rs::those_who_knew_keep_the_day_at_the_grave`: a staged death with a grave, a commemoration proposed and adopted by 3: one game year later the 3 are within 2 tiles of the grave between 09:00 and 11:00, did no work that morning, and one `Commemorated` is pushed; the others worked. Test `crates/hf-sim/tests/culture.rs::a_commemoration_ends_with_its_last_keeper`: when every holder has died or left, it lapses at its next day. Measured: probe seeds 1-5 at 700 days, `rest_day` rows per seed before (seed 1: 262) and after, `commemorated` rows, and the number of disti
+**Acceptance:** Test `crates/hf-sim/tests/culture.rs::those_who_knew_keep_the_day_at_the_grave`: a staged death with a grave, a commemoration proposed and adopted by 3: one game year later the 3 are within 2 tiles of the grave between 09:00 and 11:00, did no work that morning, and one `Commemorated` is pushed; the others worked. Test `crates/hf-sim/tests/culture.rs::a_commemoration_ends_with_its_last_keeper`: when every holder has died or left, it lapses at its next day. Measured: probe seeds 1-5 at 700 days, `rest_day` rows per seed before (seed 1: 262) and after, `commemorated` rows, and the number of distinct dead remembered per seed (seed 1 today has 3). Check `tools/enum_order.py`, record development history and propose a DECISIONS row for yearly remembrance at the grave by people who knew of the death, replacing the seasonal rest day.
 
 ### OST-538 · A person's night is fixed at birth: let it drift later after nights kept up by work or watch, and earlier after falling into bed spent, within the genome's range
 
@@ -3862,7 +3862,7 @@ The slices before this one change the shape of the formula with first-cut consta
 
 **Depends on:** OST-206, OST-212, OST-224
 
-**Acceptance:** Targets, colonist snapshots days 60-600, every seed and deity: median +0.2 to +0.4; share ≥ 0.995 at most 2%; share ≥ 0.9 at most 10%; share < 0 between 10% and 25%; share < −0.3 between 3% and 10%; in every seed with a death group of items (two or more of a community within 10 days) or a famine, that window's community p10 ≤ −0.2; cheerfulness tercile gap ≥ 0.15. Guards: breaks and quarrels per head-year within ±30% of the pre-OST-203 soak unless OST-224 has landed; population at day 600 within 15% on seeds 1-4. Test: `tests/mood.rs::a_settled_person_is_mildly_content` (fed, rested, slept in
+**Acceptance:** Targets, colonist snapshots days 60-600, every seed and deity: median +0.2 to +0.4; share ≥ 0.995 at most 2%; share ≥ 0.9 at most 10%; share < 0 between 10% and 25%; share < −0.3 between 3% and 10%; in every seed with a death group of items (two or more of a community within 10 days) or a famine, that window's community p10 ≤ −0.2; cheerfulness tercile gap ≥ 0.15. Guards: breaks and quarrels per head-year within ±30% of the pre-OST-203 soak unless OST-224 has landed; population at day 600 within 15% on seeds 1-4. Test: `tests/mood.rs::a_settled_person_is_mildly_content` (fed, rested, slept in a bed, a warm talk yesterday, 48 routine memories, mood between +0.15 and +0.5). Post the census table meeting the targets on the issue.
 
 ### OST-209 · Ten quarrels in two days weigh −3.0 but four ghost sightings weigh one: stack thoughts with limits
 
@@ -4377,7 +4377,7 @@ Inner life (The Sims bar) and watcher. - In RimWorld, recreation is a need that 
 
 **Depends on:** OST-284, OST-292, OST-296, OST-303, OST-307, OST-287, OST-288, OST-289, OST-290, OST-291
 
-**Acceptance:** Each slice's named test. The end-to-end ones: `crates/hf-sim/tests/leisure.rs::a_secure_rested_person_takes_a_stroll` (OST-288); `tolerance_moves_people_between_kinds` and `two_people_same_place_different_days` (OST-291); `crates/hf-sim/tests/normal_person.rs::no_pastime_or_chore_while_unsecured` (OST-322). a related item census, seeds 1-8, all three deities, 600 days: Waking hours in plain `Loitering` + `Idle` under 20% (from 50-55%). Activity switches under 90 a day (from about 170). At least 3 pastime kinds per adult per season. Disposition quartile differences of at least 5 points for soci
+**Acceptance:** Each slice's named test. The end-to-end ones: `crates/hf-sim/tests/leisure.rs::a_secure_rested_person_takes_a_stroll` (OST-288); `tolerance_moves_people_between_kinds` and `two_people_same_place_different_days` (OST-291); `crates/hf-sim/tests/normal_person.rs::no_pastime_or_chore_while_unsecured` (OST-322). a related item census, seeds 1-8, all three deities, 600 days: Waking hours in plain `Loitering` + `Idle` under 20% (from 50-55%). Activity switches under 90 a day (from about 170). At least 3 pastime kinds per adult per season. Disposition quartile differences of at least 5 points for sociability and industry. Thirst, hunger and cold deaths must not increase on the same seeds. With work finished and food in store, look for whittling, visiting a friend or walking the river. Check for repeated stretches of standing still fifty times a day.
 
 ### OST-287 · There is no activity for doing something for its own sake
 
@@ -4437,7 +4437,7 @@ Inner life and watcher. In RimWorld, solitary joy (cloud-watching, meditating, a
 
 **Depends on:** OST-288, OST-286, OST-296, OST-307, OST-320, OST-293, OST-294, OST-295
 
-**Acceptance:** Scenario test `the_curious_explore_and_find` (tests/leisure_solo.rs). A secure camp with an unseen berry bush 18 tiles out: within 3 days a curiosity 0.9 person has walked there and holds `Known::FoodPlant` for it; a curiosity 0.1 person has not. Scenario test `whittling_leaves_a_figure_with_a_maker`. One person, a chisel and planks, 5 days: at least one `Figurine` whose history names them. Scenario test `nobody_fishes_for_pleasure_on_ice`: a frozen lake at −8 °C, 10 days, zero `FishForPleasure`. Scenario test `sky_watching_only_in_clear_dusk`. a related item census, seeds 1-8, all three deiti
+**Acceptance:** Scenario test `the_curious_explore_and_find` (tests/leisure_solo.rs). A secure camp with an unseen berry bush 18 tiles out: within 3 days a curiosity 0.9 person has walked there and holds `Known::FoodPlant` for it; a curiosity 0.1 person has not. Scenario test `whittling_leaves_a_figure_with_a_maker`. One person, a chisel and planks, 5 days: at least one `Figurine` whose history names them. Scenario test `nobody_fishes_for_pleasure_on_ice`: a frozen lake at −8 °C, 10 days, zero `FishForPleasure`. Scenario test `sky_watching_only_in_clear_dusk`. a related item census, seeds 1-8, all three deities, 600 days. Each of the four pastimes reaches at least 20% of adults. The top industry quartile spends at least 3 percentage points more of its hours on Making than the bottom quartile. No increase in drowning through ice on any seed, or in starvation or thirst deaths.
 
 ### OST-293 · The curious walk to random tiles and come back with nothing; nobody goes to see what is over the hill
 
@@ -4727,7 +4727,7 @@ One test that walks every variant catches the next pastime someone adds (OST-320
 
 - Pillar: inner life (audit gap #4; roadmap item 4). - In The Sims, each person always holds a few short-term wants and fears, drawn from traits, mood and life stage, under one lifetime aspiration. Meeting a want gives a good feeling and progress, and the watcher reads a person's personality from what they are reaching for. - DF's dwarves carry preferences and goals ("dreams") across their lives and react when those are thwarted. - In Ostrog a watcher cannot see anyone wanting anything across days. Tracking issue: [#500](https://github.com/danhicks96/ostrog-public-ci/issues/500).
 
-**Acceptance:** Scenario tests, in `crates/hf-sim/tests/aims.rs`: `a_night_on_the_ground_twice_forms_a_want_for_a_bed`: two SleptRough nights → `OwnBed` with a cause event. `a_wrong_remembered_forms_get_even_with_its_doer`. `a_curious_one_with_a_tale_of_a_place_wants_to_see_it`. `aims_are_capped_at_three_and_eight_ended`. `the_same_world_forms_the_same_aims_at_1_and_6_threads`. Probe over seeds 1-8 × Steady/Relentless/Whimsical, 200 days: ≥ 80% of living adults hold at least one want on any day. Median want lasts ≥ 3 days (86,400 ticks). Every `AimTaken` names a cause. No single `AimKind` is over 40% of all a
+**Acceptance:** Scenario tests, in `crates/hf-sim/tests/aims.rs`: `a_night_on_the_ground_twice_forms_a_want_for_a_bed`: two SleptRough nights → `OwnBed` with a cause event. `a_wrong_remembered_forms_get_even_with_its_doer`. `a_curious_one_with_a_tale_of_a_place_wants_to_see_it`. `aims_are_capped_at_three_and_eight_ended`. `the_same_world_forms_the_same_aims_at_1_and_6_threads`. Probe over seeds 1-8 × Steady/Relentless/Whimsical, 200 days: ≥ 80% of living adults hold at least one want on any day. Median want lasts ≥ 3 days (86,400 ticks). Every `AimTaken` names a cause. No single `AimKind` is over 40% of all aims. Check that a person sleeping rough for a week wants a bed and that someone wronged and unforgiving wants to get even.
 
 ### OST-325 · mind/intentions.rs is 522 dead lines and an earlier item was closed on it: fold its useful parts into aims
 
@@ -4795,7 +4795,7 @@ A watcher can't connect a departure to anything the person heard or lived. Track
 
 **Depends on:** OST-324, OST-324, OST-339
 
-**Acceptance:** Scenario tests, in `crates/hf-sim/tests/aims_pursuit.rs`: `one_who_wants_a_bed_takes_the_bed_order_over_a_field_order`. `a_maker_who_wants_fine_work_takes_their_crafts_order_first`. `wanting_someone_seeks_their_company_but_not_while_hungry`, which pins D56. `getting_even_never_tends_the_other_first_when_another_healer_is_free`. `pursuit_is_the_same_at_1_and_6_threads`. Probe over seeds 1-8 × three deities, 200 days: The spread in loitering share across long-lived colonists rises from 6.7 points to ≥ 15. Among people with a want, ≥ 25% of their non-sleep, non-eat hours go to goals the want lift
+**Acceptance:** Scenario tests, in `crates/hf-sim/tests/aims_pursuit.rs`: `one_who_wants_a_bed_takes_the_bed_order_over_a_field_order`. `a_maker_who_wants_fine_work_takes_their_crafts_order_first`. `wanting_someone_seeks_their_company_but_not_while_hungry`, which pins D56. `getting_even_never_tends_the_other_first_when_another_healer_is_free`. `pursuit_is_the_same_at_1_and_6_threads`. Probe over seeds 1-8 × three deities, 200 days: The spread in loitering share across long-lived colonists rises from 6.7 points to ≥ 15. Among people with a want, ≥ 25% of their non-sleep, non-eat hours go to goals the want lifts. The `normal_person` census shows no rise in leisure hours while unsecured. Someone wanting a bed spends spare hours on it. Nobody courts while starving.
 
 ### OST-334 · Everyone's day looks the same and nothing measures it per person: add day-spread keys to the alive report
 
@@ -4849,7 +4849,7 @@ A watcher sees one person drift to another's side evening after evening, which i
 
 **Depends on:** OST-324, OST-333, OST-324, OST-333, OST-347
 
-**Acceptance:** Scenario tests, in `crates/hf-sim/tests/aims_outcomes.rs`: `a_bed_of_ones_own_built_ends_the_want_as_met_with_a_thought`. `the_one_wanted_pairing_with_another_thwarts_win_and_breeds_jealousy`. `making_up_lets_getting_even_go`. `a_want_with_no_progress_for_five_days_is_given_up`. `a_tired_stressed_person_forgets_more_wants_than_a_rested_one`, the earlier acceptance. Probe over seeds 1-8 × three deities, 600 days: Per 100 adult-days: Met 5-15, Thwarted + GivenUp 3-12, Forgot ≤ 3. ≥ 1 AspirationReached per seed. Feed lines from aims ≤ 5% of Notable lines, so they do not drown the feed. What would
+**Acceptance:** Scenario tests, in `crates/hf-sim/tests/aims_outcomes.rs`: `a_bed_of_ones_own_built_ends_the_want_as_met_with_a_thought`. `the_one_wanted_pairing_with_another_thwarts_win_and_breeds_jealousy`. `making_up_lets_getting_even_go`. `a_want_with_no_progress_for_five_days_is_given_up`. `a_tired_stressed_person_forgets_more_wants_than_a_rested_one`, the earlier acceptance. Probe over seeds 1-8 × three deities, 600 days: Per 100 adult-days: Met 5-15, Thwarted + GivenUp 3-12, Forgot ≤ 3. ≥ 1 AspirationReached per seed. Feed lines from aims ≤ 5% of Notable lines, so they do not drown the feed. Check that someone feels the fulfillment or loss of what they worked for.
 
 ### OST-340 · A want neither ends nor is ever told to have ended: close wants as met or given up, on record
 
@@ -4927,7 +4927,7 @@ A rebuffed suitor should be less likely to try the same person again. A proud ma
 
 - Pillars: inner life and story. - In The Sims, fears are the counterpart to wants: a person may come to fear failing at work, dying, or being alone. A realised fear lowers mood, and the fear can later be overcome. - DF dwarves acquire lasting dislikes and are shaken by what they have seen. - RimWorld's traumas from witnessed deaths are thoughts with long durations. - A person who saw a neighbour go under the ice and keeps fishing there reads as a machine. Tracking issue: [#525](https://github.com/danhicks96/ostrog-public-ci/issues/525).
 
-**Acceptance:** Scenario tests, in `crates/hf-sim/tests/fears.rs`: `seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`: the witness's share of ice-fishing orders taken falls ≥ 60% for 20 days. `a_fall_through_the_ice_that_is_survived_leaves_a_fear_of_ice`. `the_starving_still_fish_the_ice_and_say_they_were_afraid`, which pins rule 7. `five_safe_mornings_on_the_ice_halve_the_fear`. `a_dark_fear_keeps_one_out_of_an_unlit_gallery_unless_a_lamp_is_there`. Probe over seeds 1-8 × three deities, 600 days: Ice drownings per seed fall to ≤ half of today's (5/3/9/10 on seeds 5-8). The fishing food share
+**Acceptance:** Scenario tests, in `crates/hf-sim/tests/fears.rs`: `seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`: the witness's share of ice-fishing orders taken falls ≥ 60% for 20 days. `a_fall_through_the_ice_that_is_survived_leaves_a_fear_of_ice`. `the_starving_still_fish_the_ice_and_say_they_were_afraid`, which pins rule 7. `five_safe_mornings_on_the_ice_halve_the_fear`. `a_dark_fear_keeps_one_out_of_an_unlit_gallery_unless_a_lamp_is_there`. Probe over seeds 1-8 × three deities, 600 days: Ice drownings per seed fall to ≤ half of today's (5/3/9/10 on seeds 5-8). The fishing food share falls by no more than 25%. At least 30% of adults alive at day 300 hold a fear. At least one OvercameFear per seed. Check that a witness avoids the ice where a neighbour fell through last night unless hunger leaves no choice.
 
 ### OST-348 · Nothing counts whether people go back to where they saw someone die: add witness-return keys, starting with the ice
 
