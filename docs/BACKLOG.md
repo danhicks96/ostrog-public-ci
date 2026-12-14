@@ -122,7 +122,7 @@ Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1517 · Keep names, counts and causes readable from the feed through Legends
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1225](https://github.com/danhicks96/ostrog-public-ci/pull/1225)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1225](https://github.com/danhicks96/ostrog-public-ci/pull/1225)
 
 Tracking issue: [#1151](https://github.com/danhicks96/ostrog-public-ci/issues/1151).
 
@@ -130,7 +130,7 @@ Tracking issue: [#1151](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1518 · Keep each historical grave readable and wells distinct
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1223](https://github.com/danhicks96/ostrog-public-ci/pull/1223)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1223](https://github.com/danhicks96/ostrog-public-ci/pull/1223)
 
 Tracking issue: [#1141](https://github.com/danhicks96/ostrog-public-ci/issues/1141).
 
@@ -138,7 +138,7 @@ Tracking issue: [#1141](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1519 · Keep construction clear of dry stream beds
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1224](https://github.com/danhicks96/ostrog-public-ci/pull/1224)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1224](https://github.com/danhicks96/ostrog-public-ci/pull/1224)
 
 Tracking issue: [#1136](https://github.com/danhicks96/ostrog-public-ci/issues/1136).
 
@@ -146,7 +146,7 @@ Tracking issue: [#1136](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1520 · Handle unavailable comparison frames and unreadable save metadata
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1222](https://github.com/danhicks96/ostrog-public-ci/pull/1222)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1222](https://github.com/danhicks96/ostrog-public-ci/pull/1222)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
@@ -154,7 +154,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1521 · Keep the score continuous and responsive when the view changes
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1229](https://github.com/danhicks96/ostrog-public-ci/pull/1229)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1229](https://github.com/danhicks96/ostrog-public-ci/pull/1229)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
@@ -162,7 +162,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1522 · Apply a learned plant warning to earlier food memories
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1236](https://github.com/danhicks96/ostrog-public-ci/pull/1236)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1236](https://github.com/danhicks96/ostrog-public-ci/pull/1236)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
@@ -170,7 +170,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1523 · Make a choice readable and its recorded score reproducible
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1237](https://github.com/danhicks96/ostrog-public-ci/pull/1237)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1237](https://github.com/danhicks96/ostrog-public-ci/pull/1237)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
@@ -178,7 +178,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1524 · Keep names distinct when discovery notices arrive together
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1235](https://github.com/danhicks96/ostrog-public-ci/pull/1235)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1235](https://github.com/danhicks96/ostrog-public-ci/pull/1235)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
@@ -186,7 +186,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1525 · Carry a recognizable musical phrase between places
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1241](https://github.com/danhicks96/ostrog-public-ci/pull/1241)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1241](https://github.com/danhicks96/ostrog-public-ci/pull/1241)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
