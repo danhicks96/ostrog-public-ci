@@ -122,7 +122,7 @@ Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1517 · Keep names, counts and causes readable from the feed through Legends
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1225](https://github.com/danhicks96/ostrog-public-ci/pull/1225)
 
 Tracking issue: [#1151](https://github.com/danhicks96/ostrog-public-ci/issues/1151).
 
@@ -130,7 +130,7 @@ Tracking issue: [#1151](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1518 · Keep each historical grave readable and wells distinct
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1223](https://github.com/danhicks96/ostrog-public-ci/pull/1223)
 
 Tracking issue: [#1141](https://github.com/danhicks96/ostrog-public-ci/issues/1141).
 
@@ -138,7 +138,7 @@ Tracking issue: [#1141](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1519 · Keep construction clear of dry stream beds
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1224](https://github.com/danhicks96/ostrog-public-ci/pull/1224)
 
 Tracking issue: [#1136](https://github.com/danhicks96/ostrog-public-ci/issues/1136).
 
@@ -146,7 +146,7 @@ Tracking issue: [#1136](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1520 · Handle unavailable comparison frames and unreadable save metadata
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1222](https://github.com/danhicks96/ostrog-public-ci/pull/1222)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
