@@ -65,9 +65,19 @@ Run from the repository root with the Rust toolchain, generated assets and the m
 cargo test -p hf-sim --test vocations --test setup --test missing_seven --test autonomy_replay --test autonomy_routes --test autonomy_traditions
 cargo run -p hf-sim --example job_catalog > jobs.csv
 cargo run -p hf-sim --example job_observations
+cargo run --release -p hf-sim --example career_census -- 7 30 ordinary
+cargo test -p hf-sim --example career_census
 export XDG_DATA_HOME="$(mktemp -d)"
 tools/godot --headless --path godot -s "$PWD/tools/gd_test.gd"
 tools/godot --headless --path godot -s "$PWD/tools/tests/lifepaths.gd" -- --stage=demo --seed=7 --steps=0
 ```
 
 The catalog test feeds each activity sequence directly into the career model. The family tests advance the clock to check due dates, death, caregiver exhaustion and clutches. The client checks cover the native interface, projection, rejected sites, character pooling and read-only rendering. None of these establish how often a particular career will emerge during an unassisted campaign.
+
+### Following a change of trade
+
+The census emits one setup row, one row per known person each day and a final digest. Compare the same stable ID across days. Changes give the tick and job code, including the first job. Subtract successive cumulative trade credits to see what they did. XP is indexed separately by job code. A missing career has no recorded credits. Away, dead, absent and child rows keep cohort exits visible.
+
+Hourly samples count adult hours with at least one open order for a trade after community, owner, reservation, failure and cooldown checks. An omitted trade in a sampled map had no such posting. A null map means no sample. Personal gathering, sight, travel, supplies and willingness are outside this measure. Hours without a credit require consecutive local adult samples and can include unfinished work.
+
+Replace `ordinary` with `silent` for a digest control. Append a day number to round-trip the save after that day. Compare `control` with `shortage` separately. Both receive 24 meals at the start of day three and only the latter loses loose founding meals.
