@@ -90,7 +90,7 @@ Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1513 · Keep reachable drinking water in the shortlist
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1208](https://github.com/danhicks96/ostrog-public-ci/pull/1208)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1208](https://github.com/danhicks96/ostrog-public-ci/pull/1208)
 
 Tracking issue: [#1201](https://github.com/danhicks96/ostrog-public-ci/issues/1201).
 
@@ -98,7 +98,7 @@ Tracking issue: [#1201](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1514 · Limit inspection cutaways to the selected floor
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1207](https://github.com/danhicks96/ostrog-public-ci/pull/1207)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1207](https://github.com/danhicks96/ostrog-public-ci/pull/1207)
 
 Tracking issue: [#1200](https://github.com/danhicks96/ostrog-public-ci/issues/1200).
 
@@ -106,7 +106,7 @@ Tracking issue: [#1200](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1515 · Refund the delivered species when cancelling construction
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1210](https://github.com/danhicks96/ostrog-public-ci/pull/1210)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1210](https://github.com/danhicks96/ostrog-public-ci/pull/1210)
 
 Tracking issue: [#1202](https://github.com/danhicks96/ostrog-public-ci/issues/1202).
 
@@ -114,7 +114,7 @@ Tracking issue: [#1202](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1516 · Preserve the world atlas from arrival through Legends
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1212](https://github.com/danhicks96/ostrog-public-ci/pull/1212)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1212](https://github.com/danhicks96/ostrog-public-ci/pull/1212)
 
 Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/1199).
 
@@ -1196,7 +1196,9 @@ Tracking issue: #49 (a slice). A child with no community stood at the edge of th
 
 **Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#778](https://github.com/danhicks96/ostrog-public-ci/pull/778)
 
-**Tracking issue:** #530
+**Tracking issue:** [#530](https://github.com/danhicks96/ostrog-public-ci/issues/530)
+
+**Verification.** The [full-hour check](https://github.com/danhicks96/ostrog-public-ci/issues/530#issuecomment-7685575236) still recorded a theft after the alarm when the raider started on the stockpile. Keep the existing acceptance below.
 
 Raiders take from the stores at night while everyone sleeps, and nobody is ever awake on purpose. When a camped band is sighted near home, or the stores were raided in the last two days, the community names a watcher from the grown, rested members (the one who has watched least), who sits up beside the stockpile until 02:00, and a second one takes it to 06:00. A watcher who sees a raider or a drawn beast near the stores raises an alarm: the sleepers nearby wake and that raid fails. Colonists decide; the player gives no orders.
 
@@ -1204,9 +1206,11 @@ Raiders take from the stores at night while everyone sleeps, and nobody is ever 
 
 ### OST-835 · Keep a fading record of what each person is known for (first slice of the reputation umbrella)
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#781](https://github.com/danhicks96/ostrog-public-ci/pull/781)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#781](https://github.com/danhicks96/ostrog-public-ci/pull/781)
 
-**Tracking issue:** #327
+**Tracking issue:** [#327](https://github.com/danhicks96/ostrog-public-ci/issues/327)
+
+**Verification.** The [storage check](https://github.com/danhicks96/ostrog-public-ci/issues/327#issuecomment-7685592753) covers witness memory, fading, bounded records and an absent save field. The wider issue remains open for decisions and long-run measurements.
 
 Nobody has a reputation: the only function that would compute one is never called. This slice keeps, for each person, a short record of what they have seen or heard others do ("known for"), fed from deeds already evented, and fading with time. It is held per observer, never as world truth, and no decision reads it yet. Talk, the judge, the inspect panel and the hearth tales (OST-546) build on it as later slices.
 
