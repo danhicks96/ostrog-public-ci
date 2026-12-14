@@ -194,7 +194,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1526 · Keep the night harp audible beside its accompaniment
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1246](https://github.com/danhicks96/ostrog-public-ci/pull/1246)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
