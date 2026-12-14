@@ -169,7 +169,11 @@ func sync(new_frames: Array, is_recording: bool, total_bytes: int) -> void:
 	# append changing old_count; tick identity keeps follow/pin stable across eviction.
 	frames = new_frames.duplicate()
 	recording = is_recording
+	if frames.size() < 2:
+		playing = false
+		playback_accum = 0.0
 	if frames.is_empty():
+		follow_latest = true
 		selected = -1
 		reference = 0
 		selected_tick = -1
@@ -291,7 +295,8 @@ func _show_images() -> void:
 
 func _show_frame(target: TextureRect, label: Label, index: int, prefix: String) -> void:
 	var frame: Dictionary = frames[index]
-	var image := Image.load_from_file(ProjectSettings.globalize_path(str(frame["path"])))
+	var path := str(frame["path"])
+	var image := Image.load_from_file(ProjectSettings.globalize_path(path)) if FileAccess.file_exists(path) else null
 	if image == null or image.is_empty():
 		target.texture = null
 		label.text = "%s: image unavailable at tick %d" % [prefix, int(frame["tick"])]
@@ -304,8 +309,8 @@ func _show_frame(target: TextureRect, label: Label, index: int, prefix: String) 
 	match str(frame.get("replay", "")):
 		"confirmed":
 			replay = " · re-run matched" if bool(frame.get("replay_png_match", false)) else " · re-run same state"
-	label.text = "%s · %s · tick %d · seed %d\n%s · z %d · %.2f× · %s · state %s…%s" % [
-		prefix, frame.get("calendar", ""), int(frame["tick"]), int(frame["seed"]),
+	label.text = "%s · %s · tick %d · seed %s\n%s · z %d · %.2f× · %s · state %s…%s" % [
+		prefix, frame.get("calendar", ""), int(frame["tick"]), str(int(frame.seed)) if frame.has("seed") else "unknown",
 		where, int(camera.get("z", 0)), float(camera.get("zoom", 1.0)), filter,
 		str(frame.get("state_digest", "")).substr(0, 12), replay,
 	]
