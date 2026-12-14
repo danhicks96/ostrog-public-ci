@@ -1735,6 +1735,30 @@ func test_music_handoff_and_return_from_rest() -> void:
 	next.kill()
 	music.free()
 
+func test_room_acoustics_reverse_without_cutting_the_tail() -> void:
+	var sound = preload("res://scripts/audio/sound.gd").new()
+	sound._buses()
+	var air := AudioServer.get_bus_index("Ambience")
+	var room := AudioServer.get_bus_index("SFX")
+	var lp := AudioServer.get_bus_effect(air, 0) as AudioEffectLowPassFilter
+	var rv := AudioServer.get_bus_effect(room, 0) as AudioEffectReverb
+	sound.cave_target = 1.0
+	for step in 8:
+		sound._room_step(0.1)
+	check(lp.cutoff_hz > 900.0 and lp.cutoff_hz < 18000.0 and is_equal_approx(rv.wet, 0.175), "a partial blend halfway in")
+	sound.cave_target = 0.0
+	sound._room_step(0.1)
+	check(rv.wet > 0.0 and rv.wet < 0.175, "reversing keeps the reverb tail")
+	sound.cave_target = 1.0
+	for step in 20:
+		sound._room_step(0.1)
+	check(is_equal_approx(lp.cutoff_hz, 900.0) and is_equal_approx(rv.wet, 0.35), "settled cave acoustics")
+	sound.cave_target = 0.0
+	for step in 16:
+		sound._room_step(0.1)
+	check(not AudioServer.is_bus_effect_enabled(air, 0) and not AudioServer.is_bus_effect_enabled(room, 0), "outdoors both effects bypass completely")
+	sound.free()
+
 func test_a_short_descent_does_not_queue_cave_music_on_the_surface() -> void:
 	var music = preload("res://scripts/audio/music_director.gd").new()
 	var view := ScoreView.new()
@@ -1753,7 +1777,19 @@ func test_a_short_descent_does_not_queue_cave_music_on_the_surface() -> void:
 	check(music.pending == "", "a return to daylight cancels the request")
 	view.surface = false
 	music._process(0.5)
+	music._phrase_end()
+	check(music.cue == "spring_day" and music.pending == "deep", "a glance just before the cadence waits")
+	for step in 3:
+		music._process(0.5)
+	check(music.pending_age >= music.SETTLE, "a sustained visit can switch at the next cadence")
 	view.surface = true
+	view.season = 1
+	music.manifest.cues.summer_day = {}
+	music._phrase_end()
+	check(music.cue == "spring_day" and music.pending == "", "one pending location cannot trigger a different cue")
+	music._process(0.5)
+	check(music.pending == "summer_day" and music.pending_age == 0.0, "a new destination starts its own wait")
+	view.season = 0
 	music._phrase_end()
 	check(music.cue == "spring_day" and music.pending == "", "check the view again right at the cadence")
 	music.players[0].free()

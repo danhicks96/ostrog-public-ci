@@ -34,6 +34,8 @@ var acc := 0.0
 var t := 0.0
 var rng := RandomNumberGenerator.new()
 var silent := false
+var cave_mix := 0.0
+var cave_target := 0.0
 var log_path := ""
 var log_lines := []
 var open_doors := {}   # Vector2i -> true: doors someone stood in at the last look
@@ -45,6 +47,7 @@ func init(view, s: Dictionary, quiet: bool) -> void:
 	silent = quiet
 	rng.seed = 1
 	_buses()
+	_room_tone(cave_mix)
 	var f := FileAccess.open("res://assets/audio/sounds.json", FileAccess.READ)
 	if f:
 		manifest = JSON.parse_string(f.get_as_text())
@@ -178,7 +181,29 @@ func ui(name: String) -> void:
 func pump() -> void:
 	_events()
 
+# A quick reversal should resume from the current cutoff and reverb tail.
+func _room_step(d: float) -> void:
+	if cave_mix != cave_target:
+		cave_mix = move_toward(cave_mix, cave_target, minf(d, 0.1) / 1.6)
+		_room_tone(cave_mix)
+
+func _room_tone(blend: float) -> void:
+	var air := AudioServer.get_bus_index("Ambience")
+	var room := AudioServer.get_bus_index("SFX")
+	if air >= 0 and AudioServer.get_bus_effect_count(air) > 0:
+		var lp := AudioServer.get_bus_effect(air, 0) as AudioEffectLowPassFilter
+		if lp:
+			lp.cutoff_hz = 18000.0 * pow(900.0 / 18000.0, blend)
+			AudioServer.set_bus_effect_enabled(air, 0, blend > 0.0)
+	if room >= 0 and AudioServer.get_bus_effect_count(room) > 0:
+		var rv := AudioServer.get_bus_effect(room, 0) as AudioEffectReverb
+		if rv:
+			rv.wet = 0.35 * blend
+			rv.dry = 1.0 - 0.15 * blend
+			AudioServer.set_bus_effect_enabled(room, 0, blend > 0.0)
+
 func _process(d: float) -> void:
+	_room_step(d)
 	t += d
 	acc += d
 	if acc < 0.1:
@@ -199,8 +224,7 @@ func _fade(p: AudioStreamPlayer, target_lin: float) -> void:
 
 func _ambience() -> void:
 	var under: bool = not v.under_sky_at_centre()
-	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Ambience"), 0, under)
-	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("SFX"), 0, under)
+	cave_target = 1.0 if under else 0.0
 	var sun: float = v.sun_level()
 	var out := 0.0 if under else 1.0
 	var winter: bool = v.season == 3

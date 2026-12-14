@@ -1536,7 +1536,18 @@ byte-identical:
 The client's buses are Master with Music, Ambience, SFX and UI. Ambience is low-passed and SFX
 reverbed underground. The music director plays a cue for 2 to 4 minutes, then 1 to 3 minutes of
 ambience. It chooses by season, day or night, and depth, and raises the tension stem with the
-community's strain. The handoff at a phrase boundary uses an equal-power fade.
+community's strain. A change of place must persist for 1.5 seconds after
+the director notices it. The next four-bar boundary starts a five-second
+equal-power fade. The outdoor filter and room reverb glide independently
+over 1.6 seconds so a quick return can reverse the change.
+
+The first two bars leave room for the previous tune. A short leap up a fifth
+and a descent through the third and second back to the tonic follow. The
+daytime lead, a night harp and a glass tone underground play the same outline.
+Bars 25 and 26 bring it back more quietly over the local chords.
+Run `python3 tools/audio/test_music.py` to check the score before rendering.
+Regenerate all nine cues and reimport them in Godot to hear the new arrangement.
+
 Below ground, two muted plucks sit beneath the bells. A higher reply on the melody
 stem falls silent during mourning. Level changes leave the saved sliders alone.
 

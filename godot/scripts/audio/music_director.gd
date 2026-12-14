@@ -28,6 +28,8 @@ const MANIFEST := "res://assets/audio/music.json"
 const ROOT := "res://assets/audio/"
 const FADE_IN := 6.0
 const XFADE := 5.0
+# A glance through a ceiling at the end of a phrase should not change the score.
+const SETTLE := 1.5
 const FADE_OUT := 8.0
 const FLOOR_DB := -60.0
 const MOURN := 150.0
@@ -58,6 +60,7 @@ var fades := {}         # only the current fade may stop each player
 var cur := -1             # index into players of the sounding cue, -1 when none
 var cue := ""
 var pending := ""
+var pending_age := 0.0
 var playing := false      # false = resting (ambience only)
 var left := 0.0           # seconds until this phrase or rest is due to end
 var phrase_len := 16.0
@@ -233,6 +236,8 @@ func _process(d: float) -> void:
 	left -= d
 	mourn_left = maxf(0.0, mourn_left - d)
 	if playing:
+		if pending != "":
+			pending_age += d
 		clock += d
 		var pos := clock
 		var p: AudioStreamPlayer = players[cur]
@@ -257,6 +262,7 @@ func _process(d: float) -> void:
 		pending = ""
 	elif want != pending:
 		pending = want
+		pending_age = 0.0
 		_log("music: %s wanted, waiting for the phrase end" % want)
 	_tension()
 
@@ -272,8 +278,9 @@ func _phrase_end() -> void:
 	elif pending != "":
 		# A quick look down and back can end between the half-second polls.
 		var current := desired()
-		pending = ""
-		if current != "" and current != cue:
+		if current != pending:
+			pending = ""
+		elif pending_age >= SETTLE:
 			_start(current, XFADE)
 
 ## What the people are doing now (#290 item 3); a gathering that begins is welcomed once.

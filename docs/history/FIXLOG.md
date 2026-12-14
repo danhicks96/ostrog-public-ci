@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-14 — Carry the tune through a change of place (OST-1525)
+
+A brief look below at a phrase boundary could start the cave score. Hold a
+change of location through a short settling interval, check it again at the
+cadence and ease into the room acoustics. The incoming tune leaves two bars
+for the old melody. Its five-note phrase returns with different instruments
+across the nine arrangements. The melody still falls silent during mourning.
+
 ## 2026-12-14 — Review recorded samples after reloading a world (#1185)
 
 With recording off, opening Timelapse after loading showed no samples even

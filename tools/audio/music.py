@@ -333,7 +333,8 @@ def cavern_answer(parts, scale, roots, unit):
             continue
         for offset, step, vel in [(0.5, 0, 0.42), (3.5, 7, 0.25)]:
             parts['pad'].append((start + offset, 1.5, (low + step,), vel, 'felt'))
-        if i % 4 == 1:
+        # Reserve the entrance and the reprise for the shared tune.
+        if i in (0, 12) or i % 4 == 1:
             continue
         reply = returns if 8 <= i < 12 else calls
         for (offset, deg), vel in zip(reply, (0.51, 0.32, 0.39)):
@@ -344,6 +345,32 @@ def cavern_answer(parts, scale, roots, unit):
             while pitch > 81:
                 pitch -= 12
             parts['melody'].append((beat, 1.75, (pitch,), vel, 'glass'))
+
+
+def home_air(mel, roots, unit, meter):
+    """Leave two bars for the old tune, then sing a fifth up and walk home.
+
+    Write into the lead line before arranging the counterpoint. A quieter
+    reprise in bars 25–26 starts on the local chord and leans into the next
+    harmony. Keep the B section and the original closing cadence intact.
+    """
+    # A tonic pedal lets the previous harmony clear before the lead enters.
+    for i in range(4 * meter // unit):
+        roots[i] = 0
+    mel = [n for n in mel if n[0] >= 4 * meter and not 24 * meter <= n[0] < 26 * meter]
+    for bar in (2, 24):
+        start = bar * meter
+        root = roots[start // unit]
+        degree = root if root <= 2 else root - 7
+        landing = nearest_tone(degree, roots[(start + meter) // unit])
+        # A short pickup, a held fifth, two descending steps and a breath.
+        for beat, length, pitch in [
+            (0, 0.5, degree), (0.5, meter - 1.5, degree + 4),
+            (meter - 1, 0.5, degree + 2), (meter - 0.5, 0.5, degree + 1),
+            (meter, meter - 0.75, landing),
+        ]:
+            mel.append([start + beat, length, pitch])
+    return sorted(mel, key=lambda note: note[0])
 
 
 def compose(cue):
@@ -407,6 +434,7 @@ def compose(cue):
             notes = thin(r, notes, unit)
         mel += [[start + n[0]] + list(n[1:]) for n in notes]
 
+    mel = home_air(mel, roots, unit, meter)
     lead = cue['lead']
     octave = cue.get('octave', OCTAVE[lead])
     if lead == 'bell' and 'octave' not in cue:
@@ -414,7 +442,17 @@ def compose(cue):
     parts = {s: [] for s in STEMS}
     for n in mel:
         vel = (0.95 if (n[0] % meter) == 0 else 0.8) * (1.0 if len(n) < 4 else 0.9)
-        parts['melody'].append((n[0], n[1], (sc.midi(n[2]) + octave,), vel, lead))
+        instrument, register = lead, octave
+        if n[0] < 4 * meter or 24 * meter <= n[0] < 26 * meter:
+            # One line, never a second jingle over the existing melody. Keep
+            # it on the melody stem so it also falls silent during mourning.
+            if not day:
+                instrument = 'glass' if cue['time'] == 'deep' else 'harp'
+                register = 0 if sc.tonic >= 57 else 12
+            elif n[0] >= 24 * meter:
+                instrument, register = cue['accomp'], 0
+            vel *= 0.88 if n[0] < 4 * meter else 0.72
+        parts['melody'].append((n[0], n[1], (sc.midi(n[2]) + register,), vel, instrument))
 
     # Drone: tonic and fifth in D2..B2, re-bowed every phrase.
     dl = PHRASE_BARS * meter * (1 if day else 2)
@@ -451,6 +489,9 @@ def compose(cue):
     # Tension: frame drum and the second melody.
     parts['tension'] += drums(r, cue, total, unit, meter, day)
     parts['tension'] += counter_line(r, cue, sc, mel, roots, unit, meter, day)
+    # Let the old pulse recede. A second drum pattern or countermelody
+    # across a meter change makes the first bars sound out of time.
+    parts['tension'] = [e for e in parts['tension'] if e[0] >= 2 * meter]
     return dict(cue=cue, scale=sc, roots=roots, sections=sections, unit=unit, total=total,
                 meter=meter, parts=parts, melody=mel)
 
