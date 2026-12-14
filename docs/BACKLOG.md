@@ -162,7 +162,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1522 · Apply a learned plant warning to earlier food memories
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1236](https://github.com/danhicks96/ostrog-public-ci/pull/1236)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
@@ -170,7 +170,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1523 · Make a choice readable and its recorded score reproducible
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1237](https://github.com/danhicks96/ostrog-public-ci/pull/1237)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
@@ -178,7 +178,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1524 · Keep names distinct when discovery notices arrive together
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1235](https://github.com/danhicks96/ostrog-public-ci/pull/1235)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 

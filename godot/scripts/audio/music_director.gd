@@ -54,6 +54,7 @@ var gathered := false     # a gathering was on at the last look, so it welcomes 
 var burning := false      # a fire was in view at the last look (#290)
 var bustling := false     # three or more were at work at the last look (WP-08 8.8)
 var players: Array = []   # two AudioStreamPlayers, alternated for crossfades
+var fades := {}         # only the current fade may stop each player
 var cur := -1             # index into players of the sounding cue, -1 when none
 var cue := ""
 var pending := ""
@@ -170,29 +171,45 @@ func moment(kind: String) -> void:
 func _tension_db() -> float:
 	return FLOOR_DB if level < 0.001 else maxf(FLOOR_DB, linear_to_db(level))
 
-func _fade(p: AudioStreamPlayer, to_db: float, secs: float, stop_after := false) -> void:
+# Equal-power handoff. Halfway, each uncorrelated cue contributes half its
+# power. Interpolating dB instead put a near-silence between the two cues.
+static func _envelope(tw: Tween, p: AudioStreamPlayer, target: float, secs: float) -> void:
+	var ease := Tween.EASE_IN if target == 0.0 else Tween.EASE_OUT
+	tw.tween_property(p, "volume_linear", target, secs).set_trans(Tween.TRANS_SINE).set_ease(ease)
+
+func _fade(p: AudioStreamPlayer, target: float, secs: float) -> void:
+	# A welcome can interrupt an eight-second rest fade. Never let an old
+	# callback stop the next piece if the player is reused.
+	if fades.has(p) and fades[p].is_valid():
+		fades[p].kill()
 	var tw := create_tween()
-	tw.tween_property(p, "volume_db", to_db, secs)
-	if stop_after:
+	fades[p] = tw
+	_envelope(tw, p, target, secs)
+	if target == 0.0:
 		tw.tween_callback(p.stop)
+
+static func _cue_gain(time: String) -> float:
+	# The strongest daytime stem sums come within 1.2 dB of full scale.
+	# Give them more headroom than the softer night and cave arrangements.
+	return db_to_linear(-2.5 if time == "day" else -1.0)
 
 ## Start cue `cn` on the free player, fading in; the old one (if any) fades out.
 func _start(cn: String, fade: float) -> void:
-	var nxt := 0 if cur != 0 else 1
+	var nxt := 1 if cur == 0 or (cur < 0 and players[0].playing) else 0
+	var c: Dictionary = manifest["cues"][cn]
 	var p: AudioStreamPlayer = players[nxt]
 	p.stop()
 	p.stream = _build(cn)
-	p.volume_db = -40.0
+	p.volume_db = -80.0
 	p.play()
-	_fade(p, 0.0, fade)
+	_fade(p, _cue_gain(c.get("time", "")), fade)
 	if cur >= 0:
-		_fade(players[cur], -80.0, fade, true)
+		_fade(players[cur], 0.0, fade)
 	var from := cue
 	var phrases_was := phrases
 	cur = nxt
 	cue = cn
 	pending = ""
-	var c: Dictionary = manifest["cues"][cn]
 	phrase_len = float(c["seconds"]) * float(manifest.get("phrase_bars", 4)) / float(c["bars"])
 	clock = 0.0
 	last_idx = 0
@@ -204,7 +221,7 @@ func _start(cn: String, fade: float) -> void:
 
 func _stop() -> void:
 	if cur >= 0:
-		_fade(players[cur], -80.0, FADE_OUT, true)
+		_fade(players[cur], 0.0, FADE_OUT)
 	_log("music: rest after %s (%d phrases), ambience only for %.0f s" % [cue, phrases, left])
 	cur = -1
 	cue = ""
@@ -236,7 +253,9 @@ func _process(d: float) -> void:
 			playing = true
 			left = _span(120.0, 240.0)
 			_start(want, FADE_IN)
-	elif want != "" and want != cue and want != pending:
+	elif want == cue or want.is_empty():
+		pending = ""
+	elif want != pending:
 		pending = want
 		_log("music: %s wanted, waiting for the phrase end" % want)
 	_tension()
@@ -251,7 +270,11 @@ func _phrase_end() -> void:
 		left = _span(60.0, 180.0)
 		_stop()
 	elif pending != "":
-		_start(pending, XFADE)
+		# A quick look down and back can end between the half-second polls.
+		var current := desired()
+		pending = ""
+		if current != "" and current != cue:
+			_start(current, XFADE)
 
 ## What the people are doing now (#290 item 3); a gathering that begins is welcomed once.
 func _activity() -> void:
@@ -281,8 +304,11 @@ func _tension() -> void:
 	level = lerpf(level, target, 0.08)
 	# The melody falls away over a few seconds for a death and comes back as slowly (#290).
 	melody = lerpf(melody, Rules.melody_target(mourn_left), 0.15)
-	if cur >= 0:
-		var s: AudioStreamSynchronized = players[cur].stream
+	# A death or change of strain belongs to both sides of a crossfade.
+	for player in players:
+		if not player.playing:
+			continue
+		var s: AudioStreamSynchronized = player.stream
 		if s:
 			s.set_sync_stream_volume(tension_i, _tension_db())
 			if melody_i >= 0:

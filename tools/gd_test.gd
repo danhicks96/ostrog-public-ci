@@ -1707,6 +1707,67 @@ func test_readability_feed_rate_because_lines_and_first_run_hints() -> void:
 	check(feed.size() > 0 and (feed[0] as Array).size() == 10 and (feed[0] as Array)[9] is String, "drain_feed rows carry 10 elements: because, then the fold key")
 	sim.free()
 
+class ScoreView:
+	var season := 0
+	var surface := true
+	func under_sky_at_centre() -> bool: return surface
+	func sun_level() -> float: return 0.85
+
+func test_music_handoff_and_return_from_rest() -> void:
+	var music = preload("res://scripts/audio/music_director.gd").new()
+	root.add_child(music)
+	var a := AudioStreamPlayer.new()
+	var b := AudioStreamPlayer.new()
+	music.add_child(a)
+	music.add_child(b)
+	music.players = [a, b]
+	music.cur = 0
+	var day: float = music._cue_gain("day")
+	var cave: float = music._cue_gain("deep")
+	check(day > 0.6 and day < cave and cave <= 1.0, "reserve headroom for daytime stems")
+	a.volume_linear = day
+	b.volume_db = -80.0
+	music._fade(a, 0.0, 5.0)
+	music._fade(b, cave, 5.0)
+	var old: Tween = music.fades[a]
+	var next: Tween = music.fades[b]
+	for k in range(1, 10):
+		old.custom_step(0.5)
+		next.custom_step(0.5)
+		var power := pow(a.volume_linear / day, 2) + pow(b.volume_linear / cave, 2)
+		check(absf(power - 1.0) < 0.002, "handoff keeps both cues audible at step %d" % k)
+	music._fade(a, day, 6.0)
+	check(not old.is_valid(), "reusing a player cancels the earlier stop")
+	music.fades[a].custom_step(6.0)
+	check(absf(a.volume_linear - day) < 0.001, "a welcome can bring the music back before the fade ends")
+	music.fades[a].kill()
+	next.kill()
+	music.free()
+
+func test_a_short_descent_does_not_queue_cave_music_on_the_surface() -> void:
+	var music = preload("res://scripts/audio/music_director.gd").new()
+	var view := ScoreView.new()
+	music.v = view
+	music.manifest = {"cues": {"spring_day": {}}}
+	music.cue = "spring_day"
+	music.playing = true
+	music.left = 60.0
+	music.players = [AudioStreamPlayer.new()]
+	music.cur = 0
+	view.surface = false
+	music._process(0.5)
+	check(music.pending == "deep", "a descent waits for a phrase boundary")
+	view.surface = true
+	music._process(0.5)
+	check(music.pending == "", "a return to daylight cancels the request")
+	view.surface = false
+	music._process(0.5)
+	view.surface = true
+	music._phrase_end()
+	check(music.cue == "spring_day" and music.pending == "", "check the view again right at the cadence")
+	music.players[0].free()
+	music.free()
+
 ## #290 (WP-08 8.8): the music answers a death and a welcome. The moments are music, not
 ## effects; a welcome ends a rest early but never stretches one or cuts a phrase; the melody
 ## stem is silent only while a death is mourned.
