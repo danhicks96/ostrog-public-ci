@@ -204,7 +204,14 @@ fn write_record(w: &World, s: &mut Sink, value: Value) {
     if let Some(r) = s.recorder.as_mut() {
         s.recorder_header = true;
         if let Some(mut start) = start {
-            start["capture"] = json!(["decision", "path", "plan_failure", "abandonment", "day"]);
+            start["capture"] = json!([
+                "decision",
+                "path",
+                "plan_failure",
+                "abandonment",
+                "work",
+                "day"
+            ]);
             start["replay_verified"] = json!(false);
             r.record(w.meta.tick, start);
         }
@@ -299,6 +306,32 @@ pub(crate) fn scored_decision(
     let Some(s) = g.as_mut() else { return };
     s.day.made += 1;
     write_record(w, s, v);
+}
+
+/// Only the opt-in recorder receives these observations. A plan can end without
+/// applying an effect. Never infer a product from a route or a later activity.
+pub(crate) fn work(
+    w: &World,
+    i: usize,
+    order: crate::work::DesignationId,
+    state: &str,
+    reason: &str,
+) {
+    if !enabled() {
+        return;
+    }
+    let mut g = SINK.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(s) = g.as_mut().filter(|s| s.recorder.is_some()) else {
+        return;
+    };
+    write_record(
+        w,
+        s,
+        json!({
+            "t":"work", "tick": w.meta.tick, "agent":w.agents[i].id.0,
+            "order":order.0, "state":state, "reason":reason,
+        }),
+    );
 }
 
 /// Record the actual path attempt, not a deduction from a later activity.

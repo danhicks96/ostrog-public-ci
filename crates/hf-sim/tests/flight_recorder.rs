@@ -108,6 +108,7 @@ fn unattended_choices_and_failures_are_readable_after_close_without_changing_sta
     assert_ne!(rows[first_attempt]["to"], rows[next_attempt]["to"]);
     assert_eq!(rows[next_attempt]["outcome"], "found");
     a_capture_cannot_span_two_world_sessions(tmp.path());
+    work_outcomes_keep_the_worker_and_order(tmp.path());
 }
 
 // Called from the test above because both checks use the same process-wide sink.
@@ -147,4 +148,73 @@ fn a_capture_cannot_span_two_world_sessions(tmp: &std::path::Path) {
     assert!(debuglog::enabled());
     assert_eq!(debuglog::path(), Some(legacy));
     debuglog::disable();
+}
+
+// The recorder is process-wide. Exercise real work in the same isolated test.
+fn work_outcomes_keep_the_worker_and_order(tmp: &std::path::Path) {
+    use hf_sim::work::{recipes, DesignationKind, Plan, Step};
+    let run_order = || {
+        let mut w = World::generate(12, GenParams::small());
+        let ids = w.found_party(2);
+        let at = w.meta.founding_site;
+        let mut order = hf_sim::systems::settlement::make(
+            &mut w,
+            DesignationKind::Craft(recipes::THATCH),
+            at,
+            9,
+        );
+        let did = order.id;
+        order.work_left = 1;
+        w.designations.push(order);
+        for (turn, id) in ids.iter().enumerate() {
+            let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+            w.agents[i].pos = at;
+            if turn == 1 {
+                for req in &mut w.designations.last_mut().unwrap().requirements {
+                    req.delivered = req.needed;
+                }
+            }
+            decide::commit(
+                &mut w,
+                i,
+                Activity::Working {
+                    plan: Plan {
+                        designation: did,
+                        steps: vec![Step::Work {
+                            designation: did,
+                            station: None,
+                        }],
+                        cursor: 0,
+                        label: "making thatch".into(),
+                    },
+                },
+            );
+            hf_sim::systems::work::run(&mut w, i);
+            w.meta.tick += 1;
+        }
+        assert!(w.items.iter().any(|x| x.kind == ItemKind::Thatch));
+        (digest::digest(&w), ids, did)
+    };
+    let plain = run_order();
+    let dest = tmp.join("work");
+    debuglog::configure_recorder(dest.clone(), vec![]).unwrap();
+    assert_eq!(run_order(), plain);
+    debuglog::disable();
+    let rows: Vec<Value> = fs::read_to_string(dest.join("trace-0000000000.jsonl"))
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .filter(|r: &Value| r["t"] == "work")
+        .collect();
+    assert_eq!(
+        rows.iter()
+            .map(|r| r["state"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["started", "failed", "started", "completed"]
+    );
+    assert_eq!(rows[1]["reason"], "materials missing");
+    for (i, row) in rows.iter().enumerate() {
+        assert_eq!(row["order"], plain.2 .0);
+        assert_eq!(row["agent"], plain.1[i / 2].0);
+    }
 }

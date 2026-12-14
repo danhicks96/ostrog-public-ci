@@ -1355,7 +1355,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4361 strings (click to open)</summary>
+<details><summary>4377 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1728,62 +1728,70 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | debuglog.rs:193 | settings |
 | debuglog.rs:194 | command_line |
 | debuglog.rs:207 | capture |
-| debuglog.rs:207 | decision |
-| debuglog.rs:207 | path |
-| debuglog.rs:207 | plan_failure |
-| debuglog.rs:207 | abandonment |
-| debuglog.rs:207 | day |
-| debuglog.rs:208 | replay_verified |
-| debuglog.rs:244 |  /  |
-| debuglog.rs:277 | no eligible choice |
-| debuglog.rs:279 | selected a close alternative |
-| debuglog.rs:281 | highest score among the available options |
-| debuglog.rs:287 | goal |
-| debuglog.rs:287 | score |
-| debuglog.rs:287 | available |
-| debuglog.rs:289 | evidence |
-| debuglog.rs:295 | t |
-| debuglog.rs:295 | decide |
-| debuglog.rs:295 | tick |
-| debuglog.rs:295 | agent |
-| debuglog.rs:295 | chose |
-| debuglog.rs:296 | why |
-| debuglog.rs:296 | margin |
-| debuglog.rs:296 | options |
-| debuglog.rs:314 | t |
-| debuglog.rs:314 | path_attempt |
-| debuglog.rs:314 | tick |
-| debuglog.rs:314 | agent |
-| debuglog.rs:315 | from |
-| debuglog.rs:315 | to |
-| debuglog.rs:315 | outcome |
-| debuglog.rs:322 | t |
-| debuglog.rs:322 | abandoned |
-| debuglog.rs:322 | tick |
-| debuglog.rs:322 | agent |
-| debuglog.rs:322 | activity |
-| debuglog.rs:322 | reason |
-| debuglog.rs:348 | {goal}/{reason} |
-| debuglog.rs:350 | t |
-| debuglog.rs:350 | plan_failed |
-| debuglog.rs:350 | tick |
-| debuglog.rs:350 | agent |
-| debuglog.rs:350 | goal |
-| debuglog.rs:350 | reason |
-| debuglog.rs:362 | t |
-| debuglog.rs:362 | day |
-| debuglog.rs:362 | day |
-| debuglog.rs:362 | tick |
-| debuglog.rs:363 | people |
-| debuglog.rs:364 | plans_made |
-| debuglog.rs:364 | plans_failed |
-| debuglog.rs:364 | plans_abandoned |
-| debuglog.rs:365 | need_crossings |
-| debuglog.rs:365 | starving |
-| debuglog.rs:365 | parched |
-| debuglog.rs:365 | exhausted |
-| debuglog.rs:366 | failed_by_reason |
-| debuglog.rs:367 | abandoned_by_reason |
+| debuglog.rs:208 | decision |
+| debuglog.rs:209 | path |
+| debuglog.rs:210 | plan_failure |
+| debuglog.rs:211 | abandonment |
+| debuglog.rs:212 | work |
+| debuglog.rs:213 | day |
+| debuglog.rs:215 | replay_verified |
+| debuglog.rs:251 |  /  |
+| debuglog.rs:284 | no eligible choice |
+| debuglog.rs:286 | selected a close alternative |
+| debuglog.rs:288 | highest score among the available options |
+| debuglog.rs:294 | goal |
+| debuglog.rs:294 | score |
+| debuglog.rs:294 | available |
+| debuglog.rs:296 | evidence |
+| debuglog.rs:302 | t |
+| debuglog.rs:302 | decide |
+| debuglog.rs:302 | tick |
+| debuglog.rs:302 | agent |
+| debuglog.rs:302 | chose |
+| debuglog.rs:303 | why |
+| debuglog.rs:303 | margin |
+| debuglog.rs:303 | options |
+| debuglog.rs:331 | t |
+| debuglog.rs:331 | work |
+| debuglog.rs:331 | tick |
+| debuglog.rs:331 | agent |
+| debuglog.rs:332 | order |
+| debuglog.rs:332 | state |
+| debuglog.rs:332 | reason |
+| debuglog.rs:347 | t |
+| debuglog.rs:347 | path_attempt |
+| debuglog.rs:347 | tick |
+| debuglog.rs:347 | agent |
+| debuglog.rs:348 | from |
+| debuglog.rs:348 | to |
+| debuglog.rs:348 | outcome |
+| debuglog.rs:355 | t |
+| debuglog.rs:355 | abandoned |
+| debuglog.rs:355 | tick |
+| debuglog.rs:355 | agent |
+| debuglog.rs:355 | activity |
+| debuglog.rs:355 | reason |
+| debuglog.rs:381 | {goal}/{reason} |
+| debuglog.rs:383 | t |
+| debuglog.rs:383 | plan_failed |
+| debuglog.rs:383 | tick |
+| debuglog.rs:383 | agent |
+| debuglog.rs:383 | goal |
+| debuglog.rs:383 | reason |
+| debuglog.rs:395 | t |
+| debuglog.rs:395 | day |
+| debuglog.rs:395 | day |
+| debuglog.rs:395 | tick |
+| debuglog.rs:396 | people |
+| debuglog.rs:397 | plans_made |
+| debuglog.rs:397 | plans_failed |
+| debuglog.rs:397 | plans_abandoned |
+| debuglog.rs:398 | need_crossings |
+| debuglog.rs:398 | starving |
+| debuglog.rs:398 | parched |
+| debuglog.rs:398 | exhausted |
+| debuglog.rs:399 | failed_by_reason |
+| debuglog.rs:400 | abandoned_by_reason |
 | deep.rs:173 | the year the portal opened |
 | deep.rs:174 | the year before the portal |
 | deep.rs:175 | {n} years before the portal |
@@ -3845,65 +3853,68 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1057 | went to fight the fire by {} |
 | systems/decide.rs:1094 | went after {bname} |
 | systems/decide.rs:1095 | it has hurt {hurt} people |
-| systems/decide.rs:1280 | starving |
-| systems/decide.rs:1282 | parched |
-| systems/decide.rs:1284 | exhausted |
-| systems/decide.rs:1286 | cold in their sleep |
-| systems/decide.rs:1288 | freezing |
-| systems/decide.rs:1290 | a pressing need |
-| systems/decide.rs:1305 | {}h {:02}m from now |
-| systems/decide.rs:1312 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1317 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1322 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1362 | set out to fish on the ice |
-| systems/decide.rs:1363 | though afraid of it, with nothing else to eat |
-| systems/decide.rs:1434 | found |
-| systems/decide.rs:1436 | wet_route_rejected |
-| systems/decide.rs:1438 | no_path |
-| systems/decide.rs:1465 | wet_route_rejected |
-| systems/decide.rs:1467 | no path |
-| systems/decide.rs:1576 | the stores are ours |
-| systems/decide.rs:1794 | work busy |
-| systems/decide.rs:1796 | work not planned |
-| systems/decide.rs:1798 | working |
-| systems/decide.rs:1848 | found |
-| systems/decide.rs:1848 | no_path |
-| systems/decide.rs:1853 | no path |
-| systems/decide.rs:1958 | ran toward {name}'s cry |
-| systems/decide.rs:1960 | their child cried out |
-| systems/decide.rs:1962 | someone dear to them cried out |
-| systems/decide.rs:2498 | no way there they know of |
-| systems/decide.rs:2500 | in the flood's way |
-| systems/decide.rs:2506 | found no way there lately |
-| systems/decide.rs:2684 | recent failed approach |
-| systems/decide.rs:2685 | the ground there is under water |
-| systems/decide.rs:2686 | someone else is already at it |
-| systems/decide.rs:2689 | off work since they broke down |
-| systems/decide.rs:2691 | weighs nothing now |
-| systems/decide.rs:2718 | target |
-| systems/decide.rs:2718 | aim |
-| systems/decide.rs:2718 | belief |
-| systems/decide.rs:2719 | duration_ticks |
-| systems/decide.rs:2719 | risk |
-| systems/decide.rs:2719 | rejected |
-| systems/decide.rs:2720 | base |
-| systems/decide.rs:2720 | emotion |
-| systems/decide.rs:2720 | gate |
-| systems/decide.rs:2720 | learned |
-| systems/decide.rs:2720 | fear |
-| systems/decide.rs:2721 | mood |
-| systems/decide.rs:2721 | temperament |
-| systems/decide.rs:2721 | terms |
-| systems/decide.rs:2721 | recall |
-| systems/decide.rs:4194 | hunger |
-| systems/decide.rs:4199 | thirst |
-| systems/decide.rs:4204 | tiredness |
-| systems/decide.rs:4209 | days of food in store |
-| systems/decide.rs:4215 | exposed to rain |
-| systems/decide.rs:4217 | night near with no bed or roof |
-| systems/decide.rs:4223 | arrival urge |
-| systems/decide.rs:4228 | leisure weight |
-| systems/decide.rs:4237 | nothing |
+| systems/decide.rs:1268 | interrupted |
+| systems/decide.rs:1268 | needs break |
+| systems/decide.rs:1284 | starving |
+| systems/decide.rs:1286 | parched |
+| systems/decide.rs:1288 | exhausted |
+| systems/decide.rs:1290 | cold in their sleep |
+| systems/decide.rs:1292 | freezing |
+| systems/decide.rs:1294 | a pressing need |
+| systems/decide.rs:1309 | {}h {:02}m from now |
+| systems/decide.rs:1316 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1321 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1326 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1366 | set out to fish on the ice |
+| systems/decide.rs:1367 | though afraid of it, with nothing else to eat |
+| systems/decide.rs:1438 | found |
+| systems/decide.rs:1440 | wet_route_rejected |
+| systems/decide.rs:1442 | no_path |
+| systems/decide.rs:1469 | wet_route_rejected |
+| systems/decide.rs:1471 | no path |
+| systems/decide.rs:1580 | the stores are ours |
+| systems/decide.rs:1798 | work busy |
+| systems/decide.rs:1800 | work not planned |
+| systems/decide.rs:1802 | working |
+| systems/decide.rs:1852 | found |
+| systems/decide.rs:1852 | no_path |
+| systems/decide.rs:1857 | no path |
+| systems/decide.rs:1867 | started |
+| systems/decide.rs:1965 | ran toward {name}'s cry |
+| systems/decide.rs:1967 | their child cried out |
+| systems/decide.rs:1969 | someone dear to them cried out |
+| systems/decide.rs:2505 | no way there they know of |
+| systems/decide.rs:2507 | in the flood's way |
+| systems/decide.rs:2513 | found no way there lately |
+| systems/decide.rs:2691 | recent failed approach |
+| systems/decide.rs:2692 | the ground there is under water |
+| systems/decide.rs:2693 | someone else is already at it |
+| systems/decide.rs:2696 | off work since they broke down |
+| systems/decide.rs:2698 | weighs nothing now |
+| systems/decide.rs:2725 | target |
+| systems/decide.rs:2725 | aim |
+| systems/decide.rs:2725 | belief |
+| systems/decide.rs:2726 | duration_ticks |
+| systems/decide.rs:2726 | risk |
+| systems/decide.rs:2726 | rejected |
+| systems/decide.rs:2727 | base |
+| systems/decide.rs:2727 | emotion |
+| systems/decide.rs:2727 | gate |
+| systems/decide.rs:2727 | learned |
+| systems/decide.rs:2727 | fear |
+| systems/decide.rs:2728 | mood |
+| systems/decide.rs:2728 | temperament |
+| systems/decide.rs:2728 | terms |
+| systems/decide.rs:2728 | recall |
+| systems/decide.rs:4201 | hunger |
+| systems/decide.rs:4206 | thirst |
+| systems/decide.rs:4211 | tiredness |
+| systems/decide.rs:4216 | days of food in store |
+| systems/decide.rs:4222 | exposed to rain |
+| systems/decide.rs:4224 | night near with no bed or roof |
+| systems/decide.rs:4230 | arrival urge |
+| systems/decide.rs:4235 | leisure weight |
+| systems/decide.rs:4244 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4241,54 +4252,59 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:539 | from falling stone |
 | systems/work.rs:544 | at the building site |
 | systems/work.rs:608 | the site or need has changed |
-| systems/work.rs:626 | building |
-| systems/work.rs:626 | digging |
-| systems/work.rs:720 | the old region |
-| systems/work.rs:746 | studying the {what} left at {site} |
-| systems/work.rs:916 | cannot reach |
-| systems/work.rs:916 | cannot reach the prey |
-| systems/work.rs:916 | path blocked |
-| systems/work.rs:924 | the site or need has changed |
-| systems/work.rs:979 | from a boar's tusk |
-| systems/work.rs:980 | from a wolf's bite |
-| systems/work.rs:981 | from a bear |
-| systems/work.rs:990 | boar |
-| systems/work.rs:990 | wolf |
-| systems/work.rs:990 | bear |
-| systems/work.rs:1336 | chop |
-| systems/work.rs:1418 | mine |
-| systems/work.rs:1420 | iron ore |
-| systems/work.rs:1429 | mine |
-| systems/work.rs:1431 | copper ore |
-| systems/work.rs:1434 | mine |
-| systems/work.rs:1444 | mine |
-| systems/work.rs:1446 | coal |
-| systems/work.rs:1466 | mine |
-| systems/work.rs:1474 | mine |
-| systems/work.rs:1476 | rough gems |
-| systems/work.rs:1487 | mine |
-| systems/work.rs:1516 | {f} here |
-| systems/work.rs:1535 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1537 |  around a still pool |
-| systems/work.rs:1540 | a cave |
-| systems/work.rs:1615 | dig |
-| systems/work.rs:1631 | a way down |
-| systems/work.rs:1667 | dig |
-| systems/work.rs:1724 | harvest |
-| systems/work.rs:1826 | beating at a fire |
-| systems/work.rs:1841 | poultice |
-| systems/work.rs:1945 | {n} {} |
-| systems/work.rs:1947 |  and  |
-| systems/work.rs:2025 | craft |
-| systems/work.rs:2034 | craft |
-| systems/work.rs:2061 | set with a {gem_name} |
-| systems/work.rs:2115 | cook |
-| systems/work.rs:2128 | cook |
-| systems/work.rs:2197 | hunted |
-| systems/work.rs:2221 | hunt |
-| systems/work.rs:2229 | hunt |
-| systems/work.rs:2372 | set about putting a lamp where they work below |
-| systems/work.rs:2373 | because it is too dark down there to see the rock |
+| systems/work.rs:611 | completed |
+| systems/work.rs:611 | effect applied |
+| systems/work.rs:619 | failed |
+| systems/work.rs:619 | effect rejected |
+| systems/work.rs:628 | building |
+| systems/work.rs:628 | digging |
+| systems/work.rs:722 | the old region |
+| systems/work.rs:748 | studying the {what} left at {site} |
+| systems/work.rs:918 | cannot reach |
+| systems/work.rs:918 | cannot reach the prey |
+| systems/work.rs:918 | path blocked |
+| systems/work.rs:926 | the site or need has changed |
+| systems/work.rs:943 | failed |
+| systems/work.rs:982 | from a boar's tusk |
+| systems/work.rs:983 | from a wolf's bite |
+| systems/work.rs:984 | from a bear |
+| systems/work.rs:993 | boar |
+| systems/work.rs:993 | wolf |
+| systems/work.rs:993 | bear |
+| systems/work.rs:1339 | chop |
+| systems/work.rs:1421 | mine |
+| systems/work.rs:1423 | iron ore |
+| systems/work.rs:1432 | mine |
+| systems/work.rs:1434 | copper ore |
+| systems/work.rs:1437 | mine |
+| systems/work.rs:1447 | mine |
+| systems/work.rs:1449 | coal |
+| systems/work.rs:1469 | mine |
+| systems/work.rs:1477 | mine |
+| systems/work.rs:1479 | rough gems |
+| systems/work.rs:1490 | mine |
+| systems/work.rs:1519 | {f} here |
+| systems/work.rs:1538 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1540 |  around a still pool |
+| systems/work.rs:1543 | a cave |
+| systems/work.rs:1618 | dig |
+| systems/work.rs:1634 | a way down |
+| systems/work.rs:1670 | dig |
+| systems/work.rs:1727 | harvest |
+| systems/work.rs:1829 | beating at a fire |
+| systems/work.rs:1844 | poultice |
+| systems/work.rs:1948 | {n} {} |
+| systems/work.rs:1950 |  and  |
+| systems/work.rs:2028 | craft |
+| systems/work.rs:2037 | craft |
+| systems/work.rs:2064 | set with a {gem_name} |
+| systems/work.rs:2118 | cook |
+| systems/work.rs:2131 | cook |
+| systems/work.rs:2200 | hunted |
+| systems/work.rs:2224 | hunt |
+| systems/work.rs:2232 | hunt |
+| systems/work.rs:2375 | set about putting a lamp where they work below |
+| systems/work.rs:2376 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |
