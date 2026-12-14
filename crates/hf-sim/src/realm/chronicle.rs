@@ -206,6 +206,7 @@ pub fn line(r: &Realm, what: &RealmEventKind) -> String {
             }
         }
         Became { site: s, kind } => format!("{} grew into a {}.", site(r, *s), kind.label()),
+        Famine { site: s, lost: 0 } => format!("Famine at {}.", site(r, *s)),
         Famine { site: s, lost } => format!("Famine at {}: {lost} died or went away.", site(r, *s)),
         Plague { site: s, lost } => format!("Plague at {} took {lost}.", site(r, *s)),
         Ended { site: s, cause } => format!("{} was left empty: {cause}.", site(r, *s)),

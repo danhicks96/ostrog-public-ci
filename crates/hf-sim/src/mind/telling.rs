@@ -59,7 +59,7 @@ impl What {
     pub fn words(self) -> String {
         match self {
             What::Technique(t) => t.name().to_string(),
-            What::LookAlike(k) => format!("which {} is the bad one", k.label()),
+            What::LookAlike(k) => format!("a warning about {}", k.label()),
         }
     }
 }
