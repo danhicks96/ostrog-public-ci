@@ -1625,6 +1625,36 @@ impl SimHost {
         self.realm_map_ready().map(|m| m.size as i64).unwrap_or(0)
     }
 
+    /// The saved arrival overrides the seed's default landing. The map surface
+    /// comes from the active realm, while the year only changes the overlay.
+    #[func]
+    fn legends_chart(&mut self, year: i64, include_terrain: bool) -> VarDictionary {
+        let mut v = VarDictionary::new();
+        let Some(n) = self.realm_map_ready().map(|m| m.size) else {
+            return v;
+        };
+        let (Some(s), Some((seed, m))) = (self.session.as_ref(), self.realm_map.as_ref()) else {
+            return v;
+        };
+        let w = &s.world;
+        v.set("seed", *seed as i64);
+        v.set("size", n as i64);
+        v.set(
+            "region",
+            w.meta
+                .setup
+                .as_ref()
+                .and_then(|s| s.region)
+                .map_or(-1, |r| r as i64),
+        );
+        if include_terrain {
+            v.set("atlas", &atlas_bytes(m));
+        }
+        let marks = hf_sim::view::legends::map_overlay(w, n, year);
+        v.set("overlay", &PackedByteArray::from(marks.as_slice()));
+        v
+    }
+
     /// The world map at a year, as RGB bytes (size x size x 3).
     #[func]
     fn legends_map(&mut self, year: i64) -> PackedByteArray {
@@ -3106,16 +3136,7 @@ impl SimHost {
         let m = self.previews.map(seed as u64);
         let mut v = VarDictionary::new();
         v.set("size", m.size as i64);
-        let mut atlas = Vec::with_capacity(m.size * m.size * 4);
-        for i in 0..m.size * m.size {
-            atlas.extend([
-                m.biome[i] as u8,
-                (m.elevation[i] * 255.0) as u8,
-                m.river[i] as u8,
-                hf_sim::realm::embark::habitable(&m, i) as u8,
-            ]);
-        }
-        v.set("atlas", &PackedByteArray::from(atlas.as_slice()));
+        v.set("atlas", &atlas_bytes(&m));
         v.set(
             "rgb",
             &PackedByteArray::from(hf_sim::realm::map::rgb(&m).as_slice()),
@@ -4207,6 +4228,19 @@ impl SimHost {
         }
         self.realm_map.as_ref().map(|(_, m)| m)
     }
+}
+
+fn atlas_bytes(m: &hf_sim::realm::RealmMap) -> PackedByteArray {
+    let mut atlas = Vec::with_capacity(m.size * m.size * 4);
+    for i in 0..m.size * m.size {
+        atlas.extend([
+            m.biome[i] as u8,
+            (m.elevation[i] * 255.0) as u8,
+            m.river[i] as u8,
+            hf_sim::realm::embark::habitable(m, i) as u8,
+        ]);
+    }
+    PackedByteArray::from(atlas.as_slice())
 }
 
 /// The wizard's peoples choices from its dictionary: exclude (species keys), exclude_plans,

@@ -360,6 +360,21 @@ fn a_trade_shows_on_the_map_and_the_settlements_page() {
     // A line on the map of the present, none on the map of long ago.
     assert!(gold(&hf_sim::view::legends::map_rgb(&w, &m, w.realm.year)) > 0);
     assert_eq!(gold(&hf_sim::view::legends::map_rgb(&w, &m, 10)), 0);
+    // #1199: the atlas overlay must reproduce every historical pixel when
+    // laid over the original biome map, including present-only routes.
+    for year in [10, w.realm.year] {
+        let mut base = hf_sim::realm::map::rgb(&m);
+        let overlay = hf_sim::view::legends::map_overlay(&w, n, year);
+        assert_eq!(overlay.len(), n * n * 4);
+        for (colour, mark) in base.chunks_exact_mut(3).zip(overlay.chunks_exact(4)) {
+            match mark[3] {
+                0 => {}
+                255 => colour.copy_from_slice(&mark[..3]),
+                alpha => panic!("unexpected marker alpha {alpha}"),
+            }
+        }
+        assert_eq!(base, hf_sim::view::legends::map_rgb(&w, &m, year));
+    }
     let rs = w.overworld.sites[k].realm_site.unwrap();
     let c = Chronicle::in_memory().unwrap();
     let page = hf_sim::view::legends::page(&w, &c, &format!("site:{rs}"));

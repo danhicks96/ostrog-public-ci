@@ -229,7 +229,9 @@ var ending_accum := 0.0
 ## settlements, figures and realms with links between them (view::legends).
 var legends_panel: PanelContainer
 var legends_text: RichTextLabel
-var legends_map: TextureRect
+const Atlas := preload("res://scripts/atlas.gd")
+var legends_map: Atlas
+var legends_survey: Label
 var legends_year: HSlider
 var legends_year_label: Label
 ## Those of the valley in another place (#562), under the map of the present.
@@ -1427,16 +1429,24 @@ func _build_ui() -> void:
 	leg_outer.add_child(row)
 	var left := VBoxContainer.new()
 	row.add_child(left)
-	legends_map = TextureRect.new()
+	legends_map = Atlas.new()
 	legends_map.custom_minimum_size = Vector2(384, 384)
-	legends_map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	legends_map.stretch_mode = TextureRect.STRETCH_SCALE
+	legends_map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	legends_map.surveyed.connect(_survey_legends)
+	legends_map.picked.connect(_survey_legends)
 	left.add_child(legends_map)
+	legends_survey = Label.new()
+	legends_survey.custom_minimum_size = Vector2(384, 62)
+	legends_survey.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	legends_survey.max_lines_visible = 3
+	_style_text(legends_survey, 13)
+	left.add_child(legends_survey)
 	legends_year = HSlider.new()
 	legends_year.custom_minimum_size = Vector2(384, 20)
 	legends_year.value_changed.connect(_on_legends_year)
 	left.add_child(legends_year)
 	legends_year_label = Label.new()
+	legends_year_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_text(legends_year_label, 13)
 	left.add_child(legends_year_label)
 	legends_away = RichTextLabel.new()
@@ -3017,24 +3027,39 @@ func _on_legends_link(meta) -> void:
 	_show_legends(str(meta))
 	_fx("ui_click")
 
+func _survey_legends(region: int) -> void:
+	if region < 0:
+		legends_survey.text = "Hover to survey   ·   Scroll to zoom   ·   Right-drag to pan"
+		return
+	var info: Dictionary = sim.region_info(legends_map.source_seed, region)
+	var side := legends_map.side
+	legends_survey.text = "%d, %d    ·    " % [region % side, region / side] + "  ".join(info.get("lines", []))
+
 func _on_legends_year(v: float) -> void:
-	var size: int = sim.legends_map_size()
-	if size <= 0:
-		legends_map.texture = null
+	var need_terrain := legends_map.relief == null or legends_map.source_seed != sim.world_seed()
+	var chart: Dictionary = sim.legends_chart(int(v), need_terrain)
+	if chart.is_empty():
+		legends_map.hide()
+		legends_map.relief = null
+		legends_map.markers = null
+		legends_away.text = ""
+		legends_survey.text = ""
 		legends_year_label.text = "This world has no map beyond the region."
 		return
-	var bytes: PackedByteArray = sim.legends_map(int(v))
-	var img := Image.create_from_data(size, size, false, Image.FORMAT_RGB8, bytes)
-	# The map of the present marks where those of the valley are now (#562).
+	var side := int(chart["size"])
+	legends_map.show()
+	legends_map.chart(chart["seed"], side, chart.get("atlas", legends_map.data), chart["region"])
+	_survey_legends(legends_map.hovered)
+	var img := Image.create_from_data(side, side, false, Image.FORMAT_RGBA8, chart["overlay"])
 	var away: Array = sim.away_list() if int(v) >= sim.realm_year() else []
 	AwayMap.draw(img, away)
-	legends_map.texture = ImageTexture.create_from_image(img)
+	legends_map.markers = ImageTexture.create_from_image(img)
 	legends_away.text = AwayMap.lines(away)
 	var back: int = sim.realm_year() - int(v) + 1
 	var when := "the year before the portal" if back == 1 else "%d years before the portal" % back
 	if back <= 1 and sim.realm_year() > 0:
 		when = "now"
-	legends_year_label.text = "The world %s (the region in white, ruins dark%s)" % [when, ", ringed: where those away are" if away.size() > 0 else ""]
+	legends_year_label.text = "The world %s (arrival in gold, ruins dark%s)" % [when, ", ringed: where those away are" if away.size() > 0 else ""]
 
 ## A link in the History text: "year:..." opens, pages or closes a colony year (OST-142);
 ## "why:ID" opens that event's chain of causes.

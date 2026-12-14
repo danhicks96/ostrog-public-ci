@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-14 — Preserve the arrival atlas in Legends (#1199)
+
+Legends replaced the interactive survey with a flat image. Reuse the same
+terrain encoding, zoom, pan and survey controls and read the arrival pin from
+the active world. Year changes refresh the historical and travel marks over
+the same map. The history reel keeps its original RGB view.
+
 ## 2026-12-14 — Keep both career milestones from one contribution (#1180)
 
 An eighth construction credit could turn a mason into a mason and forester and

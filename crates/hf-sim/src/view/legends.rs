@@ -817,9 +817,25 @@ fn polity_page(w: &World, c: &Chronicle, id: u32) -> String {
 /// The world map as RGB bytes (size x size x 3): country by biome, rivers, and the settlements
 /// living in `year` coloured by their people (ruins of that year dark); the valley in white.
 pub fn map_rgb(w: &World, m: &RealmMap, year: i64) -> Vec<u8> {
-    let r = &w.realm;
-    let n = m.size;
     let mut out = crate::realm::map::rgb(m);
+    map_marks(w, m.size, year, |region, colour| {
+        out[region * 3..region * 3 + 3].copy_from_slice(&colour);
+    });
+    out
+}
+
+/// Markers only, in atlas coordinates. Keep the history reel and the interactive
+/// atlas on the same rules even when a marker matches the colour of the terrain.
+pub fn map_overlay(w: &World, n: usize, year: i64) -> Vec<u8> {
+    let mut out = vec![0; n * n * 4];
+    map_marks(w, n, year, |region, [r, g, b]| {
+        out[region * 4..region * 4 + 4].copy_from_slice(&[r, g, b, 255]);
+    });
+    out
+}
+
+fn map_marks(w: &World, n: usize, year: i64, mut paint: impl FnMut(usize, [u8; 3])) {
+    let r = &w.realm;
     // The deep's settlements (P10) first, darker, so a settlement on the land above wins.
     for x in r
         .sites
@@ -845,8 +861,7 @@ pub fn map_rgb(w: &World, m: &RealmMap, year: i64) -> Vec<u8> {
                 c
             }
         };
-        let k = x.region * 3;
-        out[k..k + 3].copy_from_slice(&col);
+        paint(x.region, col);
     }
     if let Some(region) = w.meta.setup.as_ref().and_then(|s| s.region) {
         if region < n * n {
@@ -872,14 +887,12 @@ pub fn map_rgb(w: &World, m: &RealmMap, year: i64) -> Vec<u8> {
                 for t in 1..steps {
                     let x = x0 + (x1 - x0) * t / steps;
                     let y = y0 + (y1 - y0) * t / steps;
-                    let k = (y as usize * n + x as usize) * 3;
-                    out[k..k + 3].copy_from_slice(&[232, 196, 120]);
+                    paint(y as usize * n + x as usize, [232, 196, 120]);
                 }
             }
-            out[region * 3..region * 3 + 3].copy_from_slice(&[255, 255, 255]);
+            paint(region, [255, 255, 255]);
         }
     }
-    out
 }
 
 fn war_page(w: &World, c: &Chronicle, id: u32) -> String {
