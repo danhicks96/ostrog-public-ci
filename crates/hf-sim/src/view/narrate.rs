@@ -43,6 +43,14 @@ fn join(xs: &[String]) -> String {
 /// An animal as a sentence's subject: its name if people gave it one, else "A wolf".
 /// A beast as the line names it: by its earned name only if it had it at `tick`.
 fn beast(w: &World, tick: u64, id: crate::ids::AgentId) -> String {
+    beast_phrase(w, tick, id, true)
+}
+
+fn beast_object(w: &World, tick: u64, id: crate::ids::AgentId) -> String {
+    beast_phrase(w, tick, id, false)
+}
+
+fn beast_phrase(w: &World, tick: u64, id: crate::ids::AgentId, initial: bool) -> String {
     let a = w
         .agents
         .iter()
@@ -54,12 +62,101 @@ fn beast(w: &World, tick: u64, id: crate::ids::AgentId) -> String {
         }
         _ => name(w, id),
     };
-    match n.chars().next() {
-        Some(c) if c.is_lowercase() => {
-            let article = if "aeiou".contains(c) { "An" } else { "A" };
-            format!("{article} {n}")
-        }
-        _ => n,
+    if !n.starts_with(char::is_lowercase) {
+        return n;
+    }
+    let mut phrase = a_or_an(if n == "rats" { "swarm of rats" } else { &n });
+    if initial {
+        phrase[..1].make_ascii_uppercase();
+    }
+    phrase
+}
+
+pub(super) fn count<N: std::fmt::Display + PartialEq + From<u8>>(
+    n: N,
+    one: &str,
+    many: &str,
+) -> String {
+    let unit = if n == 1.into() { one } else { many };
+    format!("{n} {unit}")
+}
+
+// These event fields contain stock labels, including in existing saves.
+// Keep unknown goods verbatim rather than stripping a trailing letter.
+fn stock_label(n: u32, label: &str) -> &str {
+    if n != 1 {
+        return label;
+    }
+    use crate::items::ItemKind::*;
+    [
+        Berries,
+        Root,
+        Meal,
+        Log,
+        Hide,
+        Plank,
+        Tool,
+        Poultice,
+        BedFrame,
+        Bucket,
+        Torch,
+        Record,
+        Gem,
+        Bar,
+        Jewel,
+        Figurine,
+        Door,
+        Table,
+        Stool,
+        Chest,
+        Weapon,
+        Vessel,
+        Chisel,
+        Hammer,
+        Saw,
+        SledgeHammer,
+        Needle,
+        CopperBar,
+        IronBar,
+    ]
+    .into_iter()
+    .find(|kind| kind.label() == label)
+    .map_or(label, |kind| kind.label_for_count(n))
+}
+
+// Flood and failed-craft events already carry a formatted count. A recipe
+// can lose several inputs. Restrict corrections to exact, known labels.
+fn spoiled_stock(items: &str) -> String {
+    items
+        .split(" and ")
+        .map(|entry| {
+            if let Some(label) = entry.strip_prefix("1 ") {
+                format!("1 {}", stock_label(1, label))
+            } else {
+                entry.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" and ")
+}
+
+fn count_days(days: u32) -> String {
+    count(days, "day", "days")
+}
+
+fn count_years(years: u32) -> String {
+    count(years, "year", "years")
+}
+
+fn count_tiles(tiles: u32) -> String {
+    count(tiles, "tile", "tiles")
+}
+
+fn food_taken(n: u32) -> String {
+    if n == 0 {
+        "empty-handed".into()
+    } else {
+        format!("with {} of food", count(n, "portion", "portions"))
     }
 }
 
@@ -100,9 +197,9 @@ pub fn line(w: &World, e: &Event) -> String {
             count,
             open: false,
             ..
-        } => format!("Strangers took {count} {what} from the stores in the night."),
+        } => format!("Strangers took {count} {} from the stores in the night.", stock_label(*count, what)),
         Raided { what, count, .. } => {
-            format!("The strangers took {count} {what} from the stores, as they had been told they could.")
+            format!("The strangers took {count} {} from the stores, as they had been told they could.", stock_label(*count, what))
         }
         Welcomed { agent, .. } => format!(
             "{} went out to the strangers and told them they could eat.",
@@ -115,14 +212,15 @@ pub fn line(w: &World, e: &Event) -> String {
             peaceful,
             ..
         } => {
+            let cargo = food_taken(*took);
             if *peaceful {
                 format!(
-                    "The strangers went home to {site} with {took} portions of food, and no harm done."
+                    "The strangers went home to {site} {cargo}, and no harm done."
                 )
             } else if *lost > 0 {
-                format!("The strangers went back toward {site}, {lost} fewer than came, with {took} portions of food.")
+                format!("The strangers went back toward {site}, {lost} fewer than came, {cargo}.")
             } else {
-                format!("The strangers went back toward {site} with {took} portions of food.")
+                format!("The strangers went back toward {site} {cargo}.")
             }
         }
         Attacked {
@@ -148,7 +246,7 @@ pub fn line(w: &World, e: &Event) -> String {
             days,
             ..
         } => format!(
-            "{deity} answered {trigger} by leaning on {lever} over {place} for {days} days."
+            "{deity} answered {trigger} by leaning on {lever} over {place} for {}.", count_days(*days)
         ),
         ArcTurn {
             now,
@@ -210,6 +308,7 @@ pub fn line(w: &World, e: &Event) -> String {
             if *success {
                 format!("{} worked out {craft} by trying.", named_as(w, e.tick, *agent))
             } else {
+                let spoiled = spoiled_stock(spoiled);
                 format!(
                     "{} tried {craft} without knowing how and spoiled {spoiled}.",
                     named_as(w, e.tick, *agent)
@@ -452,7 +551,12 @@ pub fn line(w: &World, e: &Event) -> String {
             };
             format!("{} ate {}.", named_as(w, e.tick, *agent), how)
         }
-        Slept { agent, hours, .. } => format!("{} slept {:.0} hours.", named_as(w, e.tick, *agent), hours),
+        Slept { agent, hours, .. } => {
+            let duration = if *hours < 1.0 { "less than an hour".to_string() } else {
+                count(hours.round() as u32, "hour", "hours")
+            };
+            format!("{} slept {duration}.", named_as(w, e.tick, *agent))
+        },
         Foraged { agent, .. } => format!("{} gathered food.", named_as(w, e.tick, *agent)),
         Harvested { agent, .. } => format!("{} harvested a crop.", named_as(w, e.tick, *agent)),
         Hauled { agent, .. } => format!("{} carried goods to the stockpile.", named_as(w, e.tick, *agent)),
@@ -483,7 +587,9 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *agent),
             what
         ),
-        Drenched { what, .. } => format!("The flood water spoiled {what} where it stood."),
+        Drenched { what, .. } => format!(
+            "The flood water spoiled {} where it stood.", spoiled_stock(what)
+        ),
         VerminDrawn { .. } => "Vermin came to the rotted food.".to_string(),
         VerminBite { agent, .. } => format!("{} was bitten in the night by vermin.", named_as(w, e.tick, *agent)),
         Festered { agent, .. } => format!("{}'s bite festered.", named_as(w, e.tick, *agent)),
@@ -498,7 +604,7 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *agent)
         ),
         RainSpoiled { what, .. } => format!(
-            "The rain came in where the roof had gone and spoiled {what}."
+            "The rain came in where the roof had gone and spoiled {}.", spoiled_stock(what)
         ),
         HealerLost {
             community, healer, ..
@@ -520,11 +626,10 @@ pub fn line(w: &World, e: &Event) -> String {
         Dreamt {
             agent,
             consolidated,
-        } => format!(
-            "{} dreamt ({} memories settled).",
-            named_as(w, e.tick, *agent),
-            consolidated
-        ),
+        } => {
+            let memories = count(*consolidated, "memory", "memories");
+            format!("{} dreamt ({memories} settled).", named_as(w, e.tick, *agent))
+        }
         Joined { agent, community } => {
             format!("{} joined {}.", named_as(w, e.tick, *agent), cname(w, *community))
         }
@@ -958,11 +1063,11 @@ pub fn line(w: &World, e: &Event) -> String {
                 format!(", bringing {received}")
             };
             format!(
-                "{}'s party of {} is back from {} after {} days{cargo}.",
+                "{}'s party of {} is back from {} after {}{cargo}.",
                 named_as(w, e.tick, *leader),
                 members,
                 site,
-                days
+                count_days(*days)
             )
         }
         Crafted { agent, kind, tier } => format!(
@@ -1079,13 +1184,13 @@ pub fn line(w: &World, e: &Event) -> String {
             part,
             kind,
             cause,
-        } => format!(
-            "{} took a {} to the {} {}.",
-            named_as(w, e.tick, *agent),
-            kind,
-            part,
-            cause
-        ),
+        } => {
+            let subject = named_as(w, e.tick, *agent);
+            match (kind.as_str(), cause.strip_prefix("bitten ")) {
+                ("bite", Some(detail)) => format!("{subject} was bitten on the {part} {detail}."),
+                _ => format!("{subject} took a {kind} to the {part} {cause}."),
+            }
+        }
         Healed { agent, part } => format!("{}'s {} has healed.", named_as(w, e.tick, *agent), part),
         FellIll { agent, what } => {
             let what = if what.is_empty() { "a fever" } else { what };
@@ -1107,7 +1212,7 @@ pub fn line(w: &World, e: &Event) -> String {
         }
         Burned { what, .. } => format!("The {what} burned."),
         Doused { agent, .. } => format!("{} threw water on the fire.", named_as(w, e.tick, *agent)),
-        Flooded { tiles } => format!("The water has risen over {tiles} tiles."),
+        Flooded { tiles } => format!("The water has risen over {}.", count_tiles(*tiles)),
         Receded => "The flood has drawn back.".to_string(),
         Broke { agent, kind, .. } => {
             format!("{} broke down: {}.", named_as(w, e.tick, *agent), kind)
@@ -1120,14 +1225,18 @@ pub fn line(w: &World, e: &Event) -> String {
         Fought { a, b } => format!("{} and {} came to blows.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
         StoodAgainst { beast: b, by, felled } => {
             let who = match by.len() {
+                0 => "The defenders".into(),
                 1 => named_as(w, e.tick, by[0]),
                 2 => format!("{} and {}", named_as(w, e.tick, by[0]), named_as(w, e.tick, by[1])),
-                n => format!("{}, {} and {} others", named_as(w, e.tick, by[0]), named_as(w, e.tick, by[1]), n - 2),
+                n => {
+                    let others = count(n - 2, "other", "others");
+                    format!("{}, {} and {others}", named_as(w, e.tick, by[0]), named_as(w, e.tick, by[1]))
+                }
             };
             if *felled {
-                format!("{who} stood against {} and killed it.", beast(w, e.tick, *b))
+                format!("{who} stood against {} and killed it.", beast_object(w, e.tick, *b))
             } else {
-                format!("{who} stood against {} and drove it off.", beast(w, e.tick, *b))
+                format!("{who} stood against {} and drove it off.", beast_object(w, e.tick, *b))
             }
         }
         Routed { site, lost } => format!(
@@ -1141,7 +1250,7 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *agent)
         ),
         SpellBegan { how, .. } => how.clone(),
-        SpellLifted { what, days } => format!("After {days} days, {what} lifted from the region."),
+        SpellLifted { what, days } => format!("After {}, {what} lifted from the region.", count_days(*days)),
         Faring {
             community,
             now,
@@ -1223,13 +1332,13 @@ pub fn line(w: &World, e: &Event) -> String {
             if a.is_some_and(|a| a.species == crate::agents::Species::Person) {
                 format!("{} was caught by the leg in a snare.", named_as(w, e.tick, *agent))
             } else {
-                format!("A snare took {}.", beast(w, e.tick, *agent))
+                format!("A snare took {}.", beast_object(w, e.tick, *agent))
             }
         }
         Tamed { agent, animal } => format!(
             "{} tamed {} into the herd.",
             named_as(w, e.tick, *agent),
-            beast(w, e.tick, *animal)
+            beast_object(w, e.tick, *animal)
         ),
         Fished { agent, count, ice } => {
             let at = if *ice { "through the ice" } else { "at the water" };
@@ -1296,7 +1405,9 @@ pub fn line(w: &World, e: &Event) -> String {
             changed,
             ..
         } => {
-            if *changed {
+            if version.contains(", who ") {
+                format!("{} told {} about {version}.", named_as(w, e.tick, *teller), named_as(w, e.tick, *listener))
+            } else if *changed {
                 format!(
                     "In {}'s telling to {}, {version}.",
                     named_as(w, e.tick, *teller),
@@ -1391,8 +1502,8 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *to)
         ),
         StruckWater { agent, tiles } => format!(
-            "{} cut into wet rock and the water came in, {tiles} tiles of the workings under it.",
-            named_as(w, e.tick, *agent)
+            "{} cut into wet rock and the water came in, {} of the workings under it.",
+            named_as(w, e.tick, *agent), count_tiles(*tiles)
         ),
         FirstWord { community, people } => format!(
             "{} know now that there are people of {people} beyond the region; where they live, nobody knows.",
@@ -1423,11 +1534,11 @@ pub fn line(w: &World, e: &Event) -> String {
             }
         }
         PondLeft { tiles, .. } => {
-            format!("The flood fell and left a pond in the low ground, {tiles} tiles of it.")
+            format!("The flood fell and left a pond in the low ground, {} of it.", count_tiles(*tiles))
         }
         WaterBrokeIn { agent, tiles } => format!(
-            "The water broke in where {} was digging and poured down the shaft, {tiles} tiles of it.",
-            named_as(w, e.tick, *agent)
+            "The water broke in where {} was digging and poured down the shaft, {} of it.",
+            named_as(w, e.tick, *agent), count_tiles(*tiles)
         ),
         DeityRead { reader, words, .. } => format!("{} said {words}.", named_as(w, e.tick, *reader)),
         Scoffed { by, at } => format!(
@@ -1502,9 +1613,9 @@ pub fn line(w: &World, e: &Event) -> String {
         } => {
             let took = match (taken, captives) {
                 (0, 0) => "with nothing".to_string(),
-                (t, 0) => format!("with {t} portions of food"),
+                (t, 0) => food_taken(*t),
                 (0, c) => format!("with {c} of the region's people"),
-                (t, c) => format!("with {t} portions of food and {c} of the region's people"),
+                (t, c) => format!("{} and {c} of the region's people", food_taken(*t)),
             };
             // Why it was lifted (#402); older records have none.
             let why = match why.as_str() {
@@ -1512,7 +1623,8 @@ pub fn line(w: &World, e: &Event) -> String {
                 w => format!(", {w}"),
             };
             format!(
-                "After {days} days the siege from {site} was lifted{why}; they went home {took}."
+                "After {} the siege from {site} was lifted{why}; they went home {took}.",
+                count_days(*days)
             )
         }
         HostSated {
@@ -1523,12 +1635,13 @@ pub fn line(w: &World, e: &Event) -> String {
         } => {
             let took = match (taken, captives) {
                 (0, 0) => "with nothing".to_string(),
-                (t, 0) => format!("with {t} portions of food"),
+                (t, 0) => food_taken(*t),
                 (0, c) => format!("with {c} of the region's people"),
-                (t, c) => format!("with {t} portions of food and {c} of the region's people"),
+                (t, c) => format!("{} and {c} of the region's people", food_taken(*t)),
             };
             format!(
-                "After {days} days the host from {site} had what it came for and went home {took}."
+                "After {} the host from {site} had what it came for and went home {took}.",
+                count_days(*days)
             )
         }
         Captured { agent, site } => {
@@ -1734,7 +1847,8 @@ pub fn line(w: &World, e: &Event) -> String {
             None => format!("{} lost its relic, the {what}: {why}.", cname(w, *community)),
         },
         Pilgrimage { agent, to, why } => {
-            format!("{}, {why}, went to {to} to pray.", named_as(w, e.tick, *agent))
+            let article = if to.starts_with("the ") { "" } else { "the " };
+            format!("{}, {why}, went to {article}{to} to pray.", named_as(w, e.tick, *agent))
         }
         FactionFormed {
             leader,
@@ -1753,8 +1867,8 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *by)
         ),
         SoughtKin { agent, from, years } => format!(
-            "{}, taken below {years} years ago and grown among the people of {from}, came up to look for their family.",
-            named_as(w, e.tick, *agent)
+            "{}, taken below {} ago and grown among the people of {from}, came up to look for their family.",
+            named_as(w, e.tick, *agent), count_years(*years)
         ),
         KinMet { agent, by, outcome } => match by {
             Some(by) => format!(
@@ -1781,11 +1895,12 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *leader)
         ),
         WallBroken { site, of, days } => format!(
-            "After {days} days of battering, the host from {site} brought down a stretch of the {of} wall."
+            "After {} of battering, the host from {site} brought down a stretch of the {of} wall.",
+            count_days(*days)
         ),
         GrownBelow { agent, from, years } => format!(
-            "Among the people of {from} was {}, taken below {years} years ago, grown now and one of them.",
-            named_as(w, e.tick, *agent)
+            "Among the people of {from} was {}, taken below {} ago, grown now and one of them.",
+            named_as(w, e.tick, *agent), count_years(*years)
         ),
         ShrineLost { community, why } => {
             format!("{} lost its shrine: {why}.", cname(w, *community))
@@ -1939,6 +2054,9 @@ fn upper_first(s: &str) -> String {
 
 /// "a figure", "an oak figure".
 pub fn a_or_an(what: &str) -> String {
+    if what == "clothes" {
+        return "a set of clothes".into();
+    }
     let vowel = what
         .chars()
         .next()

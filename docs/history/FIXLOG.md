@@ -43,6 +43,14 @@ The inspected person's horizontal position could fade an unrelated roof after
 a floor change. Match the viewed floor before selecting the connected roof.
 The global close-zoom cutaway and the inspection target stay unchanged.
 
+## 2026-12-14 — Read the event in its own words (#1151)
+
+Use singular units for one, name a short sleep and an empty-handed return,
+and keep an animal's article in its place in the sentence. Give a bite,
+a warning and a remembered epitaph their own wording. Legends and travel
+now agree with the counts they show. Keep recorded famines without
+claiming a death when the loss rounds to zero.
+
 ## 2026-12-14 — Leave room for reachable water (#1201)
 
 A wall could put 48 dry stands out of reach and hide a more distant well.

@@ -147,7 +147,7 @@ fn a_try_is_recorded_and_a_win_teaches_the_craft() {
         } else {
             losses += 1;
             assert!(!w.agents[i].techniques.knows(Technique::Carpentry));
-            assert!(line.contains("spoiled 1 logs"), "{line}");
+            assert!(line.ends_with("spoiled 1 log."), "{line}");
         }
         let key = 0x7300_0000 | Technique::Carpentry as u32;
         assert!(w.agents[i]

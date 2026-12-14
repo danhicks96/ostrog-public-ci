@@ -55,10 +55,10 @@ pub fn page(w: &World) -> String {
             .map(|c| c.name.clone())
             .collect();
         s += &format!(
-            "{}, {}, {} days out to the {}; known in {}\n",
+            "{}, {}, {} out to the {}; known in {}\n",
             site.name,
             kind(site.kind),
-            site.days,
+            super::narrate::count(site.days, "day", "days"),
             edge(site.edge),
             who.join(" and ")
         );

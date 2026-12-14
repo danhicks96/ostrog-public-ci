@@ -221,7 +221,10 @@ fn culture_page(w: &World, id: u32) -> String {
         .iter()
         .filter(|x| x.culture == c.id && x.alive())
         .count();
-    s += &format!("\nHeld in {sites} settlements now.\n");
+    s += &format!(
+        "\nHeld in {} now.\n",
+        super::narrate::count(sites, "settlement", "settlements")
+    );
     // P8: the gods it named, its grudges, and the stories it tells most lately.
     for g in &c.gods {
         s += &format!("They name {} for {}.\n", g.name, g.domain);
@@ -364,8 +367,9 @@ fn valley_section(w: &World) -> String {
             None => format!("{} living", living_of(w, c.id)),
         };
         s += &format!(
-            "{}, {years} years: {state}\n",
-            link("community", c.id.0, &c.name)
+            "{}, {}: {state}\n",
+            link("community", c.id.0, &c.name),
+            super::narrate::count(years, "year", "years")
         );
     }
     s + "\n"
@@ -378,8 +382,10 @@ fn community_page(w: &World, id: u32) -> String {
     };
     let years = w.meta.tick.saturating_sub(c.founded) / crate::time::TICKS_PER_YEAR;
     let mut s = format!(
-        "[b]{}[/b]\nFounded {years} years ago, at {}.\n",
-        c.name, c.home
+        "[b]{}[/b]\nFounded {} ago, at {}.\n",
+        c.name,
+        super::narrate::count(years, "year", "years"),
+        c.home
     );
     match &c.ended {
         Some((_, how)) => s += &format!("It {how}.\n"),
@@ -392,13 +398,13 @@ fn world_page(w: &World) -> String {
     let r = &w.realm;
     let alive = r.sites.iter().filter(|s| s.alive()).count();
     let mut s = format!(
-        "{}\n\n{}[b]The world[/b]\n{} years remembered before the portal. {} peoples, {} settlements \
+        "{}\n\n{}[b]The world[/b]\n{} remembered before the portal. {} peoples, {} \
          ({} still lived in), {} named figures, {} realms.\n\n[b]Peoples[/b]\n",
         link("known", 0, "What the region knows (not the world as it is)"),
         valley_section(w),
-        r.year + 1,
+        super::narrate::count(r.year + 1, "year", "years"),
         r.peoples.len(),
-        r.sites.len(),
+        super::narrate::count(r.sites.len(), "settlement", "settlements"),
         alive,
         r.figures.len(),
         r.polities.len()
@@ -410,10 +416,11 @@ fn world_page(w: &World) -> String {
             .filter(|x| x.people == p.id && x.alive())
             .count();
         s += &format!(
-            "{}, {} {}: {n} settlements\n",
+            "{}, {} {}: {}\n",
             people_link(r, p.id),
             species_link(w, p.species),
-            p.living.label()
+            p.living.label(),
+            super::narrate::count(n, "settlement", "settlements")
         );
     }
     s += "\n[b]Realms[/b]\n";
@@ -527,8 +534,9 @@ fn people_page(w: &World, c: &Chronicle, id: u32) -> String {
         s += &format!("\n[b]Cultures[/b] {}\n", cultures.join(", "));
     }
     s += &format!(
-        "\n[b]Settlements[/b] {} founded, {alive} still lived in. The largest:\n",
-        mine.len()
+        "\n[b]Settlements[/b] {} founded, {alive} still lived in.{}\n",
+        mine.len(),
+        if alive == 0 { "" } else { " The largest:" }
     );
     let mut big: Vec<_> = mine.iter().filter(|s| s.alive()).collect();
     big.sort_by(|a, b| {
@@ -786,7 +794,10 @@ fn polity_page(w: &World, c: &Chronicle, id: u32) -> String {
         (None, Some(f)) => s += &format!("Ruled now by {}.\n", figure_link(r, f)),
         (None, None) => s += "Nobody rules it now.\n",
     }
-    s += &format!("{} settlements belong to it.\n", q.members.len());
+    s += &format!(
+        "{} to it.\n",
+        super::narrate::count(q.members.len(), "settlement belongs", "settlements belong")
+    );
     // P9: common cause made with other realms.
     for x in r.alliances.iter().filter(|x| x.a == id || x.b == id) {
         let other = if x.a == id { x.b } else { x.a };
