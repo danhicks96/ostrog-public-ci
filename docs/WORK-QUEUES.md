@@ -107,3 +107,28 @@ still have a more demanding measurement than its matching entry.
 | Travel and activity | 134, 554 | Check the posted failure table and the child and adult census against the original criteria. |
 | Catch Up and observation | 012, 862, 868 | Verify a physical second screen and the three-line folding cap. In the seed 1 two-day comparison the saved worlds matched. The CLI reported missed events but omitted the three glance fields requested by [#420](https://github.com/danhicks96/ostrog-public-ci/issues/420). |
 | Release | 800 | Require the platform and recovery checks above. |
+
+## Review acceptance without changing tickets
+
+Run `python3 -I tools/docs/acceptance_review.py snapshot.json` on a local, sanitized
+snapshot. Supply both arrays, including closed issues and merged PRs. Use the field
+names and uppercase states exported by the tracker. The minimal format is
+
+```json
+{
+  "issues": [{"number": 10, "title": "[OST-123] Example", "state": "OPEN"}],
+  "pulls": [{"number": 21, "state": "MERGED"}]
+}
+```
+
+The JSON output lists original acceptance text, stable keys, issue and PR numbers
+and reasons to check each entry. A short snapshot will flag unavailable links.
+Check the actual recording or test, the linked discussion and any exceptions
+before resolving a ticket. A merged PR may cover only one slice. The cutoff
+heuristic looks for interrupted code spans and incomplete sentences near the
+old import limit. It can miss a paraphrase or flag a legitimate summary.
+
+If the command reports unavailable inputs, check the path and snapshot format
+before trying again. Keep the snapshot local. Record its date and source revision
+with the review. No credentials, network, issue writes or test runs are involved.
+Run `python3 -I tools/tests/acceptance_review_test.py` for the offline fixtures.
