@@ -67,6 +67,10 @@ pub struct Considered {
     /// (#906): the slot for the terms later slices move out of `base`. 1 for every option until
     /// then, and printed only when not 1.
     pub temperament: f32,
+    /// Affinity for the trade behind the option. One when no trade applies.
+    pub vocation: f32,
+    /// Work site at the time of deliberation, even after the order disappears.
+    pub work_site: Option<crate::ids::TilePos>,
     /// Ambition, commitment, anticipated cost, experience and disposition, followed by
     /// the estimated contribution of the family coefficient already included in base.
     pub terms: [f32; 6],
@@ -235,6 +239,9 @@ pub fn explain(c: &mut Cycle) {
         if (o.temperament - 1.0).abs() > 0.005 {
             terms += &format!(", temperament x{:.2}", o.temperament);
         }
+        if o.vocation != 1.0 {
+            terms += &format!(", trade fit x{:.2}", o.vocation);
+        }
         because.push(terms);
         if o.recall.weight != 0. {
             because.push(format!(
@@ -304,6 +311,8 @@ mod tests {
             fear: 1.0,
             spirits: 1.0,
             temperament: 1.0,
+            vocation: 1.0,
+            work_site: None,
             terms: [0.0; 6],
             recall: Default::default(),
             duration: 0,

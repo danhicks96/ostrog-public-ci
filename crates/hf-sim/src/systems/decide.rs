@@ -2705,6 +2705,8 @@ fn choose(
                 fear,
                 spirits: mood,
                 temperament: disposition,
+                vocation,
+                work_site: job.get().map(|d| d.pos),
                 terms: offer.terms,
                 recall: offer.recall,
                 duration: offer.duration,
@@ -2720,7 +2722,7 @@ fn choose(
                   "target":offer.target,"aim":offer.aim,"belief":g.evidence(w,i),
                   "duration_ticks":offer.duration,"risk":offer.risk,"rejected":rejected,
                   "base":base,"emotion":emotion,"gate":held,"learned":taught,"fear":fear,
-                  "mood":mood,"temperament":disposition,"terms":offer.terms,"recall":offer.recall
+                  "mood":mood,"temperament":disposition,"vocation":vocation,"terms":offer.terms,"recall":offer.recall
                 })
             } else {
                 serde_json::Value::Null

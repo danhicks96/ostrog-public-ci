@@ -492,17 +492,26 @@ func test_why_lens_renders_the_traced_cycle() -> void:
 	check(text.contains("interrupted (starving: stopped talking)"), "the lens says what cut in")
 	check(text.contains("chose [color=#e8d8a0]gather for the store"), "the lens names the choice")
 	check(text.contains("because the store holds 0.0 days"), "the lens gives the reasons")
-	check(text.contains("talk:[/color] talk with Ash  0.06 = 1.20 x 1.00 x 0.05 x 1.00"), "an option shows its cycle and score terms")
-	check(text.contains("gather for the store at (26,22,2)  0.75 = 0.80 x 1.00 x 1.00 x 1.00 x 0.75 (spirits) x 1.25 (temperament)"), "an option shows both non-neutral terms that change its score")
+	check(text.contains("talk:[/color] talk with Ash  0.06 ≈ 1.20 x 1.00 x 0.05 x 1.00"), "an option shows its cycle and score terms")
+	check(text.contains("gather for the store at (26,22,2)  0.75 ≈ 0.80 x 1.00 x 1.00 x 1.00 x 0.75 (spirits) x 1.25 (temperament)"), "an option shows both non-neutral terms that change its score")
 	cycle["options"][0]["terms"] = PackedFloat32Array([0.2, 0.0, -0.1, 0.0, 0.0, 0.05])
 	cycle["options"][0]["score"] = 0.85
 	cycle["options"][0]["risk"] = 0.33
 	cycle["options"][0]["duration_minutes"] = 6.5
 	var adjusted := Rules.format_why(d)
+	var brief := Rules.choice_summary(d, true)
+	check(brief.contains("stopped talking") and brief.contains("Also considered · tend Rowan") and not brief.contains("talk with Ash") and not brief.contains("1.25"), "one eligible alternative and the interruption stay above the arithmetic")
+	check(Rules.choice_summary({"why_traced": true}, true).contains("Listening"), "empty trace never borrows a reason from mood")
+	cycle.options[0]["vocation"] = 1.06
+	cycle.options[2]["fear"] = 0.6
+	cycle.options[2]["work_site"] = "(8,9,2)"
+	var factors := Rules.format_why(d)
+	check(factors.contains("x 1.06 (trade fit)") and factors.contains("x 0.60 (fear)") and not text.contains("(trade fit)") and not text.contains("(fear)"), "expose only active fear and vocation terms")
+	check(Rules.choice_summary(d, true).contains("tend Rowan at (8,9,2)"), "the site belongs to the recorded option")
 	check(adjusted.contains("+0.200 (ambition) -0.100 (anticipated cost)") and adjusted.contains("risk index 0.33"), "extra score contributions stay separate")
 	check(adjusted.contains("about 6.5 min") and adjusted.contains("baseline weight alone would give 0.800"), "the baseline weight comparison is separate from the score")
 	check(not text.contains("1.00 (spirits)") and not text.contains("1.00 (temperament)"), "neutral or missing extra terms do not crowd the option")
-	check(text.contains("tend Rowan  0.65 = 0.50 x 1.00 x 1.00 x 1.30"), "a learned term from a judged quarrel is shown (#568)")
+	check(text.contains("tend Rowan  0.65 ≈ 0.50 x 1.00 x 1.00 x 1.30"), "a learned term from a judged quarrel is shown (#568)")
 	check(text.contains("x eat the meal at (9,9,2): no way there they know of"), "a rejected option says why")
 	check(text.contains("put off:") and text.contains("talk with Ash: put off"), "what was put off is listed")
 	check(text.find("Spring day 2 09:00, interrupted") >= 0 and text.find("Spring day 2 09:00") < text.find("Spring day 2 08:50: rest a moment"), "newest cycle first, earlier ones after")

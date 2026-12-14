@@ -535,6 +535,50 @@ static func format_purpose(d: Dictionary, expanded: bool) -> String:
 			s += watch_section(pair[1], lines)
 	return s
 
+static func _choice_label(option: Dictionary) -> String:
+	var label := String(option.get("what", ""))
+	if option.has("work_site"):
+		label += " at %s" % option.work_site
+	return label
+
+## Only show recorded context relevant to the chosen activity. A general
+## feeling or an unmet need is not necessarily the reason for a specific job.
+static func choice_summary(d: Dictionary, expanded: bool) -> String:
+	if not d.get("why_traced", false):
+		return ""
+	var cycles: Array = d.get("why_cycles", [])
+	if cycles.is_empty():
+		return "[color=#b8bfc8]Listening for the next choice…[/color]\n"
+	var c: Dictionary = cycles[0]
+	var chosen := {}
+	var other := {}
+	for o in c.get("options", []):
+		if o.get("chosen", false):
+			chosen = o
+		elif o.get("rejected", "") == "" and (other.is_empty() or o.score > other.score):
+			other = o
+	var label := _choice_label(chosen) if not chosen.is_empty() else String(c.get("chosen", ""))
+	var s := "[color=#e8d8a0]Last choice · %s[/color]\n" % label
+	if not expanded:
+		return s
+	if c.get("mode", "") == "interrupted":
+		s += "%s\n" % c.get("interrupted", "")
+	for k in c.get("conditions", []):
+		if k.get("ok", true):
+			continue
+		match [chosen.get("cycle", ""), k.name]:
+			["stock_the_store", "days of food in store"]:
+				s += "Food in store would last %.1f days.\n" % k.value
+			["go_for_meals", "hunger"]:
+				s += "Hunger was pressing.\n"
+			["sleep", "tiredness"]:
+				s += "They were exhausted.\n"
+			["sleep", "exposed to rain"], ["keep_warm", "exposed to rain"]:
+				s += "They were out in the rain.\n"
+	if not other.is_empty() and not chosen.is_empty():
+		s += "Also considered · %s\n" % _choice_label(other)
+	return s + "[url=decision_details]Show the full decision[/url]\n"
+
 ## Format the Why? lens from `SimHost.inspect(id)` (#567): the traced person's latest decision
 ## cycle in full (how they came to decide, the reasons, every option with its score terms, what
 ## was rejected and why, what was put off), then the earlier cycles one line each. Only what the
@@ -559,7 +603,7 @@ static func format_why(d: Dictionary) -> String:
 		s += "    because %s\n" % b
 	var options: Array = c.get("options", [])
 	if options.size() > 0:
-		s += "  weighed (rounded: base x feelings x secured gate x learned, with spirits and temperament where they apply):\n"
+		s += "  weighed (rounded: base x feelings x secured gate x learned, plus named factors and adjustments):\n"
 		for o in options:
 			var rejected: String = String(o.get("rejected", ""))
 			if rejected != "":
@@ -567,16 +611,16 @@ static func format_why(d: Dictionary) -> String:
 				continue
 			var mark := "> " if bool(o.get("chosen", false)) else "  "
 			var terms := "%.2f x %.2f x %.2f x %.2f" % [float(o["base"]), float(o["emotion"]), float(o["gate"]), float(o.get("learned", 1.0))]
-			for factor in ["spirits", "temperament"]:
+			for factor in ["fear", "spirits", "temperament", "vocation"]:
 				var weight := float(o.get(factor, 1.0))
 				if absf(weight - 1.0) > 0.005:
-					terms += " x %.2f (%s)" % [weight, factor]
+					terms += " x %.2f (%s)" % [weight, "trade fit" if factor == "vocation" else factor]
 			var adjustments: PackedFloat32Array = o.get("terms", PackedFloat32Array())
 			var labels := ["ambition", "commitment", "anticipated cost", "experience", "disposition"]
 			for n in mini(labels.size(), adjustments.size()):
 				if absf(adjustments[n]) >= 0.0005:
 					terms += " %+.3f (%s)" % [adjustments[n], labels[n]]
-			s += "    %s[color=#8a9aa8]%s:[/color] %s  %.2f = %s\n" % [mark, o["cycle"], o["what"], float(o["score"]), terms]
+			s += "    %s[color=#8a9aa8]%s:[/color] %s  %.2f ≈ %s\n" % [mark, o["cycle"], _choice_label(o), float(o["score"]), terms]
 			var details := PackedStringArray()
 			if float(o.get("sense_delta", 0.0)) != 0.0:
 				details.append("cue total %+.4f within experience · %s at tick %d" % [o.sense_delta, o.sense_cue, o.sense_tick])

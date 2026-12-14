@@ -135,6 +135,7 @@ var inspect_fav_btn: Button
 var inspect_text := ""
 # The Why? lens (#567): shown on the inspect panel when open; whoever is selected is traced.
 var why_open := false
+var why_details := false
 var why_traced_id := -1
 var why_name := ""
 var why_btn: Button
@@ -1037,6 +1038,7 @@ func _build_ui() -> void:
 	insp_btns.add_child(inspect_fav_btn)
 	why_btn = _make_btn("Why?", "Show why this person is doing what they do: the options they weighed and what they put off", func():
 		why_open = not why_open
+		why_details = false
 		inspect_text = ""
 		_update_inspect()
 		_fx("ui_click")
@@ -2718,7 +2720,12 @@ func _agent_row(id: int) -> Array:
 
 func _on_moment_link(meta) -> void:
 	var page := str(meta)
-	if page.begins_with("why:"):
+	if page == "decision_details":
+		why_details = not why_details
+		inspect_text = ""
+		inspect_box.scroll_to_line(0)
+		_update_inspect()
+	elif page.begins_with("why:"):
 		_on_history_link(meta)
 	elif page.begins_with("inspect:") and page.substr(8).is_valid_int():
 		var other := int(page.substr(8))
@@ -2736,6 +2743,7 @@ func _update_inspect() -> void:
 			view.overlay.queue_redraw()
 	# Whoever is selected is traced for the Why? lens (#567); nobody selected, nobody traced.
 	if selected_id != why_traced_id:
+		why_details = false
 		moments_id = -1
 		moments.clear()
 		inspect_box.scroll_to_line(0)
@@ -2765,12 +2773,15 @@ func _update_inspect() -> void:
 			view.species_art = sim.species_art()
 		portrait.show_person(row, view.species_art.get(row[22], {}),view.looks.get(selected_id,{}))
 	var s := "[b]%s[/b]  %s, %d years\n%s\n" % [d["name"], d["species"], d["age"], d["activity"]]
-	if d.has("vocation"):
-		s += "[color=#edc68b]%s[/color]\n" % d["vocation"]
 	# A mood can explain a feeling without explaining an unrelated action.
 	var cycles: Array = d.get("why_cycles", [])
-	if not cycles.is_empty() and not cycles[0].get("because", PackedStringArray()).is_empty():
-		s += "[color=#d8c8a0]Last choice · %s[/color]\n" % Rules.inspect_because_line(d)
+	if why_open and why_details:
+		s += "[url=decision_details]Back to the short version[/url]\n"
+		s += Rules.format_why(d) + "\n"
+	else:
+		s += Rules.choice_summary(d, why_open)
+	if d.has("vocation"):
+		s += "[color=#edc68b]%s[/color]\n" % d["vocation"]
 	if view.sense_enabled and not view.known_only:
 		s += Rules.sense_summary(cycles, d.has("ambitions"))
 	compare_btn.visible = d.has("ambitions")
@@ -2784,8 +2795,6 @@ func _update_inspect() -> void:
 		if moments.is_empty():
 			s += "\nNo recent personal records.\n"
 	s += Rules.format_purpose(d, why_open)
-	if why_open:
-		s += Rules.format_why(d) + "\n"
 	if d.has("kind"):
 		s += "[color=#b8b0a0]%s[/color]\n" % d["kind"]
 	if d.has("community") and d["community"] != "":
