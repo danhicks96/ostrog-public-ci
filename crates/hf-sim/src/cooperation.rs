@@ -1137,9 +1137,7 @@ pub fn request_food(w: &mut World, giver: usize, taker: usize) -> bool {
         || !welcomes(w, taker, a)
         || b.opinion_of(a.id) < -0.2
         || crate::feuds::across(w, a.id, b.id)
-        || !a
-            .knowledge
-            .iter_kind(|k| matches!(k, Known::FoodPlant(_)))
+        || !crate::plants::food_memories(a)
             .any(|(k, v)| a.pos.dist(v.pos) <= 14 && crate::experience::confidence(w, *k, v) >= 0.4)
     {
         return false;

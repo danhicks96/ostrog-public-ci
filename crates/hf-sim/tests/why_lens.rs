@@ -423,3 +423,48 @@ fn cheerful_weigh_talk_more() {
     assert!((0.85..=1.15).contains(&lo), "{lo}");
     assert!(hi - lo >= 0.2, "cheerful {hi} vs glum {lo}");
 }
+
+#[test]
+fn warnings_change_remembered_food_offers_even_after_a_reload() {
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    let (mut w, ids) = camp(9061, 1);
+    let i = idx(&w, ids[0]);
+    let lily = PlantKind::LilyOfTheValley;
+    let near = TilePos::new(22, 20, 2);
+    let far = TilePos::new(32, 22, 2);
+    let a = &mut w.agents[i];
+    a.techniques.list.clear();
+    a.shuns.clear();
+    // Only the remembered species are available to the person making the choice.
+    for (p, kind) in [(near, lily), (far, PlantKind::BerryBush)] {
+        a.knowledge
+            .note(Known::FoodPlant(p), p, w.meta.tick, kind as u16);
+    }
+    for (hunger, cycle) in [(0.95, "stock_the_store"), (0.1, "go_for_meals")] {
+        for warned in [false, true] {
+            let mut v = w.clone();
+            v.agents[i].needs.hunger = hunger;
+            if warned {
+                v.agents[i].shuns.push(lily);
+                v = decode(&encode(&Snapshot::capture(&v)).unwrap())
+                    .unwrap()
+                    .restore();
+                v.ensure_nav();
+            }
+            let expected = if warned { far } else { near };
+            assert!(v.agents[i].knowledge.get(Known::FoodPlant(near)).is_some());
+            v.trace_why(Some(ids[0]));
+            hf_sim::systems::decide::step(&mut v);
+            let c = v.why.as_ref().unwrap().latest().unwrap();
+            assert!(
+                c.options.iter().any(|o| o.chosen
+                    && o.cycle == cycle
+                    && o.what.contains(&expected.to_string())),
+                "{warned} {c:#?}"
+            );
+            if warned {
+                assert!(!c.options.iter().any(|o| o.what.contains(&near.to_string())));
+            }
+        }
+    }
+}

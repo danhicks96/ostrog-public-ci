@@ -1620,9 +1620,7 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
         // A starving leaver is already walking out, not living off the camp. Let them reach
         // a plant they know even when it lies beyond the band's usual forage limit.
         let leaving_hungry = a.leaving && a.community.is_none() && a.needs.hunger < 0.08;
-        if let Some(p) = a
-            .knowledge
-            .iter_kind(|k| matches!(k, Known::FoodPlant(_)))
+        if let Some(p) = crate::plants::food_memories(a)
             .filter_map(|(k, _)| match k {
                 Known::FoodPlant(p) => Some(*p),
                 _ => None,
@@ -1750,10 +1748,7 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
-    a.knowledge
-        .map
-        .keys()
-        .any(|k| matches!(k, Known::FoodPlant(_)))
+    crate::plants::food_memories(a).next().is_some()
         || w.items.iter().any(|it| {
             it.kind.is_food()
                 && (matches!(it.place, ItemPlace::Carried(id) if id == a.id)
@@ -2838,7 +2833,7 @@ fn choose(
         }
         meals.submit(&mut consider);
         let mut forage = Shortlist::new(w.policy.multiple_targets);
-        for (k, b) in a.knowledge.iter_kind(|k| matches!(k, Known::FoodPlant(_))) {
+        for (k, b) in crate::plants::food_memories(a) {
             if let Known::FoodPlant(p) = k {
                 if nav.reach(me, *p) {
                     let skill = 0.8 + a.skills.level(crate::mind::Skill::Foraging) / 40.0;
@@ -2921,7 +2916,7 @@ fn choose(
     let provision = crate::cooperation::gathering(w, i);
     if (short || provision) && !night {
         let mut stock = Shortlist::new(w.policy.multiple_targets);
-        for (k, b) in a.knowledge.iter_kind(|k| matches!(k, Known::FoodPlant(_))) {
+        for (k, b) in crate::plants::food_memories(a) {
             if let Known::FoodPlant(p) = k {
                 if nav.reach(me, *p) {
                     let skill = 0.8 + a.skills.level(crate::mind::Skill::Foraging) / 40.0;
@@ -4065,15 +4060,7 @@ fn choose(
     let food_known = if w.policy.learning {
         available_food
     } else {
-        a.knowledge
-            .map
-            .keys()
-            .any(|k| matches!(k, Known::FoodPlant(_)))
-            || w.items.iter().any(|it| {
-                it.kind.is_food()
-                    && (matches!(it.place, ItemPlace::Carried(id) if id == a.id)
-                        || a.knowledge.get(Known::Item(it.id)).is_some())
-            })
+        knows_food(w, a)
     };
     let searching = hunger_p > 0.4 && !food_known;
     // One of the lost keeps to the ground around where they came through, unless hunger is

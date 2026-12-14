@@ -1355,7 +1355,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4409 strings (click to open)</summary>
+<details><summary>4411 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1645,36 +1645,36 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:851 | regretted quarrelling after seeing {} was {} |
 | cooperation.rs:966 | introduced {} to {} |
 | cooperation.rs:967 | learned {} from {} |
-| cooperation.rs:1183 | promised to bring food to {} |
-| cooperation.rs:1184 | asked for help and remembered a place to gather |
-| cooperation.rs:1251 | someone |
-| cooperation.rs:1255 | Promised {other} a lesson in {} |
-| cooperation.rs:1256 | {other} promised a lesson in {} |
-| cooperation.rs:1257 | Promised to bring food to {other} |
-| cooperation.rs:1258 | {other} promised to bring food |
-| cooperation.rs:1261 | {action} · due day {} |
-| cooperation.rs:1274 | missed encounter |
-| cooperation.rs:1276 | Waiting {delay} min before approaching {} again ({reason}) |
-| cooperation.rs:1289 | a lesson in {} |
-| cooperation.rs:1290 | food |
-| cooperation.rs:1293 | Remembers {} for {help} on day {} · inclined to help in return |
-| cooperation.rs:1301 | Declined {other}’s request ({}) |
-| cooperation.rs:1302 | {other} declined ({}) |
-| cooperation.rs:1303 | Taught {} to {other} |
-| cooperation.rs:1304 | Learned {} from {other} |
-| cooperation.rs:1306 | Lesson with {other} in {} lapsed |
-| cooperation.rs:1308 | Food arrangement with {other} ended |
-| cooperation.rs:1309 | {other} accepted an apology |
-| cooperation.rs:1310 | {other} declined an apology |
-| cooperation.rs:1311 | Accepted an apology from {other} |
-| cooperation.rs:1312 | Declined an apology from {other} |
-| cooperation.rs:1314 | Introduced {other} to {} for {} |
-| cooperation.rs:1317 | Met {other} through {} for {} |
-| cooperation.rs:1319 | Lent record {} to {other} and got it back |
-| cooperation.rs:1321 | Studied and returned record {} to {other} |
-| cooperation.rs:1323 | Shared food with {other} |
-| cooperation.rs:1324 | Received food from {other} |
-| cooperation.rs:1327 | Day {} · {what} |
+| cooperation.rs:1181 | promised to bring food to {} |
+| cooperation.rs:1182 | asked for help and remembered a place to gather |
+| cooperation.rs:1249 | someone |
+| cooperation.rs:1253 | Promised {other} a lesson in {} |
+| cooperation.rs:1254 | {other} promised a lesson in {} |
+| cooperation.rs:1255 | Promised to bring food to {other} |
+| cooperation.rs:1256 | {other} promised to bring food |
+| cooperation.rs:1259 | {action} · due day {} |
+| cooperation.rs:1272 | missed encounter |
+| cooperation.rs:1274 | Waiting {delay} min before approaching {} again ({reason}) |
+| cooperation.rs:1287 | a lesson in {} |
+| cooperation.rs:1288 | food |
+| cooperation.rs:1291 | Remembers {} for {help} on day {} · inclined to help in return |
+| cooperation.rs:1299 | Declined {other}’s request ({}) |
+| cooperation.rs:1300 | {other} declined ({}) |
+| cooperation.rs:1301 | Taught {} to {other} |
+| cooperation.rs:1302 | Learned {} from {other} |
+| cooperation.rs:1304 | Lesson with {other} in {} lapsed |
+| cooperation.rs:1306 | Food arrangement with {other} ended |
+| cooperation.rs:1307 | {other} accepted an apology |
+| cooperation.rs:1308 | {other} declined an apology |
+| cooperation.rs:1309 | Accepted an apology from {other} |
+| cooperation.rs:1310 | Declined an apology from {other} |
+| cooperation.rs:1312 | Introduced {other} to {} for {} |
+| cooperation.rs:1315 | Met {other} through {} for {} |
+| cooperation.rs:1317 | Lent record {} to {other} and got it back |
+| cooperation.rs:1319 | Studied and returned record {} to {other} |
+| cooperation.rs:1321 | Shared food with {other} |
+| cooperation.rs:1322 | Received food from {other} |
+| cooperation.rs:1325 | Day {} · {what} |
 | creatures.rs:347 | the White Hart |
 | creatures.rs:374 | trophy |
 | creatures.rs:380 | the White Hart's hide |
@@ -3620,24 +3620,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:239 | food moved |
 | systems/act.rs:255 | eat |
 | systems/act.rs:329 | nothing to gather |
-| systems/act.rs:372 | forage |
-| systems/act.rs:384 | forage |
-| systems/act.rs:466 | {oname} was in the bed |
-| systems/act.rs:468 | the bed was taken |
-| systems/act.rs:525 | they left |
-| systems/act.rs:800 | a poisoning from {} |
-| systems/act.rs:859 | bed |
-| systems/act.rs:859 | hard ground |
-| systems/act.rs:957 | food gone |
-| systems/act.rs:965 | food already claimed |
-| systems/act.rs:971 | they were gone |
-| systems/act.rs:975 | lost sight of the recipient |
-| systems/act.rs:1000 | food already claimed |
-| systems/act.rs:1011 | food moved |
-| systems/act.rs:1032 | they had gone on |
-| systems/act.rs:1037 | food gone |
-| systems/act.rs:1267 | conversation declined |
-| systems/act.rs:1268 | conversation interrupted |
+| systems/act.rs:338 | recognized a poisonous plant |
+| systems/act.rs:379 | forage |
+| systems/act.rs:391 | forage |
+| systems/act.rs:473 | {oname} was in the bed |
+| systems/act.rs:475 | the bed was taken |
+| systems/act.rs:532 | they left |
+| systems/act.rs:806 | a poisoning from {} |
+| systems/act.rs:865 | bed |
+| systems/act.rs:865 | hard ground |
+| systems/act.rs:963 | food gone |
+| systems/act.rs:971 | food already claimed |
+| systems/act.rs:977 | they were gone |
+| systems/act.rs:981 | lost sight of the recipient |
+| systems/act.rs:1006 | food already claimed |
+| systems/act.rs:1017 | food moved |
+| systems/act.rs:1038 | they had gone on |
+| systems/act.rs:1043 | food gone |
+| systems/act.rs:1273 | recognized a poisonous plant |
+| systems/act.rs:1274 | conversation declined |
+| systems/act.rs:1275 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
@@ -3874,48 +3876,48 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1469 | wet_route_rejected |
 | systems/decide.rs:1471 | no path |
 | systems/decide.rs:1580 | the stores are ours |
-| systems/decide.rs:1798 | work busy |
-| systems/decide.rs:1800 | work not planned |
-| systems/decide.rs:1802 | working |
-| systems/decide.rs:1852 | found |
-| systems/decide.rs:1852 | no_path |
-| systems/decide.rs:1857 | no path |
-| systems/decide.rs:1867 | started |
-| systems/decide.rs:1965 | ran toward {name}'s cry |
-| systems/decide.rs:1967 | their child cried out |
-| systems/decide.rs:1969 | someone dear to them cried out |
-| systems/decide.rs:2505 | no way there they know of |
-| systems/decide.rs:2507 | in the flood's way |
-| systems/decide.rs:2513 | found no way there lately |
-| systems/decide.rs:2691 | recent failed approach |
-| systems/decide.rs:2692 | the ground there is under water |
-| systems/decide.rs:2693 | someone else is already at it |
-| systems/decide.rs:2696 | off work since they broke down |
-| systems/decide.rs:2698 | weighs nothing now |
-| systems/decide.rs:2725 | target |
-| systems/decide.rs:2725 | aim |
-| systems/decide.rs:2725 | belief |
-| systems/decide.rs:2726 | duration_ticks |
-| systems/decide.rs:2726 | risk |
-| systems/decide.rs:2726 | rejected |
-| systems/decide.rs:2727 | base |
-| systems/decide.rs:2727 | emotion |
-| systems/decide.rs:2727 | gate |
-| systems/decide.rs:2727 | learned |
-| systems/decide.rs:2727 | fear |
-| systems/decide.rs:2728 | mood |
-| systems/decide.rs:2728 | temperament |
-| systems/decide.rs:2728 | terms |
-| systems/decide.rs:2728 | recall |
-| systems/decide.rs:4201 | hunger |
-| systems/decide.rs:4206 | thirst |
-| systems/decide.rs:4211 | tiredness |
-| systems/decide.rs:4216 | days of food in store |
-| systems/decide.rs:4222 | exposed to rain |
-| systems/decide.rs:4224 | night near with no bed or roof |
-| systems/decide.rs:4230 | arrival urge |
-| systems/decide.rs:4235 | leisure weight |
-| systems/decide.rs:4244 | nothing |
+| systems/decide.rs:1793 | work busy |
+| systems/decide.rs:1795 | work not planned |
+| systems/decide.rs:1797 | working |
+| systems/decide.rs:1847 | found |
+| systems/decide.rs:1847 | no_path |
+| systems/decide.rs:1852 | no path |
+| systems/decide.rs:1862 | started |
+| systems/decide.rs:1960 | ran toward {name}'s cry |
+| systems/decide.rs:1962 | their child cried out |
+| systems/decide.rs:1964 | someone dear to them cried out |
+| systems/decide.rs:2500 | no way there they know of |
+| systems/decide.rs:2502 | in the flood's way |
+| systems/decide.rs:2508 | found no way there lately |
+| systems/decide.rs:2686 | recent failed approach |
+| systems/decide.rs:2687 | the ground there is under water |
+| systems/decide.rs:2688 | someone else is already at it |
+| systems/decide.rs:2691 | off work since they broke down |
+| systems/decide.rs:2693 | weighs nothing now |
+| systems/decide.rs:2720 | target |
+| systems/decide.rs:2720 | aim |
+| systems/decide.rs:2720 | belief |
+| systems/decide.rs:2721 | duration_ticks |
+| systems/decide.rs:2721 | risk |
+| systems/decide.rs:2721 | rejected |
+| systems/decide.rs:2722 | base |
+| systems/decide.rs:2722 | emotion |
+| systems/decide.rs:2722 | gate |
+| systems/decide.rs:2722 | learned |
+| systems/decide.rs:2722 | fear |
+| systems/decide.rs:2723 | mood |
+| systems/decide.rs:2723 | temperament |
+| systems/decide.rs:2723 | terms |
+| systems/decide.rs:2723 | recall |
+| systems/decide.rs:4188 | hunger |
+| systems/decide.rs:4193 | thirst |
+| systems/decide.rs:4198 | tiredness |
+| systems/decide.rs:4203 | days of food in store |
+| systems/decide.rs:4209 | exposed to rain |
+| systems/decide.rs:4211 | night near with no bed or roof |
+| systems/decide.rs:4217 | arrival urge |
+| systems/decide.rs:4222 | leisure weight |
+| systems/decide.rs:4231 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4062,23 +4064,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/perceive.rs:743 | creature |
 | systems/perceive.rs:746 | creature |
 | systems/perceive.rs:755 | activity |
+| systems/perceive.rs:932 | water |
 | systems/perceive.rs:934 | water |
-| systems/perceive.rs:936 | water |
-| systems/perceive.rs:1230 | old age |
-| systems/perceive.rs:1230 | starvation |
-| systems/perceive.rs:1230 | thirst |
-| systems/perceive.rs:1230 | fever |
-| systems/perceive.rs:1230 | poisoning |
-| systems/perceive.rs:1230 | bled out |
-| systems/perceive.rs:1230 | froze |
-| systems/perceive.rs:1231 | turned to stone |
-| systems/perceive.rs:1415 | cry · low interest |
-| systems/perceive.rs:1416 | cry · curiosity |
-| systems/perceive.rs:1417 | cry · concern |
-| systems/perceive.rs:1418 | cry |
-| systems/perceive.rs:1421 | cry |
-| systems/perceive.rs:1427 | singing |
-| systems/perceive.rs:1429 | workshop |
+| systems/perceive.rs:1228 | old age |
+| systems/perceive.rs:1228 | starvation |
+| systems/perceive.rs:1228 | thirst |
+| systems/perceive.rs:1228 | fever |
+| systems/perceive.rs:1228 | poisoning |
+| systems/perceive.rs:1228 | bled out |
+| systems/perceive.rs:1228 | froze |
+| systems/perceive.rs:1229 | turned to stone |
+| systems/perceive.rs:1413 | cry · low interest |
+| systems/perceive.rs:1414 | cry · curiosity |
+| systems/perceive.rs:1415 | cry · concern |
+| systems/perceive.rs:1416 | cry |
+| systems/perceive.rs:1419 | cry |
+| systems/perceive.rs:1425 | singing |
+| systems/perceive.rs:1427 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
