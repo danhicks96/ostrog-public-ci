@@ -6276,8 +6276,8 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/persist.gd:7 |  | auto-region- |
 | godot/scripts/persist.gd:77 | start_separate_ring | .reserved |
 | godot/scripts/persist.gd:82 | start_separate_ring | .reserved |
-| godot/scripts/audio/sound.gd:98 | _buses | Master |
-| godot/scripts/audio/sound.gd:175 | ui | %.2f %s ui ui |
+| godot/scripts/audio/sound.gd:101 | _buses | Master |
+| godot/scripts/audio/sound.gd:178 | ui | %.2f %s ui ui |
 | godot/scripts/render/entity_layer.gd:570 | _figure | dac7bb |
 | godot/scripts/render/overlay_layer.gd:82 | _mark | 74d7ff |
 | godot/scripts/render/overlay_layer.gd:82 | _mark | 8df39a |

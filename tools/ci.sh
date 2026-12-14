@@ -39,6 +39,7 @@ python3 tools/art/underground_check.py
 # Every flora variant and wildlife animation cell, plus this slice's authored material details.
 python3 tools/art/plants_animals_check.py
 # Audio levels and loop seams: fails on clipping or an audible click where a loop wraps.
+python3 tools/audio/test_music.py
 python3 tools/audio/audio_report.py "${TMPDIR:-/tmp}/hf_audio_report.png" > /dev/null
 # No tracked symlinks: a link committed from one machine dangles on every other (2026-11-12, #724
 # committed `.tools` -> $HOME/ostrog/.tools, shadowing the project-local Godot).
