@@ -375,15 +375,8 @@ impl Career {
         self.job = self.preferred(a);
         let applied = self.job.filter(|j| j.uses(t)).unwrap_or(Job::new(t, t));
         *self.xp.entry(applied.code()).or_default() += 1;
-        let mut change = None;
-        if self.job != prior {
-            if let Some(job) = self.job {
-                change = Some((
-                    format!("took up the work of a {}", job.name()),
-                    "returned to that work repeatedly".to_string(),
-                ));
-            }
-        }
+        let new_job = self.job.filter(|job| Some(*job) != prior);
+        let mut promotion = None;
         if self.class.is_none() {
             // The inhabitant's own history breaks ties between eligible paths.
             let best = PATHS
@@ -397,7 +390,7 @@ impl Career {
                 .max_by_key(|(_, p)| self.practice(p.focus));
             if let Some((i, p)) = best {
                 self.class = Some(i as u8);
-                change = Some((
+                promotion = Some((
                     format!("became a {}", p.name),
                     format!(
                         "exceptional aptitude and sustained practice in {:?}",
@@ -419,7 +412,7 @@ impl Career {
                     .max_by_key(|(_, (s, _))| self.practice(*s))
                 {
                     self.branch = Some(k as u8);
-                    change = Some((
+                    promotion = Some((
                         format!("specialized as a {name}"),
                         format!("combined {:?} with {skill:?}", path.focus),
                     ));
@@ -433,7 +426,19 @@ impl Career {
                 self.branch_xp += 1;
             }
         }
-        change
+        // One contribution can cross both thresholds. Keep one event (and one
+        // credit), but preserve the occupation alongside the specialist reason.
+        match (new_job, promotion) {
+            (None, change) => change,
+            (Some(job), None) => Some((
+                format!("took up the work of a {}", job.name()),
+                "returned to that work repeatedly".to_string(),
+            )),
+            (Some(job), Some((what, because))) => Some((
+                format!("took up {} through repeated work and {what}", job.name()),
+                because,
+            )),
+        }
     }
 
     fn bonus(&self, a: &Agent, t: Trade) -> u32 {
