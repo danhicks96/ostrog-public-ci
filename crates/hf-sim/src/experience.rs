@@ -757,6 +757,7 @@ pub(crate) fn investigation(w: &World, i: usize) -> Option<(TilePos, f32, Respon
                 .knowledge
                 .get(r.key)
                 .filter(|b| b.seen_tick == r.seen && now.saturating_sub(r.seen) < lifetime(r.key))
+                .filter(|b| !crate::plants::recognizes_danger(a, b.tag))
             {
                 offer(
                     pos,

@@ -221,3 +221,35 @@ fn hearing_prompts_a_bounded_check_without_revealing_the_source() {
     w.agents[a].pos = HOME;
     assert!(experience::investigate(&w, a).is_none());
 }
+
+#[test]
+fn a_food_tip_respects_what_either_party_knows_about_the_species() {
+    for warned in [None, Some(0usize), Some(1)] {
+        let (mut w, [a, b, _]) = valley();
+        let old = HOME.offset(1, 0, 0);
+        berry(&mut w, a, old);
+        pick(&mut w, a, old, 0.0);
+        let safe = HOME.offset(4, 0, 0);
+        let unsafe_spot = HOME.offset(7, 0, 0);
+        let species = PlantKind::Hemlock;
+        for i in [a, b] {
+            w.agents[i].techniques.list.clear();
+            w.agents[i].shuns.clear();
+        }
+        berry(&mut w, b, safe);
+        w.meta.tick += 1;
+        w.agents[b].knowledge.note(
+            Known::FoodPlant(unsafe_spot),
+            unsafe_spot,
+            w.meta.tick,
+            species as u16,
+        );
+        if let Some(index) = warned {
+            w.agents[[a, b][index]].shuns.push(species);
+        }
+        talk(&mut w, a, b);
+        let knows = |p| w.agents[a].knowledge.get(Known::FoodPlant(p)).is_some();
+        assert_eq!(knows(unsafe_spot), warned.is_none());
+        assert_eq!(knows(safe), warned.is_some());
+    }
+}

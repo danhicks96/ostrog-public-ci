@@ -764,9 +764,7 @@ fn look(
         .into_iter()
         .filter(|&(k, _, tag)| {
             if let Known::FoodPlant(_) = k {
-                !crate::plants::PlantKind::from_tag(tag).is_some_and(|pk| {
-                    pk.look_alike().is_some() && crate::plants::knows_look_alike(a, pk)
-                })
+                !crate::plants::recognizes_danger(a, tag)
             } else {
                 true
             }

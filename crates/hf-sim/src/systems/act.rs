@@ -331,6 +331,13 @@ pub fn step(w: &mut World) {
                 };
                 if ticks_left <= 1 {
                     let kind = w.plants[px].kind;
+                    // A warning may have arrived en route. Here the gatherer can
+                    // identify the actual plant even if the old report was wrong.
+                    if crate::plants::recognizes_danger(&w.agents[i], kind as u16) {
+                        w.agents[i].knowledge.forget(Known::FoodPlant(plant));
+                        fail(w, i, "recognized a poisonous plant");
+                        continue;
+                    }
                     w.plants[px].fruit = 0.0;
                     // A look-alike (#286): taken for the food it resembles, and some eaten on
                     // the spot.
@@ -750,9 +757,8 @@ fn tell_places(w: &mut World, teller: usize, listener: usize) {
         matches!(k, Known::FoodPlant(_))
             && now.saturating_sub(b.seen_tick) <= TELL_PLACE_WITHIN
             && !gathered_since(b)
-            && !crate::plants::PlantKind::from_tag(b.tag).is_some_and(|pk| {
-                pk.look_alike().is_some() && crate::plants::knows_look_alike(l, pk)
-            })
+            && !crate::plants::recognizes_danger(t, b.tag)
+            && !crate::plants::recognizes_danger(l, b.tag)
     });
     let water = freshest(&|k, b| {
         matches!(k, Known::Water(_))
@@ -1264,6 +1270,7 @@ fn fail(w: &mut World, i: usize, reason: &str) {
             Outcome::Blocked
         }
         Activity::Sleeping { .. } => Outcome::Busy,
+        Activity::Foraging { .. } if reason == "recognized a poisonous plant" => Outcome::Different,
         Activity::Talking { .. } if reason == "conversation declined" => Outcome::Different,
         Activity::Talking { .. } if reason == "conversation interrupted" => Outcome::Interrupted,
         _ => Outcome::Missing,

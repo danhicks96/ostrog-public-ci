@@ -688,6 +688,20 @@ pub fn knows_look_alike(a: &crate::agents::Agent, kind: PlantKind) -> bool {
     a.techniques.knows(crate::mind::Technique::HerbLore) || a.shuns.contains(&kind)
 }
 
+/// Apply what the observer knows now to a species tag seen or reported earlier.
+/// Never consult a distant tile to decide whether a memory is still safe.
+pub(crate) fn recognizes_danger(a: &crate::agents::Agent, tag: u16) -> bool {
+    PlantKind::from_tag(tag).is_some_and(|k| k.look_alike().is_some() && knows_look_alike(a, k))
+}
+
+pub(crate) fn food_memories(
+    a: &crate::agents::Agent,
+) -> impl Iterator<Item = (&crate::mind::Known, &crate::mind::knowledge::Belief)> {
+    a.knowledge
+        .iter_kind(|k| matches!(k, crate::mind::Known::FoodPlant(_)))
+        .filter(|(_, b)| !recognizes_danger(a, b.tag))
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Plant {
     pub pos: TilePos,

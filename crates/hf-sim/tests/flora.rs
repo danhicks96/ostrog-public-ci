@@ -651,3 +651,31 @@ fn growth_keeps_plant_order_across_a_partial_stripe() {
         .collect();
     assert_eq!(grew, [3, 123]);
 }
+
+#[test]
+fn the_last_food_memory_can_be_unsafe_even_during_a_harvest() {
+    use hf_sim::mind::{Activity, Known};
+    for lore in [false, true] {
+        let (mut w, i, spot) = alone_with(PlantKind::Hemlock, lore);
+        let a = &mut w.agents[i];
+        a.pos = spot;
+        a.knowledge.note(
+            Known::FoodPlant(spot),
+            spot,
+            w.meta.tick,
+            PlantKind::Hemlock as u16,
+        );
+        a.activity = Activity::Foraging {
+            plant: spot,
+            ticks_left: 1,
+        };
+        if !lore {
+            a.shuns.push(PlantKind::Hemlock);
+        }
+        hf_sim::systems::act::step(&mut w);
+        assert!(matches!(w.agents[i].activity, Activity::Idle));
+        assert!(w.agents[i].body.illness.is_none());
+        assert!(w.plants[0].fruit > 0.9);
+        assert!(w.agents[i].knowledge.get(Known::FoodPlant(spot)).is_none());
+    }
+}
