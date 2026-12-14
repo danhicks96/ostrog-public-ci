@@ -50,6 +50,9 @@ func _piece(k: int) -> Piece:
 	return p
 
 func _draw() -> void:
+	plan_roofs(get_viewport().get_canvas_transform().get_scale().x)
+
+func plan_roofs(zoom: float) -> void:
 	for p in pieces:
 		p.visible = false
 		p.calls.clear()
@@ -57,7 +60,6 @@ func _draw() -> void:
 		return
 	var R: PackedInt32Array = v.roofs
 	var D: PackedInt32Array = v.designations
-	var zoom: float = get_viewport().get_canvas_transform().get_scale().x
 	var base_alpha := FAINT if zoom >= CUT_ZOOM else 1.0
 	# Index the roofs and find each connected roof (so one house is one roof).
 	var at := {}
@@ -88,7 +90,7 @@ func _draw() -> void:
 	if v.focus_id >= 0:
 		var A: PackedInt32Array = v.agents
 		for i in range(0, A.size(), v.AGENT_STRIDE):
-			if A[i] == v.focus_id:
+			if A[i] == v.focus_id and A[i + 3] == v.view_z:
 				var fp := Vector2i(A[i + 1], A[i + 2])
 				if comp.has(fp):
 					faint_comp = comp[fp]

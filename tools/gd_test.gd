@@ -1137,6 +1137,37 @@ func test_feed_counts_what_it_drops() -> void:
 	var links := Rules.feed_text(messages, 2)
 	check(links.count("[url=") == 3 and links.contains("[url=1]Second[/url]") and links.contains("[url=2]Third[/url]"), "wrapped reports keep one link per located event and none on the quiet count")
 
+class RoofView extends EffectsView:
+	const DESIG_STRIDE := WorldView.DESIG_STRIDE
+	var designations := PackedInt32Array()
+	var entities := Node2D.new()
+	var focus_id := 7
+	# One connected pair and an unrelated house. The bridge supplies one floor at a time.
+	var roofs := PackedInt32Array([4, 6, 16, 0, 0, 5, 6, 16, 0, 0, 9, 9, 16, 0, 0])
+
+# #1200: inspect the actual draw colours on two floors with the same roof footprint.
+func test_roof_cutaway_stays_on_the_inspected_floor() -> void:
+	var v := RoofView.new()
+	v.agents = _row(7, 4, 6, 2, 4, 6, 0)
+	v.agents.resize(v.AGENT_STRIDE)
+	var layer := RoofLayer.new()
+	layer.v = v
+	v.view_z = 2
+	layer.plan_roofs(1.0)
+	check(layer.pieces.size() == 2 and layer.pieces[0].calls.size() == 2, "connected tiles share a roof")
+	check(is_equal_approx(layer.pieces[0].calls[1][3].a, RoofLayer.FAINT) and layer.pieces[1].calls[0][3].a == 1.0, "only the inspected roof fades")
+	v.view_z = 3
+	layer.plan_roofs(1.0)
+	check(layer.pieces[0].calls[0][3].a == 1.0, "the roof on another floor stays opaque")
+	v.view_z = 2
+	v.focus_id = -1
+	layer.plan_roofs(1.0)
+	check(layer.pieces[0].calls[0][3].a == 1.0, "clearing selection restores the roof")
+	layer.plan_roofs(RoofLayer.CUT_ZOOM)
+	check(is_equal_approx(layer.pieces[0].calls[0][3].a, RoofLayer.FAINT) and is_equal_approx(layer.pieces[1].calls[0][3].a, RoofLayer.FAINT), "close zoom still cuts both roofs away")
+	layer.free()
+	v.entities.free()
+
 # #179: a roof sorts on its south edge: under it whoever stands on its rows, in front of it
 # whoever stands south of the house.
 func test_roofs_sort_with_the_people() -> void:

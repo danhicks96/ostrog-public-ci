@@ -6,6 +6,12 @@ On the combined changes the original three worlds still produced twelve pickups.
 
 Keep the original pickup threshold on seeds 3, 7 and 11, require a visitor encounter there, and exercise the item record independently on seed 1 with the same opening. Take membership before the step, since the encounter can send someone home. Require the participating settler's own item history to advance on that step. The change is confined to the test.
 
+## 2026-12-14 — Keep a roof on another floor opaque (#1200)
+
+The inspected person's horizontal position could fade an unrelated roof after
+a floor change. Match the viewed floor before selecting the connected roof.
+The global close-zoom cutaway and the inspection target stay unchanged.
+
 ## 2026-12-13 — Ease the influence of a fading personal memory
 
 The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. In Enhanced decisions with learning enabled, attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
