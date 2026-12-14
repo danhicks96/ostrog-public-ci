@@ -268,3 +268,49 @@ fn ruins_are_told_from_new_walls() {
     w.built_of.insert(p, Material::GRANITE);
     assert!(!hf_sim::deep::ruins(&w).iter().any(|r| r.0 == p));
 }
+
+#[test]
+fn later_hamlets_do_not_cover_their_predecessors() {
+    let mut total = 0;
+    for seed in 1..=30 {
+        let w = World::opening_world(seed);
+        let mut occupied = std::collections::BTreeSet::new();
+        for s in &w.structures {
+            if matches!(s.kind, StructureKind::Grave | StructureKind::Well) {
+                assert!(
+                    occupied.insert(s.pos),
+                    "seed {seed}: duplicate at {}",
+                    s.pos
+                );
+            }
+        }
+        for grave in &w.history.graves {
+            let person = w
+                .history
+                .figures
+                .iter()
+                .find(|f| f.id == grave.figure)
+                .unwrap();
+            assert!(hf_sim::deep::note(&w, grave.pos)
+                .unwrap()
+                .contains(&person.name));
+            total += 1;
+        }
+    }
+    assert!(total > 0);
+}
+
+#[test]
+fn stacked_old_graves_remain_readable_after_reload() {
+    use hf_sim::save::{self, snapshot::Snapshot};
+    let mut w = World::opening_world(1);
+    let pos = w.history.graves[0].pos;
+    w.history.graves[1].pos = pos;
+    let bytes = save::encode(&Snapshot::capture(&w)).unwrap();
+    let restored = save::decode(&bytes).unwrap().restore();
+    let note = hf_sim::deep::note(&restored, pos).unwrap();
+    for g in &w.history.graves[..2] {
+        let person = w.history.figures.iter().find(|f| f.id == g.figure).unwrap();
+        assert!(note.contains(&person.name), "{note}");
+    }
+}

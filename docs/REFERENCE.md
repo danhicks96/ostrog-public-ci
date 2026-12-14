@@ -1869,26 +1869,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deep.rs:527 | the young left and the old died |
 | deep.rs:547 | the last of them went to {n} |
 | deep.rs:548 | the young left and the old died |
-| deep.rs:688 | the raid |
-| deep.rs:737 | smith |
-| deep.rs:738 | carpenter |
-| deep.rs:739 | weaver |
-| deep.rs:749 | history |
-| deep.rs:759 | {}, the {} of {} |
-| deep.rs:766 | someone of {} |
-| deep.rs:776 | left at {} when {} ({}) |
-| deep.rs:794 | history |
-| deep.rs:800 | {}, the {} of {} |
-| deep.rs:807 | left at {} when {} ({}) |
-| deep.rs:869 | {}, the {c} of {} |
-| deep.rs:870 | {} of {} |
-| deep.rs:873 | old age |
-| deep.rs:873 | who died old |
-| deep.rs:874 | who died of {c} |
-| deep.rs:876 | The grave of {who}, {how}, {}. |
-| deep.rs:880 | The well the people of {} dug, {}. |
-| deep.rs:896 |  They built on the older ruins of {}. |
-| deep.rs:899 | The ruins of {}: founded {}; {} {}.{before} |
+| deep.rs:692 | the raid |
+| deep.rs:761 | smith |
+| deep.rs:762 | carpenter |
+| deep.rs:763 | weaver |
+| deep.rs:773 | history |
+| deep.rs:783 | {}, the {} of {} |
+| deep.rs:790 | someone of {} |
+| deep.rs:800 | left at {} when {} ({}) |
+| deep.rs:818 | history |
+| deep.rs:824 | {}, the {} of {} |
+| deep.rs:831 | left at {} when {} ({}) |
+| deep.rs:898 | {}, the {c} of {} |
+| deep.rs:899 | {} of {} |
+| deep.rs:902 | old age |
+| deep.rs:902 | who died old |
+| deep.rs:903 | who died of {c} |
+| deep.rs:905 | The grave of {who}, {how}, {}. |
+| deep.rs:913 | The well the people of {} dug, {}. |
+| deep.rs:929 |  They built on the older ruins of {}. |
+| deep.rs:932 | The ruins of {}: founded {}; {} {}.{before} |
 | deity.rs:53 | plenty |
 | deity.rs:54 | a hard stretch |
 | deity.rs:55 | a killing |
