@@ -1587,6 +1587,37 @@ func test_toaster_centering_and_mouse_passthrough() -> void:
 	check(n1.mouse_filter == Control.MOUSE_FILTER_STOP, "positional toast accepts mouse click to look at where it happened")
 	t.free()
 
+func test_discovery_reports_keep_their_own_destinations() -> void:
+	var t := Toaster.new()
+	t._ready()
+	var visited := []
+	t.looked.connect(func(p): visited.append(p))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	t.toast("A found B", "ffffff", "discovered")
+	t.toast("A found B", "ffffff", "discovered", Vector3i(6, 3, 2))
+	var item: Dictionary = t._items[0]
+	check(item.node.text == "A found B", "a repeated line is still one report")
+	item.node.gui_input.emit(click)
+	check(visited == [Vector3i(6, 3, 2)], "single report looks at its latest position")
+	for person in ["C", "D", "E"]:
+		t.toast("A found " + person, "ffffff", "discovered", Vector3i(4, 7, 1))
+	t.toast("Work", "ffffff", "built")
+	t.toast("More work", "ffffff", "built")
+	check(t._items.size() == 2 and t._items[1].node.text.contains("×2"), "other kinds keep their grouping")
+	check(item.node.text.contains("4 discovery reports") and item.node.text.contains("A found E"), "a single banner names the latest report")
+	item.node.gui_input.emit(click)
+	var rows: VBoxContainer = item.list.get_child(0)
+	check(visited.size() == 1 and rows.get_child_count() == 4, "one click shows four reports without moving the camera")
+	check(rows.get_child(0).text == "A found B" and rows.get_child(3).text == "A found E", "the first and last are readable")
+	rows.get_child(0).pressed.emit()
+	rows.get_child(2).pressed.emit()
+	check(visited.slice(1) == [Vector3i(6, 3, 2), Vector3i(4, 7, 1)], "each report navigates to its own level")
+	t.clear_world()
+	check(t._items.is_empty() and t._box.get_child_count() == 0, "open reports go away on world change")
+	t.free()
+
 # D91, FIXLOG 2026-11-14: announcements start under the HUD and wait while a reading panel is
 # open, hidden and not ageing, still gathering by kind; they show when it closes.
 func test_toasts_wait_while_a_reading_panel_is_open() -> void:
