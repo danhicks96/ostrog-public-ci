@@ -29,8 +29,44 @@ def rows(path, issues):
         issues.append({"file": path.name, "reason": "unavailable (possibly rotated during read)"})
 
 
+class WorkSummary:
+    """Only pair explicit records from a contiguous part of one capture."""
+
+    def __init__(self):
+        self.pending = {}
+        self.counts = dict(completed=0, failed=0, interrupted=0, unknown=0)
+        self.orphan_ends = 0
+
+    def gap(self):
+        self.counts["unknown"] += len(self.pending)
+        self.pending.clear()
+
+    def read(self, row):
+        agent, order = row.get("agent"), row.get("order")
+        tick, state = row.get("tick"), row.get("state")
+        if (not all(type(n) is int and n >= 0 for n in (agent, order, tick))
+                or state not in ("started", "completed", "failed", "interrupted")):
+            self.gap()
+            self.counts["unknown"] += 1
+            return False
+        prior = self.pending.pop(agent, None)
+        if prior and state != "started" and prior[0] == order and prior[1] <= tick:
+            self.counts[state] += 1
+        else:
+            if prior:
+                self.counts["unknown"] += 1
+            if state == "started":
+                if len(self.pending) >= 4096:
+                    self.gap()
+                self.pending[agent] = (order, tick)
+            else:
+                self.orphan_ends += 1
+        return True
+
+
 def query(args):
     issues, evidence, coverage = [], [], []
+    work = WorkSummary() if args.work else None
     header = closed = None
     summary = []
     first = last = previous = first_seq = None
@@ -52,6 +88,9 @@ def query(args):
     for row in rows(args.directory / "survey.jsonl", issues):
         kind = row.get("t")
         if kind == "header":
+            if header is not None or closed is not None:
+                issues.append({"file": "survey.jsonl", "reason": "ambiguous session"})
+                work = None
             header = row
         elif kind == "closed":
             closed = row
@@ -66,6 +105,10 @@ def query(args):
 
     if not args.summary:
         paths = sorted(p for p in args.directory.iterdir() if RAW_NAME.fullmatch(p.name))
+        if (issues or not header or not isinstance(header.get("capture"), list)
+                or "work" not in header["capture"]):
+            work = None
+        last_issue_count = len(issues)
         for path in paths:
             for row in rows(path, issues):
                 seq = row.get("seq")
@@ -80,14 +123,21 @@ def query(args):
                     previous = seq
                 else:
                     issues.append({"file": path.name, "reason": "invalid raw sequence"})
+                if work and len(issues) != last_issue_count:
+                    work.gap()
                 if isinstance(tick, int):
                     first = tick if first is None else min(first, tick)
                     last = tick if last is None else max(last, tick)
-                if relevant(row):
+                if relevant(row) and (not args.work or row.get("t") == "work"):
+                    if work and (type(seq) is not int or seq < 0):
+                        work.counts["unknown"] += 1
+                    elif work and not work.read(row):
+                        issues.append({"file": path.name, "reason": "invalid work observation"})
                     if len(evidence) < args.limit:
                         evidence.append(row)
                     else:
                         truncated = True
+                last_issue_count = len(issues)
 
         if closed is not None:
             expected_first = closed.get("raw_retained_first_seq")
@@ -101,7 +151,9 @@ def query(args):
                                "expected_span": [expected_first, expected_next],
                                "available_count": raw_count})
 
-    return {
+    if work:
+        work.gap()  # starts without a retained end
+    result = {
         "header": header,
         "closed": closed,
         "coverage_notices": coverage,
@@ -113,11 +165,16 @@ def query(args):
         "result_limit_reached": truncated,
         "records": summary if args.summary else evidence,
     }
+    if args.work:
+        result["work"] = (dict(work.counts, unmatched_ends=work.orphan_ends)
+                          if work else None)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--work", action="store_true", help="count explicit work attempts within the selection")
     parser.add_argument("--summary", action="store_true", help="query day summaries instead of raw trace")
     parser.add_argument("--agent", type=int)
     parser.add_argument("--tile", type=int, nargs=3, metavar=("X", "Y", "Z"))
@@ -130,6 +187,8 @@ def main():
         parser.error("--limit must be in 1..1000")
     if not args.directory.is_dir() or not (args.directory / "survey.jsonl").is_file():
         parser.error("expected a Flight Recorder directory with survey.jsonl")
+    if args.work and (args.summary or args.kind is not None or args.tile is not None):
+        parser.error("--work supports agent and time filters only")
     if args.summary and (args.agent is not None or args.tile is not None):
         parser.error("daily summaries do not have individual agent or tile fields")
     print(json.dumps(query(args), indent=2))
