@@ -186,7 +186,7 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1525 · Carry a recognizable musical phrase between places
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1241](https://github.com/danhicks96/ostrog-public-ci/pull/1241)
 
 Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
 
