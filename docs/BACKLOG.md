@@ -34,7 +34,7 @@ Keep the original checks on the linked issues under [#1185](https://github.com/d
 
 ### OST-1506 · Protect acceptance checks during triage
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1192](https://github.com/danhicks96/ostrog-public-ci/pull/1192)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1192](https://github.com/danhicks96/ostrog-public-ci/pull/1192)
 
 Tracking issue: [#1184](https://github.com/danhicks96/ostrog-public-ci/issues/1184).
 
@@ -42,7 +42,7 @@ Tracking issue: [#1184](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1507 · Keep simultaneous career changes visible
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1189](https://github.com/danhicks96/ostrog-public-ci/pull/1189)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1189](https://github.com/danhicks96/ostrog-public-ci/pull/1189)
 
 Tracking issue: [#1180](https://github.com/danhicks96/ostrog-public-ci/issues/1180).
 
@@ -90,7 +90,7 @@ Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1513 · Keep reachable drinking water in the shortlist
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1208](https://github.com/danhicks96/ostrog-public-ci/pull/1208)
 
 Tracking issue: [#1201](https://github.com/danhicks96/ostrog-public-ci/issues/1201).
 
@@ -98,7 +98,7 @@ Tracking issue: [#1201](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1514 · Limit inspection cutaways to the selected floor
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1207](https://github.com/danhicks96/ostrog-public-ci/pull/1207)
 
 Tracking issue: [#1200](https://github.com/danhicks96/ostrog-public-ci/issues/1200).
 
@@ -106,7 +106,7 @@ Tracking issue: [#1200](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1515 · Refund the delivered species when cancelling construction
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1210](https://github.com/danhicks96/ostrog-public-ci/pull/1210)
 
 Tracking issue: [#1202](https://github.com/danhicks96/ostrog-public-ci/issues/1202).
 
@@ -114,7 +114,7 @@ Tracking issue: [#1202](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1516 · Preserve the world atlas from arrival through Legends
 
-**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/1199).
 
