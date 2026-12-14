@@ -177,6 +177,7 @@ fn a_later_wall_is_of_their_wood_when_it_is_to_hand() {
         requirements: vec![Requirement {
             kind: ItemKind::Log,
             needed: 1,
+            lots: Vec::new(),
             delivered: 0,
             material: Material::AIR,
             want: None,

@@ -37,6 +37,7 @@ fn set(w: &mut World, kind: StructureKind, item: ItemKind, quality: f32, at: Til
         requirements: vec![Requirement {
             kind: item,
             needed: 1,
+            lots: Vec::new(),
             delivered: 1,
             material: Material::AIR,
             want: None,

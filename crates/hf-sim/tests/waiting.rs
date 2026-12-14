@@ -55,6 +55,7 @@ fn a_wall_with_no_stone_anywhere_says_so() {
         vec![Requirement {
             kind: ItemKind::StoneBlock,
             needed: 3,
+            lots: Vec::new(),
             delivered: 0,
             material: Material::AIR,
             want: None,
@@ -79,6 +80,7 @@ fn a_single_missing_bed_frame_is_singular() {
         vec![Requirement {
             kind: ItemKind::BedFrame,
             needed: 1,
+            lots: Vec::new(),
             delivered: 0,
             material: Material::AIR,
             want: None,

@@ -334,14 +334,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         .find(|r| r.kind == kind && r.accepts(material) && r.delivered < r.needed)
                     {
                         delivered = n.min(r.needed - r.delivered);
-                        if r.delivered == 0 || r.material == Material::AIR {
-                            r.material = material;
-                        }
-                        // The mean quality of what has come (#233: given back at 0.5).
-                        let had = r.delivered as f32;
-                        r.quality = (r.quality * had + quality * delivered as f32)
-                            / (had + delivered as f32).max(1.0);
-                        r.delivered += delivered;
+                        r.deliver(material, delivered, quality);
                     }
                     if delivered > 0 {
                         crate::vocation::credit(w, i, crate::vocation::Trade::Porter);
@@ -2266,6 +2259,7 @@ fn apply_effect(
     // Its materials went into the work: nothing to give back when it is swept (#162).
     for r in w.designations[dix].requirements.iter_mut() {
         r.delivered = 0;
+        r.lots.clear();
     }
     w.designations[dix].done = true;
     achieved

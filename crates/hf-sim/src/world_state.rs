@@ -700,13 +700,14 @@ impl World {
             // On open ground by the order (#233: a dropped Mine order's tile is rock), at
             // the quality that was brought.
             let at = self.open_ground_near(d.pos, 3).unwrap_or(d.pos);
-            for r in &d.requirements {
-                if r.delivered > 0 {
-                    let q = if r.quality > 0.0 { r.quality } else { 0.5 };
+            for r in d.requirements {
+                let kind = r.kind;
+                for lot in r.returns() {
+                    let q = if lot.quality > 0.0 { lot.quality } else { 0.5 };
                     self.create_item_of(
-                        r.kind,
-                        r.material,
-                        r.delivered,
+                        kind,
+                        lot.material,
+                        lot.count,
                         crate::items::ItemPlace::Ground(at),
                         q,
                         "returned",

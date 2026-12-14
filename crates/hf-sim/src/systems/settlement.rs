@@ -269,6 +269,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 d.requirements = vec![Requirement {
                     kind: item_kind(w, id),
                     needed: 0,
+                    lots: Vec::new(),
                     delivered: 0,
                     material: crate::world::Material::AIR,
                     want: None,
@@ -3684,6 +3685,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
             .map(|(ix, (item, needed))| Requirement {
                 kind: item,
                 needed,
+                lots: Vec::new(),
                 delivered: 0,
                 material: crate::world::Material::AIR,
                 want: match kind {

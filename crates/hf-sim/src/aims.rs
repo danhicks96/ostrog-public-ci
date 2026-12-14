@@ -886,6 +886,7 @@ mod tests {
         d.requirements = vec![crate::work::Requirement {
             kind: ItemKind::Plank,
             needed: 4,
+            lots: Vec::new(),
             delivered: 2,
             material: Material::WOOD,
             want: None,

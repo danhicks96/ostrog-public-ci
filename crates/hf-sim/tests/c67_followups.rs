@@ -325,6 +325,7 @@ fn a_community_that_moves_leaves_its_orders_behind() {
             d.requirements = vec![hf_sim::work::Requirement {
                 kind: hf_sim::items::ItemKind::Plank,
                 needed: 2,
+                lots: Vec::new(),
                 delivered: 2,
                 material: Material::OAK,
                 want: None,
