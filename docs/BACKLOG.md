@@ -28,6 +28,66 @@ Keep the recognition and navigation tests for OST-846 and OST-847 in People. Che
 
 **States:** `Ready` (available to claim), `Claim pending` (a claim or port is in progress; not a landed claim, but do not duplicate it), `Claimed` (claim landed), `In review` (claimed work has an implementation PR), `Waiting on dependencies` (required code or measurement is not yet available), `Landed` (accepted and merged), `Released` (verified in a published release), `Release-gated` (a named capability must ship before work starts), `Stretch` (not ready for a claim). Record an owner and a public PR link when verified. `None` means no owner or PR; `Pending` means the public record is not yet available.
 
+## Integrated acceptance work
+
+Keep the original checks on the linked issues under [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185). These entries cover only the gaps between existing workstreams.
+
+### OST-1506 · Protect acceptance checks during triage
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1184](https://github.com/danhicks96/ostrog-public-ci/issues/1184).
+
+**Acceptance:** Report incomplete or conflicting requirements on a supplied offline snapshot. Preserve decisions and ownership. Restore the two clipped examples separately.
+
+### OST-1507 · Keep simultaneous career changes visible
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1180](https://github.com/danhicks96/ostrog-public-ci/issues/1180).
+
+**Acceptance:** Stage simultaneous job and class changes and simultaneous job and branch changes. Preserve both facts in the recorded account without double credit. Verify single changes, disabled paths, reload and the client and CLI accounts.
+
+### OST-1508 · Measure occupations through a shortage and recovery
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1179](https://github.com/danhicks96/ostrog-public-ci/issues/1179).
+
+**Acceptance:** Measure opportunities, work, XP, transitions and population exposure over time. Pair a staged interruption with a control, compare the three named openings and verify observation and reload parity.
+
+### OST-1509 · Identify incomplete evidence in unattended work traces
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1183](https://github.com/danhicks96/ostrog-public-ci/issues/1183).
+
+**Acceptance:** Distinguish completion, interruption and missing evidence across partial records, rollover and replacement sessions. Keep the reader local and bounded.
+
+### OST-1510 · Compare planned shelter with the following night
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1181](https://github.com/danhicks96/ostrog-public-ci/issues/1181).
+
+**Acceptance:** Join the proposal and sleeping observations. Compare claims, wet and blocked places, incomplete orders and dry alternatives with matched controls. Keep the original long-run measurements.
+
+### OST-1511 · Follow learned claims through four generations
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1182](https://github.com/danhicks96/ostrog-public-ci/issues/1182).
+
+**Acceptance:** Separate inherited traits, testimony and learned practice through fostering, relocation and lost sources. Compare a staged family with natural exposure and verify reload and observer parity.
+
+### OST-1512 · Apply the recipe skill throughout production
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/1139).
+
+**Acceptance:** Compare novice and specialist production with life paths on and off. Check work speed, practice, quality, trade credit, and a matched balance run.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
