@@ -51,6 +51,7 @@ fn post(
             .map(|(kind, needed)| Requirement {
                 kind,
                 needed,
+                lots: Vec::new(),
                 delivered: 0,
                 material: Material::AIR,
                 want: None,

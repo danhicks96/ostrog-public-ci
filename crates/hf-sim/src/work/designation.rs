@@ -80,7 +80,7 @@ pub enum DesignationKind {
     Sweep(TilePos),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Requirement {
     pub kind: ItemKind,
     pub needed: u32,
@@ -96,9 +96,69 @@ pub struct Requirement {
     /// took. 0: unknown (an old save), read as middling.
     #[serde(default)]
     pub quality: f32,
+    /// Only mixed deliveries need more than the original summary. At most one
+    /// lot per distinct material, in delivery order. Old orders have no lots.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lots: Vec<Delivery>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Delivery {
+    pub material: crate::world::Material,
+    pub count: u32,
+    pub quality: f32,
 }
 
 impl Requirement {
+    pub(crate) fn deliver(&mut self, material: crate::world::Material, count: u32, quality: f32) {
+        if count == 0 {
+            return;
+        }
+        let mean = |prior: f32, units: u32| {
+            (prior * units as f32 + quality * count as f32) / (units as f32 + count as f32)
+        };
+        if self.delivered == 0 || self.material == crate::world::Material::AIR {
+            self.material = material;
+        }
+        if self.lots.is_empty() && self.delivered > 0 && self.material != material {
+            self.lots.push(Delivery {
+                material: self.material,
+                count: self.delivered,
+                quality: self.quality,
+            });
+        }
+        if !self.lots.is_empty() {
+            if let Some(lot) = self.lots.iter_mut().find(|l| l.material == material) {
+                lot.quality = mean(lot.quality, lot.count);
+                lot.count += count;
+            } else {
+                self.lots.push(Delivery {
+                    material,
+                    count,
+                    quality,
+                });
+            }
+        }
+        // Finished products still use the first material and the overall mean.
+        self.quality = mean(self.quality, self.delivered);
+        self.delivered += count;
+    }
+
+    pub(crate) fn returns(self) -> Vec<Delivery> {
+        if self.delivered == 0 {
+            return Vec::new();
+        }
+        if self.lots.is_empty() {
+            vec![Delivery {
+                material: self.material,
+                count: self.delivered,
+                quality: self.quality,
+            }]
+        } else {
+            self.lots
+        }
+    }
+
     /// Whether a stack of this material will do.
     pub fn accepts(&self, m: crate::world::Material) -> bool {
         self.want.is_none_or(|w| w == m)

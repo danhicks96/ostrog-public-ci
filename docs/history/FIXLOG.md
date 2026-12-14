@@ -24,6 +24,13 @@ Versions 1 through 4 and custom policies without learning preserve the original 
 
 A giver could take the last portion from someone who started eating during the walk. Pickup now repeats the same portion count as planning. The sharing regression checks one and two eaters with and without a surplus.
 
+## 2026-12-14 — Return mixed deliveries by material (#1202)
+
+A cancelled order could return every log as the first species brought.
+Keep per-material counts and quality when a second species arrives. Return
+these lots only for unconsumed requirements. Earlier saves without a breakdown
+retain their recorded count, first material and average quality.
+
 ## 2026-12-13 — Keep treatment within reach of the patient (#1134)
 
 A patient could leave during tending and still receive care at a distance. Check contact before work and treatment, follow a sighting briefly without collecting medicine again, and release obsolete orders. The tending_contact tests cover moving, absent and out-of-reach patients.

@@ -78,6 +78,7 @@ fn a_floor_over_an_open_tile_buries_nothing() {
         requirements: vec![Requirement {
             kind: ItemKind::Log,
             needed: 1,
+            lots: Vec::new(),
             delivered: 1,
             material: Material::OAK,
             want: None,

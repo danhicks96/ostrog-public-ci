@@ -107,6 +107,7 @@ fn req(
     hf_sim::work::Requirement {
         kind,
         needed,
+        lots: Vec::new(),
         delivered,
         material,
         want: None,

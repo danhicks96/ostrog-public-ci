@@ -29,6 +29,7 @@ fn post(w: &mut World, kind: DesignationKind, pos: TilePos, need: ItemKind) {
         requirements: vec![Requirement {
             kind: need,
             needed: 1,
+            lots: Vec::new(),
             delivered: 0,
             material: Material::AIR,
             want: None,

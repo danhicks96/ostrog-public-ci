@@ -703,6 +703,7 @@ fn a_dropped_order_gives_back_what_it_took_on_open_ground() {
     d.requirements = vec![Requirement {
         kind: ItemKind::Plank,
         needed: 4,
+        lots: Vec::new(),
         delivered: 3,
         material: Material::OAK,
         want: None,
@@ -852,4 +853,127 @@ fn the_director_looks_at_a_fire_nobody_stands_in() {
     let people = [(store, true), (store.offset(1, 0, 0), true)];
     let s = d.suggest(tick + 1, store, &people);
     assert_eq!(s.at, fire, "{}: {}", s.reason, s.score);
+}
+
+// #1202: order accounting is in units, but the returned materials also have identities.
+#[test]
+fn mixed_workbench_deliveries_survive_cancellation_and_reload() {
+    use hf_sim::mind::Activity;
+    use hf_sim::structures::StructureKind;
+    use hf_sim::systems::{settlement, work};
+    use hf_sim::work::{split_off, DesignationKind, Plan, Step};
+    use hf_sim::world::Material;
+    let oak = (Material::OAK, 2, 0.8);
+    let pine = (Material::PINE, 1, 0.2);
+    for (first, second, complete) in [
+        (oak, pine, false),
+        (pine, oak, false),
+        (oak, (Material::OAK, 1, 0.8), false),
+        (oak, pine, true),
+    ] {
+        let mut w = meadow(1202, 1);
+        let at = TilePos::new(42, 42, 2);
+        w.agents[0].pos = at;
+        let kind = DesignationKind::BuildStructure(StructureKind::Workbench, Material::WOOD);
+        let order = settlement::make(&mut w, kind, at, 5);
+        let site = order.id;
+        assert_eq!(order.requirements[0].needed, 4);
+        w.designations.push(order);
+        let run = |w: &mut World, steps: Vec<Step>| {
+            w.agents[0].activity = Activity::Working {
+                plan: Plan {
+                    designation: site,
+                    steps,
+                    cursor: 0,
+                    label: "bench".into(),
+                },
+            };
+            for _ in 0..(2 * TICKS_PER_DAY) {
+                w.meta.tick += 1;
+                if work::run(w, 0) {
+                    return;
+                }
+            }
+            panic!("order did not finish its plan {:?}", w.agents[0].activity);
+        };
+        let deliver = |w: &mut World, (material, count, quality)| {
+            let item = w.create_item_of(
+                ItemKind::Log,
+                material,
+                count,
+                ItemPlace::Ground(at),
+                quality,
+                "test",
+            );
+            run(
+                w,
+                vec![
+                    Step::PickUp { item, count },
+                    Step::DropAt {
+                        to: at,
+                        kind: ItemKind::Log,
+                        for_site: Some(site),
+                    },
+                ],
+            );
+        };
+        for lot in [first, second] {
+            deliver(&mut w, lot);
+            let dir = tempfile::tempdir().unwrap();
+            let slot = dir.path().join("bench.hfsave");
+            let mut chronicle = hf_sim::chronicle::Chronicle::working().unwrap();
+            hf_sim::save::write(&w, &mut chronicle, &slot).unwrap();
+            w = hf_sim::save::read(&slot).unwrap().0;
+        }
+        let r = &w
+            .designations
+            .iter()
+            .find(|d| d.id == site)
+            .unwrap()
+            .requirements[0];
+        assert_eq!((r.material, r.delivered), (first.0, 3));
+        assert_eq!(w.ledger.by_cause["-delivered"], 3);
+        if complete {
+            deliver(&mut w, pine);
+            run(
+                &mut w,
+                vec![Step::Work {
+                    designation: site,
+                    station: None,
+                }],
+            );
+            assert!(w
+                .structures
+                .iter()
+                .any(|s| s.pos == at && s.kind == StructureKind::Workbench));
+        }
+        for _ in 0..2 {
+            let dropped = split_off(&mut w.designations, |d| d.id != site);
+            w.give_back(dropped);
+        }
+        let expected = if complete { 0 } else { 3 };
+        assert_eq!(
+            w.ledger.by_cause.get("+returned").copied().unwrap_or(0),
+            expected
+        );
+        for (material, _, quality) in [oak, pine] {
+            let expected: u32 = [first, second]
+                .iter()
+                .filter(|l| !complete && l.0 == material)
+                .map(|l| l.1)
+                .sum();
+            let mut count = 0;
+            let mut correct_quality = true;
+            for it in w.items.iter().filter(|it| {
+                it.kind == ItemKind::Log
+                    && it.material == material
+                    && it.place == ItemPlace::Ground(at)
+            }) {
+                count += it.count;
+                correct_quality &= (it.quality - quality).abs() < 0.001;
+            }
+            assert_eq!(count, expected, "{material:?}");
+            assert!(correct_quality);
+        }
+    }
 }

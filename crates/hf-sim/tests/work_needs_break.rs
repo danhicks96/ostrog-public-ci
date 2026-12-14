@@ -73,6 +73,7 @@ fn at_work() -> Fixture {
         requirements: vec![Requirement {
             kind: ItemKind::Hide,
             needed: 1,
+            lots: Vec::new(),
             delivered: 1,
             material: Material::AIR,
             want: None,
