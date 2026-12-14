@@ -15,23 +15,11 @@ line. The new job and the promotion now share one History event with both
 reasons. A branch can coincide with a change of trade in the same way.
 Earnings, eligibility, event IDs and saved career fields are unchanged.
 
-## 2026-12-13 — Match the raid test to the participants in the encounter
-
-On the combined changes the original three worlds still produced twelve pickups. The people who carried those items did not meet the visiting band in the recorded fights. Summing all surviving item stories at shutdown could also credit an unrelated fight.
-
-Keep the original pickup threshold on seeds 3, 7 and 11, require a visitor encounter there, and exercise the item record independently on seed 1 with the same opening. Take membership before the step, since the encounter can send someone home. Require the participating settler's own item history to advance on that step. The change is confined to the test.
-
 ## 2026-12-14 — Keep a roof on another floor opaque (#1200)
 
 The inspected person's horizontal position could fade an unrelated roof after
 a floor change. Match the viewed floor before selecting the connected roof.
 The global close-zoom cutaway and the inspection target stay unchanged.
-
-## 2026-12-13 — Ease the influence of a fading personal memory
-
-The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. In Enhanced decisions with learning enabled, attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
-
-Versions 1 through 4 and custom policies without learning preserve the original calculation for replay. Applying the new arithmetic to all versions changed an unrelated baseline ice-fishing comparison. The control drowned on day three. The original twenty-day fixture, thresholds and ice rules are unchanged. A separate check exercises the same memory in each policy over twenty sleeps.
 
 ## 2026-12-14 — Leave room for reachable water (#1201)
 
@@ -40,16 +28,28 @@ Check the navigation component before counting a stand toward the limit.
 The same ordered list feeds the nearest-source helper and the decision.
 An inaccessible source no longer counts as a fresh alternative to foul water.
 
-## 2026-12-13 — a meal already in progress takes precedence (#1133)
-
-A giver could take the last portion from someone who started eating during the walk. Pickup now repeats the same portion count as planning. The sharing regression checks one and two eaters with and without a surplus.
-
 ## 2026-12-14 — Return mixed deliveries by material (#1202)
 
 A cancelled order could return every log as the first species brought.
 Keep per-material counts and quality when a second species arrives. Return
 these lots only for unconsumed requirements. Earlier saves without a breakdown
 retain their recorded count, first material and average quality.
+
+## 2026-12-13 — Match the raid test to the participants in the encounter
+
+On the combined changes the original three worlds still produced twelve pickups. The people who carried those items did not meet the visiting band in the recorded fights. Summing all surviving item stories at shutdown could also credit an unrelated fight.
+
+Keep the original pickup threshold on seeds 3, 7 and 11, require a visitor encounter there, and exercise the item record independently on seed 1 with the same opening. Take membership before the step, since the encounter can send someone home. Require the participating settler's own item history to advance on that step. The change is confined to the test.
+
+## 2026-12-13 — Ease the influence of a fading personal memory
+
+The last encounter with someone kept its full influence on the choice to talk until the memory disappeared overnight. Dividing its weighted valence by its own strength cancelled the decay. In Enhanced decisions with learning enabled, attitude now counts only the strength above the forgetting threshold and averages when total evidence exceeds one full memory. Reinforcement still matters, and the independent aversion check stays in place. The memory tests cover both signs, repeated harm, a different person and a subsequent kindness.
+
+Versions 1 through 4 and custom policies without learning preserve the original calculation for replay. Applying the new arithmetic to all versions changed an unrelated baseline ice-fishing comparison. The control drowned on day three. The original twenty-day fixture, thresholds and ice rules are unchanged. A separate check exercises the same memory in each policy over twenty sleeps.
+
+## 2026-12-13 — a meal already in progress takes precedence (#1133)
+
+A giver could take the last portion from someone who started eating during the walk. Pickup now repeats the same portion count as planning. The sharing regression checks one and two eaters with and without a surplus.
 
 ## 2026-12-13 — Keep treatment within reach of the patient (#1134)
 
