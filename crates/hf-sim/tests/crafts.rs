@@ -418,3 +418,119 @@ fn a_craft_gone_with_a_split_is_said_once_and_rightly() {
     }
     assert_eq!(said, 1, "said once");
 }
+
+#[test]
+fn orders_and_trades_follow_every_recipes_declared_skill() {
+    for recipe in hf_sim::work::recipes::RECIPES {
+        let kind = DesignationKind::Craft(recipe.id);
+        assert_eq!(
+            hf_sim::systems::work::skill_for(kind),
+            recipe.skill,
+            "{}",
+            recipe.label
+        );
+        assert_eq!(
+            hf_sim::vocation::trade(kind).skill(),
+            recipe.skill,
+            "{}",
+            recipe.label
+        );
+    }
+}
+
+#[test]
+fn specialists_make_better_goods_and_practise_the_right_skill() {
+    use hf_sim::mind::{Activity, Skill};
+    use hf_sim::work::{recipes as r, Plan, Step};
+    for paths in [false, true] {
+        for recipe in [
+            r::POULTICE,
+            r::ALE,
+            r::WINE,
+            r::DRESS_STONE,
+            r::THATCH,
+            r::PLANK,
+        ] {
+            let rc = r::recipe(recipe);
+            let other = if rc.skill == Skill::Crafting {
+                Skill::Cooking
+            } else {
+                Skill::Crafting
+            };
+            let make = |expertise: Option<Skill>| {
+                let (mut w, cid) = meadow(1401, 2);
+                w.meta.lives = paths.then(Default::default);
+                let i = members(&w, cid)[0];
+                let a = &mut w.agents[i];
+                a.born = w.meta.tick as i64 - 25 * hf_sim::time::TICKS_PER_YEAR as i64;
+                a.skills = Default::default();
+                if let Some(skill) = expertise {
+                    a.skills.practise(skill, 2000.);
+                }
+                if let Some(t) = r::craft_of(recipe) {
+                    a.techniques
+                        .learn_from(t, Learned::Studied, 0.5, 1, "lesson");
+                }
+                let (who, at) = (a.id, a.pos);
+                let prior = a.skills.get(other).xp;
+                let start = a.skills.get(rc.skill).xp;
+                let kind = DesignationKind::Craft(recipe);
+                let mut order = hf_sim::systems::settlement::make(&mut w, kind, at, 9);
+                order.community = Some(cid);
+                order.owner = Some(who);
+                for req in &mut order.requirements {
+                    req.delivered = req.needed;
+                }
+                let designation = order.id;
+                w.designations.push(order);
+                w.agents[i].path.clear();
+                w.agents[i].activity = Activity::Working {
+                    plan: Plan {
+                        designation,
+                        steps: vec![Step::Work {
+                            designation,
+                            station: None,
+                        }],
+                        cursor: 0,
+                        label: rc.label.into(),
+                    },
+                };
+                let first = w.items.len();
+                let mut ticks = 0;
+                while w
+                    .designations
+                    .iter()
+                    .any(|d| d.id == designation && !d.done)
+                {
+                    assert!(ticks < 4000);
+                    hf_sim::systems::work::run(&mut w, i);
+                    w.meta.tick += 1;
+                    ticks += 1;
+                }
+                let quality = w.items[first..]
+                    .iter()
+                    .find(|x| x.kind == rc.output.0)
+                    .unwrap()
+                    .quality;
+                assert_eq!(w.agents[i].skills.get(other).xp, prior, "{}", rc.label);
+                assert!(
+                    w.agents[i].skills.get(rc.skill).xp >= start + 0.5,
+                    "{}",
+                    rc.label
+                );
+                if let Some(lives) = &w.meta.lives {
+                    assert_eq!(lives.careers[&who].work[&hf_sim::vocation::trade(kind)], 1);
+                }
+                (ticks, quality)
+            };
+            let novice = make(None);
+            let expert = make(Some(rc.skill));
+            assert_eq!(make(Some(other)), novice);
+            assert!(
+                expert.0 < novice.0 && expert.1 > novice.1,
+                "{} paths={paths} {novice:?} {expert:?}",
+                rc.label
+            );
+        }
+    }
+}
