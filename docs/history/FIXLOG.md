@@ -26,6 +26,13 @@ The last encounter with someone kept its full influence on the choice to talk un
 
 Versions 1 through 4 and custom policies without learning preserve the original calculation for replay. Applying the new arithmetic to all versions changed an unrelated baseline ice-fishing comparison. The control drowned on day three. The original twenty-day fixture, thresholds and ice rules are unchanged. A separate check exercises the same memory in each policy over twenty sleeps.
 
+## 2026-12-14 — Leave room for reachable water (#1201)
+
+A wall could put 48 dry stands out of reach and hide a more distant well.
+Check the navigation component before counting a stand toward the limit.
+The same ordered list feeds the nearest-source helper and the decision.
+An inaccessible source no longer counts as a fresh alternative to foul water.
+
 ## 2026-12-13 — a meal already in progress takes precedence (#1133)
 
 A giver could take the last portion from someone who started eating during the walk. Pickup now repeats the same portion count as planning. The sharing regression checks one and two eaters with and without a surplus.

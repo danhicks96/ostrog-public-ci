@@ -254,3 +254,67 @@ fn a_selected_barrel_uses_its_store_even_if_open_water_appears() {
     assert_eq!(w.communities[0].water, 1);
     assert_eq!([seen(&w, i, CHOSEN), seen(&w, i, OTHER)], [BEFORE; 2]);
 }
+
+// #1201: one more stand inside a walled courtyard must not hide the well outside.
+#[test]
+fn unreachable_stands_do_not_spend_the_drink_shortlist() {
+    use hf_sim::water::{nearest, nearest_knowing, spots, DrinkSource};
+    for blocked in [47, 48] {
+        let (mut w, i) = two_sources();
+        structure_at_source(&mut w, StructureKind::Well);
+        let well = START.offset(19, 0, 0);
+        w.structures[0].pos = well;
+        w.grid.set(OTHER, Tile::AIR);
+        for x in 22..=31 {
+            for y in 20..=29 {
+                if x == 22 || x == 31 || y == 20 || y == 29 {
+                    w.grid
+                        .set(TilePos::new(x, y, 2), Tile::solid(Material::GRANITE));
+                }
+            }
+        }
+        for n in 0..blocked {
+            let mut inside = w.structures[0].clone();
+            inside.id = StructureId(n as u32 + 2);
+            inside.pos = TilePos::new(23 + n % 8, 21 + n / 8, 2);
+            w.structures.push(inside);
+        }
+        w.rebuild_caches();
+        floods::survey(&mut w);
+        w.ensure_nav();
+        w.agents[i]
+            .knowledge
+            .note(Known::Water(well), well, BEFORE, TAG_WATER_FRESH);
+        let all = spots(&w, START, 19);
+        let rank = all.iter().position(|s| s.source == well).unwrap();
+        assert_eq!(rank, blocked as usize);
+        let nav = w.nav.as_ref().unwrap();
+        let mut stands = std::collections::BTreeSet::new();
+        for s in &all[..rank] {
+            assert!(stands.insert(s.stand));
+            assert!(!nav.reach(START, s.stand));
+            assert!(!hf_sim::systems::hazards::in_floods_way(&w, s.stand));
+        }
+        let stand = all[rank].stand;
+        assert!(nav.reach(START, stand));
+        assert!(nearest(&w, START, 18).is_none());
+        assert_eq!(nearest(&w, START, 19).map(|s| s.source), Some(well));
+        let choice = nearest_knowing(&w, i, START, 19, &w.agents[i].knowledge, false).unwrap();
+        assert_eq!(choice.source, well);
+        decide::step(&mut w);
+        assert!(
+            matches!(&w.agents[i].activity, Activity::Going { to, then } if *to == stand &&
+            matches!(**then, Activity::Drinking { source: Some(DrinkSource::Well(p)), .. } if p == well)),
+            "{:?}",
+            w.agents[i].activity
+        );
+        for _ in 0..TICKS_PER_HOUR {
+            walk_tick(&mut w);
+            if w.agents[i].needs.thirst == 1.0 {
+                break;
+            }
+        }
+        assert_eq!(w.agents[i].pos, stand);
+        assert_eq!(w.agents[i].needs.thirst, 1.0);
+    }
+}

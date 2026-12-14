@@ -250,23 +250,23 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
 
 /// The nearest place to drink within `radius` of `from` that can be walked to.
 pub fn nearest(w: &World, from: TilePos, radius: i32) -> Option<Spot> {
-    let nav = w.nav.as_ref()?;
-    // The nearest few by the straight line, then on: a lake beyond a cliff is near and
-    // unreachable, and the next shore that can be walked to may be a little farther.
-    candidates(w, from, radius)
-        .into_iter()
-        .find(|s| s.stand == from || nav.reach(from, s.stand))
+    candidates(w, from, radius).into_iter().next()
 }
 
-/// The places to drink within `radius` of `from`, nearest first by the straight line, the
-/// nearest 48 of them with each stand tile once, none in a flood's way (#418).
+/// The nearest 48 reachable, distinct stands outside flood danger, in straight-line order.
 fn candidates(w: &World, from: TilePos, radius: i32) -> Vec<Spot> {
+    let Some(nav) = &w.nav else {
+        return Vec::new();
+    };
     let mut tried = std::collections::BTreeSet::new();
     spots(w, from, radius)
         .into_iter()
         .filter(|s| tried.insert(s.stand))
         // Not into a flood's way (#418): the next bank clear of it serves.
         .filter(|s| !crate::systems::hazards::in_floods_way(w, s.stand))
+        // A component lookup, not a path search. A distant bank across a cliff must
+        // not use up the shortlist before the first accessible well (#1201).
+        .filter(|s| s.stand == from || nav.reach(from, s.stand))
         .take(48)
         .collect()
 }
@@ -339,7 +339,6 @@ pub(crate) fn drink_choices<'a>(
     knowledge: &'a crate::mind::knowledge::Knowledge,
     desperate: bool,
 ) -> impl Iterator<Item = Spot> + 'a {
-    let nav = w.nav.as_ref();
     let now = w.meta.tick;
     let cooldowns = &w.agents[i].work_cooldowns;
     let spots: Vec<Spot> = candidates(w, from, radius)
@@ -354,7 +353,6 @@ pub(crate) fn drink_choices<'a>(
     spots
         .into_iter()
         .filter(move |s| !salt(s) && (desperate || !foul(s)))
-        .filter(move |s| nav.is_some_and(|n| s.stand == from || n.reach(from, s.stand)))
 }
 
 /// Whether someone standing at `at` can drink there now: fresh water or a well beside them.
