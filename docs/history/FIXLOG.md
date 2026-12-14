@@ -62,10 +62,10 @@ Check the navigation component before counting a stand toward the limit.
 The same ordered list feeds the nearest-source helper and the decision.
 An inaccessible source no longer counts as a fresh alternative to foul water.
 
-
 ## 2026-12-14 — Reconsider a remembered food plant after a warning (OST-1522)
 
 A gatherer could recognise a dangerous look-alike on sight and still choose it from an older report. Personal meals, provisioning and directions to food now test the remembered species against the observer's present knowledge. A gatherer who learns on the walk can leave the plant untouched at harvest. Someone without the warning or herb lore can still make the mistake.
+
 ## 2026-12-14 — Carry the music between the surface and the deep (OST-1521)
 
 A straight fade in decibels left a hole between cues. Crossfade in linear
