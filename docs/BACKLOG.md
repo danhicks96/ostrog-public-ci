@@ -90,7 +90,7 @@ Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1513 · Keep reachable drinking water in the shortlist
 
-**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Tracking issue: [#1201](https://github.com/danhicks96/ostrog-public-ci/issues/1201).
 
@@ -98,7 +98,7 @@ Tracking issue: [#1201](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1514 · Limit inspection cutaways to the selected floor
 
-**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Tracking issue: [#1200](https://github.com/danhicks96/ostrog-public-ci/issues/1200).
 
