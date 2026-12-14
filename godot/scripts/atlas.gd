@@ -9,6 +9,7 @@ var source_seed := -1
 var data := PackedByteArray()
 var relief: Texture2D
 var mask: Texture2D
+var markers: Texture2D
 var selected := -1
 var hovered := -1
 var zoom := 1.0
@@ -27,8 +28,9 @@ func _init() -> void:
 func chart(seed_v: int, n: int, raw: PackedByteArray, place: int) -> void:
 	selected = place
 	queue_redraw()
-	if seed_v == source_seed:
+	if seed_v == source_seed and side == n and relief != null:
 		return
+	markers = null
 	side = n
 	data = raw
 	source_seed = seed_v
@@ -155,6 +157,8 @@ func _draw() -> void:
 		_terrain(cell())
 	if shading:
 		draw_texture_rect(mask,area,false)
+	if markers:
+		draw_texture_rect(markers,area,false)
 	var gold := Color("ffd685")
 	var ink := Color("142637")
 	var r := cell()
@@ -165,14 +169,15 @@ func _draw() -> void:
 	if hovered>=0:
 		var color := Color("ecfbba") if data[hovered*4+3] else Color("ff9176")
 		draw_rect(Rect2(center_of(hovered)-Vector2.ONE*r*0.5,Vector2.ONE*r),color,false,1.6,true)
-	var pin := center_of(selected)
-	for width in [5,2]:
-		var color := ink if width==5 else gold
-		draw_arc(pin,10,0,TAU,48,color,width,true)
-		for k in 4:
-			var d := Vector2.RIGHT.rotated(k*PI/2)
-			draw_line(pin+d*10,pin+d*16,color,width,true)
-	draw_circle(pin,3,Color.WHITE,true,-1,true)
+	if selected >= 0 and selected < side * side:
+		var pin := center_of(selected)
+		for width in [5,2]:
+			var color := ink if width==5 else gold
+			draw_arc(pin,10,0,TAU,48,color,width,true)
+			for k in 4:
+				var d := Vector2.RIGHT.rotated(k*PI/2)
+				draw_line(pin+d*10,pin+d*16,color,width,true)
+		draw_circle(pin,3,Color.WHITE,true,-1,true)
 	draw_rect(Rect2(Vector2.ZERO,size),Color("688381"),false,2)
 	var rose := Vector2(size.x-34,42)
 	draw_circle(rose,23,Color(0.04,0.11,0.14,0.62),true,-1,true)

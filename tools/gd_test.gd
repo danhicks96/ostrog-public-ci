@@ -3154,3 +3154,54 @@ func test_feed_log_is_nonmodal_and_locationless_rows_do_not_jump() -> void:
 	check(shown.size() == 1, "a locationless row is kept and shown")
 	check(int(shown[0]["pos"].x) < 0, "and it carries no place to jump to")
 	check(not Rules.feed_log_text(shown).contains("[url="), "a locationless line is read, not linked")
+
+# #1199: a non-default landing is part of the active world. Years replace
+# the historical overlay without moving the terrain, the cursor or the pin.
+func test_legends_keeps_the_arrival_atlas() -> void:
+	var main := preload("res://scripts/main.gd").new()
+	main.sim = SimHost.new()
+	main.sim.set_threaded(false)
+	var preview: Dictionary = main.sim.world_preview(42)
+	var raw: PackedByteArray = preview["atlas"]
+	var landing := -1
+	for i in range(0, raw.size(), 4):
+		if raw[i + 3] != 0 and i / 4 != preview["region"]:
+			landing = i / 4
+			break
+	check(landing >= 0, "seed 42 has a second habitable region")
+	check(main.sim.begin({"seed": 42, "region": landing, "realm_years": 200}) == "", "the chosen world starts")
+	main.legends_map = preload("res://scripts/atlas.gd").new()
+	main.legends_map.size = Vector2(384,384)
+	main.legends_survey = Label.new()
+	main.legends_away = RichTextLabel.new()
+	main.legends_year_label = Label.new()
+	var chart := main.legends_map
+	var now := main.sim.realm_year()
+	main._on_legends_year(now)
+	check(chart.side == preview["size"] and chart.selected == landing and chart.data == raw, "all terrain and rivers match the arrival survey")
+	if chart.markers != null:
+		var present := chart.markers.get_image().get_data()
+		chart.magnify(chart.center_of(landing), 3.0)
+		var pin := chart.center_of(landing)
+		main._on_legends_year(0)
+		check(chart.markers.get_image().get_data() != present, "settlements change with the historical year")
+		check(chart.data == raw and chart.zoom == 3.0 and chart.center_of(landing) == pin and chart.locate(pin) == landing, "changing years preserves the map transform")
+		main._on_legends_year(now)
+		check(chart.markers.get_image().get_data() == present, "returning to the present restores its markers")
+		var slot := ProjectSettings.globalize_path("user://atlas-%d-%d.hfsave" % [OS.get_process_id(), Time.get_ticks_usec()])
+		check(_recovery_fixture_save(main.sim, slot), "save the chosen arrival")
+		main.sim = SimHost.new()
+		main.sim.set_threaded(false)
+		check(main.sim.load_from(slot) == "", "a fresh session opens the save")
+		chart.free()
+		main.legends_map = preload("res://scripts/atlas.gd").new()
+		main._on_legends_year(now)
+		check(main.legends_map.data == raw and main.legends_map.selected == landing and main.legends_map.side == preview["size"], "relaunch preserves the selected region and drainage map")
+		DirAccess.remove_absolute(slot)
+	else:
+		check(false, "a world with history has a historical layer")
+	main.legends_map.free()
+	main.legends_survey.free()
+	main.legends_away.free()
+	main.legends_year_label.free()
+	main.free()
