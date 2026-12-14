@@ -15,6 +15,13 @@ terrain encoding, zoom, pan and survey controls and read the arrival pin from
 the active world. Year changes refresh the historical and travel marks over
 the same map. The history reel keeps its original RGB view.
 
+## 2026-12-14 — Keep the earlier hamlet's graves readable (#1141)
+
+A resettled site could put graves in the same plots and add a second well.
+Continue along the burial rows past occupied places and reuse a standing well.
+On older saves the tile note reads each recorded epitaph at that position.
+New openings can have different structure IDs and terrain around the graves.
+
 ## 2026-12-14 — Keep both career milestones from one contribution (#1180)
 
 An eighth construction credit could turn a mason into a mason and forester and
