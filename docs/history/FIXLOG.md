@@ -29,6 +29,10 @@ a warning and a remembered epitaph their own wording. Legends and travel
 now agree with the counts they show. Keep recorded famines without
 claiming a death when the loss rounds to zero.
 
+## 2026-12-14 — Read the latest choice before opening the arithmetic (OST-1523)
+
+Why? shows the chosen task, its recorded context when available and an eligible alternative. A link opens the full trace. The readout previously lost the trade multiplier and the effect of fear in transit. Both now travel with the recorded option, along with the work site when present. Scores are still calculated in the same order. Displayed terms are rounded.
+
 ## 2026-12-14 — Leave room for reachable water (#1201)
 
 A wall could put 48 dry stands out of reach and hide a more distant well.

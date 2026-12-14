@@ -57,6 +57,46 @@ fn camp(seed: u64, n: usize) -> (World, Vec<AgentId>) {
     (w, ids)
 }
 
+#[test]
+fn trade_fit_reconstructs_the_provisioning_score_without_changing_the_choice() {
+    let (mut w, ids) = camp(9061, 1);
+    lonely_by_a_bush(&mut w, &ids);
+    let i = idx(&w, ids[0]);
+    for state in &mut w.agents[i].skills.states {
+        state.aptitude = 1.0;
+    }
+    for enabled in [false, true] {
+        let mut v = w.clone();
+        v.meta.lives = enabled.then(Default::default);
+        let mut control = v.clone();
+        v.trace_why(Some(ids[0]));
+        hf_sim::systems::decide::step(&mut v);
+        hf_sim::systems::decide::step(&mut control);
+        assert_eq!(hf_sim::digest::digest(&v), hf_sim::digest::digest(&control));
+        let cycle = v.why.as_ref().unwrap().latest().unwrap();
+        let o = cycle
+            .options
+            .iter()
+            .find(|o| o.cycle == "stock_the_store")
+            .unwrap();
+        let fit = hf_sim::vocation::fit(&v, i, hf_sim::vocation::Trade::Gatherer);
+        assert_eq!(o.vocation, fit);
+        assert_eq!(o.vocation > 1.0, enabled);
+        let raw = o.base
+            * o.emotion
+            * o.gate
+            * o.learned
+            * o.fear
+            * o.spirits
+            * o.temperament
+            * o.vocation;
+        assert!(
+            (o.score - raw - o.terms[..5].iter().sum::<f32>()).abs() < 1e-6,
+            "{o:?}"
+        );
+    }
+}
+
 fn idx(w: &World, id: AgentId) -> usize {
     w.agents.iter().position(|a| a.id == id).unwrap()
 }

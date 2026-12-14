@@ -2564,6 +2564,11 @@ impl SimHost {
             od.set("emotion", o.emotion);
             od.set("gate", o.gate);
             od.set("learned", o.learned);
+            od.set("fear", o.fear);
+            od.set("vocation", o.vocation);
+            if let Some(pos) = o.work_site {
+                od.set("work_site", pos.to_string().as_str());
+            }
             od.set("spirits", o.spirits);
             od.set("temperament", o.temperament);
             od.set("terms", &PackedFloat32Array::from(o.terms.as_slice()));
