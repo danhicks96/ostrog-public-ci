@@ -152,6 +152,14 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** Exercise missing and returning timelapse frames and malformed save metadata. Show an honest unavailable state, never a stale image or invented tick. Keep valid comparisons, load warnings and recovery intact. Check client output for errors and verify a native start, watch, save and reopen.
 
+### OST-1521 · Keep the score continuous and responsive when the view changes
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
+
+**Acceptance:** Measure the nine source cues and a staged in-engine transition. Keep the current mix controls, music moments, rests, existing stem provenance and phrase timing. Check short changes of view, returning from a rest, crossfade levels and headroom with effects. Record what remains for listening review.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
