@@ -3470,13 +3470,13 @@ fn item_kind(w: &World, id: crate::ids::ItemId) -> ItemKind {
 
 /// Where a community's things are: on the ground within reach of its home (45 tiles, as far as
 /// work looks for tools and stock), and no nearer any other standing community's home.
-pub(crate) struct Here {
+pub struct Here {
     home: TilePos,
     others: Vec<TilePos>,
 }
 
 impl Here {
-    pub(crate) fn of(w: &World, cid: crate::ids::CommunityId, home: TilePos) -> Here {
+    pub fn of(w: &World, cid: crate::ids::CommunityId, home: TilePos) -> Here {
         Here {
             home,
             others: w
@@ -3488,7 +3488,7 @@ impl Here {
         }
     }
 
-    pub(crate) fn holds(&self, p: TilePos) -> bool {
+    pub fn holds(&self, p: TilePos) -> bool {
         let d = p.dist(self.home);
         d <= 45 && self.others.iter().all(|o| p.dist(*o) >= d)
     }
