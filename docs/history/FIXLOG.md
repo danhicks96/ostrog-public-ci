@@ -37,6 +37,10 @@ including the doorstep and the alternate sites for lamps and benches.
 Returning water leaves an existing structure or an unfinished build dry,
 even if it stands on an open tile. Other shallows can fill as before.
 
+## 2026-12-14 — Keep separate discoveries in a shared notice (OST-1524)
+
+The counter on a batch of discoveries could appear to count one person several times. The notice now counts distinct reports. Open it to read the lines and visit their recorded locations. Repeated wording updates a location without asserting another identity. The notice holds up to 32 recent reports and changes no one's knowledge.
+
 ## 2026-12-14 — Keep a roof on another floor opaque (#1200)
 
 The inspected person's horizontal position could fade an unrelated roof after
