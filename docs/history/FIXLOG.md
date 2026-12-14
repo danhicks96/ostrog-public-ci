@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-14 — Review recorded samples after reloading a world (#1185)
+
+With recording off, opening Timelapse after loading showed no samples even
+when the files were present. Both entry points now read the matching series
+through the loaded tick without starting a recording or pruning files. A
+missing image clears the old preview. The Load warning tests now exercise
+the same verified save slot as the bar.
+
 ## 2026-12-14 — Preserve the arrival atlas in Legends (#1199)
 
 Legends replaced the interactive survey with a flat image. Reuse the same
