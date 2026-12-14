@@ -15583,3 +15583,9 @@ Cooking now governs poultices, ale and berry wine. Construction governs
 dressing stone and making thatch. The same skill informs who can attempt
 an unknown recipe and the chance that the attempt succeeds. The trade IDs
 stay fixed. A catalog guard compares every recipe with both selection paths.
+
+Under the default policy, the decision to take a bench order also used
+Construction for every recipe. It now uses the same skill as the work itself,
+with the original scoring formula. A decision trace compares a novice,
+the relevant specialist and an unrelated specialist for poultices, planks
+and dressed stone.

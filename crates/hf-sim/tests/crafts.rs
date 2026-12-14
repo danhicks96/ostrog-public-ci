@@ -534,3 +534,54 @@ fn specialists_make_better_goods_and_practise_the_right_skill() {
         }
     }
 }
+
+#[test]
+fn prospective_recipe_work_uses_the_execution_skill() {
+    use hf_sim::mind::{Activity, Needs, Skill};
+    use hf_sim::work::recipes as r;
+    for recipe in [r::POULTICE, r::PLANK, r::DRESS_STONE] {
+        let rc = r::recipe(recipe);
+        let score = |expertise: Option<Skill>| {
+            let (mut w, cid) = meadow(1401, 1);
+            let i = members(&w, cid)[0];
+            w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+            let a = &mut w.agents[i];
+            a.born = w.meta.tick as i64 - 25 * hf_sim::time::TICKS_PER_YEAR as i64;
+            a.needs = Needs::default();
+            a.activity = Activity::Idle;
+            a.idle_ticks = 0;
+            a.skills = Default::default();
+            if let Some(skill) = expertise {
+                a.skills.practise(skill, 2000.);
+            }
+            if let Some(t) = r::craft_of(recipe) {
+                a.techniques.learn(t, Learned::Past, 0.8, w.meta.tick);
+            }
+            let (who, at) = (a.id, a.pos);
+            w.place_structure(rc.station, at, Material::WOOD, false);
+            let mut d =
+                hf_sim::systems::settlement::make(&mut w, DesignationKind::Craft(recipe), at, 9);
+            for req in &mut d.requirements {
+                req.delivered = req.needed;
+            }
+            w.designations = vec![d];
+            w.trace_why(Some(who));
+            hf_sim::systems::decide::step(&mut w);
+            let cycle = w.why.as_ref().unwrap().latest().unwrap();
+            cycle
+                .options
+                .iter()
+                .find(|o| o.what.starts_with("work: "))
+                .unwrap_or_else(|| panic!("no recipe offer: {cycle:?}"))
+                .base
+        };
+        let novice = score(None);
+        let other = if rc.skill == Skill::Construction {
+            Skill::Crafting
+        } else {
+            Skill::Construction
+        };
+        assert!(score(Some(rc.skill)) > novice, "{}", rc.label);
+        assert_eq!(score(Some(other)), novice, "{}", rc.label);
+    }
+}
