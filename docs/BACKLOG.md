@@ -58,7 +58,7 @@ Tracking issue: [#1179](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1509 · Identify incomplete evidence in unattended work traces
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1195](https://github.com/danhicks96/ostrog-public-ci/pull/1195)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1195](https://github.com/danhicks96/ostrog-public-ci/pull/1195)
 
 Tracking issue: [#1183](https://github.com/danhicks96/ostrog-public-ci/issues/1183).
 
@@ -74,7 +74,7 @@ Tracking issue: [#1181](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1511 · Follow learned claims through four generations
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1196](https://github.com/danhicks96/ostrog-public-ci/pull/1196)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1196](https://github.com/danhicks96/ostrog-public-ci/pull/1196)
 
 Tracking issue: [#1182](https://github.com/danhicks96/ostrog-public-ci/issues/1182).
 
@@ -114,7 +114,7 @@ Tracking issue: [#1202](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1516 · Preserve the world atlas from arrival through Legends
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1212](https://github.com/danhicks96/ostrog-public-ci/pull/1212)
 
 Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/1199).
 
