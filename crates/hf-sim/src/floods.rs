@@ -205,6 +205,14 @@ pub struct Waters {
 }
 
 impl Waters {
+    /// An exposed stream bed is walkable but will take water again. Survey
+    /// sorts each body's tiles and drought copies its shallows in that order.
+    pub fn dry_channel(&self, p: TilePos) -> bool {
+        self.bodies.iter().any(|b| {
+            !b.dried.is_empty() && b.dried.binary_search_by_key(&p, |(pos, _)| *pos).is_ok()
+        })
+    }
+
     /// Whether a flood has been seen over this column.
     pub fn flooded_once(&self, x: i32, y: i32) -> bool {
         self.high_water.contains(&(x, y))
@@ -548,13 +556,39 @@ fn drought(w: &mut World) {
             }
         } else if dry && stage > RUNS {
             let dried = std::mem::take(&mut w.waters.bodies[bi].dried);
-            let at = dried[0].0;
+            // Existing saves may have open-floor furniture or an unfinished
+            // build here. A passing walker or a loose item does not claim land.
+            use crate::work::DesignationKind as D;
+            let built: BTreeSet<_> = w
+                .structures
+                .iter()
+                .map(|s| s.pos)
+                .chain(
+                    w.designations
+                        .iter()
+                        .filter(|d| {
+                            !d.done
+                                && matches!(
+                                    d.kind,
+                                    D::BuildStructure(..)
+                                        | D::BuildWall(_)
+                                        | D::BuildFloor(_)
+                                        | D::BuildDoor
+                                        | D::BuildRoof(_)
+                                )
+                        })
+                        .map(|d| d.pos),
+                )
+                .collect();
+            let mut restored = None;
             for (p, t) in dried {
                 let now = w.grid.get(p);
-                if now.shape == Shape::Open && !now.is_water() {
+                if now.shape == Shape::Open && !now.is_water() && !built.contains(&p) {
                     w.grid.set(p, t);
+                    restored.get_or_insert(p);
                 }
             }
+            let Some(at) = restored else { continue };
             w.events.push(
                 tick,
                 Some(at),

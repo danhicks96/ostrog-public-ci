@@ -763,6 +763,7 @@ func _world_replaced() -> void:
 	cam.position = Vector2(fs.x, fs.y) * TILE + Vector2(16, 16)
 	director_target = cam.position
 	director_next_check = 0.0
+	panels.close(&"timelapse")
 	timelapse.clear()
 	timelapse_series_dir = ""
 	timelapse_identity = ""
@@ -1956,8 +1957,7 @@ func _on_bar_pressed(id: String) -> void:
 			if panels.is_open(&"summary"): panels.close(&"summary"); _fx("ui_click")
 			else: _show_history()
 		"timelapse":
-			panels.toggle(&"timelapse")
-			_sync_timelapse_panel()
+			_toggle_timelapse()
 			_fx("ui_click")
 		"legends":
 			if panels.is_open(&"legends"): panels.close(&"legends"); _fx("ui_click")
@@ -3104,6 +3104,22 @@ func _render_history() -> bool:
 	return true
 
 # ---------------------------------------------------------------- timelapse (#484)
+func _toggle_timelapse() -> void:
+	panels.toggle(&"timelapse")
+	if not panels.is_open(&"timelapse"):
+		return
+	# Review must work after loading with recording off. Do not create, prune,
+	# or claim a recording series just to read it. Keep later samples on disk.
+	if not timelapse_recording and timelapse_identity.is_empty():
+		var identity: String = sim.world_identity()
+		var dir := Timelapse.series_dir(identity, timelapse_root)
+		var tick: int = sim.tick()
+		timelapse.load_series(dir, identity, tick)
+		if not timelapse.frames.is_empty() and int(timelapse.frames[-1]["tick"]) == tick:
+			if timelapse.reconcile(tick, sim.state_digest()) == "diverged":
+				timelapse.drop_from(tick)
+	_sync_timelapse_panel()
+
 func _sync_timelapse_panel() -> void:
 	if timelapse_panel != null:
 		timelapse_panel.set_watch_mode(str(timelapse_watch.get("mode", "view")))
@@ -3117,7 +3133,7 @@ func _open_timelapse_series() -> void:
 	timelapse_epoch = sim.epoch()
 	timelapse_series_dir = Timelapse.series_dir(timelapse_identity, timelapse_root)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(timelapse_series_dir))
-	for old in timelapse.load_series(timelapse_series_dir):
+	for old in timelapse.load_series(timelapse_series_dir, timelapse_identity):
 		Timelapse.remove_frame_files(old)
 	Timelapse.prune_series(timelapse_series_dir, timelapse_root)
 	timelapse_watch = {}
@@ -3612,8 +3628,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				if panels.is_open(&"summary"): panels.close(&"summary"); _fx("ui_click")
 				else: _show_history()
 			KEY_T:
-				panels.toggle(&"timelapse")
-				_sync_timelapse_panel()
+				_toggle_timelapse()
 				_fx("ui_click")
 			KEY_M:
 				_toggle_accounts()

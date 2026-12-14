@@ -1300,6 +1300,7 @@ func test_favourites_persistence_and_block_inspect() -> void:
 		OS.delay_msec(10)
 		st = sim.save_status()
 	check(st == "ok", "save_to finishes ok: %s" % st)
+	check(sim.save_slot_tick(save_dir) == sim.tick(), "the load warning reads the verified manual save tick")
 
 	var sim2 := SimHost.new()
 	var lerr := sim2.load_from(save_dir)
@@ -2060,8 +2061,18 @@ func test_settings_sliders_say_their_value() -> void:
 # saying how much play would be lost.
 func test_load_says_what_is_lost_and_when_nothing_is_saved() -> void:
 	check(not Rules.LOAD_NOTHING_SAVED.contains("manifest") and Rules.LOAD_NOTHING_SAVED.contains("Save (F5)"), "nothing saved: in a player's words")
-	check(Rules.saved_tick('{"tick": 289161537, "format": 3}') == 289161537, "the save's tick from its manifest")
-	check(Rules.saved_tick("") == -1 and Rules.saved_tick("[]") == -1, "no manifest: no tick")
+	var sim := SimHost.new()
+	var dir := OS.get_user_data_dir() + "/bad-save-" + str(Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(dir)
+	var manifest := dir.path_join("manifest.json")
+	for text in ["", "[]", "{", '{"tick": "yesterday"}', '{"tick": 17}']:
+		var file := FileAccess.open(manifest, FileAccess.WRITE)
+		file.store_string(text)
+		file.close()
+		check(sim.save_slot_tick(dir) == -1, "unverified save has no trusted tick")
+	DirAccess.remove_absolute(manifest)
+	DirAccess.remove_absolute(dir)
+	sim.free()
 	var base := 289000000
 	check(Rules.load_question(base, base + 100).ends_with("(less than a day) is lost."), "less than a day")
 	check(Rules.load_question(base, base + 28800 + 5).ends_with("The day since then is lost."), "one day")
@@ -3214,3 +3225,43 @@ func test_legends_keeps_the_arrival_atlas() -> void:
 	main.legends_away.free()
 	main.legends_year_label.free()
 	main.free()
+
+func test_timelapse_review_after_a_rollback() -> void:
+	var dir := "user://review-" + str(Time.get_ticks_usec())
+	var absolute := ProjectSettings.globalize_path(dir)
+	DirAccess.make_dir_recursive_absolute(absolute)
+	var image := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	var samples := [
+		'{"tick":10,"world_identity":"a","seed":42}',
+		'{"tick":11,"world_identity":"b"}',
+		'{"tick":12,"world_identity":"a"}',
+		'{"tick":null}', '{"tick":"later"}', '{"tick":2.5}', '{',
+		'{"tick":9,"events":{"lines":null}}', '{"tick":8,"camera":{"position":[]}}',
+	]
+	for i in samples.size():
+		var path := dir.path_join(str(i))
+		check(image.save_png(path + ".png") == OK, "sample writes")
+		var file := FileAccess.open(path + ".json", FileAccess.WRITE)
+		file.store_string(samples[i])
+		file.close()
+	var ring := Timelapse.new()
+	ring.load_series(dir, "a", 10)
+	check(ring.frames.size() == 1 and ring.frames[0].tick == 10, "only valid samples of this world up to the load tick")
+	var panel := TimelapsePanel.new()
+	panel._ready()
+	panel.sync(ring.frames, false, ring.total_bytes)
+	check(panel.selected_image.texture != null and panel.selected_label.text.contains("seed 42\n"), "read a previously recorded frame without recording")
+	DirAccess.remove_absolute(absolute.path_join("0.png"))
+	panel.sync(ring.frames, false, ring.total_bytes)
+	check(panel.selected_image.texture == null and panel.reference_image.texture == null and panel.selected_label.text.contains("unavailable"), "a vanished image clears both previews")
+	image.save_png(dir.path_join("0.png"))
+	ring.load_series(dir, "a", 12)
+	panel.sync(ring.frames, false, ring.total_bytes)
+	check(ring.frames.size() == 2 and panel.reference_image.texture != null and panel.selected_label.text.contains("seed unknown"), "restored file and older metadata remain readable")
+	panel.playing = true
+	panel.sync([], false, 0)
+	check(not panel.playing and panel.selected_image.texture == null, "world replacement clears playback")
+	panel.free()
+	for file_name in DirAccess.open(absolute).get_files():
+		DirAccess.remove_absolute(absolute.path_join(file_name))
+	DirAccess.remove_absolute(absolute)
