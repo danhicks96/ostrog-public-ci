@@ -9,7 +9,8 @@ sample step from the last sample back to the first, relative to the clip's RMS; 
 audible well above ~3). Exits 1 if any peak clips (>= -0.1 dBFS) or any loop seam exceeds 4.
 The sheet shows a log-frequency spectrogram (60 Hz to 16 kHz) and the waveform per file; the
 music stems go on a second sheet, OUT_music.png. For music each cue's stems are also summed as
-the client plays them at full tension, and that mix must not clip either.
+the client plays them at full tension, and that mix must not clip either. The night harp must sit
+below its backing and within 12 dB of it over the first statement of the tune (bars 3 and 4).
 """
 import json
 import math
@@ -34,6 +35,14 @@ def decode(path):
 
 def db(v):
     return 20 * math.log10(max(v, 1e-9))
+
+
+def night_balance(cue, decoded):
+    """Compare the first five notes with their backing at zero tension."""
+    bar = SR * cue['meter'] * 60 / cue['bpm']
+    phrase = slice(round(2 * bar), round(4 * bar))
+    lead, drone, pad = (decoded[cue['files'][s]][phrase] for s in ('melody', 'drone', 'pad'))
+    return db(np.sqrt(np.mean(lead ** 2))) - db(np.sqrt(np.mean((drone + pad) ** 2)))
 
 
 def spectro(mono, w=360, h=90):
@@ -143,6 +152,13 @@ def main():
             if peak >= 0.989:
                 line += '  CLIPS'
                 bad += 1
+            if (c['time'] == 'night' and len(xs) == len(music['stems'])
+                    and len(lens) == 1 and abs(n / SR - c['seconds']) <= 0.01):
+                balance = night_balance(c, dec)
+                line += '  harp vs backing %+.1f dB' % balance
+                if not -12 <= balance < 0:
+                    line += '  OUT OF BALANCE'
+                    bad += 1
             print(line)
         root, ext = os.path.splitext(out_png)
         sheet(mtiles, root + '_music' + ext)
