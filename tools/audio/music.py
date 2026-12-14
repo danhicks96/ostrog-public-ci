@@ -313,6 +313,39 @@ def thin(r, notes, unit):
     return out
 
 
+def cavern_answer(parts, scale, roots, unit):
+    """A muted low pair and a high reply across the space between bell strikes.
+
+    Keep the quiet pair on the pad through mourning. The upper
+    answer belongs to the melody. Give the cadences room to decay into the cave.
+    Times are beats within each two-bar chord. Pitches follow its actual triad.
+    """
+    calls = ((2.75, 4), (3.25, 2), (5.5, 7))
+    returns = ((1.5, 7), (3.25, 4), (5.5, 2))
+    strikes = [beat for beat, *_ in parts['melody']]
+    for i, root in enumerate(roots):
+        start = i * unit
+        low = scale.midi(root)
+        while low > 53:
+            low -= 12
+        # A breath after each fourth chord and a longer silence before the loop.
+        if i % 4 == 3:
+            continue
+        for offset, step, vel in [(0.5, 0, 0.42), (3.5, 7, 0.25)]:
+            parts['pad'].append((start + offset, 1.5, (low + step,), vel, 'felt'))
+        if i % 4 == 1:
+            continue
+        reply = returns if 8 <= i < 12 else calls
+        for (offset, deg), vel in zip(reply, (0.51, 0.32, 0.39)):
+            beat = start + offset
+            if any(abs(beat - t) < 0.5 for t in strikes):
+                continue
+            pitch = scale.midi(root + deg)
+            while pitch > 81:
+                pitch -= 12
+            parts['melody'].append((beat, 1.75, (pitch,), vel, 'glass'))
+
+
 def compose(cue):
     """The whole score of a cue: chord roots per span plus note events per stem. Events are
     (beat, beats, pitches, velocity, instrument). Pure and cheap (no audio)."""
@@ -411,6 +444,9 @@ def compose(cue):
                 figure = [(0, (bass,), 0.9), (1, upper, 0.55), (2, (bass + 7,), 0.7), (3, upper, 0.5)]
             for (p, pitches, v) in figure:
                 parts['pad'].append((b + p, 1, pitches, v, acc))
+
+    if cue['time'] == 'deep':
+        cavern_answer(parts, sc, roots, unit)
 
     # Tension: frame drum and the second melody.
     parts['tension'] += drums(r, cue, total, unit, meter, day)
@@ -512,7 +548,7 @@ def counter_line(r, cue, sc, mel, roots, unit, meter, day):
 
 # ---------------------------------------------------------------- rendering
 PAN = {'flute': 0.12, 'lute': -0.2, 'harp': -0.3, 'bell': 0.0, 'bowed': 0.0, 'pad': 0.0,
-       'dum': 0.2, 'tek': 0.28}
+       'dum': 0.2, 'tek': 0.28, 'felt': -0.17, 'glass': 0.32}
 ROOM = {'day': (2.2, 0.22, 4500.0), 'night': (4.0, 0.42, 3200.0), 'deep': (5.5, 0.5, 2200.0)}
 LEVEL = {'drone': 0.035, 'pad': 0.05, 'melody': 0.07, 'tension': 0.055}
 CUE_LEVEL = {'day': 1.0, 'night': 0.8, 'deep': 0.75}
@@ -530,6 +566,14 @@ def voice(inst, pitches, dur, vel, r, cue):
             y = S.lute(f, dur, r, 0.35 + 0.3 * vel)
         elif inst == 'harp':
             y = S.harp(f, dur, r)
+        elif inst == 'felt':
+            y = S.lowpass(S.harp(f, dur, r), 750.0) * 0.45
+        elif inst == 'glass':
+            # Rounded onset and a shorter, slightly stretched octave reflection.
+            y = S.modal(3.5, [(f, 1.45, 1.0), (2.006 * f, 0.76, 0.26),
+                              (3.02 * f, 0.28, 0.08)], r, strike=0.0)
+            attack = int(0.02 * SR)
+            y[:attack] *= np.linspace(0, 1, attack)
         elif inst == 'flute':
             y = S.flute(f, dur * 0.97, r)
         elif inst == 'bell':

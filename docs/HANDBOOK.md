@@ -1536,7 +1536,38 @@ byte-identical:
 The client's buses are Master with Music, Ambience, SFX and UI. Ambience is low-passed and SFX
 reverbed underground. The music director plays a cue for 2 to 4 minutes, then 1 to 3 minutes of
 ambience. It chooses by season, day or night, and depth, and raises the tension stem with the
-community's strain. `tools/audio/audio_report.py` fails CI on clipping or a click at a loop seam.
+community's strain. The handoff at a phrase boundary uses an equal-power fade.
+Below ground, two muted plucks sit beneath the bells. A higher reply on the melody
+stem falls silent during mourning. Level changes leave the saved sliders alone.
+
+For an isolated audio check, activate the development Python environment with NumPy
+and Pillow and install FFmpeg with libvorbis. Run the following from the repo root.
+The PNG verification step requires an audio-free asset tree. This check keeps generated
+OGGs, reports and provenance tables in a separate temporary directory.
+
+```bash
+set -eu
+command -v ffmpeg >/dev/null
+ffmpeg -hide_banner -encoders 2>/dev/null | grep -q 'libvorbis'
+python3 -c 'import numpy, PIL'
+stage=$(mktemp -d)
+echo "Audio review folder: $stage"
+mkdir -p "$stage/tools/audio" "$stage/godot/assets/audio"
+cp tools/audio/*.py "$stage/tools/audio/"
+(
+ cd "$stage"
+ python3 tools/audio/sfx.py
+ python3 tools/audio/music.py
+ python3 tools/audio/audio_report.py "$stage/reports/audio.png"
+)
+```
+
+For a local client with generated sound already installed, refresh the underground
+cue with `python3 tools/audio/music.py deep` and reimport the Godot project.
+Keep the audio local. The report checks loop seams, stem lengths and full mixes.
+Check the transition in the client as well. Go underground, return before the
+phrase ends, then descend and stay for a full phrase. Only the longer visit
+should bring in the cave score.
 
 ---
 
