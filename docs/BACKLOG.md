@@ -88,6 +88,38 @@ Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** Compare novice and specialist production with life paths on and off. Check work speed, practice, quality, trade credit, and a matched balance run.
 
+### OST-1513 · Keep reachable drinking water in the shortlist
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+
+Tracking issue: [#1201](https://github.com/danhicks96/ostrog-public-ci/issues/1201).
+
+**Acceptance:** Stage a reachable fresh well behind 48 nearer unreachable stands. Compare with 47. Verify the candidate, decision and actual drink separately. Preserve distance and tie order, search bounds, flood and belief checks.
+
+### OST-1514 · Limit inspection cutaways to the selected floor
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+
+Tracking issue: [#1200](https://github.com/danhicks96/ostrog-public-ci/issues/1200).
+
+**Acceptance:** At the same coordinates on two floors, only the connected roof over the inspected person fades below the close zoom threshold. Check cleared selection, a floor change and global cutaway in the renderer.
+
+### OST-1515 · Refund the delivered species when cancelling construction
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+
+Tracking issue: [#1202](https://github.com/danhicks96/ostrog-public-ci/issues/1202).
+
+**Acceptance:** Trace real deliveries in both orders and a single-species control through cancellation, completion and reload. Reconcile per-species returns once, preserve substitutes, existing saves and finished appearance.
+
+### OST-1516 · Preserve the world atlas from arrival through Legends
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+
+Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/1199).
+
+**Acceptance:** Use a non-default arrival and fixed seed. Preserve atlas geography, survey and navigation through start, relaunch and year changes. Keep historical layers and the slider. Verify the saved location and compare paired native views.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
