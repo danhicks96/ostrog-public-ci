@@ -114,7 +114,7 @@ Tracking issue: [#1202](https://github.com/danhicks96/ostrog-public-ci/issues/12
 
 ### OST-1516 · Preserve the world atlas from arrival through Legends
 
-**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** Unclaimed · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Tracking issue: [#1199](https://github.com/danhicks96/ostrog-public-ci/issues/1199).
 
