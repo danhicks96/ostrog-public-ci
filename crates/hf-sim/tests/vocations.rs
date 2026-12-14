@@ -259,3 +259,94 @@ fn a_specialist_changes_work_fit_and_production_only_in_their_disciplines() {
     w.meta.lives = None;
     assert_eq!(vocation::fit(&w, i, Framer), 1.0);
 }
+
+#[test]
+fn one_credit_can_change_both_occupation_and_specialization() {
+    for branch in [false, true] {
+        let (mut w, i, _) = colony();
+        let id = w.agents[i].id;
+        w.agents[i].genome.loci.fill(255);
+        for skill in &mut w.agents[i].skills.states {
+            skill.level = 10.0;
+        }
+        let (last, job, title, reason) = if branch {
+            // Five off-focus credits, but only the last makes Smith a leading trade.
+            for t in [Mason; 8]
+                .into_iter()
+                .chain([Smith, Smith, Saw, Saw])
+                .chain([Mason; 5])
+            {
+                vocation::credit(&mut w, i, t);
+            }
+            (Smith, Job::new(Mason, Smith), "Glyph architect", "Crafting")
+        } else {
+            for t in [Mason; 5].into_iter().chain([Logger, Logger]) {
+                vocation::credit(&mut w, i, t);
+            }
+            (Logger, Job::new(Mason, Logger), "Runewright", "aptitude")
+        };
+        let before = &w.meta.lives.as_ref().unwrap().careers[&id];
+        assert_eq!(before.job, Some(Job::new(Mason, Mason)));
+        let prior_xp = before.xp.values().sum::<u64>();
+        let mut copy = reload(&w);
+        let mut lines = Vec::new();
+        for world in [&mut w, &mut copy] {
+            world.events.drain();
+            vocation::credit(world, i, last);
+            let events = world.events.drain();
+            assert_eq!(events.len(), 1);
+            assert_eq!(events[0].tick, world.meta.tick);
+            let line = hf_sim::view::narrate::line(world, &events[0]);
+            assert!(line.contains(&job.name()) && line.contains(title), "{line}");
+            assert!(line.contains("repeated") && line.contains(reason), "{line}");
+            let mut chronicle = hf_sim::chronicle::Chronicle::in_memory().unwrap();
+            chronicle.record(&events).unwrap();
+            let history = hf_sim::view::history::major(world, &chronicle, 2).unwrap();
+            assert_eq!(history.len(), 1);
+            assert_eq!(history[0].2, line);
+            lines.push(line);
+            let c = &world.meta.lives.as_ref().unwrap().careers[&id];
+            assert_eq!(c.xp.values().sum::<u64>(), prior_xp + 1);
+            let sheet = c.potential(&world.agents[i]);
+            assert!(sheet.contains(&job.name()) && sheet.contains(title));
+            assert_eq!(
+                reload(world).meta.lives.unwrap().careers[&id].describe(),
+                c.describe()
+            );
+            vocation::credit(world, i, last);
+            assert!(world.events.pending.is_empty());
+        }
+        assert_eq!(lines[0], lines[1]);
+    }
+}
+
+#[test]
+fn ordinary_work_and_ineligible_workers_do_not_invent_promotions() {
+    let (mut w, i, _) = colony();
+    let id = w.agents[i].id;
+    w.agents[i].genome.loci.fill(128);
+    w.events.drain();
+    for _ in 0..8 {
+        vocation::credit(&mut w, i, Mason);
+    }
+    let events = w.events.drain();
+    assert_eq!(events.len(), 1);
+    let line = hf_sim::view::narrate::line(&w, &events[0]);
+    assert!(line.contains("took up the work of a Mason, returned to that work repeatedly"));
+    assert!(!line.contains("Runewright"));
+    w.agents[i].born = w.meta.tick as i64;
+    for _ in 0..3 {
+        vocation::credit(&mut w, i, Logger);
+    }
+    assert!(w.events.pending.is_empty());
+    assert!(!w.meta.lives.as_ref().unwrap().careers[&id]
+        .work
+        .contains_key(&Logger));
+    w.agents[i].born -= (25 * TICKS_PER_YEAR) as i64;
+    w.meta.lives = None;
+    for _ in 0..8 {
+        vocation::credit(&mut w, i, Mason);
+    }
+    assert!(w.events.pending.is_empty());
+    assert!(w.meta.lives.is_none());
+}

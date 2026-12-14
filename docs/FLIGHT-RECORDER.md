@@ -41,3 +41,11 @@ look at one affected person, and compare scored choices, attempted endpoints, an
 Where causality is not captured, use a fixed seed or disposable save and reproduce it.
 
 A clean close records the retained raw sequence interval (first included, end excluded). Raw queries compare the whole retained interval before applying display filters, so partial copies missing the beginning, end, or all raw records report incomplete coverage. Summary queries do not inspect raw files. Old captures without a close receipt cannot certify raw coverage.
+
+### Did the work finish?
+
+Run `python3 -I tools/soak/read_flight.py DIRECTORY --work`. Narrow by `--agent`, `--start` and `--end`. The record limit affects the excerpt alone. Inspect the retained tick interval and coverage notices before using the totals.
+
+The optional recorder writes a start when work is accepted, an interruption when a needs break actually replaces it, a failure on abort or rejected effect and completion on an applied work effect. A finished step does not establish that the whole building is finished. A delivery alone cannot establish a finished order. Other exits without an observed outcome remain unknown.
+
+The reader pairs a person's start with the same order in a contiguous sequence within one session. Gaps, replaced starts and missing ends leave unknown attempts. Unmatched ends are reported separately. A null summary means the capture lacks this capability or session evidence is ambiguous. The synthetic rollover test gives one completion, one failure, one interruption, three unknown starts and three unmatched ends. No coordinates or elapsed-time estimates can substitute for either endpoint.

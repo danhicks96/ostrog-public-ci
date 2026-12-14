@@ -608,6 +608,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return abort(w, i, "the site or need has changed");
                 }
                 if apply_effect(w, i, designation, station) {
+                    crate::debuglog::work(w, i, designation, "completed", "effect applied");
                     if kind_now != DesignationKind::Haul {
                         crate::vocation::credit(w, i, crate::vocation::trade(kind_now));
                     }
@@ -615,6 +616,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     crate::experience::practiced(w, i, dpos, skill);
                     crate::intent::complete(w, i);
                 } else {
+                    crate::debuglog::work(w, i, designation, "failed", "effect rejected");
                     // No product, or the site became unsafe. Finishing the
                     // attempt is not evidence of a successful approach.
                     crate::intent::failed(w, i, crate::intent::Outcome::Different);
@@ -938,6 +940,7 @@ fn abort(w: &mut World, i: usize, reason: &str) -> bool {
         }
     }
     if let Some(did) = did {
+        crate::debuglog::work(w, i, did, "failed", reason);
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
             // One person's bad route or stale memory need not discourage
             // everybody. The person still remembers the setback.

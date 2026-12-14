@@ -1263,6 +1263,10 @@ fn commit_work_break(w: &mut World, i: usize, next: Activity) {
     if *to != w.agents[i].pos && !w.path_agent_to(i, *to) {
         return;
     }
+    // Log the break only after a viable alternative actually displaced work.
+    if let Activity::Working { plan } = &w.agents[i].activity {
+        crate::debuglog::work(w, i, plan.designation, "interrupted", "needs break");
+    }
     let a = &mut w.agents[i];
     if *to == a.pos {
         a.path.clear();
@@ -1858,6 +1862,9 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
             a.switches += 1;
             return;
         }
+    }
+    if let Activity::Working { plan } = &next {
+        crate::debuglog::work(w, i, plan.designation, "started", &plan.label);
     }
     let a = &mut w.agents[i];
     a.activity = next;
