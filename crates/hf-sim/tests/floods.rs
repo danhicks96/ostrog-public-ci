@@ -606,3 +606,76 @@ fn getting_out_of_the_water_is_felt_remembered_and_relieved() {
         .count();
     assert!(felt >= 1, "someone who fled holds the thought and a memory");
 }
+
+#[test]
+fn dry_shallows_stay_walkable_but_not_buildable() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    let mut w = valley(3935);
+    let p = TilePos::new(30, 30, 2);
+    w.meta.founding_site = p.offset(0, 4, 0);
+    weather(&mut w, Sky::Clear, 25.);
+    for _ in 0..240 {
+        w.run(TICKS_PER_HOUR);
+        if !w.grid.get(p).is_water() {
+            break;
+        }
+    }
+    assert!(w.grid.walkable(p) && !w.grid.get(p).is_water());
+    let none = Default::default();
+    assert!(!hf_sim::grounds::open_ground(&w, p, &none, true));
+    assert!(!hf_sim::grounds::open_ground_trees_taken(&w, p, &none));
+    assert!(hf_sim::grounds::open_ground(
+        &w,
+        p.offset(0, 4, 0),
+        &none,
+        false
+    ));
+    assert!(!w.waters.dry_channel(p.offset(0, 0, 1)));
+    w.found_party(8);
+    for kind in [
+        ItemKind::GrainSheaf,
+        ItemKind::Plank,
+        ItemKind::Log,
+        ItemKind::StoneBlock,
+    ] {
+        w.create_item(kind, 60, ItemPlace::Ground(p.offset(1, 5, 0)), 0.5, "test");
+    }
+    w.run(48 * TICKS_PER_HOUR);
+    weather(&mut w, Sky::Rain, 15.);
+    w.run(36 * TICKS_PER_HOUR);
+    assert!(w.grid.get(p).is_water());
+    assert!(!w
+        .structures
+        .iter()
+        .any(|s| s.pos.z == 2 && (30..=31).contains(&s.pos.y)));
+}
+
+#[test]
+fn returning_water_respects_existing_builds_after_reload() {
+    use hf_sim::{
+        save::{self, snapshot::Snapshot},
+        structures::StructureKind as K,
+        work::DesignationKind as D,
+    };
+    let mut w = valley(3935);
+    weather(&mut w, Sky::Clear, 25.);
+    w.run(120 * TICKS_PER_HOUR);
+    let p = TilePos::new(30, 30, 2);
+    w.place_structure(K::Bed, p, Material::WOOD, false);
+    let order = hf_sim::systems::settlement::make(
+        &mut w,
+        D::BuildStructure(K::Lamp, Material::WOOD),
+        p.offset(1, 0, 0),
+        5,
+    );
+    w.designations.push(order);
+    let mut w = save::decode(&save::encode(&Snapshot::capture(&w)).unwrap())
+        .unwrap()
+        .restore();
+    assert!(w.waters.dry_channel(p));
+    weather(&mut w, Sky::Rain, 15.);
+    w.run(12 * TICKS_PER_HOUR);
+    assert!(w.grid.get(p.offset(-1, 0, 0)).is_water());
+    assert!(!w.grid.get(p).is_water());
+    assert!(!w.grid.get(p.offset(1, 0, 0)).is_water());
+}

@@ -422,7 +422,7 @@ fn can_floor(w: &World, p: TilePos, z: i32, ground: &Ground, own: &BTreeSet<Tile
     if t.shape != Shape::Open || t.is_water() || g.ground_z(p.x, p.y) + 1 != z || !g.walkable(p) {
         return false;
     }
-    if taken.contains(&p) || w.waters.flooded_once(p.x, p.y) {
+    if taken.contains(&p) || w.waters.flooded_once(p.x, p.y) || w.waters.dry_channel(p) {
         return false;
     }
     // Not over a living plant (#253: a berry bush inside the walls fed a shut-in for a year).
@@ -441,7 +441,11 @@ fn can_floor(w: &World, p: TilePos, z: i32, ground: &Ground, own: &BTreeSet<Tile
             // The ring round the floor must be ground the walls can stand on.
             if dx.abs() <= 1 && dy.abs() <= 1 {
                 let tq = g.get(q);
-                if tq.is_water() || g.ground_z(q.x, q.y) + 1 != z || taken.contains(&q) {
+                if tq.is_water()
+                    || w.waters.dry_channel(q)
+                    || g.ground_z(q.x, q.y) + 1 != z
+                    || taken.contains(&q)
+                {
                     return false;
                 }
             }
@@ -1200,7 +1204,7 @@ pub fn lean_to_site(w: &World, who: &crate::agents::Agent, home: TilePos) -> Opt
                 continue;
             }
             let t = g.get(p);
-            if t.shape != Shape::Open || t.is_water() || !g.walkable(p) {
+            if t.shape != Shape::Open || t.is_water() || w.waters.dry_channel(p) || !g.walkable(p) {
                 continue;
             }
             if g.get(TilePos::new(x, y, gz)).material == crate::world::Material::MUD
