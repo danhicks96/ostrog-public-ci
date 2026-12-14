@@ -8,6 +8,7 @@
 | [tests](tests/) and [CI](ci.sh) | Local verification; see [hosted jobs](../.github/workflows/ci.yml) for public scope |
 | [perf](perf/) and [soak](soak/) | Frame and long-run probes |
 | [art](art/) and [audio](audio/) | Asset generation inputs and recipes |
+| [Wood run](art/hearth/) | Standalone motion, material and silhouette review at watch and arrival zoom |
 | [shots](shots/) and [Godot tooling](godot/) | Client verification and capture |
 | [hygiene](hygiene/) and [privacy](privacy/) | Public source checks and privacy tooling |
 
