@@ -184,6 +184,14 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** Keep a single notice but preserve the different discovery lines for one-click review. Keep solitary notices and unrelated grouping intact. Never count a repeated line as another person or update the founders' knowledge from a watcher notice.
 
+### OST-1525 · Carry a recognizable musical phrase between places
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
+
+**Acceptance:** Give the surface, night and underground scores a short recurring musical idea in their own instrumentation. Protect the handoff from competing leads, brief changes of view and immediate restarts. Keep the original keys, quiet rests, mourning, controls and asset policy. Check every transition and render a listening comparison.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
