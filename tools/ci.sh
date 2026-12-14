@@ -140,6 +140,7 @@ if [ -x tools/godot ]; then
     exit 1
   fi
   (cd godot && timeout 120 ../tools/godot --path . --headless -s "$ROOT/tools/tests/palette_swap_test.gd")
+  (cd godot && timeout 120 ../tools/godot --path . --headless -s "$ROOT/tools/art/hearth/check.gd")
   # #294 (WP-08 8.9): the automation sweep — run the client through the --automation-json
   # surface and validate the contract end-to-end (schema, seed flow, determinism, NaN
   # normalization). Needs the godot binary and the import above.
