@@ -192,6 +192,14 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** Give the surface, night and underground scores a short recurring musical idea in their own instrumentation. Protect the handoff from competing leads, brief changes of view and immediate restarts. Keep the original keys, quiet rests, mourning, controls and asset policy. Check every transition and render a listening comparison.
 
+### OST-1526 · Keep the night harp audible beside its accompaniment
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/1185).
+
+**Acceptance:** Measure the returning tune against the accompaniment in all four night cues. Keep it behind the backing but within 12 dB over bars 3 and 4. Preserve quieter reprises, existing room and cue transitions, rests and mourning. Check peak headroom and repeatability. Leave the other five cues unchanged.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
