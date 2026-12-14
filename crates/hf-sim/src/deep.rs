@@ -644,8 +644,12 @@ fn lay_traces(w: &mut World, h: &mut History, r: &mut rand_chacha::ChaCha8Rng) {
         let (gone, why) = s.ended.clone().unwrap_or((1, String::new()));
         // The well they dug outlasts the houses.
         if let Some(p) = s.well {
+            // A later hamlet can reuse this well. Its history still names the site.
             w.plants.retain(|pl| pl.pos != p);
-            if w.grid.walkable(p) && w.grid.get(p).shape == Shape::Open {
+            if w.grid.walkable(p)
+                && w.grid.get(p).shape == Shape::Open
+                && !w.structures.iter().any(|other| other.pos == p)
+            {
                 w.place_structure(
                     crate::structures::StructureKind::Well,
                     p,
@@ -691,13 +695,33 @@ fn lay_traces(w: &mut World, h: &mut History, r: &mut rand_chacha::ChaCha8Rng) {
             .collect();
         let row = s.centre.offset(-5, 6, 0);
         for (k, f) in dead.iter().enumerate().take(12) {
-            let p = w.grid.surface(
-                (row.x + (k as i32 % 6) * 2).clamp(1, w.grid.width - 2),
-                (row.y + (k as i32 / 6) * 2).clamp(1, w.grid.height - 2),
-            );
-            if !w.grid.walkable(p) || w.grid.get(p).shape != Shape::Open {
+            // Keep the original plot when possible. Continue along the row and
+            // into the next rows without drawing from the history random stream.
+            let plot = |n: usize| {
+                let x = row.x + (n % 6) as i32 * 2;
+                let y = row.y + (n / 6) as i32 * 2;
+                w.grid.surface(x, y)
+            };
+            let usable = |p| {
+                w.grid.walkable(p)
+                    && w.grid.get(p).shape == Shape::Open
+                    && !w.grid.get(p).is_water()
+            };
+            if !usable(plot(k)) {
                 continue;
             }
+            let Some(p) = (k..36).map(plot).find(|&p| {
+                usable(p)
+                    && !w.structures.iter().any(|other| other.pos == p)
+                    && !h.sites.iter().any(|site| {
+                        site.well == Some(p)
+                            || site.houses.iter().any(|(o, _)| {
+                                (o.x..o.x + 5).contains(&p.x) && (o.y..o.y + 4).contains(&p.y)
+                            })
+                    })
+            }) else {
+                continue;
+            };
             w.plants.retain(|pl| pl.pos != p);
             w.place_structure(
                 crate::structures::StructureKind::Grave,
@@ -861,19 +885,28 @@ fn road(w: &mut World, a: TilePos, b: TilePos, r: &mut rand_chacha::ChaCha8Rng) 
 /// What the history says about the tile at `p` (a grave or a ruin), for hover.
 pub fn note(w: &World, p: TilePos) -> Option<String> {
     let h = &w.history;
-    if let Some(g) = h.graves.iter().find(|g| g.pos == p) {
-        let f = h.figures.iter().find(|f| f.id == g.figure)?;
-        let site = h.sites.iter().find(|s| s.id == f.site)?;
-        let (y, cause) = f.died.clone()?;
-        let who = match &f.craft {
-            Some(c) => format!("{}, the {c} of {}", f.name, site.name),
-            None => format!("{} of {}", f.name, site.name),
-        };
-        let how = match cause.as_str() {
-            "old age" => "who died old".to_string(),
-            c => format!("who died of {c}"),
-        };
-        return Some(format!("The grave of {who}, {how}, {}.", ago(y)));
+    // Older saves may have multiple records on the same tile.
+    let epitaphs: Vec<_> = h
+        .graves
+        .iter()
+        .filter(|g| g.pos == p)
+        .filter_map(|g| {
+            let f = h.figures.iter().find(|f| f.id == g.figure)?;
+            let site = h.sites.iter().find(|s| s.id == f.site)?;
+            let (y, cause) = f.died.clone()?;
+            let who = match &f.craft {
+                Some(c) => format!("{}, the {c} of {}", f.name, site.name),
+                None => format!("{} of {}", f.name, site.name),
+            };
+            let how = match cause.as_str() {
+                "old age" => "who died old".to_string(),
+                c => format!("who died of {c}"),
+            };
+            Some(format!("The grave of {who}, {how}, {}.", ago(y)))
+        })
+        .collect();
+    if !epitaphs.is_empty() {
+        return Some(epitaphs.join(" "));
     }
     if let Some(s) = h.sites.iter().rev().find(|s| s.well == Some(p)) {
         return Some(format!(

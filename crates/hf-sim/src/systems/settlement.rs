@@ -947,11 +947,18 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 for (kind, p) in spots {
                     let has = w.structures.iter().any(|s| s.kind == kind && s.pos == p)
                         || w.designations.iter().any(|d| d.pos == p);
+                    // Door fittings and their fallback positions can lie beyond
+                    // the floor checked by the house planner.
+                    let suitable = |q: TilePos| {
+                        w.grid.walkable(q)
+                            && w.grid.get(q).shape == Shape::Open
+                            && !w.grid.get(q).is_water()
+                            && !w.waters.dry_channel(q)
+                    };
                     let free = |q: TilePos| {
                         !w.structures.iter().any(|s| s.pos == q)
                             && !w.designations.iter().any(|d| d.pos == q)
-                            && w.grid.walkable(q)
-                            && w.grid.get(q).shape == Shape::Open
+                            && suitable(q)
                     };
                     // #255 part 2 (FIXLOG 2026-10-28): a flank by the door taken by a room
                     // grown against the door side lost its lamp for good; a lamp belongs by
@@ -961,7 +968,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     // (found as a ring of lamps round the hearth, seed 2).
                     let spot = if has {
                         None
-                    } else if w.grid.walkable(p) && w.grid.get(p).shape == Shape::Open {
+                    } else if suitable(p) {
                         Some(p)
                     } else if kind == StructureKind::Lamp {
                         let wanted =
@@ -3028,6 +3035,7 @@ fn palisade(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
                 if ring.iter().any(|r| r.x == x && r.y == y)
                     || !w.grid.walkable(q)
                     || w.grid.get(q).is_water()
+                    || w.waters.dry_channel(q)
                 {
                     continue;
                 }
@@ -3192,6 +3200,7 @@ fn palisade(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
                 // Holtwick walled the passage between two bedrooms and shut the beds off).
                 if t.shape == Shape::Open
                     && !t.is_water()
+                    && !w.waters.dry_channel(q)
                     && g.walkable(q)
                     && !stands_on_the_line(w, q)
                 {
@@ -3797,7 +3806,11 @@ pub fn find_flat_area_within(
                         }
                         let p = TilePos::new(x, y, gz + 1);
                         let t = g.get(p);
-                        if t.shape != Shape::Open || t.is_water() || !g.walkable(p) {
+                        if t.shape != Shape::Open
+                            || t.is_water()
+                            || w.waters.dry_channel(p)
+                            || !g.walkable(p)
+                        {
                             ok = false;
                             break 'scan;
                         }
@@ -3872,6 +3885,7 @@ pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -
                         }
                         if t.shape != Shape::Open
                             || t.is_water()
+                            || w.waters.dry_channel(p)
                             || !g.walkable(p)
                             || taken.contains(&p)
                         {

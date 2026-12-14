@@ -79,13 +79,6 @@ static func setting_text(key: String, v: float) -> String:
 ## would be lost. F9 stays an instant quick-load.
 const LOAD_NOTHING_SAVED := "nothing saved yet: Save (F5) keeps the region to come back to"
 
-## The game tick a save's manifest.json records, or -1.
-static func saved_tick(manifest_text: String) -> int:
-	var m = JSON.parse_string(manifest_text)
-	if typeof(m) != TYPE_DICTIONARY or not m.has("tick"):
-		return -1
-	return int(m["tick"])
-
 ## The bar's Load question, with how much play would be lost (a game day is 28 800 ticks).
 static func load_question(saved: int, now: int) -> String:
 	var q := "Load the region as you saved it?"

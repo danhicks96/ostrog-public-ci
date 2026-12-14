@@ -1,11 +1,26 @@
 # Fix log
 
+## 2026-12-14 — Review recorded samples after reloading a world (#1185)
+
+With recording off, opening Timelapse after loading showed no samples even
+when the files were present. Both entry points now read the matching series
+through the loaded tick without starting a recording or pruning files. A
+missing image clears the old preview. The Load warning tests now exercise
+the same verified save slot as the bar.
+
 ## 2026-12-14 — Preserve the arrival atlas in Legends (#1199)
 
 Legends replaced the interactive survey with a flat image. Reuse the same
 terrain encoding, zoom, pan and survey controls and read the arrival pin from
 the active world. Year changes refresh the historical and travel marks over
 the same map. The history reel keeps its original RGB view.
+
+## 2026-12-14 — Keep the earlier hamlet's graves readable (#1141)
+
+A resettled site could put graves in the same plots and add a second well.
+Continue along the burial rows past occupied places and reuse a standing well.
+On older saves the tile note reads each recorded epitaph at that position.
+New openings can have different structure IDs and terrain around the graves.
 
 ## 2026-12-14 — Keep both career milestones from one contribution (#1180)
 
@@ -14,6 +29,13 @@ earn Runewright at the same time. The promotion replaced the pending occupation
 line. The new job and the promotion now share one History event with both
 reasons. A branch can coincide with a change of trade in the same way.
 Earnings, eligibility, event IDs and saved career fields are unchanged.
+
+## 2026-12-14 — Leave exposed stream beds for the returning water (#1136)
+
+A dried channel stays walkable. Keep it out of building and field sites,
+including the doorstep and the alternate sites for lamps and benches.
+Returning water leaves an existing structure or an unfinished build dry,
+even if it stands on an open tile. Other shallows can fill as before.
 
 ## 2026-12-14 — Keep a roof on another floor opaque (#1200)
 

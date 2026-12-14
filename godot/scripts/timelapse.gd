@@ -90,10 +90,33 @@ func clear() -> void:
 	frames.clear()
 	total_bytes = 0
 
+static func _number(value: Variant) -> bool:
+	return (value is float or value is int) and is_finite(value)
+
+static func _valid_sample(frame: Dictionary) -> bool:
+	var tick = frame.get("tick")
+	if not _number(tick) or tick < 0 or tick != int(tick):
+		return false
+	if frame.has("seed") and not _number(frame.seed):
+		return false
+	var events = frame.get("events", {})
+	if not (events is Dictionary) or not (events.get("lines", []) is Array):
+		return false
+	var camera = frame.get("camera", {})
+	if not (camera is Dictionary):
+		return false
+	if camera.has("position"):
+		var pos = camera.position
+		if not (pos is Array) or pos.size() != 2 or not _number(pos[0]) or not _number(pos[1]):
+			return false
+		if not camera.has_all(["z", "zoom", "known_only"]):
+			return false
+	return _number(camera.get("z", 0)) and _number(camera.get("zoom", 1)) and camera.get("zoom", 1) > 0
+
 ## Reads a series back from its JSON records (a resumed or reloaded world). Records whose PNG
 ## is missing are skipped; the result is in tick order and within bounds, and the evicted
 ## records are returned so the caller can remove their files.
-func load_series(dir: String) -> Array:
+func load_series(dir: String, identity := "", through_tick := -1) -> Array:
 	clear()
 	var absolute := ProjectSettings.globalize_path(dir)
 	var d := DirAccess.open(absolute)
@@ -106,15 +129,26 @@ func load_series(dir: String) -> Array:
 	names.sort()
 	var loaded: Array = []
 	for name in names:
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(absolute.path_join(name)))
-		if not (parsed is Dictionary) or not parsed.has("tick"):
+		var record := JSON.new()
+		if record.parse(FileAccess.get_file_as_string(absolute.path_join(name))) != OK:
+			continue
+		var parsed = record.data
+		if not (parsed is Dictionary) or not _valid_sample(parsed):
+			continue
+		if not identity.is_empty() and parsed.get("world_identity", identity) != identity:
+			continue
+		if through_tick >= 0 and parsed.tick > through_tick:
 			continue
 		var png := dir.path_join(name.get_basename() + ".png")
 		if not FileAccess.file_exists(png):
 			continue
 		parsed["tick"] = int(parsed["tick"])
 		parsed["path"] = png
-		parsed["bytes"] = FileAccess.get_file_as_bytes(png).size()
+		var file := FileAccess.open(png, FileAccess.READ)
+		if file == null:
+			continue
+		parsed["bytes"] = file.get_length()
+		file.close()
 		loaded.append(parsed)
 	var evicted: Array = []
 	for f in loaded:

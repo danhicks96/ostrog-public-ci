@@ -26,7 +26,7 @@ pub fn open_ground(w: &World, p: TilePos, taken: &BTreeSet<TilePos>, trees: bool
         return false;
     }
     // Not below the high-water line a flood has shown them (#393).
-    if w.waters.flooded_once(p.x, p.y) {
+    if w.waters.flooded_once(p.x, p.y) || w.waters.dry_channel(p) {
         return false;
     }
     if !trees
@@ -52,7 +52,7 @@ pub fn open_ground_trees_taken(w: &World, p: TilePos, taken: &BTreeSet<TilePos>)
     if t.shape != Shape::Open || t.is_water() || g.ground_z(p.x, p.y) + 1 != p.z {
         return false;
     }
-    if taken.contains(&p) || w.waters.flooded_once(p.x, p.y) {
+    if taken.contains(&p) || w.waters.flooded_once(p.x, p.y) || w.waters.dry_channel(p) {
         return false;
     }
     g.walkable(p)
