@@ -531,7 +531,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Starving | starving | (computed at the push site) | {agent} is starving. |
 | Parched | parched | Major | {agent} has had nothing to drink and is parched. |
 | TrueDream | true_dream | Notable | {agent} cried out in their sleep, of {what}. |
-| Drenched | drenched | Minor | The flood water spoiled 1 {label} where it stood. / The flood water spoiled {what} where it stood. / 1  |
+| Drenched | drenched | Minor | The flood water spoiled {what} where it stood. |
 | VerminDrawn | vermin_drawn | Notable | Vermin came to the rotted food. |
 | VerminBite | vermin_bite | Major | {agent} was bitten in the night by vermin. |
 | Festered | festered | Notable | {agent}'s bite festered. |
@@ -620,7 +620,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Cherished | cherished | (computed at the push site) | {agent} has come to love {n}. / {agent} has come to love their {what}. |
 | SpokenOf | spoken_of | (computed at the push site) | People speak of {n} now, the {what} that {deeds}. |
 | Inherited | inherited | Notable | {agent} took up {from}'s {what}. |
-| Wounded | wounded | Notable | {agent} was bitten on the {part} in the night. / {agent} took a {kind} to the {part} {cause}. / bitten in the night / bite |
+| Wounded | wounded | Notable | {subject} was bitten on the {part} {detail}. / {subject} took a {kind} to the {part} {cause}. / bitten  / bite |
 | Healed | healed | Minor | {agent}'s {part} has healed. |
 | FellIll | fell_ill | Notable | {agent} has taken {what}. / a fever |
 | Recovered | recovered | Notable | the {x} / {agent} is over {what}. / the fever / a  |
@@ -1355,7 +1355,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4407 strings (click to open)</summary>
+<details><summary>4409 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -5535,40 +5535,42 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:68 | rats |
 | view/narrate.rs:68 | swarm of rats |
 | view/narrate.rs:81 | {n} {unit} |
-| view/narrate.rs:128 | day |
-| view/narrate.rs:128 | days |
-| view/narrate.rs:132 | year |
-| view/narrate.rs:132 | years |
-| view/narrate.rs:136 | tile |
-| view/narrate.rs:136 | tiles |
-| view/narrate.rs:141 | empty-handed |
-| view/narrate.rs:143 | with {} of food |
-| view/narrate.rs:143 | portion |
-| view/narrate.rs:143 | portions |
-| view/narrate.rs:152 | community {} |
-| view/narrate.rs:1979 | It was over {}. |
-| view/narrate.rs:1985 | because they were  |
-| view/narrate.rs:1986 | the missing |
-| view/narrate.rs:1987 | They were worried about the people still missing. |
-| view/narrate.rs:1989 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:1990 | They broke down {cause}. |
-| view/narrate.rs:1993 | No one could name the cause. |
-| view/narrate.rs:2025 | some {} |
-| view/narrate.rs:2026 | a torch |
-| view/narrate.rs:2027 | a sheaf of grain |
-| view/narrate.rs:2028 | a stone block |
-| view/narrate.rs:2044 | clothes |
-| view/narrate.rs:2045 | a set of clothes |
-| view/narrate.rs:2050 | aeiouAEIOU |
-| view/narrate.rs:2051 | {} {what} |
-| view/narrate.rs:2051 | an |
-| view/narrate.rs:2051 | a |
-| view/narrate.rs:2057 | first |
-| view/narrate.rs:2058 | second |
-| view/narrate.rs:2059 | third |
-| view/narrate.rs:2060 | fourth |
-| view/narrate.rs:2061 | fifth |
-| view/narrate.rs:2062 | {n}th |
+| view/narrate.rs:131 |  and  |
+| view/narrate.rs:140 |  and  |
+| view/narrate.rs:144 | day |
+| view/narrate.rs:144 | days |
+| view/narrate.rs:148 | year |
+| view/narrate.rs:148 | years |
+| view/narrate.rs:152 | tile |
+| view/narrate.rs:152 | tiles |
+| view/narrate.rs:157 | empty-handed |
+| view/narrate.rs:159 | with {} of food |
+| view/narrate.rs:159 | portion |
+| view/narrate.rs:159 | portions |
+| view/narrate.rs:168 | community {} |
+| view/narrate.rs:1992 | It was over {}. |
+| view/narrate.rs:1998 | because they were  |
+| view/narrate.rs:1999 | the missing |
+| view/narrate.rs:2000 | They were worried about the people still missing. |
+| view/narrate.rs:2002 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2003 | They broke down {cause}. |
+| view/narrate.rs:2006 | No one could name the cause. |
+| view/narrate.rs:2038 | some {} |
+| view/narrate.rs:2039 | a torch |
+| view/narrate.rs:2040 | a sheaf of grain |
+| view/narrate.rs:2041 | a stone block |
+| view/narrate.rs:2057 | clothes |
+| view/narrate.rs:2058 | a set of clothes |
+| view/narrate.rs:2063 | aeiouAEIOU |
+| view/narrate.rs:2064 | {} {what} |
+| view/narrate.rs:2064 | an |
+| view/narrate.rs:2064 | a |
+| view/narrate.rs:2070 | first |
+| view/narrate.rs:2071 | second |
+| view/narrate.rs:2072 | third |
+| view/narrate.rs:2073 | fourth |
+| view/narrate.rs:2074 | fifth |
+| view/narrate.rs:2075 | {n}th |
 | view/summary.rs:83 | died |
 | view/summary.rs:84 | born |
 | view/summary.rs:85 | paired |

@@ -124,6 +124,22 @@ fn stock_label(n: u32, label: &str) -> &str {
     .map_or(label, |kind| kind.label_for_count(n))
 }
 
+// Flood and failed-craft events already carry a formatted count. A recipe
+// can lose several inputs. Restrict corrections to exact, known labels.
+fn spoiled_stock(items: &str) -> String {
+    items
+        .split(" and ")
+        .map(|entry| {
+            if let Some(label) = entry.strip_prefix("1 ") {
+                format!("1 {}", stock_label(1, label))
+            } else {
+                entry.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" and ")
+}
+
 fn count_days(days: u32) -> String {
     count(days, "day", "days")
 }
@@ -292,6 +308,7 @@ pub fn line(w: &World, e: &Event) -> String {
             if *success {
                 format!("{} worked out {craft} by trying.", named_as(w, e.tick, *agent))
             } else {
+                let spoiled = spoiled_stock(spoiled);
                 format!(
                     "{} tried {craft} without knowing how and spoiled {spoiled}.",
                     named_as(w, e.tick, *agent)
@@ -570,13 +587,9 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *agent),
             what
         ),
-        Drenched { what, count, .. } => {
-            let stock = if *count == 1 { what.strip_prefix("1 ") } else { None };
-            match stock {
-                Some(label) => format!("The flood water spoiled 1 {} where it stood.", stock_label(1, label)),
-                None => format!("The flood water spoiled {what} where it stood."),
-            }
-        }
+        Drenched { what, .. } => format!(
+            "The flood water spoiled {} where it stood.", spoiled_stock(what)
+        ),
         VerminDrawn { .. } => "Vermin came to the rotted food.".to_string(),
         VerminBite { agent, .. } => format!("{} was bitten in the night by vermin.", named_as(w, e.tick, *agent)),
         Festered { agent, .. } => format!("{}'s bite festered.", named_as(w, e.tick, *agent)),
@@ -591,7 +604,7 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *agent)
         ),
         RainSpoiled { what, .. } => format!(
-            "The rain came in where the roof had gone and spoiled {what}."
+            "The rain came in where the roof had gone and spoiled {}.", spoiled_stock(what)
         ),
         HealerLost {
             community, healer, ..
@@ -1172,10 +1185,10 @@ pub fn line(w: &World, e: &Event) -> String {
             kind,
             cause,
         } => {
-            if cause == "bitten in the night" && kind == "bite" {
-                format!("{} was bitten on the {part} in the night.", named_as(w, e.tick, *agent))
-            } else {
-                format!("{} took a {kind} to the {part} {cause}.", named_as(w, e.tick, *agent))
+            let subject = named_as(w, e.tick, *agent);
+            match (kind.as_str(), cause.strip_prefix("bitten ")) {
+                ("bite", Some(detail)) => format!("{subject} was bitten on the {part} {detail}."),
+                _ => format!("{subject} took a {kind} to the {part} {cause}."),
             }
         }
         Healed { agent, part } => format!("{}'s {} has healed.", named_as(w, e.tick, *agent), part),

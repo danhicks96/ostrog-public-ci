@@ -198,6 +198,29 @@ fn quantities_articles_and_fragments_use_the_recorded_facts() {
         cause: "bitten in the night".into()
     })
     .ends_with("was bitten on the chest in the night."));
+    for source in ["vermin", "a wolf", "the pale crawler"] {
+        assert!(line(Wounded {
+            agent,
+            part: "hand".into(),
+            kind: "bite".into(),
+            cause: format!("bitten by {source}")
+        })
+        .ends_with(&format!("was bitten on the hand by {source}.")));
+    }
+    assert!(line(CraftTried {
+        agent,
+        craft: "carpentry".into(),
+        success: false,
+        spoiled: "1 logs and 2 planks and 1 hides and 1 glass".into()
+    })
+    .ends_with("spoiled 1 log and 2 planks and 1 hide and 1 glass."));
+    assert!(line(RainSpoiled {
+        at,
+        what: "1 berries".into(),
+        count: 1,
+        cause: EventId(2),
+    })
+    .ends_with("spoiled 1 berry."));
     for to in ["the shrine", "stone tool"] {
         let text = line(Pilgrimage {
             agent,
