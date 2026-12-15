@@ -1801,7 +1801,10 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
                         || (w.policy.projects && crate::initiative::is_project(d))
                 });
             }
-            Activity::Loitering { ticks_left: 40 }
+            Activity::Staying {
+                why: crate::mind::Stay::Waiting,
+                ticks_left: 40,
+            }
         }
     }
 }
