@@ -399,3 +399,67 @@ fn an_older_split_plan_with_only_the_source_id_keeps_the_food_and_releases_the_o
     assert!(w.reservations.held_by(who).is_empty());
     assert!(!w.designations[0].done);
 }
+
+#[test]
+fn an_unusable_fire_cannot_outscore_a_dry_kitchen() {
+    let mut w = kitchen();
+    let other = STAND.offset(5, 0, 0);
+    w.place_structure(StructureKind::Hearth, other, Material::STONE_BLOCK, true);
+    let who = w.agents[0].id;
+    w.designations[0].owner = Some(who);
+    w.designations[0].priority = 10;
+    let mut dry = settlement::make(&mut w, DesignationKind::Cook, other, 7);
+    dry.owner = Some(who);
+    let dry_id = dry.id;
+    w.designations.push(dry);
+    wet(&mut w, FIRE, true);
+    w.rebuild_caches();
+    w.ensure_nav();
+    for policy in [
+        hf_sim::policy::DecisionPolicy::baseline(),
+        hf_sim::policy::DecisionPolicy::enhanced(),
+    ] {
+        let mut sim = w.clone();
+        sim.policy = policy;
+        sim.ensure_nav();
+        let a = &mut sim.agents[0];
+        a.needs.hunger = 1.;
+        a.needs.thirst = 1.;
+        a.needs.rest = 1.;
+        a.needs.social = 1.;
+        a.needs.warmth = 1.;
+        sim.trace_why(Some(who));
+        assert!(planner::plan_for(&sim, who, &sim.designations[1]).is_some());
+        for _ in 0..50 {
+            hf_sim::systems::decide::step(&mut sim);
+            if sim.why.as_ref().unwrap().latest().is_some() {
+                break;
+            }
+            sim.meta.tick += 1;
+        }
+        let cycle = sim.why.as_ref().unwrap().latest().unwrap();
+        assert!(
+            !cycle
+                .options
+                .iter()
+                .any(|o| o.work_site == Some(FIRE) && o.chosen),
+            "a flooded station won the decision"
+        );
+        assert!(
+            cycle
+                .options
+                .iter()
+                .any(|o| o.work_site == Some(other) && o.chosen),
+            "{:?}",
+            cycle
+                .options
+                .iter()
+                .map(|o| (&o.what, o.work_site, o.rejected, o.score))
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            matches!(&sim.agents[0].activity,Activity::Working{plan} if plan.designation==dry_id)
+        );
+        assert_eq!(sim.designations[0].failures, 0);
+    }
+}

@@ -20,6 +20,11 @@ source. Losing the rest of the stack cannot spoil a valid plan, and
 losing the carried portion cannot spend other food. An older plan that
 only identifies the source stops safely and can be planned again.
 
+In the baseline policy, the invalid order could still win the choice
+before the plan failed. With two kitchens and priority 10 on the flooded
+one, the cook now accepts the dry order at priority 7. The baseline and
+enhanced policies both pass without raising the flooded order's failures.
+
 The tests in `hearth_validity` stage the final work tick and check
 inventory, a witness, recorder output and save continuity. Room heating,
 winter water, other recipes and flood aftermath still need separate checks.
