@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-15 — Keep the reason for a building order (#295)
+
+The hourly planner now keeps up to 64 recent suggestions per community.
+Each names the work, place, need and original posting time. The planner
+records only orders it actually made. For example, the first roof can still
+be needed when every wall stands. A table that has to wait for that roof
+has no suggestion yet. Finishing or dropping an order retires the suggestion
+at the next planning pass. Moving camp clears the list.
+
+Older saves start with an empty list. A populated list changes the saved
+digest. Replaying the same seed 5 save with only that list left out of the
+comparison preserved the orders, ID sequence and rest of the simulation.
+The order list still drives work. Choosing whether to adopt a suggestion
+under D137 comes later.
+
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
 A neighbour behind a wall could remember seeing a breakdown and lower their
@@ -79,6 +94,20 @@ People in older saves without dispositions keep the age and personal terms.
 The two thought kinds follow the existing saved values. A new crossing can
 change mood and later choices without changing the path or the step cost.
 
+## 2026-12-15 — Keep a sighting of fire with its observer (#191)
+
+A staged flame four tiles away gave an awake observer a thought but
+no location to act on. A sleeper and someone with no sight both got
+the same thought. Use the person's current sight up to six tiles and
+check the level and line of sight to each flame. A reported cry can
+wake someone. They can see a remaining fire on the next look.
+
+Keep one direct observation and one personal problem per visible
+burning tile, refreshed at that location when the observer moves.
+A wall can hide one fire while leaving another visible. Opening the
+problem gives no credit for a rescue or lesson. The later response
+belongs to #192. Keep the physical burn independent of sight.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
@@ -125,6 +154,23 @@ reload so region IDs still point to the same places. New histories can differ
 in the order of same-year records, later births and deaths. Existing records
 and their IDs stay in place. The regression follows one person through a war,
 a save, and the loss of their next home, and checks a beast attack separately.
+
+## 2026-12-15 — Record what water spoiled at each store (OST-1538, #1333)
+
+On staged seed 1333 at (32,30,2), the nightly flood check at tick 54053
+took two berries and two meals. History called them four meals or four
+berries depending on stack order. Rain through a burned roof made the
+same error at tick 192053 in a separate setup on 27867121.
+
+Count losses by kind within each affected tile before writing its line.
+Keep one row and the same link to the flood or burned roof. Any new
+outbreak still points to that row. The recorded total, inventory debits,
+timing and rules for drawing vermin are unchanged. Old rows retain their
+original text because the lost breakdown cannot be reconstructed.
+
+See `cascade` for reversed stacks, two wet stores, dry stock, the visible
+line, ledger totals and a saved history across the loss. Fast water carrying
+things away and the protection of keepsakes from rot are separate checks.
 
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
