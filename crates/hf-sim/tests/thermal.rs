@@ -190,3 +190,206 @@ fn a_late_frost_comes_from_the_weather_itself() {
     assert_eq!(shoulder_mornings, 100);
     assert!((1..=8).contains(&frosts), "{frosts} frosts in 200 days");
 }
+
+// Hold the person, exposure time and weather fixed. The day starts cold even
+// when the terrain fixture rebuilds its weather cache.
+fn winter_meadow() -> (World, usize) {
+    let (mut w, i) = cold_world();
+    w.structures.clear();
+    w.roofs.clear();
+    w.fires.clear();
+    w.bands.clear();
+    for a in &mut w.agents {
+        a.pos = TilePos::new(52, 52, 2);
+        a.from = a.pos;
+    }
+    w.agents[i].clothes_wear = 1.0;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    // Set the air at head height to -8 C after the altitude adjustment.
+    w.weather.temperature_c += -8.0 - w.temp_at(TilePos::new(30, 30, 2));
+    assert_eq!(w.temp_at(TilePos::new(30, 30, 2)), -8.0);
+    (w, i)
+}
+
+fn warmth_lost(w: &World, i: usize, p: TilePos) -> f32 {
+    let mut trial = w.clone();
+    let a = &mut trial.agents[i];
+    a.pos = p;
+    a.from = p;
+    a.needs.warmth = 1.0;
+    hf_sim::systems::hazards::cold_step(&mut trial);
+    1.0 - trial.agents[i].needs.warmth
+}
+
+#[test]
+fn a_hearth_does_not_warm_through_a_stone_wall() {
+    use hf_sim::{
+        structures::StructureKind,
+        world::{Material, Tile},
+    };
+    let (mut w, i) = winter_meadow();
+    let fire = TilePos::new(30, 30, 2);
+    let outside = fire.offset(2, 0, 0);
+    let inside = fire.offset(-2, 0, 0);
+    w.build_house(25, 27, 7, 7, 1, Material::STONE_BLOCK, Material::WOOD);
+    w.place_structure(StructureKind::Hearth, fire, Material::STONE_BLOCK, true);
+    assert!(warmth_lost(&w, i, outside) > 0.0);
+    assert_eq!(warmth_lost(&w, i, inside), 0.0);
+    // Open just the tile between the person outside and the hearth.
+    w.grid.set(fire.offset(1, 0, 0), Tile::AIR);
+    assert_eq!(warmth_lost(&w, i, outside), 0.0);
+}
+
+#[test]
+fn a_roof_without_walls_is_no_warmer_than_the_open() {
+    use hf_sim::{building::Roof, world::Material};
+    let (mut w, i) = winter_meadow();
+    let p = TilePos::new(30, 30, 2);
+    let open = warmth_lost(&w, i, p);
+    assert!(open > 0.0);
+    w.roofs.insert(
+        p,
+        Roof {
+            material: Material::THATCH,
+            quality: 0.7,
+            built: w.tick(),
+            snow: 0.0,
+        },
+    );
+    let covered = warmth_lost(&w, i, p);
+    assert!(
+        covered >= open * 0.5 && covered <= open,
+        "covered {covered}, open {open}"
+    );
+}
+
+#[test]
+fn the_far_side_of_a_roof_can_be_open() {
+    use hf_sim::{
+        systems::hazards::warmth_bucket,
+        world::{Material, Tile},
+    };
+    let (mut w, i) = winter_meadow();
+    let p = TilePos::new(30, 30, 2);
+    w.build_house(26, 26, 9, 9, 1, Material::STONE_BLOCK, Material::WOOD);
+    assert_eq!(warmth_bucket(&w, p), "roofed, no hearth");
+    // The door still closes the house. A different wall is missing a tile,
+    // beyond the eight immediate neighbours of the sleeper.
+    w.grid.set(p.offset(4, 0, 0), Tile::AIR);
+    assert_eq!(warmth_bucket(&w, p), "roofed, open side");
+    assert!(warmth_lost(&w, i, p) > 0.0);
+}
+
+#[test]
+fn outdoor_warmth_needs_a_clear_line_on_this_level_within_three_tiles() {
+    use hf_sim::{
+        structures::StructureKind,
+        world::{Material, Tile},
+    };
+    let (mut w, i) = winter_meadow();
+    let p = TilePos::new(30, 30, 2);
+    let open = warmth_lost(&w, i, p);
+    for hearth in [true, false] {
+        for (dx, dz, blocked, warm) in [
+            (3, 0, false, true),
+            (3, 0, true, false),
+            (4, 0, false, false),
+            (0, 1, false, false),
+        ] {
+            let mut trial = w.clone();
+            let q = p.offset(dx, 0, dz);
+            if hearth {
+                trial.place_structure(StructureKind::Hearth, q, Material::STONE_BLOCK, true);
+            } else {
+                trial.fires.push(hf_sim::systems::hazards::Fire {
+                    pos: q,
+                    left: 100,
+                    since: 0,
+                });
+            }
+            if blocked {
+                trial
+                    .grid
+                    .set(p.offset(1, 0, 0), Tile::solid(Material::STONE_BLOCK));
+            }
+            assert_eq!(
+                warmth_lost(&trial, i, p),
+                if warm { 0.0 } else { open },
+                "hearth={hearth} dx={dx} dz={dz} blocked={blocked}"
+            );
+        }
+    }
+    w.place_structure(StructureKind::Hearth, p, Material::STONE_BLOCK, true);
+    w.structures.last_mut().unwrap().progress = 0.5;
+    assert_eq!(warmth_lost(&w, i, p), open);
+}
+
+#[test]
+fn only_a_lit_hearth_in_the_same_room_holds_off_deep_cold() {
+    use hf_sim::{
+        structures::StructureKind,
+        systems::hazards::warmth_bucket,
+        world::{Material, Tile},
+    };
+    let (mut w, i) = winter_meadow();
+    w.build_house(24, 26, 13, 9, 1, Material::STONE_BLOCK, Material::WOOD);
+    let p = TilePos::new(26, 30, 2);
+    let fire = p.offset(8, 0, 0);
+    w.place_structure(StructureKind::Hearth, fire, Material::STONE_BLOCK, true);
+    w.weather.temperature_c -= 15.0;
+    assert_eq!(warmth_bucket(&w, p), "hearth");
+    assert_eq!(warmth_lost(&w, i, p), 0.0);
+    w.structures.last_mut().unwrap().active = false;
+    assert_eq!(warmth_bucket(&w, p), "roofed, no hearth");
+    assert!(warmth_lost(&w, i, p) > 0.0);
+    w.structures.last_mut().unwrap().active = true;
+    for dy in -3..=3 {
+        w.grid
+            .set(p.offset(4, dy, 0), Tile::solid(Material::STONE_BLOCK));
+    }
+    assert_eq!(warmth_bucket(&w, p), "roofed, no hearth");
+    assert!(warmth_lost(&w, i, p) > 0.0);
+}
+
+#[test]
+fn an_open_roof_keeps_off_rain_but_does_not_stop_heat() {
+    use hf_sim::{building::Roof, world::Material};
+    let (mut w, i) = winter_meadow();
+    let p = TilePos::new(30, 30, 2);
+    w.agents[i].pos = p;
+    w.agents[i].needs.comfort = 1.0;
+    w.weather.sky = hf_sim::systems::weather::Sky::Rain;
+    w.weather.temperature_c += 37.0;
+    assert_eq!(w.temp_at(p), 29.0);
+    w.roofs.insert(
+        p,
+        Roof {
+            material: Material::THATCH,
+            quality: 0.7,
+            built: w.tick(),
+            snow: 0.0,
+        },
+    );
+    hf_sim::systems::hazards::cold_step(&mut w);
+    assert!(w.agents[i].needs.comfort < 1.0);
+    assert_eq!(w.agents[i].wet, 0.0);
+}
+
+#[test]
+fn a_room_fire_cannot_leak_diagonally_between_two_walls() {
+    use hf_sim::{
+        structures::StructureKind,
+        systems::hazards::warmth_bucket,
+        world::{Material, Tile},
+    };
+    let (mut w, i) = winter_meadow();
+    let fire = TilePos::new(30, 30, 2);
+    let outside = fire.offset(1, 1, 0);
+    w.build_house(29, 29, 3, 3, 1, Material::STONE_BLOCK, Material::WOOD);
+    w.place_structure(StructureKind::Hearth, fire, Material::STONE_BLOCK, true);
+    // The two edge walls still close off the fire. A line between
+    // diagonal neighbours alone never tests either of them.
+    w.grid.set(outside, Tile::AIR);
+    assert_eq!(warmth_bucket(&w, fire), "hearth");
+    assert!(warmth_lost(&w, i, outside) > 0.0);
+}

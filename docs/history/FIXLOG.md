@@ -833,6 +833,18 @@ rethink, including during a meeting, a prayer or an observance.
 New pauses carry their reasons in saves and digests. Older saves retain
 the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
 and `both_people_catch_their_breath_after_a_fight`.
+## 2026-12-15 — Keep hearth heat on its side of a wall (OST-843, #353)
+
+A stone wall let a hearth warm someone outside. A single roof tile
+also stopped all warmth loss, even in a hard frost. Check the connected
+roof and walls each hour and share that enclosure with the warmth census.
+A missing wall opens the whole room. An exposed fire needs a clear line
+on the same level within three tiles. Rain cover keeps its own rule.
+
+The thermal tests compare both sides of the wall, a corner, a partition,
+a distant breach, a lone roof, exposed fires and heat in the rain.
+D135 records the temperature estimate. No room cache is saved.
+Future warmth, drying and heat exposure can change in existing valleys.
 
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 

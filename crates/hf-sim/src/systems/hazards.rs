@@ -4,6 +4,9 @@
 //! drains warmth to frostbite and death. Someone whose head is under water makes for dry
 //! ground and drowns if they are under too long (#390).
 
+mod rooms;
+use rooms::{Rooms, Shelter};
+
 use rand::Rng;
 
 use crate::agents::Species;
@@ -1062,21 +1065,8 @@ pub fn indoors(w: &World, p: TilePos) -> bool {
 
 pub fn cold_step(w: &mut World) {
     let tick = w.meta.tick;
-    let hearths: Vec<TilePos> = w
-        .structures
-        .iter()
-        .filter(|s| s.kind == StructureKind::Hearth && s.active)
-        .map(|s| s.pos)
-        .collect();
-    let mut fires: Vec<TilePos> = w.fires.iter().map(|f| f.pos).collect();
-    // A band camped near the valley keeps a fire at its camp (the client draws it there): it
-    // warms whoever sits by it. (C35 soaks: whole bands froze in their winter camps.)
-    fires.extend(
-        w.bands
-            .iter()
-            .filter(|b| matches!(b.state, crate::threat::BandState::Camped(_)))
-            .map(|b| b.camp),
-    );
+    let mut rooms = Rooms::new(w);
+    let exposed = rooms.exposed_sources(w);
     let people: Vec<TilePos> = w
         .agents
         .iter()
@@ -1098,14 +1088,20 @@ pub fn cold_step(w: &mut World) {
             continue;
         }
         let p = w.agents[i].pos;
-        let warm_near = hearths.iter().any(|h| h.dist(p) <= 4 && h.z == p.z)
-            || fires.iter().any(|f| f.dist(p) <= 3);
-        // Below ground the air keeps the same through the year (#346): no frost reaches it.
-        let inside = if crate::houses::individual_plans(w) {
+        // Rain cover, room temperature and direct warmth are distinct.
+        let below = crate::underground::below(w, p);
+        let covered = if crate::houses::individual_plans(w) {
             super::decide::rain_cover(w, p)
         } else {
-            indoors(w, p) || crate::underground::below(w, p)
+            indoors(w, p) || below
         };
+        let shelter = if below { Shelter::Open } else { rooms.at(w, p) };
+        let temp = shelter.temperature(w.temp_at(p));
+        let warm_near = !matches!(shelter, Shelter::Room { .. })
+            && exposed
+                .iter()
+                .any(|&q| q.dist(p) <= 3 && crate::mind::perception::line_of_sight(&w.grid, p, q));
+        let by_fire = warm_near || matches!(shelter, Shelter::Room { heated: true });
         let clothed = w.agents[i].clothes_wear > 0.2;
         // Huddling: someone else within a tile shares the warmth.
         let huddled = people
@@ -1113,26 +1109,22 @@ pub fn cold_step(w: &mut World) {
             .filter(|q| q.z == p.z && q.dist(p) <= 1)
             .count()
             >= 2;
-        // The air where they stand (#268): 1.5 degrees colder each level above the
-        // founding site's ground, warmer below it (below ground the season does not
-        // reach at all — the `inside` rule above already keeps them from feeling it).
-        let temp = w.temp_at(p);
         let raining = w.weather.sky.wet();
         let rainfall = w.weather.rainfall();
         let a = &mut w.agents[i];
         // Wetness (OST-903): rain soaks whoever is out in it; a roof dries, a hearth dries faster, the open air does not.
         // No rng.
-        if raining && !inside {
+        if raining && !covered {
             a.wet = (a.wet + 0.35 * rainfall).min(1.0);
-        } else if inside || warm_near {
+        } else if covered || by_fire {
             // Drying needs shelter or a fire; out in the open without rain, clothes stay damp.
-            a.wet = (a.wet - if warm_near { 0.4 } else { 0.15 }).max(0.0);
+            a.wet = (a.wet - if by_fire { 0.4 } else { 0.15 }).max(0.0);
         }
         // Each people feels cold below its own comfort, and heat above it (P4).
         let [cold_below, hot_above] = a.species_def().climate.comfort_c;
         // Hardened to the cold by a winter out in it (#346).
         let cold_below = cold_below - a.hardened;
-        if temp < cold_below && !inside && !warm_near {
+        if temp < cold_below && !below && !warm_near {
             let mut loss = 0.035;
             loss *= match (clothed, a.furred) {
                 (true, true) => 0.3,
@@ -1157,7 +1149,7 @@ pub fn cold_step(w: &mut World) {
         } else {
             a.needs.warmth = (a.needs.warmth + 0.2).min(1.0);
         }
-        if temp > hot_above && !inside && !a.activity.is_asleep() {
+        if temp > hot_above && !below && !a.activity.is_asleep() {
             // Heat wears them down: comfort goes, and far above their comfort, rest too.
             // A grown tree's canopy is shade, even outdoors (OST-900): halve the
             // degrees over comfort when standing on the ground under one.
@@ -1237,33 +1229,17 @@ pub fn cold_step(w: &mut World) {
     }
 }
 
-/// Which warmth bucket a tile falls in, for the `warmth_census` example (#1368): the shelter
-/// categories #1371-#1373 need a before/after count for, so changes there show up here too.
-///
-/// - "hearth": walled and roofed, enclosed, with the same warmth source `cold_step` treats as
-///   `warm_near` (a lit hearth within 4, or a fire within 3).
-/// - "roofed, no hearth": roofed and enclosed, with no such warmth near.
-/// - "roofed, open side": roofed, but not enclosed — until #1369 lands, "enclosed" is the same
-///   3x3 test `building.rs::roof_old_houses` (lines 375-379 at master `dbf7f557`) uses, applied
-///   to any tile rather than only a recorded house's floor: every one of the 8 neighbours is
-///   either a built wall or itself roofed.
-/// - "tent/nest": standing on a finished tent, nest, lean-to or bark shelter.
-/// - "below ground": `underground::below` — the season never reaches here (#346).
-/// - "open": none of the above.
+/// Use the same physical enclosure and active heat sources as `cold_step`
+/// for the `warmth_census` example. Sleeping shelters have their own bucket.
 pub fn warmth_bucket(w: &World, p: TilePos) -> &'static str {
     if crate::underground::below(w, p) {
         return "below ground";
     }
-    let roofed = crate::building::roofed(w, p);
-    if roofed && enclosed(w, p) {
-        return if warm_near(w, p) {
-            "hearth"
-        } else {
-            "roofed, no hearth"
-        };
-    }
-    if roofed {
-        return "roofed, open side";
+    match Rooms::new(w).at(w, p) {
+        Shelter::Room { heated: true } => return "hearth",
+        Shelter::Room { heated: false } => return "roofed, no hearth",
+        Shelter::Roof => return "roofed, open side",
+        Shelter::Open => {}
     }
     if w.structures.iter().any(|s| {
         s.pos == p
@@ -1273,28 +1249,6 @@ pub fn warmth_bucket(w: &World, p: TilePos) -> &'static str {
         return "tent/nest";
     }
     "open"
-}
-
-/// The 3x3 enclosure test `building.rs::roof_old_houses` uses (floor-or-wall on every
-/// neighbour), generalised to any tile: a neighbour counts as enclosing when it is a built wall
-/// or itself roofed.
-fn enclosed(w: &World, p: TilePos) -> bool {
-    (-1..=1).all(|dy| {
-        (-1..=1).all(|dx| {
-            if dx == 0 && dy == 0 {
-                return true;
-            }
-            let q = p.offset(dx, dy, 0);
-            w.grid.get(q).shape == Shape::Wall || crate::building::roofed(w, q)
-        })
-    })
-}
-
-/// The same nearby-warmth test `cold_step` uses.
-fn warm_near(w: &World, p: TilePos) -> bool {
-    w.structures.iter().any(|s| {
-        s.kind == StructureKind::Hearth && s.active && s.pos.dist(p) <= 4 && s.pos.z == p.z
-    }) || w.fires.iter().any(|f| f.pos.dist(p) <= 3)
 }
 
 #[cfg(test)]
