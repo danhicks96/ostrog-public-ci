@@ -1,33 +1,14 @@
 # Fix log
 
-## 2026-12-15 — Check the fire as well as the cook's footing (#1333)
+## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
-In a staged small world on seed 1333 at 11250892, a cook at (30,31,2)
-made a meal on a submerged hearth at (30,30,2). At tick 9604 one
-carried unit disappeared and a meal appeared. The failure also occurred
-with a cold hearth. The control with shallow water beside the fire worked.
-
-Check the finished, lit hearth and water on its own level when posting,
-planning and working. Use the station identity from the plan. A flooded
-order can wait while a dry fire gets work. An interrupted cook keeps
-the food, releases the leases and earns no meal credit. Show the reason
-in Waiting work and on the block. Suppress the flame and its light while
-the tile is under water. Recession cannot turn on an inactive hearth.
-This uses the existing submerged threshold and adds no persistent state.
-
-Record the exact split in the completed pickup. The lease stays on the
-source. Losing the rest of the stack cannot spoil a valid plan, and
-losing the carried portion cannot spend other food. An older plan that
-only identifies the source stops safely and can be planned again.
-
-In the baseline policy, the invalid order could still win the choice
-before the plan failed. With two kitchens and priority 10 on the flooded
-one, the cook now accepts the dry order at priority 7. The baseline and
-enhanced policies both pass without raising the flooded order's failures.
-
-The tests in `hearth_validity` stage the final work tick and check
-inventory, a witness, recorder output and save continuity. Room heating,
-winter water, other recipes and flood aftermath still need separate checks.
+A neighbour behind a wall could remember seeing a breakdown and lower their
+opinion of the person involved. The observer used distance and wakefulness alone.
+The thought, memory and relationship change now share the existing witness check
+and the person's current sight range. Someone woken by a cry on this tick misses
+the sight. A recent breakdown still suppresses only the thought. The staged
+event tests in `break_witness.rs` run the event flush, hearing and observation
+steps. They leave the onset of breakdowns, death, news and grief unchanged.
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
@@ -60,6 +41,35 @@ A person on the night watch has their own label too. See
 `goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
 and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
 
+## 2026-12-15 — Check the fire as well as the cook's footing (#1333)
+
+In a staged small world on seed 1333 at 11250892, a cook at (30,31,2)
+made a meal on a submerged hearth at (30,30,2). At tick 9604 one
+carried unit disappeared and a meal appeared. The failure also occurred
+with a cold hearth. The control with shallow water beside the fire worked.
+
+Check the finished, lit hearth and water on its own level when posting,
+planning and working. Use the station identity from the plan. A flooded
+order can wait while a dry fire gets work. An interrupted cook keeps
+the food, releases the leases and earns no meal credit. Show the reason
+in Waiting work and on the block. Suppress the flame and its light while
+the tile is under water. Recession cannot turn on an inactive hearth.
+This uses the existing submerged threshold and adds no persistent state.
+
+Record the exact split in the completed pickup. The lease stays on the
+source. Losing the rest of the stack cannot spoil a valid plan, and
+losing the carried portion cannot spend other food. An older plan that
+only identifies the source stops safely and can be planned again.
+
+In the baseline policy, the invalid order could still win the choice
+before the plan failed. With two kitchens and priority 10 on the flooded
+one, the cook now accepts the dry order at priority 7. The baseline and
+enhanced policies both pass without raising the flooded order's failures.
+
+The tests in `hearth_validity` stage the final work tick and check
+inventory, a witness, recorder output and save continuity. Room heating,
+winter water, other recipes and flood aftermath still need separate checks.
+
 ## 2026-12-15 — Tell how long a shelter builder slept rough (#23)
 
 On seed 4830, Saeousin finished a personal lean-to after four nights
@@ -84,6 +94,17 @@ existing state and changes no sleep decisions or saved fields.
 
 Guards include `room_phrase_reads_the_room` and
 `test_person_inspection_shows_their_room`.
+
+## 2026-12-15 — Send each person's mood with the drawing data (#209)
+
+Inspection could describe a person's mood but the renderer never received
+it. Field 25 now carries the same mood band, with a separate cue when the
+person is within 0.1 of their breaking threshold or above it. Animals and
+the dead get zero. The earlier fields stay in place. The bridge and client
+must agree on 26 integers per row. The change adds no saved fields.
+
+Guarded by `agent_row_carries_mood_band` and
+`test_agent_mood_cues_keep_neighbouring_rows_aligned`.
 
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
