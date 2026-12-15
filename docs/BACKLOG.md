@@ -288,6 +288,14 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On 
 
 **Acceptance:** Check source offers, local availability and actual drinking with a lit, cold, unfinished or submerged hearth and a dry stance. Lose the fire after choosing it, save and reload, and prove a nearby well or barrel cannot silently stand in for the selected source. Preserve independent use of that water, legal vertical reach, recovery when the fire is usable again, and the existing cold-weather controls.
 
+### OST-1538 · Name each kind of stock a flood spoiled
+
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). At (32,30,2) on staged seed 1333 a flood ruined two meals and two berries. The event called them four meals or four berries depending on inventory order.
+
+**Acceptance:** For a mixed wet tile compare each quantity in the history with the actual loss, in both inventory orders. Keep dry stock, other tiles and single-kind stock separate. Preserve the flood reference, one damage event per affected tile, the vermin link, normal spoilage, save compatibility and ledger totals. Check the visible line as well as the event. Leave the duration of exposure and the movement of loose stock to separate checks.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
