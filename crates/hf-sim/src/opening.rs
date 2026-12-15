@@ -469,6 +469,7 @@ impl Identity {
             needs: self.needs,
             traits: self.traits,
             dispositions: Some(self.dispositions),
+            rhythm: Some(self.genome.rhythm()),
             skills: self.skills,
             knowledge: Default::default(),
             learning: Default::default(),

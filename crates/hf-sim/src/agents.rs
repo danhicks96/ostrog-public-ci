@@ -108,6 +108,10 @@ pub struct Agent {
     /// Persistent dimensional dispositions (#488). `None` in an old save keeps its legacy traits.
     #[serde(default)]
     pub dispositions: Option<crate::mind::Dispositions>,
+    /// Set when a new person enters the world. Older residents keep their
+    /// original rest schedule and their saved representation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rhythm: Option<crate::genetics::Rhythm>,
     #[serde(default)]
     pub skills: Skills,
     #[serde(default)]
