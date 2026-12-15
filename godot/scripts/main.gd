@@ -2774,7 +2774,7 @@ func _update_inspect() -> void:
 		if not view.species_art.has(row[22]):
 			view.species_art = sim.species_art()
 		portrait.show_person(row, view.species_art.get(row[22], {}),view.looks.get(selected_id,{}))
-	var s := "[b]%s[/b]  %s, %d years\n%s\n" % [d["name"], d["species"], d["age"], d["activity"]]
+	var s := _inspection_heading(d)
 	# A mood can explain a feeling without explaining an unrelated action.
 	var cycles: Array = d.get("why_cycles", [])
 	if why_open and why_details:
@@ -4062,3 +4062,9 @@ func _save_announce() -> void:
 func _on_toast_looked(p: Vector3i) -> void:
 	_look_at(p)
 
+func _inspection_heading(d: Dictionary) -> String:
+	var s := "[b]%s[/b]  %s, %d years\n%s\n" % [d["name"], d["species"], d["age"], d["activity"]]
+	var room := String(d.get("room", ""))
+	if not room.is_empty():
+		s += "Sleeping place · " + room + "\n"
+	return s
