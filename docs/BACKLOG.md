@@ -298,7 +298,7 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). At 
 
 ### OST-1539 · Respect a keepsake's protection from rot during a flood
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1401](https://github.com/danhicks96/ostrog-public-ci/pull/1401)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Decision D32 protects a thing with a story from rot. On staged seed 1333 at tick 54053, a single trophy hide on a flooded store tile at (32,30,2) vanished through spoilage. That loss alone drew vermin and a sleeping neighbour was bitten. Ordinary spoilage and rain after a roof burns already respect D32.
 
