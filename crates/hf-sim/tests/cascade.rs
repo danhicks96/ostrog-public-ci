@@ -34,16 +34,24 @@ fn valley(seed: u64) -> (World, usize, TilePos) {
 
 /// Cover `at` with flood water, as floods.rs `rise` does, and record the flood's row.
 fn flood(w: &mut World, at: TilePos) -> EventId {
-    let mut t = w.grid.get(at);
-    t.flags = t.flags.with(TileFlags::WATER);
-    w.grid.set(at, t);
-    w.flooded.insert(at);
+    flood_tiles(w, &[at])
+}
+
+fn flood_tiles(w: &mut World, sites: &[TilePos]) -> EventId {
+    for &at in sites {
+        let mut t = w.grid.get(at);
+        t.flags = t.flags.with(TileFlags::WATER);
+        w.grid.set(at, t);
+        w.flooded.insert(at);
+    }
     let tick = w.meta.tick;
     let ev = w.events.push(
         tick,
-        Some(at),
+        sites.first().copied(),
         Severity::Major,
-        EventKind::Flooded { tiles: 1 },
+        EventKind::Flooded {
+            tiles: sites.len() as u32,
+        },
     );
     w.waters.flood_event = Some(ev);
     ev
@@ -179,4 +187,174 @@ fn the_cascade_is_deterministic() {
         (flood, drench, vermin, bite.unwrap())
     }
     assert_eq!(run(), run(), "same seed, same cascade rows");
+}
+
+fn mixed_store(w: &mut World, at: TilePos, reverse: bool) {
+    let mut stacks = [
+        (ItemKind::Meal, 4),
+        (ItemKind::Berries, 8),
+        (ItemKind::Meal, 4),
+    ];
+    if reverse {
+        stacks.swap(0, 1);
+    }
+    for (kind, count) in stacks {
+        w.create_lone_item(
+            kind,
+            count,
+            hf_sim::items::ItemPlace::Ground(at),
+            1.0,
+            "test",
+        );
+    }
+}
+
+fn remaining(w: &World, at: TilePos, kind: ItemKind) -> u32 {
+    w.items
+        .iter()
+        .filter(|i| i.place == hf_sim::items::ItemPlace::Ground(at) && i.kind == kind)
+        .map(|i| i.count)
+        .sum()
+}
+
+#[test]
+fn flood_names_the_actual_losses_at_each_store_in_either_stack_order() {
+    for reverse in [false, true] {
+        let (mut w, _, at) = valley(1333);
+        let other = at.offset(20, 0, 0);
+        let dry = at.offset(0, 1, 0);
+        mixed_store(&mut w, at, reverse);
+        w.drop_item(ItemKind::Meal, 4, other);
+        w.drop_item(ItemKind::Meal, 8, dry);
+        let source = flood_tiles(&mut w, &[at, other]);
+        night(&mut w, 1);
+
+        assert_eq!(remaining(&w, at, ItemKind::Meal), 6);
+        assert_eq!(remaining(&w, at, ItemKind::Berries), 6);
+        assert_eq!(remaining(&w, other, ItemKind::Meal), 3);
+        assert_eq!(remaining(&w, dry, ItemKind::Meal), 8);
+        assert_eq!(w.ledger.expected(), hf_sim::economy::live_counts(&w.items));
+        let rows: Vec<_> = w
+            .events
+            .pending
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::Drenched { .. }))
+            .collect();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(w.vermin.len(), 2);
+        for (site, n, recorded, shown) in [
+            (at, 4, "2 berries and 2 meals", "2 berries and 2 meals"),
+            (other, 1, "1 meals", "1 meal"),
+        ] {
+            let row = rows.iter().find(|e| e.at == Some(site)).unwrap();
+            let EventKind::Drenched {
+                at,
+                what,
+                count,
+                cause,
+            } = &row.kind
+            else {
+                unreachable!()
+            };
+            assert_eq!((*at, *count, *cause), (site, n, source));
+            assert_eq!(what, recorded);
+            assert_eq!(
+                hf_sim::view::narrate::line(&w, row),
+                format!("The flood water spoiled {shown} where it stood.")
+            );
+            let outbreak = w.vermin.iter().find(|v| v.at == site).unwrap();
+            assert_eq!(cause_of(&w, outbreak.row), row.id);
+        }
+    }
+}
+
+#[test]
+fn rain_names_each_loss_with_the_burned_roof_as_cause() {
+    for reverse in [false, true] {
+        let (mut w, _, at) = valley(1333);
+        mixed_store(&mut w, at, reverse);
+        let burned = w.events.push(
+            w.meta.tick,
+            Some(at),
+            Severity::Notable,
+            EventKind::Burned {
+                at,
+                what: "roof".into(),
+            },
+        );
+        hf_sim::cascade::step(&mut w);
+        w.weather.sky = hf_sim::systems::weather::Sky::Rain;
+        for h in 9..=14 {
+            w.meta.tick = h * TICKS_PER_HOUR + 53;
+            hf_sim::cascade::step(&mut w);
+        }
+        assert_eq!(remaining(&w, at, ItemKind::Meal), 6);
+        assert_eq!(remaining(&w, at, ItemKind::Berries), 6);
+        assert_eq!(w.ledger.expected(), hf_sim::economy::live_counts(&w.items));
+        let rows: Vec<_> = w
+            .events
+            .pending
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::RainSpoiled { .. }))
+            .collect();
+        assert_eq!(rows.len(), 1);
+        let row = rows[0];
+        let EventKind::RainSpoiled {
+            what, count, cause, ..
+        } = &row.kind
+        else {
+            unreachable!()
+        };
+        assert_eq!((*count, *cause), (4, burned));
+        assert_eq!(what, "2 berries and 2 meals");
+        assert_eq!(
+            hf_sim::view::narrate::line(&w, row),
+            "The rain came in where the roof had gone and spoiled 2 berries and 2 meals."
+        );
+        assert_eq!(w.vermin.len(), 1);
+        assert_eq!(cause_of(&w, w.vermin[0].row), row.id);
+    }
+}
+
+#[test]
+fn mixed_flood_loss_survives_a_save_before_and_after_the_night() {
+    let (mut w, _, at) = valley(1333);
+    mixed_store(&mut w, at, false);
+    let cause = flood(&mut w, at);
+    let dir = tempfile::tempdir().unwrap();
+    let slot = dir.path().join("store.hfsave");
+    let mut history = hf_sim::chronicle::Chronicle::working().unwrap();
+    history.record(&w.events.drain()).unwrap();
+    hf_sim::save::write(&w, &mut history, &slot).unwrap();
+    let (mut restored, mut history) = hf_sim::save::read(&slot).unwrap();
+    night(&mut w, 1);
+    night(&mut restored, 1);
+    assert_eq!(
+        hf_sim::digest::digest(&w),
+        hf_sim::digest::digest(&restored)
+    );
+    history.record(&restored.events.drain()).unwrap();
+    hf_sim::save::write(&restored, &mut history, &slot).unwrap();
+    let (after, history) = hf_sim::save::read(&slot).unwrap();
+    let rows = history.recent(Severity::Minor, 20).unwrap();
+    let spoiled: Vec<_> = rows
+        .iter()
+        .filter_map(
+            |(_, _, _, detail)| match serde_json::from_str::<EventKind>(detail).unwrap() {
+                EventKind::Drenched {
+                    at,
+                    what,
+                    count,
+                    cause,
+                } => Some((at, what, count, cause)),
+                _ => None,
+            },
+        )
+        .collect();
+    assert_eq!(
+        spoiled,
+        [(at, "2 berries and 2 meals".to_owned(), 4, cause)]
+    );
+    assert_eq!(remaining(&after, at, ItemKind::Berries), 6);
+    assert_eq!(remaining(&after, at, ItemKind::Meal), 6);
 }
