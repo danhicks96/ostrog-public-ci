@@ -300,7 +300,7 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On 
 
 ### OST-1543 · Check the tree before reporting a successful felling
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333 at `8142cd84`. A Chop order with one tick left planned a walk from (30,31,2) to (30,32,2) and acquired its leases. At tick 9603 a standing tree produced five logs. A missing tree at planning, removal after planning, a stump, a dead tree and a berry bush each produced zero. All six recorded completion with the reason “effect applied”.
 
