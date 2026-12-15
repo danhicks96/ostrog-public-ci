@@ -675,6 +675,14 @@ See `cascade` for reversed stacks, two wet stores, dry stock, the visible
 line, ledger totals and a saved history across the loss. Fast water carrying
 things away and the protection of keepsakes from rot are separate checks.
 
+## 2026-12-15 — Name especially early or late mornings (#422)
+
+The inspection panel left a person's sleep rhythm out of their traits. Give
+“early riser” or “keeps late” a place in the same ranked list when their
+usual morning shifts by an hour or more. Stronger traits can still fill
+all five places. Keep the old descriptions for people without a personal
+shift, including those on the fixed nocturnal schedule.
+
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
 Catch Up could highlight a moment without showing what came before it.
