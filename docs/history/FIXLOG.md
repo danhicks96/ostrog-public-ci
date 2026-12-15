@@ -55,6 +55,10 @@ the food, releases the leases and earns no meal credit. Show the reason
 in Waiting work and on the block. Suppress the flame and its light while
 the tile is under water. Recession cannot turn on an inactive hearth.
 This uses the existing submerged threshold and adds no persistent state.
+A missing station keeps its policy-specific planning path. The v3 replay
+in `autonomy_intent` still records the failed plan before trying another
+order. A submerged fire loses to a dry alternative under all three tested
+policies in `hearth_validity`.
 
 Record the exact split in the completed pickup. The lease stays on the
 source. Losing the rest of the stack cannot spoil a valid plan, and

@@ -153,17 +153,19 @@ pub(crate) fn sighting(w: &World, a: &crate::agents::Agent, who: AgentId) -> Opt
     .then_some(last.pos)
 }
 
+pub(crate) fn hearth_at(w: &World, pos: TilePos) -> Option<&crate::structures::Structure> {
+    w.structures
+        .iter()
+        .find(|s| s.pos == pos && s.kind == StructureKind::Hearth)
+}
+
 /// A walkable stance does not establish that the fire can be used. Check the
 /// station's own level and tile, including water stacked across two levels.
 pub(crate) fn cooking_hearth(
     w: &World,
     pos: TilePos,
 ) -> Result<crate::ids::StructureId, &'static str> {
-    let hearth = w
-        .structures
-        .iter()
-        .find(|s| s.pos == pos && s.kind == StructureKind::Hearth)
-        .ok_or("the hearth is gone")?;
+    let hearth = hearth_at(w, pos).ok_or("the hearth is gone")?;
     hearth.hearth_status(&w.grid)?;
     Ok(hearth.id)
 }
