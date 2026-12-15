@@ -3690,7 +3690,7 @@ Inner life and story engine. The family meeting the one who walked home is the m
 
 ### OST-521 · Every verdict is given at 18:15 wherever the judge and the accused happen to be: call them to the hearth and judge only when both stand there
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1386](https://github.com/danhicks96/ostrog-public-ci/pull/1386)
 
 Story engine. A hearing is where a community shows what it is: who comes, who speaks, who looks away. A watcher who sees people drift to the fire at dusk and stand round two of their own learns that something happened without reading the feed. Tracking issue: [#204](https://github.com/danhicks96/ostrog-public-ci/issues/204).
 
