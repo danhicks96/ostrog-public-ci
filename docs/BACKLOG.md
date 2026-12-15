@@ -4501,7 +4501,7 @@ Inner life and watcher. In The Sims, every interaction has its own name and anim
 
 ### OST-284 · Twelve systems decide who is free with their own hand-written lists of activities
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1273](https://github.com/danhicks96/ostrog-public-ci/pull/1273)
 
 Every later slice that adds an activity (OST-285-a related item, the OST-286 leisure) would otherwise have to find and edit these lists by hand. A missed one changes who comes to an observance without anyone noticing. Tracking issue: [#458](https://github.com/danhicks96/ostrog-public-ci/issues/458).
 
