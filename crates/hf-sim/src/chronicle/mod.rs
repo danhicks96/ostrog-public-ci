@@ -539,6 +539,7 @@ mod surface_order_tests {
             severity: Severity::Trace,
             kind: EventKind::Built {
                 made: None,
+                shelter_nights: None,
                 agent: AgentId(2),
                 structure: StructureId(1),
                 at,
