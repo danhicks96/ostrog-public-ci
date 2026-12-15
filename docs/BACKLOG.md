@@ -1430,7 +1430,7 @@ Under D48 a verdict is one call at 18:15 with nobody gathered, and amends are on
 
 ### OST-879 · Count siege days with two host members at the wall and record automatic ransom delivery (amends D47)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1373](https://github.com/danhicks96/ostrog-public-ci/pull/1373)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1373](https://github.com/danhicks96/ostrog-public-ci/pull/1373)
 
 **Tracking issue:** #446
 
