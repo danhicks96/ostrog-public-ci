@@ -137,7 +137,7 @@ fn every_stay_has_its_own_words() {
         assert!(descriptions.insert(a.describe()));
         assert_eq!(a.is_free(), free);
         assert_eq!(a.is_free_to_walk_off(), free);
-        assert_eq!(a.interruptible_rest(), free);
+        assert!(a.interruptible_rest());
         assert_eq!(a.can_greet(), free);
         let bytes = rmp_serde::to_vec_named(&a).unwrap();
         assert_eq!(rmp_serde::from_slice::<Activity>(&bytes).unwrap(), a);
@@ -154,7 +154,7 @@ fn every_stay_has_its_own_words() {
         };
         assert!(!walking.is_free());
         assert_eq!(walking.can_greet(), free);
-        assert_eq!(walking.interruptible_rest(), free);
+        assert!(walking.interruptible_rest());
     }
     assert_eq!(
         bincode::deserialize::<Activity>(&[6, 0, 0, 0, 40, 0, 0, 0]).unwrap(),
@@ -246,4 +246,82 @@ fn a_dazed_person_is_not_called_to_an_observance() {
     ));
     assert!(!before.is_free());
     assert!(w.agents[i].path.is_empty());
+}
+
+#[test]
+fn a_person_can_leave_to_drink_without_being_free_for_an_invitation() {
+    use hf_sim::{
+        mind::{Known, Stay},
+        structures::StructureKind,
+        systems::decide,
+        time::TICKS_PER_HOUR,
+        world::{gen::GenParams, Material},
+        World,
+    };
+
+    let mut base = World::generate(5101, GenParams::small());
+    base.flatten(2, 2, 60, 60, 1);
+    base.plants.clear();
+    base.agents.clear();
+    base.structures.clear();
+    base.items.clear();
+    base.meta.tick = 10 * TICKS_PER_HOUR;
+    base.meta.founding_site = TilePos::new(30, 30, 2);
+    base.rebuild_caches();
+    let me = base.found_party(1)[0];
+    base.meta.autoplan = false;
+    let well = base.grid.surface(30, 27);
+    base.place_structure(StructureKind::Well, well, Material::GRANITE, true);
+    let s = base.structures.last().unwrap().id;
+    let i = base.agents.iter().position(|a| a.id == me).unwrap();
+    let now = base.tick();
+    let a = &mut base.agents[i];
+    a.pos = TilePos::new(30, 30, 2);
+    a.from = a.pos;
+    a.activity_ticks = decide::RETHINK_TICKS + 1;
+    a.needs.hunger = 0.8;
+    a.needs.thirst = 0.04;
+    a.needs.rest = 0.90;
+    a.needs.warmth = 1.;
+    a.knowledge
+        .note(Known::Structure(s), well, now, StructureKind::Well as u16);
+    base.ensure_nav();
+    for why in [
+        Stay::Dazed,
+        Stay::Withdrawn,
+        Stay::AtObservance,
+        Stay::AtMeeting,
+        Stay::Praying,
+    ] {
+        let mut w = base.clone();
+        let stay = Activity::Staying {
+            why,
+            ticks_left: 999,
+        };
+        w.agents[i].activity = stay.clone();
+        assert!(!stay.is_free());
+        // The same pause with no pressing need stays in place.
+        let mut content = w.clone();
+        content.agents[i].needs.thirst = 0.8;
+        decide::step(&mut content);
+        assert_eq!(content.agents[i].activity.name(), stay.name());
+        // Nor does the change shorten the usual time before a rethink.
+        w.agents[i].activity_ticks = decide::RETHINK_TICKS;
+        decide::step(&mut w);
+        assert_eq!(w.agents[i].activity.name(), stay.name());
+        w.agents[i].activity_ticks += 1;
+        decide::step(&mut w);
+        let mut drank = false;
+        for _ in 0..100 {
+            w.step();
+            drank |= matches!(w.agents[i].activity, Activity::Drinking { .. });
+            if w.agents[i].needs.thirst > 0.9 {
+                break;
+            }
+        }
+        assert!(
+            drank && w.agents[i].needs.thirst > 0.9,
+            "{why:?} blocked a drink"
+        );
+    }
 }

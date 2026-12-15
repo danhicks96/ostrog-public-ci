@@ -66,7 +66,12 @@ person busy. Both participants in a fight pause to catch their breath.
 The aftermath of a tantrum, a binge or a fire is marked as sulking.
 
 The daze still has its night limit. A person who can reach a grave can
-go there to mourn. Without a route they stay dazed for the full time.
+go there to mourn. Without a route they keep the original daze timer.
+The first version also stopped a thirsty person from interrupting a
+pause to drink, even with a known well three tiles away. A call to a
+gathering can wait. A pressing bodily need still gets the normal
+rethink, including during a meeting, a prayer or an observance.
+
 New pauses carry their reasons in saves and digests. Older saves retain
 the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
 and `both_people_catch_their_breath_after_a_fight`.
