@@ -4525,7 +4525,7 @@ Every later slice that adds an activity (OST-285-a related item, the OST-286 lei
 
 ### OST-285 · Sitting at the hearth, warming by a fire and looking for someone all read 'resting a moment'
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 This is the audit's "eight intentions collapse into Loitering", and the largest share of the screen's still figures. Tracking issue: [#459](https://github.com/danhicks96/ostrog-public-ci/issues/459).
 
