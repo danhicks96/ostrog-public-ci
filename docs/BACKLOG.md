@@ -250,7 +250,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1533 · Show a daze and other pauses after a breakdown
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the breakdown and fight slice of OST-283, using the saved reasons from OST-1532 and availability rules from OST-284. Leave the witnessing and mood work separate.
 
