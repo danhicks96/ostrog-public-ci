@@ -2610,11 +2610,11 @@ Every later slice of a related item changes who decides. That is the maintainer'
 
 ### OST-825 · The planner's intentions are invisible until they are orders: write them as suggestions too, in shadow
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
 
 A shadow list lets each later slice switch one kind from posting to adoption, with nothing else changing. Tracking issue: [#295](https://github.com/danhicks96/ostrog-public-ci/issues/295).
 
-**Depends on:** OST-824
+**Depends on:** OST-824 (landed in #1352). D137 allows people to take up suggestions for their own reasons. Keep orders and decisions unchanged while recording the suggestions here.
 
 **Acceptance:** Test `crates/hf-sim/tests/suggestions.rs::the_planner_writes_a_suggestion_for_each_furniture_post`. Digests are unchanged apart from the saved field (logged). Done when: it passes.
 
