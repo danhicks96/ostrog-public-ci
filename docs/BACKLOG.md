@@ -266,7 +266,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1542 · Choose a fire the resident can locate
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 191, tick 9600, 247e6873 plus the direct sighting in #1367. The resident at (30,30,2) observed the fire at (30,34,2) and chose to fight the nearer fire at (28,30,2), unseen behind a wall. The same resident offered to flee from the hidden fire. Removing the hidden fire restored the visible target. In a separate run a blind resident with no previous knowledge went straight to the exact tile and put out the fire.
 
