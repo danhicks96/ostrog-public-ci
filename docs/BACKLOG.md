@@ -1430,7 +1430,7 @@ Under D48 a verdict is one call at 18:15 with nobody gathered, and amends are on
 
 ### OST-879 · Decided: host members strike a siege wall until it falls, and a ransom is carried in by the paying place's people (amends D47)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1373](https://github.com/danhicks96/ostrog-public-ci/pull/1373)
 
 **Tracking issue:** #446
 
