@@ -881,3 +881,94 @@ fn a_parched_leaver_drinks_before_going_on() {
         "a leaver with every need met was given a goal by decide"
     );
 }
+
+/// An adjacent dry stand and a different, working source must not validate a cold fire.
+#[test]
+fn melting_snow_requires_heat_even_after_choosing_the_source() {
+    use hf_sim::{
+        mind::Activity,
+        systems::act,
+        water::{self, DrinkSource},
+    };
+    let mut world = World::generate(1333, GenParams::small());
+    world.flatten(2, 2, 60, 60, 1);
+    world.plants.clear();
+    let hearth = TilePos::new(30, 30, 2);
+    let stand = hearth.offset(0, 1, 0);
+    let well = stand.offset(1, 0, 0);
+    world.place_structure(StructureKind::Hearth, hearth, Material::STONE_BLOCK, true);
+    let id = world.spawn_agent(hf_sim::agents::Species::Person, stand);
+    let i = world.agents.iter().position(|a| a.id == id).unwrap();
+    // Save/load recomputes weather from time. Use the same natural frost in both runs.
+    world.meta.tick = 15 * TICKS_PER_DAY + 8 * TICKS_PER_HOUR + 1;
+    world.rebuild_caches();
+    world.ensure_nav();
+    assert!(water::frozen(&world));
+    let offered = |w: &World| water::spots(w, stand, 3).iter().any(|s| s.source == hearth);
+    assert!(offered(&world));
+    let drinking = |source| Activity::Drinking {
+        ticks_left: 1,
+        back: None,
+        source: Some(source),
+    };
+    world.agents[i].activity = drinking(DrinkSource::Hearth(hearth));
+    world.agents[i].needs.thirst = 0.10;
+    let mut fire = world.grid.get(hearth);
+    fire.flags = fire.flags.with(TileFlags::WATER).with(TileFlags::FULL);
+    for state in ["lit", "cold", "submerged", "unfinished", "gone", "thawed"] {
+        let mut w = world.clone();
+        match state {
+            "cold" => w.structures[0].active = false,
+            "submerged" => {
+                w.grid.set(hearth, fire);
+            }
+            "unfinished" => w.structures[0].progress = 0.5,
+            "gone" => {
+                w.structures.remove(0);
+            }
+            "thawed" => w.meta.tick = 8 * TICKS_PER_HOUR + 1,
+            _ => {}
+        }
+        w.rebuild_caches();
+        w.ensure_nav();
+        assert!(w.grid.walkable(stand) && !w.grid.get(stand).is_water());
+        let usable = state == "lit";
+        let mut direct = w.clone();
+        assert_eq!(
+            water::drink(&mut direct, i),
+            usable,
+            "direct drink at {state}"
+        );
+        assert_eq!(offered(&w), usable, "offered at {state}");
+        assert_eq!(
+            water::can_drink_at(&w, stand),
+            usable,
+            "local availability at {state}"
+        );
+        w.place_structure(StructureKind::Well, well, Material::STONE_BLOCK, true);
+        let temp = tempfile::tempdir().unwrap();
+        let slot = temp.path().join("drink.hfsave");
+        let mut history = hf_sim::chronicle::Chronicle::working().unwrap();
+        hf_sim::save::write(&w, &mut history, &slot).unwrap();
+        let (mut restored, _) = hf_sim::save::read(&slot).unwrap();
+        for trial in [&mut w, &mut restored] {
+            act::step(trial);
+            assert_eq!(
+                trial.agents[i].needs.thirst,
+                if usable { 1.0 } else { 0.1 },
+                "chosen drink at {state}"
+            );
+            assert!(trial.agents[i].work_cooldowns.is_empty());
+            trial.agents[i].needs.thirst = 0.1;
+            trial.agents[i].activity = drinking(DrinkSource::Well(well));
+            act::step(trial);
+            assert_eq!(trial.agents[i].needs.thirst, 1.);
+        }
+        if state == "submerged" {
+            w.grid.set(hearth, world.grid.get(hearth));
+            assert!(offered(&w));
+            w.structures[0].active = false;
+            assert!(!offered(&w));
+        }
+    }
+}

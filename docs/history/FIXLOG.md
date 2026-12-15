@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-15 — Check the source when drinking melted snow (#1333)
+
+At tick 441601 on seed 1333 the weather was −4.52 °C. A person beside
+an unlit or submerged hearth could still drink from it. In the staged
+last tick of a drink, thirst satisfaction rose from 0.10 to 1.00 even
+after saving and reloading. Use the hearth's effective state for the
+offer, the local check and the committed drink. A separately chosen
+well still works. Losing the hearth does not spend another source or
+block the stand while the well is available.
+
+The existing frost threshold, source coordinates and save format
+stay unchanged. This does not decide how quickly a room cools.
+
 ## 2026-12-15 — Check the fire as well as the cook's footing (#1333)
 
 In a staged small world on seed 1333 at 11250892, a cook at (30,31,2)
