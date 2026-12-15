@@ -521,6 +521,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Foraged | foraged | Minor | {agent} gathered food. |
 | Harvested | harvested | Minor | {agent} harvested a crop. |
 | Hauled | hauled | Trace, Minor | {agent} carried goods to the stockpile. |
+| Built  if kind.is_sleeping_place |  | (computed at the push site) | {name} {verb} a {place} to sleep in. / After at least {nights} nights on the ground, {name} {verb} a {place}. / After {"nights"} on the ground, {name} {verb} a {place}. / put up / made |
 | Built | built | Trace | {agent} finished the {kind}. / {agent} finished building. |
 | Mined | mined | Notable | {agent} struck {f} while mining. / {agent} mined rock. |
 | Cooked | cooked | Minor | {agent} cooked a meal. |
@@ -4314,40 +4315,40 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:1023 | boar |
 | systems/work.rs:1023 | wolf |
 | systems/work.rs:1023 | bear |
-| systems/work.rs:1369 | chop |
-| systems/work.rs:1451 | mine |
-| systems/work.rs:1453 | iron ore |
-| systems/work.rs:1462 | mine |
-| systems/work.rs:1464 | copper ore |
-| systems/work.rs:1467 | mine |
-| systems/work.rs:1477 | mine |
-| systems/work.rs:1479 | coal |
-| systems/work.rs:1499 | mine |
-| systems/work.rs:1507 | mine |
-| systems/work.rs:1509 | rough gems |
-| systems/work.rs:1520 | mine |
-| systems/work.rs:1549 | {f} here |
-| systems/work.rs:1568 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1570 |  around a still pool |
-| systems/work.rs:1573 | a cave |
-| systems/work.rs:1648 | dig |
-| systems/work.rs:1664 | a way down |
-| systems/work.rs:1700 | dig |
-| systems/work.rs:1757 | harvest |
-| systems/work.rs:1859 | beating at a fire |
-| systems/work.rs:1874 | poultice |
-| systems/work.rs:1978 | {n} {} |
-| systems/work.rs:1980 |  and  |
-| systems/work.rs:2058 | craft |
-| systems/work.rs:2067 | craft |
-| systems/work.rs:2094 | set with a {gem_name} |
-| systems/work.rs:2127 | cook |
-| systems/work.rs:2140 | cook |
-| systems/work.rs:2210 | hunted |
-| systems/work.rs:2234 | hunt |
-| systems/work.rs:2242 | hunt |
-| systems/work.rs:2388 | set about putting a lamp where they work below |
-| systems/work.rs:2389 | because it is too dark down there to see the rock |
+| systems/work.rs:1375 | chop |
+| systems/work.rs:1457 | mine |
+| systems/work.rs:1459 | iron ore |
+| systems/work.rs:1468 | mine |
+| systems/work.rs:1470 | copper ore |
+| systems/work.rs:1473 | mine |
+| systems/work.rs:1483 | mine |
+| systems/work.rs:1485 | coal |
+| systems/work.rs:1505 | mine |
+| systems/work.rs:1513 | mine |
+| systems/work.rs:1515 | rough gems |
+| systems/work.rs:1526 | mine |
+| systems/work.rs:1555 | {f} here |
+| systems/work.rs:1574 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1576 |  around a still pool |
+| systems/work.rs:1579 | a cave |
+| systems/work.rs:1654 | dig |
+| systems/work.rs:1670 | a way down |
+| systems/work.rs:1706 | dig |
+| systems/work.rs:1763 | harvest |
+| systems/work.rs:1865 | beating at a fire |
+| systems/work.rs:1880 | poultice |
+| systems/work.rs:1984 | {n} {} |
+| systems/work.rs:1986 |  and  |
+| systems/work.rs:2064 | craft |
+| systems/work.rs:2073 | craft |
+| systems/work.rs:2100 | set with a {gem_name} |
+| systems/work.rs:2133 | cook |
+| systems/work.rs:2146 | cook |
+| systems/work.rs:2216 | hunted |
+| systems/work.rs:2240 | hunt |
+| systems/work.rs:2248 | hunt |
+| systems/work.rs:2394 | set about putting a lamp where they work below |
+| systems/work.rs:2395 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |
@@ -5599,29 +5600,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:1992 | It was over {}. |
-| view/narrate.rs:1998 | because they were  |
-| view/narrate.rs:1999 | the missing |
-| view/narrate.rs:2000 | They were worried about the people still missing. |
-| view/narrate.rs:2002 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2003 | They broke down {cause}. |
-| view/narrate.rs:2006 | No one could name the cause. |
-| view/narrate.rs:2038 | some {} |
-| view/narrate.rs:2039 | a torch |
-| view/narrate.rs:2040 | a sheaf of grain |
-| view/narrate.rs:2041 | a stone block |
-| view/narrate.rs:2057 | clothes |
-| view/narrate.rs:2058 | a set of clothes |
-| view/narrate.rs:2063 | aeiouAEIOU |
-| view/narrate.rs:2064 | {} {what} |
-| view/narrate.rs:2064 | an |
-| view/narrate.rs:2064 | a |
-| view/narrate.rs:2070 | first |
-| view/narrate.rs:2071 | second |
-| view/narrate.rs:2072 | third |
-| view/narrate.rs:2073 | fourth |
-| view/narrate.rs:2074 | fifth |
-| view/narrate.rs:2075 | {n}th |
+| view/narrate.rs:2002 | It was over {}. |
+| view/narrate.rs:2008 | because they were  |
+| view/narrate.rs:2009 | the missing |
+| view/narrate.rs:2010 | They were worried about the people still missing. |
+| view/narrate.rs:2012 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2013 | They broke down {cause}. |
+| view/narrate.rs:2016 | No one could name the cause. |
+| view/narrate.rs:2048 | some {} |
+| view/narrate.rs:2049 | a torch |
+| view/narrate.rs:2050 | a sheaf of grain |
+| view/narrate.rs:2051 | a stone block |
+| view/narrate.rs:2067 | clothes |
+| view/narrate.rs:2068 | a set of clothes |
+| view/narrate.rs:2073 | aeiouAEIOU |
+| view/narrate.rs:2074 | {} {what} |
+| view/narrate.rs:2074 | an |
+| view/narrate.rs:2074 | a |
+| view/narrate.rs:2080 | first |
+| view/narrate.rs:2081 | second |
+| view/narrate.rs:2082 | third |
+| view/narrate.rs:2083 | fourth |
+| view/narrate.rs:2084 | fifth |
+| view/narrate.rs:2085 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |

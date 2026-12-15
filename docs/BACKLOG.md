@@ -266,7 +266,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1535 · Check the cook's hearth when water reaches it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1340](https://github.com/danhicks96/ostrog-public-ci/pull/1340)
 
 First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Hold the cook's footing dry and change the station itself. Keep room heating (OST-843) and work pauses (OST-1534) separate.
 
@@ -274,11 +274,19 @@ First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/133
 
 ### OST-1536 · Tell the watcher when a backup restored the world
 
-**Milestone:** Ship · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Ship · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1341](https://github.com/danhicks96/ostrog-public-ci/pull/1341)
 
 Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An automatic load can resume from a backup without telling the watcher.
 
 **Acceptance:** Identify a recovered backup and the restored time on screen. Verify a damaged primary with a readable backup and a healthy control. Preserve save selection, recorder boundaries and quiet ordinary starts. Keep packaged checks separate.
+
+### OST-1537 · Verify the fire before drinking melted snow
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On seed 1333 at −20 °C a dry person beside a cold or submerged hearth went from 0.10 to 1.00 thirst satisfaction. Without the hearth it stayed at 0.10. Reuse the effective hearth state from OST-1535. Keep the ice threshold study (OST-608) and room heat (OST-843) separate.
+
+**Acceptance:** Check source offers, local availability and actual drinking with a lit, cold, unfinished or submerged hearth and a dry stance. Lose the fire after choosing it, save and reload, and prove a nearby well or barrel cannot silently stand in for the selected source. Preserve independent use of that water, legal vertical reach, recovery when the fire is usable again, and the existing cold-weather controls.
 
 ## Milestones and parallel work
 
@@ -2594,7 +2602,7 @@ Watcher: "sleeps in a cramped, dirty room" is a line that makes a house worth cl
 
 ### OST-824 · Decided: the colony planner posts suggestions that people take up, with a 6-hour survival fallback (amends D29 and D25)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1352](https://github.com/danhicks96/ostrog-public-ci/pull/1352)
 
 Every later slice of a related item changes who decides. That is the maintainer's call, because it touches an accepted row. Tracking issue: [#292](https://github.com/danhicks96/ostrog-public-ci/issues/292).
 
@@ -2736,7 +2744,7 @@ Rule 10: a visual clue must have a physical cause. Once `wet` exists, the panel 
 
 ### OST-841 · Decided: an emptied valley stays empty until a pressed neighbour that knows it is empty sends a party to settle
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Story engine. a related item changes an accepted decision. It must be the maintainer's call, not an agent's. Tracking issue: [#347](https://github.com/danhicks96/ostrog-public-ci/issues/347).
 
@@ -4458,7 +4466,7 @@ Inner life and the watcher. A failure costs not only the act but also the loiter
 
 ### OST-271 · Find out why a quarter of talks end "they left", and why the sociable talk no more than the solitary
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life. Sociability should show as who seeks company, and the failures are standing about. Tracking issue: [#438](https://github.com/danhicks96/ostrog-public-ci/issues/438).
 
@@ -5529,7 +5537,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-473 · Seeing a fire nearby is only a passing "saw fire" thought, never a problem the person is dealing with
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Fire is the second most common hazard after water. Making it a personal problem lets rule 9's chain (problem → reaction → outcome → lesson) run for a second hazard, and lets warnings about it travel through `beliefs.rs:25-63` and a related item. Tracking issue: [#191](https://github.com/danhicks96/ostrog-public-ci/issues/191).
 
