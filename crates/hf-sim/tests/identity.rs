@@ -4,7 +4,6 @@
 
 use hf_sim::culture::CustomKind;
 use hf_sim::events::EventKind;
-use hf_sim::mind::Activity;
 use hf_sim::past::Topic;
 use hf_sim::setup::WorldSetup;
 use hf_sim::systems::culture::{hearth_of, HEARTH_HOURS};
@@ -58,12 +57,7 @@ fn evenings_at_the_hearth() {
                 // all-activity count lands at 2.97 of the afternoon's instead of the 3 the
                 // assertion wants; a drinker was already left out (#433) for the same
                 // reason.
-                .filter(|a| {
-                    matches!(
-                        &a.activity,
-                        Activity::Idle | Activity::Loitering { .. } | Activity::Talking { .. }
-                    )
-                })
+                .filter(|a| a.activity.is_free())
             {
                 slot.0 += 1;
                 slot.1 += (a.pos.z == h.z && a.pos.dist(h) <= 2) as u32;

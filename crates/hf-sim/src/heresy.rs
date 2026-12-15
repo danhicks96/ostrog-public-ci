@@ -238,10 +238,7 @@ pub fn gather_apart(w: &mut World, cid: CommunityId) {
     let Some(li) = idx(w, f.leader) else { return };
     let at: TilePos = w.agents[li].pos;
     // The leader waits where they are.
-    if matches!(
-        w.agents[li].activity,
-        Activity::Idle | Activity::Loitering { .. } | Activity::Talking { .. }
-    ) {
+    if w.agents[li].activity.is_free() {
         w.agents[li].path.clear();
         w.agents[li].activity = Activity::Loitering {
             ticks_left: 2 * TICKS_PER_HOUR as u32,
@@ -256,10 +253,7 @@ pub fn gather_apart(w: &mut World, cid: CommunityId) {
             || a.pos.dist(at) > 45
             || a.pos.dist(at) <= 2
             || !crate::pilgrimage::free_to_go(w, k)
-            || !matches!(
-                a.activity,
-                Activity::Idle | Activity::Loitering { .. } | Activity::Talking { .. }
-            )
+            || !a.activity.is_free()
         {
             continue;
         }

@@ -542,10 +542,7 @@ pub fn step(w: &mut World) {
                 // Face each other; the partner joins if free.
                 let (pi, pj) = (w.agents[i].pos, w.agents[j].pos);
                 w.agents[i].facing = crate::agents::Agent::facing_toward(pi, pj);
-                if matches!(
-                    w.agents[j].activity,
-                    Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. }
-                ) {
+                if w.agents[j].activity.is_free_to_walk_off() {
                     if w.policy.cooperation {
                         // A willing listener may set aside a stroll, never finish it by talking.
                         crate::intent::failed(w, j, Outcome::Interrupted);

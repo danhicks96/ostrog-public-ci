@@ -146,10 +146,7 @@ fn gather(w: &mut World) {
                     && !a.leaving
                     && a.pos.dist(at) <= 45
                     && a.pos.dist(at) > 2
-                    && matches!(
-                        a.activity,
-                        Activity::Idle | Activity::Loitering { .. } | Activity::Talking { .. }
-                    )
+                    && a.activity.is_free()
             })
             .collect();
         for (n, k) in free.into_iter().enumerate() {
