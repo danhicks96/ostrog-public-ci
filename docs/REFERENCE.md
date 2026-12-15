@@ -2369,14 +2369,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | nemesis.rs:55 | the Scarred |
 | nemesis.rs:57 | who keeps coming back |
 | nemesis.rs:59 | who came back |
-| nemesis.rs:205 | by an old enemy |
-| nemesis.rs:206 | fighting an old enemy |
+| nemesis.rs:208 | by an old enemy |
+| nemesis.rs:209 | fighting an old enemy |
 | observances.rs:29 | spring |
 | observances.rs:30 | summer |
 | observances.rs:31 | autumn |
 | observances.rs:32 | winter |
-| observances.rs:227 | nobody led it |
-| observances.rs:229 | nobody came |
+| observances.rs:228 | nobody led it |
+| observances.rs:230 | nobody came |
 | omens.rs:74 | crows coming in over the horizon |
 | omens.rs:91 | a kind season |
 | omens.rs:92 | the host from {site} |
@@ -2407,24 +2407,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:608 | {name} is already back with the others |
-| opening.rs:609 | what became of {name} is already known |
-| opening.rs:621 | no sign of {who} here |
-| opening.rs:632 | {who} was alive, and is coming back |
-| opening.rs:639 | something |
-| opening.rs:643 | {who} had died there, of {cause} |
-| opening.rs:824 | coming through the portal |
-| opening.rs:982 | the herb-woman |
-| opening.rs:985 | apprenticed to {master} |
-| opening.rs:994 | the carpenter |
-| opening.rs:995 | apprenticed to {master} |
-| opening.rs:1004 | the smith |
-| opening.rs:1005 | apprenticed to {master} |
-| opening.rs:1021 | the quarry |
-| opening.rs:1022 | apprenticed to {master} |
-| opening.rs:1026 | the baker |
-| opening.rs:1027 | apprenticed to {master} |
-| opening.rs:1139 | brought through the portal |
+| opening.rs:611 | {name} is already back with the others |
+| opening.rs:612 | what became of {name} is already known |
+| opening.rs:624 | no sign of {who} here |
+| opening.rs:635 | {who} was alive, and is coming back |
+| opening.rs:642 | something |
+| opening.rs:646 | {who} had died there, of {cause} |
+| opening.rs:827 | coming through the portal |
+| opening.rs:985 | the herb-woman |
+| opening.rs:988 | apprenticed to {master} |
+| opening.rs:997 | the carpenter |
+| opening.rs:998 | apprenticed to {master} |
+| opening.rs:1007 | the smith |
+| opening.rs:1008 | apprenticed to {master} |
+| opening.rs:1024 | the quarry |
+| opening.rs:1025 | apprenticed to {master} |
+| opening.rs:1029 | the baker |
+| opening.rs:1030 | apprenticed to {master} |
+| opening.rs:1142 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2711,13 +2711,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | shrines.rs:261 | shrine rubble |
 | shrines.rs:269 | from the shrine of {from} |
 | shrines.rs:273 | it fell to ruin, untended |
-| siege.rs:148 | by the besiegers |
-| siege.rs:151 | fighting the besiegers |
-| siege.rs:245 | battered |
-| siege.rs:392 | the wall held |
-| siege.rs:393 | driven off |
-| siege.rs:394 | tired of waiting |
-| siege.rs:467 | a ransom |
+| siege.rs:151 | by the besiegers |
+| siege.rs:154 | fighting the besiegers |
+| siege.rs:248 | battered |
+| siege.rs:395 | the wall held |
+| siege.rs:396 | driven off |
+| siege.rs:397 | tired of waiting |
+| siege.rs:470 | a ransom |
 | social.rs:320 | {name}'s family is at feud with theirs |
 | social.rs:322 | they think ill of {name} |
 | social.rs:330 | kept {} to themselves |
@@ -3019,25 +3019,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:395 | a stranger |
 | threat.rs:627 | the last of them went to {} |
 | threat.rs:637 | their family's memory in {} |
-| threat.rs:920 | raided |
-| threat.rs:920 | carried off |
-| threat.rs:1066 | raided |
-| threat.rs:1346 | in a fight with a stranger |
-| threat.rs:1366 | in a fight with a stranger |
-| threat.rs:1540 | here |
-| threat.rs:1544 | east |
-| threat.rs:1545 | north-east |
-| threat.rs:1546 | north |
-| threat.rs:1547 | north-west |
-| threat.rs:1548 | west |
-| threat.rs:1549 | south-west |
-| threat.rs:1550 | south |
-| threat.rs:1551 | south-east |
-| threat.rs:1562 | near |
-| threat.rs:1564 | The strangers from {} are leaving. |
-| threat.rs:1567 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1571 | , told they may eat |
-| threat.rs:1573 | , and have taken {} from the stores |
+| threat.rs:923 | raided |
+| threat.rs:923 | carried off |
+| threat.rs:1069 | raided |
+| threat.rs:1349 | in a fight with a stranger |
+| threat.rs:1369 | in a fight with a stranger |
+| threat.rs:1543 | here |
+| threat.rs:1547 | east |
+| threat.rs:1548 | north-east |
+| threat.rs:1549 | north |
+| threat.rs:1550 | north-west |
+| threat.rs:1551 | west |
+| threat.rs:1552 | south-west |
+| threat.rs:1553 | south |
+| threat.rs:1554 | south-east |
+| threat.rs:1565 | near |
+| threat.rs:1567 | The strangers from {} are leaving. |
+| threat.rs:1570 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1574 | , told they may eat |
+| threat.rs:1576 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traditions.rs:240 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:270 | watching it as a child |
@@ -3996,16 +3996,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:763 | the water was rising |
 | systems/hazards.rs:765 | responded to dangerous water by moving to safety |
 | systems/hazards.rs:766 | they noticed dangerous water |
-| systems/hazards.rs:883 | drowned in the flood |
-| systems/hazards.rs:885 | drowned in the flooded workings |
-| systems/hazards.rs:1183 | from the cold |
-| systems/hazards.rs:1191 | froze |
-| systems/hazards.rs:1210 | below ground |
-| systems/hazards.rs:1215 | hearth |
-| systems/hazards.rs:1217 | roofed, no hearth |
-| systems/hazards.rs:1221 | roofed, open side |
-| systems/hazards.rs:1228 | tent/nest |
-| systems/hazards.rs:1230 | open |
+| systems/hazards.rs:886 | drowned in the flood |
+| systems/hazards.rs:888 | drowned in the flooded workings |
+| systems/hazards.rs:1186 | from the cold |
+| systems/hazards.rs:1194 | froze |
+| systems/hazards.rs:1213 | below ground |
+| systems/hazards.rs:1218 | hearth |
+| systems/hazards.rs:1220 | roofed, no hearth |
+| systems/hazards.rs:1224 | roofed, open side |
+| systems/hazards.rs:1231 | tent/nest |
+| systems/hazards.rs:1233 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |

@@ -154,7 +154,8 @@ pub fn step(w: &mut World) {
         }
         w.agents[k].activity = Activity::Going {
             to: spot,
-            then: Box::new(Activity::Loitering {
+            then: Box::new(Activity::Staying {
+                why: crate::mind::Stay::Praying,
                 ticks_left: 2 * TICKS_PER_HOUR as u32,
             }),
         };

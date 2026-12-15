@@ -797,7 +797,10 @@ fn attempt_escape(w: &mut World, i: usize, to: Option<TilePos>, kind: crate::min
             i,
             crate::mind::Activity::Going {
                 to,
-                then: Box::new(crate::mind::Activity::Loitering { ticks_left: then }),
+                then: Box::new(crate::mind::Activity::Staying {
+                    why: crate::mind::Stay::HigherGround,
+                    ticks_left: then,
+                }),
             },
         );
     }

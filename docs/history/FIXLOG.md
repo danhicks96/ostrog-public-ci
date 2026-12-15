@@ -48,6 +48,19 @@ founding. Later cultures, events and their IDs can therefore differ in a new
 history. Loading a save keeps the recorded sites, cultures and event IDs.
 Only future foundations use the corrected distance.
 
+## 2026-12-15 — Show who reached a gathering (#246)
+
+A walk to a rite, a meeting, a place of prayer or high ground now carries
+its own reason for stopping. Lost people and travelling bands show a wait
+at their destination. These new arrivals change the saved activity and
+digest. A previously saved arrival keeps its original countdown and label.
+
+A society member already by the wall stays there to wait. They are absent
+from the meeting. A member who reaches the meeting spends the old
+twenty-tick pause there. A failed walk never counts as attending. See
+`society_members_reach_the_meeting_before_they_are_counted_there` and
+`an_observance_ring_reads_at_observance` in `activity_reasons`.
+
 ## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
 
 The return card gave everyone the same reading order. The focus handler
