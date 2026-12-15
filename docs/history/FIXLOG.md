@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-15 — Include relationships in the resident report (OST-153, #70)
+
+The soak sampled hours and events but never called the relationship observer. The
+report could show zero frozen ties without checking a single relationship. With
+`--alive` it now checks ties every 30 days and at the end. When given a CSV path
+it records every report key at those checkpoints in a companion file. The final
+report compares the seven measured North Star targets and marks missing samples.
+The daily CSV, simulation choices and technical pass criteria stay the same.
+
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
 A neighbour behind a wall could remember seeing a breakdown and lower their

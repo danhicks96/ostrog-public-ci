@@ -201,7 +201,7 @@ no neighbours. With `--opening` they use Classic arrival. For the new-game defau
 | Command | Options (defaults) | What it does |
 |---|---|---|
 | `run` | `--policy baseline`, `--policy previous`, `--policy v3` or `--policy enhanced` (see [decision policies](AUTONOMY.md)), `--seed 1`, `--ticks 28800` (one game-day) or `--days N`, `--opening`, `--small`, `--save PATH`, `--agents 0`, `--engine steady\|relentless\|whimsical`, `--debug-log PATH` (or env `OSTROG_DEBUG_LOG`: JSON Lines, a header then every decision with its scored options, failed and abandoned plans, and a counter line per game day; 32 MiB cap, then `PATH.1`) | generate a world, run it, print plan failures, open designations, structures, ledger drift, every agent's needs and activity (`STUCK` lines for anyone in one activity over 6,000 ticks), event tallies, digest and ms per tick. With `--agents 0` the world is empty. |
-| `soak` | `--seed 1`, `--days 600`, `--agents 12`, `--csv PATH`, `--ring DIR`, `--save-days 5`, `--opening`, `--wizard-opening` (Missing Seven, Life paths, 5,000 earlier years), `--policy baseline` or `--policy enhanced` (wizard only), `--peoples N` (with `--opening`), `--provision` (without `--opening`: a day's meals each midnight, as `profile --provision`; #369), `--engine steady\|relentless\|whimsical` (which deity paces the soaked world; default steady; #1505), `--alive` (runs the camera director read-only, samples it every 600 ticks and prints `ALIVE key value` lines; OST-868) | long run with per-day metrics (tick p50/p99, stalled people, plan failures, leases expired, ledger drift, memories, chronicle rows, RSS) and a final threshold report; `--peoples` also prints a tally of the peoples' events |
+| `soak` | `--seed 1`, `--days 600`, `--agents 12`, `--csv PATH`, `--ring DIR`, `--save-days 5`, `--opening`, `--wizard-opening` (Missing Seven, Life paths, 5,000 earlier years), `--policy baseline` or `--policy enhanced` (wizard only), `--peoples N` (with `--opening`), `--provision` (without `--opening`: a day's meals each midnight, as `profile --provision`; #369), `--engine steady\|relentless\|whimsical` (which deity paces the soaked world; default steady; #1505), `--alive` (samples the director every 600 ticks and prints [resident measures](../crates/hf-cli/README.md#resident-measures) with available targets. With `--csv`, also writes `STEM.alive.csv` every 30 days and at the end) | long run with per-day metrics (tick p50/p99, stalled people, plan failures, leases expired, ledger drift, memories, chronicle rows, RSS) and a final threshold report; `--peoples` also prints a tally of the peoples' events |
 | `weather` | `--seed 1`, `--days 30` | sky and season changes per day, to find a rainy or snowy hour for a shot |
 | `profile` | `--seed 1`, `--days 60`, `--agents 12`, `--spike-ms 5`, `--provision`, `--mixed` | per-system tick timings and which systems own the spikes; `--provision` stocks meals for the whole party so the load stays at its size, `--mixed` makes the party of every kind at once |
 | `director` | `--seed 7`, `--start 288000`, `--every 1200`, `--frames 30`, `--agents 12` | the camera director's suggestion at each frame, with who is in frame |
@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4444 strings (click to open)</summary>
+<details><summary>4458 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4473,70 +4473,84 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:408 | day_drinking_min |
 | view/alive.rs:409 | day_drinking_max |
 | view/alive.rs:410 | day_drinking_spread |
-| view/alive.rs:1453 | mood_median |
-| view/alive.rs:1454 | mood_p10 |
-| view/alive.rs:1455 | mood_hi |
-| view/alive.rs:1456 | mood_lo |
-| view/alive.rs:1457 | mood_clamped |
-| view/alive.rs:1458 | mood_spread |
-| view/alive.rs:1459 | mood_p25 |
-| view/alive.rs:1460 | mood_p75 |
-| view/alive.rs:1461 | mood_below_m03 |
-| view/alive.rs:1462 | mood_term_needs |
-| view/alive.rs:1463 | mood_term_recent |
-| view/alive.rs:1464 | mood_term_long |
-| view/alive.rs:1465 | mood_term_thoughts |
-| view/alive.rs:1466 | mood_term_temperament |
-| view/alive.rs:1467 | standing_share |
-| view/alive.rs:1468 | unreadable_share |
-| view/alive.rs:1469 | work_share |
-| view/alive.rs:1470 | talk_share |
-| view/alive.rs:1471 | child_standing_share |
-| view/alive.rs:1472 | child_unreadable_share |
-| view/alive.rs:1473 | child_work_share |
-| view/alive.rs:1474 | child_talk_share |
-| view/alive.rs:1475 | adult_standing_share |
-| view/alive.rs:1476 | adult_unreadable_share |
-| view/alive.rs:1477 | adult_work_share |
-| view/alive.rs:1478 | adult_talk_share |
-| view/alive.rs:1479 | day_distance |
-| view/alive.rs:1480 | act_entropy_sd |
-| view/alive.rs:1482 | ties_saturated |
-| view/alive.rs:1486 | ties_hostile |
-| view/alive.rs:1489 | ties_frozen |
-| view/alive.rs:1490 | ties_frozen_max_days |
-| view/alive.rs:1492 | ties_to_dead_share |
-| view/alive.rs:1495 | grief_drop_2d |
-| view/alive.rs:1496 | grief_drop_10d |
-| view/alive.rs:1497 | grief_days |
-| view/alive.rs:1498 | grief_n |
-| view/alive.rs:1499 | cause_repeat |
-| view/alive.rs:1500 | lesson_ignored |
-| view/alive.rs:1501 | ice_deaths |
-| view/alive.rs:1502 | ice_witnesses |
-| view/alive.rs:1503 | ice_witness_return |
-| view/alive.rs:1504 | ice_witness_before |
-| view/alive.rs:1505 | ice_fish |
-| view/alive.rs:1506 | glance_major_n |
-| view/alive.rs:1507 | glance_missed_major |
-| view/alive.rs:1508 | feed_lines_day |
-| view/alive.rs:1509 | feed_folded_day |
-| view/alive.rs:1512 | glance_missed_major_died |
-| view/alive.rs:1513 | glance_missed_major_captured |
-| view/alive.rs:1514 | glance_missed_major_broke |
-| view/alive.rs:1515 | glance_missed_major_exiled |
-| view/alive.rs:1516 | glance_missed_major_born |
-| view/alive.rs:1517 | glance_missed_major_paired |
-| view/alive.rs:1518 | glance_missed_major_returned |
-| view/alive.rs:1522 | work_top_family_share |
-| view/alive.rs:1523 | work_top_family_n |
-| view/alive.rs:1526 | day_people |
-| view/alive.rs:1531 | want_hours |
-| view/alive.rs:1532 | want_lift_share |
-| view/alive.rs:1638 | children |
-| view/alive.rs:1643 | adults |
-| view/alive.rs:1664 | {name}_bottom |
-| view/alive.rs:1666 | {name}_top |
+| view/alive.rs:714 | mood_hi |
+| view/alive.rs:715 | mood_clamped |
+| view/alive.rs:716 | grief_drop_10d |
+| view/alive.rs:717 | standing_share |
+| view/alive.rs:718 | work_share |
+| view/alive.rs:719 | ties_saturated |
+| view/alive.rs:720 | ties_frozen |
+| view/alive.rs:1329 | mood_hi |
+| view/alive.rs:1329 | mood_clamped |
+| view/alive.rs:1330 | work_share |
+| view/alive.rs:1330 | standing_share |
+| view/alive.rs:1331 | grief_drop_10d |
+| view/alive.rs:1332 | ties_saturated |
+| view/alive.rs:1333 | ties_frozen |
+| view/alive.rs:1486 | mood_median |
+| view/alive.rs:1487 | mood_p10 |
+| view/alive.rs:1488 | mood_hi |
+| view/alive.rs:1489 | mood_lo |
+| view/alive.rs:1490 | mood_clamped |
+| view/alive.rs:1491 | mood_spread |
+| view/alive.rs:1492 | mood_p25 |
+| view/alive.rs:1493 | mood_p75 |
+| view/alive.rs:1494 | mood_below_m03 |
+| view/alive.rs:1495 | mood_term_needs |
+| view/alive.rs:1496 | mood_term_recent |
+| view/alive.rs:1497 | mood_term_long |
+| view/alive.rs:1498 | mood_term_thoughts |
+| view/alive.rs:1499 | mood_term_temperament |
+| view/alive.rs:1500 | standing_share |
+| view/alive.rs:1501 | unreadable_share |
+| view/alive.rs:1502 | work_share |
+| view/alive.rs:1503 | talk_share |
+| view/alive.rs:1504 | child_standing_share |
+| view/alive.rs:1505 | child_unreadable_share |
+| view/alive.rs:1506 | child_work_share |
+| view/alive.rs:1507 | child_talk_share |
+| view/alive.rs:1508 | adult_standing_share |
+| view/alive.rs:1509 | adult_unreadable_share |
+| view/alive.rs:1510 | adult_work_share |
+| view/alive.rs:1511 | adult_talk_share |
+| view/alive.rs:1512 | day_distance |
+| view/alive.rs:1513 | act_entropy_sd |
+| view/alive.rs:1515 | ties_saturated |
+| view/alive.rs:1519 | ties_hostile |
+| view/alive.rs:1522 | ties_frozen |
+| view/alive.rs:1523 | ties_frozen_max_days |
+| view/alive.rs:1525 | ties_to_dead_share |
+| view/alive.rs:1528 | grief_drop_2d |
+| view/alive.rs:1529 | grief_drop_10d |
+| view/alive.rs:1530 | grief_days |
+| view/alive.rs:1531 | grief_n |
+| view/alive.rs:1532 | cause_repeat |
+| view/alive.rs:1533 | lesson_ignored |
+| view/alive.rs:1534 | ice_deaths |
+| view/alive.rs:1535 | ice_witnesses |
+| view/alive.rs:1536 | ice_witness_return |
+| view/alive.rs:1537 | ice_witness_before |
+| view/alive.rs:1538 | ice_fish |
+| view/alive.rs:1539 | glance_major_n |
+| view/alive.rs:1540 | glance_missed_major |
+| view/alive.rs:1541 | feed_lines_day |
+| view/alive.rs:1542 | feed_folded_day |
+| view/alive.rs:1545 | glance_missed_major_died |
+| view/alive.rs:1546 | glance_missed_major_captured |
+| view/alive.rs:1547 | glance_missed_major_broke |
+| view/alive.rs:1548 | glance_missed_major_exiled |
+| view/alive.rs:1549 | glance_missed_major_born |
+| view/alive.rs:1550 | glance_missed_major_paired |
+| view/alive.rs:1551 | glance_missed_major_returned |
+| view/alive.rs:1555 | work_top_family_share |
+| view/alive.rs:1556 | work_top_family_n |
+| view/alive.rs:1559 | day_people |
+| view/alive.rs:1564 | want_hours |
+| view/alive.rs:1565 | want_lift_share |
+| view/alive.rs:1671 | children |
+| view/alive.rs:1676 | adults |
+| view/alive.rs:1697 | {name}_bottom |
+| view/alive.rs:1699 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
