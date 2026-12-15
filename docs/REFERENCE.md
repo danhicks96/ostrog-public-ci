@@ -9582,7 +9582,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 <!-- BEGIN GENERATED: bridge -->
 <!-- Written by tools/docs/readme_tables.py; edit the code, then rerun it. -->
 
-`SimHost.agents()` sends 25 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 25.
+`SimHost.agents()` sends 26 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 26.
 
 | index | expression in lib.rs | meaning |
 |---|---|---|
@@ -9611,6 +9611,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 | 22 | `a.people.0 as i32` | the person's species in the library (species.rs; SimHost.species_art says how each is drawn) |
 | 23 | `from.z` | The level the step began on (#324): a change of level is drawn as a climb or a drop |
 | 24 | `emote` | activity emote (#192, WP-08 8.4): 0 none, else an item kind + 1 (the work's own tool icon over the head, entity_layer.gd, at 1.75x zoom or closer) |
+| 25 | `mood_cue` | 0 none (animals and the dead), 1 miserable, 2 low, 3 content, 4 cheerful, 5 within 0.1 of the breaking threshold or above it |
 
 <!-- END GENERATED: bridge -->
 

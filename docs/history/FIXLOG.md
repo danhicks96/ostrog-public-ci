@@ -12,6 +12,17 @@ existing state and changes no sleep decisions or saved fields.
 Guards include `room_phrase_reads_the_room` and
 `test_person_inspection_shows_their_room`.
 
+## 2026-12-15 — Send each person's mood with the drawing data (#209)
+
+Inspection could describe a person's mood but the renderer never received
+it. Field 25 now carries the same mood band, with a separate cue when the
+person is within 0.1 of their breaking threshold or above it. Animals and
+the dead get zero. The earlier fields stay in place. The bridge and client
+must agree on 26 integers per row. The change adds no saved fields.
+
+Guarded by `agent_row_carries_mood_band` and
+`test_agent_mood_cues_keep_neighbouring_rows_aligned`.
+
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
 War and beasts could empty a settlement after its residents had already taken
