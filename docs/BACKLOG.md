@@ -4354,7 +4354,7 @@ Inner life and the watcher. OST-262 to a related item need these as the before n
 
 ### OST-262 · An early riser cannot get up before 06:00: the wake rule uses one clock for all
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1295](https://github.com/danhicks96/ostrog-public-ci/pull/1295)
 
 Inner life and the watcher. A few people up at 04:30 lighting the fire is the first sign of a personality in the morning. Tracking issue: [#412](https://github.com/danhicks96/ostrog-public-ci/issues/412).
 
