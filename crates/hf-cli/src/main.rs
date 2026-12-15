@@ -1,5 +1,7 @@
 //! ostrog: headless CLI for running, digesting, saving and soaking worlds.
 
+mod opening_pace;
+
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -85,6 +87,13 @@ enum Cmd {
         /// world, with the world's history before it (--agents is then ignored).
         #[arg(long)]
         opening: bool,
+        /// Use the wizard's Missing Seven defaults. Emits an OPENING JSON record on stderr.
+        /// Add --alive for the first three days of observations.
+        #[arg(long, conflicts_with_all = ["opening", "peoples", "provision", "agents"])]
+        wizard_opening: bool,
+        /// Decision rules for --wizard-opening (default baseline).
+        #[arg(long, requires = "wizard_opening", conflicts_with_all = ["opening", "peoples", "provision", "agents"], value_parser = ["baseline", "enhanced"])]
+        policy: Option<String>,
         /// With --opening: draw this many peoples of the land (the wizard's count; the MP
         /// review soaks worlds of sixteen).
         #[arg(long)]
@@ -318,6 +327,21 @@ fn main() -> Result<()> {
                 ("small".into(), small.to_string()),
                 ("opening".into(), opening.to_string()),
                 ("agents".into(), agents.to_string()),
+            ]),
+            Cmd::Soak {
+                wizard_opening: true,
+                engine,
+                policy,
+                ..
+            } => Some(vec![
+                ("command".into(), "soak".into()),
+                ("engine".into(), engine.to_string()),
+                ("opening".into(), "true".into()),
+                ("wizard_opening".into(), "true".into()),
+                (
+                    "policy".into(),
+                    policy.as_deref().unwrap_or("baseline").into(),
+                ),
             ]),
             Cmd::Soak {
                 engine,
@@ -622,8 +646,21 @@ fn main() -> Result<()> {
             provision,
             engine,
             alive,
+            wizard_opening,
+            policy,
         } => soak(
-            seed, days, agents, csv, ring, save_days, opening, peoples, provision, engine, alive,
+            seed,
+            days,
+            agents,
+            csv,
+            ring,
+            save_days,
+            opening,
+            peoples,
+            provision,
+            engine,
+            alive,
+            wizard_opening.then_some(policy.as_deref().unwrap_or("baseline")),
         )?,
         Cmd::Weather { seed, days } => {
             let mut last = None;
@@ -1811,9 +1848,14 @@ fn soak(
     provision: bool,
     engine: hf_sim::engine::Engine,
     alive: bool,
+    wizard_policy: Option<&str>,
 ) -> Result<()> {
     use hf_sim::time::TICKS_PER_DAY;
-    let world = soak_world(seed, agents, opening, peoples, provision, engine);
+    let world = match wizard_policy {
+        Some(policy) => opening_pace::wizard(seed, engine, policy),
+        None => soak_world(seed, agents, opening, peoples, provision, engine),
+    };
+    let mut pace = (alive && wizard_policy.is_some()).then(|| opening_pace::Pace::new(&world));
     let provision = provision && !opening;
     let mut world = world;
     let piles = provision_piles(&mut world, provision);
@@ -1863,6 +1905,9 @@ fn soak(
                 samples.push(t0.elapsed().as_secs_f64() * 1000.0);
                 if alive {
                     let _ = alive_observe(&mut alive_tally, &mut director, &s.world);
+                    if let Some(p) = &mut pace {
+                        p.observe(&s.world);
+                    }
                 }
                 for e in &s.world.last_events {
                     if TALLIED.contains(&e.kind_name()) {
@@ -2091,6 +2136,28 @@ fn soak(
                 eprintln!("ALIVE_HOURS {} {}", id.0, h.join(" "));
             }
         }
+    }
+    if let Some(requested) = wizard_policy {
+        let w = &s.world;
+        let policy = if w.policy.is_baseline() {
+            "baseline"
+        } else if w.policy == hf_sim::policy::DecisionPolicy::enhanced() {
+            "enhanced"
+        } else {
+            anyhow::bail!("wizard opening used an unrecognized decision policy");
+        };
+        anyhow::ensure!(
+            requested == policy,
+            "wizard decision policy differs from the requested preset"
+        );
+        let report = serde_json::json!({
+            "revision": hf_sim::debuglog::COMMIT, "seed": seed,
+            "setup": w.meta.setup, "policy": policy, "policy_version": w.policy.version,
+            "threads": hf_sim::par::threads(), "days": days, "window_days": days.min(3),
+            "digest": digest::digest(w), "chronicle_rows": s.chronicle.count()?,
+            "pace": pace.as_ref().map(opening_pace::Pace::report),
+        });
+        eprintln!("OPENING {report}");
     }
     let ok = stall_pct_overall < 1.0
         && drift_days == 0
