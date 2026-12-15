@@ -4382,7 +4382,7 @@ Inner life. Some people need nine hours and some get by on six and a half. Track
 
 ### OST-265 · Nobody is ever described as an early riser or one who keeps late
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1298](https://github.com/danhicks96/ostrog-public-ci/pull/1298)
 
 Watcher. The inspect panel should name what the watcher can now see in the mornings. Tracking issue: [#422](https://github.com/danhicks96/ostrog-public-ci/issues/422).
 
