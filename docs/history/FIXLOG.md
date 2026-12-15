@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
+
+A neighbour behind a wall could remember seeing a breakdown and lower their
+opinion of the person involved. The observer used distance and wakefulness alone.
+The thought, memory and relationship change now share the existing witness check
+and the person's current sight range. Someone woken by a cry on this tick misses
+the sight. A recent breakdown still suppresses only the thought. The staged
+event tests in `break_witness.rs` run the event flush, hearing and observation
+steps. They leave the onset of breakdowns, death, news and grief unchanged.
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
