@@ -2652,7 +2652,7 @@ Every later slice of a related item changes who decides. That is the maintainer'
 
 ### OST-825 · The planner's intentions are invisible until they are orders: write them as suggestions too, in shadow
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1382](https://github.com/danhicks96/ostrog-public-ci/pull/1382)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1382](https://github.com/danhicks96/ostrog-public-ci/pull/1382)
 
 A shadow list lets each later slice switch one kind from posting to adoption, with nothing else changing. Tracking issue: [#295](https://github.com/danhicks96/ostrog-public-ci/issues/295).
 
