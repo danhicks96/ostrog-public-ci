@@ -15,6 +15,19 @@ A person on the night watch has their own label too. See
 `goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
 and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
 
+## 2026-12-15 — Tell how long a shelter builder slept rough (#23)
+
+On seed 4830, Saeousin finished a personal lean-to after four nights
+on the ground. The same short line appeared for a communal lean-to.
+The completion now records the builder's run of rough nights when
+they finish a sleeping place for themselves. A personal bed also
+rates a notable line. A communal order keeps its usual wording.
+
+Keep a single build event so the tile, builder, date and event ID
+stay together. Its optional count survives a later good sleep and
+the loss of the shelter. Older records have no count. A zero count
+makes no claim of a rough night. See `tests/narrate_aims.rs`.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection

@@ -1036,6 +1036,7 @@ fn apply_effect(
                 Severity::Trace,
                 EventKind::Built {
                     made: None,
+                    shelter_nights: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1055,6 +1056,7 @@ fn apply_effect(
                 Severity::Trace,
                 EventKind::Built {
                     made: None,
+                    shelter_nights: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1095,6 +1097,7 @@ fn apply_effect(
                 Severity::Trace,
                 EventKind::Built {
                     made: None,
+                    shelter_nights: None,
                     agent: who,
                     structure: sid,
                     at: pos,
@@ -1196,6 +1199,13 @@ fn apply_effect(
                 crate::systems::learn::witnessed(w, i, crate::mind::Technique::Shoring);
             }
             let sid = w.alloc_structure_id();
+            // Only a personal sleeping place names its intended occupant.
+            let owner = if w.policy.projects && kind.is_sleeping_place() {
+                d.owner
+            } else {
+                None
+            };
+            let shelter_nights = (owner == Some(who)).then_some(w.agents[i].rough_nights);
             w.structures.push(Structure {
                 id: sid,
                 kind,
@@ -1204,13 +1214,7 @@ fn apply_effect(
                 progress: 1.0,
                 active: kind.emits_light(),
                 condition: 1.0,
-                // A communal bed remains unclaimed. The personal proposal
-                // already names its occupant and costs the same materials.
-                owner: if w.policy.projects && kind.is_sleeping_place() {
-                    d.owner
-                } else {
-                    None
-                },
+                owner,
                 quality: d
                     .requirements
                     .first()
@@ -1222,6 +1226,7 @@ fn apply_effect(
             // Furniture is not news on its own; a hearth or a workshop is.
             use StructureKind as K;
             let sev = match kind {
+                K::Bed if shelter_nights.is_some() => Severity::Notable,
                 K::Stockpile
                 | K::Bed
                 | K::Table
@@ -1241,6 +1246,7 @@ fn apply_effect(
                 sev,
                 EventKind::Built {
                     made: Some(kind),
+                    shelter_nights,
                     agent: who,
                     structure: sid,
                     at: pos,
