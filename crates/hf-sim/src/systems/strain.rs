@@ -231,40 +231,32 @@ pub fn observe(w: &mut World) {
             EventKind::Broke { agent, .. } => {
                 let at = e.at;
                 if let Some(at) = at {
-                    let witnesses: Vec<AgentId> = w
-                        .agents
-                        .iter()
-                        .filter(|a| {
-                            a.alive
-                                && a.id != *agent
-                                && a.species == Species::Person
-                                && a.pos.dist(at) <= 8
-                                && a.pos.z == at.z
-                                && !a.activity.is_asleep()
-                        })
-                        .map(|a| a.id)
-                        .collect();
-                    for wit in witnesses {
-                        // #237: someone who broke down lately is not set off again by seeing
-                        // another (the cascade was a quarter of all stress).
-                        let lately = w.agents.iter().find(|a| a.id == wit).is_some_and(|a| {
-                            a.last_break != 0
-                                && tick.saturating_sub(a.last_break) < 2 * TICKS_PER_DAY
-                        });
-                        if !lately {
-                            add(w, wit, ThoughtKind::SawBreak, src);
+                    // Hearing a disturbance is distinct from seeing who broke down.
+                    for i in crate::mind::perception::witnesses(w, at, 8, false) {
+                        let a = &w.agents[i];
+                        if a.id == *agent {
+                            continue;
                         }
-                        if let Some(i) = w.agents.iter().position(|a| a.id == wit) {
-                            w.agents[i].remember(
-                                tick,
-                                MemKind::Company,
-                                Subject::Person(*agent),
-                                -0.5,
-                                0.7,
-                                src,
-                            );
-                            w.agents[i].relate(*agent, -0.1, 0.05, tick);
+                        let sight = super::perceive::sight_radius(w, a, tick);
+                        if sight == 0 || a.pos.dist(at) > sight {
+                            continue;
                         }
+                        let a = &mut w.agents[i];
+                        // #237: recent breaks suppress the thought, but the encounter still counts.
+                        if a.last_break == 0
+                            || tick.saturating_sub(a.last_break) >= 2 * TICKS_PER_DAY
+                        {
+                            a.thoughts.add(ThoughtKind::SawBreak, tick, src);
+                        }
+                        a.remember(
+                            tick,
+                            MemKind::Company,
+                            Subject::Person(*agent),
+                            -0.5,
+                            0.7,
+                            src,
+                        );
+                        a.relate(*agent, -0.1, 0.05, tick);
                     }
                 }
             }

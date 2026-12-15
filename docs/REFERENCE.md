@@ -4238,25 +4238,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:476 | hunger |
-| systems/strain.rs:477 | thirst |
-| systems/strain.rs:478 | weariness |
-| systems/strain.rs:479 | cold |
-| systems/strain.rs:480 | loneliness |
-| systems/strain.rs:481 | discomfort |
-| systems/strain.rs:693 | hunger |
-| systems/strain.rs:731 | from {} |
-| systems/strain.rs:735 | because they were {} |
-| systems/strain.rs:739 | from {n} |
-| systems/strain.rs:818 | eaten in a binge |
-| systems/strain.rs:886 | set by {name} in a rage |
-| systems/strain.rs:980 | wondered where {who} is |
-| systems/strain.rs:981 | the rest of the party is not here |
-| systems/strain.rs:1004 | starting a fight |
-| systems/strain.rs:1052 | in a fight |
-| systems/strain.rs:1077 | in a fight |
-| systems/strain.rs:1147 | {}'s {} |
-| systems/strain.rs:1189 | breaking the {label} |
+| systems/strain.rs:468 | hunger |
+| systems/strain.rs:469 | thirst |
+| systems/strain.rs:470 | weariness |
+| systems/strain.rs:471 | cold |
+| systems/strain.rs:472 | loneliness |
+| systems/strain.rs:473 | discomfort |
+| systems/strain.rs:685 | hunger |
+| systems/strain.rs:723 | from {} |
+| systems/strain.rs:727 | because they were {} |
+| systems/strain.rs:731 | from {n} |
+| systems/strain.rs:810 | eaten in a binge |
+| systems/strain.rs:878 | set by {name} in a rage |
+| systems/strain.rs:972 | wondered where {who} is |
+| systems/strain.rs:973 | the rest of the party is not here |
+| systems/strain.rs:996 | starting a fight |
+| systems/strain.rs:1044 | in a fight |
+| systems/strain.rs:1069 | in a fight |
+| systems/strain.rs:1139 | {}'s {} |
+| systems/strain.rs:1181 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -9602,7 +9602,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 <!-- BEGIN GENERATED: bridge -->
 <!-- Written by tools/docs/readme_tables.py; edit the code, then rerun it. -->
 
-`SimHost.agents()` sends 25 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 25.
+`SimHost.agents()` sends 26 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 26.
 
 | index | expression in lib.rs | meaning |
 |---|---|---|
@@ -9631,6 +9631,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 | 22 | `a.people.0 as i32` | the person's species in the library (species.rs; SimHost.species_art says how each is drawn) |
 | 23 | `from.z` | The level the step began on (#324): a change of level is drawn as a climb or a drop |
 | 24 | `emote` | activity emote (#192, WP-08 8.4): 0 none, else an item kind + 1 (the work's own tool icon over the head, entity_layer.gd, at 1.75x zoom or closer) |
+| 25 | `mood_cue` | 0 none (animals and the dead), 1 miserable, 2 low, 3 content, 4 cheerful, 5 within 0.1 of the breaking threshold or above it |
 
 <!-- END GENERATED: bridge -->
 
