@@ -359,3 +359,97 @@ fn ledger_zero_drift_default_world() {
     let drift = ledger_ok(&w);
     assert!(drift.is_empty(), "ledger drift after three days: {drift:?}");
 }
+
+#[test]
+fn a_busy_or_unplannable_cook_order_is_a_wait() {
+    use hf_sim::{
+        mind::{Known, Stay},
+        systems::{act, decide},
+        view::day_shape::DayShape,
+    };
+    // Same cook, supply and job. Change only the lease or the knowledge of the meat.
+    for reason in [None, Some("work busy"), Some("work not planned")] {
+        let mut w = meadow(1534);
+        let ids = w.found_party(2);
+        w.designations.clear();
+        w.items.retain(|it| !it.kind.is_food());
+        let cook = ids[0];
+        let i = w.agents.iter().position(|a| a.id == cook).unwrap();
+        let at = TilePos::new(30, 30, 2);
+        let hearth = at.offset(0, -2, 0);
+        w.place_structure(StructureKind::Hearth, hearth, Material::STONE_BLOCK, true);
+        let station = ResKey::Station(w.structures.last().unwrap().id);
+        let raw = at.offset(-1, 0, 0);
+        w.drop_item(ItemKind::RawMeat, 1, raw);
+        let item = w.items.last().unwrap().id;
+        let did = post(&mut w, DesignationKind::Cook, hearth, vec![], 200);
+        let now = w.tick();
+        let a = &mut w.agents[i];
+        a.pos = at;
+        a.from = at;
+        a.path.clear();
+        a.activity = Activity::Idle;
+        a.idle_ticks = 0;
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 1.0;
+        a.needs.warmth = 1.0;
+        a.needs.social = 1.0;
+        if reason != Some("work not planned") {
+            a.knowledge
+                .note(Known::Item(item), raw, now, ItemKind::RawMeat as u16);
+        }
+        let other = w.agents.iter_mut().find(|a| a.id == ids[1]).unwrap();
+        other.activity = Activity::Loitering { ticks_left: 500 };
+        if reason == Some("work busy") {
+            assert!(w.reservations.acquire_all(ids[1], &[station], now + 500));
+        }
+        w.ensure_nav();
+        decide::step(&mut w);
+        let Some(reason) = reason else {
+            assert!(
+                matches!(&w.agents[i].activity, Activity::Working { plan } if plan.designation == did),
+                "{:?}",
+                w.agents[i].activity
+            );
+            assert_eq!(w.reservations.holder(station), Some(cook));
+            continue;
+        };
+        let busy = reason == "work busy";
+        assert_eq!(w.reservations.holder(station), busy.then_some(ids[1]));
+        assert!(w.reservations.held_by(cook).is_empty());
+        assert_eq!(w.designations[0].failures, u32::from(!busy));
+        assert_eq!(
+            w.agents[i].work_cooldowns.get(&did.0),
+            Some(&(now + TICKS_PER_HOUR / 4))
+        );
+        assert_eq!(
+            w.agents[i].activity,
+            Activity::Staying {
+                why: Stay::Waiting,
+                ticks_left: 40
+            },
+            "{reason}"
+        );
+        let mut day = DayShape::new();
+        day.observe_failure(cook, reason);
+        for _ in 0..40 {
+            act::step(&mut w);
+            day.observe_tick(&w);
+            w.meta.tick += 1;
+        }
+        assert_eq!(w.agents[i].activity, Activity::Idle);
+        let report = day.report();
+        let ticks =
+            |name| (report.after_failure(reason, name) * TICKS_PER_HOUR as f64).round() as u32;
+        assert_eq!(
+            (
+                ticks("waiting"),
+                ticks("idle"),
+                ticks("loitering"),
+                ticks("blocked")
+            ),
+            (39, 1, 0, 0)
+        );
+    }
+}
