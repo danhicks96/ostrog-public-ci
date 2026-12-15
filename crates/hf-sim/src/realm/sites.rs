@@ -413,10 +413,10 @@ impl Realm {
             let parent_culture = self.sites[pid as usize].culture;
             let home = self.peoples[people as usize].homeland;
             let n = self.map_size.max(1);
-            let d = ((region % n) as i64 - (home % n) as i64)
-                .abs()
-                .max((region / n) as i64 - (home / n) as i64)
-                .unsigned_abs() as usize;
+            // Diagonal steps cover both axes, so the longer offset sets the distance.
+            let dx = (region % n).abs_diff(home % n);
+            let dy = (region / n).abs_diff(home / n);
+            let d = dx.max(dy);
             let homeland_culture = parent_culture == people;
             let mut culture = parent_culture;
             if d >= super::culture::SPLIT_DISTANCE
@@ -557,6 +557,25 @@ impl Realm {
             }
         }
         best.map(|b| b.1)
+    }
+
+    /// Both generation and play must finish the year before publishing its rows.
+    pub(super) fn advance_year(&mut self, seed: u64, m: &RealmMap, out: &mut Vec<RealmEvent>) {
+        let first = out.len();
+        self.step(seed, m, out);
+        super::figures::step(self, m.size, first, out);
+        super::war::step(self, m.size, out);
+        super::relations::step(self, m, first, out);
+        super::beasts::step(self, m, out);
+        // Generated years start clean. A running world can also contain an
+        // unresolved loss from a save made before the final pass existed.
+        if self.arrived > 0
+            || out[first..]
+                .iter()
+                .any(|e| matches!(e.kind, RealmEventKind::Ended { .. }))
+        {
+            super::figures::resettle(self, out);
+        }
     }
 
     /// One year for every living site.
@@ -769,11 +788,7 @@ pub fn run_with(
     }
     for _ in 0..years {
         let first = out.len();
-        realm.step(seed, m, &mut out);
-        super::figures::step(&mut realm, m.size, first, &mut out);
-        super::war::step(&mut realm, m.size, &mut out);
-        super::relations::step(&mut realm, m, first, &mut out);
-        super::beasts::step(&mut realm, m, &mut out);
+        realm.advance_year(seed, m, &mut out);
         // Each culture's stories of the year (P8), pointing at the rows by their place in the
         // history until the chronicle gives them ids (stories::remap).
         let rows: Vec<(crate::ids::EventId, RealmEvent)> = out[first..]
@@ -838,3 +853,6 @@ impl Realm {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

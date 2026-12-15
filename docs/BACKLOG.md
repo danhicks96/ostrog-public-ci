@@ -210,7 +210,7 @@ Tracking issue: [#313](https://github.com/danhicks96/ostrog-public-ci/issues/313
 
 ### OST-1528 · Account for residents when a settlement ends
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1270](https://github.com/danhicks96/ostrog-public-ci/pull/1270)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1270](https://github.com/danhicks96/ostrog-public-ci/pull/1270)
 
 Tracking issue: [#1114](https://github.com/danhicks96/ostrog-public-ci/issues/1114).
 
@@ -218,7 +218,7 @@ Tracking issue: [#1114](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1529 · Measure culture splits equally in every direction
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1267](https://github.com/danhicks96/ostrog-public-ci/pull/1267)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1267](https://github.com/danhicks96/ostrog-public-ci/pull/1267)
 
 Tracking issue: [#1115](https://github.com/danhicks96/ostrog-public-ci/issues/1115).
 
@@ -242,7 +242,7 @@ Tracking issue: [#406](https://github.com/danhicks96/ostrog-public-ci/issues/406
 
 ### OST-1532 · Give a pause a saved reason and plain words
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1288](https://github.com/danhicks96/ostrog-public-ci/pull/1288)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the first data step in OST-283. Coordinate the availability rules with OST-284 before changing the shared activity code. Keep OST-283 open for all producers, the census and the full comparisons.
 
@@ -2554,7 +2554,7 @@ Watcher: a meal at a table should look like one. Tracking issue: [#282](https://
 
 ### OST-822 · The inspect panel never says what someone's room is like
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1291](https://github.com/danhicks96/ostrog-public-ci/pull/1291)
 
 Watcher: "sleeps in a cramped, dirty room" is a line that makes a house worth clicking. Tracking issue: [#285](https://github.com/danhicks96/ostrog-public-ci/issues/285).
 
@@ -4354,7 +4354,7 @@ Inner life and the watcher. OST-262 to a related item need these as the before n
 
 ### OST-262 · An early riser cannot get up before 06:00: the wake rule uses one clock for all
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life and the watcher. A few people up at 04:30 lighting the fire is the first sign of a personality in the morning. Tracking issue: [#412](https://github.com/danhicks96/ostrog-public-ci/issues/412).
 
@@ -4517,7 +4517,7 @@ Inner life and watcher. In The Sims, every interaction has its own name and anim
 
 ### OST-284 · Twelve systems decide who is free with their own hand-written lists of activities
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1273](https://github.com/danhicks96/ostrog-public-ci/pull/1273)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1273](https://github.com/danhicks96/ostrog-public-ci/pull/1273)
 
 Every later slice that adds an activity (OST-285-a related item, the OST-286 leisure) would otherwise have to find and edit these lists by hand. A missed one changes who comes to an observance without anyone noticing. Tracking issue: [#458](https://github.com/danhicks96/ostrog-public-ci/issues/458).
 

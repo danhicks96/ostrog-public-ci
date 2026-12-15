@@ -12,6 +12,21 @@ existing state and changes no sleep decisions or saved fields.
 Guards include `room_phrase_reads_the_room` and
 `test_person_inspection_shows_their_room`.
 
+## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
+
+War and beasts could empty a settlement after its residents had already taken
+their turn. Finish both generated and live years by moving each remaining
+resident to a living parent settlement on the same layer, or recording a death
+if there is nowhere to go. Keep deaths already recorded. A parent lost later
+that year cannot receive anyone.
+
+Legends dates events from arrival and marks an unresolved home in an older
+world as unknown until the next yearly step. Keep the saved map width on
+reload so region IDs still point to the same places. New histories can differ
+in the order of same-year records, later births and deaths. Existing records
+and their IDs stay in place. The regression follows one person through a war,
+a save, and the loss of their next home, and checks a beast attack separately.
+
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
 Catch Up could highlight a moment without showing what came before it.
@@ -20,6 +35,18 @@ Life & ties can show two sequences from the same read-only query.
 The end of a Catch Up sequence must already have an individual detail on the card.
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
+
+## 2026-12-15 — Count distance north when founding a settlement (#1115)
+
+The northward difference stayed negative when measuring distance from the
+homeland. Take the larger absolute difference on the two axes. The cutoff stays
+at 24 regions. A child of a culture that has already split still inherits it.
+
+On a 96 by 96 map with seed 1, the first changed row is in year 451. Site 566
+is 24 regions due north of home. It now records the split from culture 0 at
+founding. Later cultures, events and their IDs can therefore differ in a new
+history. Loading a save keeps the recorded sites, cultures and event IDs.
+Only future foundations use the corrected distance.
 
 ## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
 
