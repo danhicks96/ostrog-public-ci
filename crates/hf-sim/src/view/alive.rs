@@ -188,7 +188,8 @@ fn slot(a: &Activity) -> usize {
         Activity::Foraging { .. } => 3,
         Activity::Sleeping { .. } => SLEEPING,
         Activity::Talking { .. } => TALKING,
-        Activity::Loitering { .. } => LOITERING,
+        // Both use the standing pose. Keep the reason on the activity itself.
+        Activity::Loitering { .. } | Activity::Staying { .. } => LOITERING,
         Activity::Wandering { .. } => 7,
         Activity::Working { .. } => WORKING,
         Activity::Drinking { .. } => 9,

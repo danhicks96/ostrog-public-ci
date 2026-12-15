@@ -39,6 +39,17 @@ class VanishedSourceTest(unittest.TestCase):
             f"warnings were: {self.rt.WARNINGS}",
         )
 
+    def test_stays_show_both_the_short_name_and_the_inspect_text(self):
+        path = self.write("activity.rs", """
+            fn name() { match a { Activity::Idle => "idle", Activity::Staying { why, .. } => why.words().0 } }
+            fn describe() { match a { Activity::Idle => "standing about", Activity::Staying { why, .. } => why.words().1 } }
+            fn words() { match why { Self::Warming => ("warming", "warming by the fire"), Self::Dazed => ("dazed", "dazed") } }
+        """)
+        text = self.rt.activity_strings(self.rt.RustFile(str(path)))
+        self.assertIn("| Idle | standing about |", text)
+        self.assertIn("| Warming | warming | warming by the fire |", text)
+        self.assertIn("| Dazed | dazed | dazed |", text)
+
     def test_missing_agent_stride_const_warns(self):
         self.write(
             "crates/hf-godot/src/lib.rs",

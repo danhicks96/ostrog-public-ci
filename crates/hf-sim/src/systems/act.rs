@@ -73,7 +73,12 @@ pub fn step(w: &mut World) {
                         fail(w, i, "the shelter was no longer usable");
                     } else if a.pos == to || a.pos.dist(to) <= 1 {
                         let a = &mut w.agents[i];
-                        if w.policy.learning && matches!(*then, Activity::Loitering { .. }) {
+                        if w.policy.learning
+                            && matches!(
+                                *then,
+                                Activity::Loitering { .. } | Activity::Staying { .. }
+                            )
+                        {
                             crate::experience::checked(a, to, tick, w.policy.version >= 4);
                         }
                         a.activity = *then;
@@ -189,14 +194,23 @@ pub fn step(w: &mut World) {
                 crate::systems::strain::smash(w, i, Some((at, over)));
             }
             Activity::Giving { to, item, tries } => give(w, i, to, item, tries),
-            Activity::Loitering { ticks_left } => {
-                let watching = w.agents[i]
+            Activity::Loitering { ticks_left } | Activity::Staying { ticks_left, .. } => {
+                let watching = matches!(
+                    w.agents[i].activity,
+                    Activity::Loitering { .. }
+                        | Activity::Staying {
+                            why: crate::mind::Stay::LookingAbout,
+                            ..
+                        }
+                ) && w.agents[i]
                     .intent
                     .active
                     .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
                 if ticks_left <= 1 || (watching && !still_watching(w, i)) {
                     finish(w, i, 0);
-                } else if let Activity::Loitering { ticks_left } = &mut w.agents[i].activity {
+                } else if let Activity::Loitering { ticks_left }
+                | Activity::Staying { ticks_left, .. } = &mut w.agents[i].activity
+                {
                     *ticks_left -= 1;
                 }
             }
@@ -542,10 +556,7 @@ pub fn step(w: &mut World) {
                 // Face each other; the partner joins if free.
                 let (pi, pj) = (w.agents[i].pos, w.agents[j].pos);
                 w.agents[i].facing = crate::agents::Agent::facing_toward(pi, pj);
-                if matches!(
-                    w.agents[j].activity,
-                    Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. }
-                ) {
+                if w.agents[j].activity.is_free_to_walk_off() {
                     if w.policy.cooperation {
                         // A willing listener may set aside a stroll, never finish it by talking.
                         crate::intent::failed(w, j, Outcome::Interrupted);

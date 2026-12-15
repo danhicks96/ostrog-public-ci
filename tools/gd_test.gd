@@ -360,6 +360,29 @@ func test_underground_stage_contains_gallery_water() -> void:
 	check(((water >> 24) & 3) != 0, "the demo gallery contains its deterministic review water")
 	sim.free()
 
+func test_person_inspection_shows_their_room() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var agents := sim.agents()
+	var found := false
+	for i in range(0, agents.size(), WorldView.AGENT_STRIDE):
+		if agents[i + 4] != 0:
+			continue
+		var d: Dictionary = sim.inspect(agents[i])
+		if d.is_empty():
+			continue
+		found = true
+		check(d.has("room") and d["room"] == "", "no invented room before sleeping in a bed")
+		var main := preload("res://scripts/main.gd").new()
+		var heading := main._inspection_heading(d)
+		check(heading.ends_with(String(d["activity"]) + "\n"), "no blank line for a missing room")
+		d["room"] = "a cramped, dirty room"
+		check(main._inspection_heading(d) == heading + "Sleeping place · a cramped, dirty room\n", "the sleeping place follows the current location")
+		main.free()
+		break
+	check(found, "inspected a person for their sleeping place")
+	sim.free()
+
 # #459 review guard: person inspection exposes the authoritative held and carried item layers.
 func test_person_inspection_exposes_equipment_and_inventory() -> void:
 	var sim := SimHost.new()

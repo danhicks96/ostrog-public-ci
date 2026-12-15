@@ -101,10 +101,7 @@ pub fn step(w: &mut World) {
             || a.band.is_some()
             || a.caravan.is_some()
             || a.leaving
-            || !matches!(
-                a.activity,
-                Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. }
-            )
+            || !a.activity.is_free_to_walk_off()
             || w.faith.pilgrims.iter().any(|p| p.agent == a.id)
             || crate::observances::devotion(w, k) < crate::observances::LEADS_AT
         {

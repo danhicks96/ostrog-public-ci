@@ -1,0 +1,11 @@
+# Recreation gained per hour before tolerance, duration in ticks and local
+# hours when the activity can start. A stroll follows a path near home.
+[Stroll]
+kind = "Outdoors"
+gain = 0.35
+ticks = [1200, 2400]
+hours = [8, 18]
+place = "path"
+# Dispositions in order: sociability, industry, curiosity, caution, warmth,
+# cheerfulness, order, independence.
+fit = [0.0, 0.0, 0.6, 0.0, 0.0, 0.1, 0.0, 0.3]

@@ -14,7 +14,7 @@ use crate::ids::{AgentId, StructureId, TilePos};
 use crate::items::ItemPlace;
 use crate::mind::knowledge::Known;
 use crate::mind::needs::Need;
-use crate::mind::{Activity, MemKind, Subject};
+use crate::mind::{Activity, MemKind, Stay, Subject};
 use crate::rng::{purpose, stream};
 use crate::structures::StructureKind;
 use crate::time::{Calendar, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE};
@@ -487,9 +487,8 @@ pub fn step(w: &mut World) {
         // Wandering was left alone on the belief that when starving it is already the search
         // for food; one who wanders on past food they know of is not searching (#415), so a
         // starving wanderer who knows of food stops and goes to it.
-        let interruptible = matches!(a.activity, Activity::Loitering { .. } | Activity::Talking { .. } | Activity::Idle)
+        let interruptible = a.activity.interruptible_rest()
             || (matches!(a.activity, Activity::Wandering { .. }) && knows_food(w, a))
-            || matches!(&a.activity, Activity::Going { then, .. } if matches!(**then, Activity::Loitering { .. } | Activity::Talking { .. }))
             // A starving sleeper wakes once rested enough, if there is food to go to.
             || (a.activity.is_asleep() && a.needs.hunger < 0.05 && a.needs.rest > 0.4 && knows_food(w, a))
             // A parched sleeper wakes to drink once rested enough (#433).
@@ -535,7 +534,7 @@ pub fn step(w: &mut World) {
         let pressed = critical && interruptible && a.activity_ticks > RETHINK_TICKS;
         // One standing about, at the hearth or strolling who sees someone dear walk in from
         // the road thinks again, and may go to greet them (OST-275, `back_in_sight`).
-        let greeting = homecoming && at_ease(&a.activity) && back_in_sight(w, a).is_some();
+        let greeting = homecoming && a.activity.can_greet() && back_in_sight(w, a).is_some();
         let may_rethink = idle || work_break || pressed || greeting || crying;
         if !may_rethink {
             continue;
@@ -895,11 +894,12 @@ pub fn step(w: &mut World) {
                 | Some(Goal::Stock(_))
                 | Some(Goal::Warm(_))
         );
+        let pause = |to, ticks_left, why| Activity::Going {
+            to,
+            then: Box::new(Activity::Staying { ticks_left, why }),
+        };
         let next = match goal {
-            Some(Goal::Search(_, at)) => Activity::Going {
-                to: at,
-                then: Box::new(Activity::Loitering { ticks_left: 120 }),
-            },
+            Some(Goal::Search(_, at)) => pause(at, 120, Stay::Searching),
             Some(Goal::EatItem(id, at)) => Activity::Going {
                 to: at,
                 then: Box::new(Activity::Eating {
@@ -934,12 +934,7 @@ pub fn step(w: &mut World) {
                     until: tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64,
                 }),
             },
-            Some(Goal::Watch(at)) => Activity::Going {
-                to: at,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: 20 * TICKS_PER_MINUTE as u32,
-                }),
-            },
+            Some(Goal::Watch(at)) => pause(at, 20 * TICKS_PER_MINUTE as u32, Stay::KeepingWatch),
             Some(Goal::SleepUnder(to)) => Activity::Going {
                 to,
                 then: Box::new(Activity::Sleeping {
@@ -963,31 +958,16 @@ pub fn step(w: &mut World) {
             Some(Goal::Investigate(to, crate::experience::Response::Observe))
                 if w.policy.intentions =>
             {
-                Activity::Going {
-                    to,
-                    then: Box::new(Activity::Loitering {
-                        ticks_left: 3 * TICKS_PER_MINUTE as u32,
-                    }),
-                }
+                pause(to, 3 * TICKS_PER_MINUTE as u32, Stay::LookingAbout)
             }
             Some(Goal::Seek(to) | Goal::Revisit(to) | Goal::Investigate(to, _)) => {
-                Activity::Going {
-                    to,
-                    then: Box::new(Activity::Loitering {
-                        ticks_left: TICKS_PER_MINUTE as u32,
-                    }),
-                }
+                pause(to, TICKS_PER_MINUTE as u32, Stay::LookingAbout)
             }
             Some(Goal::StudyThin(to)) => {
                 if !w.thin.studying.iter().any(|(x, _)| *x == a_id) {
                     w.thin.studying.push((a_id, tick));
                 }
-                Activity::Going {
-                    to,
-                    then: Box::new(Activity::Loitering {
-                        ticks_left: TICKS_PER_HOUR as u32,
-                    }),
-                }
+                pause(to, TICKS_PER_HOUR as u32, Stay::StudyingThin)
             }
             Some(Goal::VisitGrave(to, _)) => Activity::Going {
                 to,
@@ -996,18 +976,26 @@ pub fn step(w: &mut World) {
                     ticks_left: TICKS_PER_HOUR as u32,
                 }),
             },
-            Some(Goal::Gather(to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: 30 * TICKS_PER_MINUTE as u32,
-                }),
-            },
-            Some(Goal::Warm(to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: TICKS_PER_HOUR as u32,
-                }),
-            },
+            Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
+            Some(Goal::Warm(to)) => {
+                // The same goal also sends a soaked or roofless person to cover.
+                // Only a known hearth at the end of this walk warrants the fire label.
+                let fire = w.structures.iter().any(|s| {
+                    s.kind == StructureKind::Hearth
+                        && s.progress >= 1.0
+                        && s.pos.offset(0, 1, 0) == to
+                        && a.knowledge.get(Known::Structure(s.id)).is_some()
+                });
+                pause(
+                    to,
+                    TICKS_PER_HOUR as u32,
+                    if fire {
+                        Stay::Warming
+                    } else {
+                        Stay::TakingCover
+                    },
+                )
+            }
             Some(Goal::Work(did)) => {
                 let attempt = prepared.unwrap_or_else(|| start_work(w, i, did, tick));
                 // Both the ranked fallback and the direct planner can fail to lease
@@ -1155,26 +1143,12 @@ pub fn step(w: &mut World) {
                     tries: 0,
                 }),
             },
-            Some(Goal::Flee(to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering { ticks_left: 120 }),
-            },
+            Some(Goal::Flee(to)) => pause(to, 120, Stay::Sheltering),
             // To where the cry came from, and a look about there (OST-464): seeing them hurt,
             // the next choice is to tend them.
-            Some(Goal::Answer(_, to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: 2 * TICKS_PER_MINUTE as u32,
-                }),
-            },
-            Some(Goal::Confront(_, to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering { ticks_left: 40 }),
-            },
-            Some(Goal::Welcome(_, to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering { ticks_left: 200 }),
-            },
+            Some(Goal::Answer(_, to)) => pause(to, 2 * TICKS_PER_MINUTE as u32, Stay::LookingAbout),
+            Some(Goal::Confront(_, to)) => pause(to, 40, Stay::Confronting),
+            Some(Goal::Welcome(_, to)) => pause(to, 200, Stay::Parleying),
             Some(Goal::Loiter) | None => Activity::Loitering {
                 ticks_left: r.gen_range(3..12) * TICKS_PER_MINUTE as u32,
             },
@@ -1475,7 +1449,7 @@ fn finish_walks(w: &mut World, walks: Vec<Walk>) {
                 crate::experience::blocked(w, walk.agent, walk.to);
                 intent::failed(w, walk.agent, Outcome::Blocked);
                 let a = &mut w.agents[walk.agent];
-                a.activity = Activity::Loitering { ticks_left: 40 };
+                a.activity = blocked_walk();
                 // No way there now (the water over their head between, #553): not the same
                 // walk again at the next thought, but after a while, as a normal person waits
                 // for the water to go down or goes elsewhere. See `NO_WAY_TICKS`.
@@ -1832,7 +1806,14 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
     }
 }
 
-/// Commit to an activity: plan the path for Going/Wandering, or fall back to loitering.
+fn blocked_walk() -> Activity {
+    Activity::Staying {
+        ticks_left: 40,
+        why: crate::mind::Stay::NoWayThrough,
+    }
+}
+
+/// Plan a route for Going or Wandering. If there is none, wait for a way through.
 pub fn commit(w: &mut World, i: usize, next: Activity) {
     let target = match &next {
         Activity::Going { to, .. } => Some(*to),
@@ -1852,7 +1833,7 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
                 crate::debuglog::abandoned(w, w.agents[i].id.0, next.name(), "no path");
             }
             let a = &mut w.agents[i];
-            a.activity = Activity::Loitering { ticks_left: 40 };
+            a.activity = blocked_walk();
             a.activity_ticks = 0;
             a.switches += 1;
             return;
@@ -1965,21 +1946,6 @@ fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
             },
         },
     );
-}
-
-/// What a person may break off when someone dear walks in from the road (OST-275): standing
-/// about, sitting at the hearth, strolling, or idle. Not work, meals, sleep or a talk.
-fn at_ease(act: &Activity) -> bool {
-    match act {
-        Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. } => true,
-        Activity::Going { then, .. } => {
-            matches!(
-                **then,
-                Activity::Loitering { .. } | Activity::Wandering { .. }
-            )
-        }
-        _ => false,
-    }
 }
 
 /// Someone dear to `a` (partner, parent, child, sibling, or liked above 0.6) who came home

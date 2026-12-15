@@ -11,6 +11,60 @@ use hf_sim::world::gen::biome::Character;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
+/// Describe the room at the bed, even while its last sleeper is elsewhere.
+/// A night on the ground leaves last_bed intact for other purposes (OST-226).
+fn room_phrase(w: &World, a: &hf_sim::agents::Agent) -> Option<String> {
+    use hf_sim::{houses, mind::Activity, structures::StructureKind::Bed};
+    let id = match a.activity {
+        Activity::Sleeping { bed, .. } => bed?,
+        _ if a.rough_nights > 0 => return None,
+        _ => a.last_bed?,
+    };
+    let p = w
+        .structures
+        .iter()
+        .find(|s| s.id == id && s.kind == Bed && s.progress >= 1.0)?
+        .pos;
+    // room_at measures the ground floor. An upstairs bed shares space
+    // and furnishings with its own storey, not the room underneath.
+    let room = houses::room_at(w, p).or_else(|| {
+        let upper = w
+            .communities
+            .iter()
+            .flat_map(|c| &c.house_plans)
+            .find(|h| h.upper_floor.contains(&p))?;
+        let beds = w
+            .structures
+            .iter()
+            .filter(|s| s.kind == Bed && s.progress >= 1.0 && upper.upper_floor.contains(&s.pos))
+            .count();
+        let plan = hf_sim::society::HousePlan {
+            floor: upper.upper_floor.clone(),
+            ..Default::default()
+        };
+        Some(houses::room_stats(w, &plan, beds as u32))
+    })?;
+    let space = if room.space < hf_sim::systems::strain::CRAMPED_SPACE {
+        "cramped, "
+    } else if room.space >= 0.8 {
+        "spacious, "
+    } else {
+        ""
+    };
+    let detail = if room.dirt >= 0.5 {
+        "dirty"
+    } else if room.clutter >= 0.5 {
+        "cluttered"
+    } else if room.furnish >= 0.75 {
+        "well-furnished"
+    } else if room.furnish > 0.0 {
+        "furnished"
+    } else {
+        "plain"
+    };
+    Some(format!("a {space}{detail} room"))
+}
+
 fn story_data(story: &stories::Story) -> VarDictionary {
     let mut data = VarDictionary::new();
     data.set("title", story.title);
@@ -665,46 +719,6 @@ impl SimHost {
             want_suggestion,
         });
         t.send(core, n);
-    }
-
-    /// A compact item read model for the inspect panel. Keep the item itself authoritative in
-    /// the simulation; this only turns its identity and story into player-facing text.
-    fn inspect_item_line(w: &World, it: &hf_sim::items::Item, owner: AgentId) -> String {
-        let mut line = if let Some(story) = hf_sim::legend::describe(w, it.id) {
-            story
-        } else {
-            let name = hf_sim::items::stack_name(&w.grid.materials, it.kind, it.material);
-            if it.count == 1 {
-                name
-            } else {
-                format!("{} {}", it.count, name)
-            }
-        };
-        if let Some(story) = it.story.as_ref() {
-            let custody: Vec<String> = story
-                .owners
-                .iter()
-                .map(|(_, name, since)| format!("{} ({})", name, hf_sim::legend::when(w, *since)))
-                .collect();
-            if !custody.is_empty() {
-                line.push_str(&format!(" | custody: {}", custody.join(" -> ")));
-            }
-            if story.owners.last().is_some_and(|(id, _, _)| *id == owner) {
-                line.push_str(" | with them now");
-            }
-            if story.fights > 0 || story.hunts > 0 {
-                line.push_str(&format!(
-                    " | fights: {}, hunts: {}",
-                    story.fights, story.hunts
-                ));
-            }
-        } else if it.quality > 0.0 {
-            line.push_str(&format!(
-                " | {}",
-                hf_sim::items::ItemKind::tier_name(hf_sim::items::ItemKind::tier(it.quality))
-            ));
-        }
-        line
     }
 
     /// A new world: what is already waiting to be told (the valley's past, the arrival) goes
@@ -2126,6 +2140,12 @@ impl SimHost {
         }
         d.set("surface_z", surf);
         d.set("where", &GString::from(where_str.as_str()));
+        if a.species == hf_sim::agents::Species::Person {
+            d.set(
+                "room",
+                &GString::from(room_phrase(w, a).unwrap_or_default().as_str()),
+            );
+        }
         d.set("activity_ticks", a.activity_ticks as i64);
         let mut needs = VarDictionary::new();
         needs.set("hunger", a.needs.hunger);
@@ -2241,14 +2261,21 @@ impl SimHost {
                     };
                     equipment.push(
                         &GString::from(
-                            format!("{role}: {}", Self::inspect_item_line(w, it, a.id)).as_str(),
+                            format!(
+                                "{role}: {}",
+                                hf_sim::view::items::inspect_item_line(w, it, a.id)
+                            )
+                            .as_str(),
                         )
                         .to_variant(),
                     );
                 }
                 hf_sim::items::ItemPlace::Carried(id) if id == a.id => {
                     inventory.push(
-                        &GString::from(Self::inspect_item_line(w, it, a.id).as_str()).to_variant(),
+                        &GString::from(
+                            hf_sim::view::items::inspect_item_line(w, it, a.id).as_str(),
+                        )
+                        .to_variant(),
                     );
                 }
                 _ => {}
@@ -4887,6 +4914,84 @@ mod tests {
         assert_eq!(other.size, m.size);
         assert!(!std::sync::Arc::ptr_eq(&other, &m));
         assert!(std::sync::Arc::ptr_eq(&other, &jobs.map(seed + 1)));
+    }
+
+    #[test]
+    fn room_phrase_reads_the_room() {
+        use hf_sim::structures::StructureKind as K;
+        use hf_sim::world::Material;
+        let mut w = World::generate(28521, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.meta.founding_site = TilePos::new(20, 20, 2);
+        w.rebuild_caches();
+        w.found_party(4);
+        let i = w.agents.iter().position(|a| a.community.is_some()).unwrap();
+        let p = TilePos::new(41, 41, 2);
+        let floor: Vec<_> = (40..=42)
+            .flat_map(|y| (40..=42).map(move |x| TilePos::new(x, y, 2)))
+            .collect();
+        w.build_house(39, 39, 5, 5, 1, Material::WOOD, Material::WOOD);
+        w.communities[0].house_sites = vec![p];
+        w.communities[0].house_plans = vec![hf_sim::society::HousePlan {
+            floor,
+            doors: vec![TilePos::new(41, 43, 2)],
+            upper_floor: vec![],
+            upper_stair: None,
+            upper_reason: None,
+        }];
+        let room = |w: &World| room_phrase(w, &w.agents[i]);
+        w.place_structure(K::Bed, p, Material::WOOD, false);
+        let bed = w.structures.last().unwrap().id;
+        assert_eq!(room(&w), None);
+        w.agents[i].last_bed = Some(bed);
+        assert_ne!(w.agents[i].pos, p);
+        assert_eq!(room(&w).as_deref(), Some("a spacious, plain room"));
+        for x in [40, 42] {
+            w.place_structure(K::Bed, TilePos::new(x, 40, 2), Material::WOOD, false);
+        }
+        use hf_sim::items::{ItemKind, ItemPlace};
+        for x in [40, 42] {
+            let at = TilePos::new(x, 42, 2);
+            w.create_item(ItemKind::Log, 1, ItemPlace::Ground(at), 1.0, "log");
+        }
+        assert_eq!(room(&w).as_deref(), Some("a cramped, cluttered room"));
+        w.floor_dirt.insert(p, 0.9);
+        assert_eq!(room(&w).as_deref(), Some("a cramped, dirty room"));
+        // Sleeping on the ground leaves last_bed in place for other purposes.
+        w.agents[i].rough_nights = 1;
+        assert_eq!(room(&w), None);
+        w.agents[i].rough_nights = 0;
+        w.agents[i].activity = Activity::Sleeping {
+            bed: None,
+            until: 100,
+        };
+        assert_eq!(room(&w), None);
+        w.agents[i].activity = Activity::Idle;
+        w.structures.retain(|s| s.id != bed);
+        assert_eq!(room(&w), None);
+
+        // The dirty, crowded room below is not the upper sleeping floor.
+        let up = p.offset(0, 0, 1);
+        let plan = &mut w.communities[0].house_plans[0];
+        plan.upper_floor = plan.floor.iter().map(|q| q.offset(0, 0, 1)).collect();
+        w.place_structure(K::Bed, up, Material::WOOD, false);
+        let upper = w.structures.last().unwrap().id;
+        w.agents[i].pos = up;
+        w.agents[i].activity = Activity::Sleeping {
+            bed: Some(upper),
+            until: 100,
+        };
+        w.place_structure(K::Chair, up.offset(0, 1, 0), Material::WOOD, false);
+        assert_eq!(room(&w).as_deref(), Some("a spacious, furnished room"));
+        w.place_structure(K::Table, up.offset(1, 1, 0), Material::WOOD, false);
+        w.place_structure(K::Shelf, up.offset(1, 0, 0), Material::WOOD, false);
+        assert_eq!(room(&w).as_deref(), Some("a spacious, well-furnished room"));
+        w.structures
+            .iter_mut()
+            .find(|s| s.id == upper)
+            .unwrap()
+            .progress = 0.5;
+        assert_eq!(room(&w), None);
     }
 
     #[test]

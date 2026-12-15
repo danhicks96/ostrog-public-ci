@@ -179,7 +179,11 @@ fn settled(a: &Agent) -> bool {
     use crate::intent::Purpose;
     match a.activity {
         Activity::Talking { .. } => true,
-        Activity::Loitering { .. } => a
+        Activity::Loitering { .. }
+        | Activity::Staying {
+            why: crate::mind::Stay::AtHearth,
+            ..
+        } => a
             .intent
             .active
             .is_none_or(|t| t.target.purpose == Purpose::Gather),

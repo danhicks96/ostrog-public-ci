@@ -13,6 +13,7 @@ pub mod feelings;
 pub mod fragment;
 pub mod knowledge;
 pub mod learning;
+pub mod leisure;
 pub mod memory;
 pub mod needs;
 pub mod perception;
@@ -24,7 +25,7 @@ pub mod thoughts;
 pub mod traits;
 pub mod witnessed;
 
-pub use activity::Activity;
+pub use activity::{Activity, Stay};
 pub use beliefs::Beliefs;
 pub use dispositions::{Dispositions, SurfaceTrait};
 pub use knowledge::{Knowledge, Known};

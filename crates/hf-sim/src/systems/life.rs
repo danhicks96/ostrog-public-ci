@@ -405,6 +405,9 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
     };
     let (giver, to) = (w.agents[gi].id, w.agents[ri].id);
     crate::legend::ensure(w, id, None, "of unknown make");
+    // The item can outlive both people. Keep the giver's name with this
+    // deed, like the recipient's name in the custody record (OST-828).
+    let gift = format!("was given by {} at a pairing", w.agents[gi].name);
     let to_name = w.agents[ri].name.clone();
     let mut what = String::new();
     if let Some(it) = w.items.iter_mut().find(|it| it.id == id) {
@@ -412,7 +415,7 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
         let noun = crate::legend::noun(it.kind, it.material);
         if let Some(s) = it.story.as_mut() {
             s.owners.push((to, to_name, tick));
-            s.deeds.push((tick, "was given at a pairing".into()));
+            s.deeds.push((tick, gift));
             // OST-384: a ring given at a pairing is dear at once.
             s.cherished = true;
             what = match (&s.name, s.origin.is_empty()) {

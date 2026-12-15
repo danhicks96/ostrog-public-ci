@@ -9,6 +9,64 @@ and the person's current sight range. Someone woken by a cry on this tick misses
 the sight. A recent breakdown still suppresses only the thought. The staged
 event tests in `break_witness.rs` run the event flush, hearing and observation
 steps. They leave the onset of breakdowns, death, news and grief unchanged.
+## 2026-12-15 — Say when a walker is waiting for a way through (#243)
+
+A walled-in person and a person stopped by deep water both looked like
+they had chosen to rest. Route rejection now reads “waiting for a way
+through”. The pause still lasts 40 ticks. The retry time and route checks
+are unchanged. A work order can fail for other reasons, including a claim
+on its materials. That failure alone says nothing about a route.
+
+The day-shape report counts the wait against the failed walk under
+“blocked”. Voluntary rest still counts as loitering. This uses the existing
+saved reason. Earlier pauses retain their original wording. A new blocked
+walk changes the replay digest. See `activity_reasons` and `failed_plans`.
+
+A mourner whose route to a grave fails stays dazed where they are.
+Check whether that walk began so a 40-tick delay cannot replace
+the whole daze. See `an_unreachable_grave_preserves_the_whole_daze_in_place`.
+
+## 2026-12-15 — Keep the reason a walker stopped (#459)
+
+On seed 459 a pair sitting down together at 19:00, two cold people
+coming in to warm themselves and a person who fled a fire all looked
+like they chose to rest. The walk now carries its purpose into the pause.
+The arrival still checks the place. The intention survives the walk and
+an observation can still end early. A social evening counts toward a
+hearth custom. Being nearby to warm up alone does not.
+
+A trip to a roof used the same goal as a trip to a fire. Label it as
+taking cover unless there is a known working hearth at the destination.
+A person on the night watch has their own label too. See
+`goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
+and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
+
+## 2026-12-15 — Show the sleeping place under a person's location (#285)
+
+A walker gave no clue about the room they returned to at night. Inspection
+now describes the room at the last bed, or the current bed while asleep.
+It uses the space per bed, furnishings, clutter and dirt on that floor.
+A night on the ground hides the line even when the person still remembers
+their last bed. An unfinished or missing bed gives no room. This reads the
+existing state and changes no sleep decisions or saved fields.
+
+Guards include `room_phrase_reads_the_room` and
+`test_person_inspection_shows_their_room`.
+
+## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
+
+War and beasts could empty a settlement after its residents had already taken
+their turn. Finish both generated and live years by moving each remaining
+resident to a living parent settlement on the same layer, or recording a death
+if there is nowhere to go. Keep deaths already recorded. A parent lost later
+that year cannot receive anyone.
+
+Legends dates events from arrival and marks an unresolved home in an older
+world as unknown until the next yearly step. Keep the saved map width on
+reload so region IDs still point to the same places. New histories can differ
+in the order of same-year records, later births and deaths. Existing records
+and their IDs stay in place. The regression follows one person through a war,
+a save, and the loss of their next home, and checks a beast attack separately.
 
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
@@ -18,6 +76,27 @@ Life & ties can show two sequences from the same read-only query.
 The end of a Catch Up sequence must already have an individual detail on the card.
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
+
+## 2026-12-15 — Keep the giver with a treasured ring (#305)
+
+A ring recorded a pairing without saying who gave it. Keep the giver's name
+in the deed at the handoff, alongside the recipient in the custody record.
+Older, anonymous deeds stay anonymous. Inspection now calls a cherished
+object treasured and uses the recorded keeper's name for a keepsake, even
+when the maker or first owner was someone else. Held and carried items use
+the same description. A new gift changes the saved text and its digest.
+
+## 2026-12-15 — Count distance north when founding a settlement (#1115)
+
+The northward difference stayed negative when measuring distance from the
+homeland. Take the larger absolute difference on the two axes. The cutoff stays
+at 24 regions. A child of a culture that has already split still inherits it.
+
+On a 96 by 96 map with seed 1, the first changed row is in year 451. Site 566
+is 24 regions due north of home. It now records the split from culture 0 at
+founding. Later cultures, events and their IDs can therefore differ in a new
+history. Loading a save keeps the recorded sites, cultures and event IDs.
+Only future foundations use the corrected distance.
 
 ## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
 
