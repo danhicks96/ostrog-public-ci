@@ -333,3 +333,69 @@ fn a_rising_river_can_reach_the_hearth_before_the_cook() {
     assert!(!w.grid.get(STAND).is_water());
     finish(&mut w, false);
 }
+
+#[test]
+fn loss_of_the_chosen_split_does_not_spend_another_food() {
+    for spare in [ItemKind::Berries, ItemKind::RawMeat] {
+        let mut w = kitchen();
+        let who = w.agents[0].id;
+        let other = w.create_lone_item(spare, 1, ItemPlace::Carried(who), 0.8, "test");
+        ready_to_finish(&mut w);
+        let selected = w
+            .items
+            .iter()
+            .find(|it| it.place == ItemPlace::Carried(who) && it.id != other)
+            .unwrap()
+            .id;
+        assert!(w.consume_item(selected, 1, "spoiled"));
+        work::run(&mut w, 0);
+        assert!(!w.designations[0].done);
+        assert!(w.items.iter().any(|it| it.id == other && it.count == 1));
+        assert!(!w.items.iter().any(|it| it.kind == ItemKind::Meal));
+        assert!(w.reservations.held_by(who).is_empty());
+    }
+}
+
+#[test]
+fn a_carried_split_still_cooks_after_the_source_stack_is_lost_and_the_world_reloads() {
+    let mut w = kitchen();
+    let who = w.agents[0].id;
+    let other = w.create_lone_item(ItemKind::Berries, 1, ItemPlace::Carried(who), 0.6, "test");
+    let source = w.items[0].id;
+    ready_to_finish(&mut w);
+    assert!(w.consume_item(source, 1, "lost"));
+    let mut restored = hf_sim::save::decode(
+        &hf_sim::save::encode(&hf_sim::save::snapshot::Snapshot::capture(&w)).unwrap(),
+    )
+    .unwrap()
+    .restore();
+    work::run(&mut restored, 0);
+    assert!(restored.designations[0].done);
+    assert!(restored
+        .items
+        .iter()
+        .any(|it| it.id == other && it.count == 1));
+    assert!(restored.items.iter().any(|it| it.kind == ItemKind::Meal
+        && it.material == hf_sim::world::material::food_of(ItemKind::RawMeat)));
+}
+
+#[test]
+fn an_older_split_plan_with_only_the_source_id_keeps_the_food_and_releases_the_order() {
+    let mut w = kitchen();
+    let who = w.agents[0].id;
+    let source = w.items[0].id;
+    ready_to_finish(&mut w);
+    // A pre-change save still points at the stack left on the ground.
+    let Activity::Working { plan } = &mut w.agents[0].activity else {
+        unreachable!()
+    };
+    plan.steps[1] = Step::PickUp {
+        item: source,
+        count: 1,
+    };
+    let before = hf_sim::economy::live_counts(&w.items);
+    assert!(work::run(&mut w, 0));
+    assert_eq!(before, hf_sim::economy::live_counts(&w.items));
+    assert!(w.reservations.held_by(who).is_empty());
+    assert!(!w.designations[0].done);
+}

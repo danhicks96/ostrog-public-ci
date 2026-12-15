@@ -15,6 +15,11 @@ in Waiting work and on the block. Suppress the flame and its light while
 the tile is under water. Recession cannot turn on an inactive hearth.
 This uses the existing submerged threshold and adds no persistent state.
 
+Record the exact split in the completed pickup. The lease stays on the
+source. Losing the rest of the stack cannot spoil a valid plan, and
+losing the carried portion cannot spend other food. An older plan that
+only identifies the source stops safely and can be planned again.
+
 The tests in `hearth_validity` stage the final work tick and check
 inventory, a witness, recorder output and save continuity. Room heating,
 winter water, other recipes and flood aftermath still need separate checks.
