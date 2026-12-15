@@ -258,7 +258,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1534 · Distinguish waiting to start work from choosing to rest
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). One of the old pauses in OST-809 now belongs to `start_work`. A missing plan or a busy station can cause it without a walk. This is part of the final producer check in [#246](https://github.com/danhicks96/ostrog-public-ci/issues/246). Coordinate with OST-809 on the day-shape report.
 
