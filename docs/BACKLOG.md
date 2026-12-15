@@ -2518,7 +2518,7 @@ Watcher: a hands-to-the-fire pose and a slumped figure are the two most legible 
 
 ### OST-817 · Pastimes have no data: what each is, how long, where, and who leans to it
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Pastimes vary by people and will grow (a related item-a related item). Keeping them as data lets content grow without code. Tracking issue: [#269](https://github.com/danhicks96/ostrog-public-ci/issues/269).
 
