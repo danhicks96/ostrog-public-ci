@@ -234,7 +234,7 @@ Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997
 
 ### OST-1531 · Give each new person a reproducible sleep rhythm
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1280](https://github.com/danhicks96/ostrog-public-ci/pull/1280)
 
 Tracking issue: [#406](https://github.com/danhicks96/ostrog-public-ci/issues/406). This is the missing data step between the OST-261 census and the wake, bedtime, rest and trait changes in OST-262 to OST-265. Keep OST-260 open for the integrated checks.
 
