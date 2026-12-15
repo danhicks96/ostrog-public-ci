@@ -3010,7 +3010,7 @@ Watcher. When word comes that someone died on the road, the story is at home: th
 
 ### OST-880 · Decided: fires and lamps burn firewood split from logs at the workbench, with a whole log as the fallback
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1379](https://github.com/danhicks96/ostrog-public-ci/pull/1379)
 
 Living world. One fuel for every fire keeps the woodpile a single thing a watcher can read, and the choice decides whether splitting wood becomes daily work (a visible chore, the "work_share" key) or not. Tracking issue: [#447](https://github.com/danhicks96/ostrog-public-ci/issues/447).
 
