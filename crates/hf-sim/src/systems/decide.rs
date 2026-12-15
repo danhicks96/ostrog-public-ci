@@ -14,7 +14,7 @@ use crate::ids::{AgentId, StructureId, TilePos};
 use crate::items::ItemPlace;
 use crate::mind::knowledge::Known;
 use crate::mind::needs::Need;
-use crate::mind::{Activity, MemKind, Subject};
+use crate::mind::{Activity, MemKind, Stay, Subject};
 use crate::rng::{purpose, stream};
 use crate::structures::StructureKind;
 use crate::time::{Calendar, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE};
@@ -894,11 +894,12 @@ pub fn step(w: &mut World) {
                 | Some(Goal::Stock(_))
                 | Some(Goal::Warm(_))
         );
+        let pause = |to, ticks_left, why| Activity::Going {
+            to,
+            then: Box::new(Activity::Staying { ticks_left, why }),
+        };
         let next = match goal {
-            Some(Goal::Search(_, at)) => Activity::Going {
-                to: at,
-                then: Box::new(Activity::Loitering { ticks_left: 120 }),
-            },
+            Some(Goal::Search(_, at)) => pause(at, 120, Stay::Searching),
             Some(Goal::EatItem(id, at)) => Activity::Going {
                 to: at,
                 then: Box::new(Activity::Eating {
@@ -933,12 +934,7 @@ pub fn step(w: &mut World) {
                     until: tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64,
                 }),
             },
-            Some(Goal::Watch(at)) => Activity::Going {
-                to: at,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: 20 * TICKS_PER_MINUTE as u32,
-                }),
-            },
+            Some(Goal::Watch(at)) => pause(at, 20 * TICKS_PER_MINUTE as u32, Stay::KeepingWatch),
             Some(Goal::SleepUnder(to)) => Activity::Going {
                 to,
                 then: Box::new(Activity::Sleeping {
@@ -962,31 +958,16 @@ pub fn step(w: &mut World) {
             Some(Goal::Investigate(to, crate::experience::Response::Observe))
                 if w.policy.intentions =>
             {
-                Activity::Going {
-                    to,
-                    then: Box::new(Activity::Loitering {
-                        ticks_left: 3 * TICKS_PER_MINUTE as u32,
-                    }),
-                }
+                pause(to, 3 * TICKS_PER_MINUTE as u32, Stay::LookingAbout)
             }
             Some(Goal::Seek(to) | Goal::Revisit(to) | Goal::Investigate(to, _)) => {
-                Activity::Going {
-                    to,
-                    then: Box::new(Activity::Loitering {
-                        ticks_left: TICKS_PER_MINUTE as u32,
-                    }),
-                }
+                pause(to, TICKS_PER_MINUTE as u32, Stay::LookingAbout)
             }
             Some(Goal::StudyThin(to)) => {
                 if !w.thin.studying.iter().any(|(x, _)| *x == a_id) {
                     w.thin.studying.push((a_id, tick));
                 }
-                Activity::Going {
-                    to,
-                    then: Box::new(Activity::Loitering {
-                        ticks_left: TICKS_PER_HOUR as u32,
-                    }),
-                }
+                pause(to, TICKS_PER_HOUR as u32, Stay::StudyingThin)
             }
             Some(Goal::VisitGrave(to, _)) => Activity::Going {
                 to,
@@ -995,18 +976,26 @@ pub fn step(w: &mut World) {
                     ticks_left: TICKS_PER_HOUR as u32,
                 }),
             },
-            Some(Goal::Gather(to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: 30 * TICKS_PER_MINUTE as u32,
-                }),
-            },
-            Some(Goal::Warm(to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: TICKS_PER_HOUR as u32,
-                }),
-            },
+            Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
+            Some(Goal::Warm(to)) => {
+                // The same goal also sends a soaked or roofless person to cover.
+                // Only a known hearth at the end of this walk warrants the fire label.
+                let fire = w.structures.iter().any(|s| {
+                    s.kind == StructureKind::Hearth
+                        && s.progress >= 1.0
+                        && s.pos.offset(0, 1, 0) == to
+                        && a.knowledge.get(Known::Structure(s.id)).is_some()
+                });
+                pause(
+                    to,
+                    TICKS_PER_HOUR as u32,
+                    if fire {
+                        Stay::Warming
+                    } else {
+                        Stay::TakingCover
+                    },
+                )
+            }
             Some(Goal::Work(did)) => {
                 let attempt = prepared.unwrap_or_else(|| start_work(w, i, did, tick));
                 // Both the ranked fallback and the direct planner can fail to lease
@@ -1154,26 +1143,12 @@ pub fn step(w: &mut World) {
                     tries: 0,
                 }),
             },
-            Some(Goal::Flee(to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering { ticks_left: 120 }),
-            },
+            Some(Goal::Flee(to)) => pause(to, 120, Stay::Sheltering),
             // To where the cry came from, and a look about there (OST-464): seeing them hurt,
             // the next choice is to tend them.
-            Some(Goal::Answer(_, to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering {
-                    ticks_left: 2 * TICKS_PER_MINUTE as u32,
-                }),
-            },
-            Some(Goal::Confront(_, to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering { ticks_left: 40 }),
-            },
-            Some(Goal::Welcome(_, to)) => Activity::Going {
-                to,
-                then: Box::new(Activity::Loitering { ticks_left: 200 }),
-            },
+            Some(Goal::Answer(_, to)) => pause(to, 2 * TICKS_PER_MINUTE as u32, Stay::LookingAbout),
+            Some(Goal::Confront(_, to)) => pause(to, 40, Stay::Confronting),
+            Some(Goal::Welcome(_, to)) => pause(to, 200, Stay::Parleying),
             Some(Goal::Loiter) | None => Activity::Loitering {
                 ticks_left: r.gen_range(3..12) * TICKS_PER_MINUTE as u32,
             },

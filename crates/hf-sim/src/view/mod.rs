@@ -16,6 +16,7 @@ pub mod director;
 pub mod experience;
 pub mod fold;
 pub mod history;
+pub mod items;
 pub mod knowing;
 pub mod known;
 pub mod known_world;
