@@ -634,6 +634,16 @@ and repeat the original 06:00 check without a rhythm. In a separate save
 from before rhythms, three sleepers kept the old digest and all woke at
 06:00. See D136 and `tests/night_sleep.rs`.
 
+Two time-sensitive tests now keep a separate check with the old shared
+morning. On seed 7204 all eight loads reached the new camp, but four
+meals left only one unit on the ground by the next morning. Check the
+original stack IDs and counts on arrival as well as the original stock
+minimum after one day with the old schedule. On seed 6707 the untrained
+household still makes four seats in three days with the old schedule.
+With personal mornings both attempts to learn carpentry failed and the
+household missed that deadline. Repeat the furnishing check with a
+carpenter and personal mornings. The larger seating census remains open.
+
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
 War and beasts could empty a settlement after its residents had already taken
