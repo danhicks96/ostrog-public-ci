@@ -264,6 +264,22 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 **Acceptance:** Show the existing 40-tick wait after a failed plan or lease as waiting. Test both failures and an available job. Preserve the cooldown, failure count, reservations and the distinction between a busy resource and a plan that could not be made. Keep the time attributed to the original failure in the report. Check that a blocked walk and voluntary rest stay distinct. Keep the integrated checks on OST-283 and OST-810.
 
+### OST-1535 · Check the cook's hearth when water reaches it
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Hold the cook's footing dry and change the station itself. Keep room heating (OST-843) and work pauses (OST-1534) separate.
+
+**Acceptance:** Check real output, ingredient custody, reservations and downstream food counts on dry ground, beside shallow water and with the hearth submerged before or during work. Check recession and an inactive hearth. Compare the order reason and normal view with the tile, level, station, stance and tick. Verify reload and observer parity. Preserve freedom to choose the next job.
+
+### OST-1536 · Tell the watcher when a backup restored the world
+
+**Milestone:** Ship · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An automatic load can resume from a backup without telling the watcher.
+
+**Acceptance:** Identify a recovered backup and the restored time on screen. Verify a damaged primary with a readable backup and a healthy control. Preserve save selection, recorder boundaries and quiet ordinary starts. Keep packaged checks separate.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
