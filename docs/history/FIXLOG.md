@@ -833,6 +833,7 @@ rethink, including during a meeting, a prayer or an observance.
 New pauses carry their reasons in saves and digests. Older saves retain
 the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
 and `both_people_catch_their_breath_after_a_fight`.
+
 ## 2026-12-15 — Keep hearth heat on its side of a wall (OST-843, #353)
 
 A stone wall let a hearth warm someone outside. A single roof tile
@@ -845,6 +846,14 @@ The thermal tests compare both sides of the wall, a corner, a partition,
 a distant breach, a lone roof, exposed fires and heat in the rain.
 D135 records the temperature estimate. No room cache is saved.
 Future warmth, drying and heat exposure can change in existing valleys.
+
+A separate decision check still treated any roof as warm. With a
+single roof tile overhead a cold person could shiver in place despite
+knowing of a nearby hearth. Use the same local air for the decision
+to turn back and for warmth loss. The winter foraging test follows a
+person to the hearth and checks that they get warmer. It also checks
+the same roof with no known hearth, an enclosed heated room and a
+Tharn who gets cold in a cool house on a mild day.
 
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 

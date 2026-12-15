@@ -1063,10 +1063,59 @@ pub fn indoors(w: &World, p: TilePos) -> bool {
     crate::building::roofed(w, p)
 }
 
+struct Air {
+    temperature: f32,
+    direct_heat: bool,
+    by_fire: bool,
+}
+
+impl Air {
+    fn loses_warmth(&self, cold_below: f32) -> bool {
+        self.temperature < cold_below && !self.direct_heat
+    }
+}
+
+/// Share room searches within a step. A decision only needs the air where
+/// the person stands. Looking for a hearth still uses their own knowledge.
+#[derive(Default)]
+pub(super) struct Heat {
+    cache: Option<(Rooms, Vec<TilePos>)>,
+}
+
+impl Heat {
+    fn at(&mut self, w: &World, p: TilePos, below: bool) -> Air {
+        let (rooms, exposed) = self.cache.get_or_insert_with(|| {
+            let mut rooms = Rooms::new(w);
+            let exposed = rooms.exposed_sources(w);
+            (rooms, exposed)
+        });
+        let shelter = if below { Shelter::Open } else { rooms.at(w, p) };
+        let direct_heat = !matches!(shelter, Shelter::Room { .. })
+            && exposed
+                .iter()
+                .any(|&q| q.dist(p) <= 3 && crate::mind::perception::line_of_sight(&w.grid, p, q));
+        Air {
+            temperature: shelter.temperature(w.temp_at(p)),
+            direct_heat,
+            by_fire: direct_heat || matches!(shelter, Shelter::Room { heated: true }),
+        }
+    }
+
+    /// Degrees below this person's comfort where they are losing warmth.
+    /// A cool enclosed room can be colder than the air outside.
+    pub(super) fn cold_by(&mut self, w: &World, a: &crate::agents::Agent) -> Option<f32> {
+        if crate::underground::below(w, a.pos) {
+            return None;
+        }
+        let limit = a.species_def().climate.comfort_c[0] - a.hardened;
+        let air = self.at(w, a.pos, false);
+        air.loses_warmth(limit).then_some(limit - air.temperature)
+    }
+}
+
 pub fn cold_step(w: &mut World) {
     let tick = w.meta.tick;
-    let mut rooms = Rooms::new(w);
-    let exposed = rooms.exposed_sources(w);
+    let mut heat = Heat::default();
     let people: Vec<TilePos> = w
         .agents
         .iter()
@@ -1095,13 +1144,9 @@ pub fn cold_step(w: &mut World) {
         } else {
             indoors(w, p) || below
         };
-        let shelter = if below { Shelter::Open } else { rooms.at(w, p) };
-        let temp = shelter.temperature(w.temp_at(p));
-        let warm_near = !matches!(shelter, Shelter::Room { .. })
-            && exposed
-                .iter()
-                .any(|&q| q.dist(p) <= 3 && crate::mind::perception::line_of_sight(&w.grid, p, q));
-        let by_fire = warm_near || matches!(shelter, Shelter::Room { heated: true });
+        let air = heat.at(w, p, below);
+        let temp = air.temperature;
+        let by_fire = air.by_fire;
         let clothed = w.agents[i].clothes_wear > 0.2;
         // Huddling: someone else within a tile shares the warmth.
         let huddled = people
@@ -1124,7 +1169,7 @@ pub fn cold_step(w: &mut World) {
         let [cold_below, hot_above] = a.species_def().climate.comfort_c;
         // Hardened to the cold by a winter out in it (#346).
         let cold_below = cold_below - a.hardened;
-        if temp < cold_below && !below && !warm_near {
+        if !below && air.loses_warmth(cold_below) {
             let mut loss = 0.035;
             loss *= match (clothed, a.furred) {
                 (true, true) => 0.3,
