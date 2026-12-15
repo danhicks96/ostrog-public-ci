@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
+
+An unreadable primary could leave a watcher looking at an earlier
+checkpoint with no explanation. On automatic recovery, show the backup
+file name and the restored calendar time. A readable primary stays quiet.
+The load order, autosave rings and recorder boundaries are unchanged.
+
+`test_backup_recovery_is_disclosed` writes a native save, tries the
+ordinary start, then replaces the primary with an unreadable directory
+and checks the notice against the world restored from its backup.
+
 ## 2026-12-15 — Keep the reason a walker stopped (#459)
 
 On seed 459 a pair sitting down together at 19:00, two cold people
