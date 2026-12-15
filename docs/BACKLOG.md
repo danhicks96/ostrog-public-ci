@@ -226,7 +226,7 @@ Tracking issue: [#1115](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1530 · Compare available work with taking a break
 
-**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). Retain the wider measurement in OST-310.
 
