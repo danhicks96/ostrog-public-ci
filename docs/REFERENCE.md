@@ -4003,20 +4003,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:461 | by lightning |
 | systems/hazards.rs:499 | spread |
 | systems/hazards.rs:529 | in the fire |
-| systems/hazards.rs:763 | made for higher ground |
-| systems/hazards.rs:763 | the water was rising |
-| systems/hazards.rs:765 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:766 | they noticed dangerous water |
-| systems/hazards.rs:883 | drowned in the flood |
-| systems/hazards.rs:885 | drowned in the flooded workings |
-| systems/hazards.rs:1183 | from the cold |
-| systems/hazards.rs:1191 | froze |
-| systems/hazards.rs:1210 | below ground |
-| systems/hazards.rs:1215 | hearth |
-| systems/hazards.rs:1217 | roofed, no hearth |
-| systems/hazards.rs:1221 | roofed, open side |
-| systems/hazards.rs:1228 | tent/nest |
-| systems/hazards.rs:1230 | open |
+| systems/hazards.rs:778 | made for higher ground |
+| systems/hazards.rs:778 | the water was rising |
+| systems/hazards.rs:780 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:781 | they noticed dangerous water |
+| systems/hazards.rs:899 | drowned in the flood |
+| systems/hazards.rs:901 | drowned in the flooded workings |
+| systems/hazards.rs:1199 | from the cold |
+| systems/hazards.rs:1207 | froze |
+| systems/hazards.rs:1226 | below ground |
+| systems/hazards.rs:1231 | hearth |
+| systems/hazards.rs:1233 | roofed, no hearth |
+| systems/hazards.rs:1237 | roofed, open side |
+| systems/hazards.rs:1244 | tent/nest |
+| systems/hazards.rs:1246 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |
@@ -5847,7 +5847,7 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>500 strings (click to open)</summary>
+<details><summary>501 strings (click to open)</summary>
 
 | file:line | function | string |
 |---|---|---|
@@ -6175,6 +6175,7 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:4017 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
 | godot/scripts/main.gd:4066 | _inspection_heading | [b]%s[/b]  %s, %d years / %s /  |
 | godot/scripts/main.gd:4069 | _inspection_heading | Sleeping place ·  |
+| godot/scripts/main.gd:4076 | _report_automatic_load | Recovered %s at %s because the primary save could not be read. |
 | godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
 | godot/scripts/history_panel.gd:7 |  | Nothing notable is recorded in this group for this year. |
 | godot/scripts/history_panel.gd:8 |  | All |
@@ -6364,7 +6365,6 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:390 | _debug_log_on | DEBUG_LOG on: %s |
 | godot/scripts/main.gd:441 | _ready | opening %s -> %s |
 | godot/scripts/main.gd:445 | _ready | LOAD %s -> %s |
-| godot/scripts/main.gd:450 | _ready | loaded %s |
 | godot/scripts/main.gd:468 | _ready | AUTOSAVE_RECOVERY unresolved; original rings untouched |
 | godot/scripts/main.gd:474 | _ready | HUNGRY %s |
 | godot/scripts/main.gd:488 | _fresh_world | opening failed (%s), falling back to a generated world |
@@ -6386,6 +6386,7 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:3842 | _do_shot | SHOT_SAVED %s |
 | godot/scripts/main.gd:3870 | _do_footage | FOOTAGE_FRAME %d %s |
 | godot/scripts/main.gd:3872 | _do_footage | FOOTAGE_DONE |
+| godot/scripts/main.gd:4073 | _report_automatic_load | loaded %s |
 | godot/scripts/world_view.gd:198 | setup | Using layered world art; experimental batches are available in the frame-prep benchmark. |
 
 <!-- END GENERATED: strings-client -->

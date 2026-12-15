@@ -2723,6 +2723,33 @@ func _recovery_fixture_save(sim: SimHost, path: String) -> bool:
 		st = sim.save_status()
 	return st == "ok"
 
+func test_backup_recovery_is_disclosed() -> void:
+	var path := ProjectSettings.globalize_path("user://backup-note-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	check(DirAccess.make_dir_recursive_absolute(path) == OK, "isolated backup directory")
+	var main := preload("res://scripts/main.gd").new()
+	main.sim = SimHost.new()
+	main.sim.stage_demo(41)
+	var saves := _RecoveryPersist.new()
+	saves.test_dir = path
+	var primary := saves.ring_base() + ".1.hfsave"
+	var backup := primary + ".old"
+	var recovered_at: String = main.sim.calendar()
+	check(_recovery_fixture_save(main.sim, primary), "save a native primary")
+	check(main.has_method("_report_automatic_load"), "automatic recovery has a visible notice")
+	if main.has_method("_report_automatic_load"):
+		main._report_automatic_load(saves.select_ring(main.sim, true))
+		check(main.save_note.is_empty(), "a healthy primary stays quiet")
+		check(DirAccess.rename_absolute(primary, backup) == OK, "preserve the good copy")
+		check(DirAccess.make_dir_absolute(primary) == OK, "stage an unreadable primary")
+		main.sim.stage_demo(42)
+		var chosen := saves.select_ring(main.sim, true)
+		check(chosen == backup and main.sim.world_seed() == 41, "the backup restored the saved world")
+		main._report_automatic_load(chosen)
+		check(main.save_note.contains(backup.get_file()) and main.save_note.contains(recovered_at)
+			and not main.save_note.contains(path), "name the backup and recovered time without a local path")
+	main.sim.free()
+	main.free()
+
 func test_manual_load_keeps_histories_in_separate_rings() -> void:
 	var path := ProjectSettings.globalize_path("user://manual-rings-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	check(DirAccess.make_dir_recursive_absolute(path) == OK, "isolated manual saves")

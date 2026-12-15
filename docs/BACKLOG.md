@@ -250,7 +250,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1533 · Show a daze and other pauses after a breakdown
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1324](https://github.com/danhicks96/ostrog-public-ci/pull/1324)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1324](https://github.com/danhicks96/ostrog-public-ci/pull/1324)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the breakdown and fight slice of OST-283, using the saved reasons from OST-1532 and availability rules from OST-284. Leave the witnessing and mood work separate.
 
@@ -274,11 +274,13 @@ First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/133
 
 ### OST-1536 · Tell the watcher when a backup restored the world
 
-**Milestone:** Ship · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1341](https://github.com/danhicks96/ostrog-public-ci/pull/1341)
+**Milestone:** Ship · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1341](https://github.com/danhicks96/ostrog-public-ci/pull/1341)
 
 Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An automatic load can resume from a backup without telling the watcher.
 
 **Acceptance:** Identify a recovered backup and the restored time on screen. Verify a damaged primary with a readable backup and a healthy control. Preserve save selection, recorder boundaries and quiet ordinary starts. Keep packaged checks separate.
+
+Landed in #1341 at `b7cd2a30`. All 127 source-client checks passed on Linux with Godot 4.6.3, including automatic recovery and the healthy control. The merged startup script and test match the tested files. Native Windows and packaged recovery remain separate requirements under #872 and #893.
 
 ### OST-1537 · Verify the fire before drinking melted snow
 
@@ -298,7 +300,7 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). At 
 
 ### OST-1539 · Respect a keepsake's protection from rot during a flood
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1401](https://github.com/danhicks96/ostrog-public-ci/pull/1401)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Decision D32 protects a thing with a story from rot. On staged seed 1333 at tick 54053, a single trophy hide on a flooded store tile at (32,30,2) vanished through spoilage. That loss alone drew vermin and a sleeping neighbour was bitten. Ordinary spoilage and rain after a roof burns already respect D32.
 
@@ -311,6 +313,14 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Dec
 Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A taming order for a dead animal stays on the board and blocks another animal from being considered. This is one planning failure in OST-1530.
 
 **Acceptance:** On the next hourly planning pass remove the order if its animal died or left the world. Keep the same order for a live animal that walked away, even when nobody can see it. With a second suitable goat available check that a new order can be planned. Retain hunt and haul cleanup, check a saved order across the hour and keep work scores unchanged. The two 120-day comparisons and their outcome requirements remain on OST-1530.
+
+### OST-1541 · Measure the time a stack spends under flood water
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, store (32,30,2), eight meals, cascade alone on 27867121. Two 14,400-tick exposures started at ticks 39653 and 39654. The first cost nothing. The second cost two meals and drew vermin. Just tick 54053 under water cost as much as a full day. All seven timing cases balanced the ledger.
+
+**Acceptance:** Repeat equal exposures on either side of the check, plus one-tick, dry and full-day controls. Follow a partial rescue, a split and reunion, recession and another flood. Keep the exposure with the affected stock through movement and reload. No free reset or doubled charge. Separate ordinary rot, rain, D32 keepsakes and goods physically swept away. Verify the correct source, position, quantity, history and downstream outbreak when a real loss occurs. Preserve the existing sustained-flood cascade tests, old saves and recorder parity. Measure cost with a large store. No change to settler preferences or the odds of a bite.
 
 ## Milestones and parallel work
 
@@ -3776,7 +3786,7 @@ Inner life. Lifting a curse is a meeting: the suspected one and the healer face 
 
 ### OST-534 · Wading a cold ford is nothing to anyone, child or grown: give people a feeling about wading that differs by temperament
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life. Two people crossing the same cold ford, one grumbling and one splashing, is the cheapest visible difference of temperament there is, and the reason a community later wants a bridge. Children love it; most grown people do not. Tracking issue: [#428](https://github.com/danhicks96/ostrog-public-ci/issues/428).
 
@@ -4873,7 +4883,7 @@ RimWorld's small "ate without table" thought is the bar: small, frequent, and th
 
 ### OST-314 · Sitting down rests no one: comfort only comes from a bed and a good meal
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 A chair should be worth having. In The Sims, comfort comes from what you sit on. Tracking issue: [#490](https://github.com/danhicks96/ostrog-public-ci/issues/490).
 
@@ -5579,7 +5589,7 @@ This closes the second hazard loop. Someone who fled a fire, or was burned beati
 
 ### OST-475 · A person who can barely walk still sets off on the long forage: let the lame choose work near home
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 What would a normal person do here? Someone on a broken leg does not walk a long way for berries; they take the work that comes to them, or rest. Without this, a related item only makes the lame slow at the same choices. Tracking issue: [#195](https://github.com/danhicks96/ostrog-public-ci/issues/195).
 
@@ -5651,7 +5661,7 @@ Part of OST-484: every glance cue needs the mood in the row the renderer already
 
 ### OST-486 · The strongest thing on a person's mind is sent only to the inspect panel, and is not drawn there either
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-484: a thought bubble needs the strongest thought's kind in the row, not a label string in a click-only dictionary. Tracking issue: [#210](https://github.com/danhicks96/ostrog-public-ci/issues/210).
 
@@ -5661,7 +5671,7 @@ Part of OST-484: a thought bubble needs the strongest thought's kind in the row,
 
 ### OST-488 · From any distance the colony is a crowd of identical figures: nothing under them shows how they feel
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-484. The Sims' plumbob reads at any zoom; a field of coloured marks answers "is anyone unhappy?" in one look. Tracking issue: [#213](https://github.com/danhicks96/ostrog-public-ci/issues/213).
 

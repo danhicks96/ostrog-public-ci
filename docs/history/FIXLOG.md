@@ -20,6 +20,17 @@ A saved order for a dead or missing animal clears at the next planning hour.
 From then on another goat can be chosen, so later orders and work can differ.
 Work scores and the save format are unchanged.
 
+## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
+
+An unreadable primary could leave a watcher looking at an earlier
+checkpoint with no explanation. On automatic recovery, show the backup
+file name and the restored calendar time. A readable primary stays quiet.
+The load order, autosave rings and recorder boundaries are unchanged.
+
+`test_backup_recovery_is_disclosed` writes a native save, tries the
+ordinary start, then replaces the primary with an unreadable directory
+and checks the notice against the world restored from its backup.
+
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
@@ -64,6 +75,20 @@ Keep a single build event so the tile, builder, date and event ID
 stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
+
+## 2026-12-15 — Keep a sighting of fire with its observer (#191)
+
+A staged flame four tiles away gave an awake observer a thought but
+no location to act on. A sleeper and someone with no sight both got
+the same thought. Use the person's current sight up to six tiles and
+check the level and line of sight to each flame. A reported cry can
+wake someone. They can see a remaining fire on the next look.
+
+Keep one direct observation and one personal problem per visible
+burning tile, refreshed at that location when the observer moves.
+A wall can hide one fire while leaving another visible. Opening the
+problem gives no credit for a rescue or lesson. The later response
+belongs to #192. Keep the physical burn independent of sight.
 
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
