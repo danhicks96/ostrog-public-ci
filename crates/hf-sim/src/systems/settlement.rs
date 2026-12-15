@@ -23,9 +23,9 @@ pub fn step(w: &mut World) {
     {
         return;
     }
-    // Drop finished orders, hopeless ones, hauls whose stack is no longer there, and hunts
-    // whose animal is dead or gone (wolves or a fall took it; with failures fading, such a hunt
-    // was never dropped and nobody hunted again).
+    // Drop finished and hopeless orders and those whose targets are gone. A dead
+    // animal can otherwise tie up the single taming order as its failures fade.
+    // Keep a live animal's order even if it has wandered out of sight.
     // Where a ground item sits, for the stale-haul check below: a set lookup per designation,
     // not a walk of every item per haul (at 500 people that walk, hourly, was the settlement
     // system's spike: hundreds of designations over thousands of items).
@@ -48,8 +48,11 @@ pub fn step(w: &mut World) {
     let mut ds = std::mem::take(&mut w.designations);
     let gone = crate::work::split_off(&mut ds, |d| {
         let stale_haul = d.kind == DesignationKind::Haul && !ground.contains(&d.pos);
-        let stale_hunt = matches!(d.kind, DesignationKind::Hunt(prey) if !living.contains(&prey));
-        !d.done && (d.failures <= 12 || fey_works.contains(&d.id)) && !stale_haul && !stale_hunt
+        let stale_animal = matches!(
+            d.kind,
+            DesignationKind::Hunt(id) | DesignationKind::Tame(id) if !living.contains(&id)
+        );
+        !d.done && (d.failures <= 12 || fey_works.contains(&d.id)) && !stale_haul && !stale_animal
     });
     w.designations = ds;
     w.give_back(gone);

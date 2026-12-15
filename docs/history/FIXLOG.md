@@ -9,6 +9,17 @@ and the person's current sight range. Someone woken by a cry on this tick misses
 the sight. A recent breakdown still suppresses only the thought. The staged
 event tests in `break_witness.rs` run the event flush, hearing and observation
 steps. They leave the onset of breakdowns, death, news and grief unchanged.
+
+## 2026-12-15 — Free the taming order when its goat is gone (OST-1540, #997)
+
+A dead goat could keep the settlement's only taming order for days. Each
+attempt failed and the failures faded while the order blocked a replacement.
+Hourly planning now checks the target against the same list of living animals
+used for hunts. The original order survives when a goat wanders out of sight.
+A saved order for a dead or missing animal clears at the next planning hour.
+From then on another goat can be chosen, so later orders and work can differ.
+Work scores and the save format are unchanged.
+
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
