@@ -2450,7 +2450,7 @@ A watcher cannot tell a stuck person from one resting, so a stranded person who 
 
 ### OST-810 · People in an observance ring, at a shrine, at a meeting or on high ground in a flood read 'resting a moment'
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1318](https://github.com/danhicks96/ostrog-public-ci/pull/1318)
 
 These are some of the most story-bearing moments (a rite, a pilgrimage in hard times, a flood), and they look like idling. Tracking issue: [#246](https://github.com/danhicks96/ostrog-public-ci/issues/246).
 
