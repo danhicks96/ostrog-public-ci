@@ -188,6 +188,17 @@ func wizard_seed_is_random_per_new_game_and_kept_across_pages() -> void:
 	check(seeds.size() >= 3, "four New games rolled %d different seeds" % seeds.size())
 	var fixed := _new_wizard(7)
 	check(fixed.seed_v == 7, "an asked-for seed is kept (--fixed-seed, wizard shots, tests)")
+	# Measure uses the same untouched setup. Exercise the actual submitted dictionary.
+	var settings: Dictionary = fixed.setup()
+	var expected := {
+		"seed": 7, "enhanced": false, "lifepaths": true, "ancient_years": 5000,
+		"premise": "missing_seven", "deity": "steady", "history_years": 150,
+		"region": -1, "realm_years": 500, "character": PackedFloat32Array(),
+		"chosen": PackedInt64Array([0, 1, 2]), "rerolls": PackedInt64Array([0,0,0,0,0,0,0,0,0,0]),
+		"ideology": {}, "peoples": {"exclude": PackedStringArray(), "count": PackedInt64Array([4, 7]),
+			"rarity": {}, "generated": "some"}
+	}
+	check(settings == expected, "wizard defaults sent to the bridge match the opening measurement: %s" % [settings])
 	fixed.free()
 	var wz := _new_wizard()
 	wz.goto(1)

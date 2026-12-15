@@ -7,6 +7,7 @@ cd "$ROOT"
 if [ -f Cargo.toml ]; then
   cargo fmt --all -- --check
   python3 -I tools/tests/debuglog_build_ref_test.py
+  python3 -I tools/tests/measure_opening_test.py
   cargo clippy --workspace --all-targets -- -D warnings
   # The tests: with cargo-nextest (pinned 0.9.148, tools/boxci/README.md "Parallel tests") every
   # test runs as its own process, all binaries at once, so the long sim tests run side by side
