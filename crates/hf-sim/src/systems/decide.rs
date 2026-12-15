@@ -2773,6 +2773,17 @@ fn choose(
     // temperature and their own body only — no forecast of tomorrow's weather. The cold
     // is where they are (#268): the heights count colder than the valley floor.
     let cold = (a.species_def().climate.comfort_c[0] - a.hardened - w.temp_at(me)).max(0.0);
+    // OST-475. This is the extra effort of the trip a person is considering,
+    // independent of the cost of distance everyone already pays. No path search
+    // or change to what they can reach. Keep urgent food ahead of routine work.
+    let moving = a.body.capacities().moving;
+    let trip_effort = |to: TilePos| {
+        if moving >= 1.0 {
+            1.0
+        } else {
+            1.0 / (1.0 + me.dist(to) as f32 * (1.0 - moving) / 10.0)
+        }
+    };
     let cold_trip = |to: TilePos| 1.0 / (1.0 + cold * me.dist(to) as f32 / 60.0);
     if !w.bands.is_empty() {
         consider_bands(w, i, &mut consider);
@@ -2894,7 +2905,8 @@ fn choose(
                             * skill
                             * feel
                             * keep
-                            * cold_trip(*p),
+                            * cold_trip(*p)
+                            * if hungry { 1.0 } else { trip_effort(*p) },
                         g,
                         false,
                         &mut consider,
@@ -2972,7 +2984,8 @@ fn choose(
                             }) * crate::experience::confidence(w, *k, b)
                                 * dist_discount(*p)
                                 * skill
-                                * cold_trip(*p),
+                                * cold_trip(*p)
+                                * trip_effort(*p),
                             g,
                             false,
                             &mut consider,
@@ -3746,7 +3759,8 @@ fn choose(
                     continue;
                 }
                 consider(
-                    0.9 * a.beliefs.weight(crate::mind::beliefs::Topic::Violence, 1.0),
+                    0.9 * a.beliefs.weight(crate::mind::beliefs::Topic::Violence, 1.0)
+                        * trip_effort(b.pos),
                     Goal::Avenge(*beast, b.pos),
                 );
             }
@@ -4075,6 +4089,15 @@ fn choose(
             } else {
                 1.0
             };
+            // Leave bench work, aid and emergencies alone. For ordinary orders
+            // use the same local distance as the walk back to camp below.
+            let travel = match d.kind {
+                K::Craft(_) | K::Tend(_) | K::Douse | K::BeatOut => 1.0,
+                K::Hunt(_) | K::Fish | K::Snare | K::Harvest if hungry => 1.0,
+                K::Hunt(_) => trip_effort(d.pos),
+                _ if moving < 1.0 && me.dist(d.pos) > 12 => trip_effort(d.pos),
+                _ => 1.0,
+            };
             // Work in a place they were hurt is work they will put off.
             let score = base
                 * fit
@@ -4082,7 +4105,8 @@ fn choose(
                 * a.place_multiplier(d.pos, now)
                 * belief
                 * (1.0 - d.failures as f32 * 0.1)
-                * schedule;
+                * schedule
+                * travel;
             job.set(Some(d));
             consider(score, Goal::Work(d.id));
             job.set(None);

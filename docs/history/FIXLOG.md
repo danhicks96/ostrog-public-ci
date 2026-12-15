@@ -631,6 +631,26 @@ A wall can hide one fire while leaving another visible. Opening the
 problem gives no credit for a rescue or lesson. The later response
 belongs to #192. Keep the physical burn independent of sight.
 
+## 2026-12-15 — Weigh a long walk against work nearby (OST-475, #195)
+
+Staged seed 195 at `8142cd84`, day 30 at 10 in the morning. A resident
+with half their usual mobility considered a ripe berry bush 30 tiles
+away and a carpenter's bench beside them with a log on hand. Both they
+and the healthy control chose to stock the store. The base weight for
+the trip was the same for both.
+
+Use current movement capacity and tile distance to estimate extra
+effort for gathering, hunting and distant work. Leave local work,
+crafting, tending and firefighting alone. A hungry person's meal keeps
+its full weight. This estimates the effort of the trip from known
+positions. It does not predict path length or guarantee a particular job.
+
+In `bodies::a_lame_forager_takes_bench_work_instead` the long routine
+trip at half mobility gets 40% of its previous base and the bench wins.
+Move the bush to two tiles and both choose it. At hunger 0.3 both
+go for the distant food. The test checks the actual plan or destination
+and compares traced and untraced decisions.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
