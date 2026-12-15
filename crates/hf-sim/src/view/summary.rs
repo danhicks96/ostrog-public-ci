@@ -6,6 +6,7 @@ use anyhow::Result;
 
 use crate::chronicle::Chronicle;
 use crate::events::{Event, Severity};
+use crate::ids::AgentId;
 use crate::world_state::World;
 
 pub struct Summary {
@@ -124,9 +125,10 @@ fn catch_up_key(w: &World, e: &Event) -> Option<String> {
 
 /// One life event of the catch-up card: who, the row it comes from, when, and its line.
 pub struct Change {
+    participants: Vec<AgentId>,
     /// The first person the row names (a pairing names the first of the two); `None` for a row
     /// about no one in particular (a craft lost to a community).
-    pub agent: Option<crate::ids::AgentId>,
+    pub agent: Option<AgentId>,
     pub history_id: i64,
     pub tick: u64,
     pub line: String,
@@ -170,10 +172,12 @@ fn changes_i64(w: &World, c: &Chronicle, from: i64, to: i64) -> Result<Vec<Chang
                 return None;
             }
             let rank = CHANGE_KINDS.iter().position(|k| *k == kind)?;
+            let participants = e.participants();
             Some((
                 rank,
                 Change {
-                    agent: e.participants().first().copied(),
+                    agent: participants.first().copied(),
+                    participants,
                     history_id: id,
                     tick,
                     line: crate::view::narrate::line(w, &e),
@@ -189,6 +193,7 @@ fn changes_i64(w: &World, c: &Chronicle, from: i64, to: i64) -> Result<Vec<Chang
 /// the span records the event times, which can be out of order relative to history IDs.
 #[derive(Debug, PartialEq, Eq)]
 pub struct CatchUpDetail {
+    participants: Vec<AgentId>,
     pub history_id: i64,
     pub anchor_tick: u64,
     pub earliest_tick: u64,
@@ -241,6 +246,7 @@ impl CatchUpDetail {
     fn new(w: &World, history_id: i64, event: &Event) -> Self {
         Self {
             history_id,
+            participants: event.participants(),
             anchor_tick: event.tick,
             earliest_tick: event.tick,
             latest_tick: event.tick,
@@ -480,10 +486,24 @@ pub fn catch_up_card_with_details(
     to: i64,
     detail_limit: usize,
 ) -> Result<(CatchUpCard, Vec<CatchUpDetail>)> {
+    let (card, _, rows) = card_rows(w, c, from, to, detail_limit)?;
+    Ok((card, rows))
+}
+
+fn card_rows(
+    w: &World,
+    c: &Chronicle,
+    from: i64,
+    to: i64,
+    detail_limit: usize,
+) -> Result<(CatchUpCard, Vec<Change>, Vec<CatchUpDetail>)> {
     let sum = since_i64(w, c, from, to, 0)?;
-    let named = changes_i64(w, c, from, to)?;
+    let mut named = changes_i64(w, c, from, to)?;
     let named_ids = named.iter().map(|ch| ch.history_id).collect();
-    let changes: Vec<String> = named.into_iter().map(|ch| ch.line).collect();
+    let changes: Vec<String> = named
+        .iter_mut()
+        .map(|ch| std::mem::take(&mut ch.line))
+        .collect();
     let (detail_rows, rollup_slots) =
         displayed_catch_up_details(w, c, from, to, detail_limit, &named_ids)?;
     let details: Vec<String> = detail_rows
@@ -503,7 +523,115 @@ pub fn catch_up_card_with_details(
         changes,
         details,
     };
-    Ok((card, detail_rows))
+    Ok((card, named, detail_rows))
+}
+
+/// An existing, individually attributable row on the viewer's return card.
+/// Viewer preferences never enter the world or the chronicle.
+pub struct PersonalMoment {
+    pub person: AgentId,
+    pub history_id: i64,
+    pub when: String,
+    pub name: String,
+    pub following: bool,
+    pub line: String,
+}
+
+pub struct ViewerCard {
+    pub card: CatchUpCard,
+    pub moment: Option<PersonalMoment>,
+}
+
+impl ViewerCard {
+    pub fn bbcode(&self) -> String {
+        let mut text = String::new();
+        if let Some(m) = &self.moment {
+            let label = if m.following {
+                "Following"
+            } else {
+                "Favourite"
+            };
+            let name = m.name.replace('[', "[lb]");
+            text.push_str(&format!("[color=#efc889][b]{label} · {name}[/b][/color]   [color=#bdb5a8]{}[/color]\n{}\n\n", m.when,m.line));
+        }
+        text.push_str(&self.card.bbcode());
+        text
+    }
+}
+
+/// Select from the same eligible rows as the ordinary card, in its existing
+/// order of consequence. A follow beats a favourite. Never credit a group
+/// summary to the person on its anchor row. Promote once, without adding news.
+pub fn catch_up_for_viewer(
+    w: &World,
+    c: &Chronicle,
+    from: i64,
+    to: i64,
+    following: Option<AgentId>,
+    favourites: &BTreeSet<AgentId>,
+) -> Result<ViewerCard> {
+    let (mut card, named, details) = card_rows(w, c, from, to, CATCH_UP_DETAIL_LIMIT)?;
+    if following.is_none() && favourites.is_empty() {
+        return Ok(ViewerCard { card, moment: None });
+    }
+    let people: BTreeMap<_, _> = w
+        .agents
+        .iter()
+        .chain(&w.overworld.away)
+        .filter(|a| {
+            a.species == crate::agents::Species::Person
+                && (Some(a.id) == following || favourites.contains(&a.id))
+                && !crate::view::known::is_unfound(w, a.id)
+        })
+        .map(|a| (a.id, &a.name))
+        .collect();
+
+    for followed in [true, false] {
+        let select = |ids: &[AgentId], history_id, tick, lines: &mut Vec<String>, index| {
+            let person = *ids
+                .iter()
+                .find(|id| people.contains_key(id) && (Some(**id) == following) == followed)?;
+            Some(PersonalMoment {
+                person,
+                history_id,
+                when: crate::view::history::when(w, tick),
+                name: people[&person].clone(),
+                following: followed,
+                line: lines.remove(index),
+            })
+        };
+        let moment = named
+            .iter()
+            .enumerate()
+            .find_map(|(i, ch)| {
+                select(
+                    &ch.participants,
+                    ch.history_id,
+                    ch.tick,
+                    &mut card.changes,
+                    i,
+                )
+            })
+            .or_else(|| {
+                details
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, d)| d.count == 1)
+                    .find_map(|(i, d)| {
+                        select(
+                            &d.participants,
+                            d.history_id,
+                            d.anchor_tick,
+                            &mut card.details,
+                            i,
+                        )
+                    })
+            });
+        if moment.is_some() {
+            return Ok(ViewerCard { card, moment });
+        }
+    }
+    Ok(ViewerCard { card, moment: None })
 }
 
 /// The spans the viewer can ask Catch Up for.

@@ -1495,10 +1495,10 @@ func _build_ui() -> void:
 	panels.register(&"character", character_panel, &"reading")
 	panels.register(&"people", people_panel, &"reading")
 	panels.register(&"waiting", waiting_panel, &"reading")
-	panels.register(&"help", help_panel)
+	panels.register(&"help", help_panel, &"left_edge")
 	panels.register(&"summary", summary_panel, &"reading")
-	# No group: Catch Up stays open beside History and the other reading panels (OST-011).
-	panels.register(&"catchup", catchup_panel)
+	# Help and Catch Up share the left edge. Keep History open beside either (OST-011).
+	panels.register(&"catchup", catchup_panel, &"left_edge")
 	# A reading panel (D92): one is read at a time, and Catch Up stays open beside it.
 	panels.register(&"feedlog", feedlog_panel, &"reading")
 	panels.register(&"legends", legends_panel, &"reading")
@@ -2890,8 +2890,15 @@ func _bar(v: float) -> String:
 ## Catch Up in its own panel: the headline in words, the named changes, then the folded details
 ## (Rust builds the card; `summary_since` and its raw counts are still there for the timelapse).
 func _show_summary(from_tick: int) -> void:
+	# Refocusing can be followed immediately by the first input after idle.
+	look_time = Time.get_ticks_msec() / 1000.0
+	look_tick = sim.tick()
+	if world_only or panels.is_open(&"catchup"):
+		return
 	look_anchor_tick = from_tick
-	_open_catch_up(sim.catch_up_since(from_tick), "since_look")
+	var card: Dictionary = sim.catch_up_for(from_tick, follow_id)
+	if bool(card.get("has_news", false)):
+		_open_catch_up(card, "since_look")
 
 ## Pick a span from the Catch Up panel or the [U] control: "since_look" reads from the start of
 ## the last stretch away; the others are the calendar day or season (Yesterday and Last season
@@ -2899,7 +2906,7 @@ func _show_summary(from_tick: int) -> void:
 func _show_catch_up(span_id: String) -> void:
 	var d: Dictionary
 	if span_id == "since_look":
-		d = sim.catch_up_since(look_anchor_tick)
+		d = sim.catch_up_for(look_anchor_tick, follow_id)
 	else:
 		d = sim.catch_up_span(span_id)
 	if d.is_empty():
@@ -2990,9 +2997,9 @@ func _input(e: InputEvent) -> void:
 	var idle := now - look_time
 	if idle < 1.0:
 		return
-	if not world_only and look_time > 0.0 and idle > Rules.CATCH_UP_IDLE_S:
+	if not world_only and not panels.is_open(&"catchup") and look_time > 0.0 and idle > Rules.CATCH_UP_IDLE_S:
 		look_anchor_tick = look_tick
-		var d: Dictionary = sim.catch_up_since(look_tick)
+		var d: Dictionary = sim.catch_up_for(look_tick, follow_id)
 		if Rules.catch_up_due(idle, bool(d.get("has_news", false))):
 			_open_catch_up(d, "since_look")
 	look_time = now

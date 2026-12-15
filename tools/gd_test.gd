@@ -3067,6 +3067,33 @@ func test_catch_up_card_comes_through_the_bridge_and_summary_since_is_unchanged(
 	check(raw.has("counts") and raw.has("lines") and raw.has("counts_words"), "summary_since keeps its raw counts and lines")
 	sim.free()
 
+# Use a fresh settlement and wait for a personal row. No particular action or name is required.
+func test_catch_up_follows_and_favourites_the_same_record() -> void:
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	check(sim.begin({"seed": 6, "realm_years": 10}) == "", "personal card world starts")
+	var from := sim.tick()
+	var found := false
+	for interval in 24:
+		sim.step(500)
+		for person in sim.people():
+			var pid := int(person.id)
+			var follow: Dictionary = sim.catch_up_for(from, pid)
+			if not follow.has("person_id"):
+				continue
+			check(int(follow.person_id) == pid and int(follow.history_id) > 0, "following uses the participant and record IDs")
+			check(str(follow.text).contains("Following · ") and follow.has_news, "a personal event leads the card")
+			sim.toggle_favourite(pid)
+			var fav: Dictionary = sim.catch_up_for(from, -1)
+			check(int(fav.get("person_id", -1)) == pid and fav.get("history_id") == follow.history_id, "a favourite promotes the same record")
+			check(str(fav.text).contains("Favourite · "), "the card explains the choice")
+			found = true
+			break
+		if found:
+			break
+	check(found, "the settlement has a named event for the bridge to promote")
+	sim.free()
+
 # OST-012: coming back opens Catch Up only after MORE than 300 s away and only with news (a named
 # change or notable line); 299 and 300 s do not, 301 s does, and no news never does.
 func test_catch_up_opens_on_return_after_idle_with_news() -> void:
@@ -3164,9 +3191,14 @@ func test_since_you_looked_button_opens_spans() -> void:
 	var screen := get_root().get_visible_rect()
 	check(item.is_visible_in_tree() and screen.has_point(item.get_global_rect().get_center()), "the Catch Up button is on screen")
 	check(main.opened_cards == 0 and not main.panels.is_open(&"catchup"), "Catch Up starts closed")
+	main._show_summary(now)
+	check(main.opened_cards == 0, "regaining focus with a quiet interval stays quiet")
+	main.look_anchor_tick = now - 2400
+	main.panels.open(&"help")
 	var focus := get_root().gui_get_focus_owner()
 	await _left_click(item)
 	check(main.panels.is_open(&"catchup") and main.catchup_panel.is_visible_in_tree(), "a click on the bar button opens Catch Up")
+	check(not main.panels.is_open(&"help"), "Help does not show through Catch Up")
 	check(main.hint_used_bar and main.catchup_span == "since_look", "through the bar handler, on Since I looked")
 	check(main.opened_cards == 1 and main.shown_span == "since_look", "the bar click shows one native Since I looked card")
 	check(int(main.shown_card.get("from", -1)) == now - 2400 and int(main.shown_card.get("to", -1)) == now, "the opened card uses the look anchor")
@@ -3188,9 +3220,13 @@ func test_since_you_looked_button_opens_spans() -> void:
 	var from := int(main.shown_card.get("from", -1))
 	var to := int(main.shown_card.get("to", -1))
 	check(main.opened_cards == 2 and main.shown_span == "previous_day", "the Yesterday click shows one new native card")
+	main._show_summary(0)
+	check(main.opened_cards == 2 and main.shown_span == "previous_day", "refocusing preserves an open span")
 	check(from == today - day - 1 and to == today - 1, "the Yesterday click renders exact previous-day bounds: %d..%d" % [from, to])
 	if failed == before:
 		print("GD_TEST_CLICK yesterday native bounds (%d, %d]" % [from, to])
+	main.panels.open(&"help")
+	check(not main.panels.is_open(&"catchup"), "opening Help clears the same left edge")
 
 	main.free()
 	sim.free()

@@ -10,6 +10,12 @@ The default **Quiet** view keeps a small strip at the bottom of the map. Use **P
 * **I** or **Hide UI** leaves the world alone. Drag to pan and scroll to zoom. A left click, **I** or **Esc** brings the interface back. The first click only restores the controls. Discovery fog stays in place. An automatic pause on major events or the end of the story restores the interface.
 * The choice of view lasts for this session. A new game starts quietly. The clock and the camera continue at their existing settings when switching views.
 
+## Catch up with someone
+
+Use **Follow** on a person or mark a **Favourite**, then press **U** for **Since I looked**. If a line on the card is about the person you follow, it appears once at the top with the time it happened. A favourite can take that spot when the person you follow has no individual news. Grouped reports stay with the community. The card describes recorded events. It does not tell you what a traveller knows.
+
+Yesterday and the other calendar spans keep the whole community in view. Returning to a quiet game leaves the panel closed.
+
 ## Watch several colonies
 
 Choose **Colonies** in Quiet view, **More → Colonies** in Details, or press **Q**. Leave the map open to see the settlements together. The camera director waits while it is open. **Esc** or **Q** closes it.

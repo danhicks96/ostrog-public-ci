@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
+
+The return card gave everyone the same reading order. The focus handler
+also opened it on quiet intervals and could replace an open calendar span.
+Promote one eligible line by participant ID, preferring the followed person
+then a favourite. Preserve the normal card when no individual row qualifies.
+Show Help and Catch Up one at a time on the left edge.
+Exercise the actual return controls and check the selected row against the
+chronicle, including a second partner, a hidden participant and a rollup.
+
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 
 The plucked night melody sat 17 to 20 dB below the sustained backing in its

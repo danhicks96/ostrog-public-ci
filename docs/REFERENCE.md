@@ -1355,7 +1355,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4413 strings (click to open)</summary>
+<details><summary>4417 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -5575,31 +5575,35 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:2073 | fourth |
 | view/narrate.rs:2074 | fifth |
 | view/narrate.rs:2075 | {n}th |
-| view/summary.rs:83 | died |
-| view/summary.rs:84 | born |
-| view/summary.rs:85 | paired |
-| view/summary.rs:86 | arrived |
-| view/summary.rs:87 | joined |
-| view/summary.rs:88 | left |
-| view/summary.rs:89 | exiled |
-| view/summary.rs:90 | captured |
-| view/summary.rs:91 | returned |
-| view/summary.rs:92 | broke |
-| view/summary.rs:93 | craft_lost |
-| view/summary.rs:94 | role |
-| view/summary.rs:120 | wild_death:{species:?}:{cause} |
-| view/summary.rs:145 | '{k}' |
-| view/summary.rs:397 |  more |
-| view/summary.rs:398 | {lines}{more} {label} lines |
-| view/summary.rs:400 |  ({} events) |
-| view/summary.rs:425 |  /  /  |
-| view/summary.rs:428 | [b]What changed[/b] /  |
-| view/summary.rs:436 | [b]Also noted[/b] /  |
-| view/summary.rs:494 | {} (x{}) |
-| view/summary.rs:521 | previous_day |
-| view/summary.rs:522 | current_day |
-| view/summary.rs:523 | previous_season |
-| view/summary.rs:524 | current_season |
+| view/summary.rs:84 | died |
+| view/summary.rs:85 | born |
+| view/summary.rs:86 | paired |
+| view/summary.rs:87 | arrived |
+| view/summary.rs:88 | joined |
+| view/summary.rs:89 | left |
+| view/summary.rs:90 | exiled |
+| view/summary.rs:91 | captured |
+| view/summary.rs:92 | returned |
+| view/summary.rs:93 | broke |
+| view/summary.rs:94 | craft_lost |
+| view/summary.rs:95 | role |
+| view/summary.rs:121 | wild_death:{species:?}:{cause} |
+| view/summary.rs:147 | '{k}' |
+| view/summary.rs:403 |  more |
+| view/summary.rs:404 | {lines}{more} {label} lines |
+| view/summary.rs:406 |  ({} events) |
+| view/summary.rs:431 |  /  /  |
+| view/summary.rs:434 | [b]What changed[/b] /  |
+| view/summary.rs:442 | [b]Also noted[/b] /  |
+| view/summary.rs:514 | {} (x{}) |
+| view/summary.rs:550 | Following |
+| view/summary.rs:552 | Favourite |
+| view/summary.rs:554 | [lb] |
+| view/summary.rs:555 | [color=#efc889][b]{label} · {name}[/b][/color]   [color=#bdb5a8]{}[/color] / {} /  /  |
+| view/summary.rs:649 | previous_day |
+| view/summary.rs:650 | current_day |
+| view/summary.rs:651 | previous_season |
+| view/summary.rs:652 | current_season |
 | view/waiting.rs:20 | Planned: {} ({}) |
 | view/waiting.rs:30 | {n} has taken it |
 | view/waiting.rs:33 | set aside after {} failed tries |
@@ -6049,72 +6053,72 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:2862 | _update_inspect | the old village |
 | godot/scripts/main.gd:2866 | _update_inspect | remembers: /  |
 | godot/scripts/main.gd:2871 | _update_inspect | knows %d things · latest sightings /  |
-| godot/scripts/main.gd:2907 | _show_catch_up | Catch Up |
-| godot/scripts/main.gd:2908 | _show_catch_up | [color=#9a9a9a]Nothing to show yet for this span.[/color] |
-| godot/scripts/main.gd:2920 | _open_catch_up | While you were away  (%.1f game-hours) |
-| godot/scripts/main.gd:2923 | _open_catch_up | [color=#9a9a9a]Nothing to tell.[/color] /  |
-| godot/scripts/main.gd:2924 | _open_catch_up |  / [color=#9a9a9a]Esc to close[/color] |
-| godot/scripts/main.gd:2962 | _refresh_letter_box | Read the dawn letter about this day |
-| godot/scripts/main.gd:2974 | _open_dawn_letter | Dawn letter:  |
-| godot/scripts/main.gd:2975 | _open_dawn_letter |  / [color=#9a9a9a]Esc to close[/color] |
-| godot/scripts/main.gd:3012 | _show_legends | world:0 |
-| godot/scripts/main.gd:3016 | _show_legends |  /  / [color=#9a9a9a]L or Esc to close   Backspace: back   the slider shows the world in any year[/color] |
-| godot/scripts/main.gd:3034 | _on_legends_link | world:0 |
-| godot/scripts/main.gd:3041 | _survey_legends | Hover to survey   ·   Scroll to zoom   ·   Right-drag to pan |
-| godot/scripts/main.gd:3056 | _on_legends_year | This world has no map beyond the region. |
-| godot/scripts/main.gd:3068 | _on_legends_year | the year before the portal |
-| godot/scripts/main.gd:3068 | _on_legends_year | %d years before the portal |
-| godot/scripts/main.gd:3071 | _on_legends_year | The world %s (arrival in gold, ruins dark%s) |
-| godot/scripts/main.gd:3071 | _on_legends_year | , ringed: where those away are |
-| godot/scripts/main.gd:3147 | _set_timelapse_recording | timelapse needs a renderer; no snapshots were started |
-| godot/scripts/main.gd:3255 | _capture_timelapse | timelapse: this world went differently from the stored samples; samples from here on were removed |
-| godot/scripts/main.gd:3295 | _capture_timelapse | png_sha256 |
-| godot/scripts/main.gd:3328 | _capture_timelapse | timelapse snapshot failed (error %d) |
-| godot/scripts/main.gd:3329 | _capture_timelapse | TIMELAPSE_FAILED tick %d error %d |
-| godot/scripts/main.gd:3399 | _process | [b]The region's story has ended.[/b] /  / %s /  / The region goes on without them. [Esc] to close. |
-| godot/scripts/main.gd:3526 | _do_load_manual | load failed:  |
-| godot/scripts/main.gd:3533 | _do_load_manual | Loaded manual save. Automatic saving is unavailable. Use F5 to save manually. |
-| godot/scripts/main.gd:3535 | _do_load_manual | loaded manual save |
-| godot/scripts/main.gd:3588 | _unhandled_input | pause on major events:  |
-| godot/scripts/main.gd:3591 | _unhandled_input | announce:  |
-| godot/scripts/main.gd:3602 | _unhandled_input | relationship lines:  |
-| godot/scripts/main.gd:3639 | _unhandled_input | world:0 |
-| godot/scripts/main.gd:3640 | _unhandled_input | world:0 |
-| godot/scripts/main.gd:3650 | _unhandled_input | view: %s |
-| godot/scripts/main.gd:3650 | _unhandled_input | what the community has seen |
-| godot/scripts/main.gd:3675 | _unhandled_input | bookmark %d set |
-| godot/scripts/main.gd:3770 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
-| godot/scripts/main.gd:3829 | _do_shot | SHOT_FAILED %s (error %d) |
-| godot/scripts/main.gd:3906 | _add_release_check | Check for updates |
-| godot/scripts/main.gd:3906 | _add_release_check | Check the configured release feed without downloading or installing anything |
-| godot/scripts/main.gd:3910 | _add_release_check | Checks do not pause the region or install updates. |
-| godot/scripts/main.gd:3924 | _start_release_check | The check could not start. |
-| godot/scripts/main.gd:3930 | _start_release_check | Checking the release feed… |
-| godot/scripts/main.gd:3944 | _poll_release_check | Ostrog %s is available. Save and exit before installing an update. |
-| godot/scripts/main.gd:3947 | _poll_release_check | Ostrog %s is available. See Settings. |
-| godot/scripts/main.gd:3949 | _poll_release_check | This release is up to date. |
-| godot/scripts/main.gd:3951 | _poll_release_check | Update checks are deferred in the launcher settings. |
-| godot/scripts/main.gd:3953 | _poll_release_check | The release feed could not be verified. |
-| godot/scripts/main.gd:3955 | _poll_release_check | The release feed is unavailable. Try again later. |
-| godot/scripts/main.gd:3969 | _build_settings | Settings |
-| godot/scripts/main.gd:3970 | _build_settings | Close [Esc] |
-| godot/scripts/main.gd:3970 | _build_settings | Close settings [O or Esc] |
-| godot/scripts/main.gd:3974 | _build_settings | Master volume |
-| godot/scripts/main.gd:3975 | _build_settings | Ambient volume |
-| godot/scripts/main.gd:3976 | _build_settings | Effects volume |
-| godot/scripts/main.gd:3977 | _build_settings | Music volume |
-| godot/scripts/main.gd:3978 | _build_settings | Autosave |
-| godot/scripts/main.gd:3979 | _build_settings | Feed rate:  |
-| godot/scripts/main.gd:3979 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
-| godot/scripts/main.gd:3983 | _build_settings | Name tags:  |
-| godot/scripts/main.gd:3983 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
-| godot/scripts/main.gd:3988 | _build_settings | Camera director |
-| godot/scripts/main.gd:3993 | _build_settings | Perception lines (F10)    Cycle channels (F11) |
-| godot/scripts/main.gd:3997 | _build_settings | Debug decision log (writes every decision to a file) |
-| godot/scripts/main.gd:4001 | _build_settings | Decision log:  |
-| godot/scripts/main.gd:4003 | _build_settings | Saves:  |
-| godot/scripts/main.gd:4007 | _build_settings | Your files and data |
-| godot/scripts/main.gd:4007 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
+| godot/scripts/main.gd:2914 | _show_catch_up | Catch Up |
+| godot/scripts/main.gd:2915 | _show_catch_up | [color=#9a9a9a]Nothing to show yet for this span.[/color] |
+| godot/scripts/main.gd:2927 | _open_catch_up | While you were away  (%.1f game-hours) |
+| godot/scripts/main.gd:2930 | _open_catch_up | [color=#9a9a9a]Nothing to tell.[/color] /  |
+| godot/scripts/main.gd:2931 | _open_catch_up |  / [color=#9a9a9a]Esc to close[/color] |
+| godot/scripts/main.gd:2969 | _refresh_letter_box | Read the dawn letter about this day |
+| godot/scripts/main.gd:2981 | _open_dawn_letter | Dawn letter:  |
+| godot/scripts/main.gd:2982 | _open_dawn_letter |  / [color=#9a9a9a]Esc to close[/color] |
+| godot/scripts/main.gd:3019 | _show_legends | world:0 |
+| godot/scripts/main.gd:3023 | _show_legends |  /  / [color=#9a9a9a]L or Esc to close   Backspace: back   the slider shows the world in any year[/color] |
+| godot/scripts/main.gd:3041 | _on_legends_link | world:0 |
+| godot/scripts/main.gd:3048 | _survey_legends | Hover to survey   ·   Scroll to zoom   ·   Right-drag to pan |
+| godot/scripts/main.gd:3063 | _on_legends_year | This world has no map beyond the region. |
+| godot/scripts/main.gd:3075 | _on_legends_year | the year before the portal |
+| godot/scripts/main.gd:3075 | _on_legends_year | %d years before the portal |
+| godot/scripts/main.gd:3078 | _on_legends_year | The world %s (arrival in gold, ruins dark%s) |
+| godot/scripts/main.gd:3078 | _on_legends_year | , ringed: where those away are |
+| godot/scripts/main.gd:3154 | _set_timelapse_recording | timelapse needs a renderer; no snapshots were started |
+| godot/scripts/main.gd:3262 | _capture_timelapse | timelapse: this world went differently from the stored samples; samples from here on were removed |
+| godot/scripts/main.gd:3302 | _capture_timelapse | png_sha256 |
+| godot/scripts/main.gd:3335 | _capture_timelapse | timelapse snapshot failed (error %d) |
+| godot/scripts/main.gd:3336 | _capture_timelapse | TIMELAPSE_FAILED tick %d error %d |
+| godot/scripts/main.gd:3406 | _process | [b]The region's story has ended.[/b] /  / %s /  / The region goes on without them. [Esc] to close. |
+| godot/scripts/main.gd:3533 | _do_load_manual | load failed:  |
+| godot/scripts/main.gd:3540 | _do_load_manual | Loaded manual save. Automatic saving is unavailable. Use F5 to save manually. |
+| godot/scripts/main.gd:3542 | _do_load_manual | loaded manual save |
+| godot/scripts/main.gd:3595 | _unhandled_input | pause on major events:  |
+| godot/scripts/main.gd:3598 | _unhandled_input | announce:  |
+| godot/scripts/main.gd:3609 | _unhandled_input | relationship lines:  |
+| godot/scripts/main.gd:3646 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:3647 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:3657 | _unhandled_input | view: %s |
+| godot/scripts/main.gd:3657 | _unhandled_input | what the community has seen |
+| godot/scripts/main.gd:3682 | _unhandled_input | bookmark %d set |
+| godot/scripts/main.gd:3777 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
+| godot/scripts/main.gd:3836 | _do_shot | SHOT_FAILED %s (error %d) |
+| godot/scripts/main.gd:3913 | _add_release_check | Check for updates |
+| godot/scripts/main.gd:3913 | _add_release_check | Check the configured release feed without downloading or installing anything |
+| godot/scripts/main.gd:3917 | _add_release_check | Checks do not pause the region or install updates. |
+| godot/scripts/main.gd:3931 | _start_release_check | The check could not start. |
+| godot/scripts/main.gd:3937 | _start_release_check | Checking the release feed… |
+| godot/scripts/main.gd:3951 | _poll_release_check | Ostrog %s is available. Save and exit before installing an update. |
+| godot/scripts/main.gd:3954 | _poll_release_check | Ostrog %s is available. See Settings. |
+| godot/scripts/main.gd:3956 | _poll_release_check | This release is up to date. |
+| godot/scripts/main.gd:3958 | _poll_release_check | Update checks are deferred in the launcher settings. |
+| godot/scripts/main.gd:3960 | _poll_release_check | The release feed could not be verified. |
+| godot/scripts/main.gd:3962 | _poll_release_check | The release feed is unavailable. Try again later. |
+| godot/scripts/main.gd:3976 | _build_settings | Settings |
+| godot/scripts/main.gd:3977 | _build_settings | Close [Esc] |
+| godot/scripts/main.gd:3977 | _build_settings | Close settings [O or Esc] |
+| godot/scripts/main.gd:3981 | _build_settings | Master volume |
+| godot/scripts/main.gd:3982 | _build_settings | Ambient volume |
+| godot/scripts/main.gd:3983 | _build_settings | Effects volume |
+| godot/scripts/main.gd:3984 | _build_settings | Music volume |
+| godot/scripts/main.gd:3985 | _build_settings | Autosave |
+| godot/scripts/main.gd:3986 | _build_settings | Feed rate:  |
+| godot/scripts/main.gd:3986 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
+| godot/scripts/main.gd:3990 | _build_settings | Name tags:  |
+| godot/scripts/main.gd:3990 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
+| godot/scripts/main.gd:3995 | _build_settings | Camera director |
+| godot/scripts/main.gd:4000 | _build_settings | Perception lines (F10)    Cycle channels (F11) |
+| godot/scripts/main.gd:4004 | _build_settings | Debug decision log (writes every decision to a file) |
+| godot/scripts/main.gd:4008 | _build_settings | Decision log:  |
+| godot/scripts/main.gd:4010 | _build_settings | Saves:  |
+| godot/scripts/main.gd:4014 | _build_settings | Your files and data |
+| godot/scripts/main.gd:4014 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
 | godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
 | godot/scripts/history_panel.gd:7 |  | Nothing notable is recorded in this group for this year. |
 | godot/scripts/history_panel.gd:8 |  | All |
@@ -6318,14 +6322,14 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:624 | _world_ready | BANDS %s |
 | godot/scripts/main.gd:664 | _world_ready | world %s view_z %d centre %s founding %s missing_assets %s |
 | godot/scripts/main.gd:864 | _exit_without_saving | EXIT WITHOUT SAVING AFTER FAILED CLOSE |
-| godot/scripts/main.gd:2952 | _observe_dawn_letters | DAWN_LETTER not rendered for %d dawn(s) at tick %d |
-| godot/scripts/main.gd:3308 | _capture_timelapse | TIMELAPSE_FRAME tick %d seed %d bytes %d retained %d replay %s |
-| godot/scripts/main.gd:3774 | _write_automation_json | AUTOMATION_JSON %s |
-| godot/scripts/main.gd:3801 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
-| godot/scripts/main.gd:3820 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
-| godot/scripts/main.gd:3832 | _do_shot | SHOT_SAVED %s |
-| godot/scripts/main.gd:3860 | _do_footage | FOOTAGE_FRAME %d %s |
-| godot/scripts/main.gd:3862 | _do_footage | FOOTAGE_DONE |
+| godot/scripts/main.gd:2959 | _observe_dawn_letters | DAWN_LETTER not rendered for %d dawn(s) at tick %d |
+| godot/scripts/main.gd:3315 | _capture_timelapse | TIMELAPSE_FRAME tick %d seed %d bytes %d retained %d replay %s |
+| godot/scripts/main.gd:3781 | _write_automation_json | AUTOMATION_JSON %s |
+| godot/scripts/main.gd:3808 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
+| godot/scripts/main.gd:3827 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
+| godot/scripts/main.gd:3839 | _do_shot | SHOT_SAVED %s |
+| godot/scripts/main.gd:3867 | _do_footage | FOOTAGE_FRAME %d %s |
+| godot/scripts/main.gd:3869 | _do_footage | FOOTAGE_DONE |
 | godot/scripts/world_view.gd:198 | setup | Using layered world art; experimental batches are available in the frame-prep benchmark. |
 
 <!-- END GENERATED: strings-client -->
