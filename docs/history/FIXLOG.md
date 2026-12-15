@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
+
+War and beasts could empty a settlement after its residents had already taken
+their turn. Finish both generated and live years by moving each remaining
+resident to a living parent settlement on the same layer, or recording a death
+if there is nowhere to go. Keep deaths already recorded. A parent lost later
+that year cannot receive anyone.
+
+Legends dates events from arrival and marks an unresolved home in an older
+world as unknown until the next yearly step. Keep the saved map width on
+reload so region IDs still point to the same places. New histories can differ
+in the order of same-year records, later births and deaths. Existing records
+and their IDs stay in place. The regression follows one person through a war,
+a save, and the loss of their next home, and checks a beast attack separately.
+
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
 Catch Up could highlight a moment without showing what came before it.

@@ -151,26 +151,19 @@ pub fn step(realm: &mut Realm, size: usize, first: usize, out: &mut Vec<RealmEve
                     }
                 }
             }
-            RealmEventKind::Ended { site, .. } => {
-                // Those still living there go to the settlement it came from, or die homeless.
-                let parent = realm.sites[*site as usize]
-                    .parent
-                    .filter(|&p| realm.sites[p as usize].alive());
+            // This loss is already certain. A living parent, on the other
+            // hand, can still fall before the end of the year.
+            RealmEventKind::Ended { site, .. } if destination(realm, *site).is_none() => {
                 for f in at.remove(site).unwrap_or_default() {
-                    match parent {
-                        Some(p) => {
-                            realm.figures[f as usize].site = p;
-                            at.entry(p).or_default().push(f);
-                            push(out, year, RealmEventKind::Moved { figure: f, to: p });
-                        }
-                        None => die(realm, f, "lost when their home emptied", out),
-                    }
+                    die(realm, f, HOMELESS, out);
                 }
             }
             _ => {}
         }
     }
-    // Age.
+    // Keep the normal age draw for everyone displaced this year. Only living
+    // survivors move. A stale home from an older save awaits reconciliation
+    // below and cannot be the site of a later death.
     for f in realm
         .figures
         .iter()
@@ -181,8 +174,12 @@ pub fn step(realm: &mut Realm, size: usize, first: usize, out: &mut Vec<RealmEve
         let age = realm.figures[f as usize].age(year) as f32;
         if age > 45.0 {
             let p = (((age - 45.0) / 30.0).powi(3) * 0.2).min(0.6);
-            if r.gen::<f32>() < p {
-                let site = realm.figures[f as usize].site;
+            let site = realm.figures[f as usize].site;
+            let stranded = realm.sites[site as usize]
+                .ended
+                .as_ref()
+                .is_some_and(|(end, _)| *end < year);
+            if r.gen::<f32>() < p && !stranded {
                 die(realm, f, "old age", out);
                 if let Some(v) = at.get_mut(&site) {
                     v.retain(|x| *x != f);
@@ -270,6 +267,38 @@ pub fn step(realm: &mut Realm, size: usize, first: usize, out: &mut Vec<RealmEve
         );
     }
     polities(realm, size, &this_year, &mut at, out);
+}
+
+const HOMELESS: &str = "lost when their home emptied";
+
+fn destination(realm: &Realm, site: u32) -> Option<u32> {
+    let home = &realm.sites[site as usize];
+    let id = home.parent?;
+    let parent = realm.sites.get(id as usize)?;
+    (parent.alive() && parent.deep == home.deep).then_some(id)
+}
+
+/// Settle survivors only after the last possible loss, in figure ID order. A
+/// parent can fall later in the same year. Deaths in the disaster already stand.
+/// An older save may also have unresolved survivors: record their outcome now,
+/// without changing the year of the loss or inserting events into the past.
+pub(super) fn resettle(realm: &mut Realm, out: &mut Vec<RealmEvent>) {
+    for i in 0..realm.figures.len() {
+        let f = &realm.figures[i];
+        if !f.alive() {
+            continue;
+        }
+        if realm.sites[f.site as usize].alive() {
+            continue;
+        }
+        let figure = f.id;
+        if let Some(to) = destination(realm, f.site) {
+            realm.figures[i].site = to;
+            push(out, realm.year, RealmEventKind::Moved { figure, to });
+        } else {
+            die(realm, figure, HOMELESS, out);
+        }
+    }
 }
 
 fn die(realm: &mut Realm, f: u32, cause: &str, out: &mut Vec<RealmEvent>) {
