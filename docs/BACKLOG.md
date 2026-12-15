@@ -1412,7 +1412,7 @@ Trust in a teller's word gains a term from what the listener has themselves seen
 
 ### OST-878 · Decided: a verdict is given at a hearing at the hearth, and amends are work owed (amends D48)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 **Tracking issue:** #445
 
