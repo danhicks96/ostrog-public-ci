@@ -16,6 +16,14 @@ Use **Follow** on a person or mark a **Favourite**, then press **U** for **Since
 
 Yesterday and the other calendar spans keep the whole community in view. Returning to a quiet game leaves the panel closed.
 
+## Living Stories
+
+Press **U** and choose **Since I looked**. A dated sequence can lead back from one visible event to an earlier one, even before you stepped away. A craft can pass from one person to a second and then a third. A guess made in a ruin may come up again at the hearth. The dates show when each event happened. The teller can still be wrong.
+
+For one person, open **People → Sheet → Life & ties**. **Refresh** updates the page. Up to two recent stories appear above their relationships, with their own actions ahead of tales they only listened to. The game looks back up to three game days over the latest 768 eligible records. With no connection to show, the sheet goes straight to the usual details.
+
+Only **Cause and consequence** follows causes recorded by the simulation. Seeing a healer visit before someone recovers tells you the order of events. It cannot establish that the visit cured them. These are the records available to the watcher. Each resident still has their own memories.
+
 ## Watch several colonies
 
 Choose **Colonies** in Quiet view, **More → Colonies** in Details, or press **Q**. Leave the map open to see the settlements together. The camera director waits while it is open. **Esc** or **Q** closes it.

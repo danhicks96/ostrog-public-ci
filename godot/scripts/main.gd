@@ -195,6 +195,7 @@ var summary_box: RichTextLabel
 ## panel neither closes nor replaces it (OST-011).
 var catchup_panel: PanelContainer
 var catchup_hdr: HBoxContainer
+var catchup_spans: HBoxContainer
 var catchup_title: Label
 var catchup_box: RichTextLabel
 ## Presence (OST-012): real time and sim tick of the last input, and the tick where the last
@@ -1342,7 +1343,7 @@ func _build_ui() -> void:
 	catchup_box.bbcode_enabled = true
 	catchup_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_style_text(catchup_box, 14)
-	var catchup_spans := HBoxContainer.new()
+	catchup_spans = HBoxContainer.new()
 	catchup_vbox.add_child(catchup_spans)
 	catchup_vbox.move_child(catchup_spans, 1)
 	for sp in Rules.CATCH_UP_SPANS:
@@ -2293,6 +2294,7 @@ func _show_character(who: int) -> void:
 	var profile: Dictionary = sim.profile(who)
 	if d.is_empty() or profile.is_empty(): return
 	d.merge(profile,true)
+	d["living_stories"] = sim.living_stories(who)
 	var tab := 0
 	if character_id == who and is_instance_valid(character_sheet):
 		tab = character_sheet.tab
@@ -3009,7 +3011,8 @@ func _input(e: InputEvent) -> void:
 func _place_catchup() -> void:
 	var bg := catchup_panel.get_theme_stylebox("panel")
 	var sep := (catchup_hdr.get_parent() as VBoxContainer).get_theme_constant("separation")
-	var chrome := catchup_hdr.get_combined_minimum_size().y + sep + bg.get_minimum_size().y
+	var chrome := (catchup_hdr.get_combined_minimum_size().y + catchup_spans.get_combined_minimum_size().y
+		+ 2 * sep + bg.get_minimum_size().y)
 	var r := Rules.catch_up_rect(get_viewport().get_visible_rect().size, hud.position.y + hud.size.y,
 		chrome + catchup_box.get_content_height())
 	catchup_box.custom_minimum_size.y = r.size.y - chrome

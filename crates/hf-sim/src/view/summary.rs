@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 
+use super::stories;
 use crate::chronicle::Chronicle;
 use crate::events::{Event, Severity};
 use crate::ids::AgentId;
@@ -540,6 +541,7 @@ pub struct PersonalMoment {
 pub struct ViewerCard {
     pub card: CatchUpCard,
     pub moment: Option<PersonalMoment>,
+    pub story: Option<stories::Story>,
 }
 
 impl ViewerCard {
@@ -552,7 +554,30 @@ impl ViewerCard {
                 "Favourite"
             };
             let name = m.name.replace('[', "[lb]");
-            text.push_str(&format!("[color=#efc889][b]{label} · {name}[/b][/color]   [color=#bdb5a8]{}[/color]\n{}\n\n", m.when,m.line));
+            text.push_str(&format!("[color=#efc889][b]{label} · {name}[/b][/color]"));
+            if self
+                .story
+                .as_ref()
+                .is_some_and(|s| s.beats.iter().any(|b| b.history_id == m.history_id))
+            {
+                text.push('\n');
+            } else {
+                text.push_str(&format!(
+                    "   [color=#bdb5a8]{}[/color]\n{}\n\n",
+                    m.when, m.line
+                ));
+            }
+        }
+        if let Some(story) = &self.story {
+            text.push_str(&format!("[color=#9fd8d2][b]{}[/b][/color]\n", story.title));
+            for b in &story.beats {
+                text.push_str(&format!(
+                    "[color=#bdb5a8]{}[/color]   {}\n",
+                    b.when,
+                    b.line.replace('[', "[lb]")
+                ));
+            }
+            text.push('\n');
         }
         text.push_str(&self.card.bbcode());
         text
@@ -571,8 +596,49 @@ pub fn catch_up_for_viewer(
     favourites: &BTreeSet<AgentId>,
 ) -> Result<ViewerCard> {
     let (mut card, named, details) = card_rows(w, c, from, to, CATCH_UP_DETAIL_LIMIT)?;
+    let moment = promote(w, &mut card, &named, &details, following, favourites);
+    let window = stories::CardWindow {
+        from,
+        singles: details
+            .iter()
+            .filter(|d| d.count == 1)
+            .map(|d| d.history_id)
+            .collect(),
+    };
+    let story = if window.singles.is_empty() {
+        None
+    } else {
+        stories::select(w, c, to, moment.as_ref().map(|m| m.person), Some(&window))?
+            .into_iter()
+            .next()
+    };
+    if let Some(s) = &story {
+        // promote() has already taken one line out, possibly from this list.
+        let mut remaining = details
+            .iter()
+            .filter(|d| moment.as_ref().is_none_or(|m| m.history_id != d.history_id));
+        card.details.retain(|_| {
+            let d = remaining.next().expect("one detail per unpromoted row");
+            !s.beats.iter().any(|b| b.history_id == d.history_id)
+        });
+    }
+    Ok(ViewerCard {
+        card,
+        moment,
+        story,
+    })
+}
+
+fn promote(
+    w: &World,
+    card: &mut CatchUpCard,
+    named: &[Change],
+    details: &[CatchUpDetail],
+    following: Option<AgentId>,
+    favourites: &BTreeSet<AgentId>,
+) -> Option<PersonalMoment> {
     if following.is_none() && favourites.is_empty() {
-        return Ok(ViewerCard { card, moment: None });
+        return None;
     }
     let people: BTreeMap<_, _> = w
         .agents
@@ -628,10 +694,10 @@ pub fn catch_up_for_viewer(
                     })
             });
         if moment.is_some() {
-            return Ok(ViewerCard { card, moment });
+            return moment;
         }
     }
-    Ok(ViewerCard { card, moment: None })
+    None
 }
 
 /// The spans the viewer can ask Catch Up for.
