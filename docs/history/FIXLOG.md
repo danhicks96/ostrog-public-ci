@@ -9,6 +9,18 @@ The end of a Catch Up sequence must already have an individual detail on the car
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
 
+## 2026-12-15 — Count distance north when founding a settlement (#1115)
+
+The northward difference stayed negative when measuring distance from the
+homeland. Take the larger absolute difference on the two axes. The cutoff stays
+at 24 regions. A child of a culture that has already split still inherits it.
+
+On a 96 by 96 map with seed 1, the first changed row is in year 451. Site 566
+is 24 regions due north of home. It now records the split from culture 0 at
+founding. Later cultures, events and their IDs can therefore differ in a new
+history. Loading a save keeps the recorded sites, cultures and event IDs.
+Only future foundations use the corrected distance.
+
 ## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
 
 The return card gave everyone the same reading order. The focus handler

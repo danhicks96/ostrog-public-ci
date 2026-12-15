@@ -413,10 +413,9 @@ impl Realm {
             let parent_culture = self.sites[pid as usize].culture;
             let home = self.peoples[people as usize].homeland;
             let n = self.map_size.max(1);
-            let d = ((region % n) as i64 - (home % n) as i64)
-                .abs()
-                .max((region / n) as i64 - (home / n) as i64)
-                .unsigned_abs() as usize;
+            let dx = (region % n).abs_diff(home % n);
+            let dy = (region / n).abs_diff(home / n);
+            let d = dx.max(dy);
             let homeland_culture = parent_culture == people;
             let mut culture = parent_culture;
             if d >= super::culture::SPLIT_DISTANCE
@@ -838,3 +837,6 @@ impl Realm {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
