@@ -73,7 +73,12 @@ pub fn step(w: &mut World) {
                         fail(w, i, "the shelter was no longer usable");
                     } else if a.pos == to || a.pos.dist(to) <= 1 {
                         let a = &mut w.agents[i];
-                        if w.policy.learning && matches!(*then, Activity::Loitering { .. }) {
+                        if w.policy.learning
+                            && matches!(
+                                *then,
+                                Activity::Loitering { .. } | Activity::Staying { .. }
+                            )
+                        {
                             crate::experience::checked(a, to, tick, w.policy.version >= 4);
                         }
                         a.activity = *then;
@@ -190,11 +195,17 @@ pub fn step(w: &mut World) {
             }
             Activity::Giving { to, item, tries } => give(w, i, to, item, tries),
             Activity::Loitering { ticks_left } | Activity::Staying { ticks_left, .. } => {
-                let watching = matches!(w.agents[i].activity, Activity::Loitering { .. })
-                    && w.agents[i]
-                        .intent
-                        .active
-                        .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
+                let watching = matches!(
+                    w.agents[i].activity,
+                    Activity::Loitering { .. }
+                        | Activity::Staying {
+                            why: crate::mind::Stay::LookingAbout,
+                            ..
+                        }
+                ) && w.agents[i]
+                    .intent
+                    .active
+                    .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
                 if ticks_left <= 1 || (watching && !still_watching(w, i)) {
                     finish(w, i, 0);
                 } else if let Activity::Loitering { ticks_left }

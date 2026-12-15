@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-15 — Keep the reason a walker stopped (#459)
+
+On seed 459 a pair sitting down together at 19:00, two cold people
+coming in to warm themselves and a person who fled a fire all looked
+like they chose to rest. The walk now carries its purpose into the pause.
+The arrival still checks the place. The intention survives the walk and
+an observation can still end early. A social evening counts toward a
+hearth custom. Being nearby to warm up alone does not.
+
+A trip to a roof used the same goal as a trip to a fire. Label it as
+taking cover unless there is a known working hearth at the destination.
+A person on the night watch has their own label too. See
+`goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
+and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
