@@ -47,6 +47,20 @@ fn newsworthy(what: &RealmEventKind) -> bool {
     )
 }
 
+// Region IDs are row-major indices into this map. Regenerating a different
+// width on first use after load would give the same homes different land.
+fn take_map(w: &mut World) -> super::RealmMap {
+    w.realm_map.take().unwrap_or_else(|| {
+        super::generate(
+            w.meta.seed,
+            &super::RealmParams {
+                size: w.realm.map_size,
+                ..Default::default()
+            },
+        )
+    })
+}
+
 pub fn step(w: &mut World) {
     if w.realm.peoples.is_empty() || w.realm.map_size == 0 {
         return;
@@ -57,17 +71,9 @@ pub fn step(w: &mut World) {
     if tick <= epoch || (tick - epoch) % TICKS_PER_YEAR != 6 * TICKS_PER_HOUR {
         return;
     }
-    let seed = w.meta.seed;
-    let map = w
-        .realm_map
-        .take()
-        .unwrap_or_else(|| super::generate(seed, &super::RealmParams::default()));
+    let map = take_map(w);
     let mut out = Vec::new();
-    w.realm.step(seed, &map, &mut out);
-    super::figures::step(&mut w.realm, map.size, 0, &mut out);
-    super::war::step(&mut w.realm, map.size, &mut out);
-    super::relations::step(&mut w.realm, &map, 0, &mut out);
-    super::beasts::step(&mut w.realm, &map, &mut out);
+    w.realm.advance_year(w.meta.seed, &map, &mut out);
     let mut rows = Vec::new();
     for e in &out {
         let sev = super::chronicle::severity(&e.kind);
@@ -251,11 +257,7 @@ pub fn reserve_settle_from_valley(
     if w.realm.peoples.is_empty() || w.realm.map_size == 0 {
         return None;
     }
-    let seed = w.meta.seed;
-    let map = w
-        .realm_map
-        .take()
-        .unwrap_or_else(|| super::generate(seed, &super::RealmParams::default()));
+    let map = take_map(w);
     let from = w.realm.reserved.iter().next().copied().unwrap_or(0);
     let folk = w
         .realm

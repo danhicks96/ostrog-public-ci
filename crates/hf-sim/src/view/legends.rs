@@ -8,13 +8,14 @@ use crate::realm::sites::{Realm, SiteKind};
 use crate::realm::RealmMap;
 use crate::world_state::World;
 
-/// How a realm year reads: years before the portal (the realm's last year is the one before).
+/// The portal stays fixed as the realm advances. Its last generated year was
+/// the year before arrival. Live years are recorded on the anniversaries.
 pub fn when(r: &Realm, year: i64) -> String {
-    let back = r.year - year + 1;
-    match back {
-        1 => "the year before the portal".to_string(),
-        n if n <= 0 => "after the portal".to_string(),
-        n => format!("{n} years before the portal"),
+    match year - r.arrived {
+        0 => "the year before the portal".to_string(),
+        1 => "1 year after the portal".to_string(),
+        n if n > 1 => format!("{n} years after the portal"),
+        n => format!("{} years before the portal", 1 - n),
     }
 }
 
@@ -71,20 +72,26 @@ fn record(w: &World, c: &Chronicle, kind: &str, id: u32, limit: usize) -> Vec<St
         ))
     });
     let Ok(rows) = rows else { return Vec::new() };
-    let year_of = |tick: u64| -> i64 {
+    let date = |tick: u64| {
         // Ticks before the arrival map back to realm years (realm/chronicle.rs tick_of).
         let epoch = w.meta.epoch;
-        let back = epoch
-            .saturating_sub(tick)
-            .div_ceil(crate::time::TICKS_PER_YEAR) as i64;
-        w.realm.year - back + 1
+        if tick >= epoch {
+            let elapsed = (tick - epoch) / crate::time::TICKS_PER_YEAR;
+            if elapsed == 0 {
+                return "the year of the portal".to_string();
+            }
+            when(&w.realm, w.realm.arrived + elapsed as i64)
+        } else {
+            let back = (epoch - tick).div_ceil(crate::time::TICKS_PER_YEAR) as i64;
+            when(&w.realm, w.realm.arrived - back + 1)
+        }
     };
     rows.filter_map(|r| r.ok())
         .filter_map(|(hid, tick, detail)| {
             let e = crate::view::history::event_from_row(hid, tick as u64, &detail)?;
             Some(format!(
                 "[color=#9a9a9a]{}[/color]  {}",
-                when(&w.realm, year_of(tick as u64)),
+                date(tick as u64),
                 crate::view::narrate::line(w, &e)
             ))
         })
@@ -402,7 +409,7 @@ fn world_page(w: &World) -> String {
          ({} still lived in), {} named figures, {} realms.\n\n[b]Peoples[/b]\n",
         link("known", 0, "What the region knows (not the world as it is)"),
         valley_section(w),
-        super::narrate::count(r.year + 1, "year", "years"),
+        super::narrate::count(r.arrived + 1, "year", "years"),
         r.peoples.len(),
         super::narrate::count(r.sites.len(), "settlement", "settlements"),
         alive,
@@ -749,6 +756,16 @@ fn figure_page(w: &World, c: &Chronicle, id: u32) -> String {
     s += ".\n";
     match &f.died {
         Some((y, cause)) => s += &format!("Died {} ({cause}), aged {}.\n", when(r, *y), y - f.born),
+        None if r
+            .sites
+            .get(f.site as usize)
+            .is_some_and(|site| !site.alive()) =>
+        {
+            s += &format!(
+                "Last recorded at {}. Present home unknown.\n",
+                site_link(r, f.site)
+            );
+        }
         None => {
             s += &format!(
                 "Lives at {}, aged {}.\n",
