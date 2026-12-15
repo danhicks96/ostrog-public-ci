@@ -13,6 +13,10 @@ The day-shape report counts the wait against the failed walk under
 saved reason. Earlier pauses retain their original wording. A new blocked
 walk changes the replay digest. See `activity_reasons` and `failed_plans`.
 
+A mourner whose route to a grave fails stays dazed where they are.
+Check whether that walk began so a 40-tick delay cannot replace
+the whole daze. See `an_unreachable_grave_preserves_the_whole_daze_in_place`.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
