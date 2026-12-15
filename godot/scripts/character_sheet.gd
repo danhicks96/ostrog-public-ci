@@ -186,6 +186,19 @@ func _story() -> void:
 	if preview:
 		_lines("Same household before the crossing",peers,"No one else in the ten shared this household.")
 	else:
+		var stories: Array = record.get("living_stories", [])
+		if not stories.is_empty():
+			_section("Living stories   ·   Last three days")
+			for story in stories:
+				_label(details, story.title, 18, GOLD)
+				for beat in story.beats:
+					var entry := HBoxContainer.new()
+					entry.add_theme_constant_override("separation", 12)
+					details.add_child(entry)
+					var stamp := _label(entry, beat.when, 14, MUTED)
+					stamp.custom_minimum_size.x = 132
+					_label(entry, beat.line, 16, PALE, true)
+			details.add_child(HSeparator.new())
 		for key in ["partner","parents","children","community"]:
 			if record.get(key,"") != "": _lines(key,[record[key]])
 		_lines("Relationships",record.get("relationships",[]))

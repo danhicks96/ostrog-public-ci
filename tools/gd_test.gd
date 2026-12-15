@@ -3123,6 +3123,50 @@ func test_catch_up_follows_and_favourites_the_same_record() -> void:
 	check(found, "the settlement has a named event for the bridge to promote")
 	sim.free()
 
+# The settlement supplies the events. No fixture story, names or outcome are injected.
+func test_living_stories_reach_the_sheet_and_are_absent_in_setup() -> void:
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	check(sim.living_stories(0).is_empty(), "no world has no stories")
+	check(sim.begin({"seed": 6}) == "", "start a settlement for Living Stories")
+	var start := sim.tick()
+	check(sim.living_stories(-1).is_empty(), "invalid person has no stories")
+	var found := false
+	for day in 3:
+		sim.step(28800)
+		for person in sim.people():
+			var pid := int(person.id)
+			var threads: Array = sim.living_stories(pid)
+			if threads.is_empty():
+				continue
+			var story: Dictionary = threads[0]
+			var beats: Array = story.beats
+			check(threads.size() <= 2 and beats.size() in [2, 3], "stories stay short")
+			var last := start - 1
+			for beat in beats:
+				check(beat.tick >= last and beat.tick <= sim.tick() and beat.history_id > 0 and beat.event_id >= 0, "dated chronicle evidence in order")
+				last = beat.tick
+			var sheet := preload("res://scripts/character_sheet.gd").new()
+			sheet.record = {"living_stories": threads}
+			sheet.details = VBoxContainer.new()
+			sheet.add_child(sheet.details)
+			sheet._story()
+			check(sheet.details.get_child(1).text == story.title, "Life & ties shows the recorded thread")
+			check(sheet.details.get_child(2).get_child(1).text == beats[0].line, "the first line reaches the viewer verbatim")
+			sheet.details.free()
+			sheet.details = VBoxContainer.new()
+			sheet.add_child(sheet.details)
+			sheet.preview = true
+			sheet._story()
+			check(not sheet.details.get_child(0).text.contains("LIVING STORIES"), "setup never shows a future story")
+			sheet.free()
+			found = true
+			break
+		if found:
+			break
+	check(found, "a fresh settlement exercised the story bridge")
+	sim.free()
+
 # OST-012: coming back opens Catch Up only after MORE than 300 s away and only with news (a named
 # change or notable line); 299 and 300 s do not, 301 s does, and no news never does.
 func test_catch_up_opens_on_return_after_idle_with_news() -> void:
@@ -3254,6 +3298,11 @@ func test_since_you_looked_button_opens_spans() -> void:
 	check(from == today - day - 1 and to == today - 1, "the Yesterday click renders exact previous-day bounds: %d..%d" % [from, to])
 	if failed == before:
 		print("GD_TEST_CLICK yesterday native bounds (%d, %d]" % [from, to])
+	main.catchup_box.text = "A long return with earlier context.\n".repeat(80)
+	for i in 3:
+		await process_frame
+		main._place_catchup()
+	check(main.catchup_panel.get_global_rect().end.y <= screen.end.y - Rules.HELP_BAR_ROOM, "story scrolls above the bottom bar")
 	main.panels.open(&"help")
 	check(not main.panels.is_open(&"catchup"), "opening Help clears the same left edge")
 

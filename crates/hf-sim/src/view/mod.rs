@@ -25,6 +25,7 @@ pub mod music;
 pub mod narrate;
 pub mod senses;
 pub mod sleep_census;
+pub mod stories;
 pub mod summary;
 pub mod waiting;
 pub mod watcher;

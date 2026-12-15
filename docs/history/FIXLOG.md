@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-15 — Follow a recorded story across several lives (#1185)
+
+Catch Up could highlight a moment without showing what came before it.
+Since I looked now groups one individual report with up to two earlier records.
+Life & ties can show two sequences from the same read-only query.
+The end of a Catch Up sequence must already have an individual detail on the card.
+The query preserves uncertainty, ignores untold and trace rows, and matches people
+by ID. Only explicit event references count as causes. No save fields changed.
+
 ## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
 
 The return card gave everyone the same reading order. The focus handler

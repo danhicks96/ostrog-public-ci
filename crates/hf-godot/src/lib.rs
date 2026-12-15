@@ -6,10 +6,27 @@ use hf_sim::chronicle::Chronicle;
 use hf_sim::events::Severity;
 use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::view::director::Director;
-use hf_sim::view::{experience, narrate, summary, watcher};
+use hf_sim::view::{experience, narrate, stories, summary, watcher};
 use hf_sim::world::gen::biome::Character;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
+
+fn story_data(story: &stories::Story) -> VarDictionary {
+    let mut data = VarDictionary::new();
+    data.set("title", story.title);
+    let mut beats = VarArray::new();
+    for b in &story.beats {
+        let mut row = VarDictionary::new();
+        row.set("history_id", b.history_id);
+        row.set("event_id", b.event_id.0 as i64);
+        row.set("tick", b.tick as i64);
+        row.set("when", b.when.as_str());
+        row.set("line", b.line.as_str());
+        beats.push(&row.to_variant());
+    }
+    data.set("beats", &beats);
+    data
+}
 
 mod character;
 mod colonies;
@@ -1538,6 +1555,9 @@ impl SimHost {
                 d.set("has_news", view.card.has_news);
                 d.set("from", from_tick);
                 d.set("to", to);
+                if let Some(story) = &view.story {
+                    d.set("story", &story_data(story));
+                }
                 if let Some(m) = view.moment {
                     d.set("person_id", m.person.0 as i64);
                     d.set("history_id", m.history_id);
@@ -3635,6 +3655,25 @@ impl SimHost {
             d.set("hair", sp.art.hair);
             d.set("name", &GString::from(sp.name.as_str()));
             out.set(id.0 as i64, &d);
+        }
+        out
+    }
+
+    /// Snapshot query only. The wizard never requests post-arrival stories.
+    #[func]
+    fn living_stories(&mut self, id: i32) -> VarArray {
+        self.settle();
+        let mut out = VarArray::new();
+        let (Some(s), Ok(id)) = (self.session.as_ref(), u32::try_from(id)) else {
+            return out;
+        };
+        match stories::for_person(&s.world, &s.chronicle, AgentId(id)) {
+            Ok(threads) => {
+                for story in &threads {
+                    out.push(&story_data(story).to_variant());
+                }
+            }
+            Err(e) => godot_error!("Reading living stories failed: {e}"),
         }
         out
     }
