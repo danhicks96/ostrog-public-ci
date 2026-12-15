@@ -95,3 +95,89 @@ fn free_lists_match_the_old_hand_lists() {
         );
     }
 }
+
+#[test]
+fn every_stay_has_its_own_words() {
+    use hf_sim::mind::Stay::*;
+    use std::collections::BTreeSet;
+    let mut names = BTreeSet::new();
+    let mut descriptions = BTreeSet::new();
+    let old = Activity::Loitering { ticks_left: 40 };
+    names.insert(old.name());
+    descriptions.insert(old.describe());
+    for (tag, (why, words, free)) in [
+        (AtHearth, "sitting at the hearth", true),
+        (Warming, "warming by the fire", true),
+        (Searching, "looking for someone", true),
+        (LookingAbout, "looking around", true),
+        (Sheltering, "sheltering from the fire", true),
+        (Confronting, "confronting someone", true),
+        (Parleying, "welcoming a visitor", true),
+        (StudyingThin, "studying a thin place", true),
+        (NoWayThrough, "waiting for a way through", true),
+        (Dazed, "dazed", false),
+        (Withdrawn, "keeping to themselves", false),
+        (Sulking, "sulking", true),
+        (CatchingBreath, "catching their breath", true),
+        (AtObservance, "at an observance", false),
+        (Praying, "praying", false),
+        (AtMeeting, "at a meeting", false),
+        (HigherGround, "waiting for the water to fall", true),
+        (Waiting, "waiting", true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let a = Activity::Staying {
+            why,
+            ticks_left: 40,
+        };
+        assert_eq!(a.describe(), words);
+        assert!(names.insert(a.name()));
+        assert!(descriptions.insert(a.describe()));
+        assert_eq!(a.is_free(), free);
+        assert_eq!(a.is_free_to_walk_off(), free);
+        assert_eq!(a.interruptible_rest(), free);
+        assert_eq!(a.can_greet(), free);
+        let bytes = rmp_serde::to_vec_named(&a).unwrap();
+        assert_eq!(rmp_serde::from_slice::<Activity>(&bytes).unwrap(), a);
+        assert_eq!(
+            bincode::serialize(&why).unwrap(),
+            (tag as u32).to_le_bytes()
+        );
+        let bytes = bincode::serialize(&a).unwrap();
+        assert_eq!(&bytes[..4], &13u32.to_le_bytes());
+        assert_eq!(bincode::deserialize::<Activity>(&bytes).unwrap(), a);
+        let walking = Activity::Going {
+            to: TilePos::new(4, 4, 2),
+            then: Box::new(a),
+        };
+        assert!(!walking.is_free());
+        assert_eq!(walking.can_greet(), free);
+        assert_eq!(walking.interruptible_rest(), free);
+    }
+    assert_eq!(
+        bincode::deserialize::<Activity>(&[6, 0, 0, 0, 40, 0, 0, 0]).unwrap(),
+        old
+    );
+}
+
+#[test]
+fn a_stay_counts_down_without_losing_its_reason() {
+    use hf_sim::{mind::Stay, systems::act, World};
+    let mut w = World::stage_demo(1);
+    let i = w
+        .agents
+        .iter()
+        .position(|a| a.species == hf_sim::agents::Species::Person)
+        .unwrap();
+    let waiting = |ticks_left| Activity::Staying {
+        why: Stay::NoWayThrough,
+        ticks_left,
+    };
+    w.agents[i].activity = waiting(2);
+    act::step(&mut w);
+    assert_eq!(w.agents[i].activity, waiting(1));
+    act::step(&mut w);
+    assert_eq!(w.agents[i].activity, Activity::Idle);
+}

@@ -422,6 +422,25 @@ def check_history_names(kinds):
                          f'unknown event names {sorted(stale)}')
 
 
+def activity_strings(act):
+    # Staying delegates to a pair of words per reason. Keep them together,
+    # including when the short name and inspect text are identical.
+    names = [templates(e)[0] for p, e, _ in act.fn_arms('name')
+             if variant(p) != 'Staying']
+    rows = [(variant(p), ' / '.join(templates(e)) or "(the work plan's label, below)")
+            for p, e, _ in act.fn_arms('describe') if variant(p) != 'Staying']
+    stays = []
+    for p, e, _ in act.fn_arms('words'):
+        short, detail = split_top(e.strip()[1:-1])
+        stays.append((variant(p), templates(short)[0], templates(detail)[0]))
+    return ('#### Activities (`mind/activity.rs` `describe`)\n\nThe second line of the '
+            'inspect panel and the hover line in the HUD. `{name}` in "heading off to" is '
+            "the next activity's short name: " + ', '.join(names) + '.\n\n'
+            + table(['Activity', 'text'], rows)
+            + '\n\nFor `Staying`, the reason supplies the name and text.\n\n'
+            + table(['Reason', 'name', 'text'], stays))
+
+
 def strings_sim():
     files = {}
     parts = []
@@ -497,13 +516,7 @@ def strings_sim():
 
     act = sim('mind/activity.rs')
     files['act'] = act
-    rows = [(variant(p), ' / '.join(templates(e)) or '(the work plan\'s label, below)')
-            for p, e, _ in act.fn_arms('describe')]
-    parts.append('#### Activities (`mind/activity.rs` `describe`)\n\nThe second line of the '
-                 'inspect panel and the hover line in the HUD. `{name}` in "heading off to" is '
-                 'the next activity\'s short name: ' + ', '.join(
-                     templates(e)[0] for _, e, _ in act.fn_arms('name')) + '.\n\n'
-                 + table(['Activity', 'text'], rows))
+    parts.append(activity_strings(act))
 
     planner = sim('work/planner.rs')
     files['planner'] = planner

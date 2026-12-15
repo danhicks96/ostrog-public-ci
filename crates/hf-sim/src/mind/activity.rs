@@ -74,6 +74,83 @@ pub enum Activity {
         #[serde(default)]
         tries: u8,
     },
+    /// A timed pause with a known reason (OST-1532). Old pauses remain Loitering.
+    Staying {
+        ticks_left: u32,
+        why: Stay,
+    },
+}
+
+/// Why a person stays put. Saves use the order, so append new reasons.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Stay {
+    AtHearth,
+    Warming,
+    Searching,
+    LookingAbout,
+    Sheltering,
+    Confronting,
+    Parleying,
+    StudyingThin,
+    NoWayThrough,
+    Dazed,
+    Withdrawn,
+    Sulking,
+    CatchingBreath,
+    AtObservance,
+    Praying,
+    AtMeeting,
+    HigherGround,
+    Waiting,
+}
+
+impl Stay {
+    /// A short name for the roster and the words for a closer look.
+    fn words(self) -> (&'static str, &'static str) {
+        match self {
+            Self::AtHearth => ("at the hearth", "sitting at the hearth"),
+            Self::Warming => ("warming", "warming by the fire"),
+            Self::Searching => ("searching", "looking for someone"),
+            Self::LookingAbout => ("looking about", "looking around"),
+            Self::Sheltering => ("sheltering", "sheltering from the fire"),
+            Self::Confronting => ("confronting", "confronting someone"),
+            Self::Parleying => ("welcoming", "welcoming a visitor"),
+            Self::StudyingThin => ("studying", "studying a thin place"),
+            Self::NoWayThrough => ("blocked", "waiting for a way through"),
+            Self::Dazed => ("dazed", "dazed"),
+            Self::Withdrawn => ("withdrawn", "keeping to themselves"),
+            Self::Sulking => ("sulking", "sulking"),
+            Self::CatchingBreath => ("catching breath", "catching their breath"),
+            Self::AtObservance => ("observing a rite", "at an observance"),
+            Self::Praying => ("praying", "praying"),
+            Self::AtMeeting => ("meeting", "at a meeting"),
+            Self::HigherGround => ("on high ground", "waiting for the water to fall"),
+            Self::Waiting => ("waiting", "waiting"),
+        }
+    }
+
+    fn is_free(self) -> bool {
+        match self {
+            Self::Dazed
+            | Self::Withdrawn
+            | Self::AtObservance
+            | Self::AtMeeting
+            | Self::Praying => false,
+            Self::AtHearth
+            | Self::Warming
+            | Self::Searching
+            | Self::LookingAbout
+            | Self::Sheltering
+            | Self::Confronting
+            | Self::Parleying
+            | Self::StudyingThin
+            | Self::NoWayThrough
+            | Self::Sulking
+            | Self::CatchingBreath
+            | Self::HigherGround
+            | Self::Waiting => true,
+        }
+    }
 }
 
 impl Activity {
@@ -93,11 +170,13 @@ impl Activity {
             // Reads as "heading off to smash" on the way there.
             Activity::Smashing { .. } => "smash",
             Activity::Giving { .. } => "giving",
+            Activity::Staying { why, .. } => why.words().0,
         }
     }
     /// An observance or meeting may call someone away from a conversation.
     pub fn is_free(&self) -> bool {
         match self {
+            Self::Staying { why, .. } => why.is_free(),
             Self::Idle | Self::Loitering { .. } | Self::Talking { .. } => true,
             Self::Going { .. }
             | Self::Eating { .. }
@@ -118,7 +197,9 @@ impl Activity {
         match self {
             Self::Going { then, .. } => {
                 matches!(**then, Self::Loitering { .. } | Self::Talking { .. })
+                    || matches!(**then, Self::Staying { why, .. } if why.is_free())
             }
+            Self::Staying { why, .. } => why.is_free(),
             Self::Idle | Self::Loitering { .. } | Self::Talking { .. } => true,
             Self::Eating { .. }
             | Self::Foraging { .. }
@@ -136,6 +217,7 @@ impl Activity {
     /// talking stays with their partner.
     pub fn is_free_to_walk_off(&self) -> bool {
         match self {
+            Self::Staying { why, .. } => why.is_free(),
             Self::Idle | Self::Loitering { .. } | Self::Wandering { .. } => true,
             Self::Going { .. }
             | Self::Eating { .. }
@@ -154,7 +236,8 @@ impl Activity {
     pub fn can_greet(&self) -> bool {
         self.is_free_to_walk_off()
             || matches!(self, Self::Going { then, .. }
-                if matches!(**then, Self::Loitering { .. } | Self::Wandering { .. }))
+                if matches!(**then, Self::Loitering { .. } | Self::Wandering { .. })
+                   || matches!(**then, Self::Staying { why, .. } if why.is_free()))
     }
 
     pub fn is_asleep(&self) -> bool {
@@ -177,6 +260,7 @@ impl Activity {
             Activity::Mourning { .. } => "mourning at a grave".into(),
             Activity::Smashing { .. } => "breaking things".into(),
             Activity::Giving { .. } => "taking food to someone".into(),
+            Activity::Staying { why, .. } => why.words().1.into(),
         }
     }
 }

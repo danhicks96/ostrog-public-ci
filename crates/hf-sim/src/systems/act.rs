@@ -189,14 +189,17 @@ pub fn step(w: &mut World) {
                 crate::systems::strain::smash(w, i, Some((at, over)));
             }
             Activity::Giving { to, item, tries } => give(w, i, to, item, tries),
-            Activity::Loitering { ticks_left } => {
-                let watching = w.agents[i]
-                    .intent
-                    .active
-                    .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
+            Activity::Loitering { ticks_left } | Activity::Staying { ticks_left, .. } => {
+                let watching = matches!(w.agents[i].activity, Activity::Loitering { .. })
+                    && w.agents[i]
+                        .intent
+                        .active
+                        .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
                 if ticks_left <= 1 || (watching && !still_watching(w, i)) {
                     finish(w, i, 0);
-                } else if let Activity::Loitering { ticks_left } = &mut w.agents[i].activity {
+                } else if let Activity::Loitering { ticks_left }
+                | Activity::Staying { ticks_left, .. } = &mut w.agents[i].activity
+                {
                     *ticks_left -= 1;
                 }
             }
