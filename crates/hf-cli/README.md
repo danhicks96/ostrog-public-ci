@@ -36,6 +36,11 @@ a reading at ten days. The numeric field and CSV keep the report's usual zero in
 Keys without a published limit carry no verdict. These measures leave the technical
 `SOAK PASS` checks for stalls, item accounting and memory unchanged.
 
+Read `standing_share` as a measure of what a watcher can see. It combines the idle
+and loitering counters. The latter also includes waiting, mourning and a brief handoff
+because they use the standing pose. To investigate a high share, check the day report
+for blocked work and the person's recorded reason before changing a preference.
+
 ## Measure before optimizing
 
 Use fixed seed or save, engine, build mode, tick count and machine class. Record both commit IDs and repeat
