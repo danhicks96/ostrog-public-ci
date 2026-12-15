@@ -81,7 +81,7 @@ fn a_camped_member_stops_searching_for_food_before_collapsing() {
     decide::step(&mut w);
     assert!(matches!(
         &w.agents[0].activity,
-        Activity::Going { then, .. } if matches!(**then, Activity::Loitering { .. })
+        Activity::Going { then, .. } if matches!(**then, Activity::Staying {why:hf_sim::mind::Stay::LookingAbout,..})
     ));
 
     // At the normal rethink point they are critically tired but have not collapsed yet.
@@ -104,7 +104,7 @@ fn a_rested_camped_member_still_searches_for_food_at_night() {
     decide::step(&mut w);
     assert!(matches!(
         &w.agents[0].activity,
-        Activity::Going { then, .. } if matches!(**then, Activity::Loitering { .. })
+        Activity::Going { then, .. } if matches!(**then, Activity::Staying {why:hf_sim::mind::Stay::LookingAbout,..})
     ));
 }
 

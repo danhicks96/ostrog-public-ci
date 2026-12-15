@@ -1,5 +1,20 @@
 # Iteration log
 
+## 2026-12-15 — Timed stops after a walk (#465, #459)
+
+The goal still selects the same tile and duration. New walks carry a
+reason in the arrival activity, which changes the digest as soon as the
+walk starts. Earlier saves can still carry a walk ending in ordinary rest.
+Those keep their saved meaning and can finish normally. The two further
+reasons for keeping watch and taking cover follow all 18 existing reasons.
+No new random choices or golden updates.
+
+A blocked walk uses a different reason in #243. On seed 243 it spends
+40 ticks waiting, then returns to idle. The original and changed
+digests matched at eight checkpoints when the test copy represented that
+wait as the old resting activity. The comparison did not alter the live
+world.
+
 ## 2026-10-30 — Underground production art slice (#414)
 The first underground art pass was reviewed against the previous sheets before changing the
 assets. Cave floor now reads as damp earth rather than a second black-rock tile; dark and black

@@ -178,7 +178,18 @@ fn dusk_with_no_bed_sends_people_under_the_roof() {
         let i = idx(&w, ids[0]);
         decide(&mut w);
         let indoors = match &w.agents[i].activity {
-            Activity::Going { to, .. } => hf_sim::systems::hazards::indoors(&w, *to),
+            Activity::Going { to, then } => {
+                if dusk {
+                    assert_eq!(
+                        **then,
+                        Activity::Staying {
+                            ticks_left: TICKS_PER_HOUR as u32,
+                            why: hf_sim::mind::Stay::TakingCover,
+                        }
+                    );
+                }
+                hf_sim::systems::hazards::indoors(&w, *to)
+            }
             _ => false,
         };
         (indoors, going_to(&w.agents[i]))
@@ -187,6 +198,42 @@ fn dusk_with_no_bed_sends_people_under_the_roof() {
     assert!(indoors, "at dusk, no bed known: {said}");
     let (indoors, said) = run(false);
     assert!(!indoors, "by day they talk: {said}");
+}
+
+#[test]
+fn a_named_watcher_keeps_watch_at_the_stores() {
+    let (mut w, ids) = camp(459, 2, 23);
+    stock(&mut w, 2);
+    let i = idx(&w, ids[0]);
+    let cid = w.agents[i].community.unwrap();
+    w.communities
+        .iter_mut()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .watch = Some((ids[0], w.meta.tick + TICKS_PER_HOUR));
+    let post = hf_sim::threat::watch_post(&w, &w.agents[i], w.meta.tick).unwrap();
+    for _ in 0..400 {
+        w.meta.tick += 1;
+        decide(&mut w);
+        hf_sim::systems::act::step(&mut w);
+        hf_sim::systems::movement::step(&mut w);
+        if !matches!(
+            w.agents[i].activity,
+            Activity::Idle | Activity::Going { .. }
+        ) {
+            break;
+        }
+    }
+    let a = &w.agents[i];
+    assert_eq!(a.pos, post);
+    assert_eq!(
+        a.activity,
+        Activity::Staying {
+            ticks_left: 400,
+            why: hf_sim::mind::Stay::KeepingWatch
+        }
+    );
+    assert_eq!(a.activity.describe(), "keeping watch");
 }
 
 #[test]
