@@ -314,6 +314,30 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Dec
 
 **Acceptance:** Compare a lone keepsake, an ordinary perishable hide, both together and a dry control. Verify item identity, condition, history, ledger and the exact source of any vermin. Without a real loss there must be no spoilage or downstream event attributed to that loss. Keep existing outbreaks and valid losses possible. Check a save across the transition. Keep physical removal by fast water, destruction by fire and the mixed-stock record in OST-1538 separate.
 
+### OST-1544 · Classify every goal for the leisure rule
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496), first slice of OST-320. The current list in `choose` gives any new goal full weight unless someone remembers to add it.
+
+**Acceptance:** Use an exhaustive `Goal::is_leisure` with no wildcard in place of the list. Preserve the current scores, including chores and grave visits. Exercise secured and unsecured choices and compare replay digests. Keep the separate activity census, the guard for every pastime and chore and the combined measurements on OST-320.
+
+### OST-1545 · Track the need for recreation during waking hours
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), first slice of OST-286. D93 brings the leisure framework forward. The Stroll definition is available under OST-817. People have no recreation need for a completed pastime to satisfy.
+
+**Acceptance:** Append the need and its identifier. A full need lasts 30 waking hours on the needs schedule. Check the intermediate level, the lower bound, a sleeping control, old saves defaulting to full and a reload with a partly depleted need. No new goal or mood term in this slice. Account for the added field in replay comparisons. The choice, activity, thoughts and long comparisons stay on OST-286.
+
+### OST-1546 · Remember which kinds of pastime someone has taken up
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), personal tolerance in OST-286. Use the six existing kinds and the catalogue from OST-817.
+
+**Acceptance:** Track tolerance and last use per person and kind. An hour adds 0.15 up to 1. Dawn removes 0.1 down to zero. Check partial hours, reduced gain, independent people and kinds, and a save across dawn with exactly one decrease. Old records start with no tolerance and no prior use. Keep taking a pastime, its completion and the combined outcomes as separate checks on OST-286.
+
 ### OST-1540 · Retire a taming order when its animal is gone
 
 **Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
