@@ -274,7 +274,7 @@ First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/133
 
 ### OST-1536 · Tell the watcher when a backup restored the world
 
-**Milestone:** Ship · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Ship · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An automatic load can resume from a backup without telling the watcher.
 
