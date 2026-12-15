@@ -282,7 +282,7 @@ Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An au
 
 ### OST-1537 · Verify the fire before drinking melted snow
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On seed 1333 at −20 °C a dry person beside a cold or submerged hearth went from 0.10 to 1.00 thirst satisfaction. Without the hearth it stayed at 0.10. Reuse the effective hearth state from OST-1535. Keep the ice threshold study (OST-608) and room heat (OST-843) separate.
 
