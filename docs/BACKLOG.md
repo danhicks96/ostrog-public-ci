@@ -1428,13 +1428,13 @@ Under D48 a verdict is one call at 18:15 with nobody gathered, and amends are on
 
 **Acceptance:** The maintainer's answers recorded as a DECISIONS.md row and in the tracking issue. No code in this slice; not a sim change.
 
-### OST-879 · Decided: host members strike a siege wall until it falls, and a ransom is carried in by the paying place's people (amends D47)
+### OST-879 · Count siege days with two host members at the wall and record automatic ransom delivery (amends D47)
 
 **Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1373](https://github.com/danhicks96/ostrog-public-ci/pull/1373)
 
 **Tracking issue:** #446
 
-Under D47 a siege wall is knocked down by the calendar at noon once the host has camped `batter_days`, and a ransom appears as meals at the community's home: seed 5 had 62 sieges, the five 700-day runs had no `wall_broken` row, and 88 ransoms all came at 05:00 with nobody carrying the food. Recommended for the maintainer, as one DECISIONS row amending D47: host members walk to the wall and strike it until the stretch is worn through, exposed to the defenders while they do, and the paying place sends two of its people to carry the food in and leave with the kept one. Part of OST-871.
+Under D47 a siege wall is knocked down by the calendar at noon once the host has camped `batter_days`, and a ransom appears as meals at the community's home: seed 5 had 62 sieges, the five 700-day runs had no `wall_broken` row, and 88 ransoms all came at 05:00 with nobody carrying the food. The maintainer chose options 1b and 2b in #446. Count a day only when at least two host members are at the wall. Keep automatic ransom payment and record a delivery event when the meals arrive. Part of OST-871.
 
 **Acceptance:** The maintainer's answers recorded as a DECISIONS.md row and in the tracking issue. No code in this slice; not a sim change.
 
