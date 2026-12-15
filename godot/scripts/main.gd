@@ -447,7 +447,7 @@ func _ready() -> void:
 		if err != "": _fresh_world(seed_v)
 	elif newest != "":
 		started_from_save = true
-		print("loaded %s" % newest)
+		_report_automatic_load(newest)
 	else:
 		# A fresh, hands-on start asks first: who begins, and who paces them, for whatever seed
 		# was asked for (issue 36: any --seed used to skip the screen, so only seed 1 had one).
@@ -4068,3 +4068,9 @@ func _inspection_heading(d: Dictionary) -> String:
 	if not room.is_empty():
 		s += "Sleeping place · " + room + "\n"
 	return s
+
+func _report_automatic_load(path: String) -> void:
+	print("loaded %s" % path)
+	if not path.ends_with(".old"):
+		return
+	_note("Recovered %s at %s because the primary save could not be read." % [path.get_file(), sim.calendar()], 15.0)

@@ -423,3 +423,166 @@ fn the_day_is_warmest_in_the_afternoon_and_coldest_before_dawn() {
     );
     assert!(at(12, 0) > at(0, 0), "noon warmer than midnight");
 }
+
+#[test]
+fn a_fire_nearby_is_a_personal_problem() {
+    use hf_sim::agents::Species;
+    use hf_sim::body::{Part, PartState};
+    use hf_sim::mind::{
+        Activity, Evidence, ObservationKind, ProblemKind, ProblemStatus, ThoughtKind,
+    };
+    use hf_sim::systems::hazards::{self, Fire, FIRE_STEP};
+    let mut w = meadow(191);
+    let fire = TilePos::new(30, 30, 2);
+    let start = w.meta.tick;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    w.fires.push(Fire {
+        pos: fire,
+        left: 1000,
+        since: start,
+    });
+    let mut person = |p| {
+        let id = w.spawn_agent(Species::Person, p);
+        w.agents.iter().position(|a| a.id == id).unwrap()
+    };
+    let near = person(fire.offset(4, 0, 0));
+    let edge = person(fire.offset(0, 6, 0));
+    let far = person(fire.offset(10, 0, 0));
+    let behind = person(fire.offset(-4, 0, 0));
+    let sleeping = person(fire.offset(0, -4, 0));
+    let blind = person(fire.offset(0, -3, 0));
+    let below = person(fire.offset(1, 0, -1));
+    w.agents[sleeping].activity = Activity::Sleeping {
+        bed: None,
+        until: start + TICKS_PER_HOUR,
+    };
+    for part in [Part::EYE_L, Part::EYE_R] {
+        w.agents[blind].body.parts.insert(part, PartState::Lost);
+    }
+    w.grid.set(
+        fire.offset(-2, 0, 0),
+        Tile {
+            material: Material::GRANITE,
+            shape: Shape::Wall,
+            flags: TileFlags::NONE,
+        },
+    );
+    hazards::step(&mut w);
+    for i in [near, edge, far, behind, sleeping, blind, below] {
+        let a = &w.agents[i];
+        let sees = i == near || i == edge;
+        assert_eq!(a.thoughts.has(ThoughtKind::SawFire), sees, "observer {i}");
+        let cues: Vec<_> = a
+            .learning
+            .observations
+            .iter()
+            .filter(|x| x.kind == ObservationKind::Fire)
+            .collect();
+        let problems: Vec<_> = a
+            .problems
+            .records
+            .iter()
+            .filter(|x| x.kind == ProblemKind::Fire)
+            .collect();
+        assert_eq!(cues.len(), usize::from(sees), "observer {i}");
+        assert_eq!(problems.len(), usize::from(sees), "observer {i}");
+        if sees {
+            assert_eq!(
+                (cues[0].pos, cues[0].evidence, cues[0].tick),
+                (fire, Evidence::Direct, start)
+            );
+            assert_eq!(
+                (problems[0].pos, problems[0].status, problems[0].evidence),
+                (fire, ProblemStatus::Open, Evidence::Direct)
+            );
+            assert!(problems[0].attempts.is_empty() && problems[0].outcome.is_none());
+        }
+    }
+    let id = w.agents[near]
+        .problems
+        .records
+        .iter()
+        .find(|p| p.kind == ProblemKind::Fire)
+        .unwrap()
+        .id;
+    w.meta.tick += FIRE_STEP;
+    w.agents[near].pos = fire.offset(3, 0, 0);
+    w.agents[sleeping].activity = Activity::Idle;
+    hazards::step(&mut w);
+    let mut open = w.agents[near]
+        .problems
+        .records
+        .iter()
+        .filter(|p| p.kind == ProblemKind::Fire);
+    let p = open.next().unwrap();
+    assert_eq!((p.id, p.opened, p.last_seen), (id, start, w.meta.tick));
+    assert!(open.next().is_none());
+    assert_eq!(
+        w.agents[near]
+            .learning
+            .observations
+            .iter()
+            .filter(|x| x.kind == ObservationKind::Fire)
+            .count(),
+        1
+    );
+    assert!(w.agents[sleeping]
+        .problems
+        .records
+        .iter()
+        .any(|p| p.kind == ProblemKind::Fire && p.opened == w.meta.tick));
+}
+
+#[test]
+fn a_hidden_flame_does_not_displace_two_visible_ones() {
+    use hf_sim::mind::{ObservationKind, ProblemKind};
+    use hf_sim::systems::hazards::{self, Fire, FIRE_STEP};
+    let mut w = meadow(191);
+    let eye = TilePos::new(30, 30, 2);
+    let id = w.spawn_agent(hf_sim::agents::Species::Person, eye);
+    let blocked = eye.offset(-2, 0, 0);
+    let other = eye.offset(0, 4, 0);
+    let clear = eye.offset(4, 0, 0);
+    let wall = Tile {
+        material: Material::GRANITE,
+        shape: Shape::Wall,
+        flags: TileFlags::NONE,
+    };
+    w.grid.set(eye.offset(-1, 0, 0), wall);
+    let start = w.meta.tick;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    for pos in [blocked, other, clear] {
+        w.fires.push(Fire {
+            pos,
+            left: 1000,
+            since: start,
+        });
+    }
+    hazards::step(&mut w);
+    w.grid.set(eye.offset(1, 0, 0), wall);
+    w.meta.tick += FIRE_STEP;
+    hazards::step(&mut w);
+    let a = w.agents.iter().find(|a| a.id == id).unwrap();
+    for (at, seen) in [
+        (blocked, None),
+        (other, Some(w.meta.tick)),
+        (clear, Some(start)),
+    ] {
+        assert_eq!(
+            a.problems
+                .records
+                .iter()
+                .find(|p| p.kind == ProblemKind::Fire && p.pos == at)
+                .map(|p| p.last_seen),
+            seen
+        );
+        assert_eq!(
+            a.learning
+                .observations
+                .iter()
+                .find(|o| o.kind == ObservationKind::Fire && o.pos == at)
+                .map(|o| o.tick),
+            seen
+        );
+    }
+}

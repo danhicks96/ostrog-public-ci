@@ -1,13 +1,19 @@
 # Fix log
 
-## 2026-12-15 — Include relationships in the resident report (OST-153, #70)
+## 2026-12-15 — Keep the reason for a building order (#295)
 
-The soak sampled hours and events but never called the relationship observer. The
-report could show zero frozen ties without checking a single relationship. With
-`--alive` it now checks ties every 30 days and at the end. When given a CSV path
-it records every report key at those checkpoints in a companion file. The final
-report compares the seven measured North Star targets and marks missing samples.
-The daily CSV, simulation choices and technical pass criteria stay the same.
+The hourly planner now keeps up to 64 recent suggestions per community.
+Each names the work, place, need and original posting time. The planner
+records only orders it actually made. For example, the first roof can still
+be needed when every wall stands. A table that has to wait for that roof
+has no suggestion yet. Finishing or dropping an order retires the suggestion
+at the next planning pass. Moving camp clears the list.
+
+Older saves start with an empty list. A populated list changes the saved
+digest. Replaying the same seed 5 save with only that list left out of the
+comparison preserved the orders, ID sequence and rest of the simulation.
+The order list still drives work. Choosing whether to adopt a suggestion
+under D137 comes later.
 
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
@@ -18,6 +24,27 @@ and the person's current sight range. Someone woken by a cry on this tick misses
 the sight. A recent breakdown still suppresses only the thought. The staged
 event tests in `break_witness.rs` run the event flush, hearing and observation
 steps. They leave the onset of breakdowns, death, news and grief unchanged.
+
+## 2026-12-15 — Include relationships in the resident report (OST-153, #70)
+
+The soak sampled hours and events but never called the relationship observer. The
+report could show zero frozen ties without checking a single relationship. With
+`--alive` it now checks ties every 30 days and at the end. When given a CSV path
+it records every report key at those checkpoints in a companion file. The final
+report compares the seven measured North Star targets and marks missing samples.
+The daily CSV, simulation choices and technical pass criteria stay the same.
+
+## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
+
+An unreadable primary could leave a watcher looking at an earlier
+checkpoint with no explanation. On automatic recovery, show the backup
+file name and the restored calendar time. A readable primary stays quiet.
+The load order, autosave rings and recorder boundaries are unchanged.
+
+`test_backup_recovery_is_disclosed` writes a native save, tries the
+ordinary start, then replaces the primary with an unreadable directory
+and checks the notice against the world restored from its backup.
+
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
@@ -62,6 +89,20 @@ Keep a single build event so the tile, builder, date and event ID
 stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
+
+## 2026-12-15 — Keep a sighting of fire with its observer (#191)
+
+A staged flame four tiles away gave an awake observer a thought but
+no location to act on. A sleeper and someone with no sight both got
+the same thought. Use the person's current sight up to six tiles and
+check the level and line of sight to each flame. A reported cry can
+wake someone. They can see a remaining fire on the next look.
+
+Keep one direct observation and one personal problem per visible
+burning tile, refreshed at that location when the observer moves.
+A wall can hide one fire while leaving another visible. Opening the
+problem gives no credit for a rescue or lesson. The later response
+belongs to #192. Keep the physical burn independent of sight.
 
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
@@ -149,6 +190,24 @@ then a favourite. Preserve the normal card when no individual row qualifies.
 Show Help and Catch Up one at a time on the left edge.
 Exercise the actual return controls and check the selected row against the
 chronicle, including a second partner, a hidden participant and a rollup.
+
+## 2026-12-15 — Leave a dazed person out of the gathering (#465)
+
+On seed 9000 the community called a grieving person to an observance
+with 6,326 ticks of a daze left. A daze and a withdrawal now keep the
+person busy. Both participants in a fight pause to catch their breath.
+The aftermath of a tantrum, a binge or a fire is marked as sulking.
+
+The daze still has its night limit. A person who can reach a grave can
+go there to mourn. Without a route they keep the original daze timer.
+The first version also stopped a thirsty person from interrupting a
+pause to drink, even with a known well three tiles away. A call to a
+gathering can wait. A pressing bodily need still gets the normal
+rethink, including during a meeting, a prayer or an observance.
+
+New pauses carry their reasons in saves and digests. Older saves retain
+the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
+and `both_people_catch_their_breath_after_a_fight`.
 
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 
