@@ -924,6 +924,7 @@ AGENT_MEANING = {
     'a.pos.x': 'tile x now', 'a.pos.y': 'tile y now', 'a.pos.z': 'level z now',
     'from.z': 'The level the step began on (#324): a change of level is drawn as a climb or a drop',
     'emote': 'activity emote (#192, WP-08 8.4): 0 none, else an item kind + 1 (the work\'s own tool icon over the head, entity_layer.gd, at 1.75x zoom or closer)',
+    'mood_cue': '0 none (animals and the dead), 1 miserable, 2 low, 3 content, 4 cheerful, 5 within 0.1 of the breaking threshold or above it',
     'a.species as i32': 'Species index (0 a person, then animals; ANIMAL_NAME order)',
     'shape': 'Species index as drawn (0 a person, then animals; ANIMAL_NAME order); a person in the Beast-hunger\'s shape is sent as a wolf until dawn (C75)',
     'rendered_shape(w, a) as i32': 'Species index as drawn (0 a person, then animals; ANIMAL_NAME order); a person in the Beast-hunger\'s shape is sent as a wolf until dawn (C75); pose selection uses this same shape (#485)',

@@ -560,6 +560,16 @@ pub fn line(w: &World, e: &Event) -> String {
         Foraged { agent, .. } => format!("{} gathered food.", named_as(w, e.tick, *agent)),
         Harvested { agent, .. } => format!("{} harvested a crop.", named_as(w, e.tick, *agent)),
         Hauled { agent, .. } => format!("{} carried goods to the stockpile.", named_as(w, e.tick, *agent)),
+        Built { agent, made: Some(kind), shelter_nights: Some(nights), .. } if kind.is_sleeping_place() => {
+            let name = named_as(w, e.tick, *agent);
+            let verb = if kind.shelters_sleeper() { "put up" } else { "made" };
+            let place = kind.noun();
+            match *nights {
+                0 => format!("{name} {verb} a {place} to sleep in."),
+                u8::MAX => format!("After at least {nights} nights on the ground, {name} {verb} a {place}."),
+                n => format!("After {} on the ground, {name} {verb} a {place}.", count(n, "night", "nights")),
+            }
+        }
         Built { agent, made, .. } => match made {
             Some(kind) => format!("{} finished the {}.", named_as(w, e.tick, *agent), kind.noun()),
             None => format!("{} finished building.", named_as(w, e.tick, *agent)),
