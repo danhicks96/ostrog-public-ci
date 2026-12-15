@@ -2434,7 +2434,7 @@ Watcher. The click-through and the feed are where a watcher learns that this is 
 
 ### OST-809 · A walk with no way through leaves someone 'resting a moment' with no sign they are stuck
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 A watcher cannot tell a stuck person from one resting, so a stranded person who later starves looks idle, not trapped. Tracking issue: [#243](https://github.com/danhicks96/ostrog-public-ci/issues/243).
 
