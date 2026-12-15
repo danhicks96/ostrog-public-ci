@@ -30,6 +30,8 @@ behaviour, integration into the running game, appropriate presentation, and veri
 
 ## Current release rehearsal evidence
 
+**Portal save release gate.** Run the [archived portal check](PORTAL-COMPATIBILITY.md#release-gate-for-the-archived-portal-save) and record separate packaged Baseline recovery evidence for the candidate. Default CI skips the external fixture.
+
 These checks advance the listed rows on their recorded builds. A fixture result does not verify
 production assets, the published candidate, or another platform.
 
