@@ -308,6 +308,18 @@ impl World {
             if a.fey.as_ref().is_some_and(|f| f.work == d.id) {
                 return true;
             }
+            // At five most people still have at least an hour of sleep ahead.
+            // The morning request holds no supplies until the walk begins.
+            if matches!(d.kind, crate::work::DesignationKind::TakeUp(_)) {
+                return !a.leaving
+                    && a.journey.is_none()
+                    && a.caravan.is_none()
+                    && a.community == d.community
+                    && a.clothes_wear <= 0.25
+                    && (now.saturating_sub(d.created) < crate::time::TICKS_PER_DAY
+                        || matches!(&a.activity, crate::mind::Activity::Working { plan }
+                            if plan.designation == d.id));
+            }
             // A personal build often needs several separate delivery plans.
             // Retain progress through meals and sleep, but never after departure.
             if self.policy.projects && crate::initiative::is_project(d) {

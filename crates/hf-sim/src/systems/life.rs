@@ -27,7 +27,8 @@ pub fn step(w: &mut World) {
     clothes(w);
 }
 
-/// Clothes wear a little every day; when they are rags, a set from the store replaces them.
+/// Clothes wear a little every day. Someone in rags remembers where to find
+/// a replacement and must go there before putting it on.
 /// A set with a story (legend.rs) is not used up when it is put on: it is worn (held by its
 /// wearer, `ItemPlace::Held`), wears as they do, and is kept as rags while there is nothing to
 /// replace it. It ends when a new set replaces it, and the feed says what it was.
@@ -37,7 +38,7 @@ pub fn step(w: &mut World) {
 /// afar only when there is no other.
 fn clothes(w: &mut World) {
     use crate::items::{ItemKind, ItemPlace};
-    let tick = w.meta.tick;
+    use crate::work::DesignationKind;
     let n = w.agents.len();
     let worn_by = |w: &World, who: AgentId| {
         w.items
@@ -85,78 +86,139 @@ fn clothes(w: &mut World) {
             put_on(w, i, id);
         }
     }
-    // Rags are replaced from what lies about.
+    // A missed day is a chance to reconsider, not a queue of old requests.
+    // Leave a walk already under way (including its leases) alone.
+    for d in &mut w.designations {
+        if !d.done && matches!(d.kind, DesignationKind::TakeUp(_)) {
+            d.done = !w.agents.iter().any(|a| {
+                a.alive
+                    && Some(a.id) == d.owner
+                    && a.clothes_wear <= 0.25
+                    && matches!(&a.activity, Activity::Working { plan } if plan.designation == d.id)
+            });
+        }
+    }
     for i in 0..n {
-        if !w.agents[i].alive
-            || w.agents[i].species != Species::Person
-            || w.agents[i].clothes_wear > 0.25
+        let a = &w.agents[i];
+        if !a.alive
+            || a.species != Species::Person
+            || a.clothes_wear > 0.25
+            || a.leaving
+            || a.caravan.is_some()
+            || a.journey.is_some()
         {
             continue;
         }
-        let who = w.agents[i].id;
-        let worn = worn_by(w, who);
-        let home = w.agents[i]
-            .community
+        let who = a.id;
+        if w.designations.iter().any(|d| {
+            !d.done && d.owner == Some(who) && matches!(d.kind, DesignationKind::TakeUp(_))
+        }) {
+            continue;
+        }
+        let community = a.community;
+        let home = community
             .and_then(|c| w.communities.iter().find(|x| x.id == c).map(|x| x.home))
             .unwrap_or(w.meta.founding_site);
         let set = w
             .items
             .iter()
             .filter(|it| {
-                it.kind == ItemKind::Clothes
-                    && it.count > 0
-                    // 2026-10-30, checkpoint #467: a stored story keeps its real wear; do not
-                    // install rags that cold_step treats as unclothed (wear <= 0.2).
-                    && (it.count != 1 || it.story.as_ref().is_none_or(|s| s.wear > 0.2))
-                    && matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 45)
-                    // Not a set someone holds a lease on (#177).
+                wearable(it)
                     && w.reservations
                         .is_free_for(crate::work::ResKey::Item(it.id), who)
             })
-            // The best made; but one left to them (OST-383), which they put on beside it, only
-            // when there is no other, rather than go unclothed.
-            .max_by(|a, b| {
+            .filter_map(|it| {
+                // An item can be underfoot or somewhere they remember. The
+                // remembered location can be wrong, even on another floor.
+                let at = if it.place == ItemPlace::Ground(a.pos) {
+                    a.pos
+                } else {
+                    a.knowledge.get(crate::mind::Known::Item(it.id))?.pos
+                };
+                (at.dist(home) <= 45).then_some((it, at))
+            })
+            // An heir away from their keepsake prefers any other sound set.
+            .max_by(|(a, _), (b, _)| {
                 let other = |it| !crate::legend::clothes_left_to(it, who);
-                other(a).cmp(&other(b)).then_with(|| {
+                other(*a).cmp(&other(*b)).then_with(|| {
                     a.quality
                         .partial_cmp(&b.quality)
                         .unwrap_or(std::cmp::Ordering::Equal)
                 })
             })
-            .map(|it| (it.id, it.quality));
-        let Some((id, q)) = set else { continue };
-        // The set they wore, if it had a story, is worn through: what it was, for the feed.
-        let mut old = None;
-        if let Some(ix) = worn {
-            let it = w.items[ix].clone();
-            let s = it.story.clone().unwrap_or_default();
-            w.consume_item(it.id, 1, "worn out");
-            if s.cherished || s.name.is_some() {
-                crate::legend::lost_treasure(w, i, &s);
-            }
-            old = Some((crate::legend::worn_through(w, &it, &s), s));
-        }
-        put_on(w, i, id);
-        let notable = old
-            .as_ref()
-            .is_some_and(|(_, s)| s.cherished || s.name.is_some() || !s.origin.is_empty());
-        let (what, history) = old.map(|(x, _)| x).unwrap_or_default();
-        w.events.push(
-            tick,
-            Some(w.agents[i].pos),
-            if notable {
-                Severity::Notable
-            } else {
-                Severity::Minor
-            },
-            EventKind::NewClothes {
-                agent: who,
-                tier: crate::items::ItemKind::tier(q),
-                worn_through: what,
-                history,
-            },
-        );
+            .map(|(it, at)| (it.id, at));
+        let Some((id, at)) = set else { continue };
+        let mut d = super::settlement::make(w, DesignationKind::TakeUp(id), at, 5);
+        d.owner = Some(who);
+        d.community = community;
+        w.designations.push(d);
     }
+}
+
+fn wearable(it: &crate::items::Item) -> bool {
+    it.kind == crate::items::ItemKind::Clothes
+        && it.count > 0
+        && matches!(it.place, crate::items::ItemPlace::Ground(_))
+        // A stored story keeps its real wear. Do not put on rags that
+        // cold_step treats as unclothed (#467).
+        && (it.count != 1 || it.story.as_ref().is_none_or(|s| s.wear > 0.2))
+}
+
+/// Exchange only after reaching the set. A stale sighting must never cost
+/// someone the clothes already on their back.
+pub(super) fn change_clothes(w: &mut World, i: usize, id: ItemId) -> bool {
+    use crate::items::{ItemKind, ItemPlace};
+    let a = &w.agents[i];
+    let who = a.id;
+    let tick = w.meta.tick;
+    let Some(it) = w.items.iter().find(|it| it.id == id) else {
+        return false;
+    };
+    if !a.alive
+        || a.species != Species::Person
+        || a.clothes_wear > 0.25
+        || !wearable(it)
+        || it.place != ItemPlace::Ground(a.pos)
+    {
+        return false;
+    }
+    let q = it.quality;
+    let worn = w
+        .items
+        .iter()
+        .position(|it| it.kind == ItemKind::Clothes && it.place == ItemPlace::Held(who));
+    // The set they wore, if it had a story, is worn through: what it was, for the feed.
+    let mut old = None;
+    if let Some(ix) = worn {
+        let it = w.items[ix].clone();
+        let s = it.story.clone().unwrap_or_default();
+        w.consume_item(it.id, 1, "worn out");
+        if s.cherished || s.name.is_some() {
+            crate::legend::lost_treasure(w, i, &s);
+        }
+        old = Some((crate::legend::worn_through(w, &it, &s), s));
+    }
+    put_on(w, i, id);
+    let notable = old
+        .as_ref()
+        .is_some_and(|(_, s)| s.cherished || s.name.is_some() || !s.origin.is_empty());
+    let (what, history) = old.map(|(x, _)| x).unwrap_or_default();
+    w.events.push(
+        tick,
+        Some(w.agents[i].pos),
+        if notable {
+            Severity::Notable
+        } else {
+            Severity::Minor
+        },
+        EventKind::NewClothes {
+            agent: who,
+            tier: crate::items::ItemKind::tier(q),
+            worn_through: what,
+            history,
+        },
+    );
+    true
 }
 
 /// Person `i` puts on set `id`: one with a story is kept on them, one without is used up.

@@ -103,6 +103,7 @@ fn find_known_item(
                             | DesignationKind::Mend(_)
                             // Nor is anything lying on a floor being swept (OST-820).
                             | DesignationKind::Sweep(_)
+                            | DesignationKind::TakeUp(_)
                     )
             })
         {
@@ -278,6 +279,25 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     let mut steps = Vec::new();
     let estimate: u32;
     match d.kind {
+        DesignationKind::TakeUp(id) => {
+            // The destination is the remembered tile. A moved set must not
+            // silently redirect the wearer to its new position.
+            if d.owner != Some(who)
+                || a.clothes_wear > 0.25
+                || !w.reservations.is_free_for(ResKey::Item(id), who)
+                || !w.grid.walkable(d.pos)
+                || !nav.reach(from, d.pos)
+                || !pickup_possible(w, a, d.pos)
+            {
+                return None;
+            }
+            keys.push(ResKey::Item(id));
+            steps.push(Step::GoTo {
+                to: d.pos,
+                adjacent: false,
+            });
+            estimate = from.dist(d.pos) as u32 * 6 + 200;
+        }
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
             let mut stacks = w
@@ -674,6 +694,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Study(_) => "studying something from the old region".into(),
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::Sweep(_) => "sweeping the floor".into(),
+            DesignationKind::TakeUp(_) => "going to change clothes".into(),
             DesignationKind::Mine => "quarrying stone".into(),
             DesignationKind::DigStairs => "digging the shaft".into(),
             DesignationKind::Hunt(_) => "hunting".into(),

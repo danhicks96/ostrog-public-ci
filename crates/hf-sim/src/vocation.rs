@@ -113,7 +113,7 @@ pub fn trade(kind: K) -> Trade {
         K::DigStairs => Shaft,
         K::Sow => Seeder,
         K::Harvest => Reaper,
-        K::Haul => Porter,
+        K::Haul | K::TakeUp(_) => Porter,
         K::Cook => Cook,
         K::Hunt(_) | K::Snare => Hunter,
         K::Tend(_) => Medic,

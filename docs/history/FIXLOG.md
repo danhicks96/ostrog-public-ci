@@ -504,6 +504,19 @@ The load order, autosave rings and recorder boundaries are unchanged.
 `test_backup_recovery_is_disclosed` writes a native save, tries the
 ordinary start, then replaces the primary with an unreadable directory
 and checks the notice against the world restored from its backup.
+## 2026-12-15 — Walk to the replacement clothes (#240)
+
+At five in the morning, people in rags could all change at once, even
+from another floor. Now a person can make one request for a set underfoot or
+at a remembered place. They can eat, sleep or help someone first. A walk
+reserves the set. At the tile the wearer checks it again before parting
+with the old clothes. A moved set or a blocked walk leaves those clothes
+intact. The history shows the change where and when it happens.
+
+An heir beside a keepsake still has first refusal. A change of clothes
+earns no job training. Earlier orders retain their numbers. A new request
+or a different choice of work can change the course of a continued game.
+See `new_clothes_are_put_on_where_the_set_lies` in `legend.rs`.
 
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 

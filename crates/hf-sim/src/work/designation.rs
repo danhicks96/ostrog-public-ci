@@ -78,6 +78,8 @@ pub enum DesignationKind {
     /// Appended (OST-820, #279): sweep the floor of the house whose heart (`houses::heart`) is
     /// this tile: a chore someone takes up of their own, not a posted order.
     Sweep(TilePos),
+    /// A personal trip to the last known location of a set of clothes (OST-525).
+    TakeUp(crate::ids::ItemId),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -257,6 +259,7 @@ impl Designation {
             DesignationKind::Uproot => "pulling weeds".into(),
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::Sweep(_) => "sweeping".into(),
+            DesignationKind::TakeUp(_) => "a change of clothes".into(),
         }
     }
 }
