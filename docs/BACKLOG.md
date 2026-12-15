@@ -290,7 +290,7 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On 
 
 ### OST-1538 · Name each kind of stock a flood spoiled
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1394](https://github.com/danhicks96/ostrog-public-ci/pull/1394)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). At (32,30,2) on staged seed 1333 a flood ruined two meals and two berries. The event called them four meals or four berries depending on inventory order.
 
