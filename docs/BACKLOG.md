@@ -3776,7 +3776,7 @@ Inner life. Lifting a curse is a meeting: the suspected one and the healer face 
 
 ### OST-534 · Wading a cold ford is nothing to anyone, child or grown: give people a feeling about wading that differs by temperament
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life. Two people crossing the same cold ford, one grumbling and one splashing, is the cheapest visible difference of temperament there is, and the reason a community later wants a bridge. Children love it; most grown people do not. Tracking issue: [#428](https://github.com/danhicks96/ostrog-public-ci/issues/428).
 
