@@ -240,6 +240,14 @@ Tracking issue: [#406](https://github.com/danhicks96/ostrog-public-ci/issues/406
 
 **Acceptance:** Derive an offset of −2 to +1.5 hours, sleep need of 6.5 to 9 hours and lightness of 0 to 1 from each new person's genome, including births, without a new random draw. Check repeatability, variation, bounds and a round trip. A missing rhythm in an older save stays absent and preserves prior behaviour. Verify that the data by itself changes no choices or timing. Explain any digest change and check archived saves. Leave actual sleeping, waking, alarms and trait labels to their own steps.
 
+### OST-1532 · Give a pause a saved reason and plain words
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the first data step in OST-283. Coordinate the availability rules with OST-284 before changing the shared activity code. Keep OST-283 open for all producers, the census and the full comparisons.
+
+**Acceptance:** Append `Activity::Staying` and the eighteen `Stay` reasons in #465. In `activity_reasons::every_stay_has_its_own_words` check distinct names and inspect text for each reason, including the difference between resting and being dazed. Check the countdown and which stays can be interrupted. Preserve old activity tags, read an older save, round-trip each new reason and check unchanged replay. No live action starts a stay in this step. Keep the arrival, path failure, breakdown, meeting and other producers separate.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
