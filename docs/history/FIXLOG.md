@@ -619,6 +619,21 @@ must agree on 26 integers per row. The change adds no saved fields.
 Guarded by `agent_row_carries_mood_band` and
 `test_agent_mood_cues_keep_neighbouring_rows_aligned`.
 
+## 2026-12-15 — Let a rested sleeper wait for their own morning (#412)
+
+Two fed people in separate beds on seed 412 both recorded sleep ending
+at 06:00 on the third day, even with one person's rhythm two hours early.
+The wake check now uses the saved offset, rounded to the nearest tick.
+The same people get up at 04:00 and 06:00. This can change later decisions
+and the replay digest from the first different wake. Daylight, when to
+lie down, sleep need, alarms and the reasons to rise early are unchanged.
+
+The original 19:00 sleeper on seed 31 now has a rhythm about 88 minutes
+early. The night sleep guards cover that person until their own morning
+and repeat the original 06:00 check without a rhythm. In a separate save
+from before rhythms, three sleepers kept the old digest and all woke at
+06:00. See D136 and `tests/night_sleep.rs`.
+
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
 War and beasts could empty a settlement after its residents had already taken

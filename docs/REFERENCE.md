@@ -3670,21 +3670,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:405 | forage |
 | systems/act.rs:487 | {oname} was in the bed |
 | systems/act.rs:489 | the bed was taken |
-| systems/act.rs:546 | they left |
-| systems/act.rs:817 | a poisoning from {} |
-| systems/act.rs:876 | bed |
-| systems/act.rs:876 | hard ground |
-| systems/act.rs:975 | food gone |
-| systems/act.rs:983 | food already claimed |
-| systems/act.rs:989 | they were gone |
-| systems/act.rs:993 | lost sight of the recipient |
-| systems/act.rs:1018 | food already claimed |
-| systems/act.rs:1029 | food moved |
-| systems/act.rs:1050 | they had gone on |
-| systems/act.rs:1055 | food gone |
-| systems/act.rs:1286 | recognized a poisonous plant |
-| systems/act.rs:1287 | conversation declined |
-| systems/act.rs:1288 | conversation interrupted |
+| systems/act.rs:549 | they left |
+| systems/act.rs:820 | a poisoning from {} |
+| systems/act.rs:879 | bed |
+| systems/act.rs:879 | hard ground |
+| systems/act.rs:978 | food gone |
+| systems/act.rs:986 | food already claimed |
+| systems/act.rs:992 | they were gone |
+| systems/act.rs:996 | lost sight of the recipient |
+| systems/act.rs:1021 | food already claimed |
+| systems/act.rs:1032 | food moved |
+| systems/act.rs:1053 | they had gone on |
+| systems/act.rs:1058 | food gone |
+| systems/act.rs:1289 | recognized a poisonous plant |
+| systems/act.rs:1290 | conversation declined |
+| systems/act.rs:1291 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |

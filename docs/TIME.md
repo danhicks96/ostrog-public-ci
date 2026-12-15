@@ -59,7 +59,7 @@ walker is a feel question left open for the maintainer (WP-05 5.5); D90 records 
 | Need | Rate | Meaning |
 |---|---|---|
 | Hunger | full → empty in ~6 game-hours of activity | about four meals a day, each a visible event |
-| Rest | ~16 h awake, ~8 h asleep | night is an 8-real-minute lull at 1× |
+| Rest | ~16 h awake, ~8 h asleep | For someone who sleeps at night, the normal wake rule uses a personal morning from 04:00 to 07:30 when a rhythm is saved. Without one, morning stays at 06:00. Daylight is unchanged. |
 | Warmth | driven by season, shelter, fire | |
 | Safety | event-driven | |
 | Social | decays over a day | |
