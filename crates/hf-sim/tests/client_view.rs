@@ -239,3 +239,110 @@ fn strain_threshold_is_unchanged() {
         );
     }
 }
+
+#[test]
+fn an_heirloom_line_names_whose_it_was_and_that_it_is_treasured() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    use hf_sim::legend::Story;
+    use hf_sim::view::items::inspect_item_line;
+    use hf_sim::world::gen::GenParams;
+
+    let mut w = World::generate(305, GenParams::small());
+    let p = w.meta.founding_site;
+    let maker = w.spawn_agent(Species::Person, p);
+    let keeper = w.spawn_agent(Species::Person, p);
+    let heir = w.spawn_agent(Species::Person, p);
+    let id = w.create_item(ItemKind::Clothes, 1, ItemPlace::Held(heir), 0.6, "test");
+    let i = w.items.iter().position(|it| it.id == id).unwrap();
+    let t = w.tick();
+    w.items[i].story = Some(Box::new(Story {
+        maker: Some(maker),
+        maker_name: "Ora".into(),
+        made: t,
+        owners: vec![
+            (maker, "Ora".into(), t),
+            (keeper, "Sel".into(), t),
+            (heir, "Tala".into(), t),
+        ],
+        keepsake_of: Some((keeper, "Sel".into())),
+        heirloom: true,
+        cherished: true,
+        ..Story::default()
+    }));
+    let line = inspect_item_line(&w, &w.items[i], heir);
+    assert!(
+        line.contains("Sel's") && line.contains("treasured"),
+        "{line}"
+    );
+    assert!(
+        !line.contains("Ora's") && !line.contains("given by"),
+        "{line}"
+    );
+    for part in [
+        "Ora made",
+        "custody: Ora (",
+        " -> Sel (",
+        " -> Tala (",
+        "with them now",
+    ] {
+        assert!(line.contains(part), "{line}");
+    }
+    // Moving an item does not make it a gift or a keepsake.
+    let story = w.items[i].story.as_mut().unwrap();
+    story.keepsake_of = None;
+    story.heirloom = false;
+    story.cherished = false;
+    let line = inspect_item_line(&w, &w.items[i], heir);
+    for word in ["treasured", "heirloom", "Sel's", "given by"] {
+        assert!(!line.contains(word), "{line}");
+    }
+}
+
+#[test]
+fn a_pairing_gift_names_the_recorded_giver_only() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    use hf_sim::view::items::inspect_item_line;
+    use hf_sim::world::gen::GenParams;
+
+    let mut w = World::generate(385, GenParams::small());
+    let p = w.meta.founding_site;
+    let a = w.spawn_agent(Species::Person, p);
+    let b = w.spawn_agent(Species::Person, p);
+    let id = w.create_item(ItemKind::Jewel, 1, ItemPlace::Ground(p), 1.0, "test");
+    hf_sim::systems::life::give_ring(&mut w, a, b);
+    let (giver, to) = w
+        .events
+        .drain()
+        .into_iter()
+        .find_map(|e| match e.kind {
+            EventKind::GaveRing { giver, to, .. } => Some((giver, to)),
+            _ => None,
+        })
+        .unwrap();
+    let name = w
+        .agents
+        .iter()
+        .find(|a| a.id == giver)
+        .unwrap()
+        .name
+        .clone();
+    let i = w.items.iter().position(|it| it.id == id).unwrap();
+    assert_eq!(w.items[i].place, ItemPlace::Held(to));
+    let line = inspect_item_line(&w, &w.items[i], to);
+    assert!(line.contains(&format!("given by {name}")), "{line}");
+    assert!(line.contains("treasured"), "{line}");
+    // An old deed had no name. A current partner is no proof of who gave it.
+    w.items[i]
+        .story
+        .as_mut()
+        .unwrap()
+        .deeds
+        .last_mut()
+        .unwrap()
+        .1 = "was given at a pairing".into();
+    let line = inspect_item_line(&w, &w.items[i], to);
+    assert!(
+        line.contains("given at a pairing") && !line.contains("given by"),
+        "{line}"
+    );
+}
