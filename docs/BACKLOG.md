@@ -5679,7 +5679,7 @@ Part of OST-484: a thought bubble needs the strongest thought's kind in the row,
 
 ### OST-488 · From any distance the colony is a crowd of identical figures: nothing under them shows how they feel
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Part of OST-484. The Sims' plumbob reads at any zoom; a field of coloured marks answers "is anyone unhappy?" in one look. Tracking issue: [#213](https://github.com/danhicks96/ostrog-public-ci/issues/213).
 
