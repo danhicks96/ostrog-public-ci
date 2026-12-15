@@ -248,6 +248,14 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 **Acceptance:** Append `Activity::Staying` and the eighteen `Stay` reasons in #465. In `activity_reasons::every_stay_has_its_own_words` check distinct names and inspect text for each reason, including the difference between resting and being dazed. Check the countdown and which stays can be interrupted. Preserve old activity tags, read an older save, round-trip each new reason and check unchanged replay. No live action starts a stay in this step. Keep the arrival, path failure, breakdown, meeting and other producers separate.
 
+### OST-1533 · Show a daze and other pauses after a breakdown
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the breakdown and fight slice of OST-283, using the saved reasons from OST-1532 and availability rules from OST-284. Leave the witnessing and mood work separate.
+
+**Acceptance:** Check `activity_reasons::a_dazed_person_is_not_called_to_an_observance` with an eligible neighbour. Give each stationary pause its reason, including `Dazed`, `Withdrawn`, `Sulking` and `CatchingBreath` for both people after a fight. Keep current daytime and night limits, mourning at a reachable grave and a full daze in place if the walk fails. Preserve the duration, interrupted work, saves and replay checks. Keep OST-283 open for the remaining producers and integrated comparisons.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
