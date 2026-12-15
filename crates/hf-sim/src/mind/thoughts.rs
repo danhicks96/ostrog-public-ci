@@ -134,6 +134,9 @@ pub enum ThoughtKind {
     SleptInAFineRoom,
     /// Appended (OST-466): smelled a body left lying (`perceive`'s carrion smell, D116).
     Stench,
+    /// Appended (OST-534): a person's reaction on entering a ford.
+    WadedCold,
+    SplashedThrough,
 }
 
 impl ThoughtKind {
@@ -209,7 +212,8 @@ impl ThoughtKind {
             ThoughtKind::AteWithoutTable => (-0.05, 0.5),
             ThoughtKind::SleptCramped => (-0.1, 1.0),
             ThoughtKind::SleptInAFineRoom => (0.15, 1.0),
-            ThoughtKind::Stench => (-0.1, 0.25),
+            ThoughtKind::Stench | ThoughtKind::WadedCold => (-0.1, 0.25),
+            ThoughtKind::SplashedThrough => (0.1, 0.25),
         }
     }
     /// (copies held at once, what each further copy counts against the one before) (OST-209).
@@ -301,6 +305,8 @@ impl ThoughtKind {
             ThoughtKind::SleptCramped => "slept crowded in a cramped room",
             ThoughtKind::SleptInAFineRoom => "slept in a fine room",
             ThoughtKind::Stench => "a stench",
+            ThoughtKind::WadedCold => "waded through cold water",
+            ThoughtKind::SplashedThrough => "splashed through the ford",
         }
     }
     /// The label with who the thought is about (OST-213): "quarrelled with Huflio", "grieving

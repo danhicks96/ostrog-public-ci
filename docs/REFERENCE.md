@@ -1071,7 +1071,9 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | AteWithoutTable | ate without a table | -0.05 | 0.5 |
 | SleptCramped | slept crowded in a cramped room | -0.1 | 1.0 |
 | SleptInAFineRoom | slept in a fine room | 0.15 | 1.0 |
-| Stench | a stench | -0.1 | 0.25 |
+| Stench | a stench |  |  |
+| WadedCold | waded through cold water | -0.1 | 0.25 |
+| SplashedThrough | splashed through the ford | 0.1 | 0.25 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -3222,24 +3224,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/conscience.rs:54 | hurt |
 | mind/conscience.rs:55 | sick |
 | mind/conscience.rs:56 | grieving |
-| mind/dispositions.rs:71 | sociable |
-| mind/dispositions.rs:71 | solitary |
-| mind/dispositions.rs:72 | industrious |
-| mind/dispositions.rs:72 | easygoing |
-| mind/dispositions.rs:73 | curious |
-| mind/dispositions.rs:73 | settled |
-| mind/dispositions.rs:74 | cautious |
-| mind/dispositions.rs:74 | bold |
-| mind/dispositions.rs:75 | warm |
-| mind/dispositions.rs:75 | reserved |
-| mind/dispositions.rs:76 | cheerful |
-| mind/dispositions.rs:76 | downcast |
-| mind/dispositions.rs:77 | orderly |
-| mind/dispositions.rs:77 | flexible |
-| mind/dispositions.rs:78 | self-reliant |
-| mind/dispositions.rs:78 | communal |
-| mind/dispositions.rs:96 | irritable |
-| mind/dispositions.rs:102 | exhausted |
+| mind/dispositions.rs:86 | sociable |
+| mind/dispositions.rs:86 | solitary |
+| mind/dispositions.rs:87 | industrious |
+| mind/dispositions.rs:87 | easygoing |
+| mind/dispositions.rs:88 | curious |
+| mind/dispositions.rs:88 | settled |
+| mind/dispositions.rs:89 | cautious |
+| mind/dispositions.rs:89 | bold |
+| mind/dispositions.rs:90 | warm |
+| mind/dispositions.rs:90 | reserved |
+| mind/dispositions.rs:91 | cheerful |
+| mind/dispositions.rs:91 | downcast |
+| mind/dispositions.rs:92 | orderly |
+| mind/dispositions.rs:92 | flexible |
+| mind/dispositions.rs:93 | self-reliant |
+| mind/dispositions.rs:93 | communal |
+| mind/dispositions.rs:111 | irritable |
+| mind/dispositions.rs:117 | exhausted |
 | mind/fears.rs:34 | the ice |
 | mind/fears.rs:35 | deep water |
 | mind/fears.rs:36 | the dark |
@@ -3286,18 +3288,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:101 | flee |
 | mind/problems.rs:102 | try something else |
 | mind/telling.rs:62 | a warning about {} |
-| mind/thoughts.rs:310 | quarrelled with {name} |
-| mind/thoughts.rs:311 | grieving for {name} |
-| mind/thoughts.rs:312 | saw {name} die |
-| mind/thoughts.rs:313 | saw {name} break down |
-| mind/thoughts.rs:314 | afraid of {name} |
-| mind/thoughts.rs:315 | angry with {name} |
-| mind/thoughts.rs:316 | glad of {name} |
-| mind/thoughts.rs:317 | in awe of {name} |
-| mind/thoughts.rs:318 | ashamed before {name} |
-| mind/thoughts.rs:319 | mourning {name} |
-| mind/thoughts.rs:320 | reminded of {name} |
-| mind/thoughts.rs:321 | missing {name} |
+| mind/thoughts.rs:316 | quarrelled with {name} |
+| mind/thoughts.rs:317 | grieving for {name} |
+| mind/thoughts.rs:318 | saw {name} die |
+| mind/thoughts.rs:319 | saw {name} break down |
+| mind/thoughts.rs:320 | afraid of {name} |
+| mind/thoughts.rs:321 | angry with {name} |
+| mind/thoughts.rs:322 | glad of {name} |
+| mind/thoughts.rs:323 | in awe of {name} |
+| mind/thoughts.rs:324 | ashamed before {name} |
+| mind/thoughts.rs:325 | mourning {name} |
+| mind/thoughts.rs:326 | reminded of {name} |
+| mind/thoughts.rs:327 | missing {name} |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |
@@ -4051,9 +4053,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:95 | remembering {name}, who died of {cause} |
 | systems/moods.rs:333 | made in a fey mood, {} |
 | systems/moods.rs:335 | a figure of {}, made in a fey mood, {} |
-| systems/movement.rs:160 | fell through the floor |
-| systems/movement.rs:237 | slipped going down and fell |
-| systems/movement.rs:313 | fell |
+| systems/movement.rs:173 | fell through the floor |
+| systems/movement.rs:250 | slipped going down and fell |
+| systems/movement.rs:335 | fell |
 | systems/moving.rs:31 | old age |
 | systems/moving.rs:45 | strangers from {} took from the store |
 | systems/moving.rs:50 | the rock came down |

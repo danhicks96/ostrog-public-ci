@@ -611,3 +611,138 @@ fn a_scream_through_the_wall_unsettles_the_hearer() {
         "the unease passes within two days"
     );
 }
+
+fn ford(c: f32, child: bool, width: i32) -> (World, usize, u64) {
+    use hf_sim::agents::Species;
+    use hf_sim::mind::dispositions::Dispositions;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_YEAR};
+    use hf_sim::world::TileFlags;
+
+    let mut w = World::generate(428, GenParams::small());
+    w.flatten(0, 0, 64, 64, 1);
+    w.plants.clear();
+    let start = TilePos::new(8, 10, 2);
+    let stream = TilePos::new(10, 10, 2);
+    let end = TilePos::new(14, 10, 2);
+    w.meta.founding_site = start;
+    w.meta.tick = (if c >= 10.0 { 7 } else { 12 }) * TICKS_PER_DAY;
+    for x in 10..10 + width {
+        for y in 0..64 {
+            let p = TilePos::new(x, y, 2);
+            let mut t = w.grid.get(p);
+            t.flags = TileFlags(t.flags.0 | TileFlags::WATER);
+            w.grid.set(p, t);
+        }
+    }
+    w.rebuild_caches();
+    w.weather.temperature_c += c - w.temp_at(stream);
+    assert_eq!(w.temp_at(stream), c);
+    let id = w.spawn_agent(Species::Person, start);
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    let a = &mut w.agents[i];
+    a.born = w.meta.tick as i64 - (if child { 7 } else { 30 }) * TICKS_PER_YEAR as i64;
+    assert_eq!(a.is_child(w.meta.tick), child);
+    a.dispositions = Some(if child {
+        Dispositions {
+            cheerfulness: 1.0,
+            curiosity: 1.0,
+            ..Default::default()
+        }
+    } else {
+        Dispositions {
+            caution: 1.0,
+            order: 1.0,
+            ..Default::default()
+        }
+    });
+    a.thoughts.list.clear();
+    let entry = walk_across(&mut w, i, end, c);
+    (w, i, entry)
+}
+
+fn walk_across(w: &mut World, i: usize, end: TilePos, air: f32) -> u64 {
+    use hf_sim::systems::movement::{self, Wade};
+    assert!(w.path_agent_to(i, end));
+    let mut entries = vec![];
+    for _ in 0..100 {
+        let before = w.agents[i].pos;
+        w.meta.tick += 1;
+        movement::step(w);
+        if movement::wading_kind(before, w.agents[i].pos, &w.grid) == Some(Wade::Entered) {
+            assert_eq!(w.temp_at(w.agents[i].pos), air);
+            entries.push(w.meta.tick);
+        }
+        if w.agents[i].pos == end {
+            break;
+        }
+    }
+    assert_eq!(w.agents[i].pos, end);
+    assert_eq!(entries.len(), 1);
+    entries[0]
+}
+
+#[test]
+fn one_grumbles_at_the_ford_and_a_child_splashes() {
+    use hf_sim::mind::thoughts::ThoughtKind::{SplashedThrough, WadedCold};
+    for (air, child, kind, weight) in [
+        (18.0, false, WadedCold, -0.1),
+        (18.0, true, SplashedThrough, 0.1),
+        (4.0, false, WadedCold, -0.2),
+        (4.0, true, WadedCold, -0.2),
+        (8.0, true, WadedCold, -0.1),
+        (10.0, true, SplashedThrough, 0.1),
+    ] {
+        let (w, i, entry) = ford(air, child, 1);
+        let thoughts = &w.agents[i].thoughts.list;
+        assert_eq!(thoughts.len(), 1);
+        let t = thoughts[0];
+        assert_eq!(
+            (t.kind, t.weight, t.since, t.source),
+            (kind, weight, entry, None)
+        );
+        assert_eq!(t.until - entry, 6 * TICKS_PER_HOUR);
+    }
+}
+
+#[test]
+fn a_wider_ford_is_felt_once_and_the_walk_back_can_be_warmer() {
+    use hf_sim::mind::thoughts::ThoughtKind::WadedCold;
+    let (mut w, i, entry) = ford(4.0, false, 3);
+    let t = w.agents[i].thoughts.list[0];
+    assert_eq!((t.kind, t.weight, t.since), (WadedCold, -0.2, entry));
+    w.weather.temperature_c += 4.0;
+    let back = walk_across(&mut w, i, TilePos::new(8, 10, 2), 8.0);
+    let thoughts = &w.agents[i].thoughts.list;
+    assert_eq!(thoughts.len(), 1);
+    assert_eq!((thoughts[0].weight, thoughts[0].since), (-0.1, back));
+}
+
+#[test]
+fn the_same_person_can_mind_the_ford_differently_with_age_and_temperament() {
+    use hf_sim::mind::dispositions::{underfoot_liking, Dispositions};
+    use hf_sim::time::TICKS_PER_YEAR;
+    let (mut w, i, now) = ford(18.0, true, 1);
+    let a = &mut w.agents[i];
+    let grown = now + 25 * TICKS_PER_YEAR;
+    assert!(!a.is_child(grown));
+    a.dispositions = None;
+    let legacy = underfoot_liking(a, grown);
+    assert!((-0.2..0.2).contains(&legacy));
+    assert_eq!(underfoot_liking(a, now), legacy + 0.6);
+    a.dispositions = Some(Dispositions {
+        cheerfulness: 1.0,
+        curiosity: 1.0,
+        caution: 0.0,
+        order: 0.0,
+        ..Default::default()
+    });
+    assert!(underfoot_liking(a, grown) > 0.25);
+    a.dispositions = Some(Dispositions {
+        cheerfulness: 0.0,
+        curiosity: 0.0,
+        caution: 1.0,
+        order: 1.0,
+        ..Default::default()
+    });
+    assert!(underfoot_liking(a, now) < 0.25);
+}

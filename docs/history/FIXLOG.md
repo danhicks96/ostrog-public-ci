@@ -66,6 +66,19 @@ stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
 
+## 2026-12-15 — Feel the water when stepping into a ford (OST-534, #428)
+
+A person who steps off the bank now remembers the crossing for six hours.
+A child or adult who enjoys it splashes when the air at the ford reaches
+10 °C. Others mind the water, especially below 8 °C. The first wet step
+counts once even across a wide ford. Crossing again refreshes the thought
+at the new temperature.
+
+The preference comes from age, temperament and a stable personal difference.
+People in older saves without dispositions keep the age and personal terms.
+The two thought kinds follow the existing saved values. A new crossing can
+change mood and later choices without changing the path or the step cost.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
