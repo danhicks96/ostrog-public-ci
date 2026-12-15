@@ -210,7 +210,7 @@ Tracking issue: [#313](https://github.com/danhicks96/ostrog-public-ci/issues/313
 
 ### OST-1528 · Account for residents when a settlement ends
 
-**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Tracking issue: [#1114](https://github.com/danhicks96/ostrog-public-ci/issues/1114).
 
