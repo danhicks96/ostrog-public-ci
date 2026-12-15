@@ -308,11 +308,13 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Sta
 
 ### OST-1538 · Name each kind of stock a flood spoiled
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1394](https://github.com/danhicks96/ostrog-public-ci/pull/1394)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1394](https://github.com/danhicks96/ostrog-public-ci/pull/1394)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). At (32,30,2) on staged seed 1333 a flood ruined two meals and two berries. The event called them four meals or four berries depending on inventory order.
 
 **Acceptance:** For a mixed wet tile compare each quantity in the history with the actual loss, in both inventory orders. Keep dry stock, other tiles and single-kind stock separate. Preserve the flood reference, one damage event per affected tile, the vermin link, normal spoilage, save compatibility and ledger totals. Check the visible line as well as the event. Leave the duration of exposure and the movement of loose stock to separate checks.
+
+**Verification:** #1394 merged at `219ea1f9`. Both inventory orders name two meals and two berries. Tile totals, single-kind wording, the observer line, the outbreak link and the saved history are covered. Exposure duration remains OST-1541.
 
 ### OST-1539 · Respect a keepsake's protection from rot during a flood
 
