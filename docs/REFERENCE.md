@@ -3913,46 +3913,46 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1767 | work busy |
 | systems/decide.rs:1769 | work not planned |
 | systems/decide.rs:1771 | working |
-| systems/decide.rs:1824 | found |
-| systems/decide.rs:1824 | no_path |
-| systems/decide.rs:1829 | no path |
-| systems/decide.rs:1839 | started |
-| systems/decide.rs:1937 | ran toward {name}'s cry |
-| systems/decide.rs:1939 | their child cried out |
-| systems/decide.rs:1941 | someone dear to them cried out |
-| systems/decide.rs:2462 | no way there they know of |
-| systems/decide.rs:2464 | in the flood's way |
-| systems/decide.rs:2470 | found no way there lately |
-| systems/decide.rs:2648 | recent failed approach |
-| systems/decide.rs:2649 | the ground there is under water |
-| systems/decide.rs:2650 | someone else is already at it |
-| systems/decide.rs:2653 | off work since they broke down |
-| systems/decide.rs:2655 | weighs nothing now |
-| systems/decide.rs:2684 | target |
-| systems/decide.rs:2684 | aim |
-| systems/decide.rs:2684 | belief |
-| systems/decide.rs:2685 | duration_ticks |
-| systems/decide.rs:2685 | risk |
-| systems/decide.rs:2685 | rejected |
-| systems/decide.rs:2686 | base |
-| systems/decide.rs:2686 | emotion |
-| systems/decide.rs:2686 | gate |
-| systems/decide.rs:2686 | learned |
-| systems/decide.rs:2686 | fear |
-| systems/decide.rs:2687 | mood |
-| systems/decide.rs:2687 | temperament |
-| systems/decide.rs:2687 | vocation |
-| systems/decide.rs:2687 | terms |
-| systems/decide.rs:2687 | recall |
-| systems/decide.rs:4152 | hunger |
-| systems/decide.rs:4157 | thirst |
-| systems/decide.rs:4162 | tiredness |
-| systems/decide.rs:4167 | days of food in store |
-| systems/decide.rs:4173 | exposed to rain |
-| systems/decide.rs:4175 | night near with no bed or roof |
-| systems/decide.rs:4181 | arrival urge |
-| systems/decide.rs:4186 | leisure weight |
-| systems/decide.rs:4195 | nothing |
+| systems/decide.rs:1831 | found |
+| systems/decide.rs:1831 | no_path |
+| systems/decide.rs:1836 | no path |
+| systems/decide.rs:1846 | started |
+| systems/decide.rs:1944 | ran toward {name}'s cry |
+| systems/decide.rs:1946 | their child cried out |
+| systems/decide.rs:1948 | someone dear to them cried out |
+| systems/decide.rs:2469 | no way there they know of |
+| systems/decide.rs:2471 | in the flood's way |
+| systems/decide.rs:2477 | found no way there lately |
+| systems/decide.rs:2655 | recent failed approach |
+| systems/decide.rs:2656 | the ground there is under water |
+| systems/decide.rs:2657 | someone else is already at it |
+| systems/decide.rs:2660 | off work since they broke down |
+| systems/decide.rs:2662 | weighs nothing now |
+| systems/decide.rs:2691 | target |
+| systems/decide.rs:2691 | aim |
+| systems/decide.rs:2691 | belief |
+| systems/decide.rs:2692 | duration_ticks |
+| systems/decide.rs:2692 | risk |
+| systems/decide.rs:2692 | rejected |
+| systems/decide.rs:2693 | base |
+| systems/decide.rs:2693 | emotion |
+| systems/decide.rs:2693 | gate |
+| systems/decide.rs:2693 | learned |
+| systems/decide.rs:2693 | fear |
+| systems/decide.rs:2694 | mood |
+| systems/decide.rs:2694 | temperament |
+| systems/decide.rs:2694 | vocation |
+| systems/decide.rs:2694 | terms |
+| systems/decide.rs:2694 | recall |
+| systems/decide.rs:4159 | hunger |
+| systems/decide.rs:4164 | thirst |
+| systems/decide.rs:4169 | tiredness |
+| systems/decide.rs:4174 | days of food in store |
+| systems/decide.rs:4180 | exposed to rain |
+| systems/decide.rs:4182 | night near with no bed or roof |
+| systems/decide.rs:4188 | arrival urge |
+| systems/decide.rs:4193 | leisure weight |
+| systems/decide.rs:4202 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4740,8 +4740,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/causes.rs:115 |   and before that, nothing the region knows. /  |
 | view/day_shape.rs:78 | unknown |
 | view/day_shape.rs:79 | {name}:{goal} |
-| view/day_shape.rs:86 | work busy |
-| view/day_shape.rs:86 | work not planned |
+| view/day_shape.rs:96 | work busy |
+| view/day_shape.rs:96 | work not planned |
 | view/director.rs:84 | settlement |
 | view/director.rs:84 | the settlement |
 | view/director.rs:85 | people |
