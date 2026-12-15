@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-15 — Show the sleeping place under a person's location (#285)
+
+A walker gave no clue about the room they returned to at night. Inspection
+now describes the room at the last bed, or the current bed while asleep.
+It uses the space per bed, furnishings, clutter and dirt on that floor.
+A night on the ground hides the line even when the person still remembers
+their last bed. An unfinished or missing bed gives no room. This reads the
+existing state and changes no sleep decisions or saved fields.
+
+Guards include `room_phrase_reads_the_room` and
+`test_person_inspection_shows_their_room`.
+
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
 Catch Up could highlight a moment without showing what came before it.

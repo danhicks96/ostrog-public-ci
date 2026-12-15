@@ -5804,7 +5804,7 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>499 strings (click to open)</summary>
+<details><summary>500 strings (click to open)</summary>
 
 | file:line | function | string |
 |---|---|---|
@@ -6033,7 +6033,6 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:2478 | _update_hud |  / Blue sight   ·   Green smell   ·   Amber sound   ·   Pink touch   ·   Mint taste   ·   Orange wildlife   ·   Violet recall   ·   White route |
 | godot/scripts/main.gd:2589 | _push_feed | paused:  |
 | godot/scripts/main.gd:2735 | _on_moment_link | That person is no longer here. |
-| godot/scripts/main.gd:2777 | _update_inspect | [b]%s[/b]  %s, %d years / %s /  |
 | godot/scripts/main.gd:2781 | _update_inspect | [url=decision_details]Back to the short version[/url] /  |
 | godot/scripts/main.gd:2791 | _update_inspect | Unpin memory |
 | godot/scripts/main.gd:2791 | _update_inspect | Pin memory |
@@ -6131,6 +6130,8 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:4013 | _build_settings | Saves:  |
 | godot/scripts/main.gd:4017 | _build_settings | Your files and data |
 | godot/scripts/main.gd:4017 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
+| godot/scripts/main.gd:4066 | _inspection_heading | [b]%s[/b]  %s, %d years / %s /  |
+| godot/scripts/main.gd:4069 | _inspection_heading | Sleeping place ·  |
 | godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
 | godot/scripts/history_panel.gd:7 |  | Nothing notable is recorded in this group for this year. |
 | godot/scripts/history_panel.gd:8 |  | All |
