@@ -102,6 +102,8 @@ pub enum Stay {
     AtMeeting,
     HigherGround,
     Waiting,
+    KeepingWatch,
+    TakingCover,
 }
 
 impl Stay {
@@ -126,6 +128,8 @@ impl Stay {
             Self::AtMeeting => ("meeting", "at a meeting"),
             Self::HigherGround => ("on high ground", "waiting for the water to fall"),
             Self::Waiting => ("waiting", "waiting"),
+            Self::KeepingWatch => ("on watch", "keeping watch"),
+            Self::TakingCover => ("under cover", "taking shelter under a roof"),
         }
     }
 
@@ -148,7 +152,9 @@ impl Stay {
             | Self::Sulking
             | Self::CatchingBreath
             | Self::HigherGround
-            | Self::Waiting => true,
+            | Self::Waiting
+            | Self::KeepingWatch
+            | Self::TakingCover => true,
         }
     }
 }

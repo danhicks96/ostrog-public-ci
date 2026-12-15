@@ -1,5 +1,37 @@
 # Fix log
 
+## 2026-12-15 — Say when a walker is waiting for a way through (#243)
+
+A walled-in person and a person stopped by deep water both looked like
+they had chosen to rest. Route rejection now reads “waiting for a way
+through”. The pause still lasts 40 ticks. The retry time and route checks
+are unchanged. A work order can fail for other reasons, including a claim
+on its materials. That failure alone says nothing about a route.
+
+The day-shape report counts the wait against the failed walk under
+“blocked”. Voluntary rest still counts as loitering. This uses the existing
+saved reason. Earlier pauses retain their original wording. A new blocked
+walk changes the replay digest. See `activity_reasons` and `failed_plans`.
+
+A mourner whose route to a grave fails stays dazed where they are.
+Check whether that walk began so a 40-tick delay cannot replace
+the whole daze. See `an_unreachable_grave_preserves_the_whole_daze_in_place`.
+
+## 2026-12-15 — Keep the reason a walker stopped (#459)
+
+On seed 459 a pair sitting down together at 19:00, two cold people
+coming in to warm themselves and a person who fled a fire all looked
+like they chose to rest. The walk now carries its purpose into the pause.
+The arrival still checks the place. The intention survives the walk and
+an observation can still end early. A social evening counts toward a
+hearth custom. Being nearby to warm up alone does not.
+
+A trip to a roof used the same goal as a trip to a fire. Label it as
+taking cover unless there is a known working hearth at the destination.
+A person on the night watch has their own label too. See
+`goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
+and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
@@ -35,6 +67,15 @@ Life & ties can show two sequences from the same read-only query.
 The end of a Catch Up sequence must already have an individual detail on the card.
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
+
+## 2026-12-15 — Keep the giver with a treasured ring (#305)
+
+A ring recorded a pairing without saying who gave it. Keep the giver's name
+in the deed at the handoff, alongside the recipient in the custody record.
+Older, anonymous deeds stay anonymous. Inspection now calls a cherished
+object treasured and uses the recorded keeper's name for a keepsake, even
+when the maker or first owner was someone else. Held and carried items use
+the same description. A new gift changes the saved text and its digest.
 
 ## 2026-12-15 — Count distance north when founding a settlement (#1115)
 

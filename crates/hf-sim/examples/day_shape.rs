@@ -1,7 +1,7 @@
 //! #926: what the hours spent "loitering" (23.8% of them, seeds 5-8) actually were, and when in
 //! the day work happens. Steps and prints only; the tally itself is `view::day_shape::DayShape`.
-//! After the hours, #436: the person-hours a day spent loitering or idle after a failed start or
-//! walk, by reason, and their share of all loitering.
+//! After the hours, #436: the person-hours a day spent blocked, loitering or idle after a failed
+//! start or walk, by reason, and their share of all loitering.
 //!
 //! Run: cargo run --release -p hf-sim --example day_shape [days] [seed]
 
@@ -56,23 +56,26 @@ fn main() {
         .map(|(r, _, _)| r.as_str())
         .collect();
     reasons.dedup();
-    let (mut lo_sum, mut idle_sum) = (0.0, 0.0);
+    let (mut lo_sum, mut idle_sum, mut blocked_sum) = (0.0, 0.0, 0.0);
     for reason in reasons {
         let lo = report.after_failure(reason, "loitering");
         let idle = report.after_failure(reason, "idle");
+        let blocked = report.after_failure(reason, "blocked");
+        blocked_sum += blocked;
         lo_sum += lo;
         idle_sum += idle;
         println!(
-            "  {reason}: {:.2} loitering + {:.2} idle = {:.2}",
+            "  {reason}: {:.2} loitering + {:.2} idle + {:.2} blocked = {:.2}",
             per_day(lo),
             per_day(idle),
-            per_day(lo + idle)
+            per_day(blocked),
+            per_day(lo + idle + blocked)
         );
     }
     println!(
         "failures cost {:.1} person-hours a day ({:.2} a person), {:.1}% of loitering ({:.1} of {:.1})",
-        per_day(lo_sum + idle_sum),
-        per_day(lo_sum + idle_sum) / people.max(1e-9),
+        per_day(lo_sum + idle_sum + blocked_sum),
+        per_day(lo_sum + idle_sum + blocked_sum) / people.max(1e-9),
         100.0 * lo_sum / loitering.max(1e-9),
         per_day(lo_sum),
         per_day(loitering)

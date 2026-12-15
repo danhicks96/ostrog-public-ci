@@ -250,11 +250,35 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1533 · Show a daze and other pauses after a breakdown
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1324](https://github.com/danhicks96/ostrog-public-ci/pull/1324)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the breakdown and fight slice of OST-283, using the saved reasons from OST-1532 and availability rules from OST-284. Leave the witnessing and mood work separate.
 
 **Acceptance:** Check `activity_reasons::a_dazed_person_is_not_called_to_an_observance` with an eligible neighbour. Give each stationary pause its reason, including `Dazed`, `Withdrawn`, `Sulking` and `CatchingBreath` for both people after a fight. Keep current daytime and night limits, mourning at a reachable grave and a full daze in place if the walk fails. Preserve the duration, interrupted work, saves and replay checks. Keep OST-283 open for the remaining producers and integrated comparisons.
+
+### OST-1534 · Distinguish waiting to start work from choosing to rest
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1326](https://github.com/danhicks96/ostrog-public-ci/pull/1326)
+
+Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). One of the old pauses in OST-809 now belongs to `start_work`. A missing plan or a busy station can cause it without a walk. This is part of the final producer check in [#246](https://github.com/danhicks96/ostrog-public-ci/issues/246). Coordinate with OST-809 on the day-shape report.
+
+**Acceptance:** Show the existing 40-tick wait after a failed plan or lease as waiting. Test both failures and an available job. Preserve the cooldown, failure count, reservations and the distinction between a busy resource and a plan that could not be made. Keep the time attributed to the original failure in the report. Check that a blocked walk and voluntary rest stay distinct. Keep the integrated checks on OST-283 and OST-810.
+
+### OST-1535 · Check the cook's hearth when water reaches it
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Hold the cook's footing dry and change the station itself. Keep room heating (OST-843) and work pauses (OST-1534) separate.
+
+**Acceptance:** Check real output, ingredient custody, reservations and downstream food counts on dry ground, beside shallow water and with the hearth submerged before or during work. Check recession and an inactive hearth. Compare the order reason and normal view with the tile, level, station, stance and tick. Verify reload and observer parity. Preserve freedom to choose the next job.
+
+### OST-1536 · Tell the watcher when a backup restored the world
+
+**Milestone:** Ship · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An automatic load can resume from a backup without telling the watcher.
+
+**Acceptance:** Identify a recovered backup and the restored time on screen. Verify a damaged primary with a readable backup and a healthy control. Preserve save selection, recorder boundaries and quiet ordinary starts. Keep packaged checks separate.
 
 ## Milestones and parallel work
 
@@ -2450,7 +2474,7 @@ A watcher cannot tell a stuck person from one resting, so a stranded person who 
 
 ### OST-810 · People in an observance ring, at a shrine, at a meeting or on high ground in a flood read 'resting a moment'
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1318](https://github.com/danhicks96/ostrog-public-ci/pull/1318)
 
 These are some of the most story-bearing moments (a rite, a pilgrimage in hard times, a flood), and they look like idling. Tracking issue: [#246](https://github.com/danhicks96/ostrog-public-ci/issues/246).
 
@@ -2518,7 +2542,7 @@ Watcher: a hands-to-the-fire pose and a slumped figure are the two most legible 
 
 ### OST-817 · Pastimes have no data: what each is, how long, where, and who leans to it
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1316](https://github.com/danhicks96/ostrog-public-ci/pull/1316)
 
 Pastimes vary by people and will grow (a related item-a related item). Keeping them as data lets content grow without code. Tracking issue: [#269](https://github.com/danhicks96/ostrog-public-ci/issues/269).
 
@@ -2606,7 +2630,7 @@ Before any survival kind moves to adoption (a related item, OST-105), rule 7 mus
 
 ### OST-828 · The inspect panel lists a person's things but not which they treasure or why
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1300](https://github.com/danhicks96/ostrog-public-ci/pull/1300)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1300](https://github.com/danhicks96/ostrog-public-ci/pull/1300)
 
 "Gooskge's blade, treasured" at a click tells a life. Tracking issue: [#305](https://github.com/danhicks96/ostrog-public-ci/issues/305).
 
@@ -3066,7 +3090,7 @@ Outcomes must be readable lines, not spam. Tracking issue: [#19](https://github.
 
 ### OST-106 · A shelter raised by its own sleeper would read as one more "finished" line: tell it with its reason
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1331](https://github.com/danhicks96/ostrog-public-ci/pull/1331)
 
 "Rossa put up a lean-to of pine and hides: four nights on the ground" is a person's choice told. Tracking issue: [#23](https://github.com/danhicks96/ostrog-public-ci/issues/23).
 
@@ -3686,7 +3710,7 @@ Inner life and the organic rule. As long as the bare roll stays, a share of depa
 
 ### OST-525 · Six people put on new clothes at 05:00 at six places, one of them two levels down: walk to the set and put it on where it lies
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life and the watcher. Choosing a new coat from the chest is one of the small personal acts a watcher should see; done at a distance it reads as a ledger entry. Tracking issue: [#240](https://github.com/danhicks96/ostrog-public-ci/issues/240).
 
@@ -4533,7 +4557,7 @@ Every later slice that adds an activity (OST-285-a related item, the OST-286 lei
 
 ### OST-285 · Sitting at the hearth, warming by a fire and looking for someone all read 'resting a moment'
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1311](https://github.com/danhicks96/ostrog-public-ci/pull/1311)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1311](https://github.com/danhicks96/ostrog-public-ci/pull/1311)
 
 This is the audit's "eight intentions collapse into Loitering", and the largest share of the screen's still figures. Tracking issue: [#459](https://github.com/danhicks96/ostrog-public-ci/issues/459).
 
@@ -5587,7 +5611,7 @@ Pillar: watcher (and inner life made visible). The Sims puts a plumbob over ever
 
 ### OST-485 · The per-person row the client draws carries no mood at all
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1334](https://github.com/danhicks96/ostrog-public-ci/pull/1334)
 
 Part of OST-484: every glance cue needs the mood in the row the renderer already reads each refresh. Tracking issue: [#209](https://github.com/danhicks96/ostrog-public-ci/issues/209).
 

@@ -616,6 +616,10 @@ fn forced_daze(hour: u64) -> (World, usize) {
 /// As `forced_daze`, with the first person bereaved of the second, whose grave lies twelve
 /// tiles off when `grave` is set (OST-550).
 fn daze_with(hour: u64, grave: bool) -> (World, usize) {
+    daze_with_access(hour, grave, false)
+}
+
+fn daze_with_access(hour: u64, grave: bool, blocked: bool) -> (World, usize) {
     use hf_sim::mind::feelings::FeelingKind::Grief;
     for seed in 9000..9040 {
         let mut w = pair_at_the_end_of_a_rope(seed);
@@ -645,6 +649,22 @@ fn daze_with(hour: u64, grave: bool) -> (World, usize) {
                 .flat_map(|dy| (10..=14).map(move |dx| from.offset(dx, dy, 0)))
                 .find(|p| w.grid.walkable(*p))
                 .expect("a walkable tile near twelve tiles off");
+            if blocked {
+                for dy in -1..=1 {
+                    for dx in -1..=1 {
+                        if (dx, dy) != (0, 0) {
+                            for dz in 0..=1 {
+                                w.grid.set(
+                                    at.offset(dx, dy, dz),
+                                    hf_sim::world::Tile::solid(Material::STONE_BLOCK),
+                                );
+                            }
+                        }
+                    }
+                }
+                w.rebuild_caches();
+                assert!(!w.path_agent_to(0, at));
+            }
             w.graves.push(hf_sim::accounts::Grave {
                 pos: at,
                 dead: b,
@@ -664,6 +684,30 @@ fn daze_with(hour: u64, grave: bool) -> (World, usize) {
         }
     }
     panic!("no seed gave a daze");
+}
+
+#[test]
+fn an_unreachable_grave_preserves_the_whole_daze_in_place() {
+    let (open, i) = daze_with(10, true);
+    let Activity::Going { then, .. } = &open.agents[i].activity else {
+        panic!("expected a walk to the grave");
+    };
+    let Activity::Mourning { ticks_left, .. } = **then else {
+        panic!("expected mourning at the grave");
+    };
+    assert!(ticks_left > TICKS_PER_HOUR as u32);
+
+    let (blocked, j) = daze_with_access(10, true, true);
+    assert_eq!(open.meta.seed, blocked.meta.seed);
+    assert_eq!(open.graves[0].pos, blocked.graves[0].pos);
+    assert!(blocked.agents[j].path.is_empty());
+    assert_eq!(
+        blocked.agents[j].activity,
+        Activity::Staying {
+            why: Stay::Dazed,
+            ticks_left,
+        }
+    );
 }
 
 /// OST-323: a daze is hours, not a whole day and night awake on one spot.

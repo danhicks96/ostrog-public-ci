@@ -587,6 +587,16 @@ pub fn worn_through(w: &World, it: &crate::items::Item, s: &Story) -> (String, S
 /// One line about a storied item, for inspect and hover.
 pub fn describe(w: &World, id: ItemId) -> Option<String> {
     let it = w.items.iter().find(|it| it.id == id)?;
+    describe_item(w, it, "cherished")
+}
+
+/// The panel already has the item. Share its history without looking it up
+/// again or replacing words that may occur in its name, origin or deeds.
+pub(crate) fn describe_item(
+    w: &World,
+    it: &crate::items::Item,
+    cherished_label: &str,
+) -> Option<String> {
     let s = it.story.as_ref()?;
     let what = noun(it.kind, it.material);
     let head = match &s.name {
@@ -623,7 +633,8 @@ pub fn describe(w: &World, id: ItemId) -> Option<String> {
         }
     }
     if s.cherished {
-        out.push_str("; cherished");
+        out.push_str("; ");
+        out.push_str(cherished_label);
     }
     if !s.deeds.is_empty() {
         let d: Vec<&str> = s.deeds.iter().map(|d| d.1.as_str()).collect();

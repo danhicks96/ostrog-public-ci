@@ -790,7 +790,7 @@ pub fn step(w: &mut World) {
                         to: at,
                         then: Box::new(Activity::Smashing { at, over }),
                     };
-                    // As for the grief daze: `commit` plans the walk, or leaves them loitering.
+                    // As for a grief daze, check whether the walk actually started.
                     crate::systems::decide::commit(w, i, walk);
                     walking = matches!(w.agents[i].activity, Activity::Going { .. });
                 }
@@ -855,6 +855,8 @@ pub fn step(w: &mut World) {
                 w.agents[i].path.clear();
                 let mut walking = false;
                 if let Some(at) = grave {
+                    // A failed route must leave the full daze in place. Check the
+                    // walk itself, independent of how the route failure is labelled.
                     let walk = Activity::Going {
                         to: at,
                         then: Box::new(Activity::Mourning {
