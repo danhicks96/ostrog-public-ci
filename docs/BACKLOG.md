@@ -2736,7 +2736,7 @@ Rule 10: a visual clue must have a physical cause. Once `wet` exists, the panel 
 
 ### OST-841 · Decided: an emptied valley stays empty until a pressed neighbour that knows it is empty sends a party to settle
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Story engine. a related item changes an accepted decision. It must be the maintainer's call, not an agent's. Tracking issue: [#347](https://github.com/danhicks96/ostrog-public-ci/issues/347).
 
