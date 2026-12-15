@@ -208,6 +208,14 @@ Tracking issue: [#313](https://github.com/danhicks96/ostrog-public-ci/issues/313
 
 **Acceptance:** Exercise a real event flush. A visible breakdown within eight tiles on the same level can leave a thought, a memory and an opinion change. A wall, sleep, waking to a cry on that tick, another level or being out of range prevents all three effects. Exclude the person breaking down. Preserve the recent-break exception for the thought and verify clear and blocked controls.
 
+### OST-1528 · Account for residents when a settlement ends
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1114](https://github.com/danhicks96/ostrog-public-ci/issues/1114).
+
+**Acceptance:** In generated history and each later year, resolve every living named resident of a lost settlement once, including late war and beast losses. Move them to a surviving parent or record a homeless death that year. Test simultaneous endings, destination validity and previously dead residents. Check dates and places in Legends, replay, saved worlds and stable historical IDs.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
