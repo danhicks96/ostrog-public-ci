@@ -142,6 +142,23 @@ in the order of same-year records, later births and deaths. Existing records
 and their IDs stay in place. The regression follows one person through a war,
 a save, and the loss of their next home, and checks a beast attack separately.
 
+## 2026-12-15 — Record what water spoiled at each store (OST-1538, #1333)
+
+On staged seed 1333 at (32,30,2), the nightly flood check at tick 54053
+took two berries and two meals. History called them four meals or four
+berries depending on stack order. Rain through a burned roof made the
+same error at tick 192053 in a separate setup on 27867121.
+
+Count losses by kind within each affected tile before writing its line.
+Keep one row and the same link to the flood or burned roof. Any new
+outbreak still points to that row. The recorded total, inventory debits,
+timing and rules for drawing vermin are unchanged. Old rows retain their
+original text because the lost breakdown cannot be reconstructed.
+
+See `cascade` for reversed stacks, two wet stores, dry stock, the visible
+line, ledger totals and a saved history across the loss. Fast water carrying
+things away and the protection of keepsakes from rot are separate checks.
+
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
 Catch Up could highlight a moment without showing what came before it.

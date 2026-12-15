@@ -1620,12 +1620,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | building.rs:551 | {kind}: walls up, roof {} of {}. |
 | building.rs:560 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
 | building.rs:564 | {kind}, roofed. |
-| cascade.rs:161 | {count} {what} |
-| cascade.rs:169 | drenched |
-| cascade.rs:219 | roof |
-| cascade.rs:291 | {count} {what} |
-| cascade.rs:299 | spoiled by the rain |
-| cascade.rs:424 | bitten by vermin |
+| cascade.rs:137 | {n} {} |
+| cascade.rs:139 |  and  |
+| cascade.rs:193 | drenched |
+| cascade.rs:243 | roof |
+| cascade.rs:326 | spoiled by the rain |
+| cascade.rs:451 | bitten by vermin |
 | channels.rs:249 | the water runs {n} paces to the field |
 | channels.rs:276 | the way was built over before the ditch was cut |
 | channels.rs:309 | finished the channel |
