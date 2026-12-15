@@ -57,10 +57,14 @@ fn flood_tiles(w: &mut World, sites: &[TilePos]) -> EventId {
     ev
 }
 
-/// Set the clock to night `d`, 21:53, and run the cascade step.
+/// Keep the original night checks, running the cascade throughout the
+/// interval so sustained submersion is observed rather than inferred.
 fn night(w: &mut World, d: u64) {
-    w.meta.tick = d * TICKS_PER_DAY + 21 * TICKS_PER_HOUR + 53;
-    hf_sim::cascade::step(w);
+    let until = d * TICKS_PER_DAY + 21 * TICKS_PER_HOUR + 53;
+    while w.meta.tick < until {
+        w.meta.tick += 1;
+        hf_sim::cascade::step(w);
+    }
 }
 
 fn find(w: &World, f: impl Fn(&EventKind) -> bool) -> Option<EventId> {

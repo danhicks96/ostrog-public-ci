@@ -249,6 +249,7 @@ fn carrying_the_dead_partners_blade_brings_them_to_mind() {
             ..Default::default()
         })),
         rot: 0.0,
+        flood_ticks: 0,
         kept_by: None,
     });
     hour_pass(&mut w, 31);

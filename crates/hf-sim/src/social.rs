@@ -489,6 +489,7 @@ pub(crate) fn give_portion(w: &mut World, ix: usize, to: AgentId) -> crate::ids:
             material,
             story: None,
             rot,
+            flood_ticks: w.items[ix].flood_ticks,
             kept_by: None,
         });
         nid

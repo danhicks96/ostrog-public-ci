@@ -818,6 +818,7 @@ mod tests {
             material: Material::MEAT,
             story: None,
             rot: 0.9,
+            flood_ticks: 0,
             kept_by: None,
         });
         w.waters

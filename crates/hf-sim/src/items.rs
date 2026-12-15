@@ -312,11 +312,19 @@ pub struct Item {
     /// that does not spoil.
     #[serde(default)]
     pub rot: f32,
+    /// Time submerged since the last flood loss, shared by all units in
+    /// this lot. A save without a clock gives no evidence of prior time.
+    #[serde(default, skip_serializing_if = "no_exposure")]
+    pub flood_ticks: u64,
     /// Whose it is while it lies where it was stowed (OST-378): set when a haul puts it down in
     /// a house where the household's chest stands (systems/work.rs), cleared when it leaves
     /// that house. None for anything nobody keeps, and for everything carried or held.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kept_by: Option<Keeper>,
+}
+
+fn no_exposure(ticks: &u64) -> bool {
+    *ticks == 0
 }
 
 fn air() -> crate::world::Material {
