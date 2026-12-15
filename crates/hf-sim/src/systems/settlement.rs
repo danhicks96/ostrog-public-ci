@@ -5,6 +5,7 @@
 use crate::ids::TilePos;
 use crate::items::{ItemKind, ItemPlace};
 use crate::plants::PlantKind;
+use crate::society::{SuggestNeed, Suggestion};
 use crate::structures::StructureKind;
 use crate::time::TICKS_PER_HOUR;
 use crate::work::designation::{structure_cost, times};
@@ -13,14 +14,17 @@ use crate::world::{Material, Shape};
 use crate::world_state::World;
 
 pub fn step(w: &mut World) {
-    if !w.meta.autoplan
-        || !w.meta.tick.is_multiple_of(TICKS_PER_HOUR)
-        || w.agents
-            .iter()
-            .filter(|a| a.alive && a.species == crate::agents::Species::Person)
-            .count()
-            == 0
+    if !w.meta.autoplan || !w.meta.tick.is_multiple_of(TICKS_PER_HOUR) {
+        return;
+    }
+    if !w
+        .agents
+        .iter()
+        .any(|a| a.alive && a.species == crate::agents::Species::Person)
     {
+        for c in &mut w.communities {
+            c.suggestions.clear();
+        }
         return;
     }
     // Drop finished and hopeless orders and those whose targets are gone. A dead
@@ -56,6 +60,11 @@ pub fn step(w: &mut World) {
     });
     w.designations = ds;
     w.give_back(gone);
+    for c in &mut w.communities {
+        if c.dissolved || !c.members.iter().any(|id| living.contains(id)) {
+            c.suggestions.clear();
+        }
+    }
     let tick = w.meta.tick;
     for a in w.agents.iter_mut() {
         a.work_cooldowns.retain(|_, t| *t > tick);
@@ -77,6 +86,84 @@ pub fn step(w: &mut World) {
     for cid in ids {
         plan_community(w, cid);
     }
+}
+
+/// Record only what this pass really posted, including work posted by the
+/// roof and upper-room helpers. A hollow can lose orders in the same pass,
+/// so follow allocated IDs rather than offsets into the order list.
+fn suggest_building(
+    w: &mut World,
+    cid: crate::ids::CommunityId,
+    first: u32,
+    fittings: u32,
+    people: u32,
+    beds: u32,
+) {
+    let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
+        return;
+    };
+    if c.suggestions.is_empty() && w.next_designation_id == first {
+        return;
+    }
+    // The wall ring alone does not give a roof. Read the stages just
+    // measured from the actual tiles by roofs_and_stages.
+    let shelter = if beds == 0 && !c.house_stage.contains(&3) {
+        SuggestNeed::FirstShelter
+    } else if beds < people {
+        SuggestNeed::Sleep
+    } else {
+        SuggestNeed::Other
+    };
+    for d in w
+        .designations
+        .iter()
+        .filter(|d| d.id.0 >= first && d.community == Some(cid) && !d.done)
+    {
+        let need = match d.kind {
+            DesignationKind::BuildStructure(StructureKind::Workbench, _) => SuggestNeed::Craft,
+            DesignationKind::BuildStructure(StructureKind::Stockpile, _) => SuggestNeed::Store,
+            DesignationKind::BuildStructure(k, _) if k.is_sleeping_place() => SuggestNeed::Sleep,
+            _ if d.id.0 >= fittings => SuggestNeed::Furnish,
+            _ if c
+                .hollows
+                .iter()
+                .any(|h| h.shelter && (h.mouth == d.pos || h.room.contains(&d.pos))) =>
+            {
+                SuggestNeed::Store
+            }
+            _ => shelter,
+        };
+        c.suggestions.push(Suggestion {
+            kind: d.kind,
+            pos: d.pos,
+            need,
+            since: d.created,
+        });
+    }
+    // Keep the time of the original post. A new order on the same tile,
+    // even one from another community, must not revive a finished request.
+    c.suggestions.retain(|s| {
+        let needed = match s.need {
+            SuggestNeed::Sleep => shelter != SuggestNeed::Other,
+            SuggestNeed::FirstShelter => shelter == SuggestNeed::FirstShelter,
+            SuggestNeed::Furnish | SuggestNeed::Craft => !c.house_sites.is_empty(),
+            SuggestNeed::Store => c
+                .hollows
+                .iter()
+                .any(|h| h.shelter && (h.mouth == s.pos || h.room.contains(&s.pos))),
+            _ => true,
+        };
+        needed
+            && w.designations.iter().any(|d| {
+                !d.done
+                    && d.community == Some(cid)
+                    && d.pos == s.pos
+                    && d.kind == s.kind
+                    && d.created == s.since
+            })
+    });
+    let excess = c.suggestions.len().saturating_sub(64);
+    c.suggestions.drain(..excess);
 }
 
 /// Work quotas belong to a community. A claim on a specific tile, stack or
@@ -360,6 +447,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     }
 
     // 6. Grow or extend shelter for those who still lack a sleeping place.
+    let housing_from = w.next_designation_id;
     // Places to sleep: beds, tents, nests (C57).
     let beds = w
         .structures
@@ -880,6 +968,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         }
     }
 
+    let fittings_from = w.next_designation_id;
     // 6b. Once a house stands: wood floor inside, a table with stools, a workbench, lamps.
     // Every house, the first not yet done at a time (#239: only the first house was furnished;
     // every later house and its rooms stood on bare grass with beds).
@@ -1029,6 +1118,8 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             break;
         }
     }
+
+    suggest_building(w, cid, housing_from, fittings_from, people, beds);
 
     // 6c. A cellar under the house: stairs from the floor, a room one level down, stockpile
     // tiles and a lamp there, so stores go below ground.

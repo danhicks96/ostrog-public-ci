@@ -264,6 +264,14 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 **Acceptance:** Show the existing 40-tick wait after a failed plan or lease as waiting. Test both failures and an available job. Preserve the cooldown, failure count, reservations and the distinction between a busy resource and a plan that could not be made. Keep the time attributed to the original failure in the report. Check that a blocked walk and voluntary rest stay distinct. Keep the integrated checks on OST-283 and OST-810.
 
+### OST-1542 · Choose a fire the resident can locate
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 191, tick 9600, 247e6873 plus the direct sighting in #1367. The resident at (30,30,2) observed the fire at (30,34,2) and chose to fight the nearer fire at (28,30,2), unseen behind a wall. The same resident offered to flee from the hidden fire. Removing the hidden fire restored the visible target. In a separate run a blind resident with no previous knowledge went straight to the exact tile and put out the fire.
+
+**Acceptance:** Compare no fire, open sight, a wall, two competing fires, complete loss of sight and another level. Only use evidence the resident actually has for a precise target. A hidden nearer flame cannot displace a visible one. Keep a valid warning or remembered location distinct from seeing an active fire. Check the actual first decision, route and outcome including changes en route. Preserve burns, choice of response, existing firefighting checks and recorder parity. Direct sightings are tracked in OST-473. Lessons after a response are tracked in OST-474.
+
 ### OST-1535 · Check the cook's hearth when water reaches it
 
 **Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1340](https://github.com/danhicks96/ostrog-public-ci/pull/1340)
@@ -308,7 +316,7 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Dec
 
 ### OST-1540 · Retire a taming order when its animal is gone
 
-**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1409](https://github.com/danhicks96/ostrog-public-ci/pull/1409)
 
 Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A taming order for a dead animal stays on the board and blocks another animal from being considered. This is one planning failure in OST-1530.
 
@@ -316,7 +324,7 @@ Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997
 
 ### OST-1541 · Measure the time a stack spends under flood water
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, store (32,30,2), eight meals, cascade alone on 27867121. Two 14,400-tick exposures started at ticks 39653 and 39654. The first cost nothing. The second cost two meals and drew vermin. Just tick 54053 under water cost as much as a full day. All seven timing cases balanced the ledger.
 
@@ -4883,7 +4891,7 @@ RimWorld's small "ate without table" thought is the bar: small, frequent, and th
 
 ### OST-314 · Sitting down rests no one: comfort only comes from a bed and a good meal
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 A chair should be worth having. In The Sims, comfort comes from what you sit on. Tracking issue: [#490](https://github.com/danhicks96/ostrog-public-ci/issues/490).
 
@@ -5589,7 +5597,7 @@ This closes the second hazard loop. Someone who fled a fire, or was burned beati
 
 ### OST-475 · A person who can barely walk still sets off on the long forage: let the lame choose work near home
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1415](https://github.com/danhicks96/ostrog-public-ci/pull/1415)
 
 What would a normal person do here? Someone on a broken leg does not walk a long way for berries; they take the work that comes to them, or rest. Without this, a related item only makes the lame slow at the same choices. Tracking issue: [#195](https://github.com/danhicks96/ostrog-public-ci/issues/195).
 
