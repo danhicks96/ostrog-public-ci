@@ -234,11 +234,27 @@ fn supported(w: &World, d: &Designation) -> bool {
     true
 }
 
+/// A remote order can still be worth checking. Only reject the site from
+/// here if the worker can actually see that the wood source is missing.
+pub(crate) fn visibly_empty_chop(w: &World, a: &crate::agents::Agent, d: &Designation) -> bool {
+    if d.kind != DesignationKind::Chop || a.pos.z != d.pos.z || a.activity.is_asleep() {
+        return false;
+    }
+    let range = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
+    range > 0
+        && a.pos.dist(d.pos) <= range
+        && crate::mind::perception::line_of_sight(&w.grid, a.pos, d.pos)
+        && crate::plants::wood_source(w, d.pos).is_none()
+}
+
 pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     if !supported(w, d) {
         return None;
     }
     let a = w.agents.iter().find(|a| a.id == who)?;
+    if visibly_empty_chop(w, a, d) {
+        return None;
+    }
     let from = a.pos;
     let nav = w.nav.as_ref()?;
     let mut keys = vec![ResKey::Designation(d.id)];

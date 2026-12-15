@@ -1758,6 +1758,20 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
     match acquired {
         Some(plan) => Activity::Working { plan },
         None => {
+            if !busy {
+                if let Some(ix) = w.designations.iter().position(|d| d.id == did) {
+                    if crate::work::planner::visibly_empty_chop(
+                        w,
+                        &w.agents[i],
+                        &w.designations[ix],
+                    ) {
+                        w.designations[ix].done = true;
+                        crate::debuglog::work(w, i, did, "failed", "no wood source remains");
+                        intent::failed(w, i, Outcome::Superseded);
+                        return Activity::Idle;
+                    }
+                }
+            }
             // Could not plan or lease it: leave it alone for a while. Only a plan that could
             // not be made counts against the order: one kiln and two orders at it is a wait,
             // and counting each wait as a failure buried the second order (C39 review).

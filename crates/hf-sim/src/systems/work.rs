@@ -465,6 +465,19 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if !w.designations[dix].materials_complete() {
                 return abort(w, i, "materials missing");
             }
+            // A worker checking an old report may find only a stump. A
+            // different plant on this tile is not a substitute for timber.
+            if w.designations[dix].kind == DesignationKind::Chop {
+                if here.z != dpos.z {
+                    return abort(w, i, "not at the site");
+                }
+                if crate::plants::wood_source(w, dpos).is_none() {
+                    w.designations[dix].done = true;
+                    crate::debuglog::work(w, i, designation, "failed", "no wood source remains");
+                    crate::intent::failed(w, i, crate::intent::Outcome::Superseded);
+                    return finish(w, i);
+                }
+            }
             let skill = if w.meta.lives.is_some() {
                 crate::vocation::trade(w.designations[dix].kind).skill()
             } else {
@@ -1300,11 +1313,7 @@ fn apply_effect(
                 .retain(|p| !(p.pos == pos && p.alive && p.kind.is_weed()));
         }
         DesignationKind::Chop => {
-            if let Some(px) = w
-                .plants
-                .iter()
-                .position(|p| p.pos == pos && p.alive && p.kind.yields_wood())
-            {
+            if let Some(px) = crate::plants::wood_source(w, pos) {
                 let growth = w.plants[px].growth;
                 let variant = w.plants[px].variant;
                 let wood = crate::world::material::wood_of(w.plants[px].kind, variant);
@@ -1352,6 +1361,8 @@ fn apply_effect(
                         at: pos,
                     },
                 );
+            } else {
+                achieved = false;
             }
         }
         DesignationKind::Mine => {
