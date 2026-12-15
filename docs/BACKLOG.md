@@ -274,11 +274,13 @@ First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/133
 
 ### OST-1536 · Tell the watcher when a backup restored the world
 
-**Milestone:** Ship · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1341](https://github.com/danhicks96/ostrog-public-ci/pull/1341)
+**Milestone:** Ship · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1341](https://github.com/danhicks96/ostrog-public-ci/pull/1341)
 
 Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An automatic load can resume from a backup without telling the watcher.
 
 **Acceptance:** Identify a recovered backup and the restored time on screen. Verify a damaged primary with a readable backup and a healthy control. Preserve save selection, recorder boundaries and quiet ordinary starts. Keep packaged checks separate.
+
+Landed in #1341 at `b7cd2a30`. All 127 source-client checks passed on Linux with Godot 4.6.3, including automatic recovery and the healthy control. The merged startup script and test match the tested files. Native Windows and packaged recovery remain separate requirements under #872 and #893.
 
 ### OST-1537 · Verify the fire before drinking melted snow
 
