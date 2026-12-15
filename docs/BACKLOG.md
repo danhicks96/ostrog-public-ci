@@ -218,7 +218,7 @@ Tracking issue: [#1114](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1529 · Measure culture splits equally in every direction
 
-**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Integrated acceptance · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Tracking issue: [#1115](https://github.com/danhicks96/ostrog-public-ci/issues/1115).
 
