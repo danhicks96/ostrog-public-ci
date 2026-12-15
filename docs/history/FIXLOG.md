@@ -36,6 +36,15 @@ The end of a Catch Up sequence must already have an individual detail on the car
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
 
+## 2026-12-15 — Keep the giver with a treasured ring (#305)
+
+A ring recorded a pairing without saying who gave it. Keep the giver's name
+in the deed at the handoff, alongside the recipient in the custody record.
+Older, anonymous deeds stay anonymous. Inspection now calls a cherished
+object treasured and uses the recorded keeper's name for a keepsake, even
+when the maker or first owner was someone else. Held and carried items use
+the same description. A new gift changes the saved text and its digest.
+
 ## 2026-12-15 — Count distance north when founding a settlement (#1115)
 
 The northward difference stayed negative when measuring distance from the

@@ -1378,7 +1378,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4432 strings (click to open)</summary>
+<details><summary>4436 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2315,19 +2315,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | legend.rs:578 | made by {}, {} |
 | legend.rs:580 | : {from}; {rest} |
 | legend.rs:581 | : {from} |
-| legend.rs:593 | {n}, {} |
-| legend.rs:599 |  {} made in {} |
-| legend.rs:602 |  made by {}, {} |
-| legend.rs:609 | nearly new |
-| legend.rs:610 | well used |
-| legend.rs:611 | worn |
-| legend.rs:612 | nearly worn through |
-| legend.rs:614 | {head}{maker}; {worn} |
-| legend.rs:620 | ; an heirloom, {}'s |
-| legend.rs:622 | ; an heirloom, once {}'s |
-| legend.rs:626 | ; cherished |
-| legend.rs:630 | ; it {} |
-| legend.rs:643 | Lying here: {d} |
+| legend.rs:590 | cherished |
+| legend.rs:603 | {n}, {} |
+| legend.rs:609 |  {} made in {} |
+| legend.rs:612 |  made by {}, {} |
+| legend.rs:619 | nearly new |
+| legend.rs:620 | well used |
+| legend.rs:621 | worn |
+| legend.rs:622 | nearly worn through |
+| legend.rs:624 | {head}{maker}; {worn} |
+| legend.rs:630 | ; an heirloom, {}'s |
+| legend.rs:632 | ; an heirloom, once {}'s |
+| legend.rs:641 | ; it {} |
+| legend.rs:654 | Lying here: {d} |
 | lineage.rs:23 | hollin |
 | lore.rs:50 | {site} emptied in a famine |
 | lore.rs:51 | fever emptied {site} |
@@ -4029,9 +4029,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/life.rs:216 | starvation |
 | systems/life.rs:274 | thirst |
 | systems/life.rs:407 | of unknown make |
-| systems/life.rs:415 | was given at a pairing |
-| systems/life.rs:582 | old age |
-| systems/life.rs:718 | none of their own people |
+| systems/life.rs:410 | was given by {} at a pairing |
+| systems/life.rs:585 | old age |
+| systems/life.rs:721 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |
@@ -5288,6 +5288,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:660 | realm_famine |
 | view/history.rs:660 | famine |
 | view/history.rs:668 | {w} {n} |
+| view/items.rs:10 | treasured |
+| view/items.rs:27 |  \| custody: {} |
+| view/items.rs:30 |  \| with them now |
+| view/items.rs:34 |  \| fights: {}, hunts: {} |
 | view/knowing.rs:28 | talk |
 | view/knowing.rs:29 | tend |
 | view/knowing.rs:30 | forage |
@@ -5555,10 +5559,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/look.rs:35 | coat |
 | view/look.rs:36 | workshirt |
 | view/look.rs:37 | vest |
-| view/mod.rs:40 | douse |
-| view/mod.rs:41 | by lightning |
-| view/mod.rs:41 | lightning |
-| view/mod.rs:42 | flare |
+| view/mod.rs:41 | douse |
+| view/mod.rs:42 | by lightning |
+| view/mod.rs:42 | lightning |
+| view/mod.rs:43 | flare |
 | view/music.rs:20 | mourn |
 | view/music.rs:22 | welcome |
 | view/narrate.rs:39 | {} and {} |
