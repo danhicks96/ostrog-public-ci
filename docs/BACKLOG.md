@@ -4873,7 +4873,7 @@ RimWorld's small "ate without table" thought is the bar: small, frequent, and th
 
 ### OST-314 · Sitting down rests no one: comfort only comes from a bed and a good meal
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 A chair should be worth having. In The Sims, comfort comes from what you sit on. Tracking issue: [#490](https://github.com/danhicks96/ostrog-public-ci/issues/490).
 
@@ -5651,7 +5651,7 @@ Part of OST-484: every glance cue needs the mood in the row the renderer already
 
 ### OST-486 · The strongest thing on a person's mind is sent only to the inspect panel, and is not drawn there either
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-484: a thought bubble needs the strongest thought's kind in the row, not a label string in a click-only dictionary. Tracking issue: [#210](https://github.com/danhicks96/ostrog-public-ci/issues/210).
 
@@ -5661,7 +5661,7 @@ Part of OST-484: a thought bubble needs the strongest thought's kind in the row,
 
 ### OST-488 · From any distance the colony is a crowd of identical figures: nothing under them shows how they feel
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-484. The Sims' plumbob reads at any zoom; a field of coloured marks answers "is anyone unhappy?" in one look. Tracking issue: [#213](https://github.com/danhicks96/ostrog-public-ci/issues/213).
 
