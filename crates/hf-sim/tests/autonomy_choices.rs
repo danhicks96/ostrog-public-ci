@@ -926,6 +926,15 @@ fn a_cry_does_not_identify_a_victim_or_force_concern() {
 #[test]
 fn a_curiosity_visit_ends_on_discovery_of_family_or_absence() {
     use hf_sim::intent::Purpose;
+    let looking = |a: &Activity| {
+        matches!(
+            a,
+            Activity::Staying {
+                why: hf_sim::mind::Stay::LookingAbout,
+                ..
+            }
+        )
+    };
     let mut w = hear_cry(0., 1., 0.);
     choose(&mut w);
     assert_eq!(
@@ -936,18 +945,15 @@ fn a_curiosity_visit_ends_on_discovery_of_family_or_absence() {
         movement::step(&mut w);
         act::step(&mut w);
         w.meta.tick += 1;
-        if matches!(w.agents[0].activity, Activity::Loitering { .. }) {
+        if looking(&w.agents[0].activity) {
             break;
         }
     }
     assert_eq!(w.agents[0].pos, at(34));
-    assert!(matches!(w.agents[0].activity, Activity::Loitering { .. }));
+    assert!(looking(&w.agents[0].activity));
     let mut empty = w.clone();
     act::step(&mut empty);
-    assert!(!matches!(
-        empty.agents[0].activity,
-        Activity::Loitering { .. }
-    ));
+    assert!(!looking(&empty.agents[0].activity));
     let stranger = w.spawn_agent(Species::Person, at(35));
     w.agents[1].body.illness = Some(Illness {
         severity: 0.7,
@@ -956,33 +962,24 @@ fn a_curiosity_visit_ends_on_discovery_of_family_or_absence() {
         treated: None,
     });
     act::step(&mut w);
-    assert!(matches!(w.agents[0].activity, Activity::Loitering { .. }));
+    assert!(looking(&w.agents[0].activity));
     let mut moved = w.clone();
     moved.agents[1].pos = at(44);
     act::step(&mut moved);
-    assert!(!matches!(
-        moved.agents[0].activity,
-        Activity::Loitering { .. }
-    ));
+    assert!(!looking(&moved.agents[0].activity));
     let mut healer = w.clone();
     healer.agents[0].duties.held.push(Role::Healer);
     act::step(&mut healer);
-    assert!(!matches!(
-        healer.agents[0].activity,
-        Activity::Loitering { .. }
-    ));
+    assert!(!looking(&healer.agents[0].activity));
     let mut lingering = w.clone();
     for _ in 0..60 {
         lingering.meta.tick += 1;
         act::step(&mut lingering);
     }
-    assert!(!matches!(
-        lingering.agents[0].activity,
-        Activity::Loitering { .. }
-    ));
+    assert!(!looking(&lingering.agents[0].activity));
     w.agents[0].partner = Some(stranger);
     act::step(&mut w);
-    assert!(!matches!(w.agents[0].activity, Activity::Loitering { .. }));
+    assert!(!looking(&w.agents[0].activity));
 }
 
 #[test]
