@@ -232,6 +232,14 @@ Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997
 
 **Acceptance:** After the stale haul and annex fixes, follow actual decisions through planning and execution. Check what the person knew, could reach and had time and materials to do. Isolate the score term or planning failure before changing weights. Post before and after work, standing and best work to Loiter ratios from `work_supply` for seeds 5 and 8 over 120 days each. On each seed industrious people must work more and stand less, with both shares for the low industry group within two percentage points. Preserve ordinary rest.
 
+### OST-1531 · Give each new person a reproducible sleep rhythm
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#406](https://github.com/danhicks96/ostrog-public-ci/issues/406). This is the missing data step between the OST-261 census and the wake, bedtime, rest and trait changes in OST-262 to OST-265. Keep OST-260 open for the integrated checks.
+
+**Acceptance:** Derive an offset of −2 to +1.5 hours, sleep need of 6.5 to 9 hours and lightness of 0 to 1 from each new person's genome, including births, without a new random draw. Check repeatability, variation, bounds and a round trip. A missing rhythm in an older save stays absent and preserves prior behaviour. Verify that the data by itself changes no choices or timing. Explain any digest change and check archived saves. Leave actual sleeping, waking, alarms and trait labels to their own steps.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
