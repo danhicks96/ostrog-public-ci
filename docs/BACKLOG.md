@@ -4933,7 +4933,7 @@ RimWorld's small "ate without table" thought is the bar: small, frequent, and th
 
 ### OST-314 · Sitting down rests no one: comfort only comes from a bed and a good meal
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1424](https://github.com/danhicks96/ostrog-public-ci/pull/1424)
 
 A chair should be worth having. In The Sims, comfort comes from what you sit on. Tracking issue: [#490](https://github.com/danhicks96/ostrog-public-ci/issues/490).
 
