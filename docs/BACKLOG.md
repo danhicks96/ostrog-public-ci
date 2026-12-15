@@ -2712,7 +2712,7 @@ Living world and inner life. RimWorld sums pain from every injury (scaled by par
 
 ### OST-843 · Warmth ignores walls: make the cold read the room someone stands in
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1278](https://github.com/danhicks96/ostrog-public-ci/pull/1278)
 
 This is the slice a watcher sees: people in a half-built house shiver, and the fire's room is where the family gathers. Tracking issue: [#353](https://github.com/danhicks96/ostrog-public-ci/issues/353).
 
