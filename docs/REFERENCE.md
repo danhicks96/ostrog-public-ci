@@ -1380,7 +1380,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4438 strings (click to open)</summary>
+<details><summary>4446 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3255,6 +3255,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/learning.rs:104 | a scream |
 | mind/learning.rs:105 | tools at work |
 | mind/learning.rs:106 | singing |
+| mind/leisure.rs:64 | {p:?} is out of order in Pastime::ALL |
+| mind/leisure.rs:66 | missing {p:?} |
+| mind/leisure.rs:68 | {p:?} needs a positive, ordered range of ticks |
+| mind/leisure.rs:71 | {p:?} hours must be in 0..24 |
+| mind/leisure.rs:74 | {p:?} needs a finite, nonnegative gain |
+| mind/leisure.rs:78 | {p:?} fit weights must sum to about one |
+| mind/leisure.rs:83 | {p:?} is missing from Pastime::ALL |
+| mind/leisure.rs:91 | ../../../../data/peoples/leisure.toml |
 | mind/problems.rs:45 | dangerous water |
 | mind/problems.rs:46 | flooding |
 | mind/problems.rs:47 | food spoiling |
