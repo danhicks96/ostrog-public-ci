@@ -1676,6 +1676,10 @@ pub fn line(w: &World, e: &Event) -> String {
         Accused { by, of, what } => {
             format!("{} accused {} of {what}.", named_as(w, e.tick, *by), named_as(w, e.tick, *of))
         }
+        Hearing { of, present, .. } => {
+            let names = present.iter().map(|id| named_as(w, e.tick, *id)).collect::<Vec<_>>();
+            format!("At the hearing of the case against {} stood {}.", named_as(w, e.tick, *of), join(&names))
+        }
         Judged {
             judge,
             of,

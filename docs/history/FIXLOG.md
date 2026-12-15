@@ -406,6 +406,25 @@ waking loss continues. This is separate from enjoying the meal.
 A loaded world keeps the comfort people had when it was saved. Sitting
 can change comfort and later choices from the next needs update onward.
 The save format and mood formula are unchanged.
+## 2026-12-15 — Wait for the evening hearing (OST-521, #204)
+
+Under D140, a pending charge calls people to the hearth or, without
+one, the community home. From six in the evening the judge and accused
+can walk there when work and personal needs allow. The accuser and
+recorded witnesses can join when food and shelter are secure. Someone
+finishing work late gets another chance each quarter hour.
+
+The judge can rule from 18:30 through 21:00. Both people must be awake
+on the same level within four tiles. The hearing records people present
+within six. A missing judge cannot convict anyone. If the accused stays
+away through a second evening, the judge can rule at closing and the
+verdict says who did not come. That absence counts for forty days without
+creating a second grievance against the accuser's family.
+
+Old pending cases begin without a recorded sitting or witness list.
+The new walks, timing and attendance records can change subsequent choices
+and history. The verdict rules and the separate work on making amends
+are unchanged here.
 
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 

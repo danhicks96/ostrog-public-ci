@@ -263,6 +263,7 @@ impl RecordGroup {
             | "high_water"
             | "torn"
             | "accused"
+            | "hearing"
             | "judged"
             | "feud"
             | "feud_inherited"
