@@ -521,6 +521,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Foraged | foraged | Minor | {agent} gathered food. |
 | Harvested | harvested | Minor | {agent} harvested a crop. |
 | Hauled | hauled | Trace, Minor | {agent} carried goods to the stockpile. |
+| Built  if kind.is_sleeping_place |  | (computed at the push site) | {name} {verb} a {place} to sleep in. / After at least {nights} nights on the ground, {name} {verb} a {place}. / After {"nights"} on the ground, {name} {verb} a {place}. / put up / made |
 | Built | built | Trace | {agent} finished the {kind}. / {agent} finished building. |
 | Mined | mined | Notable | {agent} struck {f} while mining. / {agent} mined rock. |
 | Cooked | cooked | Minor | {agent} cooked a meal. |
@@ -1380,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4436 strings (click to open)</summary>
+<details><summary>4446 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3255,6 +3256,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/learning.rs:104 | a scream |
 | mind/learning.rs:105 | tools at work |
 | mind/learning.rs:106 | singing |
+| mind/leisure.rs:64 | {p:?} is out of order in Pastime::ALL |
+| mind/leisure.rs:66 | missing {p:?} |
+| mind/leisure.rs:68 | {p:?} needs a positive, ordered range of ticks |
+| mind/leisure.rs:71 | {p:?} hours must be in 0..24 |
+| mind/leisure.rs:74 | {p:?} needs a finite, nonnegative gain |
+| mind/leisure.rs:78 | {p:?} fit weights must sum to about one |
+| mind/leisure.rs:83 | {p:?} is missing from Pastime::ALL |
+| mind/leisure.rs:91 | ../../../../data/peoples/leisure.toml |
 | mind/problems.rs:45 | dangerous water |
 | mind/problems.rs:46 | flooding |
 | mind/problems.rs:47 | food spoiling |
@@ -3905,46 +3914,46 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1767 | work busy |
 | systems/decide.rs:1769 | work not planned |
 | systems/decide.rs:1771 | working |
-| systems/decide.rs:1821 | found |
-| systems/decide.rs:1821 | no_path |
-| systems/decide.rs:1826 | no path |
-| systems/decide.rs:1836 | started |
-| systems/decide.rs:1934 | ran toward {name}'s cry |
-| systems/decide.rs:1936 | their child cried out |
-| systems/decide.rs:1938 | someone dear to them cried out |
-| systems/decide.rs:2459 | no way there they know of |
-| systems/decide.rs:2461 | in the flood's way |
-| systems/decide.rs:2467 | found no way there lately |
-| systems/decide.rs:2645 | recent failed approach |
-| systems/decide.rs:2646 | the ground there is under water |
-| systems/decide.rs:2647 | someone else is already at it |
-| systems/decide.rs:2650 | off work since they broke down |
-| systems/decide.rs:2652 | weighs nothing now |
-| systems/decide.rs:2681 | target |
-| systems/decide.rs:2681 | aim |
-| systems/decide.rs:2681 | belief |
-| systems/decide.rs:2682 | duration_ticks |
-| systems/decide.rs:2682 | risk |
-| systems/decide.rs:2682 | rejected |
-| systems/decide.rs:2683 | base |
-| systems/decide.rs:2683 | emotion |
-| systems/decide.rs:2683 | gate |
-| systems/decide.rs:2683 | learned |
-| systems/decide.rs:2683 | fear |
-| systems/decide.rs:2684 | mood |
-| systems/decide.rs:2684 | temperament |
-| systems/decide.rs:2684 | vocation |
-| systems/decide.rs:2684 | terms |
-| systems/decide.rs:2684 | recall |
-| systems/decide.rs:4149 | hunger |
-| systems/decide.rs:4154 | thirst |
-| systems/decide.rs:4159 | tiredness |
-| systems/decide.rs:4164 | days of food in store |
-| systems/decide.rs:4170 | exposed to rain |
-| systems/decide.rs:4172 | night near with no bed or roof |
-| systems/decide.rs:4178 | arrival urge |
-| systems/decide.rs:4183 | leisure weight |
-| systems/decide.rs:4192 | nothing |
+| systems/decide.rs:1831 | found |
+| systems/decide.rs:1831 | no_path |
+| systems/decide.rs:1836 | no path |
+| systems/decide.rs:1846 | started |
+| systems/decide.rs:1944 | ran toward {name}'s cry |
+| systems/decide.rs:1946 | their child cried out |
+| systems/decide.rs:1948 | someone dear to them cried out |
+| systems/decide.rs:2469 | no way there they know of |
+| systems/decide.rs:2471 | in the flood's way |
+| systems/decide.rs:2477 | found no way there lately |
+| systems/decide.rs:2655 | recent failed approach |
+| systems/decide.rs:2656 | the ground there is under water |
+| systems/decide.rs:2657 | someone else is already at it |
+| systems/decide.rs:2660 | off work since they broke down |
+| systems/decide.rs:2662 | weighs nothing now |
+| systems/decide.rs:2691 | target |
+| systems/decide.rs:2691 | aim |
+| systems/decide.rs:2691 | belief |
+| systems/decide.rs:2692 | duration_ticks |
+| systems/decide.rs:2692 | risk |
+| systems/decide.rs:2692 | rejected |
+| systems/decide.rs:2693 | base |
+| systems/decide.rs:2693 | emotion |
+| systems/decide.rs:2693 | gate |
+| systems/decide.rs:2693 | learned |
+| systems/decide.rs:2693 | fear |
+| systems/decide.rs:2694 | mood |
+| systems/decide.rs:2694 | temperament |
+| systems/decide.rs:2694 | vocation |
+| systems/decide.rs:2694 | terms |
+| systems/decide.rs:2694 | recall |
+| systems/decide.rs:4159 | hunger |
+| systems/decide.rs:4164 | thirst |
+| systems/decide.rs:4169 | tiredness |
+| systems/decide.rs:4174 | days of food in store |
+| systems/decide.rs:4180 | exposed to rain |
+| systems/decide.rs:4182 | night near with no bed or roof |
+| systems/decide.rs:4188 | arrival urge |
+| systems/decide.rs:4193 | leisure weight |
+| systems/decide.rs:4202 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4226,25 +4235,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:476 | hunger |
-| systems/strain.rs:477 | thirst |
-| systems/strain.rs:478 | weariness |
-| systems/strain.rs:479 | cold |
-| systems/strain.rs:480 | loneliness |
-| systems/strain.rs:481 | discomfort |
-| systems/strain.rs:693 | hunger |
-| systems/strain.rs:731 | from {} |
-| systems/strain.rs:735 | because they were {} |
-| systems/strain.rs:739 | from {n} |
-| systems/strain.rs:818 | eaten in a binge |
-| systems/strain.rs:886 | set by {name} in a rage |
-| systems/strain.rs:980 | wondered where {who} is |
-| systems/strain.rs:981 | the rest of the party is not here |
-| systems/strain.rs:1004 | starting a fight |
-| systems/strain.rs:1052 | in a fight |
-| systems/strain.rs:1077 | in a fight |
-| systems/strain.rs:1147 | {}'s {} |
-| systems/strain.rs:1189 | breaking the {label} |
+| systems/strain.rs:468 | hunger |
+| systems/strain.rs:469 | thirst |
+| systems/strain.rs:470 | weariness |
+| systems/strain.rs:471 | cold |
+| systems/strain.rs:472 | loneliness |
+| systems/strain.rs:473 | discomfort |
+| systems/strain.rs:685 | hunger |
+| systems/strain.rs:723 | from {} |
+| systems/strain.rs:727 | because they were {} |
+| systems/strain.rs:731 | from {n} |
+| systems/strain.rs:810 | eaten in a binge |
+| systems/strain.rs:884 | set by {name} in a rage |
+| systems/strain.rs:981 | wondered where {who} is |
+| systems/strain.rs:982 | the rest of the party is not here |
+| systems/strain.rs:1005 | starting a fight |
+| systems/strain.rs:1054 | in a fight |
+| systems/strain.rs:1079 | in a fight |
+| systems/strain.rs:1149 | {}'s {} |
+| systems/strain.rs:1191 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -4301,40 +4310,40 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:986 | boar |
 | systems/work.rs:986 | wolf |
 | systems/work.rs:986 | bear |
-| systems/work.rs:1332 | chop |
-| systems/work.rs:1414 | mine |
-| systems/work.rs:1416 | iron ore |
-| systems/work.rs:1425 | mine |
-| systems/work.rs:1427 | copper ore |
-| systems/work.rs:1430 | mine |
-| systems/work.rs:1440 | mine |
-| systems/work.rs:1442 | coal |
-| systems/work.rs:1462 | mine |
-| systems/work.rs:1470 | mine |
-| systems/work.rs:1472 | rough gems |
-| systems/work.rs:1483 | mine |
-| systems/work.rs:1512 | {f} here |
-| systems/work.rs:1531 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1533 |  around a still pool |
-| systems/work.rs:1536 | a cave |
-| systems/work.rs:1611 | dig |
-| systems/work.rs:1627 | a way down |
-| systems/work.rs:1663 | dig |
-| systems/work.rs:1720 | harvest |
-| systems/work.rs:1822 | beating at a fire |
-| systems/work.rs:1837 | poultice |
-| systems/work.rs:1941 | {n} {} |
-| systems/work.rs:1943 |  and  |
-| systems/work.rs:2021 | craft |
-| systems/work.rs:2030 | craft |
-| systems/work.rs:2057 | set with a {gem_name} |
-| systems/work.rs:2111 | cook |
-| systems/work.rs:2124 | cook |
-| systems/work.rs:2193 | hunted |
-| systems/work.rs:2217 | hunt |
-| systems/work.rs:2225 | hunt |
-| systems/work.rs:2371 | set about putting a lamp where they work below |
-| systems/work.rs:2372 | because it is too dark down there to see the rock |
+| systems/work.rs:1338 | chop |
+| systems/work.rs:1420 | mine |
+| systems/work.rs:1422 | iron ore |
+| systems/work.rs:1431 | mine |
+| systems/work.rs:1433 | copper ore |
+| systems/work.rs:1436 | mine |
+| systems/work.rs:1446 | mine |
+| systems/work.rs:1448 | coal |
+| systems/work.rs:1468 | mine |
+| systems/work.rs:1476 | mine |
+| systems/work.rs:1478 | rough gems |
+| systems/work.rs:1489 | mine |
+| systems/work.rs:1518 | {f} here |
+| systems/work.rs:1537 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1539 |  around a still pool |
+| systems/work.rs:1542 | a cave |
+| systems/work.rs:1617 | dig |
+| systems/work.rs:1633 | a way down |
+| systems/work.rs:1669 | dig |
+| systems/work.rs:1726 | harvest |
+| systems/work.rs:1828 | beating at a fire |
+| systems/work.rs:1843 | poultice |
+| systems/work.rs:1947 | {n} {} |
+| systems/work.rs:1949 |  and  |
+| systems/work.rs:2027 | craft |
+| systems/work.rs:2036 | craft |
+| systems/work.rs:2063 | set with a {gem_name} |
+| systems/work.rs:2117 | cook |
+| systems/work.rs:2130 | cook |
+| systems/work.rs:2199 | hunted |
+| systems/work.rs:2223 | hunt |
+| systems/work.rs:2231 | hunt |
+| systems/work.rs:2377 | set about putting a lamp where they work below |
+| systems/work.rs:2378 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |
@@ -4732,6 +4741,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/causes.rs:115 |   and before that, nothing the region knows. /  |
 | view/day_shape.rs:78 | unknown |
 | view/day_shape.rs:79 | {name}:{goal} |
+| view/day_shape.rs:96 | work busy |
+| view/day_shape.rs:96 | work not planned |
 | view/director.rs:84 | settlement |
 | view/director.rs:84 | the settlement |
 | view/director.rs:85 | people |
@@ -5584,29 +5595,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:1992 | It was over {}. |
-| view/narrate.rs:1998 | because they were  |
-| view/narrate.rs:1999 | the missing |
-| view/narrate.rs:2000 | They were worried about the people still missing. |
-| view/narrate.rs:2002 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2003 | They broke down {cause}. |
-| view/narrate.rs:2006 | No one could name the cause. |
-| view/narrate.rs:2038 | some {} |
-| view/narrate.rs:2039 | a torch |
-| view/narrate.rs:2040 | a sheaf of grain |
-| view/narrate.rs:2041 | a stone block |
-| view/narrate.rs:2057 | clothes |
-| view/narrate.rs:2058 | a set of clothes |
-| view/narrate.rs:2063 | aeiouAEIOU |
-| view/narrate.rs:2064 | {} {what} |
-| view/narrate.rs:2064 | an |
-| view/narrate.rs:2064 | a |
-| view/narrate.rs:2070 | first |
-| view/narrate.rs:2071 | second |
-| view/narrate.rs:2072 | third |
-| view/narrate.rs:2073 | fourth |
-| view/narrate.rs:2074 | fifth |
-| view/narrate.rs:2075 | {n}th |
+| view/narrate.rs:2002 | It was over {}. |
+| view/narrate.rs:2008 | because they were  |
+| view/narrate.rs:2009 | the missing |
+| view/narrate.rs:2010 | They were worried about the people still missing. |
+| view/narrate.rs:2012 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2013 | They broke down {cause}. |
+| view/narrate.rs:2016 | No one could name the cause. |
+| view/narrate.rs:2048 | some {} |
+| view/narrate.rs:2049 | a torch |
+| view/narrate.rs:2050 | a sheaf of grain |
+| view/narrate.rs:2051 | a stone block |
+| view/narrate.rs:2067 | clothes |
+| view/narrate.rs:2068 | a set of clothes |
+| view/narrate.rs:2073 | aeiouAEIOU |
+| view/narrate.rs:2074 | {} {what} |
+| view/narrate.rs:2074 | an |
+| view/narrate.rs:2074 | a |
+| view/narrate.rs:2080 | first |
+| view/narrate.rs:2081 | second |
+| view/narrate.rs:2082 | third |
+| view/narrate.rs:2083 | fourth |
+| view/narrate.rs:2084 | fifth |
+| view/narrate.rs:2085 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |
@@ -9584,7 +9595,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 <!-- BEGIN GENERATED: bridge -->
 <!-- Written by tools/docs/readme_tables.py; edit the code, then rerun it. -->
 
-`SimHost.agents()` sends 25 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 25.
+`SimHost.agents()` sends 26 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 26.
 
 | index | expression in lib.rs | meaning |
 |---|---|---|
@@ -9613,6 +9624,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 | 22 | `a.people.0 as i32` | the person's species in the library (species.rs; SimHost.species_art says how each is drawn) |
 | 23 | `from.z` | The level the step began on (#324): a change of level is drawn as a climb or a drop |
 | 24 | `emote` | activity emote (#192, WP-08 8.4): 0 none, else an item kind + 1 (the work's own tool icon over the head, entity_layer.gd, at 1.75x zoom or closer) |
+| 25 | `mood_cue` | 0 none (animals and the dead), 1 miserable, 2 low, 3 content, 4 cheerful, 5 within 0.1 of the breaking threshold or above it |
 
 <!-- END GENERATED: bridge -->
 

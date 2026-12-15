@@ -197,16 +197,18 @@ impl Activity {
         }
     }
 
-    /// An urgent need can also interrupt a walk to a pause or a talk. Waking
-    /// and breaking off a search depend on the person's needs and knowledge.
+    /// An urgent need can interrupt any pause, or the walk to it. A person
+    /// who would decline an invitation can still leave to get water.
+    /// Waking and breaking off a search depend on needs and knowledge.
     pub fn interruptible_rest(&self) -> bool {
         match self {
-            Self::Going { then, .. } => {
-                matches!(**then, Self::Loitering { .. } | Self::Talking { .. })
-                    || matches!(**then, Self::Staying { why, .. } if why.is_free())
+            Self::Going { then, .. } => matches!(
+                **then,
+                Self::Loitering { .. } | Self::Talking { .. } | Self::Staying { .. }
+            ),
+            Self::Staying { .. } | Self::Idle | Self::Loitering { .. } | Self::Talking { .. } => {
+                true
             }
-            Self::Staying { why, .. } => why.is_free(),
-            Self::Idle | Self::Loitering { .. } | Self::Talking { .. } => true,
             Self::Eating { .. }
             | Self::Foraging { .. }
             | Self::Sleeping { .. }

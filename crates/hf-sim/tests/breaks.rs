@@ -2,7 +2,7 @@
 
 use hf_sim::events::{BreakExplanation, Event, EventKind, Severity};
 use hf_sim::ids::{AgentId, EventId, StructureId, TilePos};
-use hf_sim::mind::{Activity, MemKind, Subject};
+use hf_sim::mind::{Activity, MemKind, Stay, Subject};
 use hf_sim::structures::StructureKind;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::work::{DesignationId, ResKey};
@@ -616,6 +616,10 @@ fn forced_daze(hour: u64) -> (World, usize) {
 /// As `forced_daze`, with the first person bereaved of the second, whose grave lies twelve
 /// tiles off when `grave` is set (OST-550).
 fn daze_with(hour: u64, grave: bool) -> (World, usize) {
+    daze_with_access(hour, grave, false)
+}
+
+fn daze_with_access(hour: u64, grave: bool, blocked: bool) -> (World, usize) {
     use hf_sim::mind::feelings::FeelingKind::Grief;
     for seed in 9000..9040 {
         let mut w = pair_at_the_end_of_a_rope(seed);
@@ -645,6 +649,22 @@ fn daze_with(hour: u64, grave: bool) -> (World, usize) {
                 .flat_map(|dy| (10..=14).map(move |dx| from.offset(dx, dy, 0)))
                 .find(|p| w.grid.walkable(*p))
                 .expect("a walkable tile near twelve tiles off");
+            if blocked {
+                for dy in -1..=1 {
+                    for dx in -1..=1 {
+                        if (dx, dy) != (0, 0) {
+                            for dz in 0..=1 {
+                                w.grid.set(
+                                    at.offset(dx, dy, dz),
+                                    hf_sim::world::Tile::solid(Material::STONE_BLOCK),
+                                );
+                            }
+                        }
+                    }
+                }
+                w.rebuild_caches();
+                assert!(!w.path_agent_to(0, at));
+            }
             w.graves.push(hf_sim::accounts::Grave {
                 pos: at,
                 dead: b,
@@ -666,12 +686,39 @@ fn daze_with(hour: u64, grave: bool) -> (World, usize) {
     panic!("no seed gave a daze");
 }
 
+#[test]
+fn an_unreachable_grave_preserves_the_whole_daze_in_place() {
+    let (open, i) = daze_with(10, true);
+    let Activity::Going { then, .. } = &open.agents[i].activity else {
+        panic!("expected a walk to the grave");
+    };
+    let Activity::Mourning { ticks_left, .. } = **then else {
+        panic!("expected mourning at the grave");
+    };
+    assert!(ticks_left > TICKS_PER_HOUR as u32);
+
+    let (blocked, j) = daze_with_access(10, true, true);
+    assert_eq!(open.meta.seed, blocked.meta.seed);
+    assert_eq!(open.graves[0].pos, blocked.graves[0].pos);
+    assert!(blocked.agents[j].path.is_empty());
+    assert_eq!(
+        blocked.agents[j].activity,
+        Activity::Staying {
+            why: Stay::Dazed,
+            ticks_left,
+        }
+    );
+}
+
 /// OST-323: a daze is hours, not a whole day and night awake on one spot.
 #[test]
 fn a_daze_lasts_hours_not_a_day() {
     let (w, i) = forced_daze(10);
     match w.agents[i].activity {
-        hf_sim::mind::Activity::Loitering { ticks_left } => {
+        Activity::Staying {
+            why: Stay::Dazed,
+            ticks_left,
+        } => {
             let hours = ticks_left as f32 / TICKS_PER_HOUR as f32;
             assert!(
                 (2.0..=6.5).contains(&hours),
@@ -686,7 +733,10 @@ fn a_daze_lasts_hours_not_a_day() {
 fn a_night_daze_ends_into_sleep() {
     let (mut w, i) = forced_daze(23);
     match w.agents[i].activity {
-        hf_sim::mind::Activity::Loitering { ticks_left } => {
+        Activity::Staying {
+            why: Stay::Dazed,
+            ticks_left,
+        } => {
             assert!(
                 ticks_left as u64 <= TICKS_PER_HOUR,
                 "a daze at eleven at night lasts {ticks_left} ticks"
@@ -729,7 +779,10 @@ fn a_grief_daze_with_no_grave_is_spent_in_place() {
     let (w, i) = daze_with(10, false);
     assert!(matches!(
         w.agents[i].activity,
-        hf_sim::mind::Activity::Loitering { .. }
+        Activity::Staying {
+            why: Stay::Dazed,
+            ..
+        }
     ));
 }
 
@@ -867,7 +920,13 @@ fn a_tantrum_over_someone_is_aimed_at_their_things() {
     assert_eq!(accused(&w), vec![(b, a, a, "breaking the bed".to_string())]);
     assert_eq!(held_against(&w), vec![(-0.6, 0.8)]);
     assert_eq!(w.agents[1].opinion_of(a), -0.1);
-    assert!(matches!(w.agents[0].activity, Activity::Loitering { .. }));
+    assert!(matches!(
+        w.agents[0].activity,
+        Activity::Staying {
+            why: Stay::Sulking,
+            ..
+        }
+    ));
 }
 
 /// With no bed to go to (none slept in, or the one slept in is gone), they go where B is.
@@ -1043,7 +1102,13 @@ fn a_tantrum_with_nothing_to_aim_at_breaks_the_nearest_piece() {
         );
         assert!(!stands(&w, stool) && stands(&w, theirs), "{name}");
         assert!(
-            matches!(w.agents[0].activity, Activity::Loitering { .. }),
+            matches!(
+                w.agents[0].activity,
+                Activity::Staying {
+                    why: Stay::Sulking,
+                    ..
+                }
+            ),
             "{name}: {:?}",
             w.agents[0].activity
         );
@@ -1122,7 +1187,13 @@ fn a_tantrum_whose_way_closes_breaks_the_nearest_piece() {
         );
         assert!(!stands(&w, stool) && stands(&w, bed), "{name}");
         assert!(
-            matches!(w.agents[0].activity, Activity::Loitering { .. }),
+            matches!(
+                w.agents[0].activity,
+                Activity::Staying {
+                    why: Stay::Sulking,
+                    ..
+                }
+            ),
             "{name}"
         );
         assert_eq!(held_against(&w), vec![], "{name}");
@@ -1170,4 +1241,23 @@ fn the_last_bed_and_the_way_to_it_are_saved() {
     assert_eq!(got(a).activity, walk);
     assert_eq!(got(a).last_bed, None);
     assert_eq!(got(b).last_bed, Some(StructureId(7)));
+}
+
+#[test]
+fn both_people_catch_their_breath_after_a_fight() {
+    use rand::SeedableRng;
+    let mut w = pair_at_the_end_of_a_rope(465);
+    let other = w.agents[1].id;
+    let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(465);
+    hf_sim::systems::strain::fight(&mut w, 0, other, None, &mut rng);
+    for a in &w.agents[..2] {
+        assert_eq!(
+            a.activity,
+            Activity::Staying {
+                ticks_left: TICKS_PER_HOUR as u32 / 2,
+                why: Stay::CatchingBreath,
+            }
+        );
+        assert!(a.path.is_empty());
+    }
 }

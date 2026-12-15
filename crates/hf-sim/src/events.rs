@@ -326,6 +326,10 @@ pub enum EventKind {
         /// Captured at completion. Tile work and older records have no furniture kind.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         made: Option<crate::structures::StructureKind>,
+        /// Consecutive rough nights at completion, only for a sleeping place
+        /// the builder made for themselves. Older rows carry no such claim.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        shelter_nights: Option<u8>,
     },
     Mined {
         agent: AgentId,

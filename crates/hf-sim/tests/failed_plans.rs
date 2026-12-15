@@ -339,6 +339,14 @@ fn a_walk_through_water_over_the_head_is_not_set_out_on_or_chosen_again_at_once(
             .contains_key(&hf_sim::systems::decide::no_way_key(target)),
         "and remember there is no way there now"
     );
+    assert_eq!(
+        w.agents[a].activity,
+        Activity::Staying {
+            ticks_left: 40,
+            why: hf_sim::mind::Stay::NoWayThrough
+        }
+    );
+    assert_eq!(w.agents[a].activity.describe(), "waiting for a way through");
     // At their next thoughts within the hour they do not try the same walk again.
     for _ in 0..(TICKS_PER_HOUR / 2) {
         w.meta.tick += 1;
@@ -382,9 +390,9 @@ fn feed(
 
 #[test]
 fn failure_loiter_is_attributed() {
-    // #436: a failed walk ends in 40 ticks of loitering, which on screen is standing about.
+    // #436: a failed walk ends in a 40-tick wait for a way through.
     // A hungry person who knows only a bush across water over the head sets out for it, finds
-    // no way, and loiters; the day-shape census counts those 40 ticks against "no path".
+    // no way, and waits. Then the day-shape census counts those 40 ticks against "no path".
     let (mut w, ix) = meadow(5538, 1);
     let a = ix[0];
     w.flatten(0, 0, 64, 64, 1);
@@ -422,13 +430,15 @@ fn failure_loiter_is_attributed() {
     }
     hf_sim::debuglog::disable();
 
-    // The 40 ticks after the failed walk (39 loitering, the 40th idle as the loiter runs out)
+    // The 40 ticks after the failed walk (39 blocked, the 40th idle as the wait runs out)
     // are counted against "no path"; the loitering they choose next is their own, not the
     // failure's.
     let report = day_shape.report();
     let hour = TICKS_PER_HOUR as f64;
-    let after =
-        report.after_failure("no path", "loitering") + report.after_failure("no path", "idle");
+    assert_eq!(report.after_failure("no path", "loitering"), 0.0);
+    let blocked = report.after_failure("no path", "blocked");
+    assert!((blocked * hour - 39.0).abs() < 1e-6);
+    let after = blocked + report.after_failure("no path", "idle");
     assert!(
         (after * hour - 40.0).abs() < 1e-6,
         "{} ticks after the failure: {:?}",

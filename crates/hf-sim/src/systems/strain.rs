@@ -8,7 +8,7 @@ use crate::agents::{Agent, Species};
 use crate::events::{BreakExplanation, EventKind, Severity};
 use crate::ids::{AgentId, TilePos};
 use crate::mind::thoughts::ThoughtKind;
-use crate::mind::{Activity, MemKind, Subject};
+use crate::mind::{Activity, MemKind, Stay, Subject};
 use crate::rng::{purpose, stream};
 use crate::structures::Structure;
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
@@ -231,40 +231,32 @@ pub fn observe(w: &mut World) {
             EventKind::Broke { agent, .. } => {
                 let at = e.at;
                 if let Some(at) = at {
-                    let witnesses: Vec<AgentId> = w
-                        .agents
-                        .iter()
-                        .filter(|a| {
-                            a.alive
-                                && a.id != *agent
-                                && a.species == Species::Person
-                                && a.pos.dist(at) <= 8
-                                && a.pos.z == at.z
-                                && !a.activity.is_asleep()
-                        })
-                        .map(|a| a.id)
-                        .collect();
-                    for wit in witnesses {
-                        // #237: someone who broke down lately is not set off again by seeing
-                        // another (the cascade was a quarter of all stress).
-                        let lately = w.agents.iter().find(|a| a.id == wit).is_some_and(|a| {
-                            a.last_break != 0
-                                && tick.saturating_sub(a.last_break) < 2 * TICKS_PER_DAY
-                        });
-                        if !lately {
-                            add(w, wit, ThoughtKind::SawBreak, src);
+                    // Hearing a disturbance is distinct from seeing who broke down.
+                    for i in crate::mind::perception::witnesses(w, at, 8, false) {
+                        let a = &w.agents[i];
+                        if a.id == *agent {
+                            continue;
                         }
-                        if let Some(i) = w.agents.iter().position(|a| a.id == wit) {
-                            w.agents[i].remember(
-                                tick,
-                                MemKind::Company,
-                                Subject::Person(*agent),
-                                -0.5,
-                                0.7,
-                                src,
-                            );
-                            w.agents[i].relate(*agent, -0.1, 0.05, tick);
+                        let sight = super::perceive::sight_radius(w, a, tick);
+                        if sight == 0 || a.pos.dist(at) > sight {
+                            continue;
                         }
+                        let a = &mut w.agents[i];
+                        // #237: recent breaks suppress the thought, but the encounter still counts.
+                        if a.last_break == 0
+                            || tick.saturating_sub(a.last_break) >= 2 * TICKS_PER_DAY
+                        {
+                            a.thoughts.add(ThoughtKind::SawBreak, tick, src);
+                        }
+                        a.remember(
+                            tick,
+                            MemKind::Company,
+                            Subject::Person(*agent),
+                            -0.5,
+                            0.7,
+                            src,
+                        );
+                        a.relate(*agent, -0.1, 0.05, tick);
                     }
                 }
             }
@@ -790,7 +782,7 @@ pub fn step(w: &mut World) {
                         to: at,
                         then: Box::new(Activity::Smashing { at, over }),
                     };
-                    // As for the grief daze: `commit` plans the walk, or leaves them loitering.
+                    // As for a grief daze, check whether the walk actually started.
                     crate::systems::decide::commit(w, i, walk);
                     walking = matches!(w.agents[i].activity, Activity::Going { .. });
                 }
@@ -820,7 +812,8 @@ pub fn step(w: &mut World) {
                 }
                 w.agents[i].needs.hunger = 1.0;
                 w.reservations.release_all(who);
-                w.agents[i].activity = Activity::Loitering {
+                w.agents[i].activity = Activity::Staying {
+                    why: Stay::Sulking,
                     ticks_left: TICKS_PER_HOUR as u32,
                 };
                 w.agents[i].activity_ticks = 0;
@@ -850,12 +843,12 @@ pub fn step(w: &mut World) {
                     }
                     _ => None,
                 };
-                w.agents[i].activity = Activity::Loitering { ticks_left: left };
                 w.agents[i].activity_ticks = 0;
                 w.agents[i].path.clear();
+                let mut walking = false;
                 if let Some(at) = grave {
-                    // `commit` plans the walk; with no way there it leaves a short loiter, and
-                    // the daze is spent in place after all.
+                    // A failed route must leave the full daze in place. Check the
+                    // walk itself, independent of how the route failure is labelled.
                     let walk = Activity::Going {
                         to: at,
                         then: Box::new(Activity::Mourning {
@@ -864,9 +857,14 @@ pub fn step(w: &mut World) {
                         }),
                     };
                     crate::systems::decide::commit(w, i, walk);
-                    if matches!(w.agents[i].activity, Activity::Loitering { .. }) {
-                        w.agents[i].activity = Activity::Loitering { ticks_left: left };
-                    }
+                    walking = matches!(w.agents[i].activity, Activity::Going { .. });
+                }
+                // Without a grave or a route to it, the full daze is spent here.
+                if !walking {
+                    w.agents[i].activity = Activity::Staying {
+                        ticks_left: left,
+                        why: Stay::Dazed,
+                    };
                 }
             }
             Break::WalkOut => {
@@ -888,7 +886,8 @@ pub fn step(w: &mut World) {
                     }
                 }
                 w.reservations.release_all(who);
-                w.agents[i].activity = Activity::Loitering {
+                w.agents[i].activity = Activity::Staying {
+                    why: Stay::Sulking,
                     ticks_left: TICKS_PER_HOUR as u32,
                 };
                 w.agents[i].activity_ticks = 0;
@@ -896,7 +895,8 @@ pub fn step(w: &mut World) {
             Break::Withdraw => {
                 w.reservations.release_all(who);
                 w.agents[i].withdrawn_until = tick + TICKS_PER_DAY;
-                w.agents[i].activity = Activity::Loitering {
+                w.agents[i].activity = Activity::Staying {
+                    why: Stay::Withdrawn,
                     ticks_left: TICKS_PER_HOUR as u32 * 2,
                 };
                 w.agents[i].activity_ticks = 0;
@@ -916,7 +916,8 @@ pub fn step(w: &mut World) {
                 if g.walkable(far) && w.path_agent_to(i, far) {
                     w.agents[i].activity = Activity::Wandering { to: far };
                 } else {
-                    w.agents[i].activity = Activity::Loitering {
+                    w.agents[i].activity = Activity::Staying {
+                        why: Stay::Withdrawn,
                         ticks_left: TICKS_PER_HOUR as u32 * 2,
                     };
                 }
@@ -1019,7 +1020,8 @@ pub fn fight(
         w.reservations.release_all(who);
         w.reservations.release_all(t);
         for k in [i, j] {
-            w.agents[k].activity = Activity::Loitering {
+            w.agents[k].activity = Activity::Staying {
+                why: Stay::CatchingBreath,
                 ticks_left: TICKS_PER_HOUR as u32 / 2,
             };
             w.agents[k].activity_ticks = 0;
@@ -1191,7 +1193,8 @@ pub(crate) fn smash(w: &mut World, i: usize, aim: Option<(TilePos, AgentId)>) {
         );
     }
     w.reservations.release_all(who);
-    w.agents[i].activity = Activity::Loitering {
+    w.agents[i].activity = Activity::Staying {
+        why: Stay::Sulking,
         ticks_left: TICKS_PER_HOUR as u32,
     };
     w.agents[i].activity_ticks = 0;

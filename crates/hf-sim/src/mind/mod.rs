@@ -13,6 +13,7 @@ pub mod feelings;
 pub mod fragment;
 pub mod knowledge;
 pub mod learning;
+pub mod leisure;
 pub mod memory;
 pub mod needs;
 pub mod perception;

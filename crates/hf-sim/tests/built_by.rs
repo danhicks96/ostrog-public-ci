@@ -33,6 +33,7 @@ fn who_built_a_wall_is_named_while_it_stands() {
         severity: Severity::Trace,
         kind: EventKind::Built {
             made: None,
+            shelter_nights: None,
             agent: ids[0],
             structure: StructureId(5),
             at: p,
@@ -96,6 +97,7 @@ fn replacing_furniture_cannot_rewrite_the_chronicle() {
             at,
             structure,
             made: Some(K::Bed),
+            shelter_nights: None,
         },
     };
     c.record(std::slice::from_ref(&e)).unwrap();
@@ -137,6 +139,7 @@ fn replacing_furniture_cannot_rewrite_the_chronicle() {
                 at,
                 structure,
                 made: Some(kind),
+                shelter_nights: None,
             },
             ..e.clone()
         };

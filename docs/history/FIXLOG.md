@@ -1,5 +1,31 @@
 # Fix log
 
+## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
+
+A neighbour behind a wall could remember seeing a breakdown and lower their
+opinion of the person involved. The observer used distance and wakefulness alone.
+The thought, memory and relationship change now share the existing witness check
+and the person's current sight range. Someone woken by a cry on this tick misses
+the sight. A recent breakdown still suppresses only the thought. The staged
+event tests in `break_witness.rs` run the event flush, hearing and observation
+steps. They leave the onset of breakdowns, death, news and grief unchanged.
+## 2026-12-15 — Say when a walker is waiting for a way through (#243)
+
+A walled-in person and a person stopped by deep water both looked like
+they had chosen to rest. Route rejection now reads “waiting for a way
+through”. The pause still lasts 40 ticks. The retry time and route checks
+are unchanged. A work order can fail for other reasons, including a claim
+on its materials. That failure alone says nothing about a route.
+
+The day-shape report counts the wait against the failed walk under
+“blocked”. Voluntary rest still counts as loitering. This uses the existing
+saved reason. Earlier pauses retain their original wording. A new blocked
+walk changes the replay digest. See `activity_reasons` and `failed_plans`.
+
+A mourner whose route to a grave fails stays dazed where they are.
+Check whether that walk began so a 40-tick delay cannot replace
+the whole daze. See `an_unreachable_grave_preserves_the_whole_daze_in_place`.
+
 ## 2026-12-15 — Keep the reason a walker stopped (#459)
 
 On seed 459 a pair sitting down together at 19:00, two cold people
@@ -15,6 +41,19 @@ A person on the night watch has their own label too. See
 `goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
 and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
 
+## 2026-12-15 — Tell how long a shelter builder slept rough (#23)
+
+On seed 4830, Saeousin finished a personal lean-to after four nights
+on the ground. The same short line appeared for a communal lean-to.
+The completion now records the builder's run of rough nights when
+they finish a sleeping place for themselves. A personal bed also
+rates a notable line. A communal order keeps its usual wording.
+
+Keep a single build event so the tile, builder, date and event ID
+stay together. Its optional count survives a later good sleep and
+the loss of the shelter. Older records have no count. A zero count
+makes no claim of a rough night. See `tests/narrate_aims.rs`.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
@@ -26,6 +65,26 @@ existing state and changes no sleep decisions or saved fields.
 
 Guards include `room_phrase_reads_the_room` and
 `test_person_inspection_shows_their_room`.
+
+## 2026-12-15 — Name the wait after a failed start (#465)
+
+A cook who could not book the hearth or plan a meal appeared to be resting.
+The same 40 ticks now show as waiting. The report still attributes the
+time to the failed start and separates a busy station from missing
+information. A busy station still leaves the order's failure count alone.
+Existing pauses retain the description recorded in the save.
+
+Guarded by `a_busy_or_unplannable_cook_order_is_a_wait`.
+## 2026-12-15 — Send each person's mood with the drawing data (#209)
+
+Inspection could describe a person's mood but the renderer never received
+it. Field 25 now carries the same mood band, with a separate cue when the
+person is within 0.1 of their breaking threshold or above it. Animals and
+the dead get zero. The earlier fields stay in place. The bridge and client
+must agree on 26 integers per row. The change adds no saved fields.
+
+Guarded by `agent_row_carries_mood_band` and
+`test_agent_mood_cues_keep_neighbouring_rows_aligned`.
 
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
@@ -94,6 +153,24 @@ then a favourite. Preserve the normal card when no individual row qualifies.
 Show Help and Catch Up one at a time on the left edge.
 Exercise the actual return controls and check the selected row against the
 chronicle, including a second partner, a hidden participant and a rollup.
+
+## 2026-12-15 — Leave a dazed person out of the gathering (#465)
+
+On seed 9000 the community called a grieving person to an observance
+with 6,326 ticks of a daze left. A daze and a withdrawal now keep the
+person busy. Both participants in a fight pause to catch their breath.
+The aftermath of a tantrum, a binge or a fire is marked as sulking.
+
+The daze still has its night limit. A person who can reach a grave can
+go there to mourn. Without a route they keep the original daze timer.
+The first version also stopped a thirsty person from interrupting a
+pause to drink, even with a known well three tiles away. A call to a
+gathering can wait. A pressing bodily need still gets the normal
+rethink, including during a meeting, a prayer or an observance.
+
+New pauses carry their reasons in saves and digests. Older saves retain
+the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
+and `both_people_catch_their_breath_after_a_fight`.
 
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 
