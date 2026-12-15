@@ -2768,7 +2768,7 @@ This is the slice a watcher sees: people in a half-built house shiver, and the f
 
 ### OST-844 · Decided: mud after rain and lying snow slow walkers (+2 mud, +1 or +3 snow, worn paths halve snow); path planning unchanged
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 a related item cannot be built without this call, and it changes every path in winter; it should not be decided by the back door (D90's own words). Tracking issue: [#356](https://github.com/danhicks96/ostrog-public-ci/issues/356).
 
