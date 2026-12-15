@@ -4003,20 +4003,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:461 | by lightning |
 | systems/hazards.rs:499 | spread |
 | systems/hazards.rs:529 | in the fire |
-| systems/hazards.rs:763 | made for higher ground |
-| systems/hazards.rs:763 | the water was rising |
-| systems/hazards.rs:765 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:766 | they noticed dangerous water |
-| systems/hazards.rs:883 | drowned in the flood |
-| systems/hazards.rs:885 | drowned in the flooded workings |
-| systems/hazards.rs:1183 | from the cold |
-| systems/hazards.rs:1191 | froze |
-| systems/hazards.rs:1210 | below ground |
-| systems/hazards.rs:1215 | hearth |
-| systems/hazards.rs:1217 | roofed, no hearth |
-| systems/hazards.rs:1221 | roofed, open side |
-| systems/hazards.rs:1228 | tent/nest |
-| systems/hazards.rs:1230 | open |
+| systems/hazards.rs:778 | made for higher ground |
+| systems/hazards.rs:778 | the water was rising |
+| systems/hazards.rs:780 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:781 | they noticed dangerous water |
+| systems/hazards.rs:899 | drowned in the flood |
+| systems/hazards.rs:901 | drowned in the flooded workings |
+| systems/hazards.rs:1199 | from the cold |
+| systems/hazards.rs:1207 | froze |
+| systems/hazards.rs:1226 | below ground |
+| systems/hazards.rs:1231 | hearth |
+| systems/hazards.rs:1233 | roofed, no hearth |
+| systems/hazards.rs:1237 | roofed, open side |
+| systems/hazards.rs:1244 | tent/nest |
+| systems/hazards.rs:1246 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |

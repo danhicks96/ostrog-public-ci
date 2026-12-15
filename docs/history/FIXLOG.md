@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-15 — Keep a sighting of fire with its observer (#191)
+
+A staged flame four tiles away gave an awake observer a thought but
+no location to act on. A sleeper and someone with no sight both got
+the same thought. Use the person's current sight up to six tiles and
+check the level and line of sight to each flame. A reported cry can
+wake someone. They can see a remaining fire on the next look.
+
+Keep one direct observation and one personal problem per visible
+burning tile, refreshed at that location when the observer moves.
+A wall can hide one fire while leaving another visible. Opening the
+problem gives no credit for a rescue or lesson. The later response
+belongs to #192. Keep the physical burn independent of sight.
+
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
