@@ -312,6 +312,14 @@ Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997
 
 **Acceptance:** On the next hourly planning pass remove the order if its animal died or left the world. Keep the same order for a live animal that walked away, even when nobody can see it. With a second suitable goat available check that a new order can be planned. Retain hunt and haul cleanup, check a saved order across the hour and keep work scores unchanged. The two 120-day comparisons and their outcome requirements remain on OST-1530.
 
+### OST-1541 · Measure the time a stack spends under flood water
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, store (32,30,2), eight meals, cascade alone on 27867121. Two 14,400-tick exposures started at ticks 39653 and 39654. The first cost nothing. The second cost two meals and drew vermin. Just tick 54053 under water cost as much as a full day. All seven timing cases balanced the ledger.
+
+**Acceptance:** Repeat equal exposures on either side of the check, plus one-tick, dry and full-day controls. Follow a partial rescue, a split and reunion, recession and another flood. Keep the exposure with the affected stock through movement and reload. No free reset or doubled charge. Separate ordinary rot, rain, D32 keepsakes and goods physically swept away. Verify the correct source, position, quantity, history and downstream outbreak when a real loss occurs. Preserve the existing sustained-flood cascade tests, old saves and recorder parity. Measure cost with a large store. No change to settler preferences or the odds of a bite.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
