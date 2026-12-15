@@ -304,6 +304,14 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Dec
 
 **Acceptance:** Compare a lone keepsake, an ordinary perishable hide, both together and a dry control. Verify item identity, condition, history, ledger and the exact source of any vermin. Without a real loss there must be no spoilage or downstream event attributed to that loss. Keep existing outbreaks and valid losses possible. Check a save across the transition. Keep physical removal by fast water, destruction by fire and the mixed-stock record in OST-1538 separate.
 
+### OST-1540 · Retire a taming order when its animal is gone
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A taming order for a dead animal stays on the board and blocks another animal from being considered. This is one planning failure in OST-1530.
+
+**Acceptance:** On the next hourly planning pass remove the order if its animal died or left the world. Keep the same order for a live animal that walked away, even when nobody can see it. With a second suitable goat available check that a new order can be planned. Retain hunt and haul cleanup, check a saved order across the hour and keep work scores unchanged. The two 120-day comparisons and their outcome requirements remain on OST-1530.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
