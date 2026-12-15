@@ -4362,7 +4362,7 @@ Inner life. Without a recorded call, a future agent will "fix" the band back. Tr
 
 ### OST-256 · No census measures how far people stray from home on raid days
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life. Sibling items need a baseline and a target. Tracking issue: [#398](https://github.com/danhicks96/ostrog-public-ci/issues/398).
 
