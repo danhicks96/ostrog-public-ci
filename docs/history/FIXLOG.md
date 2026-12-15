@@ -15,6 +15,17 @@ comparison preserved the orders, ID sequence and rest of the simulation.
 The order list still drives work. Choosing whether to adopt a suggestion
 under D137 comes later.
 
+## 2026-12-15 — Rest on a finished seat (OST-314, #490)
+
+People who eat, sit at the hearth or warm themselves on a finished
+seat now recover comfort. A stool restores a twelfth per hour and a
+chair an eighth. On bare ground or unfinished furniture the usual
+waking loss continues. This is separate from enjoying the meal.
+
+A loaded world keeps the comfort people had when it was saved. Sitting
+can change comfort and later choices from the next needs update onward.
+The save format and mood formula are unchanged.
+
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
 A neighbour behind a wall could remember seeing a breakdown and lower their
