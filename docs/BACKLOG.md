@@ -2602,7 +2602,7 @@ Watcher: "sleeps in a cramped, dirty room" is a line that makes a house worth cl
 
 ### OST-824 · Decided: the colony planner posts suggestions that people take up, with a 6-hour survival fallback (amends D29 and D25)
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1352](https://github.com/danhicks96/ostrog-public-ci/pull/1352)
 
 Every later slice of a related item changes who decides. That is the maintainer's call, because it touches an accepted row. Tracking issue: [#292](https://github.com/danhicks96/ostrog-public-ci/issues/292).
 
