@@ -1493,3 +1493,150 @@ fn catch_up_names_people_and_named_animals_before_folding_anonymous_wildlife() {
     assert_eq!(audit.qualifying_events, 3);
     assert!(!audit.has_missing());
 }
+
+fn watched_people(w: &World) -> [hf_sim::ids::AgentId; 3] {
+    let people: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.species == Species::Person && !hf_sim::view::known::is_unfound(w, a.id))
+        .take(3)
+        .map(|a| a.id)
+        .collect();
+    people.try_into().unwrap()
+}
+
+#[test]
+fn follow_promotes_a_patients_one_record_without_suppressing_an_urgent_change() {
+    let w = World::opening_world(6);
+    let [healer, patient, other] = watched_people(&w);
+    let from = w.tick() as i64;
+    let (c, _) = chronicle_fixture(vec![
+        (
+            w.tick() + 1,
+            Severity::Major,
+            EventKind::Died {
+                agent: other,
+                cause: "fever".into(),
+            },
+        ),
+        (
+            w.tick() + 2,
+            Severity::Notable,
+            EventKind::Tended { healer, patient },
+        ),
+    ]);
+    let before = hf_sim::digest::digest(&w);
+    let view = summary::catch_up_for_viewer(&w, &c, from, from + 2, Some(patient), &[other].into())
+        .unwrap();
+    let moment = view.moment.as_ref().unwrap();
+    assert_eq!((moment.person, moment.history_id), (patient, 2));
+    assert!(moment.following && view.card.has_news);
+    assert_eq!(view.bbcode().matches("tended").count(), 1);
+    assert!(view.card.changes[0].contains("fever"));
+    assert!(view.card.details.is_empty());
+    let without =
+        summary::catch_up_for_viewer(&w, &c, from, from + 2, None, &Default::default()).unwrap();
+    assert_eq!(
+        without.bbcode(),
+        summary::catch_up_card_between(&w, &c, from, from + 2, 12)
+            .unwrap()
+            .bbcode()
+    );
+    assert_eq!(hf_sim::digest::digest(&w), before);
+    assert_eq!(c.count().unwrap(), 2);
+}
+
+#[test]
+fn a_favourite_can_be_the_second_partner_and_names_are_never_identity() {
+    let mut w = World::opening_world(6);
+    let [a, b, other] = watched_people(&w);
+    for person in &mut w.agents {
+        if person.id == b || person.id == other {
+            person.name = "Orsin".into();
+        }
+    }
+    let t = w.tick();
+    let (c, _) = chronicle_fixture(vec![(t + 1, Severity::Major, EventKind::Paired { a, b })]);
+    let view =
+        summary::catch_up_for_viewer(&w, &c, t as i64, t as i64 + 1, Some(other), &[b].into())
+            .unwrap();
+    let m = view.moment.as_ref().unwrap();
+    assert_eq!(m.person, b);
+    assert!(!m.following);
+    assert_eq!(view.bbcode().matches("became partners").count(), 1);
+    assert!(view.card.changes.is_empty());
+    let quiet =
+        summary::catch_up_for_viewer(&w, &c, t as i64 + 1, t as i64 + 2, Some(b), &[a].into())
+            .unwrap();
+    assert!(!quiet.card.has_news && quiet.moment.is_none());
+}
+
+#[test]
+fn personal_catch_up_keeps_unfound_people_and_routine_events_out() {
+    let w = World::opening_world(6);
+    let [a, b, _] = watched_people(&w);
+    let hidden = hf_sim::view::known::unfound(&w)[0];
+    let t = w.tick();
+    let (c, _) = chronicle_fixture(vec![
+        (
+            t + 1,
+            Severity::Major,
+            EventKind::Tended {
+                healer: a,
+                patient: hidden,
+            },
+        ),
+        (
+            t + 2,
+            Severity::Minor,
+            EventKind::Tended {
+                healer: a,
+                patient: b,
+            },
+        ),
+    ]);
+    let view =
+        summary::catch_up_for_viewer(&w, &c, t as i64, t as i64 + 2, Some(a), &[hidden, b].into())
+            .unwrap();
+    assert!(view.moment.is_none());
+    assert!(!view.card.has_news);
+    assert!(!view.bbcode().contains("tended"));
+}
+
+#[test]
+fn a_crowded_rollup_is_never_claimed_as_one_persons_story() {
+    let w = World::opening_world(6);
+    let [a, b, other] = watched_people(&w);
+    let t = w.tick();
+    let (c, _) = chronicle_fixture(
+        (1..=6)
+            .map(|n| {
+                (
+                    t + n,
+                    Severity::Notable,
+                    EventKind::Tended {
+                        healer: a,
+                        patient: if n <= 4 { other } else { b },
+                    },
+                )
+            })
+            .collect(),
+    );
+    let view = summary::catch_up_for_viewer(
+        &w,
+        &c,
+        t as i64,
+        t as i64 + 6,
+        Some(other),
+        &Default::default(),
+    )
+    .unwrap();
+    assert!(view.moment.is_none());
+    assert_eq!(view.card.details.len(), 3);
+    assert_eq!(
+        view.bbcode(),
+        summary::catch_up_card_between(&w, &c, t as i64, t as i64 + 6, 12)
+            .unwrap()
+            .bbcode()
+    );
+}

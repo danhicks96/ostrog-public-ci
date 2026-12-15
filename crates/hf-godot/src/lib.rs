@@ -1510,29 +1510,38 @@ impl SimHost {
         self.summary_range(from_tick, to, 12)
     }
 
-    /// The Catch Up card since `from_tick`: Dictionary {text, from, to}, `text` being the card in
-    /// reading order (headline in words, named changes, folded details) as BBCode. Empty when
-    /// there is no world. `summary_since` and its raw `counts` stay as they were.
+    /// Viewer-only return summary. Dawn letters and the timelapse keep their own queries.
     #[func]
     fn catch_up_since(&mut self, from_tick: i64) -> VarDictionary {
+        self.catch_up_for(from_tick, -1)
+    }
+
+    #[func]
+    fn catch_up_for(&mut self, from_tick: i64, followed: i32) -> VarDictionary {
         self.settle();
         let mut d = VarDictionary::new();
         let Some(s) = self.session.as_ref() else {
             return d;
         };
-        let to = s.world.tick();
-        match summary::catch_up_card(
+        let to = s.world.tick() as i64;
+        let following = u32::try_from(followed).ok().map(AgentId);
+        match summary::catch_up_for_viewer(
             &s.world,
             &s.chronicle,
-            from_tick.max(0) as u64,
+            from_tick.max(0),
             to,
-            summary::CATCH_UP_DETAIL_LIMIT,
+            following,
+            &self.favourites,
         ) {
-            Ok(card) => {
-                d.set("text", &GString::from(card.bbcode().as_str()));
-                d.set("has_news", card.has_news);
+            Ok(view) => {
+                d.set("text", &GString::from(view.bbcode().as_str()));
+                d.set("has_news", view.card.has_news);
                 d.set("from", from_tick);
-                d.set("to", to as i64);
+                d.set("to", to);
+                if let Some(m) = view.moment {
+                    d.set("person_id", m.person.0 as i64);
+                    d.set("history_id", m.history_id);
+                }
             }
             Err(e) => godot_error!("catch up failed: {e}"),
         }
