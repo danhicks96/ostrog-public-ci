@@ -305,7 +305,7 @@ pub fn rebuild_lights(w: &mut World) {
     for s in w
         .structures
         .iter()
-        .filter(|s| s.active && s.kind.emits_light())
+        .filter(|s| s.kind.emits_light() && s.active_on(&w.grid))
     {
         out.push((s.pos, radius(s.kind), true));
     }
@@ -412,7 +412,7 @@ fn night_dark(w: &mut World) {
     let lights: Vec<TilePos> = w
         .structures
         .iter()
-        .filter(|s| s.active && s.kind.emits_light())
+        .filter(|s| s.kind.emits_light() && s.active_on(&w.grid))
         .map(|s| s.pos)
         .chain(w.fires.iter().map(|f| f.pos))
         .collect();

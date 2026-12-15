@@ -1453,7 +1453,7 @@ impl SimHost {
         let mut out = PackedInt32Array::new();
         if let Some(w) = self.world() {
             for s in &w.structures {
-                if s.active && s.kind.emits_light() {
+                if s.kind.emits_light() && s.active_on(&w.grid) {
                     for v in [s.pos.x, s.pos.y, s.pos.z, s.kind as i32] {
                         out.push(v);
                     }
@@ -3970,7 +3970,7 @@ impl SimHost {
                     s.pos.z,
                     s.kind as i32,
                     s.material.0 as i32,
-                    s.active as i32,
+                    s.active_on(&w.grid) as i32,
                     (s.progress * 100.0) as i32,
                 ] {
                     out.push(v);

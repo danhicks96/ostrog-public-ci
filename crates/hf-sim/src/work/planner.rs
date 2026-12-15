@@ -153,6 +153,21 @@ pub(crate) fn sighting(w: &World, a: &crate::agents::Agent, who: AgentId) -> Opt
     .then_some(last.pos)
 }
 
+/// A walkable stance does not establish that the fire can be used. Check the
+/// station's own level and tile, including water stacked across two levels.
+pub(crate) fn cooking_hearth(
+    w: &World,
+    pos: TilePos,
+) -> Result<crate::ids::StructureId, &'static str> {
+    let hearth = w
+        .structures
+        .iter()
+        .find(|s| s.pos == pos && s.kind == StructureKind::Hearth)
+        .ok_or("the hearth is gone")?;
+    hearth.hearth_status(&w.grid)?;
+    Ok(hearth.id)
+}
+
 fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
     let DesignationKind::Craft(recipe) = d.kind else {
         return None;
@@ -516,17 +531,13 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         }
         DesignationKind::Cook => {
             // Bring raw food to the hearth, then cook: one makes a meal (#172).
-            let hearth = w.structures.iter().find(|s| {
-                s.pos == d.pos
-                    && s.kind == StructureKind::Hearth
-                    && (w.policy.version < 4 || s.progress >= 1.)
-            })?;
+            let hearth = cooking_hearth(w, d.pos).ok()?;
             let stand = stand_tile(w, from, d.pos)?;
             let raw = crate::items::COOKABLE
                 .iter()
                 .find_map(|k| find_known_item(w, who, from, *k, None, true))?;
             keys.push(ResKey::Item(raw.0));
-            keys.push(ResKey::Station(hearth.id));
+            keys.push(ResKey::Station(hearth));
             steps.push(Step::GoTo {
                 to: raw.1,
                 adjacent: false,
@@ -541,7 +552,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             });
             steps.push(Step::Work {
                 designation: d.id,
-                station: Some(hearth.id),
+                station: Some(hearth),
             });
             estimate = (from.dist(raw.1) + raw.1.dist(stand)) as u32 * 6 + d.work_left * 2 + 200;
         }

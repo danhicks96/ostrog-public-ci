@@ -566,7 +566,7 @@ fn describe_temperature(w: &World, p: TilePos, surface_z: i32) -> String {
     }
 
     let near_hearth = w.structures.iter().any(|s| {
-        s.active
+        s.active_on(&w.grid)
             && matches!(
                 s.kind,
                 StructureKind::Hearth
@@ -681,6 +681,10 @@ fn describe_structures(w: &World, p: TilePos) -> Vec<String> {
         let kind_words = split_camel(&format!("{:?}", s.kind));
         let state = if s.progress < 1.0 {
             format!("building ({:.0}%)", s.progress * 100.0)
+        } else if s.kind == StructureKind::Hearth && w.grid.over_head(s.pos) {
+            "under water".to_string()
+        } else if s.kind == StructureKind::Hearth && !s.active {
+            "unlit".to_string()
         } else if s.active {
             "active".to_string()
         } else {

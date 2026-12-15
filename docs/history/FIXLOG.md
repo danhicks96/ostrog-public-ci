@@ -1,5 +1,24 @@
 # Fix log
 
+## 2026-12-15 — Check the fire as well as the cook's footing (#1333)
+
+In a staged small world on seed 1333 at 11250892, a cook at (30,31,2)
+made a meal on a submerged hearth at (30,30,2). At tick 9604 one
+carried unit disappeared and a meal appeared. The failure also occurred
+with a cold hearth. The control with shallow water beside the fire worked.
+
+Check the finished, lit hearth and water on its own level when posting,
+planning and working. Use the station identity from the plan. A flooded
+order can wait while a dry fire gets work. An interrupted cook keeps
+the food, releases the leases and earns no meal credit. Show the reason
+in Waiting work and on the block. Suppress the flame and its light while
+the tile is under water. Recession cannot turn on an inactive hearth.
+This uses the existing submerged threshold and adds no persistent state.
+
+The tests in `hearth_validity` stage the final work tick and check
+inventory, a witness, recorder output and save continuity. Room heating,
+winter water, other recipes and flood aftermath still need separate checks.
+
 ## 2026-12-15 — Keep the reason a walker stopped (#459)
 
 On seed 459 a pair sitting down together at 19:00, two cold people

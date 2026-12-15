@@ -462,6 +462,22 @@ pub fn run(w: &mut World, i: usize) -> bool {
             {
                 return abort(w, i, "not at the site");
             }
+            // At the site, before any progress, practice or completion on this tick.
+            // A new fire in the same place does not inherit the old station lease.
+            if w.designations[dix].kind == DesignationKind::Cook {
+                match crate::work::planner::cooking_hearth(w, dpos) {
+                    Err(reason) => return abort(w, i, reason),
+                    Ok(id) if station != Some(id) => return abort(w, i, "the hearth has changed"),
+                    _ => {}
+                }
+                if !w
+                    .items
+                    .iter()
+                    .any(|it| it.place == ItemPlace::Carried(who) && it.kind.is_cookable())
+                {
+                    return abort(w, i, "the ingredient is gone");
+                }
+            }
             if !w.designations[dix].materials_complete() {
                 return abort(w, i, "materials missing");
             }
@@ -2142,7 +2158,6 @@ fn apply_effect(
                     },
                 );
             }
-            let _ = station;
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
         DesignationKind::Snare => crate::traps::set(w, i, d.pos),
