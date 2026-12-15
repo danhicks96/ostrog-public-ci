@@ -298,6 +298,14 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On 
 
 **Acceptance:** Check source offers, local availability and actual drinking with a lit, cold, unfinished or submerged hearth and a dry stance. Lose the fire after choosing it, save and reload, and prove a nearby well or barrel cannot silently stand in for the selected source. Preserve independent use of that water, legal vertical reach, recovery when the fire is usable again, and the existing cold-weather controls.
 
+### OST-1543 · Check the tree before reporting a successful felling
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333 at `8142cd84`. A Chop order with one tick left planned a walk from (30,31,2) to (30,32,2) and acquired its leases. At tick 9603 a standing tree produced five logs. A missing tree at planning, removal after planning, a stump, a dead tree and a berry bush each produced zero. All six recorded completion with the reason “effect applied”.
+
+**Acceptance:** Compare an eligible living source with each stale case before planning, on approach and at the last work step. Preserve valid felling, yield, material, stump and actual transport. Never credit a successful felling, story, lesson or supply for a missing effect. Distinguish work already spent from success. Release reservations and prevent retry loops without erasing a replacement plant or blocking a later valid order. Show the resulting shortage at a dependent job. Keep remote knowledge separate from local discovery. Verify a reload during travel, recorder parity and a dry unchanged control. Keep shared work checks and failure presentation in #433 and #1326.
+
 ### OST-1538 · Name each kind of stock a flood spoiled
 
 **Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1394](https://github.com/danhicks96/ostrog-public-ci/pull/1394)
