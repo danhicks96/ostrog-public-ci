@@ -250,7 +250,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1533 · Show a daze and other pauses after a breakdown
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1324](https://github.com/danhicks96/ostrog-public-ci/pull/1324)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the breakdown and fight slice of OST-283, using the saved reasons from OST-1532 and availability rules from OST-284. Leave the witnessing and mood work separate.
 
@@ -258,7 +258,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1534 · Distinguish waiting to start work from choosing to rest
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1326](https://github.com/danhicks96/ostrog-public-ci/pull/1326)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). One of the old pauses in OST-809 now belongs to `start_work`. A missing plan or a busy station can cause it without a walk. This is part of the final producer check in [#246](https://github.com/danhicks96/ostrog-public-ci/issues/246). Coordinate with OST-809 on the day-shape report.
 
@@ -2526,7 +2526,7 @@ Watcher: a hands-to-the-fire pose and a slumped figure are the two most legible 
 
 ### OST-817 · Pastimes have no data: what each is, how long, where, and who leans to it
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1316](https://github.com/danhicks96/ostrog-public-ci/pull/1316)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1316](https://github.com/danhicks96/ostrog-public-ci/pull/1316)
 
 Pastimes vary by people and will grow (a related item-a related item). Keeping them as data lets content grow without code. Tracking issue: [#269](https://github.com/danhicks96/ostrog-public-ci/issues/269).
 
@@ -3074,7 +3074,7 @@ Outcomes must be readable lines, not spam. Tracking issue: [#19](https://github.
 
 ### OST-106 · A shelter raised by its own sleeper would read as one more "finished" line: tell it with its reason
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1331](https://github.com/danhicks96/ostrog-public-ci/pull/1331)
 
 "Rossa put up a lean-to of pine and hides: four nights on the ground" is a person's choice told. Tracking issue: [#23](https://github.com/danhicks96/ostrog-public-ci/issues/23).
 
@@ -4541,7 +4541,7 @@ Every later slice that adds an activity (OST-285-a related item, the OST-286 lei
 
 ### OST-285 · Sitting at the hearth, warming by a fire and looking for someone all read 'resting a moment'
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1311](https://github.com/danhicks96/ostrog-public-ci/pull/1311)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1311](https://github.com/danhicks96/ostrog-public-ci/pull/1311)
 
 This is the audit's "eight intentions collapse into Loitering", and the largest share of the screen's still figures. Tracking issue: [#459](https://github.com/danhicks96/ostrog-public-ci/issues/459).
 

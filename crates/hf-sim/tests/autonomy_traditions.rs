@@ -61,6 +61,26 @@ fn active(w: &World, kind: CustomKind) -> bool {
 }
 
 #[test]
+fn sitting_together_counts_towards_a_hearth_night_but_warming_does_not() {
+    use hf_sim::mind::Stay;
+    let mut w = camp();
+    w.agents[2].pos = w.agents[0].pos;
+    for (i, why) in [Stay::AtHearth, Stay::AtHearth, Stay::Warming]
+        .into_iter()
+        .enumerate()
+    {
+        w.agents[i].activity = Activity::Staying {
+            ticks_left: 300,
+            why,
+        };
+    }
+    story(&mut w, 0, 18);
+    assert_eq!(evidence(&w.agents[0], &HearthNight, w.tick()).count(), 1);
+    assert_eq!(evidence(&w.agents[1], &HearthNight, w.tick()).count(), 1);
+    assert_eq!(evidence(&w.agents[2], &HearthNight, w.tick()).count(), 0);
+}
+
+#[test]
 fn one_night_is_not_a_tradition_and_passers_by_do_not_inherit_one() {
     let mut w = camp();
     w.agents[2].pos = w.agents[0].pos;

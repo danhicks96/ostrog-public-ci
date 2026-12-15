@@ -461,6 +461,25 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
         A::Sleeping { .. } => target.purpose == P::Sleep,
         A::Wandering { to } => target.purpose == P::Wander && *to == target.at,
         A::Mourning { .. } => target.purpose == P::Mourn,
+        A::Staying { why, .. } => {
+            use crate::mind::Stay;
+            matches!(
+                (*why, target.purpose),
+                (Stay::Searching, P::Search)
+                    | (
+                        Stay::LookingAbout,
+                        P::Seek | P::Revisit | P::Investigate | P::Observe | P::AnswerCry
+                    )
+                    | (Stay::KeepingWatch, P::Watch)
+                    | (Stay::StudyingThin, P::Investigate)
+                    | (Stay::AtHearth, P::Gather)
+                    | (Stay::Warming | Stay::TakingCover, P::Warm)
+                    | (Stay::Sheltering, P::Flee)
+                    | (Stay::Confronting, P::Confront)
+                    | (Stay::Parleying, P::Welcome)
+            )
+        }
+        // Earlier saves can still have any of these walks ending in Loitering.
         A::Loitering { .. } => matches!(
             target.purpose,
             P::Seek
