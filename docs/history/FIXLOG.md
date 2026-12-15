@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
+
+A neighbour behind a wall could remember seeing a breakdown and lower their
+opinion of the person involved. The observer used distance and wakefulness alone.
+The thought, memory and relationship change now share the existing witness check
+and the person's current sight range. Someone woken by a cry on this tick misses
+the sight. A recent breakdown still suppresses only the thought. The staged
+event tests in `break_witness.rs` run the event flush, hearing and observation
+steps. They leave the onset of breakdowns, death, news and grief unchanged.
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
@@ -32,6 +41,19 @@ A person on the night watch has their own label too. See
 `goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
 and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
 
+## 2026-12-15 — Tell how long a shelter builder slept rough (#23)
+
+On seed 4830, Saeousin finished a personal lean-to after four nights
+on the ground. The same short line appeared for a communal lean-to.
+The completion now records the builder's run of rough nights when
+they finish a sleeping place for themselves. A personal bed also
+rates a notable line. A communal order keeps its usual wording.
+
+Keep a single build event so the tile, builder, date and event ID
+stay together. Its optional count survives a later good sleep and
+the loss of the shelter. Older records have no count. A zero count
+makes no claim of a rough night. See `tests/narrate_aims.rs`.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
@@ -43,6 +65,17 @@ existing state and changes no sleep decisions or saved fields.
 
 Guards include `room_phrase_reads_the_room` and
 `test_person_inspection_shows_their_room`.
+
+## 2026-12-15 — Send each person's mood with the drawing data (#209)
+
+Inspection could describe a person's mood but the renderer never received
+it. Field 25 now carries the same mood band, with a separate cue when the
+person is within 0.1 of their breaking threshold or above it. Animals and
+the dead get zero. The earlier fields stay in place. The bridge and client
+must agree on 26 integers per row. The change adds no saved fields.
+
+Guarded by `agent_row_carries_mood_band` and
+`test_agent_mood_cues_keep_neighbouring_rows_aligned`.
 
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 

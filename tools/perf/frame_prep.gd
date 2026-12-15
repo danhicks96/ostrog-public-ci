@@ -7,6 +7,8 @@ extends SceneTree
 ## usage, from godot/:
 ##   ../tools/godot --path . --headless -s ../tools/perf/frame_prep.gd -- SAVE [FRAMES] [--whole-map] [--rust-renderer]
 
+const WorldView := preload("res://scripts/world_view.gd")
+
 var out := {}
 
 func _t(name: String, f: Callable) -> Variant:
@@ -40,12 +42,12 @@ func _measure() -> void:
 	var zr: Vector2i = sim.z_range()
 	var people := 0
 	var a: PackedInt32Array = sim.agents()
-	print("FRAME_PREP save %s tick %d agent rows %d ints %d centre %s z %s" % [args[0], sim.tick(), a.size() / 24, a.size(), fs, zr])
+	print("FRAME_PREP save %s tick %d agent rows %d ints %d centre %s z %s" % [args[0], sim.tick(), a.size() / WorldView.AGENT_STRIDE, a.size(), fs, zr])
 	var assets = load("res://scripts/assets.gd").new()
 	var cam := Camera2D.new()
 	get_root().add_child(cam)
 	cam.make_current()
-	var view = load("res://scripts/world_view.gd").new()
+	var view = WorldView.new()
 	get_root().add_child(view)
 	view.setup(sim, assets, args.has("--rust-renderer"))
 	print("FRAME_PREP rust renderer %s" % ("on" if view.rust_renderer_enabled else "off"))
