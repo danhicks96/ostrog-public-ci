@@ -5669,7 +5669,7 @@ Part of OST-484: every glance cue needs the mood in the row the renderer already
 
 ### OST-486 · The strongest thing on a person's mind is sent only to the inspect panel, and is not drawn there either
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Part of OST-484: a thought bubble needs the strongest thought's kind in the row, not a label string in a click-only dictionary. Tracking issue: [#210](https://github.com/danhicks96/ostrog-public-ci/issues/210).
 
