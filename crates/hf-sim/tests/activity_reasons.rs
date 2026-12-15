@@ -165,6 +165,60 @@ fn every_stay_has_its_own_words() {
 }
 
 #[test]
+fn a_walk_with_no_way_reads_waiting_for_a_way() {
+    use hf_sim::{
+        agents::Species,
+        mind::Stay,
+        systems::decide,
+        world::{gen::GenParams, Material, Tile},
+        World,
+    };
+    let mut w = World::generate(243, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    let p = TilePos::new(20, 20, 2);
+    let to = p.offset(6, 0, 0);
+    let id = w.spawn_agent(Species::Person, p);
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    let walk = Activity::Going {
+        to,
+        then: Box::new(Activity::Idle),
+    };
+    w.ensure_nav();
+    let mut open = w.clone();
+    decide::commit(&mut open, i, walk.clone());
+    assert_eq!(open.agents[i].activity, walk);
+    assert!(!open.agents[i].path.is_empty());
+
+    for x in -1..=1 {
+        for y in -1..=1 {
+            if (x, y) != (0, 0) {
+                w.grid
+                    .set(p.offset(x, y, 0), Tile::solid(Material::STONE_BLOCK));
+            }
+        }
+    }
+    w.rebuild_caches();
+    w.nav = None;
+    w.ensure_nav();
+    assert!(hf_sim::par::path_between(&w, p, to).is_none());
+    for next in [walk, Activity::Wandering { to }] {
+        let mut trial = w.clone();
+        decide::commit(&mut trial, i, next);
+        let a = &trial.agents[i];
+        assert_eq!(a.pos, p);
+        assert!(a.path.is_empty());
+        assert_eq!(
+            a.activity,
+            Activity::Staying {
+                ticks_left: 40,
+                why: Stay::NoWayThrough,
+            }
+        );
+        assert_eq!(a.activity.describe(), "waiting for a way through");
+    }
+}
+
+#[test]
 fn a_stay_counts_down_without_losing_its_reason() {
     use hf_sim::{mind::Stay, systems::act, World};
     let mut w = World::stage_demo(1);
