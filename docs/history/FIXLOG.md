@@ -9,6 +9,18 @@ and the person's current sight range. Someone woken by a cry on this tick misses
 the sight. A recent breakdown still suppresses only the thought. The staged
 event tests in `break_witness.rs` run the event flush, hearing and observation
 steps. They leave the onset of breakdowns, death, news and grief unchanged.
+
+## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
+
+An unreadable primary could leave a watcher looking at an earlier
+checkpoint with no explanation. On automatic recovery, show the backup
+file name and the restored calendar time. A readable primary stays quiet.
+The load order, autosave rings and recorder boundaries are unchanged.
+
+`test_backup_recovery_is_disclosed` writes a native save, tries the
+ordinary start, then replaces the primary with an unreadable directory
+and checks the notice against the world restored from its backup.
+
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
