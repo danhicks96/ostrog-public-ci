@@ -5619,7 +5619,7 @@ Pillar: watcher (and inner life made visible). The Sims puts a plumbob over ever
 
 ### OST-485 · The per-person row the client draws carries no mood at all
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1334](https://github.com/danhicks96/ostrog-public-ci/pull/1334)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1334](https://github.com/danhicks96/ostrog-public-ci/pull/1334)
 
 Part of OST-484: every glance cue needs the mood in the row the renderer already reads each refresh. Tracking issue: [#209](https://github.com/danhicks96/ostrog-public-ci/issues/209).
 
