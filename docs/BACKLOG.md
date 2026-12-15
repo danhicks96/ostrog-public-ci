@@ -242,7 +242,7 @@ Tracking issue: [#406](https://github.com/danhicks96/ostrog-public-ci/issues/406
 
 ### OST-1532 · Give a pause a saved reason and plain words
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1288](https://github.com/danhicks96/ostrog-public-ci/pull/1288)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1288](https://github.com/danhicks96/ostrog-public-ci/pull/1288)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the first data step in OST-283. Coordinate the availability rules with OST-284 before changing the shared activity code. Keep OST-283 open for all producers, the census and the full comparisons.
 
