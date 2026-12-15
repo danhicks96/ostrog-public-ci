@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-15 — Say when a walker is waiting for a way through (#243)
+
+A walled-in person and a person stopped by deep water both looked like
+they had chosen to rest. Route rejection now reads “waiting for a way
+through”. The pause still lasts 40 ticks. The retry time and route checks
+are unchanged. A work order can fail for other reasons, including a claim
+on its materials. That failure alone says nothing about a route.
+
+The day-shape report counts the wait against the failed walk under
+“blocked”. Voluntary rest still counts as loitering. This uses the existing
+saved reason. Earlier pauses retain their original wording. A new blocked
+walk changes the replay digest. See `activity_reasons` and `failed_plans`.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection

@@ -1474,7 +1474,7 @@ fn finish_walks(w: &mut World, walks: Vec<Walk>) {
                 crate::experience::blocked(w, walk.agent, walk.to);
                 intent::failed(w, walk.agent, Outcome::Blocked);
                 let a = &mut w.agents[walk.agent];
-                a.activity = Activity::Loitering { ticks_left: 40 };
+                a.activity = blocked_walk();
                 // No way there now (the water over their head between, #553): not the same
                 // walk again at the next thought, but after a while, as a normal person waits
                 // for the water to go down or goes elsewhere. See `NO_WAY_TICKS`.
@@ -1831,7 +1831,14 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
     }
 }
 
-/// Commit to an activity: plan the path for Going/Wandering, or fall back to loitering.
+fn blocked_walk() -> Activity {
+    Activity::Staying {
+        ticks_left: 40,
+        why: crate::mind::Stay::NoWayThrough,
+    }
+}
+
+/// Plan a route for Going or Wandering. If there is none, wait for a way through.
 pub fn commit(w: &mut World, i: usize, next: Activity) {
     let target = match &next {
         Activity::Going { to, .. } => Some(*to),
@@ -1851,7 +1858,7 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
                 crate::debuglog::abandoned(w, w.agents[i].id.0, next.name(), "no path");
             }
             let a = &mut w.agents[i];
-            a.activity = Activity::Loitering { ticks_left: 40 };
+            a.activity = blocked_walk();
             a.activity_ticks = 0;
             a.switches += 1;
             return;

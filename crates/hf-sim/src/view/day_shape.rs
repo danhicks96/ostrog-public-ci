@@ -10,7 +10,7 @@
 //! whose hour should be counted.
 //!
 //! What a failure costs (#436): `observe_failure` whenever a start or a walk fails (a debug log
-//! `abandoned` row or a `PlanFailed` event, by its reason). Every `Loitering` or `Idle` tick that
+//! `abandoned` row or a `PlanFailed` event, by its reason). Every blocked, loitering or idle tick that
 //! person spends before their next decision or their next other activity is counted against that
 //! reason, apart from the hour-of-day rows.
 
@@ -29,10 +29,10 @@ pub struct DayShape {
     /// for their next `Loitering` or `Working` hour. Not cleared between hours: a person's goal
     /// stays "theirs" until a later decision replaces it.
     last_chosen: BTreeMap<AgentId, String>,
-    /// The reason of a person's latest failed start or walk, held while they loiter or stand idle
+    /// The reason of a person's latest failed start or walk, held while blocked, loitering or idle
     /// after it; dropped at their next decision or their next other activity.
     failed: BTreeMap<AgentId, String>,
-    /// Hours spent loitering or idle after a failure, by (reason, activity name).
+    /// Hours spent blocked, loitering or idle after a failure, by (reason, activity name).
     after_failure: BTreeMap<(String, &'static str), f64>,
     /// Per hour of day: hours (ticks over `TICKS_PER_HOUR`) seen under each label.
     hours: [BTreeMap<String, f64>; 24],
@@ -50,7 +50,7 @@ impl DayShape {
         self.failed.remove(&agent);
     }
 
-    /// A start or a walk failed for `agent` (#436), for `reason`: the loitering and idle ticks
+    /// A start or a walk failed for `agent` (#436), for `reason`: the blocked, loitering and idle ticks
     /// that follow, until the next decision or other activity, are counted against it.
     pub fn observe_failure(&mut self, agent: AgentId, reason: &str) {
         self.failed.insert(agent, reason.to_string());
@@ -82,7 +82,15 @@ impl DayShape {
             };
             *self.hours[hour].entry(label).or_default() += 1.0 / TICKS_PER_HOUR as f64;
             if let Some(reason) = self.failed.get(&a.id) {
-                if matches!(a.activity, Activity::Loitering { .. } | Activity::Idle) {
+                if matches!(
+                    a.activity,
+                    Activity::Loitering { .. }
+                        | Activity::Idle
+                        | Activity::Staying {
+                            why: crate::mind::Stay::NoWayThrough,
+                            ..
+                        }
+                ) {
                     *self
                         .after_failure
                         .entry((reason.clone(), name))
@@ -115,7 +123,7 @@ impl DayShape {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DayShapeReport {
     pub hours: Vec<Vec<(String, f64)>>,
-    /// Hours loitering or idle after a failure (#436): (reason, activity name, hours).
+    /// Hours blocked, loitering or idle after a failure (#436): (reason, activity name, hours).
     pub after_failure: Vec<(String, String, f64)>,
 }
 
