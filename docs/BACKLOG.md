@@ -2554,7 +2554,7 @@ Watcher: a meal at a table should look like one. Tracking issue: [#282](https://
 
 ### OST-822 · The inspect panel never says what someone's room is like
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1291](https://github.com/danhicks96/ostrog-public-ci/pull/1291)
 
 Watcher: "sleeps in a cramped, dirty room" is a line that makes a house worth clicking. Tracking issue: [#285](https://github.com/danhicks96/ostrog-public-ci/issues/285).
 
