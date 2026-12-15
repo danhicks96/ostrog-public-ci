@@ -453,6 +453,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
                     .retain(|(_, t)| tick.saturating_sub(*t) < 100 * TICKS_PER_DAY);
                 c.home = dest;
                 c.house_sites.clear();
+                c.suggestions.clear();
                 c.house_stage.clear();
                 c.house_plans.clear();
                 c.hollows.clear();
