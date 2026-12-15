@@ -72,6 +72,7 @@ impl World {
                 Default::default()
             },
             dispositions: human.then_some(genome.dispositions()),
+            rhythm: human.then(|| genome.rhythm()),
             skills: if human {
                 let mut sk = genome.aptitudes();
                 for st in sk.states.iter_mut() {
@@ -275,6 +276,7 @@ impl World {
             needs: crate::mind::Needs::default(),
             traits: genome.traits(),
             dispositions: Some(genome.dispositions()),
+            rhythm: Some(genome.rhythm()),
             skills: genome.aptitudes(),
             knowledge: Default::default(),
             learning: Default::default(),

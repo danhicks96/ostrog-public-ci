@@ -851,3 +851,19 @@ carries it to kin as a witness does: most deaths with a partner on the map had n
 deaths, 2 heard (5.75 h, 94.5 h), 7 never; median never. This branch: 11 deaths, all heard,
 median 6.0 h; delays in hours 0.85, 1.7, 1.8, 1.8, 2.8, 6.0, 7.0, 7.0, 105, 243, 466 (the last
 three are three deaths on one day, seed 2).
+
+## 2026-12-15 — Record a starting sleep rhythm (OST-1531, #406)
+
+Each new person adds three saved values derived from their own genome.
+Two stable keys yield the offset and duration. The lightness estimate gives
+equal weight to low hardiness and caution. The first follows the existing
+light sleeper trait. No timing or trait rule reads these estimates yet.
+Residents saved without the field keep it absent.
+
+On the simulation at `e0f3db0`, a small world with 24 founders on seed 7
+had a tick-zero digest starting `e7ef3389c981`. Including their rhythms
+changed that prefix to `c340df142408`. With just the optional field omitted
+from a copy, the entire snapshot digest matched the old run at ticks 0,
+600, 1200, 1800 and 2400 on both seeds 7 and 42. The complete new digests
+matched at one, two and six threads. The version 2 migration and archived
+portal both passed. No golden update.

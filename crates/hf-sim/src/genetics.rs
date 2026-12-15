@@ -14,6 +14,17 @@ use crate::mind::{Trait, Traits};
 
 pub const LOCI: usize = 14;
 
+/// A person's starting sleep rhythm (OST-1531). These hours are relative
+/// to their own people's usual rest window.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rhythm {
+    /// Earlier for a negative value, later for a positive one.
+    pub offset_h: f32,
+    pub need_h: f32,
+    /// From a sound sleeper at zero to a light sleeper at one.
+    pub light: f32,
+}
+
 /// Locus meanings (0..255 each).
 pub mod locus {
     pub const SKIN: usize = 0;
@@ -256,6 +267,20 @@ impl Genome {
             cheerfulness: extra(1),
             order: extra(2),
             independence: extra(3),
+        }
+    }
+
+    /// Stable keys keep birth, appearance and the rest of the random stream
+    /// unchanged. Low hardiness already favours light sleepers. Caution
+    /// contributes the other half of the continuous measure.
+    pub fn rhythm(&self) -> Rhythm {
+        let unit = |key| (mix(&self.loci, key, 589) & 0xFFFF) as f32 / 65_535.0;
+        let light = 1.0 - self.f(locus::HARDINESS);
+        let caution = 1.0 - self.f(locus::CALM);
+        Rhythm {
+            offset_h: -2.0 + 3.5 * unit(0),
+            need_h: 6.5 + 2.5 * unit(1),
+            light: (light + caution) * 0.5,
         }
     }
 
