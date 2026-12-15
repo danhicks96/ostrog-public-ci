@@ -578,12 +578,7 @@ fn send_to_look(w: &mut World, cid: CommunityId) {
                 && a.species == crate::agents::Species::Person
                 && !a.is_child(tick)
                 // Not in the middle of something: whoever is about the workings.
-                && matches!(
-                    a.activity,
-                    crate::mind::Activity::Idle
-                        | crate::mind::Activity::Wandering { .. }
-                        | crate::mind::Activity::Loitering { .. }
-                )
+                && a.activity.is_free_to_walk_off()
                 && a.pos.dist(foot) <= 30
         })
         .min_by_key(|(_, a)| (a.pos.dist(foot), a.id))

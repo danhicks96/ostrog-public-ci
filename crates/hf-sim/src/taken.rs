@@ -221,13 +221,7 @@ fn gather(w: &mut World, k: usize) {
             all_there = false;
             let a = &w.agents[i];
             let heading = matches!(a.activity, Activity::Wandering { to } if to == rec.stand);
-            if !heading
-                && matches!(
-                    a.activity,
-                    Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. }
-                )
-                && w.path_agent_to(i, rec.stand)
-            {
+            if !heading && a.activity.is_free_to_walk_off() && w.path_agent_to(i, rec.stand) {
                 w.agents[i].activity = Activity::Wandering { to: rec.stand };
                 w.agents[i].activity_ticks = 0;
             }

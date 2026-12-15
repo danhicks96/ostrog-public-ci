@@ -487,9 +487,8 @@ pub fn step(w: &mut World) {
         // Wandering was left alone on the belief that when starving it is already the search
         // for food; one who wanders on past food they know of is not searching (#415), so a
         // starving wanderer who knows of food stops and goes to it.
-        let interruptible = matches!(a.activity, Activity::Loitering { .. } | Activity::Talking { .. } | Activity::Idle)
+        let interruptible = a.activity.interruptible_rest()
             || (matches!(a.activity, Activity::Wandering { .. }) && knows_food(w, a))
-            || matches!(&a.activity, Activity::Going { then, .. } if matches!(**then, Activity::Loitering { .. } | Activity::Talking { .. }))
             // A starving sleeper wakes once rested enough, if there is food to go to.
             || (a.activity.is_asleep() && a.needs.hunger < 0.05 && a.needs.rest > 0.4 && knows_food(w, a))
             // A parched sleeper wakes to drink once rested enough (#433).
@@ -535,7 +534,7 @@ pub fn step(w: &mut World) {
         let pressed = critical && interruptible && a.activity_ticks > RETHINK_TICKS;
         // One standing about, at the hearth or strolling who sees someone dear walk in from
         // the road thinks again, and may go to greet them (OST-275, `back_in_sight`).
-        let greeting = homecoming && at_ease(&a.activity) && back_in_sight(w, a).is_some();
+        let greeting = homecoming && a.activity.can_greet() && back_in_sight(w, a).is_some();
         let may_rethink = idle || work_break || pressed || greeting || crying;
         if !may_rethink {
             continue;
@@ -1965,21 +1964,6 @@ fn answer_cry(w: &mut World, i: usize, who: AgentId, tick: u64) {
             },
         },
     );
-}
-
-/// What a person may break off when someone dear walks in from the road (OST-275): standing
-/// about, sitting at the hearth, strolling, or idle. Not work, meals, sleep or a talk.
-fn at_ease(act: &Activity) -> bool {
-    match act {
-        Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. } => true,
-        Activity::Going { then, .. } => {
-            matches!(
-                **then,
-                Activity::Loitering { .. } | Activity::Wandering { .. }
-            )
-        }
-        _ => false,
-    }
 }
 
 /// Someone dear to `a` (partner, parent, child, sibling, or liked above 0.6) who came home

@@ -486,12 +486,7 @@ pub fn step(w: &mut World) {
         let a = &w.agents[i];
         if !crate::families::present(a)
             || a.is_child(now)
-            || !matches!(
-                a.activity,
-                crate::mind::Activity::Idle
-                    | crate::mind::Activity::Loitering { .. }
-                    | crate::mind::Activity::Wandering { .. }
-            )
+            || !a.activity.is_free_to_walk_off()
             || a.needs.thirst < 0.4
             || a.needs.rest < 0.4
             || a.needs.hunger < 0.45

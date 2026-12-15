@@ -245,12 +245,7 @@ fn forming(w: &mut World) {
                 all_there = false;
                 let a = &w.agents[i];
                 let heading = matches!(a.activity, Activity::Wandering { to } if to == depart);
-                if !heading
-                    && matches!(
-                        a.activity,
-                        Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. }
-                    )
-                {
+                if !heading && a.activity.is_free_to_walk_off() {
                     w.agents[i].activity = Activity::Wandering { to: depart };
                     w.agents[i].activity_ticks = 0;
                     let _ = w.path_agent_to(i, depart);

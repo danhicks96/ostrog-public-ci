@@ -220,10 +220,8 @@ fn present(a: &Agent) -> bool {
 }
 
 fn free(a: &Agent, other: AgentId) -> bool {
-    matches!(
-        a.activity,
-        Activity::Idle | Activity::Loitering { .. } | Activity::Wandering { .. }
-    ) || matches!(a.activity, Activity::Talking{with,..} if with == other)
+    a.activity.is_free_to_walk_off()
+        || matches!(a.activity, Activity::Talking{with,..} if with == other)
 }
 
 fn cost(a: &Agent) -> f32 {

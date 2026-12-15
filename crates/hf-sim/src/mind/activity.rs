@@ -95,6 +95,68 @@ impl Activity {
             Activity::Giving { .. } => "giving",
         }
     }
+    /// An observance or meeting may call someone away from a conversation.
+    pub fn is_free(&self) -> bool {
+        match self {
+            Self::Idle | Self::Loitering { .. } | Self::Talking { .. } => true,
+            Self::Going { .. }
+            | Self::Eating { .. }
+            | Self::Foraging { .. }
+            | Self::Sleeping { .. }
+            | Self::Wandering { .. }
+            | Self::Working { .. }
+            | Self::Drinking { .. }
+            | Self::Mourning { .. }
+            | Self::Smashing { .. }
+            | Self::Giving { .. } => false,
+        }
+    }
+
+    /// An urgent need can also interrupt a walk to a pause or a talk. Waking
+    /// and breaking off a search depend on the person's needs and knowledge.
+    pub fn interruptible_rest(&self) -> bool {
+        match self {
+            Self::Going { then, .. } => {
+                matches!(**then, Self::Loitering { .. } | Self::Talking { .. })
+            }
+            Self::Idle | Self::Loitering { .. } | Self::Talking { .. } => true,
+            Self::Eating { .. }
+            | Self::Foraging { .. }
+            | Self::Sleeping { .. }
+            | Self::Wandering { .. }
+            | Self::Working { .. }
+            | Self::Drinking { .. }
+            | Self::Mourning { .. }
+            | Self::Smashing { .. }
+            | Self::Giving { .. } => false,
+        }
+    }
+
+    /// A journey or a new conversation can replace a stroll. Someone already
+    /// talking stays with their partner.
+    pub fn is_free_to_walk_off(&self) -> bool {
+        match self {
+            Self::Idle | Self::Loitering { .. } | Self::Wandering { .. } => true,
+            Self::Going { .. }
+            | Self::Eating { .. }
+            | Self::Foraging { .. }
+            | Self::Sleeping { .. }
+            | Self::Talking { .. }
+            | Self::Working { .. }
+            | Self::Drinking { .. }
+            | Self::Mourning { .. }
+            | Self::Smashing { .. }
+            | Self::Giving { .. } => false,
+        }
+    }
+
+    /// A homecoming can interrupt the walk to a pause or stroll too (OST-275).
+    pub fn can_greet(&self) -> bool {
+        self.is_free_to_walk_off()
+            || matches!(self, Self::Going { then, .. }
+                if matches!(**then, Self::Loitering { .. } | Self::Wandering { .. }))
+    }
+
     pub fn is_asleep(&self) -> bool {
         matches!(self, Activity::Sleeping { .. })
     }
