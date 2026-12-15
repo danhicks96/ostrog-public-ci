@@ -181,3 +181,69 @@ fn a_stay_counts_down_without_losing_its_reason() {
     act::step(&mut w);
     assert_eq!(w.agents[i].activity, Activity::Idle);
 }
+
+#[test]
+fn a_dazed_person_is_not_called_to_an_observance() {
+    use hf_sim::{
+        events::EventKind,
+        items::ItemKind,
+        mind::{feelings::FeelingKind, Stay},
+        observances,
+        systems::{act, strain},
+        time::{TICKS_PER_DAY, TICKS_PER_HOUR},
+        world::gen::GenParams,
+        World,
+    };
+    let mut w = World::generate(9000, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(20, 20, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    let home = w.communities[0].home;
+    w.drop_item(ItemKind::Meal, 120, home.offset(2, -2, 0));
+    w.meta.tick = w.meta.epoch + 5 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR + 900;
+    w.rebuild_caches();
+    for (n, id) in ids.iter().enumerate() {
+        let p = w.grid.surface(home.x + 5 + n as i32, home.y);
+        let a = w.agents.iter_mut().find(|a| a.id == *id).unwrap();
+        a.pos = p;
+        a.from = p;
+        a.activity = Activity::Idle;
+        a.stress = 0.0;
+        a.needs.hunger = 0.95;
+        a.needs.rest = 0.95;
+        a.needs.thirst = 0.95;
+    }
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let j = w.agents.iter().position(|a| a.id == ids[1]).unwrap();
+    let a = &mut w.agents[i];
+    a.stress = 1.0;
+    a.last_break = 0;
+    a.thoughts.list.clear();
+    a.feelings.list.clear();
+    a.feelings
+        .feel(FeelingKind::Grief, Some(ids[2]), 0.8, w.meta.tick, None);
+    w.ensure_nav();
+    strain::step(&mut w);
+    assert!(w.events.pending.iter().any(
+        |e| matches!(&e.kind, EventKind::Broke {agent,kind,..} if *agent==ids[0] && kind=="a daze")
+    ));
+    for _ in 0..300 {
+        act::step(&mut w);
+        w.meta.tick += 1;
+    }
+    let before = w.agents[i].activity.clone();
+    observances::step(&mut w);
+    assert!(matches!(w.agents[j].activity, Activity::Going { .. }));
+    assert_eq!(w.agents[i].activity, before);
+    assert!(matches!(
+        before,
+        Activity::Staying {
+            why: Stay::Dazed,
+            ..
+        }
+    ));
+    assert!(!before.is_free());
+    assert!(w.agents[i].path.is_empty());
+}

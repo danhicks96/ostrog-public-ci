@@ -4235,14 +4235,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/strain.rs:735 | because they were {} |
 | systems/strain.rs:739 | from {n} |
 | systems/strain.rs:818 | eaten in a binge |
-| systems/strain.rs:886 | set by {name} in a rage |
-| systems/strain.rs:980 | wondered where {who} is |
-| systems/strain.rs:981 | the rest of the party is not here |
-| systems/strain.rs:1004 | starting a fight |
-| systems/strain.rs:1052 | in a fight |
-| systems/strain.rs:1077 | in a fight |
-| systems/strain.rs:1147 | {}'s {} |
-| systems/strain.rs:1189 | breaking the {label} |
+| systems/strain.rs:890 | set by {name} in a rage |
+| systems/strain.rs:987 | wondered where {who} is |
+| systems/strain.rs:988 | the rest of the party is not here |
+| systems/strain.rs:1011 | starting a fight |
+| systems/strain.rs:1060 | in a fight |
+| systems/strain.rs:1085 | in a fight |
+| systems/strain.rs:1155 | {}'s {} |
+| systems/strain.rs:1197 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |

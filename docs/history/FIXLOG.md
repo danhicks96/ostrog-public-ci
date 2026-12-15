@@ -58,6 +58,19 @@ Show Help and Catch Up one at a time on the left edge.
 Exercise the actual return controls and check the selected row against the
 chronicle, including a second partner, a hidden participant and a rollup.
 
+## 2026-12-15 — Leave a dazed person out of the gathering (#465)
+
+On seed 9000 the community called a grieving person to an observance
+with 6,326 ticks of a daze left. A daze and a withdrawal now keep the
+person busy. Both participants in a fight pause to catch their breath.
+The aftermath of a tantrum, a binge or a fire is marked as sulking.
+
+The daze still has its night limit. A person who can reach a grave can
+go there to mourn. Without a route they stay dazed for the full time.
+New pauses carry their reasons in saves and digests. Older saves retain
+the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
+and `both_people_catch_their_breath_after_a_fight`.
+
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 
 The plucked night melody sat 17 to 20 dB below the sustained backing in its
