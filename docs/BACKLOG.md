@@ -2598,7 +2598,7 @@ Before any survival kind moves to adoption (a related item, OST-105), rule 7 mus
 
 ### OST-828 · The inspect panel lists a person's things but not which they treasure or why
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1300](https://github.com/danhicks96/ostrog-public-ci/pull/1300)
 
 "Gooskge's blade, treasured" at a click tells a life. Tracking issue: [#305](https://github.com/danhicks96/ostrog-public-ci/issues/305).
 
