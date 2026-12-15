@@ -200,6 +200,14 @@ Tracking issue: [#1185](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** Measure the returning tune against the accompaniment in all four night cues. Keep it behind the backing but within 12 dB over bars 3 and 4. Preserve quieter reprises, existing room and cue transitions, rests and mourning. Check peak headroom and repeatability. Leave the other five cues unchanged.
 
+### OST-1527 · Only witnesses remember seeing a breakdown
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#313](https://github.com/danhicks96/ostrog-public-ci/issues/313). Cover the visual response to a breakdown. Keep death accounts, news, grief and hearing separate.
+
+**Acceptance:** Exercise a real event flush. A visible breakdown within eight tiles on the same level can leave a thought, a memory and an opinion change. A wall, sleep, waking to a cry on that tick, another level or being out of range prevents all three effects. Exclude the person breaking down. Preserve the recent-break exception for the thought and verify clear and blocked controls.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
