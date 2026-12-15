@@ -124,7 +124,9 @@ func _process(_d: float) -> bool:
 		get_root().size = Vector2i(1280, 720)
 		wizard = preload("res://scripts/setup.gd").new()
 		get_root().add_child(wizard)
-		wizard.start(SimHost.new(), 1)
+		var host := SimHost.new()
+		wizard.add_child(host)
+		wizard.start(host, 1)
 		wizard.goto(2)
 	elif frames == 6:
 		var before := failed
@@ -154,7 +156,9 @@ func _wizard_valley_tests() -> void:
 func _new_wizard(seed := -1) -> Node:
 	var wz = preload("res://scripts/setup.gd").new()
 	get_root().add_child(wz)
-	wz.start(SimHost.new(), seed)
+	var host := SimHost.new()
+	wz.add_child(host)
+	wz.start(host, seed)
 	return wz
 
 ## Habitable regions of the seed's world other than the one it would choose itself.
@@ -367,6 +371,7 @@ func test_person_inspection_exposes_equipment_and_inventory() -> void:
 			break
 	check(saw_person, "staged scene exposes a person to inspect")
 	check(saw_equipment, "person inspection includes held equipment")
+	sim.free()
 
 # E16 inspection guard: the selected person's experience remains four bounded, personal sections.
 func test_person_inspection_exposes_experience_sections() -> void:
@@ -389,8 +394,10 @@ func test_person_inspection_exposes_experience_sections() -> void:
 			var rows: Array = d[section[0]]
 			for row in range(1, rows.size()):
 				check(int(rows[row - 1][section[1]]) >= int(rows[row][section[1]]), "%s are newest first" % section[0])
+		sim.free()
 		return
 	check(false, "experience inspection found a person")
+	sim.free()
 
 # E16 review guard: exercise the same populated formatter used by the inspect panel.
 func test_person_inspection_formats_populated_experience() -> void:
@@ -552,8 +559,10 @@ func test_surface_traits_are_bounded_and_core_is_not_exposed() -> void:
 			continue
 		check(d["traits"].size() <= 5, "inspection shows at most five surface traits")
 		check(not d.has("dispositions") and not d.has("core"), "inspection does not expose the core pool")
+		sim.free()
 		return
 	check(false, "a staged person exposes surface traits")
+	sim.free()
 
 # #128/C74 M5 guard: the inspector must render the simulation's wound layer and treatment text.
 func test_person_inspection_renders_body_layers_and_treatment() -> void:
@@ -1687,6 +1696,7 @@ func test_block_inspect_water_and_underground_facts() -> void:
 	check(ug_blk.get("minerals", PackedStringArray()).size() > 0, "underground block reports column minerals and strata")
 	var ufmt := Rules.format_block(ug_blk)
 	check(ufmt.contains("underground") and ufmt.contains("Minerals & strata:"), "format_block renders underground details and strata")
+	sim.free()
 
 # #413 A5 (#378): because-lines on feed items and panels, feed-rate control, and first-run hints.
 func test_readability_feed_rate_because_lines_and_first_run_hints() -> void:
@@ -2050,6 +2060,7 @@ func test_director_answers_while_the_game_runs() -> void:
 	check(empty_after == 0, "once answered, never empty again: %d empty" % empty_after)
 	if last.size() >= 6:
 		check(int(last[0]) >= 0 and int(last[1]) >= 0 and str(last[5]) != "", "a place and a reason: %s" % [last])
+	sim.free()
 
 # #797 finding 1 (FIXLOG 2026-11-13): Mouse & Keys opened by itself in the middle of the view on a
 # first start, over the founding spot, and its key list was cut off. It now sits at the left edge
@@ -2174,6 +2185,7 @@ func test_the_wizard_says_the_valley_in_a_players_words() -> void:
 	check(note.contains("Mostly ") and note.contains("Wild plants here: "), "the ground and the plants: %s" % note)
 	var made := Rules.valley_note(["biome mix: grassland 31%, fen 23%, heath 4%, fell <1%", "flora draw: 2 of 22 wild kinds: yews, hazels", "flora not drawn: alders"], "a mild valley")
 	check(made == "A mild valley.\nMostly grassland and fen.\nWild plants here: yews, hazels.", "the wording: %s" % made)
+	sim.free()
 
 # FIXLOG 2026-11-14: each Settings slider shows its value; autosave at the left end says "off".
 func test_settings_sliders_say_their_value() -> void:
@@ -2230,11 +2242,13 @@ func test_feed_arrives_while_the_game_runs() -> void:
 		var opening_error := sim.opening(5, [0, 1, 2], PackedInt64Array([]), "steady")
 		check(opening_error == "", "opening seed 5")
 		if opening_error != "":
+			sim.free()
 			return
 		sim.set_threaded(threaded)
 		var run := FeedHarness.collect(sim, threaded, Time.get_ticks_msec,
 			func(): OS.delay_msec(1))
 		runs.append(run)
+		sim.free()
 		if run.error != "":
 			check(false, "feed run completion failed: %s; asked %d, completed %d" % [run.error, run.asked, run.ticks - run.start])
 			return
@@ -2262,6 +2276,7 @@ func test_block_inspection_names_the_builder_while_the_game_runs() -> void:
 						found = Vector3i(c.x + dx, c.y + dy, c.z + dz)
 	check(found.x >= 0, "something near the settlement was built by someone")
 	if found.x < 0:
+		sim.free()
 		return
 	sim.set_threaded(true)
 	sim.step(20)  # a batch on the step thread, as in a running game
@@ -2271,6 +2286,7 @@ func test_block_inspection_names_the_builder_while_the_game_runs() -> void:
 		named = named or str(n).begins_with("Built by ")
 	check(named, "inspected while the game runs, it still says who built it: %s" % [notes])
 	sim.sync()
+	sim.free()
 
 # #1418, FIXLOG 2026-11-14: the inspect panel shows what is on a person's mind, coloured by sign.
 func test_inspect_moodlets_colour_by_sign() -> void:
@@ -2284,6 +2300,7 @@ func test_inspect_moodlets_colour_by_sign() -> void:
 	sim.stage_demo(1)
 	var d: Dictionary = sim.inspect(0)
 	check(d.has("stress") and d.has("thoughts"), "the bridge sends stress and thoughts")
+	sim.free()
 
 # #1740, FIXLOG 2026-11-14: the HUD shows the watching deity by name; the step time and the
 # engine's strain only with --debug-hud.
@@ -2299,6 +2316,7 @@ func test_hud_hides_debug_fields_by_default() -> void:
 	sim.stage_demo(1)
 	check(str(sim.deity_name()) != "" and not str(sim.deity_name()).contains("%"), "the bridge gives the deity by name: %s" % sim.deity_name())
 	check(sim.engine_strain() >= 0.0 and sim.engine_strain() <= 1.0, "and the strain apart, 0 to 1")
+	sim.free()
 
 # #1429, FIXLOG 2026-11-15: the hovered person is named beside them in the world, whatever the
 # name-tag setting, and before any other tag.
@@ -3338,6 +3356,7 @@ func test_legends_keeps_the_arrival_atlas() -> void:
 		check(chart.markers.get_image().get_data() == present, "returning to the present restores its markers")
 		var slot := ProjectSettings.globalize_path("user://atlas-%d-%d.hfsave" % [OS.get_process_id(), Time.get_ticks_usec()])
 		check(_recovery_fixture_save(main.sim, slot), "save the chosen arrival")
+		main.sim.free()
 		main.sim = SimHost.new()
 		main.sim.set_threaded(false)
 		check(main.sim.load_from(slot) == "", "a fresh session opens the save")
@@ -3348,6 +3367,7 @@ func test_legends_keeps_the_arrival_atlas() -> void:
 		DirAccess.remove_absolute(slot)
 	else:
 		check(false, "a world with history has a historical layer")
+	main.sim.free()
 	main.legends_map.free()
 	main.legends_survey.free()
 	main.legends_away.free()
