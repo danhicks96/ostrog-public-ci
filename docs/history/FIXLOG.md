@@ -70,6 +70,11 @@ before the plan failed. With two kitchens and priority 10 on the flooded
 one, the cook now accepts the dry order at priority 7. The baseline and
 enhanced policies both pass without raising the flooded order's failures.
 
+The two-community queue check on seed 4701 used cook orders on empty
+ground. Hold a working kitchen fixed when comparing owners. Keep the
+empty positions as a separate control. Only cooking demand stays open
+when the local queue has no kitchen there.
+
 The tests in `hearth_validity` stage the final work tick and check
 inventory, a witness, recorder output and save continuity. Room heating,
 winter water, other recipes and flood aftermath still need separate checks.
