@@ -280,6 +280,14 @@ Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An au
 
 **Acceptance:** Identify a recovered backup and the restored time on screen. Verify a damaged primary with a readable backup and a healthy control. Preserve save selection, recorder boundaries and quiet ordinary starts. Keep packaged checks separate.
 
+### OST-1537 · Verify the fire before drinking melted snow
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On seed 1333 at −20 °C a dry person beside a cold or submerged hearth went from 0.10 to 1.00 thirst satisfaction. Without the hearth it stayed at 0.10. Reuse the effective hearth state from OST-1535. Keep the ice threshold study (OST-608) and room heat (OST-843) separate.
+
+**Acceptance:** Check source offers, local availability and actual drinking with a lit, cold, unfinished or submerged hearth and a dry stance. Lose the fire after choosing it, save and reload, and prove a nearby well or barrel cannot silently stand in for the selected source. Preserve independent use of that water, legal vertical reach, recovery when the fire is usable again, and the existing cold-weather controls.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
