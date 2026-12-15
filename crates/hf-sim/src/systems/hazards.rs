@@ -532,12 +532,27 @@ fn fire_step(w: &mut World) {
             let p = w.agents[i].pos;
             crate::systems::work::displace_from(w, p);
         }
-        // Within 6 tiles is not enough on its own: a fire behind a wall is not seen, so an
-        // unobstructed line of sight is required too (OST-906).
-        let seen = burning.iter().any(|b| {
-            b.dist(w.agents[i].pos) <= 6
-                && crate::mind::perception::line_of_sight(&w.grid, w.agents[i].pos, *b)
-        });
+        // A burn, a warning and a direct sighting are separate evidence. Keep the
+        // location of each visible flame even if the observer moves between looks.
+        let a = &w.agents[i];
+        if a.activity.is_asleep() || (w.cry_wakes.0 == tick && w.cry_wakes.1.contains(&a.id)) {
+            continue;
+        }
+        let from = a.pos;
+        let range = super::perceive::sight_radius(w, a, tick).min(6);
+        if range <= 0 {
+            continue;
+        }
+        let mut seen = false;
+        for &at in &burning {
+            if at.z == from.z
+                && at.dist(from) <= range
+                && crate::mind::perception::line_of_sight(&w.grid, from, at)
+            {
+                observe_problem(w, i, crate::mind::ProblemKind::Fire, at, 0.7);
+                seen = true;
+            }
+        }
         if seen {
             w.agents[i].thoughts.add(ThoughtKind::SawFire, tick, None);
         }
@@ -624,10 +639,10 @@ fn observe_problem(
     w: &mut World,
     i: usize,
     kind: crate::mind::ProblemKind,
+    at: TilePos,
     urgency: f32,
 ) -> crate::mind::ProblemId {
     let tick = w.meta.tick;
-    let at = w.agents[i].pos;
     let a = &mut w.agents[i];
     a.learning.observe(crate::mind::Observation {
         tick,
@@ -782,7 +797,8 @@ fn attempt_escape(w: &mut World, i: usize, to: Option<TilePos>, kind: crate::min
     if w.agents[i].problems.pending_any().is_some() {
         finish_reaction(w, i, crate::mind::OutcomeKind::NoChange, false, true);
     }
-    let id = observe_problem(w, i, kind, 0.9);
+    let at = w.agents[i].pos;
+    let id = observe_problem(w, i, kind, at, 0.9);
     w.agents[i]
         .problems
         .choose(id, crate::mind::ReactionKind::MoveToSafety);

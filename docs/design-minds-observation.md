@@ -48,11 +48,12 @@ nothing writes or constructs the kind yet; the variants keep their saved positio
 | Kind | Status |
 | --- | --- |
 | Observation cues WaterDepth, Flooding, Wetness, Saturation, StructuralWeakness, Soil, Tracks, Joint | written |
-| Observation cues Heat, Cold, Fire, Smoke, Spoilage, ResourceDepletion | not yet written; separate slices wire them |
+| Observation Fire | directly visible burning tile, refreshed on sight |
+| Observation cues Heat, Cold, Smoke, Spoilage, ResourceDepletion | not yet written; separate slices wire them |
 | Observation cues WaterCurrent, Pressure | reserved; wait for currents and pressure as simulation state (rule 10) |
 | Observation cues FoodExposure, Regrowth, Shelter, Other | reserved; wait for a mechanic that writes them |
 | Problems WaterHazard, Flooding | live |
-| Problem Fire | not yet constructed; a separate slice wires it |
+| Problem Fire | open at each fire the person sees. A reaction or its result needs separate evidence |
 | Problems FoodSpoilage, FoodShortage, ResourceDepletion, HeatExposure, StructuralDanger, Other | reserved |
 
 ## 3. The problem-solving loop
