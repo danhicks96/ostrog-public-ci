@@ -119,6 +119,22 @@ object treasured and uses the recorded keeper's name for a keepsake, even
 when the maker or first owner was someone else. Held and carried items use
 the same description. A new gift changes the saved text and its digest.
 
+## 2026-12-15 — Keep a trophy hide from rotting in a flood (OST-1539, #1333)
+
+At 27867121 the nightly flood check could rot a hide that had a story,
+contrary to D32. With that hide alone at (32,30,2) in a staged seed 1333
+store, tick 54053 recorded a loss. It drew vermin and a sleeper was bitten.
+The same dry store kept the hide.
+
+Apply the same exception as ordinary spoilage and rain after a roof burns.
+Another hide on the tile can still rot. An earlier outbreak keeps its cause.
+The flood rule for loose goods swept away in fast water and destruction by
+fire are unchanged. Existing losses stay in history.
+
+The two `cascade` guards check isolated and mixed stores, a dry control,
+the item's identity and condition, a save before the night and an existing
+outbreak. No change to the save format or the odds of a bite.
+
 ## 2026-12-15 — Count distance north when founding a settlement (#1115)
 
 The northward difference stayed negative when measuring distance from the
