@@ -16,7 +16,7 @@ const DawnLetters := preload("res://scripts/dawn_letters.gd")
 
 class EffectsView:
 	extends RefCounted
-	const AGENT_STRIDE := 25
+	const AGENT_STRIDE := WorldView.AGENT_STRIDE
 	var agents := PackedInt32Array()
 	var thin := PackedInt32Array()
 	var view_z := 0
@@ -360,6 +360,30 @@ func test_underground_stage_contains_gallery_water() -> void:
 	check(((water >> 24) & 3) != 0, "the demo gallery contains its deterministic review water")
 	sim.free()
 
+func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var rows := sim.agents()
+	var stride := WorldView.AGENT_STRIDE
+	check(stride == 26 and rows.size() % stride == 0, "complete agent rows with a mood cue")
+	var seen := {}
+	var people := 0
+	for i in range(0, rows.size(), stride):
+		check(not seen.has(rows[i]), "one row per agent")
+		seen[rows[i]] = true
+		if rows[i + 4] != 0:
+			continue
+		var d: Dictionary = sim.inspect(rows[i])
+		if d.is_empty():
+			continue
+		var cue := rows[i + 25]
+		check(cue >= 1 and cue <= 5, "a living person has a mood cue")
+		if cue >= 1 and cue <= 4:
+			check(d["mood_word"] == ["", "miserable", "low", "content", "cheerful"][cue], "mood agrees with inspection")
+		people += 1
+	check(people >= 2, "read more than the first person")
+	sim.free()
+
 func test_person_inspection_shows_their_room() -> void:
 	var sim := SimHost.new()
 	sim.stage_demo(1)
@@ -390,7 +414,7 @@ func test_person_inspection_exposes_equipment_and_inventory() -> void:
 	var agents: PackedInt32Array = sim.agents()
 	var saw_person := false
 	var saw_equipment := false
-	for i in range(0, agents.size(), 24):
+	for i in range(0, agents.size(), WorldView.AGENT_STRIDE):
 		if agents[i + 4] != 0: # Species::Person is the first enum value.
 			continue
 		var d: Dictionary = sim.inspect(agents[i])
@@ -412,7 +436,7 @@ func test_person_inspection_exposes_experience_sections() -> void:
 	var sim := SimHost.new()
 	sim.stage_demo(1)
 	var agents: PackedInt32Array = sim.agents()
-	for i in range(0, agents.size(), 24):
+	for i in range(0, agents.size(), WorldView.AGENT_STRIDE):
 		if agents[i + 4] != 0:
 			continue
 		var d: Dictionary = sim.inspect(agents[i])
@@ -585,7 +609,7 @@ func test_surface_traits_are_bounded_and_core_is_not_exposed() -> void:
 		check(not card.has("dispositions") and not card.has("core"), "setup does not expose the core pool")
 	sim.stage_demo(488)
 	var agents: PackedInt32Array = sim.agents()
-	for i in range(0, agents.size(), 24):
+	for i in range(0, agents.size(), WorldView.AGENT_STRIDE):
 		if agents[i + 4] != 0:
 			continue
 		var d: Dictionary = sim.inspect(agents[i])
@@ -890,10 +914,10 @@ func check(ok: bool, what: String) -> void:
 		failed += 1
 		print("  failed: %s" % what)
 
-## One agent row of the bridge's layout (lib.rs agents(), AGENT_STRIDE 23).
+## One agent row of the bridge's layout (lib.rs agents(), WorldView.AGENT_STRIDE).
 func _row(id: int, x: int, y: int, z: int, fx: int, fy: int, prog: int, pose := 1) -> PackedInt32Array:
 	var r := PackedInt32Array()
-	r.resize(23)
+	r.resize(WorldView.AGENT_STRIDE)
 	r[0] = id; r[1] = x; r[2] = y; r[3] = z; r[12] = fx; r[13] = fy; r[14] = prog; r[15] = pose
 	return r
 
@@ -902,17 +926,17 @@ func test_pick_uses_the_drawn_position() -> void:
 	# Walking from (10,10) to (11,10), a quarter of the way: drawn at x = 10.25 tiles.
 	var a := _row(7, 11, 10, 0, 10, 10, 250)
 	var drawn := Vector2(10.25 * 32 + 16, 10 * 32 + 16 - 8)
-	check(Rules.pick(a, 23, 0, drawn, 1.0) == 7, "a click on the drawn body picks them")
+	check(Rules.pick(a, WorldView.AGENT_STRIDE, 0, drawn, 1.0) == 7, "a click on the drawn body picks them")
 	var tile := Vector2(11 * 32 + 16, 10 * 32 + 16)
-	check(Rules.pick(a, 23, 0, tile, 1.0) == -1, "a click on the tile they are only entering does not")
+	check(Rules.pick(a, WorldView.AGENT_STRIDE, 0, tile, 1.0) == -1, "a click on the tile they are only entering does not")
 
 # #183: the pick radius is in screen pixels, so it is not tiny at 0.5x nor huge at 4x.
 func test_pick_radius_follows_the_zoom() -> void:
 	var a := _row(3, 5, 5, 0, 5, 5, 1000)
 	var c := Vector2(5 * 32 + 16, 5 * 32 + 8)
-	check(Rules.pick(a, 23, 0, c + Vector2(30, 0), 0.5) == 3, "30 world px is 15 screen px at 0.5x")
-	check(Rules.pick(a, 23, 0, c + Vector2(30, 0), 2.0) == -1, "30 world px is 60 screen px at 2x")
-	check(Rules.pick(a, 23, 1, c, 1.0) == -1, "never someone on another level")
+	check(Rules.pick(a, WorldView.AGENT_STRIDE, 0, c + Vector2(30, 0), 0.5) == 3, "30 world px is 15 screen px at 0.5x")
+	check(Rules.pick(a, WorldView.AGENT_STRIDE, 0, c + Vector2(30, 0), 2.0) == -1, "30 world px is 60 screen px at 2x")
+	check(Rules.pick(a, WorldView.AGENT_STRIDE, 1, c, 1.0) == -1, "never someone on another level")
 
 # #183: wheel zoom lands on whole-pixel levels and keeps the point under the pointer.
 func test_zoom_steps_are_whole_pixels() -> void:
@@ -1610,7 +1634,7 @@ func test_upper_storey_dimming_and_person_level_readout() -> void:
 	sim.stage_demo(1)
 	var agents: PackedInt32Array = sim.agents()
 	var checked_person := false
-	for i in range(0, agents.size(), 24):
+	for i in range(0, agents.size(), WorldView.AGENT_STRIDE):
 		if agents[i + 4] != 0:
 			continue
 		var d: Dictionary = sim.inspect(agents[i])
@@ -1892,7 +1916,7 @@ func test_music_moments_mourn_and_welcome() -> void:
 
 ## #290 item 3 (WP-08 8.8): the music hears what the people are doing, from the agents rows.
 func test_music_hears_activity() -> void:
-	var st := 25
+	var st := WorldView.AGENT_STRIDE
 	var rows := func(specs: Array) -> PackedInt32Array:
 		var a := PackedInt32Array()
 		a.resize(specs.size() * st)
@@ -1923,7 +1947,7 @@ func test_portrait_identity_key_and_real_ramp_colour() -> void:
 	var Portrait := preload("res://scripts/portrait.gd")
 	var a := []
 	var b := []
-	for k in 25:
+	for k in WorldView.AGENT_STRIDE:
 		a.append(0)
 		b.append(0)
 	a[7] = 3; a[8] = 4; a[9] = 2; a[11] = 5
@@ -1989,7 +2013,7 @@ func test_waiting_work_row() -> void:
 
 ## #290 (WP-08 8.8 work bustle): the valley at work lifts the tension layer, gently.
 func test_music_hears_work_bustle() -> void:
-	var st := 25
+	var st := WorldView.AGENT_STRIDE
 	var rows := func(specs: Array) -> PackedInt32Array:
 		var a := PackedInt32Array()
 		a.resize(specs.size() * st)
@@ -2443,7 +2467,7 @@ class _TagEntities extends RefCounted:
 	var person_heads := {}
 
 class _TagView extends RefCounted:
-	var AGENT_STRIDE := 25
+	var AGENT_STRIDE := WorldView.AGENT_STRIDE
 	var agents := PackedInt32Array()
 	var entities := _TagEntities.new()
 

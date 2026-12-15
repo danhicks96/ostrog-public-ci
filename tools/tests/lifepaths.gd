@@ -75,7 +75,7 @@ func _exercise() -> String:
 	app.view.refresh()
 	var a: PackedInt32Array = app.sim.agents()
 	var matched := false
-	for i in range(0,a.size(),25):
+	for i in range(0,a.size(),app.view.AGENT_STRIDE):
 		if a[i+4]==0 and app.sim.inspect(a[i]).has("vocation"):
 			matched = true
 			break
@@ -85,7 +85,7 @@ func _exercise() -> String:
 	var fig := Figure.new()
 	root.add_child(fig)
 	var current := PackedInt32Array()
-	current.resize(25)
+	current.resize(app.view.AGENT_STRIDE)
 	var log: Texture2D = app.view.field_art.prop("log")
 	if not log or log.get_width()!=128: return "Missing high-resolution log"
 	var data: Dictionary = app.view.assets.swaps

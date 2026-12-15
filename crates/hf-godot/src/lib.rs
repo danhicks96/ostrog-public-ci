@@ -256,7 +256,7 @@ pub(crate) fn relationship_lines_core(
     out
 }
 
-pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 25] {
+pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 26] {
     let lk = hf_sim::view::look::look(w, a);
     let carrying = w
         .items
@@ -324,6 +324,12 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
     } else {
         (a.from, (a.move_progress() * 1000.0) as i32)
     };
+    let mood = hf_sim::view::why::mood_band(a);
+    let mood_cue = if mood != 0 && a.stress >= hf_sim::systems::strain::threshold(a) - 0.1 {
+        5
+    } else {
+        i32::from(mood)
+    };
     [
         a.id.0 as i32,
         a.pos.x,
@@ -354,6 +360,7 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
         a.people.0 as i32,
         from.z,
         emote,
+        mood_cue,
     ]
 }
 
@@ -3767,14 +3774,14 @@ impl SimHost {
         out
     }
 
-    /// Agents, 24 ints each (the 23rd, P3, the person's species in the library; the 24th, #324,
-    /// from_z): id, x, y, z,
+    /// Agents, 26 ints each. In order, id, x, y, z,
     /// species, facing, body, skin, hair, hair_colour,
     /// clothing, clothing_colour, from_x, from_y, progress*1000, pose, child(0/1), injured,
     /// elder, equipment, work sound, band (0 none, 1 one of a band of strangers, 2 out
     /// raiding), people, from_z, emote (0 none, else an item kind + 1: the activity's tool,
-    /// #192) (pose: 0 idle, 1 walking, 2 working, 3 carrying, 4 sleeping, 5 sitting, 6 fighting,
-    /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating).
+    /// #192), mood cue (0 none, 1 miserable, 2 low, 3 content, 4 cheerful, 5 near breaking).
+    /// Poses are 0 idle, 1 walking, 2 working, 3 carrying, 4 sleeping, 5 sitting, 6 fighting,
+    /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating.
     #[func]
     fn agents(&self) -> PackedInt32Array {
         let mut out = PackedInt32Array::new();
@@ -4795,6 +4802,39 @@ mod tests {
     }
 
     #[test]
+    fn agent_row_carries_mood_band() {
+        use hf_sim::agents::Species;
+        use hf_sim::systems::strain::threshold;
+        use hf_sim::world::gen::GenParams;
+
+        let mut w = World::generate(485, GenParams::small());
+        let at = w.meta.founding_site;
+        for (mood, near_break, expected) in [(-0.5, false, 1), (0.1, false, 3), (0.1, true, 5)] {
+            let id = w.spawn_agent(Species::Person, at);
+            let i = w.agents.iter().position(|a| a.id == id).unwrap();
+            let a = &mut w.agents[i];
+            a.mood = mood;
+            a.stress = if near_break { threshold(a) - 0.05 } else { 0.0 };
+            let row = agent_row(&w, &w.agents[i], None);
+            assert_eq!(row[25], expected);
+            if near_break {
+                w.agents[i].stress = threshold(&w.agents[i]) - 0.1;
+                assert_eq!(agent_row(&w, &w.agents[i], None), row);
+                w.agents[i].stress -= 0.001;
+                let below = agent_row(&w, &w.agents[i], None);
+                assert_eq!(&row[..25], &below[..25]);
+                assert_eq!(below[25], 3);
+                w.agents[i].alive = false;
+                assert_eq!(agent_row(&w, &w.agents[i], Some(9))[25], 0);
+            }
+        }
+        let id = w.spawn_agent(Species::Wolf, at);
+        let i = w.agents.iter().position(|a| a.id == id).unwrap();
+        w.agents[i].stress = 1.0;
+        assert_eq!(agent_row(&w, &w.agents[i], None)[25], 0);
+    }
+
+    #[test]
     fn beast_shaped_eater_emits_animal_row_without_person_equipment() {
         let mut w = World::opening_world(485);
         let id = w.agents[0].id;
@@ -4813,7 +4853,7 @@ mod tests {
             };
         }
         let person = agent_row(&w, &w.agents[0], None);
-        assert_eq!(person.len(), 25);
+        assert_eq!(person.len(), 26);
         assert_eq!(person[4], hf_sim::agents::Species::Person as i32);
         assert_eq!(person[15], POSE_EAT);
         assert_eq!(person[19], -1, "eating still suppresses the spear");
