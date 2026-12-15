@@ -413,6 +413,7 @@ impl Realm {
             let parent_culture = self.sites[pid as usize].culture;
             let home = self.peoples[people as usize].homeland;
             let n = self.map_size.max(1);
+            // Diagonal steps cover both axes, so the longer offset sets the distance.
             let dx = (region % n).abs_diff(home % n);
             let dy = (region / n).abs_diff(home / n);
             let d = dx.max(dy);
