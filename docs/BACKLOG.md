@@ -282,7 +282,7 @@ Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An au
 
 ### OST-1537 · Verify the fire before drinking melted snow
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1369](https://github.com/danhicks96/ostrog-public-ci/pull/1369)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On seed 1333 at −20 °C a dry person beside a cold or submerged hearth went from 0.10 to 1.00 thirst satisfaction. Without the hearth it stayed at 0.10. Reuse the effective hearth state from OST-1535. Keep the ice threshold study (OST-608) and room heat (OST-843) separate.
 
@@ -5537,7 +5537,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-473 · Seeing a fire nearby is only a passing "saw fire" thought, never a problem the person is dealing with
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1367](https://github.com/danhicks96/ostrog-public-ci/pull/1367)
 
 Fire is the second most common hazard after water. Making it a personal problem lets rule 9's chain (problem → reaction → outcome → lesson) run for a second hazard, and lets warnings about it travel through `beliefs.rs:25-63` and a related item. Tracking issue: [#191](https://github.com/danhicks96/ostrog-public-ci/issues/191).
 
