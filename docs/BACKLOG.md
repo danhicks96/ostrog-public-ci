@@ -2992,27 +2992,33 @@ Part of a related item: presence is when the viewer last touched or looked at th
 
 ### OST-860 · There is no way to ask "what happened since I last looked?" except by unfocusing and refocusing the window
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#884](https://github.com/danhicks96/ostrog-public-ci/pull/884)
 
 Part of a related item. RimWorld's letters stay until read; DF's announcements can be reopened. The catch-up should be one click away. Tracking issue: [#399](https://github.com/danhicks96/ostrog-public-ci/issues/399).
 
 **Acceptance:** Test `tools/gd_test.gd::test_since_you_looked_button_opens_spans`. Clicking the bar opens `&"catchup"`. Clicking Yesterday displays the native card for the exact previous-day tick range. The click-only session opens it without a key or focus change.
 
+**Verification:** #884 opened Catch Up by mouse at 1280 × 720 and checked the native Yesterday interval.
+
 ### OST-861 · A viewer who only ever glances never gets a summary of the day, because nothing opens one by itself
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#890](https://github.com/danhicks96/ostrog-public-ci/pull/890)
 
 Part of a related item. RimWorld's letters arrive on their own and wait at the screen edge; a pure watcher should get the day's life changes the same way, never as a pause. Tracking issue: [#401](https://github.com/danhicks96/ostrog-public-ci/issues/401).
 
 **Acceptance:** Test `tools/gd_test.gd::test_dawn_letter_stacks_and_never_pauses` with a quiet native card and three distinct days of native news. Play three days at 10× in the Linux client. Leave three dated letters waiting, with no change in speed and no panel opening by itself. Click the oldest to read its original day, then leave the other two waiting.
 
+**Verification:** #898 observed three letters over three days at 10× with no pause or automatic panel opening.
+
 ### OST-865 · A feed line you missed is gone for good: there is no log to scroll back through
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#891](https://github.com/danhicks96/ostrog-public-ci/pull/891)
 
 Part of OST-152. RimWorld's message log and DF's announcements list let you read what you missed. Tracking issue: [#411](https://github.com/danhicks96/ostrog-public-ci/issues/411).
 
 **Acceptance:** Test `tools/gd_test.gd::test_feed_log_scrolls_and_filters` (450 pushed rows keep 400; the "lives and deaths" filter keeps the `died` and `born` rows; a name search keeps rows naming that person). Done when the click-only session can open it and jump to a line's place.
+
+**Verification:** #898 checked the 400-row limit, scrolling and a mouse jump to a logged place at 1280 × 720.
 
 ### OST-866 · Nobody can say headlessly what a glance shows: sample the director's frame and count who is visibly busy
 
@@ -3418,11 +3424,13 @@ Part of OST-135. DF lets you go from a tomb to the figure buried in it. Tracking
 
 ### OST-142 · In History, year 3 is a line of counts with nothing behind it
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#881](https://github.com/danhicks96/ostrog-public-ci/pull/881)
 
 Part of OST-141. DF's legends let you open any year; a watcher should be able to. Tracking issue: [#59](https://github.com/danhicks96/ostrog-public-ci/issues/59).
 
 **Acceptance:** Test `tools/gd_test.gd::test_history_year_expands_and_pages` (a built two-page year shows page 1 and a "later" link; following it shows page 2). Done when a seed 5 day-600 save shows year 1's record.
+
+**Verification:** #898 opened Year 1 from a seed 5, day 600 save on Linux and read 345 lines across 12 pages.
 
 ### OST-143 · A year's record mixes deaths with buildings and dreams: there is no way to read only the lives
 
@@ -3672,11 +3680,13 @@ Inner life. A baby does not take in news of a death, and a dark account makes th
 
 ### OST-513 · Nothing reports what a siege, a flood or a capture left in people: add a `crisis_census` of mood, stress and thoughts before and after each one
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#887](https://github.com/danhicks96/ostrog-public-ci/pull/887)
 
 Inner life. Each slice after this one claims that a crisis now leaves a mark; this census is how the claim is checked, before and after. Tracking issue: [#129](https://github.com/danhicks96/ostrog-public-ci/issues/129).
 
 **Acceptance:** Test `crates/hf-sim/tests/sieges.rs::the_crisis_census_sees_a_capture`: a staged siege that carries off one person with a partner; the census helper (a `pub fn` in the example's shared module or in `crates/hf-sim/src/view/`) reports that partner as kin of the captive. Measured: seeds 1-5 at 700 days, tables pasted into the tracking item as the baseline. Not a sim change.
+
+**Verification:** The five seed tables on #129 cover 700 days each at `30083cb1` with 210, 168, 207, 160 and 206 distinct record numbers. The capture regression passed again on Linux at `71cb1292`.
 
 ### OST-514 · A partner who sees someone carried off by a host feels a passing fear of 0.45 at most: kin who see a capture are struck by it, with a thought that lasts until they come home
 
@@ -5611,15 +5621,17 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-473 · Seeing a fire nearby is only a passing "saw fire" thought, never a problem the person is dealing with
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1367](https://github.com/danhicks96/ostrog-public-ci/pull/1367)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1367](https://github.com/danhicks96/ostrog-public-ci/pull/1367)
 
 Fire is the second most common hazard after water. Making it a personal problem lets rule 9's chain (problem → reaction → outcome → lesson) run for a second hazard, and lets warnings about it travel through `beliefs.rs:25-63` and a related item. Tracking issue: [#191](https://github.com/danhicks96/ostrog-public-ci/issues/191).
 
 **Acceptance:** Test: `crates/hf-sim/tests/hazards.rs::a_fire_nearby_is_a_personal_problem`. A person 4 tiles from a lit fire holds an open `Fire` problem and a `Fire` observation. One 10 tiles away does not. Done when the test passes.
 
+**Verification:** Direct sightings landed at `aca5443a`. Sleep, blindness, walls, levels and multiple fires are covered. Learning remains OST-474 and selection of a response target is separate.
+
 ### OST-474 · Escaping a fire or being burned by it teaches nothing, while escaping water does
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 This closes the second hazard loop. Someone who fled a fire, or was burned beating it out, carries a lesson that later choices (OST-449's pattern) and tellings (OST-453) can use. Tracking issue: [#192](https://github.com/danhicks96/ostrog-public-ci/issues/192).
 
