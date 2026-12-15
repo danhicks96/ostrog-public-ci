@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4452 strings (click to open)</summary>
+<details><summary>4454 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3917,46 +3917,46 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1767 | work busy |
 | systems/decide.rs:1769 | work not planned |
 | systems/decide.rs:1771 | working |
-| systems/decide.rs:1828 | found |
-| systems/decide.rs:1828 | no_path |
-| systems/decide.rs:1833 | no path |
-| systems/decide.rs:1843 | started |
-| systems/decide.rs:1941 | ran toward {name}'s cry |
-| systems/decide.rs:1943 | their child cried out |
-| systems/decide.rs:1945 | someone dear to them cried out |
-| systems/decide.rs:2466 | no way there they know of |
-| systems/decide.rs:2468 | in the flood's way |
-| systems/decide.rs:2474 | found no way there lately |
-| systems/decide.rs:2666 | recent failed approach |
-| systems/decide.rs:2667 | the ground there is under water |
-| systems/decide.rs:2668 | someone else is already at it |
-| systems/decide.rs:2671 | off work since they broke down |
-| systems/decide.rs:2673 | weighs nothing now |
-| systems/decide.rs:2702 | target |
-| systems/decide.rs:2702 | aim |
-| systems/decide.rs:2702 | belief |
-| systems/decide.rs:2703 | duration_ticks |
-| systems/decide.rs:2703 | risk |
-| systems/decide.rs:2703 | rejected |
-| systems/decide.rs:2704 | base |
-| systems/decide.rs:2704 | emotion |
-| systems/decide.rs:2704 | gate |
-| systems/decide.rs:2704 | learned |
-| systems/decide.rs:2704 | fear |
-| systems/decide.rs:2705 | mood |
-| systems/decide.rs:2705 | temperament |
-| systems/decide.rs:2705 | vocation |
-| systems/decide.rs:2705 | terms |
-| systems/decide.rs:2705 | recall |
-| systems/decide.rs:4170 | hunger |
-| systems/decide.rs:4175 | thirst |
-| systems/decide.rs:4180 | tiredness |
-| systems/decide.rs:4185 | days of food in store |
-| systems/decide.rs:4191 | exposed to rain |
-| systems/decide.rs:4193 | night near with no bed or roof |
-| systems/decide.rs:4199 | arrival urge |
-| systems/decide.rs:4204 | leisure weight |
-| systems/decide.rs:4213 | nothing |
+| systems/decide.rs:1831 | found |
+| systems/decide.rs:1831 | no_path |
+| systems/decide.rs:1836 | no path |
+| systems/decide.rs:1846 | started |
+| systems/decide.rs:1944 | ran toward {name}'s cry |
+| systems/decide.rs:1946 | their child cried out |
+| systems/decide.rs:1948 | someone dear to them cried out |
+| systems/decide.rs:2469 | no way there they know of |
+| systems/decide.rs:2471 | in the flood's way |
+| systems/decide.rs:2477 | found no way there lately |
+| systems/decide.rs:2669 | recent failed approach |
+| systems/decide.rs:2670 | the ground there is under water |
+| systems/decide.rs:2671 | someone else is already at it |
+| systems/decide.rs:2674 | off work since they broke down |
+| systems/decide.rs:2676 | weighs nothing now |
+| systems/decide.rs:2705 | target |
+| systems/decide.rs:2705 | aim |
+| systems/decide.rs:2705 | belief |
+| systems/decide.rs:2706 | duration_ticks |
+| systems/decide.rs:2706 | risk |
+| systems/decide.rs:2706 | rejected |
+| systems/decide.rs:2707 | base |
+| systems/decide.rs:2707 | emotion |
+| systems/decide.rs:2707 | gate |
+| systems/decide.rs:2707 | learned |
+| systems/decide.rs:2707 | fear |
+| systems/decide.rs:2708 | mood |
+| systems/decide.rs:2708 | temperament |
+| systems/decide.rs:2708 | vocation |
+| systems/decide.rs:2708 | terms |
+| systems/decide.rs:2708 | recall |
+| systems/decide.rs:4173 | hunger |
+| systems/decide.rs:4178 | thirst |
+| systems/decide.rs:4183 | tiredness |
+| systems/decide.rs:4188 | days of food in store |
+| systems/decide.rs:4194 | exposed to rain |
+| systems/decide.rs:4196 | night near with no bed or roof |
+| systems/decide.rs:4202 | arrival urge |
+| systems/decide.rs:4207 | leisure weight |
+| systems/decide.rs:4216 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4748,6 +4748,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/causes.rs:115 |   and before that, nothing the region knows. /  |
 | view/day_shape.rs:78 | unknown |
 | view/day_shape.rs:79 | {name}:{goal} |
+| view/day_shape.rs:96 | work busy |
+| view/day_shape.rs:96 | work not planned |
 | view/director.rs:84 | settlement |
 | view/director.rs:84 | the settlement |
 | view/director.rs:85 | people |
