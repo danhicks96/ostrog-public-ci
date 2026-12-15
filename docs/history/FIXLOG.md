@@ -75,6 +75,15 @@ existing state and changes no sleep decisions or saved fields.
 Guards include `room_phrase_reads_the_room` and
 `test_person_inspection_shows_their_room`.
 
+## 2026-12-15 — Name the wait after a failed start (#465)
+
+A cook who could not book the hearth or plan a meal appeared to be resting.
+The same 40 ticks now show as waiting. The report still attributes the
+time to the failed start and separates a busy station from missing
+information. A busy station still leaves the order's failure count alone.
+Existing pauses retain the description recorded in the save.
+
+Guarded by `a_busy_or_unplannable_cook_order_is_a_wait`.
 ## 2026-12-15 — Send each person's mood with the drawing data (#209)
 
 Inspection could describe a person's mood but the renderer never received

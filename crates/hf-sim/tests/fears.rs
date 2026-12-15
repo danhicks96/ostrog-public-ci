@@ -466,10 +466,17 @@ fn the_starving_still_fish_the_ice_and_say_they_were_afraid() {
         assert_eq!(chosen.fear, 1.0, "not held back: {chosen:?}");
         assert!(!c.because.join("; ").contains("afraid x"));
         if n == 0 {
-            assert!(matches!(
+            // No place to stand on the bank. A failed start is a wait, before
+            // anyone has set out on the ice or completed a fishing action.
+            assert_eq!(
                 w.agents[seer].activity,
-                Activity::Loitering { .. }
-            ));
+                Activity::Staying {
+                    why: hf_sim::mind::Stay::Waiting,
+                    ticks_left: 40,
+                }
+            );
+            assert_eq!(w.designations[0].failures, 1);
+            assert!(w.reservations.held_by(id).is_empty());
             assert!(!w.events.pending.iter().any(|e| matches!(&e.kind,
                 EventKind::Chose{agent, because, ..} if *agent==id && because.contains("though afraid"))));
             w.grid = bank.clone();

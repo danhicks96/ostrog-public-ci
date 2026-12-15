@@ -201,7 +201,7 @@ no neighbours. With `--opening` they use Classic arrival. For the new-game defau
 | Command | Options (defaults) | What it does |
 |---|---|---|
 | `run` | `--policy baseline`, `--policy previous`, `--policy v3` or `--policy enhanced` (see [decision policies](AUTONOMY.md)), `--seed 1`, `--ticks 28800` (one game-day) or `--days N`, `--opening`, `--small`, `--save PATH`, `--agents 0`, `--engine steady\|relentless\|whimsical`, `--debug-log PATH` (or env `OSTROG_DEBUG_LOG`: JSON Lines, a header then every decision with its scored options, failed and abandoned plans, and a counter line per game day; 32 MiB cap, then `PATH.1`) | generate a world, run it, print plan failures, open designations, structures, ledger drift, every agent's needs and activity (`STUCK` lines for anyone in one activity over 6,000 ticks), event tallies, digest and ms per tick. With `--agents 0` the world is empty. |
-| `soak` | `--seed 1`, `--days 600`, `--agents 12`, `--csv PATH`, `--ring DIR`, `--save-days 5`, `--opening`, `--wizard-opening` (Missing Seven, Life paths, 5,000 earlier years), `--policy baseline` or `--policy enhanced` (wizard only), `--peoples N` (with `--opening`), `--provision` (without `--opening`: a day's meals each midnight, as `profile --provision`; #369), `--engine steady\|relentless\|whimsical` (which deity paces the soaked world; default steady; #1505), `--alive` (samples the director every 600 ticks and prints [resident measures](../crates/hf-cli/README.md#resident-measures) with available targets. With `--csv`, also writes `STEM.alive.csv` every 30 days and at the end) | long run with per-day metrics (tick p50/p99, stalled people, plan failures, leases expired, ledger drift, memories, chronicle rows, RSS) and a final threshold report; `--peoples` also prints a tally of the peoples' events |
+| `soak` | `--seed 1`, `--days 600`, `--agents 12`, `--csv PATH`, `--ring DIR`, `--save-days 5`, `--opening`, `--wizard-opening` (Missing Seven, Life paths, 5,000 earlier years), `--policy baseline` or `--policy enhanced` (wizard only), `--peoples N` (with `--opening`), `--provision` (without `--opening`: a day's meals each midnight, as `profile --provision`; #369), `--engine steady\|relentless\|whimsical` (which deity paces the soaked world; default steady; #1505), `--alive` (runs the camera director read-only, samples it every 600 ticks and prints `ALIVE key value` lines; OST-868) | long run with per-day metrics (tick p50/p99, stalled people, plan failures, leases expired, ledger drift, memories, chronicle rows, RSS) and a final threshold report; `--peoples` also prints a tally of the peoples' events |
 | `weather` | `--seed 1`, `--days 30` | sky and season changes per day, to find a rainy or snowy hour for a shot |
 | `profile` | `--seed 1`, `--days 60`, `--agents 12`, `--spike-ms 5`, `--provision`, `--mixed` | per-system tick timings and which systems own the spikes; `--provision` stocks meals for the whole party so the load stays at its size, `--mixed` makes the party of every kind at once |
 | `director` | `--seed 7`, `--start 288000`, `--every 1200`, `--frames 30`, `--agents 12` | the camera director's suggestion at each frame, with who is in frame |
@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4458 strings (click to open)</summary>
+<details><summary>4460 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3914,46 +3914,46 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1767 | work busy |
 | systems/decide.rs:1769 | work not planned |
 | systems/decide.rs:1771 | working |
-| systems/decide.rs:1828 | found |
-| systems/decide.rs:1828 | no_path |
-| systems/decide.rs:1833 | no path |
-| systems/decide.rs:1843 | started |
-| systems/decide.rs:1941 | ran toward {name}'s cry |
-| systems/decide.rs:1943 | their child cried out |
-| systems/decide.rs:1945 | someone dear to them cried out |
-| systems/decide.rs:2466 | no way there they know of |
-| systems/decide.rs:2468 | in the flood's way |
-| systems/decide.rs:2474 | found no way there lately |
-| systems/decide.rs:2652 | recent failed approach |
-| systems/decide.rs:2653 | the ground there is under water |
-| systems/decide.rs:2654 | someone else is already at it |
-| systems/decide.rs:2657 | off work since they broke down |
-| systems/decide.rs:2659 | weighs nothing now |
-| systems/decide.rs:2688 | target |
-| systems/decide.rs:2688 | aim |
-| systems/decide.rs:2688 | belief |
-| systems/decide.rs:2689 | duration_ticks |
-| systems/decide.rs:2689 | risk |
-| systems/decide.rs:2689 | rejected |
-| systems/decide.rs:2690 | base |
-| systems/decide.rs:2690 | emotion |
-| systems/decide.rs:2690 | gate |
-| systems/decide.rs:2690 | learned |
-| systems/decide.rs:2690 | fear |
-| systems/decide.rs:2691 | mood |
-| systems/decide.rs:2691 | temperament |
-| systems/decide.rs:2691 | vocation |
-| systems/decide.rs:2691 | terms |
-| systems/decide.rs:2691 | recall |
-| systems/decide.rs:4156 | hunger |
-| systems/decide.rs:4161 | thirst |
-| systems/decide.rs:4166 | tiredness |
-| systems/decide.rs:4171 | days of food in store |
-| systems/decide.rs:4177 | exposed to rain |
-| systems/decide.rs:4179 | night near with no bed or roof |
-| systems/decide.rs:4185 | arrival urge |
-| systems/decide.rs:4190 | leisure weight |
-| systems/decide.rs:4199 | nothing |
+| systems/decide.rs:1831 | found |
+| systems/decide.rs:1831 | no_path |
+| systems/decide.rs:1836 | no path |
+| systems/decide.rs:1846 | started |
+| systems/decide.rs:1944 | ran toward {name}'s cry |
+| systems/decide.rs:1946 | their child cried out |
+| systems/decide.rs:1948 | someone dear to them cried out |
+| systems/decide.rs:2469 | no way there they know of |
+| systems/decide.rs:2471 | in the flood's way |
+| systems/decide.rs:2477 | found no way there lately |
+| systems/decide.rs:2655 | recent failed approach |
+| systems/decide.rs:2656 | the ground there is under water |
+| systems/decide.rs:2657 | someone else is already at it |
+| systems/decide.rs:2660 | off work since they broke down |
+| systems/decide.rs:2662 | weighs nothing now |
+| systems/decide.rs:2691 | target |
+| systems/decide.rs:2691 | aim |
+| systems/decide.rs:2691 | belief |
+| systems/decide.rs:2692 | duration_ticks |
+| systems/decide.rs:2692 | risk |
+| systems/decide.rs:2692 | rejected |
+| systems/decide.rs:2693 | base |
+| systems/decide.rs:2693 | emotion |
+| systems/decide.rs:2693 | gate |
+| systems/decide.rs:2693 | learned |
+| systems/decide.rs:2693 | fear |
+| systems/decide.rs:2694 | mood |
+| systems/decide.rs:2694 | temperament |
+| systems/decide.rs:2694 | vocation |
+| systems/decide.rs:2694 | terms |
+| systems/decide.rs:2694 | recall |
+| systems/decide.rs:4159 | hunger |
+| systems/decide.rs:4164 | thirst |
+| systems/decide.rs:4169 | tiredness |
+| systems/decide.rs:4174 | days of food in store |
+| systems/decide.rs:4180 | exposed to rain |
+| systems/decide.rs:4182 | night near with no bed or roof |
+| systems/decide.rs:4188 | arrival urge |
+| systems/decide.rs:4193 | leisure weight |
+| systems/decide.rs:4202 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4755,6 +4755,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/causes.rs:115 |   and before that, nothing the region knows. /  |
 | view/day_shape.rs:78 | unknown |
 | view/day_shape.rs:79 | {name}:{goal} |
+| view/day_shape.rs:96 | work busy |
+| view/day_shape.rs:96 | work not planned |
 | view/director.rs:84 | settlement |
 | view/director.rs:84 | the settlement |
 | view/director.rs:85 | people |
