@@ -417,6 +417,7 @@ fn an_unusable_fire_cannot_outscore_a_dry_kitchen() {
     w.ensure_nav();
     for policy in [
         hf_sim::policy::DecisionPolicy::baseline(),
+        hf_sim::policy::DecisionPolicy::v3(),
         hf_sim::policy::DecisionPolicy::enhanced(),
     ] {
         let mut sim = w.clone();

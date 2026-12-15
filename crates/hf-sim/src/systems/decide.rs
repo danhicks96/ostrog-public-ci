@@ -2651,7 +2651,11 @@ fn choose(
             .or_else(|| {
                 let d = job.get()?;
                 if d.kind == crate::work::DesignationKind::Cook {
-                    crate::work::planner::cooking_hearth(w, d.pos).err()
+                    // Check a present fire here. A missing station still follows
+                    // the policy's planning path, including late failure on replay.
+                    crate::work::planner::hearth_at(w, d.pos)?
+                        .hearth_status(&w.grid)
+                        .err()
                 } else {
                     None
                 }
