@@ -224,6 +224,14 @@ Tracking issue: [#1115](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** When a daughter settlement inherits the homeland culture, use the larger absolute coordinate difference from the homeland. Check both directions on each axis and all diagonals just below, at and above the cutoff. Keep nearby sites and already distinct parent cultures intact. Verify the founding record, deterministic replay, saved worlds and stable historical IDs.
 
+### OST-1530 · Compare available work with taking a break
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). Retain the wider measurement in OST-310.
+
+**Acceptance:** After the stale haul and annex fixes, follow actual decisions through planning and execution. Check what the person knew, could reach and had time and materials to do. Isolate the score term or planning failure before changing weights. Post before and after work, standing and best work to Loiter ratios from `work_supply` for seeds 5 and 8 over 120 days each. On each seed industrious people must work more and stand less, with both shares for the low industry group within two percentage points. Preserve ordinary rest.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
