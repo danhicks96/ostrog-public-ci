@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-15 — Keep the reason for a building order (#295)
+
+The hourly planner now keeps up to 64 recent suggestions per community.
+Each names the work, place, need and original posting time. The planner
+records only orders it actually made. For example, the first roof can still
+be needed when every wall stands. A table that has to wait for that roof
+has no suggestion yet. Finishing or dropping an order retires the suggestion
+at the next planning pass. Moving camp clears the list.
+
+Older saves start with an empty list. A populated list changes the saved
+digest. Replaying the same seed 5 save with only that list left out of the
+comparison preserved the orders, ID sequence and rest of the simulation.
+The order list still drives work. Choosing whether to adopt a suggestion
+under D137 comes later.
+
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
 A neighbour behind a wall could remember seeing a breakdown and lower their
