@@ -264,6 +264,14 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 **Acceptance:** Show the existing 40-tick wait after a failed plan or lease as waiting. Test both failures and an available job. Preserve the cooldown, failure count, reservations and the distinction between a busy resource and a plan that could not be made. Keep the time attributed to the original failure in the report. Check that a blocked walk and voluntary rest stay distinct. Keep the integrated checks on OST-283 and OST-810.
 
+### OST-1542 · Choose a fire the resident can locate
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 191, tick 9600, 247e6873 plus the direct sighting in #1367. The resident at (30,30,2) observed the fire at (30,34,2) and chose to fight the nearer fire at (28,30,2), unseen behind a wall. The same resident offered to flee from the hidden fire. Removing the hidden fire restored the visible target. In a separate run a blind resident with no previous knowledge went straight to the exact tile and put out the fire.
+
+**Acceptance:** Compare no fire, open sight, a wall, two competing fires, complete loss of sight and another level. Only use evidence the resident actually has for a precise target. A hidden nearer flame cannot displace a visible one. Keep a valid warning or remembered location distinct from seeing an active fire. Check the actual first decision, route and outcome including changes en route. Preserve burns, choice of response, existing firefighting checks and recorder parity. Direct sightings are tracked in OST-473. Lessons after a response are tracked in OST-474.
+
 ### OST-1535 · Check the cook's hearth when water reaches it
 
 **Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1340](https://github.com/danhicks96/ostrog-public-ci/pull/1340)
