@@ -216,6 +216,14 @@ Tracking issue: [#1114](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 **Acceptance:** In generated history and each later year, resolve every living named resident of a lost settlement once, including late war and beast losses. Move them to a surviving parent or record a homeless death that year. Test simultaneous endings, destination validity and previously dead residents. Check dates and places in Legends, replay, saved worlds and stable historical IDs.
 
+### OST-1529 · Measure culture splits equally in every direction
+
+**Milestone:** Integrated acceptance · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#1115](https://github.com/danhicks96/ostrog-public-ci/issues/1115).
+
+**Acceptance:** When a daughter settlement inherits the homeland culture, use the larger absolute coordinate difference from the homeland. Check both directions on each axis and all diagonals just below, at and above the cutoff. Keep nearby sites and already distinct parent cultures intact. Verify the founding record, deterministic replay, saved worlds and stable historical IDs.
+
 ## Milestones and parallel work
 
 The milestone labels group related work; they do not promise a release date. Each entry names its own acceptance checks. Pending ports and dependent entries are not open for duplicate work.
