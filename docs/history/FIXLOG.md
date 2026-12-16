@@ -60,6 +60,12 @@ Field 26 carries the first strongest thought by absolute weight. A magnitude
 below 0.25 gives zero, as do animals and the dead. Otherwise the value is the
 thought kind plus one. Mood stays at field 25. Load the extension and the
 client scripts together because each row now has 27 fields.
+## 2026-12-15 — Show mood at a person's feet (OST-488, #213)
+
+A small oval beneath each person shows their mood on both sets of figures.
+The four colours differ in brightness. Near a breakdown the lowest band
+pulses. The setting starts on and can be switched off without changing the
+simulation. Reusing a figure clears its old pulse.
 
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
