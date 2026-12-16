@@ -294,7 +294,16 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     rot,
                     kept_by: None,
                 });
-                // The lease covered the source stack; the carried split is ours by possession.
+                // The lease stays on the source. The completed pickup records the actual
+                // piece in hand, even if the remaining stack disappears before cooking.
+                if w.designations[dix].kind == DesignationKind::Cook {
+                    if let Activity::Working { plan } = &mut w.agents[i].activity {
+                        plan.steps[plan.cursor] = Step::PickUp {
+                            item: nid,
+                            count: take,
+                        };
+                    }
+                }
             }
             w.agents[i].skills.practise(Skill::Hauling, 0.02);
             advance(w, i);
@@ -461,6 +470,18 @@ pub fn run(w: &mut World, i: usize) -> bool {
             ) && !near3(here, dpos)
             {
                 return abort(w, i, "not at the site");
+            }
+            // At the site, before any progress, practice or completion on this tick.
+            // A new fire in the same place does not inherit the old station lease.
+            if w.designations[dix].kind == DesignationKind::Cook {
+                match crate::work::planner::cooking_hearth(w, dpos) {
+                    Err(reason) => return abort(w, i, reason),
+                    Ok(id) if station != Some(id) => return abort(w, i, "the hearth has changed"),
+                    _ => {}
+                }
+                if carried_ingredient(w, i).is_none() {
+                    return abort(w, i, "the ingredient is gone");
+                }
             }
             if !w.designations[dix].materials_complete() {
                 return abort(w, i, "materials missing");
@@ -881,6 +902,22 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Haul | DesignationKind::Sweep(_) => Skill::Hauling,
         _ => Skill::Construction,
     }
+}
+
+// Older split plans may identify only the original stack. If the cook cannot
+// prove custody of the planned item, leave their other food alone and replan.
+fn carried_ingredient(w: &World, i: usize) -> Option<usize> {
+    let cook = &w.agents[i];
+    let Activity::Working { plan } = &cook.activity else {
+        return None;
+    };
+    let selected = plan.steps.iter().find_map(|step| match step {
+        Step::PickUp { item, .. } => Some(*item),
+        _ => None,
+    })?;
+    w.items.iter().position(|it| {
+        it.id == selected && it.place == ItemPlace::Carried(cook.id) && it.kind.is_cookable()
+    })
 }
 
 fn advance(w: &mut World, i: usize) {
@@ -2089,28 +2126,7 @@ fn apply_effect(
             // rabbit on a stick is a meal (FIXLOG 2026-10-20 #172, C62, the maintainer's call; it took
             // "2", which was 1 when one was carried). The food is what the plan picked up, not
             // the first cookable thing in hand.
-            let planned = match &w.agents[i].activity {
-                Activity::Working { plan } => plan.steps.iter().find_map(|s| match s {
-                    crate::work::Step::PickUp { item, .. } => w
-                        .items
-                        .iter()
-                        .find(|it| it.id == *item)
-                        .map(|it| (it.kind, it.material)),
-                    _ => None,
-                }),
-                _ => None,
-            };
-            let carried = |it: &crate::items::Item| {
-                it.place == ItemPlace::Carried(who) && it.kind.is_cookable()
-            };
-            if let Some(ix) = w
-                .items
-                .iter()
-                .position(|it| {
-                    carried(it) && planned.is_none_or(|(k, m)| it.kind == k && it.material == m)
-                })
-                .or_else(|| w.items.iter().position(carried))
-            {
+            if let Some(ix) = carried_ingredient(w, i) {
                 let id = w.items[ix].id;
                 // The meal remembers what went into it (C34).
                 let of = crate::world::material::food_of(w.items[ix].kind);
@@ -2147,8 +2163,9 @@ fn apply_effect(
                         item: mid,
                     },
                 );
+            } else {
+                return false;
             }
-            let _ = station;
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
         DesignationKind::Snare => crate::traps::set(w, i, d.pos),

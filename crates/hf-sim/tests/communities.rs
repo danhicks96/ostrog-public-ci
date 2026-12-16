@@ -252,11 +252,16 @@ fn a_neighbours_queue_cannot_meet_local_needs() {
     w.meta.tick += TICKS_PER_HOUR;
     w.rebuild_caches();
     w.ensure_nav();
-    let plan = |mut w: World, owner: Option<CommunityId>| {
+    let plan = |mut w: World, owner: Option<CommunityId>, usable: bool| {
         if let Some(cid) = owner {
             for (kind, n) in [(D::Cook, 2), (D::Fish, 1), (D::Chop, 6), (D::Haul, 6)] {
                 for k in 0..n {
-                    let pos = other.offset(4 + k, 4, 0);
+                    // Hold the kitchen fixed while changing only the queue owner.
+                    let pos = if kind == D::Cook && usable {
+                        home.offset(-3, -3, 0)
+                    } else {
+                        other.offset(4 + k, 4, 0)
+                    };
                     if kind == D::Haul {
                         w.create_item(ItemKind::Root, 1, ItemPlace::Ground(pos), 0.5, "test");
                     }
@@ -279,8 +284,13 @@ fn a_neighbours_queue_cannot_meet_local_needs() {
                 .count()
         })
     };
-    let free = plan(w.clone(), None);
+    let free = plan(w.clone(), None, true);
     assert!(free.iter().all(|n| *n > 0), "{free:?}");
-    assert_eq!(plan(w.clone(), Some(first)), free);
-    assert_eq!(plan(w, Some(second)), [0; 4]);
+    assert_eq!(plan(w.clone(), Some(first), true), free);
+    assert_eq!(plan(w.clone(), Some(second), true), [0; 4]);
+
+    // The original orders on empty ground cannot cook. A missing kitchen
+    // leaves cooking demand open even when this community owns the orders.
+    assert_eq!(plan(w.clone(), Some(first), false), free);
+    assert_eq!(plan(w, Some(second), false), [free[0], 0, 0, 0]);
 }

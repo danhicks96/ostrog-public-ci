@@ -1450,7 +1450,9 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let hearth = w
         .structures
         .iter()
-        .find(|s| s.kind == StructureKind::Hearth && s.progress >= 1.0 && here.holds(s.pos))
+        .find(|s| {
+            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
+        })
         .map(|s| s.pos);
     let raw = w
         .items
@@ -1461,7 +1463,11 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let meals = count_kind(w, &here, ItemKind::Meal);
     if let Some(hp) = hearth {
         let cooks_open = open_orders(w, cid)
-            .filter(|d| d.kind == DesignationKind::Cook)
+            // Blocked orders can resume later, but cannot fill the quota at a dry fire.
+            .filter(|d| {
+                d.kind == DesignationKind::Cook
+                    && crate::work::planner::cooking_hearth(w, d.pos).is_ok()
+            })
             .count() as u32;
         // Winter grows nothing: from autumn on, cook for the five dark days ahead.
         let season = crate::time::Calendar::from_tick(w.meta.tick).season;
