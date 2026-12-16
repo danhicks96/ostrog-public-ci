@@ -27,6 +27,17 @@ it was taken. New worlds' histories differ from here on.
 
 `those_who_lose_a_settlement_are_the_ones_who_remember_it` runs two 800-year
 histories and finds no story naming its own tellers as the foe.
+## 2026-12-16 — A widow or widower can marry again (#1450)
+
+In the history before arrival and in the realm's years after it, no death
+cleared the survivor's partner, and only figures without a partner could
+marry. Each death of a married figure took the survivor out of the pool for
+good. A dead partner now counts as none, for marrying and for who may have a
+child; the record of who was married to whom is kept. Histories differ from
+here on.
+
+`the_widowed_can_marry_again` runs eight 800-year histories and finds someone
+married twice.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 

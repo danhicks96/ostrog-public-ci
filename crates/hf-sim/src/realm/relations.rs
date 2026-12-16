@@ -378,11 +378,11 @@ fn marriages(realm: &mut Realm, out: &mut Vec<RealmEvent>) {
         }
         let index = singles.get_or_insert_with(|| {
             let mut m: std::collections::BTreeMap<u32, Vec<u32>> = Default::default();
-            for f in realm
-                .figures
-                .iter()
-                .filter(|f| f.alive() && f.partner.is_none() && (18..46).contains(&f.age(year)))
-            {
+            for f in realm.figures.iter().filter(|f| {
+                f.alive()
+                    && super::figures::living_partner(&realm.figures, f.id).is_none()
+                    && (18..46).contains(&f.age(year))
+            }) {
                 m.entry(f.site).or_default().push(f.id);
             }
             m
