@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
+
+A save's hashes show only that its files match each other. One whose craft
+order named an id past the end of the recipe table loaded, then panicked at
+the planner on the next tick. Loading now refuses it, so the previous
+generation is tried as for any other unreadable save.
+
+`a_save_naming_an_unknown_recipe_is_refused` writes a good and a bad save and
+reads both back.
 ## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
 
 `ostrog soak --opening --peoples N` never ran the wizard's check, so it
@@ -7,6 +16,17 @@ soaked worlds the game would not create, such as one with no peoples at all.
 It now refuses them with the wizard's message.
 
 `soak_refuses_the_peoples_counts_the_wizard_refuses` covers both limits.
+## 2026-12-16 — Those who lose a settlement are the ones who remember it (#1449)
+
+In the history before arrival, a taken settlement took on the takers' culture
+before the year's stories were told. Its lament was filed under the conquerors,
+and the grudge read as one against themselves and was dropped, so no people
+ever held a grudge for a lost home. A realm whose seat fell had its defeat
+misfiled the same way. Stories now use the culture each settlement held before
+it was taken. New worlds' histories differ from here on.
+
+`those_who_lose_a_settlement_are_the_ones_who_remember_it` runs two 800-year
+histories and finds no story naming its own tellers as the foe.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
@@ -24,6 +44,28 @@ hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
 neighbour sends a band only after the new-party grace, and the deity
 answers something of the valley. A guard fails the run if any long quiet
 answers before the new party's fifth day.
+## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
+
+People start with a full need for recreation. It falls to zero over 30
+waking hours and holds steady through sleep. It has no effect yet on
+mood or which job a person chooses.
+
+Old saves load with full recreation. A full value takes no space, so
+opening an old save keeps its digest. Once someone has spent time awake
+the saved value changes the digest. In a two-person seed 466 replay, all
+previous fields still matched through 1,201 ticks and a reload.
+## 2026-12-15 — Carry a person's strongest thought in the display row (OST-486, #210)
+
+Field 26 carries the first strongest thought by absolute weight. A magnitude
+below 0.25 gives zero, as do animals and the dead. Otherwise the value is the
+thought kind plus one. Mood stays at field 25. Load the extension and the
+client scripts together because each row now has 27 fields.
+## 2026-12-15 — Show mood at a person's feet (OST-488, #213)
+
+A small oval beneath each person shows their mood on both sets of figures.
+The four colours differ in brightness. Near a breakdown the lowest band
+pulses. The setting starts on and can be switched off without changing the
+simulation. Reusing a figure clears its old pulse.
 
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
@@ -40,6 +82,17 @@ comparison preserved the orders, ID sequence and rest of the simulation.
 The order list still drives work. Choosing whether to adopt a suggestion
 under D137 comes later.
 
+## 2026-12-15 — Rest on a finished seat (OST-314, #490)
+
+People who eat, sit at the hearth or warm themselves on a finished
+seat now recover comfort. A stool restores a twelfth per hour and a
+chair an eighth. On bare ground or unfinished furniture the usual
+waking loss continues. This is separate from enjoying the meal.
+
+A loaded world keeps the comfort people had when it was saved. Sitting
+can change comfort and later choices from the next needs update onward.
+The save format and mood formula are unchanged.
+
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
 A neighbour behind a wall could remember seeing a breakdown and lower their
@@ -49,6 +102,24 @@ and the person's current sight range. Someone woken by a cry on this tick misses
 the sight. A recent breakdown still suppresses only the thought. The staged
 event tests in `break_witness.rs` run the event flush, hearing and observation
 steps. They leave the onset of breakdowns, death, news and grief unchanged.
+
+## 2026-12-15 — Free the taming order when its goat is gone (OST-1540, #997)
+
+A dead goat could keep the settlement's only taming order for days. Each
+attempt failed and the failures faded while the order blocked a replacement.
+Hourly planning now checks the target against the same list of living animals
+used for hunts. The original order survives when a goat wanders out of sight.
+A saved order for a dead or missing animal clears at the next planning hour.
+From then on another goat can be chosen, so later orders and work can differ.
+Work scores and the save format are unchanged.
+## 2026-12-15 — Include relationships in the resident report (OST-153, #70)
+
+The soak sampled hours and events but never called the relationship observer. The
+report could show zero frozen ties without checking a single relationship. With
+`--alive` it now checks ties every 30 days and at the end. When given a CSV path
+it records every report key at those checkpoints in a companion file. The final
+report compares the seven measured North Star targets and marks missing samples.
+The daily CSV, simulation choices and technical pass criteria stay the same.
 
 ## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
 
@@ -93,6 +164,44 @@ A person on the night watch has their own label too. See
 `goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
 and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
 
+## 2026-12-15 — Check the fire as well as the cook's footing (#1333)
+
+In a staged small world on seed 1333 at 11250892, a cook at (30,31,2)
+made a meal on a submerged hearth at (30,30,2). At tick 9604 one
+carried unit disappeared and a meal appeared. The failure also occurred
+with a cold hearth. The control with shallow water beside the fire worked.
+
+Check the finished, lit hearth and water on its own level when posting,
+planning and working. Use the station identity from the plan. A flooded
+order can wait while a dry fire gets work. An interrupted cook keeps
+the food, releases the leases and earns no meal credit. Show the reason
+in Waiting work and on the block. Suppress the flame and its light while
+the tile is under water. Recession cannot turn on an inactive hearth.
+This uses the existing submerged threshold and adds no persistent state.
+A missing station keeps its policy-specific planning path. The v3 replay
+in `autonomy_intent` still records the failed plan before trying another
+order. A submerged fire loses to a dry alternative under all three tested
+policies in `hearth_validity`.
+
+Record the exact split in the completed pickup. The lease stays on the
+source. Losing the rest of the stack cannot spoil a valid plan, and
+losing the carried portion cannot spend other food. An older plan that
+only identifies the source stops safely and can be planned again.
+
+In the baseline policy, the invalid order could still win the choice
+before the plan failed. With two kitchens and priority 10 on the flooded
+one, the cook now accepts the dry order at priority 7. The baseline and
+enhanced policies both pass without raising the flooded order's failures.
+
+The two-community queue check on seed 4701 used cook orders on empty
+ground. Hold a working kitchen fixed when comparing owners. Keep the
+empty positions as a separate control. Only cooking demand stays open
+when the local queue has no kitchen there.
+
+The tests in `hearth_validity` stage the final work tick and check
+inventory, a witness, recorder output and save continuity. Room heating,
+winter water, other recipes and flood aftermath still need separate checks.
+
 ## 2026-12-15 — Tell how long a shelter builder slept rough (#23)
 
 On seed 4830, Saeousin finished a personal lean-to after four nights
@@ -105,6 +214,23 @@ Keep a single build event so the tile, builder, date and event ID
 stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
+
+## 2026-12-15 — Check which fire a resident can locate and reach (OST-1542, #1333)
+
+At 1bdf48c9, staged seed 191, tick 9600, the resident at (30,30,2)
+saw the flame at (30,34,2) and started for (28,30,2) behind granite.
+The first step went north. With sight checked before distance ranking,
+the resident goes south. A wall, blindness and another level each
+exclude an otherwise precise target. The open-ground limit remains 18
+tiles at full sight. The nearby thought still has its own shorter range.
+
+On the last work step, somebody else putting out a fire could count
+as a failed technique trial. Recheck the actual reach of a bucket or
+a hand before spending effort. End obsolete work and free the leases.
+A real miss retains its technique feedback and burn risk without a
+successful work memory or career credit. A responder upstairs can no
+longer douse the floor below. The hazards tests compare movement and
+outcomes with decision tracing on and off and stage a change on arrival.
 
 ## 2026-12-15 — Keep a sighting of fire with its observer (#191)
 
@@ -193,6 +319,20 @@ The end of a Catch Up sequence must already have an individual detail on the car
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
 
+## 2026-12-15 — Require a living wood source for felling (OST-1543, #1333)
+
+On staged seed 1333 at 1bdf48c9, a logger arrived at (30,31,2)
+beside the marked tree at (30,32,2). Removing the tree before the
+last step gave one completed job at tick 9603 and zero logs. A visible
+stump now rules out a plan. A resident can still go check an old
+order behind a wall. Work stops at an empty site without consuming a
+replacement plant, claiming a harvest or blocking the next order.
+
+The felling tests compare missing, dead, cut and replaced trees with
+a living control, including earlier effort, travel and a reload. Only
+the control yields wood for the sawyer. An order names a tile, so
+another living wood source there can still supply the work.
+
 ## 2026-12-15 — Keep the giver with a treasured ring (#305)
 
 A ring recorded a pairing without saying who gave it. Keep the giver's name
@@ -229,6 +369,19 @@ is 24 regions due north of home. It now records the split from culture 0 at
 founding. Later cultures, events and their IDs can therefore differ in a new
 history. Loading a save keeps the recorded sites, cultures and event IDs.
 Only future foundations use the corrected distance.
+
+## 2026-12-15 — Show who reached a gathering (#246)
+
+A walk to a rite, a meeting, a place of prayer or high ground now carries
+its own reason for stopping. Lost people and travelling bands show a wait
+at their destination. These new arrivals change the saved activity and
+digest. A previously saved arrival keeps its original countdown and label.
+
+A society member already by the wall stays there to wait. They are absent
+from the meeting. A member who reaches the meeting spends the old
+twenty-tick pause there. A failed walk never counts as attending. See
+`society_members_reach_the_meeting_before_they_are_counted_there` and
+`an_observance_ring_reads_at_observance` in `activity_reasons`.
 
 ## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
 

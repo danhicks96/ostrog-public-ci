@@ -1758,6 +1758,20 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
     match acquired {
         Some(plan) => Activity::Working { plan },
         None => {
+            if !busy {
+                if let Some(ix) = w.designations.iter().position(|d| d.id == did) {
+                    if crate::work::planner::visibly_empty_chop(
+                        w,
+                        &w.agents[i],
+                        &w.designations[ix],
+                    ) {
+                        w.designations[ix].done = true;
+                        crate::debuglog::work(w, i, did, "failed", "no wood source remains");
+                        intent::failed(w, i, Outcome::Superseded);
+                        return Activity::Idle;
+                    }
+                }
+            }
             // Could not plan or lease it: leave it alone for a while. Only a plan that could
             // not be made counts against the order: one kiln and two orders at it is a wait,
             // and counting each wait as a failure buried the second order (C39 review).
@@ -2648,7 +2662,21 @@ fn choose(
             | Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
+        // Some policies defer planning until after ranking. A stranded cooking
+        // order must not take the place of another usable fire in that ranking.
         let rejected = unreachable(&g)
+            .or_else(|| {
+                let d = job.get()?;
+                if d.kind == crate::work::DesignationKind::Cook {
+                    // Check a present fire here. A missing station still follows
+                    // the policy's planning path, including late failure on replay.
+                    crate::work::planner::hearth_at(w, d.pos)?
+                        .hearth_status(&w.grid)
+                        .err()
+                } else {
+                    None
+                }
+            })
             .or((w.policy.intentions
                 && a.intent.blocked(offer.target, now)
                 && !deliberation::protective(&g))
@@ -3069,8 +3097,8 @@ fn choose(
             .fires
             .iter()
             .map(|f| f.pos)
-            // A fire is hard to miss: flames and smoke carry a long way across open ground.
-            .filter(|p| p.z == me.z && p.dist(me) <= 18)
+            // A warning or an old sighting is not a view of a live flame.
+            .filter(|&p| super::hazards::can_locate_flame(w, a, p))
             .min_by_key(|p| p.dist(me));
         if let Some(fp) = near_fire {
             let run = a.beliefs.weight(Topic::Fire, 1.0);

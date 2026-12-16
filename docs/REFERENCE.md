@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4446 strings (click to open)</summary>
+<details><summary>4477 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2372,14 +2372,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | nemesis.rs:55 | the Scarred |
 | nemesis.rs:57 | who keeps coming back |
 | nemesis.rs:59 | who came back |
-| nemesis.rs:205 | by an old enemy |
-| nemesis.rs:206 | fighting an old enemy |
+| nemesis.rs:208 | by an old enemy |
+| nemesis.rs:209 | fighting an old enemy |
 | observances.rs:29 | spring |
 | observances.rs:30 | summer |
 | observances.rs:31 | autumn |
 | observances.rs:32 | winter |
-| observances.rs:227 | nobody led it |
-| observances.rs:229 | nobody came |
+| observances.rs:228 | nobody led it |
+| observances.rs:230 | nobody came |
 | omens.rs:74 | crows coming in over the horizon |
 | omens.rs:91 | a kind season |
 | omens.rs:92 | the host from {site} |
@@ -2410,24 +2410,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:608 | {name} is already back with the others |
-| opening.rs:609 | what became of {name} is already known |
-| opening.rs:621 | no sign of {who} here |
-| opening.rs:632 | {who} was alive, and is coming back |
-| opening.rs:639 | something |
-| opening.rs:643 | {who} had died there, of {cause} |
-| opening.rs:824 | coming through the portal |
-| opening.rs:982 | the herb-woman |
-| opening.rs:985 | apprenticed to {master} |
-| opening.rs:994 | the carpenter |
-| opening.rs:995 | apprenticed to {master} |
-| opening.rs:1004 | the smith |
-| opening.rs:1005 | apprenticed to {master} |
-| opening.rs:1021 | the quarry |
-| opening.rs:1022 | apprenticed to {master} |
-| opening.rs:1026 | the baker |
-| opening.rs:1027 | apprenticed to {master} |
-| opening.rs:1139 | brought through the portal |
+| opening.rs:611 | {name} is already back with the others |
+| opening.rs:612 | what became of {name} is already known |
+| opening.rs:624 | no sign of {who} here |
+| opening.rs:635 | {who} was alive, and is coming back |
+| opening.rs:642 | something |
+| opening.rs:646 | {who} had died there, of {cause} |
+| opening.rs:827 | coming through the portal |
+| opening.rs:985 | the herb-woman |
+| opening.rs:988 | apprenticed to {master} |
+| opening.rs:997 | the carpenter |
+| opening.rs:998 | apprenticed to {master} |
+| opening.rs:1007 | the smith |
+| opening.rs:1008 | apprenticed to {master} |
+| opening.rs:1024 | the quarry |
+| opening.rs:1025 | apprenticed to {master} |
+| opening.rs:1029 | the baker |
+| opening.rs:1030 | apprenticed to {master} |
+| opening.rs:1142 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2714,13 +2714,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | shrines.rs:261 | shrine rubble |
 | shrines.rs:269 | from the shrine of {from} |
 | shrines.rs:273 | it fell to ruin, untended |
-| siege.rs:148 | by the besiegers |
-| siege.rs:151 | fighting the besiegers |
-| siege.rs:245 | battered |
-| siege.rs:392 | the wall held |
-| siege.rs:393 | driven off |
-| siege.rs:394 | tired of waiting |
-| siege.rs:467 | a ransom |
+| siege.rs:151 | by the besiegers |
+| siege.rs:154 | fighting the besiegers |
+| siege.rs:248 | battered |
+| siege.rs:395 | the wall held |
+| siege.rs:396 | driven off |
+| siege.rs:397 | tired of waiting |
+| siege.rs:470 | a ransom |
 | social.rs:320 | {name}'s family is at feud with theirs |
 | social.rs:322 | they think ill of {name} |
 | social.rs:330 | kept {} to themselves |
@@ -2973,7 +2973,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | structures.rs:85 | shrine |
 | structures.rs:86 | lean-to |
 | structures.rs:87 | bark shelter |
-| structures.rs:196 | A {words} of {} |
+| structures.rs:184 | the hearth is under water |
+| structures.rs:186 | the hearth is unfinished |
+| structures.rs:188 | the hearth is unlit |
+| structures.rs:220 | A {words} of {} |
 | taken.rs:87 | brought back |
 | taken.rs:88 | lost |
 | taken.rs:89 | hurt |
@@ -3022,25 +3025,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:395 | a stranger |
 | threat.rs:627 | the last of them went to {} |
 | threat.rs:637 | their family's memory in {} |
-| threat.rs:920 | raided |
-| threat.rs:920 | carried off |
-| threat.rs:1066 | raided |
-| threat.rs:1346 | in a fight with a stranger |
-| threat.rs:1366 | in a fight with a stranger |
-| threat.rs:1540 | here |
-| threat.rs:1544 | east |
-| threat.rs:1545 | north-east |
-| threat.rs:1546 | north |
-| threat.rs:1547 | north-west |
-| threat.rs:1548 | west |
-| threat.rs:1549 | south-west |
-| threat.rs:1550 | south |
-| threat.rs:1551 | south-east |
-| threat.rs:1562 | near |
-| threat.rs:1564 | The strangers from {} are leaving. |
-| threat.rs:1567 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1571 | , told they may eat |
-| threat.rs:1573 | , and have taken {} from the stores |
+| threat.rs:923 | raided |
+| threat.rs:923 | carried off |
+| threat.rs:1069 | raided |
+| threat.rs:1349 | in a fight with a stranger |
+| threat.rs:1369 | in a fight with a stranger |
+| threat.rs:1543 | here |
+| threat.rs:1547 | east |
+| threat.rs:1548 | north-east |
+| threat.rs:1549 | north |
+| threat.rs:1550 | north-west |
+| threat.rs:1551 | west |
+| threat.rs:1552 | south-west |
+| threat.rs:1553 | south |
+| threat.rs:1554 | south-east |
+| threat.rs:1565 | near |
+| threat.rs:1567 | The strangers from {} are leaving. |
+| threat.rs:1570 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1574 | , told they may eat |
+| threat.rs:1576 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3566,40 +3569,40 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/sites.rs:28 | village |
 | realm/sites.rs:29 | town |
 | realm/sites.rs:30 | mine |
-| realm/sites.rs:376 | site |
-| realm/sites.rs:455 | rare |
-| realm/sites.rs:604 | legendary |
-| realm/sites.rs:645 | the seam gave out |
-| realm/sites.rs:647 | hunger emptied it |
-| realm/sites.rs:662 | they went back to their kin |
-| realm/sites.rs:783 | rare |
-| realm/sites.rs:845 | suffix |
-| realm/stories.rs:136 | battle |
-| realm/stories.rs:231 | hunger |
-| realm/stories.rs:233 | sickness |
-| realm/stories.rs:271 | war |
-| realm/stories.rs:298 | war |
-| realm/stories.rs:305 | war |
-| realm/stories.rs:323 | god:{domain} |
-| realm/stories.rs:408 | a place now forgotten |
-| realm/stories.rs:414 | their people |
-| realm/stories.rs:419 | their enemies |
-| realm/stories.rs:426 | At {site} the {us} beat the {foe}, and {h} fell winning it |
-| realm/stories.rs:427 | At {site} the {us} beat the {foe} |
-| realm/stories.rs:429 | At {site} the gods gave the {us} the day over the {foe} |
-| realm/stories.rs:432 | At {site} the {us} were beaten by the {foe} |
-| realm/stories.rs:434 | At {site} the {us} were sold to the {foe} by {t} |
-| realm/stories.rs:435 | At {site} the {us} were betrayed to the {foe} |
-| realm/stories.rs:439 | At {site} one of the {us} was lost to a hard time |
-| realm/stories.rs:441 | At {site} {} of the {us} were lost to a hard time |
-| realm/stories.rs:445 | {h} fell at {site} so the {us} could keep it |
-| realm/stories.rs:446 | At {site} the {us} lost what they had to the {foe} |
-| realm/stories.rs:447 | The {us} mourn {site} |
-| realm/stories.rs:450 | A curse fell on {site}: {} of the {us} who lived there were lost |
-| realm/stories.rs:453 | A curse fell on {site} and the {us} who lived there |
-| realm/stories.rs:455 | {h} led the {us} to found {site} |
-| realm/stories.rs:456 | The {us} went out and founded {site} |
-| realm/stories.rs:458 | The {us} were driven out to {site} |
+| realm/sites.rs:380 | site |
+| realm/sites.rs:459 | rare |
+| realm/sites.rs:608 | legendary |
+| realm/sites.rs:649 | the seam gave out |
+| realm/sites.rs:651 | hunger emptied it |
+| realm/sites.rs:666 | they went back to their kin |
+| realm/sites.rs:787 | rare |
+| realm/sites.rs:849 | suffix |
+| realm/stories.rs:147 | battle |
+| realm/stories.rs:246 | hunger |
+| realm/stories.rs:248 | sickness |
+| realm/stories.rs:286 | war |
+| realm/stories.rs:313 | war |
+| realm/stories.rs:320 | war |
+| realm/stories.rs:338 | god:{domain} |
+| realm/stories.rs:423 | a place now forgotten |
+| realm/stories.rs:429 | their people |
+| realm/stories.rs:434 | their enemies |
+| realm/stories.rs:441 | At {site} the {us} beat the {foe}, and {h} fell winning it |
+| realm/stories.rs:442 | At {site} the {us} beat the {foe} |
+| realm/stories.rs:444 | At {site} the gods gave the {us} the day over the {foe} |
+| realm/stories.rs:447 | At {site} the {us} were beaten by the {foe} |
+| realm/stories.rs:449 | At {site} the {us} were sold to the {foe} by {t} |
+| realm/stories.rs:450 | At {site} the {us} were betrayed to the {foe} |
+| realm/stories.rs:454 | At {site} one of the {us} was lost to a hard time |
+| realm/stories.rs:456 | At {site} {} of the {us} were lost to a hard time |
+| realm/stories.rs:460 | {h} fell at {site} so the {us} could keep it |
+| realm/stories.rs:461 | At {site} the {us} lost what they had to the {foe} |
+| realm/stories.rs:462 | The {us} mourn {site} |
+| realm/stories.rs:465 | A curse fell on {site}: {} of the {us} who lived there were lost |
+| realm/stories.rs:468 | A curse fell on {site} and the {us} who lived there |
+| realm/stories.rs:470 | {h} led the {us} to found {site} |
+| realm/stories.rs:471 | The {us} went out and founded {site} |
+| realm/stories.rs:473 | The {us} were driven out to {site} |
 | realm/war.rs:62 | war |
 | realm/war.rs:151 | an old grudge over {place} |
 | realm/war.rs:153 | both had outgrown their country |
@@ -3610,9 +3613,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/war.rs:203 | peace was made |
 | realm/war.rs:295 | fell at {place} |
 | realm/war.rs:303 | fell in battle |
-| realm/war.rs:329 | their home was taken by {} |
-| realm/war.rs:339 | its seat was taken by {} |
-| realm/war.rs:351 | burned in the war between {} and {} |
+| realm/war.rs:330 | their home was taken by {} |
+| realm/war.rs:340 | its seat was taken by {} |
+| realm/war.rs:352 | burned in the war between {} and {} |
 | save/migrate.rs:14 | format 1 saves come from the pre-release build and cannot be loaded |
 | save/migrate.rs:19 | cannot migrate downward from {from} to {to} |
 | save/migrate.rs:25 | no migration step from format {v} to {} |
@@ -3633,17 +3636,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:184 | the save's chronicle could not be read |
 | save/mod.rs:188 | chronicle is ahead of the world ({} > {}): the files are from different saves |
 | save/mod.rs:229 | world.bin |
-| save/mod.rs:235 | manifest seed {} disagrees with world seed {} |
-| save/mod.rs:242 | manifest tick {} disagrees with world tick {} |
-| save/mod.rs:250 | chronicle.sqlite |
-| save/mod.rs:251 | the save's chronicle could not be read |
-| save/mod.rs:258 | chronicle is ahead of the world ({} > {}) |
-| save/mod.rs:291 | the chronicle stayed locked for a second |
-| save/mod.rs:302 | the save's path is not valid Unicode |
-| save/mod.rs:304 | file:// |
-| save/mod.rs:313 | %{b:02X} |
-| save/mod.rs:316 | ?mode=ro&immutable=1 |
-| save/mod.rs:323 | {}.{i}.hfsave |
+| save/mod.rs:238 | the save orders unknown recipe {id}; it was edited or comes from a newer game |
+| save/mod.rs:242 | manifest seed {} disagrees with world seed {} |
+| save/mod.rs:249 | manifest tick {} disagrees with world tick {} |
+| save/mod.rs:257 | chronicle.sqlite |
+| save/mod.rs:258 | the save's chronicle could not be read |
+| save/mod.rs:265 | chronicle is ahead of the world ({} > {}) |
+| save/mod.rs:298 | the chronicle stayed locked for a second |
+| save/mod.rs:309 | the save's path is not valid Unicode |
+| save/mod.rs:311 | file:// |
+| save/mod.rs:320 | %{b:02X} |
+| save/mod.rs:323 | ?mode=ro&immutable=1 |
+| save/mod.rs:330 | {}.{i}.hfsave |
 | save/snapshot.rs:71 | crate::policy::DecisionPolicy::is_baseline |
 | save/snapshot.rs:72 | crate::policy::deserialize |
 | save/snapshot.rs:80 | crate::storyteller::Storyteller::is_unread |
@@ -3911,49 +3915,51 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1443 | wet_route_rejected |
 | systems/decide.rs:1445 | no path |
 | systems/decide.rs:1554 | the stores are ours |
-| systems/decide.rs:1767 | work busy |
-| systems/decide.rs:1769 | work not planned |
-| systems/decide.rs:1771 | working |
-| systems/decide.rs:1831 | found |
-| systems/decide.rs:1831 | no_path |
-| systems/decide.rs:1836 | no path |
-| systems/decide.rs:1846 | started |
-| systems/decide.rs:1944 | ran toward {name}'s cry |
-| systems/decide.rs:1946 | their child cried out |
-| systems/decide.rs:1948 | someone dear to them cried out |
-| systems/decide.rs:2469 | no way there they know of |
-| systems/decide.rs:2471 | in the flood's way |
-| systems/decide.rs:2477 | found no way there lately |
-| systems/decide.rs:2655 | recent failed approach |
-| systems/decide.rs:2656 | the ground there is under water |
-| systems/decide.rs:2657 | someone else is already at it |
-| systems/decide.rs:2660 | off work since they broke down |
-| systems/decide.rs:2662 | weighs nothing now |
-| systems/decide.rs:2691 | target |
-| systems/decide.rs:2691 | aim |
-| systems/decide.rs:2691 | belief |
-| systems/decide.rs:2692 | duration_ticks |
-| systems/decide.rs:2692 | risk |
-| systems/decide.rs:2692 | rejected |
-| systems/decide.rs:2693 | base |
-| systems/decide.rs:2693 | emotion |
-| systems/decide.rs:2693 | gate |
-| systems/decide.rs:2693 | learned |
-| systems/decide.rs:2693 | fear |
-| systems/decide.rs:2694 | mood |
-| systems/decide.rs:2694 | temperament |
-| systems/decide.rs:2694 | vocation |
-| systems/decide.rs:2694 | terms |
-| systems/decide.rs:2694 | recall |
-| systems/decide.rs:4159 | hunger |
-| systems/decide.rs:4164 | thirst |
-| systems/decide.rs:4169 | tiredness |
-| systems/decide.rs:4174 | days of food in store |
-| systems/decide.rs:4180 | exposed to rain |
-| systems/decide.rs:4182 | night near with no bed or roof |
-| systems/decide.rs:4188 | arrival urge |
-| systems/decide.rs:4193 | leisure weight |
-| systems/decide.rs:4202 | nothing |
+| systems/decide.rs:1769 | failed |
+| systems/decide.rs:1769 | no wood source remains |
+| systems/decide.rs:1781 | work busy |
+| systems/decide.rs:1783 | work not planned |
+| systems/decide.rs:1785 | working |
+| systems/decide.rs:1845 | found |
+| systems/decide.rs:1845 | no_path |
+| systems/decide.rs:1850 | no path |
+| systems/decide.rs:1860 | started |
+| systems/decide.rs:1958 | ran toward {name}'s cry |
+| systems/decide.rs:1960 | their child cried out |
+| systems/decide.rs:1962 | someone dear to them cried out |
+| systems/decide.rs:2483 | no way there they know of |
+| systems/decide.rs:2485 | in the flood's way |
+| systems/decide.rs:2491 | found no way there lately |
+| systems/decide.rs:2683 | recent failed approach |
+| systems/decide.rs:2684 | the ground there is under water |
+| systems/decide.rs:2685 | someone else is already at it |
+| systems/decide.rs:2688 | off work since they broke down |
+| systems/decide.rs:2690 | weighs nothing now |
+| systems/decide.rs:2719 | target |
+| systems/decide.rs:2719 | aim |
+| systems/decide.rs:2719 | belief |
+| systems/decide.rs:2720 | duration_ticks |
+| systems/decide.rs:2720 | risk |
+| systems/decide.rs:2720 | rejected |
+| systems/decide.rs:2721 | base |
+| systems/decide.rs:2721 | emotion |
+| systems/decide.rs:2721 | gate |
+| systems/decide.rs:2721 | learned |
+| systems/decide.rs:2721 | fear |
+| systems/decide.rs:2722 | mood |
+| systems/decide.rs:2722 | temperament |
+| systems/decide.rs:2722 | vocation |
+| systems/decide.rs:2722 | terms |
+| systems/decide.rs:2722 | recall |
+| systems/decide.rs:4187 | hunger |
+| systems/decide.rs:4192 | thirst |
+| systems/decide.rs:4197 | tiredness |
+| systems/decide.rs:4202 | days of food in store |
+| systems/decide.rs:4208 | exposed to rain |
+| systems/decide.rs:4210 | night near with no bed or roof |
+| systems/decide.rs:4216 | arrival urge |
+| systems/decide.rs:4221 | leisure weight |
+| systems/decide.rs:4230 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -3994,29 +4000,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:292 | breached |
 | systems/feel.rs:292 | cavern_found |
 | systems/feel.rs:292 | shifted |
-| systems/hazards.rs:208 | spread |
-| systems/hazards.rs:231 | spreading to the houses |
-| systems/hazards.rs:362 | roof |
-| systems/hazards.rs:388 | the  |
-| systems/hazards.rs:395 | burned |
-| systems/hazards.rs:443 | from the hearth |
-| systems/hazards.rs:461 | by lightning |
-| systems/hazards.rs:499 | spread |
-| systems/hazards.rs:529 | in the fire |
-| systems/hazards.rs:778 | made for higher ground |
-| systems/hazards.rs:778 | the water was rising |
-| systems/hazards.rs:780 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:781 | they noticed dangerous water |
-| systems/hazards.rs:899 | drowned in the flood |
-| systems/hazards.rs:901 | drowned in the flooded workings |
-| systems/hazards.rs:1199 | from the cold |
-| systems/hazards.rs:1207 | froze |
-| systems/hazards.rs:1226 | below ground |
-| systems/hazards.rs:1231 | hearth |
-| systems/hazards.rs:1233 | roofed, no hearth |
-| systems/hazards.rs:1237 | roofed, open side |
-| systems/hazards.rs:1244 | tent/nest |
-| systems/hazards.rs:1246 | open |
+| systems/hazards.rs:242 | spread |
+| systems/hazards.rs:265 | spreading to the houses |
+| systems/hazards.rs:388 | roof |
+| systems/hazards.rs:414 | the  |
+| systems/hazards.rs:421 | burned |
+| systems/hazards.rs:469 | from the hearth |
+| systems/hazards.rs:487 | by lightning |
+| systems/hazards.rs:525 | spread |
+| systems/hazards.rs:555 | in the fire |
+| systems/hazards.rs:804 | made for higher ground |
+| systems/hazards.rs:804 | the water was rising |
+| systems/hazards.rs:806 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:807 | they noticed dangerous water |
+| systems/hazards.rs:928 | drowned in the flood |
+| systems/hazards.rs:930 | drowned in the flooded workings |
+| systems/hazards.rs:1228 | from the cold |
+| systems/hazards.rs:1236 | froze |
+| systems/hazards.rs:1255 | below ground |
+| systems/hazards.rs:1260 | hearth |
+| systems/hazards.rs:1262 | roofed, no hearth |
+| systems/hazards.rs:1266 | roofed, open side |
+| systems/hazards.rs:1273 | tent/nest |
+| systems/hazards.rs:1275 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |
@@ -4197,25 +4203,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:358 | {} stood with them |
 | systems/rites.rs:360 | plain |
 | systems/rites.rs:362 | plain |
-| systems/settlement.rs:515 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:538 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:660 | added to |
-| systems/settlement.rs:672 | marked out |
-| systems/settlement.rs:1684 | gave up on the {} |
-| systems/settlement.rs:1687 | found no place for it on their own ground |
-| systems/settlement.rs:2355 | upper room for {} |
-| systems/settlement.rs:2741 | walls up |
-| systems/settlement.rs:2742 | mended |
-| systems/settlement.rs:2743 | roofed |
-| systems/settlement.rs:2758 | roofed |
-| systems/settlement.rs:2781 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3081 | east |
-| systems/settlement.rs:3082 | west |
-| systems/settlement.rs:3083 | south |
-| systems/settlement.rs:3084 | north |
-| systems/settlement.rs:4454 | a need for another room |
-| systems/settlement.rs:4456 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4522 | We {label}, as our first house was built. |
+| systems/settlement.rs:518 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:541 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:663 | added to |
+| systems/settlement.rs:675 | marked out |
+| systems/settlement.rs:1693 | gave up on the {} |
+| systems/settlement.rs:1696 | found no place for it on their own ground |
+| systems/settlement.rs:2364 | upper room for {} |
+| systems/settlement.rs:2750 | walls up |
+| systems/settlement.rs:2751 | mended |
+| systems/settlement.rs:2752 | roofed |
+| systems/settlement.rs:2767 | roofed |
+| systems/settlement.rs:2790 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3090 | east |
+| systems/settlement.rs:3091 | west |
+| systems/settlement.rs:3092 | south |
+| systems/settlement.rs:3093 | north |
+| systems/settlement.rs:4463 | a need for another room |
+| systems/settlement.rs:4465 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4531 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -4279,71 +4285,79 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:253 | cannot reach |
 | systems/work.rs:263 | item gone |
 | systems/work.rs:271 | item moved |
-| systems/work.rs:305 | not at the drop point |
-| systems/work.rs:312 | nothing carried |
-| systems/work.rs:321 | site gone |
-| systems/work.rs:354 | delivered |
-| systems/work.rs:432 | the site or need has changed |
-| systems/work.rs:447 | the prey is gone |
-| systems/work.rs:463 | not at the site |
-| systems/work.rs:466 | materials missing |
-| systems/work.rs:527 | from a slipped axe |
-| systems/work.rs:532 | from falling stone |
-| systems/work.rs:537 | at the building site |
-| systems/work.rs:601 | the site or need has changed |
-| systems/work.rs:604 | completed |
-| systems/work.rs:604 | effect applied |
-| systems/work.rs:612 | failed |
-| systems/work.rs:612 | effect rejected |
-| systems/work.rs:621 | building |
-| systems/work.rs:621 | digging |
-| systems/work.rs:715 | the old region |
-| systems/work.rs:741 | studying the {what} left at {site} |
-| systems/work.rs:911 | cannot reach |
-| systems/work.rs:911 | cannot reach the prey |
-| systems/work.rs:911 | path blocked |
-| systems/work.rs:919 | the site or need has changed |
-| systems/work.rs:936 | failed |
-| systems/work.rs:975 | from a boar's tusk |
-| systems/work.rs:976 | from a wolf's bite |
-| systems/work.rs:977 | from a bear |
-| systems/work.rs:986 | boar |
-| systems/work.rs:986 | wolf |
-| systems/work.rs:986 | bear |
-| systems/work.rs:1338 | chop |
-| systems/work.rs:1420 | mine |
-| systems/work.rs:1422 | iron ore |
-| systems/work.rs:1431 | mine |
-| systems/work.rs:1433 | copper ore |
-| systems/work.rs:1436 | mine |
-| systems/work.rs:1446 | mine |
-| systems/work.rs:1448 | coal |
-| systems/work.rs:1468 | mine |
-| systems/work.rs:1476 | mine |
-| systems/work.rs:1478 | rough gems |
+| systems/work.rs:314 | not at the drop point |
+| systems/work.rs:321 | nothing carried |
+| systems/work.rs:330 | site gone |
+| systems/work.rs:363 | delivered |
+| systems/work.rs:441 | the site or need has changed |
+| systems/work.rs:456 | the prey is gone |
+| systems/work.rs:472 | not at the site |
+| systems/work.rs:479 | the hearth has changed |
+| systems/work.rs:483 | the ingredient is gone |
+| systems/work.rs:492 | not at the site |
+| systems/work.rs:498 | failed |
+| systems/work.rs:498 | the fire is out |
+| systems/work.rs:503 | materials missing |
+| systems/work.rs:509 | not at the site |
+| systems/work.rs:513 | failed |
+| systems/work.rs:513 | no wood source remains |
+| systems/work.rs:577 | from a slipped axe |
+| systems/work.rs:582 | from falling stone |
+| systems/work.rs:587 | at the building site |
+| systems/work.rs:651 | the site or need has changed |
+| systems/work.rs:654 | completed |
+| systems/work.rs:654 | effect applied |
+| systems/work.rs:662 | failed |
+| systems/work.rs:662 | effect rejected |
+| systems/work.rs:676 | building |
+| systems/work.rs:676 | digging |
+| systems/work.rs:770 | the old region |
+| systems/work.rs:796 | studying the {what} left at {site} |
+| systems/work.rs:982 | cannot reach |
+| systems/work.rs:982 | cannot reach the prey |
+| systems/work.rs:982 | path blocked |
+| systems/work.rs:990 | the site or need has changed |
+| systems/work.rs:1007 | failed |
+| systems/work.rs:1046 | from a boar's tusk |
+| systems/work.rs:1047 | from a wolf's bite |
+| systems/work.rs:1048 | from a bear |
+| systems/work.rs:1057 | boar |
+| systems/work.rs:1057 | wolf |
+| systems/work.rs:1057 | bear |
+| systems/work.rs:1405 | chop |
 | systems/work.rs:1489 | mine |
-| systems/work.rs:1518 | {f} here |
-| systems/work.rs:1537 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1539 |  around a still pool |
-| systems/work.rs:1542 | a cave |
-| systems/work.rs:1617 | dig |
-| systems/work.rs:1633 | a way down |
-| systems/work.rs:1669 | dig |
-| systems/work.rs:1726 | harvest |
-| systems/work.rs:1828 | beating at a fire |
-| systems/work.rs:1843 | poultice |
-| systems/work.rs:1947 | {n} {} |
-| systems/work.rs:1949 |  and  |
-| systems/work.rs:2027 | craft |
-| systems/work.rs:2036 | craft |
-| systems/work.rs:2063 | set with a {gem_name} |
-| systems/work.rs:2117 | cook |
-| systems/work.rs:2130 | cook |
-| systems/work.rs:2199 | hunted |
-| systems/work.rs:2223 | hunt |
-| systems/work.rs:2231 | hunt |
-| systems/work.rs:2377 | set about putting a lamp where they work below |
-| systems/work.rs:2378 | because it is too dark down there to see the rock |
+| systems/work.rs:1491 | iron ore |
+| systems/work.rs:1500 | mine |
+| systems/work.rs:1502 | copper ore |
+| systems/work.rs:1505 | mine |
+| systems/work.rs:1515 | mine |
+| systems/work.rs:1517 | coal |
+| systems/work.rs:1537 | mine |
+| systems/work.rs:1545 | mine |
+| systems/work.rs:1547 | rough gems |
+| systems/work.rs:1558 | mine |
+| systems/work.rs:1587 | {f} here |
+| systems/work.rs:1606 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1608 |  around a still pool |
+| systems/work.rs:1611 | a cave |
+| systems/work.rs:1686 | dig |
+| systems/work.rs:1702 | a way down |
+| systems/work.rs:1738 | dig |
+| systems/work.rs:1795 | harvest |
+| systems/work.rs:1899 | beating at a fire |
+| systems/work.rs:1914 | poultice |
+| systems/work.rs:2018 | {n} {} |
+| systems/work.rs:2020 |  and  |
+| systems/work.rs:2098 | craft |
+| systems/work.rs:2107 | craft |
+| systems/work.rs:2134 | set with a {gem_name} |
+| systems/work.rs:2167 | cook |
+| systems/work.rs:2180 | cook |
+| systems/work.rs:2250 | hunted |
+| systems/work.rs:2274 | hunt |
+| systems/work.rs:2282 | hunt |
+| systems/work.rs:2428 | set about putting a lamp where they work below |
+| systems/work.rs:2429 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |
@@ -4473,70 +4487,84 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:408 | day_drinking_min |
 | view/alive.rs:409 | day_drinking_max |
 | view/alive.rs:410 | day_drinking_spread |
-| view/alive.rs:1453 | mood_median |
-| view/alive.rs:1454 | mood_p10 |
-| view/alive.rs:1455 | mood_hi |
-| view/alive.rs:1456 | mood_lo |
-| view/alive.rs:1457 | mood_clamped |
-| view/alive.rs:1458 | mood_spread |
-| view/alive.rs:1459 | mood_p25 |
-| view/alive.rs:1460 | mood_p75 |
-| view/alive.rs:1461 | mood_below_m03 |
-| view/alive.rs:1462 | mood_term_needs |
-| view/alive.rs:1463 | mood_term_recent |
-| view/alive.rs:1464 | mood_term_long |
-| view/alive.rs:1465 | mood_term_thoughts |
-| view/alive.rs:1466 | mood_term_temperament |
-| view/alive.rs:1467 | standing_share |
-| view/alive.rs:1468 | unreadable_share |
-| view/alive.rs:1469 | work_share |
-| view/alive.rs:1470 | talk_share |
-| view/alive.rs:1471 | child_standing_share |
-| view/alive.rs:1472 | child_unreadable_share |
-| view/alive.rs:1473 | child_work_share |
-| view/alive.rs:1474 | child_talk_share |
-| view/alive.rs:1475 | adult_standing_share |
-| view/alive.rs:1476 | adult_unreadable_share |
-| view/alive.rs:1477 | adult_work_share |
-| view/alive.rs:1478 | adult_talk_share |
-| view/alive.rs:1479 | day_distance |
-| view/alive.rs:1480 | act_entropy_sd |
-| view/alive.rs:1482 | ties_saturated |
-| view/alive.rs:1486 | ties_hostile |
-| view/alive.rs:1489 | ties_frozen |
-| view/alive.rs:1490 | ties_frozen_max_days |
-| view/alive.rs:1492 | ties_to_dead_share |
-| view/alive.rs:1495 | grief_drop_2d |
-| view/alive.rs:1496 | grief_drop_10d |
-| view/alive.rs:1497 | grief_days |
-| view/alive.rs:1498 | grief_n |
-| view/alive.rs:1499 | cause_repeat |
-| view/alive.rs:1500 | lesson_ignored |
-| view/alive.rs:1501 | ice_deaths |
-| view/alive.rs:1502 | ice_witnesses |
-| view/alive.rs:1503 | ice_witness_return |
-| view/alive.rs:1504 | ice_witness_before |
-| view/alive.rs:1505 | ice_fish |
-| view/alive.rs:1506 | glance_major_n |
-| view/alive.rs:1507 | glance_missed_major |
-| view/alive.rs:1508 | feed_lines_day |
-| view/alive.rs:1509 | feed_folded_day |
-| view/alive.rs:1512 | glance_missed_major_died |
-| view/alive.rs:1513 | glance_missed_major_captured |
-| view/alive.rs:1514 | glance_missed_major_broke |
-| view/alive.rs:1515 | glance_missed_major_exiled |
-| view/alive.rs:1516 | glance_missed_major_born |
-| view/alive.rs:1517 | glance_missed_major_paired |
-| view/alive.rs:1518 | glance_missed_major_returned |
-| view/alive.rs:1522 | work_top_family_share |
-| view/alive.rs:1523 | work_top_family_n |
-| view/alive.rs:1526 | day_people |
-| view/alive.rs:1531 | want_hours |
-| view/alive.rs:1532 | want_lift_share |
-| view/alive.rs:1638 | children |
-| view/alive.rs:1643 | adults |
-| view/alive.rs:1664 | {name}_bottom |
-| view/alive.rs:1666 | {name}_top |
+| view/alive.rs:714 | mood_hi |
+| view/alive.rs:715 | mood_clamped |
+| view/alive.rs:716 | grief_drop_10d |
+| view/alive.rs:717 | standing_share |
+| view/alive.rs:718 | work_share |
+| view/alive.rs:719 | ties_saturated |
+| view/alive.rs:720 | ties_frozen |
+| view/alive.rs:1329 | mood_hi |
+| view/alive.rs:1329 | mood_clamped |
+| view/alive.rs:1330 | work_share |
+| view/alive.rs:1330 | standing_share |
+| view/alive.rs:1331 | grief_drop_10d |
+| view/alive.rs:1332 | ties_saturated |
+| view/alive.rs:1333 | ties_frozen |
+| view/alive.rs:1486 | mood_median |
+| view/alive.rs:1487 | mood_p10 |
+| view/alive.rs:1488 | mood_hi |
+| view/alive.rs:1489 | mood_lo |
+| view/alive.rs:1490 | mood_clamped |
+| view/alive.rs:1491 | mood_spread |
+| view/alive.rs:1492 | mood_p25 |
+| view/alive.rs:1493 | mood_p75 |
+| view/alive.rs:1494 | mood_below_m03 |
+| view/alive.rs:1495 | mood_term_needs |
+| view/alive.rs:1496 | mood_term_recent |
+| view/alive.rs:1497 | mood_term_long |
+| view/alive.rs:1498 | mood_term_thoughts |
+| view/alive.rs:1499 | mood_term_temperament |
+| view/alive.rs:1500 | standing_share |
+| view/alive.rs:1501 | unreadable_share |
+| view/alive.rs:1502 | work_share |
+| view/alive.rs:1503 | talk_share |
+| view/alive.rs:1504 | child_standing_share |
+| view/alive.rs:1505 | child_unreadable_share |
+| view/alive.rs:1506 | child_work_share |
+| view/alive.rs:1507 | child_talk_share |
+| view/alive.rs:1508 | adult_standing_share |
+| view/alive.rs:1509 | adult_unreadable_share |
+| view/alive.rs:1510 | adult_work_share |
+| view/alive.rs:1511 | adult_talk_share |
+| view/alive.rs:1512 | day_distance |
+| view/alive.rs:1513 | act_entropy_sd |
+| view/alive.rs:1515 | ties_saturated |
+| view/alive.rs:1519 | ties_hostile |
+| view/alive.rs:1522 | ties_frozen |
+| view/alive.rs:1523 | ties_frozen_max_days |
+| view/alive.rs:1525 | ties_to_dead_share |
+| view/alive.rs:1528 | grief_drop_2d |
+| view/alive.rs:1529 | grief_drop_10d |
+| view/alive.rs:1530 | grief_days |
+| view/alive.rs:1531 | grief_n |
+| view/alive.rs:1532 | cause_repeat |
+| view/alive.rs:1533 | lesson_ignored |
+| view/alive.rs:1534 | ice_deaths |
+| view/alive.rs:1535 | ice_witnesses |
+| view/alive.rs:1536 | ice_witness_return |
+| view/alive.rs:1537 | ice_witness_before |
+| view/alive.rs:1538 | ice_fish |
+| view/alive.rs:1539 | glance_major_n |
+| view/alive.rs:1540 | glance_missed_major |
+| view/alive.rs:1541 | feed_lines_day |
+| view/alive.rs:1542 | feed_folded_day |
+| view/alive.rs:1545 | glance_missed_major_died |
+| view/alive.rs:1546 | glance_missed_major_captured |
+| view/alive.rs:1547 | glance_missed_major_broke |
+| view/alive.rs:1548 | glance_missed_major_exiled |
+| view/alive.rs:1549 | glance_missed_major_born |
+| view/alive.rs:1550 | glance_missed_major_paired |
+| view/alive.rs:1551 | glance_missed_major_returned |
+| view/alive.rs:1555 | work_top_family_share |
+| view/alive.rs:1556 | work_top_family_n |
+| view/alive.rs:1559 | day_people |
+| view/alive.rs:1564 | want_hours |
+| view/alive.rs:1565 | want_lift_share |
+| view/alive.rs:1671 | children |
+| view/alive.rs:1676 | adults |
+| view/alive.rs:1697 | {name}_bottom |
+| view/alive.rs:1699 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
@@ -4697,13 +4725,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:667 | , ageing |
 | view/block.rs:671 | {} {name}{qual}{spoil} |
 | view/block.rs:683 | building ({:.0}%) |
-| view/block.rs:685 | active |
-| view/block.rs:687 | complete |
-| view/block.rs:692 |  · belongs to {name} |
-| view/block.rs:695 | {} of {mat} ({state}){owner} |
-| view/block.rs:700 | Snare set here |
-| view/block.rs:734 | died here |
-| view/block.rs:735 | Body of {} ({how}) |
+| view/block.rs:685 | under water |
+| view/block.rs:687 | unlit |
+| view/block.rs:689 | active |
+| view/block.rs:691 | complete |
+| view/block.rs:696 |  · belongs to {name} |
+| view/block.rs:699 | {} of {mat} ({state}){owner} |
+| view/block.rs:704 | Snare set here |
+| view/block.rs:738 | died here |
+| view/block.rs:739 | Body of {} ({how}) |
 | view/built.rs:17 | Built |
 | view/built.rs:30 | Floor laid |
 | view/built.rs:37 | Roof built |
@@ -5660,27 +5690,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/summary.rs:717 | previous_season |
 | view/summary.rs:718 | current_season |
 | view/waiting.rs:20 | Planned: {} ({}) |
-| view/waiting.rs:30 | {n} has taken it |
-| view/waiting.rs:33 | set aside after {} failed tries |
-| view/waiting.rs:40 | {n}'s own undertaking, not yet begun |
-| view/waiting.rs:41 | the one who took it on is gone |
-| view/waiting.rs:56 | nobody of {} is left to do it |
-| view/waiting.rs:57 | nobody is left to do it |
-| view/waiting.rs:62 | are children |
-| view/waiting.rs:63 | will not dig into the deep |
-| view/waiting.rs:64 | will not fell a living tree |
-| view/waiting.rs:65 | do not know the craft |
-| view/waiting.rs:66 | gave up on it lately |
-| view/waiting.rs:84 | {n} {what} |
-| view/waiting.rs:88 | nobody can: {} |
-| view/waiting.rs:91 | it waits for morning |
-| view/waiting.rs:94 | 1 could take it; other work weighs more for now |
-| view/waiting.rs:96 | {able} could take it; other work weighs more for now |
-| view/waiting.rs:151 | waiting for {need} {what}; none lies anywhere in the region |
-| view/waiting.rs:165 | are children |
-| view/waiting.rs:165 | is a child |
-| view/waiting.rs:166 | do not know the craft |
-| view/waiting.rs:166 | does not know the craft |
+| view/waiting.rs:35 | {n} has taken it |
+| view/waiting.rs:38 | set aside after {} failed tries |
+| view/waiting.rs:45 | {n}'s own undertaking, not yet begun |
+| view/waiting.rs:46 | the one who took it on is gone |
+| view/waiting.rs:61 | nobody of {} is left to do it |
+| view/waiting.rs:62 | nobody is left to do it |
+| view/waiting.rs:67 | are children |
+| view/waiting.rs:68 | will not dig into the deep |
+| view/waiting.rs:69 | will not fell a living tree |
+| view/waiting.rs:70 | do not know the craft |
+| view/waiting.rs:71 | gave up on it lately |
+| view/waiting.rs:89 | {n} {what} |
+| view/waiting.rs:93 | nobody can: {} |
+| view/waiting.rs:96 | it waits for morning |
+| view/waiting.rs:99 | 1 could take it; other work weighs more for now |
+| view/waiting.rs:101 | {able} could take it; other work weighs more for now |
+| view/waiting.rs:156 | waiting for {need} {what}; none lies anywhere in the region |
+| view/waiting.rs:170 | are children |
+| view/waiting.rs:170 | is a child |
+| view/waiting.rs:171 | do not know the craft |
+| view/waiting.rs:171 | does not know the craft |
 | view/watcher.rs:25 | someone |
 | view/watcher.rs:32 | Sleep near family at {at} |
 | view/watcher.rs:33 | Have a sheltered place of their own |
@@ -5730,6 +5760,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/why.rs:46 | glad of {n} |
 | view/why.rs:47 | in awe of {n} |
 | view/why.rs:48 | ashamed before {n} |
+| work/planner.rs:168 | the hearth is gone |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |
@@ -5847,7 +5878,7 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>501 strings (click to open)</summary>
+<details><summary>506 strings (click to open)</summary>
 
 | file:line | function | string |
 |---|---|---|
@@ -5863,319 +5894,321 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:499 | _show_setup | If you begin a new region, it gets its own autosaves. |
 | godot/scripts/main.gd:579 | _prepare_new_autosaves | A new autosave ring could not be created. Existing files are untouched. F5 saves manually. |
 | godot/scripts/main.gd:580 | _prepare_new_autosaves | AUTOSAVE_RECOVERY could not reserve a separate ring; original rings untouched |
-| godot/scripts/main.gd:812 | _save_and_quit | no time left for the final checkpoint |
-| godot/scripts/main.gd:839 | _show_close_status | Saving is taking longer than expected. Ostrog will stay open until the write finishes. |
-| godot/scripts/main.gd:839 | _show_close_status | Saving before exit… |
-| godot/scripts/main.gd:900 | _poll_save_result | saved (%.0f ms capture) |
-| godot/scripts/main.gd:910 | _queue_manual_save | saving… |
-| godot/scripts/main.gd:1024 | _build_ui | Follow [F] |
-| godot/scripts/main.gd:1024 | _build_ui | Keep the camera on this person [F] |
-| godot/scripts/main.gd:1031 | _build_ui | ☆ Favourite |
-| godot/scripts/main.gd:1031 | _build_ui | Mark or unmark this person as a favourite to watch |
-| godot/scripts/main.gd:1040 | _build_ui | Why? |
-| godot/scripts/main.gd:1040 | _build_ui | Show why this person is doing what they do: the options they weighed and what they put off |
-| godot/scripts/main.gd:1048 | _build_ui | Pin memory |
-| godot/scripts/main.gd:1048 | _build_ui | Pin this person, then inspect a second person to compare their remembered places |
-| godot/scripts/main.gd:1055 | _build_ui | Moments |
-| godot/scripts/main.gd:1055 | _build_ui | Read recent records and open links to their recorded causes. Close and reopen to refresh. |
-| godot/scripts/main.gd:1068 | _build_ui | Go to |
-| godot/scripts/main.gd:1068 | _build_ui | Centre the camera on this person now |
-| godot/scripts/main.gd:1079 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1079 | _build_ui | Close the inspect panel [Esc] |
-| godot/scripts/main.gd:1085 | _build_ui | Character sheet |
-| godot/scripts/main.gd:1085 | _build_ui | Skills, history, relationships, body and knowledge |
-| godot/scripts/main.gd:1095 | _build_ui | 10212bfa |
-| godot/scripts/main.gd:1133 | _build_ui | Block inspection |
-| godot/scripts/main.gd:1137 | _build_ui | Go to |
-| godot/scripts/main.gd:1137 | _build_ui | Centre the camera on this block |
-| godot/scripts/main.gd:1146 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1146 | _build_ui | Close block inspection [Esc] |
-| godot/scripts/main.gd:1172 | _build_ui | ★ Favourites   (click a person to inspect & star them) |
-| godot/scripts/main.gd:1176 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1176 | _build_ui | Close favourites [J or Esc] |
-| godot/scripts/main.gd:1188 | _build_ui | No favourites yet. Click anyone in the region and press '☆ Favourite' on their panel to keep track of them here. |
-| godot/scripts/main.gd:1207 | _build_ui | People |
-| godot/scripts/main.gd:1211 | _build_ui | Trades |
-| godot/scripts/main.gd:1211 | _build_ui | Current trade and strongest skill, ten people at a time |
-| godot/scripts/main.gd:1213 | _build_ui | Previous |
-| godot/scripts/main.gd:1213 | _build_ui | Previous ten people |
-| godot/scripts/main.gd:1214 | _build_ui | Next |
-| godot/scripts/main.gd:1214 | _build_ui | Next ten people |
-| godot/scripts/main.gd:1217 | _build_ui | Waiting work [K] |
-| godot/scripts/main.gd:1217 | _build_ui | Orders unclaimed for an hour or longer |
-| godot/scripts/main.gd:1218 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1218 | _build_ui | Close people [P or Esc] |
-| godot/scripts/main.gd:1230 | _build_ui | Nobody lives in the region. |
-| godot/scripts/main.gd:1247 | _build_ui | Waiting work: what nobody has taken, and why |
-| godot/scripts/main.gd:1251 | _build_ui | Trades |
-| godot/scripts/main.gd:1251 | _build_ui | See community trades and skills |
-| godot/scripts/main.gd:1252 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1252 | _build_ui | Close waiting work [K or Esc] |
-| godot/scripts/main.gd:1277 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1277 | _build_ui | Close help [? or Esc] |
-| godot/scripts/main.gd:1308 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1308 | _build_ui | Close history / summary [H or Esc] |
-| godot/scripts/main.gd:1332 | _build_ui | While you were away |
-| godot/scripts/main.gd:1338 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1338 | _build_ui | Close Catch Up [Esc] |
-| godot/scripts/main.gd:1351 | _build_ui | Catch Up:  |
-| godot/scripts/main.gd:1368 | _build_ui | Feed log |
-| godot/scripts/main.gd:1374 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1374 | _build_ui | Close feed log [E or Esc] |
-| godot/scripts/main.gd:1382 | _build_ui | Feed log: show  |
-| godot/scripts/main.gd:1386 | _build_ui | Name… |
-| godot/scripts/main.gd:1387 | _build_ui | Keep only the lines naming this person |
-| godot/scripts/main.gd:1410 | _build_ui | ← Back [Backspace] |
-| godot/scripts/main.gd:1410 | _build_ui | Return to the previous Legends page [Backspace] |
-| godot/scripts/main.gd:1417 | _build_ui | World overview |
-| godot/scripts/main.gd:1417 | _build_ui | Open the top-level world page |
-| godot/scripts/main.gd:1418 | _build_ui | world:0 |
+| godot/scripts/main.gd:813 | _save_and_quit | no time left for the final checkpoint |
+| godot/scripts/main.gd:840 | _show_close_status | Saving is taking longer than expected. Ostrog will stay open until the write finishes. |
+| godot/scripts/main.gd:840 | _show_close_status | Saving before exit… |
+| godot/scripts/main.gd:901 | _poll_save_result | saved (%.0f ms capture) |
+| godot/scripts/main.gd:911 | _queue_manual_save | saving… |
+| godot/scripts/main.gd:1025 | _build_ui | Follow [F] |
+| godot/scripts/main.gd:1025 | _build_ui | Keep the camera on this person [F] |
+| godot/scripts/main.gd:1032 | _build_ui | ☆ Favourite |
+| godot/scripts/main.gd:1032 | _build_ui | Mark or unmark this person as a favourite to watch |
+| godot/scripts/main.gd:1041 | _build_ui | Why? |
+| godot/scripts/main.gd:1041 | _build_ui | Show why this person is doing what they do: the options they weighed and what they put off |
+| godot/scripts/main.gd:1049 | _build_ui | Pin memory |
+| godot/scripts/main.gd:1049 | _build_ui | Pin this person, then inspect a second person to compare their remembered places |
+| godot/scripts/main.gd:1056 | _build_ui | Moments |
+| godot/scripts/main.gd:1056 | _build_ui | Read recent records and open links to their recorded causes. Close and reopen to refresh. |
+| godot/scripts/main.gd:1069 | _build_ui | Go to |
+| godot/scripts/main.gd:1069 | _build_ui | Centre the camera on this person now |
+| godot/scripts/main.gd:1080 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1080 | _build_ui | Close the inspect panel [Esc] |
+| godot/scripts/main.gd:1086 | _build_ui | Character sheet |
+| godot/scripts/main.gd:1086 | _build_ui | Skills, history, relationships, body and knowledge |
+| godot/scripts/main.gd:1096 | _build_ui | 10212bfa |
+| godot/scripts/main.gd:1134 | _build_ui | Block inspection |
+| godot/scripts/main.gd:1138 | _build_ui | Go to |
+| godot/scripts/main.gd:1138 | _build_ui | Centre the camera on this block |
+| godot/scripts/main.gd:1147 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1147 | _build_ui | Close block inspection [Esc] |
+| godot/scripts/main.gd:1173 | _build_ui | ★ Favourites   (click a person to inspect & star them) |
+| godot/scripts/main.gd:1177 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1177 | _build_ui | Close favourites [J or Esc] |
+| godot/scripts/main.gd:1189 | _build_ui | No favourites yet. Click anyone in the region and press '☆ Favourite' on their panel to keep track of them here. |
+| godot/scripts/main.gd:1208 | _build_ui | People |
+| godot/scripts/main.gd:1212 | _build_ui | Trades |
+| godot/scripts/main.gd:1212 | _build_ui | Current trade and strongest skill, ten people at a time |
+| godot/scripts/main.gd:1214 | _build_ui | Previous |
+| godot/scripts/main.gd:1214 | _build_ui | Previous ten people |
+| godot/scripts/main.gd:1215 | _build_ui | Next |
+| godot/scripts/main.gd:1215 | _build_ui | Next ten people |
+| godot/scripts/main.gd:1218 | _build_ui | Waiting work [K] |
+| godot/scripts/main.gd:1218 | _build_ui | Orders unclaimed for an hour or longer |
+| godot/scripts/main.gd:1219 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1219 | _build_ui | Close people [P or Esc] |
+| godot/scripts/main.gd:1231 | _build_ui | Nobody lives in the region. |
+| godot/scripts/main.gd:1248 | _build_ui | Waiting work: what nobody has taken, and why |
+| godot/scripts/main.gd:1252 | _build_ui | Trades |
+| godot/scripts/main.gd:1252 | _build_ui | See community trades and skills |
+| godot/scripts/main.gd:1253 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1253 | _build_ui | Close waiting work [K or Esc] |
+| godot/scripts/main.gd:1278 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1278 | _build_ui | Close help [? or Esc] |
+| godot/scripts/main.gd:1309 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1309 | _build_ui | Close history / summary [H or Esc] |
+| godot/scripts/main.gd:1333 | _build_ui | While you were away |
+| godot/scripts/main.gd:1339 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1339 | _build_ui | Close Catch Up [Esc] |
+| godot/scripts/main.gd:1352 | _build_ui | Catch Up:  |
+| godot/scripts/main.gd:1369 | _build_ui | Feed log |
+| godot/scripts/main.gd:1375 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1375 | _build_ui | Close feed log [E or Esc] |
+| godot/scripts/main.gd:1383 | _build_ui | Feed log: show  |
+| godot/scripts/main.gd:1387 | _build_ui | Name… |
+| godot/scripts/main.gd:1388 | _build_ui | Keep only the lines naming this person |
+| godot/scripts/main.gd:1411 | _build_ui | ← Back [Backspace] |
+| godot/scripts/main.gd:1411 | _build_ui | Return to the previous Legends page [Backspace] |
+| godot/scripts/main.gd:1418 | _build_ui | World overview |
+| godot/scripts/main.gd:1418 | _build_ui | Open the top-level world page |
 | godot/scripts/main.gd:1419 | _build_ui | world:0 |
 | godot/scripts/main.gd:1420 | _build_ui | world:0 |
-| godot/scripts/main.gd:1426 | _build_ui | Close [Esc] |
-| godot/scripts/main.gd:1426 | _build_ui | Close Legends [L or Esc] |
-| godot/scripts/main.gd:1542 | _fill_waiting | Nothing is waiting: every order has been taken, or was posted within the hour. |
-| godot/scripts/main.gd:1558 | _fill_waiting | Go to |
-| godot/scripts/main.gd:1558 | _fill_waiting | Look where it waits |
-| godot/scripts/main.gd:1593 | _build_watch_strip | c9dcdf |
-| godot/scripts/main.gd:1597 | _build_watch_strip | Pause |
-| godot/scripts/main.gd:1597 | _build_watch_strip | Pause or resume  [Space] |
-| godot/scripts/main.gd:1598 | _build_watch_strip | Normal speed  [1] |
-| godot/scripts/main.gd:1598 | _build_watch_strip | Triple speed  [2] |
-| godot/scripts/main.gd:1599 | _build_watch_strip | Fast forward  [3] |
-| godot/scripts/main.gd:1599 | _build_watch_strip | People |
-| godot/scripts/main.gd:1599 | _build_watch_strip | People and trades  [P] |
-| godot/scripts/main.gd:1600 | _build_watch_strip | Colonies |
-| godot/scripts/main.gd:1600 | _build_watch_strip | Watch the settlements in this region  [Q] |
-| godot/scripts/main.gd:1601 | _build_watch_strip | Events |
-| godot/scripts/main.gd:1601 | _build_watch_strip | Read recent events  [E] |
-| godot/scripts/main.gd:1602 | _build_watch_strip | Arrivals |
-| godot/scripts/main.gd:1602 | _build_watch_strip | Show or hide the travellers at the crossing |
-| godot/scripts/main.gd:1603 | _build_watch_strip | Details  ▴ |
-| godot/scripts/main.gd:1603 | _build_watch_strip | Show the full interface  [B] |
-| godot/scripts/main.gd:1604 | _build_watch_strip | Hide UI |
-| godot/scripts/main.gd:1604 | _build_watch_strip | Watch the world alone  [I]    ·    Click or press Esc to return |
-| godot/scripts/main.gd:1613 | _build_watch_strip | e5edef |
-| godot/scripts/main.gd:1630 | _watch_action | Hide |
-| godot/scripts/main.gd:1669 | _update_watch_strip | Play |
-| godot/scripts/main.gd:1669 | _update_watch_strip | Pause |
-| godot/scripts/main.gd:1671 | _update_watch_strip | spd1 |
-| godot/scripts/main.gd:1671 | _update_watch_strip | spd2 |
-| godot/scripts/main.gd:1671 | _update_watch_strip | spd3 |
-| godot/scripts/main.gd:1672 | _update_watch_strip | ffce7e |
-| godot/scripts/main.gd:1673 | _update_watch_strip | People   %d |
-| godot/scripts/main.gd:1675 | _update_watch_strip | Close |
-| godot/scripts/main.gd:1675 | _update_watch_strip | Arrivals |
-| godot/scripts/main.gd:1679 | _set_more | Less  ▾ |
-| godot/scripts/main.gd:1679 | _set_more | More  ▴ |
-| godot/scripts/main.gd:1707 | _build_bottom_bar | Colonies |
-| godot/scripts/main.gd:1707 | _build_bottom_bar | Watch local settlements  [Q] |
-| godot/scripts/main.gd:1724 | _build_bottom_bar | ffda97 |
-| godot/scripts/main.gd:1727 | _build_bottom_bar | More |
-| godot/scripts/main.gd:1727 | _build_bottom_bar | Levels, timelapse, knowledge, feed, alerts and camera marks |
-| godot/scripts/main.gd:1734 | _build_bottom_bar | ▼ Quiet |
-| godot/scripts/main.gd:1734 | _build_bottom_bar | Return to the compact viewing strip  [B] |
-| godot/scripts/main.gd:1767 | _build_bottom_bar | Keep playing [Esc] |
-| godot/scripts/main.gd:1767 | _build_bottom_bar | Keep the region as it is |
-| godot/scripts/main.gd:1771 | _build_bottom_bar | Load |
-| godot/scripts/main.gd:1771 | _build_bottom_bar | Load the saved region |
-| godot/scripts/main.gd:1796 | _build_bottom_bar | Return / recover [Esc] |
-| godot/scripts/main.gd:1796 | _build_bottom_bar | Return to retry with F5 or recover a save with F9 |
-| godot/scripts/main.gd:1797 | _build_bottom_bar | Exit without saving |
-| godot/scripts/main.gd:1797 | _build_bottom_bar | Discard changes since the last save and exit |
-| godot/scripts/main.gd:1814 | _build_bottom_bar | Camera bookmarks (F1–F8) |
-| godot/scripts/main.gd:1818 | _build_bottom_bar | Close |
-| godot/scripts/main.gd:1818 | _build_bottom_bar | Close bookmarks |
-| godot/scripts/main.gd:1831 | _build_bottom_bar | Go F%d |
-| godot/scripts/main.gd:1831 | _build_bottom_bar | Jump to bookmark F%d [F%d] |
-| godot/scripts/main.gd:1839 | _build_bottom_bar | bookmark %d not set yet (click Set) |
-| godot/scripts/main.gd:1841 | _build_bottom_bar | Set |
-| godot/scripts/main.gd:1841 | _build_bottom_bar | Save current camera to bookmark F%d [Ctrl+F%d] |
-| godot/scripts/main.gd:1843 | _build_bottom_bar | bookmark %d set |
-| godot/scripts/main.gd:1857 | _set_bar_visible | ▼ Quiet |
-| godot/scripts/main.gd:1857 | _set_bar_visible | ▲ Bar |
-| godot/scripts/main.gd:1875 | _set_feed_rate | Feed rate:  |
-| godot/scripts/main.gd:1898 | _cycle_name_tags | Name tags:  |
-| godot/scripts/main.gd:1899 | _cycle_name_tags | name tags:  |
-| godot/scripts/main.gd:1904 | _cycle_feed_rate | feed rate:  |
-| godot/scripts/main.gd:1918 | _on_bar_pressed | spd1 |
-| godot/scripts/main.gd:1920 | _on_bar_pressed | spd2 |
-| godot/scripts/main.gd:1922 | _on_bar_pressed | spd3 |
-| godot/scripts/main.gd:1967 | _on_bar_pressed | world:0 |
+| godot/scripts/main.gd:1421 | _build_ui | world:0 |
+| godot/scripts/main.gd:1427 | _build_ui | Close [Esc] |
+| godot/scripts/main.gd:1427 | _build_ui | Close Legends [L or Esc] |
+| godot/scripts/main.gd:1543 | _fill_waiting | Nothing is waiting: every order has been taken, or was posted within the hour. |
+| godot/scripts/main.gd:1559 | _fill_waiting | Go to |
+| godot/scripts/main.gd:1559 | _fill_waiting | Look where it waits |
+| godot/scripts/main.gd:1594 | _build_watch_strip | c9dcdf |
+| godot/scripts/main.gd:1598 | _build_watch_strip | Pause |
+| godot/scripts/main.gd:1598 | _build_watch_strip | Pause or resume  [Space] |
+| godot/scripts/main.gd:1599 | _build_watch_strip | Normal speed  [1] |
+| godot/scripts/main.gd:1599 | _build_watch_strip | Triple speed  [2] |
+| godot/scripts/main.gd:1600 | _build_watch_strip | Fast forward  [3] |
+| godot/scripts/main.gd:1600 | _build_watch_strip | People |
+| godot/scripts/main.gd:1600 | _build_watch_strip | People and trades  [P] |
+| godot/scripts/main.gd:1601 | _build_watch_strip | Colonies |
+| godot/scripts/main.gd:1601 | _build_watch_strip | Watch the settlements in this region  [Q] |
+| godot/scripts/main.gd:1602 | _build_watch_strip | Events |
+| godot/scripts/main.gd:1602 | _build_watch_strip | Read recent events  [E] |
+| godot/scripts/main.gd:1603 | _build_watch_strip | Arrivals |
+| godot/scripts/main.gd:1603 | _build_watch_strip | Show or hide the travellers at the crossing |
+| godot/scripts/main.gd:1604 | _build_watch_strip | Details  ▴ |
+| godot/scripts/main.gd:1604 | _build_watch_strip | Show the full interface  [B] |
+| godot/scripts/main.gd:1605 | _build_watch_strip | Hide UI |
+| godot/scripts/main.gd:1605 | _build_watch_strip | Watch the world alone  [I]    ·    Click or press Esc to return |
+| godot/scripts/main.gd:1614 | _build_watch_strip | e5edef |
+| godot/scripts/main.gd:1631 | _watch_action | Hide |
+| godot/scripts/main.gd:1670 | _update_watch_strip | Play |
+| godot/scripts/main.gd:1670 | _update_watch_strip | Pause |
+| godot/scripts/main.gd:1672 | _update_watch_strip | spd1 |
+| godot/scripts/main.gd:1672 | _update_watch_strip | spd2 |
+| godot/scripts/main.gd:1672 | _update_watch_strip | spd3 |
+| godot/scripts/main.gd:1673 | _update_watch_strip | ffce7e |
+| godot/scripts/main.gd:1674 | _update_watch_strip | People   %d |
+| godot/scripts/main.gd:1676 | _update_watch_strip | Close |
+| godot/scripts/main.gd:1676 | _update_watch_strip | Arrivals |
+| godot/scripts/main.gd:1680 | _set_more | Less  ▾ |
+| godot/scripts/main.gd:1680 | _set_more | More  ▴ |
+| godot/scripts/main.gd:1708 | _build_bottom_bar | Colonies |
+| godot/scripts/main.gd:1708 | _build_bottom_bar | Watch local settlements  [Q] |
+| godot/scripts/main.gd:1725 | _build_bottom_bar | ffda97 |
+| godot/scripts/main.gd:1728 | _build_bottom_bar | More |
+| godot/scripts/main.gd:1728 | _build_bottom_bar | Levels, timelapse, knowledge, feed, alerts and camera marks |
+| godot/scripts/main.gd:1735 | _build_bottom_bar | ▼ Quiet |
+| godot/scripts/main.gd:1735 | _build_bottom_bar | Return to the compact viewing strip  [B] |
+| godot/scripts/main.gd:1768 | _build_bottom_bar | Keep playing [Esc] |
+| godot/scripts/main.gd:1768 | _build_bottom_bar | Keep the region as it is |
+| godot/scripts/main.gd:1772 | _build_bottom_bar | Load |
+| godot/scripts/main.gd:1772 | _build_bottom_bar | Load the saved region |
+| godot/scripts/main.gd:1797 | _build_bottom_bar | Return / recover [Esc] |
+| godot/scripts/main.gd:1797 | _build_bottom_bar | Return to retry with F5 or recover a save with F9 |
+| godot/scripts/main.gd:1798 | _build_bottom_bar | Exit without saving |
+| godot/scripts/main.gd:1798 | _build_bottom_bar | Discard changes since the last save and exit |
+| godot/scripts/main.gd:1815 | _build_bottom_bar | Camera bookmarks (F1–F8) |
+| godot/scripts/main.gd:1819 | _build_bottom_bar | Close |
+| godot/scripts/main.gd:1819 | _build_bottom_bar | Close bookmarks |
+| godot/scripts/main.gd:1832 | _build_bottom_bar | Go F%d |
+| godot/scripts/main.gd:1832 | _build_bottom_bar | Jump to bookmark F%d [F%d] |
+| godot/scripts/main.gd:1840 | _build_bottom_bar | bookmark %d not set yet (click Set) |
+| godot/scripts/main.gd:1842 | _build_bottom_bar | Set |
+| godot/scripts/main.gd:1842 | _build_bottom_bar | Save current camera to bookmark F%d [Ctrl+F%d] |
+| godot/scripts/main.gd:1844 | _build_bottom_bar | bookmark %d set |
+| godot/scripts/main.gd:1858 | _set_bar_visible | ▼ Quiet |
+| godot/scripts/main.gd:1858 | _set_bar_visible | ▲ Bar |
+| godot/scripts/main.gd:1876 | _set_feed_rate | Feed rate:  |
+| godot/scripts/main.gd:1899 | _cycle_name_tags | Name tags:  |
+| godot/scripts/main.gd:1900 | _cycle_name_tags | name tags:  |
+| godot/scripts/main.gd:1905 | _cycle_feed_rate | feed rate:  |
+| godot/scripts/main.gd:1919 | _on_bar_pressed | spd1 |
+| godot/scripts/main.gd:1921 | _on_bar_pressed | spd2 |
+| godot/scripts/main.gd:1923 | _on_bar_pressed | spd3 |
 | godot/scripts/main.gd:1968 | _on_bar_pressed | world:0 |
-| godot/scripts/main.gd:1972 | _on_bar_pressed | view: %s |
-| godot/scripts/main.gd:1972 | _on_bar_pressed | what the community has seen |
-| godot/scripts/main.gd:1978 | _on_bar_pressed | announce:  |
-| godot/scripts/main.gd:1982 | _on_bar_pressed | pause on major events:  |
-| godot/scripts/main.gd:2047 | _update_bar_buttons | ▶ Play |
-| godot/scripts/main.gd:2047 | _update_bar_buttons | ⏸ Pause |
-| godot/scripts/main.gd:2051 | _update_bar_buttons | Director: on |
-| godot/scripts/main.gd:2051 | _update_bar_buttons | Director: off |
-| godot/scripts/main.gd:2052 | _update_bar_buttons | Known: on |
-| godot/scripts/main.gd:2052 | _update_bar_buttons | Known: all |
-| godot/scripts/main.gd:2054 | _update_bar_buttons | Feed:  |
-| godot/scripts/main.gd:2055 | _update_bar_buttons | Alerts:  |
-| godot/scripts/main.gd:2056 | _update_bar_buttons | Pause!: on |
-| godot/scripts/main.gd:2056 | _update_bar_buttons | Pause!: off |
-| godot/scripts/main.gd:2058 | _update_bar_buttons | ★ Favs (%d) |
-| godot/scripts/main.gd:2058 | _update_bar_buttons | ★ Favs |
-| godot/scripts/main.gd:2064 | _update_inspect_buttons | Following [F] |
-| godot/scripts/main.gd:2064 | _update_inspect_buttons | Follow [F] |
-| godot/scripts/main.gd:2066 | _update_inspect_buttons | Why? (on) |
-| godot/scripts/main.gd:2066 | _update_inspect_buttons | Why? |
-| godot/scripts/main.gd:2068 | _update_inspect_buttons | ★ Favourited |
-| godot/scripts/main.gd:2068 | _update_inspect_buttons | ☆ Favourite |
-| godot/scripts/main.gd:2096 | _toggle_accounts | crossing:0 |
+| godot/scripts/main.gd:1969 | _on_bar_pressed | world:0 |
+| godot/scripts/main.gd:1973 | _on_bar_pressed | view: %s |
+| godot/scripts/main.gd:1973 | _on_bar_pressed | what the community has seen |
+| godot/scripts/main.gd:1979 | _on_bar_pressed | announce:  |
+| godot/scripts/main.gd:1983 | _on_bar_pressed | pause on major events:  |
+| godot/scripts/main.gd:2048 | _update_bar_buttons | ▶ Play |
+| godot/scripts/main.gd:2048 | _update_bar_buttons | ⏸ Pause |
+| godot/scripts/main.gd:2052 | _update_bar_buttons | Director: on |
+| godot/scripts/main.gd:2052 | _update_bar_buttons | Director: off |
+| godot/scripts/main.gd:2053 | _update_bar_buttons | Known: on |
+| godot/scripts/main.gd:2053 | _update_bar_buttons | Known: all |
+| godot/scripts/main.gd:2055 | _update_bar_buttons | Feed:  |
+| godot/scripts/main.gd:2056 | _update_bar_buttons | Alerts:  |
+| godot/scripts/main.gd:2057 | _update_bar_buttons | Pause!: on |
+| godot/scripts/main.gd:2057 | _update_bar_buttons | Pause!: off |
+| godot/scripts/main.gd:2059 | _update_bar_buttons | ★ Favs (%d) |
+| godot/scripts/main.gd:2059 | _update_bar_buttons | ★ Favs |
+| godot/scripts/main.gd:2065 | _update_inspect_buttons | Following [F] |
+| godot/scripts/main.gd:2065 | _update_inspect_buttons | Follow [F] |
+| godot/scripts/main.gd:2067 | _update_inspect_buttons | Why? (on) |
+| godot/scripts/main.gd:2067 | _update_inspect_buttons | Why? |
+| godot/scripts/main.gd:2069 | _update_inspect_buttons | ★ Favourited |
+| godot/scripts/main.gd:2069 | _update_inspect_buttons | ☆ Favourite |
 | godot/scripts/main.gd:2097 | _toggle_accounts | crossing:0 |
-| godot/scripts/main.gd:2147 | _toggle_arrival_cards | Hide |
-| godot/scripts/main.gd:2147 | _toggle_arrival_cards | Show |
-| godot/scripts/main.gd:2168 | _build_arrival | THE ARRIVALS |
-| godot/scripts/main.gd:2169 | _build_arrival | eed198 |
-| godot/scripts/main.gd:2175 | _build_arrival | Hide |
-| godot/scripts/main.gd:2175 | _build_arrival | Collapse or reopen the arrival cards |
-| godot/scripts/main.gd:2193 | _build_arrival | Follow   ·    |
-| godot/scripts/main.gd:2193 | _build_arrival | Follow %s and inspect their choices |
-| godot/scripts/main.gd:2195 | _build_arrival | ffdda5 |
-| godot/scripts/main.gd:2210 | _build_arrival | At the crossing   ·    |
-| godot/scripts/main.gd:2212 | _build_arrival | 9bd6cb |
-| godot/scripts/main.gd:2229 | _build_arrival | Accounts [M] |
-| godot/scripts/main.gd:2229 | _build_arrival | Read each founder’s account of the missing |
-| godot/scripts/main.gd:2230 | _build_arrival | People [P] |
-| godot/scripts/main.gd:2230 | _build_arrival | See the full community |
-| godot/scripts/main.gd:2231 | _build_arrival | Waiting work [K] |
-| godot/scripts/main.gd:2231 | _build_arrival | Which orders are waiting, and why? |
-| godot/scripts/main.gd:2291 | _show_character | This person is no longer here. |
-| godot/scripts/main.gd:2310 | _show_character | CHARACTER SHEET     /      |
-| godot/scripts/main.gd:2313 | _show_character | 9fd8d2 |
-| godot/scripts/main.gd:2315 | _show_character | Refresh |
-| godot/scripts/main.gd:2315 | _show_character | Update this snapshot without changing the page |
-| godot/scripts/main.gd:2316 | _show_character | People |
-| godot/scripts/main.gd:2316 | _show_character | Open the community list |
-| godot/scripts/main.gd:2317 | _show_character | Close [Esc] |
-| godot/scripts/main.gd:2317 | _show_character | Return to watching |
-| godot/scripts/main.gd:2340 | _refresh_people | All activity |
-| godot/scripts/main.gd:2340 | _refresh_people | Trades |
-| godot/scripts/main.gd:2352 | _refresh_people | Trades   ·   %d–%d of %d |
-| godot/scripts/main.gd:2404 | _fill_people | Sheet |
-| godot/scripts/main.gd:2404 | _fill_people | Read %s’s character sheet |
-| godot/scripts/main.gd:2405 | _fill_people | Inspect |
-| godot/scripts/main.gd:2405 | _fill_people | Open %s's inspect panel |
-| godot/scripts/main.gd:2422 | _fill_people | Following |
-| godot/scripts/main.gd:2422 | _fill_people | Follow |
-| godot/scripts/main.gd:2422 | _fill_people | Keep the camera on %s (dragging stops follow) |
-| godot/scripts/main.gd:2437 | _fill_people | Remove %s from favourites |
-| godot/scripts/main.gd:2465 | _update_hud | director: %s |
-| godot/scripts/main.gd:2465 | _update_hud | on, watching %s |
-| godot/scripts/main.gd:2467 | _update_hud | pop %d |
-| godot/scripts/main.gd:2471 | _update_hud |   ·  [M] Accounts |
-| godot/scripts/main.gd:2474 | _update_hud |  / Perception hidden in discovery view · V to show the map |
-| godot/scripts/main.gd:2476 | _update_hud | all channels |
-| godot/scripts/main.gd:2477 | _update_hud |  / F10  Perception   ·   F11  %s   ·   %s |
-| godot/scripts/main.gd:2477 | _update_hud | select a creature to isolate |
-| godot/scripts/main.gd:2477 | _update_hud | selected creature |
-| godot/scripts/main.gd:2478 | _update_hud |  / Blue sight   ·   Green smell   ·   Amber sound   ·   Pink touch   ·   Mint taste   ·   Orange wildlife   ·   Violet recall   ·   White route |
-| godot/scripts/main.gd:2589 | _push_feed | paused:  |
-| godot/scripts/main.gd:2735 | _on_moment_link | That person is no longer here. |
-| godot/scripts/main.gd:2781 | _update_inspect | [url=decision_details]Back to the short version[/url] /  |
-| godot/scripts/main.gd:2791 | _update_inspect | Unpin memory |
-| godot/scripts/main.gd:2791 | _update_inspect | Pin memory |
-| godot/scripts/main.gd:2792 | _update_inspect | Hide moments |
-| godot/scripts/main.gd:2792 | _update_inspect | Moments |
-| godot/scripts/main.gd:2794 | _update_inspect | Remembered places |
-| godot/scripts/main.gd:2796 | _update_inspect | Moments · through tick %d |
-| godot/scripts/main.gd:2798 | _update_inspect |  / No recent personal records. /  |
-| godot/scripts/main.gd:2806 | _update_inspect | [color=#8fa6c8]a people who %s[/color] /  |
-| godot/scripts/main.gd:2806 | _update_inspect | ; who  |
-| godot/scripts/main.gd:2815 | _update_inspect |  / surface: %s /  |
-| godot/scripts/main.gd:2823 | _update_inspect | skills: %s /  |
-| godot/scripts/main.gd:2824 | _update_inspect | carries [color=#e0c890]%s[/color] /  |
-| godot/scripts/main.gd:2825 | _update_inspect | armed with [color=#e0b0a0]%s[/color] /  |
-| godot/scripts/main.gd:2827 | _update_inspect |  / equipped / wearing: /  |
-| godot/scripts/main.gd:2831 | _update_inspect | inventory: /  |
-| godot/scripts/main.gd:2835 | _update_inspect | knows how: /  |
-| godot/scripts/main.gd:2840 | _update_inspect | has heard: /  |
-| godot/scripts/main.gd:2843 | _update_inspect | partner: %s /  |
-| godot/scripts/main.gd:2844 | _update_inspect | parents: %s /  |
-| godot/scripts/main.gd:2845 | _update_inspect | children: %s /  |
-| godot/scripts/main.gd:2847 | _update_inspect | customs: /  |
-| godot/scripts/main.gd:2850 | _update_inspect | mood: %s |
-| godot/scripts/main.gd:2852 | _update_inspect | , because: %s |
-| godot/scripts/main.gd:2854 | _update_inspect | feels: %s /  |
-| godot/scripts/main.gd:2858 | _update_inspect | people: %s /  |
-| godot/scripts/main.gd:2860 | _update_inspect | believes: /  |
-| godot/scripts/main.gd:2864 | _update_inspect | before the portal, in %s: /  |
-| godot/scripts/main.gd:2864 | _update_inspect | the old village |
-| godot/scripts/main.gd:2868 | _update_inspect | remembers: /  |
-| godot/scripts/main.gd:2873 | _update_inspect | knows %d things · latest sightings /  |
-| godot/scripts/main.gd:2916 | _show_catch_up | Catch Up |
-| godot/scripts/main.gd:2917 | _show_catch_up | [color=#9a9a9a]Nothing to show yet for this span.[/color] |
-| godot/scripts/main.gd:2929 | _open_catch_up | While you were away  (%.1f game-hours) |
-| godot/scripts/main.gd:2932 | _open_catch_up | [color=#9a9a9a]Nothing to tell.[/color] /  |
-| godot/scripts/main.gd:2933 | _open_catch_up |  / [color=#9a9a9a]Esc to close[/color] |
-| godot/scripts/main.gd:2971 | _refresh_letter_box | Read the dawn letter about this day |
-| godot/scripts/main.gd:2983 | _open_dawn_letter | Dawn letter:  |
-| godot/scripts/main.gd:2984 | _open_dawn_letter |  / [color=#9a9a9a]Esc to close[/color] |
-| godot/scripts/main.gd:3022 | _show_legends | world:0 |
-| godot/scripts/main.gd:3026 | _show_legends |  /  / [color=#9a9a9a]L or Esc to close   Backspace: back   the slider shows the world in any year[/color] |
-| godot/scripts/main.gd:3044 | _on_legends_link | world:0 |
-| godot/scripts/main.gd:3051 | _survey_legends | Hover to survey   ·   Scroll to zoom   ·   Right-drag to pan |
-| godot/scripts/main.gd:3066 | _on_legends_year | This world has no map beyond the region. |
-| godot/scripts/main.gd:3078 | _on_legends_year | the year before the portal |
-| godot/scripts/main.gd:3078 | _on_legends_year | %d years before the portal |
-| godot/scripts/main.gd:3081 | _on_legends_year | The world %s (arrival in gold, ruins dark%s) |
-| godot/scripts/main.gd:3081 | _on_legends_year | , ringed: where those away are |
-| godot/scripts/main.gd:3157 | _set_timelapse_recording | timelapse needs a renderer; no snapshots were started |
-| godot/scripts/main.gd:3265 | _capture_timelapse | timelapse: this world went differently from the stored samples; samples from here on were removed |
-| godot/scripts/main.gd:3305 | _capture_timelapse | png_sha256 |
-| godot/scripts/main.gd:3338 | _capture_timelapse | timelapse snapshot failed (error %d) |
-| godot/scripts/main.gd:3339 | _capture_timelapse | TIMELAPSE_FAILED tick %d error %d |
-| godot/scripts/main.gd:3409 | _process | [b]The region's story has ended.[/b] /  / %s /  / The region goes on without them. [Esc] to close. |
-| godot/scripts/main.gd:3536 | _do_load_manual | load failed:  |
-| godot/scripts/main.gd:3543 | _do_load_manual | Loaded manual save. Automatic saving is unavailable. Use F5 to save manually. |
-| godot/scripts/main.gd:3545 | _do_load_manual | loaded manual save |
-| godot/scripts/main.gd:3598 | _unhandled_input | pause on major events:  |
-| godot/scripts/main.gd:3601 | _unhandled_input | announce:  |
-| godot/scripts/main.gd:3612 | _unhandled_input | relationship lines:  |
-| godot/scripts/main.gd:3649 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:2098 | _toggle_accounts | crossing:0 |
+| godot/scripts/main.gd:2148 | _toggle_arrival_cards | Hide |
+| godot/scripts/main.gd:2148 | _toggle_arrival_cards | Show |
+| godot/scripts/main.gd:2169 | _build_arrival | THE ARRIVALS |
+| godot/scripts/main.gd:2170 | _build_arrival | eed198 |
+| godot/scripts/main.gd:2176 | _build_arrival | Hide |
+| godot/scripts/main.gd:2176 | _build_arrival | Collapse or reopen the arrival cards |
+| godot/scripts/main.gd:2194 | _build_arrival | Follow   ·    |
+| godot/scripts/main.gd:2194 | _build_arrival | Follow %s and inspect their choices |
+| godot/scripts/main.gd:2196 | _build_arrival | ffdda5 |
+| godot/scripts/main.gd:2211 | _build_arrival | At the crossing   ·    |
+| godot/scripts/main.gd:2213 | _build_arrival | 9bd6cb |
+| godot/scripts/main.gd:2230 | _build_arrival | Accounts [M] |
+| godot/scripts/main.gd:2230 | _build_arrival | Read each founder’s account of the missing |
+| godot/scripts/main.gd:2231 | _build_arrival | People [P] |
+| godot/scripts/main.gd:2231 | _build_arrival | See the full community |
+| godot/scripts/main.gd:2232 | _build_arrival | Waiting work [K] |
+| godot/scripts/main.gd:2232 | _build_arrival | Which orders are waiting, and why? |
+| godot/scripts/main.gd:2292 | _show_character | This person is no longer here. |
+| godot/scripts/main.gd:2311 | _show_character | CHARACTER SHEET     /      |
+| godot/scripts/main.gd:2314 | _show_character | 9fd8d2 |
+| godot/scripts/main.gd:2316 | _show_character | Refresh |
+| godot/scripts/main.gd:2316 | _show_character | Update this snapshot without changing the page |
+| godot/scripts/main.gd:2317 | _show_character | People |
+| godot/scripts/main.gd:2317 | _show_character | Open the community list |
+| godot/scripts/main.gd:2318 | _show_character | Close [Esc] |
+| godot/scripts/main.gd:2318 | _show_character | Return to watching |
+| godot/scripts/main.gd:2341 | _refresh_people | All activity |
+| godot/scripts/main.gd:2341 | _refresh_people | Trades |
+| godot/scripts/main.gd:2353 | _refresh_people | Trades   ·   %d–%d of %d |
+| godot/scripts/main.gd:2405 | _fill_people | Sheet |
+| godot/scripts/main.gd:2405 | _fill_people | Read %s’s character sheet |
+| godot/scripts/main.gd:2406 | _fill_people | Inspect |
+| godot/scripts/main.gd:2406 | _fill_people | Open %s's inspect panel |
+| godot/scripts/main.gd:2423 | _fill_people | Following |
+| godot/scripts/main.gd:2423 | _fill_people | Follow |
+| godot/scripts/main.gd:2423 | _fill_people | Keep the camera on %s (dragging stops follow) |
+| godot/scripts/main.gd:2438 | _fill_people | Remove %s from favourites |
+| godot/scripts/main.gd:2466 | _update_hud | director: %s |
+| godot/scripts/main.gd:2466 | _update_hud | on, watching %s |
+| godot/scripts/main.gd:2468 | _update_hud | pop %d |
+| godot/scripts/main.gd:2472 | _update_hud |   ·  [M] Accounts |
+| godot/scripts/main.gd:2475 | _update_hud |  / Perception hidden in discovery view · V to show the map |
+| godot/scripts/main.gd:2477 | _update_hud | all channels |
+| godot/scripts/main.gd:2478 | _update_hud |  / F10  Perception   ·   F11  %s   ·   %s |
+| godot/scripts/main.gd:2478 | _update_hud | select a creature to isolate |
+| godot/scripts/main.gd:2478 | _update_hud | selected creature |
+| godot/scripts/main.gd:2479 | _update_hud |  / Blue sight   ·   Green smell   ·   Amber sound   ·   Pink touch   ·   Mint taste   ·   Orange wildlife   ·   Violet recall   ·   White route |
+| godot/scripts/main.gd:2590 | _push_feed | paused:  |
+| godot/scripts/main.gd:2736 | _on_moment_link | That person is no longer here. |
+| godot/scripts/main.gd:2782 | _update_inspect | [url=decision_details]Back to the short version[/url] /  |
+| godot/scripts/main.gd:2792 | _update_inspect | Unpin memory |
+| godot/scripts/main.gd:2792 | _update_inspect | Pin memory |
+| godot/scripts/main.gd:2793 | _update_inspect | Hide moments |
+| godot/scripts/main.gd:2793 | _update_inspect | Moments |
+| godot/scripts/main.gd:2795 | _update_inspect | Remembered places |
+| godot/scripts/main.gd:2797 | _update_inspect | Moments · through tick %d |
+| godot/scripts/main.gd:2799 | _update_inspect |  / No recent personal records. /  |
+| godot/scripts/main.gd:2807 | _update_inspect | [color=#8fa6c8]a people who %s[/color] /  |
+| godot/scripts/main.gd:2807 | _update_inspect | ; who  |
+| godot/scripts/main.gd:2816 | _update_inspect |  / surface: %s /  |
+| godot/scripts/main.gd:2824 | _update_inspect | skills: %s /  |
+| godot/scripts/main.gd:2825 | _update_inspect | carries [color=#e0c890]%s[/color] /  |
+| godot/scripts/main.gd:2826 | _update_inspect | armed with [color=#e0b0a0]%s[/color] /  |
+| godot/scripts/main.gd:2828 | _update_inspect |  / equipped / wearing: /  |
+| godot/scripts/main.gd:2832 | _update_inspect | inventory: /  |
+| godot/scripts/main.gd:2836 | _update_inspect | knows how: /  |
+| godot/scripts/main.gd:2841 | _update_inspect | has heard: /  |
+| godot/scripts/main.gd:2844 | _update_inspect | partner: %s /  |
+| godot/scripts/main.gd:2845 | _update_inspect | parents: %s /  |
+| godot/scripts/main.gd:2846 | _update_inspect | children: %s /  |
+| godot/scripts/main.gd:2848 | _update_inspect | customs: /  |
+| godot/scripts/main.gd:2851 | _update_inspect | mood: %s |
+| godot/scripts/main.gd:2853 | _update_inspect | , because: %s |
+| godot/scripts/main.gd:2855 | _update_inspect | feels: %s /  |
+| godot/scripts/main.gd:2859 | _update_inspect | people: %s /  |
+| godot/scripts/main.gd:2861 | _update_inspect | believes: /  |
+| godot/scripts/main.gd:2865 | _update_inspect | before the portal, in %s: /  |
+| godot/scripts/main.gd:2865 | _update_inspect | the old village |
+| godot/scripts/main.gd:2869 | _update_inspect | remembers: /  |
+| godot/scripts/main.gd:2874 | _update_inspect | knows %d things · latest sightings /  |
+| godot/scripts/main.gd:2917 | _show_catch_up | Catch Up |
+| godot/scripts/main.gd:2918 | _show_catch_up | [color=#9a9a9a]Nothing to show yet for this span.[/color] |
+| godot/scripts/main.gd:2930 | _open_catch_up | While you were away  (%.1f game-hours) |
+| godot/scripts/main.gd:2933 | _open_catch_up | [color=#9a9a9a]Nothing to tell.[/color] /  |
+| godot/scripts/main.gd:2934 | _open_catch_up |  / [color=#9a9a9a]Esc to close[/color] |
+| godot/scripts/main.gd:2972 | _refresh_letter_box | Read the dawn letter about this day |
+| godot/scripts/main.gd:2984 | _open_dawn_letter | Dawn letter:  |
+| godot/scripts/main.gd:2985 | _open_dawn_letter |  / [color=#9a9a9a]Esc to close[/color] |
+| godot/scripts/main.gd:3023 | _show_legends | world:0 |
+| godot/scripts/main.gd:3027 | _show_legends |  /  / [color=#9a9a9a]L or Esc to close   Backspace: back   the slider shows the world in any year[/color] |
+| godot/scripts/main.gd:3045 | _on_legends_link | world:0 |
+| godot/scripts/main.gd:3052 | _survey_legends | Hover to survey   ·   Scroll to zoom   ·   Right-drag to pan |
+| godot/scripts/main.gd:3067 | _on_legends_year | This world has no map beyond the region. |
+| godot/scripts/main.gd:3079 | _on_legends_year | the year before the portal |
+| godot/scripts/main.gd:3079 | _on_legends_year | %d years before the portal |
+| godot/scripts/main.gd:3082 | _on_legends_year | The world %s (arrival in gold, ruins dark%s) |
+| godot/scripts/main.gd:3082 | _on_legends_year | , ringed: where those away are |
+| godot/scripts/main.gd:3158 | _set_timelapse_recording | timelapse needs a renderer; no snapshots were started |
+| godot/scripts/main.gd:3266 | _capture_timelapse | timelapse: this world went differently from the stored samples; samples from here on were removed |
+| godot/scripts/main.gd:3306 | _capture_timelapse | png_sha256 |
+| godot/scripts/main.gd:3339 | _capture_timelapse | timelapse snapshot failed (error %d) |
+| godot/scripts/main.gd:3340 | _capture_timelapse | TIMELAPSE_FAILED tick %d error %d |
+| godot/scripts/main.gd:3410 | _process | [b]The region's story has ended.[/b] /  / %s /  / The region goes on without them. [Esc] to close. |
+| godot/scripts/main.gd:3537 | _do_load_manual | load failed:  |
+| godot/scripts/main.gd:3544 | _do_load_manual | Loaded manual save. Automatic saving is unavailable. Use F5 to save manually. |
+| godot/scripts/main.gd:3546 | _do_load_manual | loaded manual save |
+| godot/scripts/main.gd:3599 | _unhandled_input | pause on major events:  |
+| godot/scripts/main.gd:3602 | _unhandled_input | announce:  |
+| godot/scripts/main.gd:3613 | _unhandled_input | relationship lines:  |
 | godot/scripts/main.gd:3650 | _unhandled_input | world:0 |
-| godot/scripts/main.gd:3660 | _unhandled_input | view: %s |
-| godot/scripts/main.gd:3660 | _unhandled_input | what the community has seen |
-| godot/scripts/main.gd:3685 | _unhandled_input | bookmark %d set |
-| godot/scripts/main.gd:3780 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
-| godot/scripts/main.gd:3839 | _do_shot | SHOT_FAILED %s (error %d) |
-| godot/scripts/main.gd:3916 | _add_release_check | Check for updates |
-| godot/scripts/main.gd:3916 | _add_release_check | Check the configured release feed without downloading or installing anything |
-| godot/scripts/main.gd:3920 | _add_release_check | Checks do not pause the region or install updates. |
-| godot/scripts/main.gd:3934 | _start_release_check | The check could not start. |
-| godot/scripts/main.gd:3940 | _start_release_check | Checking the release feed… |
-| godot/scripts/main.gd:3954 | _poll_release_check | Ostrog %s is available. Save and exit before installing an update. |
-| godot/scripts/main.gd:3957 | _poll_release_check | Ostrog %s is available. See Settings. |
-| godot/scripts/main.gd:3959 | _poll_release_check | This release is up to date. |
-| godot/scripts/main.gd:3961 | _poll_release_check | Update checks are deferred in the launcher settings. |
-| godot/scripts/main.gd:3963 | _poll_release_check | The release feed could not be verified. |
-| godot/scripts/main.gd:3965 | _poll_release_check | The release feed is unavailable. Try again later. |
-| godot/scripts/main.gd:3979 | _build_settings | Settings |
-| godot/scripts/main.gd:3980 | _build_settings | Close [Esc] |
-| godot/scripts/main.gd:3980 | _build_settings | Close settings [O or Esc] |
-| godot/scripts/main.gd:3984 | _build_settings | Master volume |
-| godot/scripts/main.gd:3985 | _build_settings | Ambient volume |
-| godot/scripts/main.gd:3986 | _build_settings | Effects volume |
-| godot/scripts/main.gd:3987 | _build_settings | Music volume |
-| godot/scripts/main.gd:3988 | _build_settings | Autosave |
-| godot/scripts/main.gd:3989 | _build_settings | Feed rate:  |
-| godot/scripts/main.gd:3989 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
-| godot/scripts/main.gd:3993 | _build_settings | Name tags:  |
-| godot/scripts/main.gd:3993 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
-| godot/scripts/main.gd:3998 | _build_settings | Camera director |
-| godot/scripts/main.gd:4003 | _build_settings | Perception lines (F10)    Cycle channels (F11) |
-| godot/scripts/main.gd:4007 | _build_settings | Debug decision log (writes every decision to a file) |
-| godot/scripts/main.gd:4011 | _build_settings | Decision log:  |
-| godot/scripts/main.gd:4013 | _build_settings | Saves:  |
-| godot/scripts/main.gd:4017 | _build_settings | Your files and data |
-| godot/scripts/main.gd:4017 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
-| godot/scripts/main.gd:4066 | _inspection_heading | [b]%s[/b]  %s, %d years / %s /  |
-| godot/scripts/main.gd:4069 | _inspection_heading | Sleeping place ·  |
-| godot/scripts/main.gd:4076 | _report_automatic_load | Recovered %s at %s because the primary save could not be read. |
+| godot/scripts/main.gd:3651 | _unhandled_input | world:0 |
+| godot/scripts/main.gd:3661 | _unhandled_input | view: %s |
+| godot/scripts/main.gd:3661 | _unhandled_input | what the community has seen |
+| godot/scripts/main.gd:3686 | _unhandled_input | bookmark %d set |
+| godot/scripts/main.gd:3781 | _write_automation_json | AUTOMATION_JSON_FAILED %s |
+| godot/scripts/main.gd:3840 | _do_shot | SHOT_FAILED %s (error %d) |
+| godot/scripts/main.gd:3917 | _add_release_check | Check for updates |
+| godot/scripts/main.gd:3917 | _add_release_check | Check the configured release feed without downloading or installing anything |
+| godot/scripts/main.gd:3921 | _add_release_check | Checks do not pause the region or install updates. |
+| godot/scripts/main.gd:3935 | _start_release_check | The check could not start. |
+| godot/scripts/main.gd:3941 | _start_release_check | Checking the release feed… |
+| godot/scripts/main.gd:3955 | _poll_release_check | Ostrog %s is available. Save and exit before installing an update. |
+| godot/scripts/main.gd:3958 | _poll_release_check | Ostrog %s is available. See Settings. |
+| godot/scripts/main.gd:3960 | _poll_release_check | This release is up to date. |
+| godot/scripts/main.gd:3962 | _poll_release_check | Update checks are deferred in the launcher settings. |
+| godot/scripts/main.gd:3964 | _poll_release_check | The release feed could not be verified. |
+| godot/scripts/main.gd:3966 | _poll_release_check | The release feed is unavailable. Try again later. |
+| godot/scripts/main.gd:3980 | _build_settings | Settings |
+| godot/scripts/main.gd:3981 | _build_settings | Close [Esc] |
+| godot/scripts/main.gd:3981 | _build_settings | Close settings [O or Esc] |
+| godot/scripts/main.gd:3985 | _build_settings | Master volume |
+| godot/scripts/main.gd:3986 | _build_settings | Ambient volume |
+| godot/scripts/main.gd:3987 | _build_settings | Effects volume |
+| godot/scripts/main.gd:3988 | _build_settings | Music volume |
+| godot/scripts/main.gd:3989 | _build_settings | Autosave |
+| godot/scripts/main.gd:3990 | _build_settings | Feed rate:  |
+| godot/scripts/main.gd:3990 | _build_settings | Cycle feed rate: calm (notable only), normal, or full [G] |
+| godot/scripts/main.gd:3994 | _build_settings | Name tags:  |
+| godot/scripts/main.gd:3994 | _build_settings | Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in |
+| godot/scripts/main.gd:4002 | _build_settings | Mood cues |
+| godot/scripts/main.gd:4003 | _build_settings | Underfoot marks brighten from miserable to cheerful. A pulsing mark means near breaking. |
+| godot/scripts/main.gd:4012 | _build_settings | Camera director |
+| godot/scripts/main.gd:4017 | _build_settings | Perception lines (F10)    Cycle channels (F11) |
+| godot/scripts/main.gd:4021 | _build_settings | Debug decision log (writes every decision to a file) |
+| godot/scripts/main.gd:4025 | _build_settings | Decision log:  |
+| godot/scripts/main.gd:4027 | _build_settings | Saves:  |
+| godot/scripts/main.gd:4031 | _build_settings | Your files and data |
+| godot/scripts/main.gd:4031 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
+| godot/scripts/main.gd:4080 | _inspection_heading | [b]%s[/b]  %s, %d years / %s /  |
+| godot/scripts/main.gd:4083 | _inspection_heading | Sleeping place ·  |
+| godot/scripts/main.gd:4090 | _report_automatic_load | Recovered %s at %s because the primary save could not be read. |
 | godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
 | godot/scripts/history_panel.gd:7 |  | Nothing notable is recorded in this group for this year. |
 | godot/scripts/history_panel.gd:8 |  | All |
@@ -6339,11 +6372,14 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/setup.gd:1016 | refused | Could not begin: %s. |
 | godot/scripts/world_view.gd:197 | setup | ostrog/render/world_renderer |
 | godot/scripts/persist.gd:7 |  | auto-region- |
-| godot/scripts/persist.gd:77 | start_separate_ring | .reserved |
-| godot/scripts/persist.gd:82 | start_separate_ring | .reserved |
+| godot/scripts/persist.gd:78 | start_separate_ring | .reserved |
+| godot/scripts/persist.gd:83 | start_separate_ring | .reserved |
 | godot/scripts/audio/sound.gd:101 | _buses | Master |
 | godot/scripts/audio/sound.gd:178 | ui | %.2f %s ui ui |
-| godot/scripts/render/entity_layer.gd:570 | _figure | dac7bb |
+| godot/scripts/render/entity_layer.gd:102 | _person_offset | 65c9cc |
+| godot/scripts/render/entity_layer.gd:102 | _person_offset | fff28a |
+| godot/scripts/render/entity_layer.gd:516 | _cold_hearth | a8acb7 |
+| godot/scripts/render/entity_layer.gd:630 | _figure | dac7bb |
 | godot/scripts/render/overlay_layer.gd:82 | _mark | 74d7ff |
 | godot/scripts/render/overlay_layer.gd:82 | _mark | 8df39a |
 | godot/scripts/render/overlay_layer.gd:82 | _mark | ffcf63 |
@@ -6375,18 +6411,18 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:577 | _prepare_new_autosaves | AUTOSAVE_RECOVERY using separate ring %s |
 | godot/scripts/main.gd:597 | _after_begin | HUNGRY %s |
 | godot/scripts/main.gd:610 | _world_ready | IGNITE %s -> %s |
-| godot/scripts/main.gd:625 | _world_ready | BANDS %s |
-| godot/scripts/main.gd:665 | _world_ready | world %s view_z %d centre %s founding %s missing_assets %s |
-| godot/scripts/main.gd:865 | _exit_without_saving | EXIT WITHOUT SAVING AFTER FAILED CLOSE |
-| godot/scripts/main.gd:2961 | _observe_dawn_letters | DAWN_LETTER not rendered for %d dawn(s) at tick %d |
-| godot/scripts/main.gd:3318 | _capture_timelapse | TIMELAPSE_FRAME tick %d seed %d bytes %d retained %d replay %s |
-| godot/scripts/main.gd:3784 | _write_automation_json | AUTOMATION_JSON %s |
-| godot/scripts/main.gd:3811 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
-| godot/scripts/main.gd:3830 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
-| godot/scripts/main.gd:3842 | _do_shot | SHOT_SAVED %s |
-| godot/scripts/main.gd:3870 | _do_footage | FOOTAGE_FRAME %d %s |
-| godot/scripts/main.gd:3872 | _do_footage | FOOTAGE_DONE |
-| godot/scripts/main.gd:4073 | _report_automatic_load | loaded %s |
+| godot/scripts/main.gd:626 | _world_ready | BANDS %s |
+| godot/scripts/main.gd:666 | _world_ready | world %s view_z %d centre %s founding %s missing_assets %s |
+| godot/scripts/main.gd:866 | _exit_without_saving | EXIT WITHOUT SAVING AFTER FAILED CLOSE |
+| godot/scripts/main.gd:2962 | _observe_dawn_letters | DAWN_LETTER not rendered for %d dawn(s) at tick %d |
+| godot/scripts/main.gd:3319 | _capture_timelapse | TIMELAPSE_FRAME tick %d seed %d bytes %d retained %d replay %s |
+| godot/scripts/main.gd:3785 | _write_automation_json | AUTOMATION_JSON %s |
+| godot/scripts/main.gd:3812 | _save_at_end | SAVE %s -> %s (%s, capture %.1f ms) |
+| godot/scripts/main.gd:3831 | _do_shot | SHOT_FAILED %s: --headless draws nothing, so there is no picture to save. Run without --headless (on Linux, under Xvfb as tools/shots/shot.sh does). |
+| godot/scripts/main.gd:3843 | _do_shot | SHOT_SAVED %s |
+| godot/scripts/main.gd:3871 | _do_footage | FOOTAGE_FRAME %d %s |
+| godot/scripts/main.gd:3873 | _do_footage | FOOTAGE_DONE |
+| godot/scripts/main.gd:4087 | _report_automatic_load | loaded %s |
 | godot/scripts/world_view.gd:198 | setup | Using layered world art; experimental batches are available in the frame-prep benchmark. |
 
 <!-- END GENERATED: strings-client -->
@@ -9596,7 +9632,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 <!-- BEGIN GENERATED: bridge -->
 <!-- Written by tools/docs/readme_tables.py; edit the code, then rerun it. -->
 
-`SimHost.agents()` sends 26 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 26.
+`SimHost.agents()` sends 27 ints per living agent (humans and animals); `AGENT_STRIDE` in world_view.gd is 27.
 
 | index | expression in lib.rs | meaning |
 |---|---|---|
@@ -9626,6 +9662,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 | 23 | `from.z` | The level the step began on (#324): a change of level is drawn as a climb or a drop |
 | 24 | `emote` | activity emote (#192, WP-08 8.4): 0 none, else an item kind + 1 (the work's own tool icon over the head, entity_layer.gd, at 1.75x zoom or closer) |
 | 25 | `mood_cue` | 0 none (animals and the dead), 1 miserable, 2 low, 3 content, 4 cheerful, 5 within 0.1 of the breaking threshold or above it |
+| 26 | `thought_cue` | strongest thought kind + 1, first among ties by absolute weight. 0 for no weight of at least 0.25, animals and the dead |
 
 <!-- END GENERATED: bridge -->
 

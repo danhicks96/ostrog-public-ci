@@ -108,7 +108,15 @@ pub fn step(w: &mut World) {
             for m in &s.members {
                 if let Some(i) = w.agents.iter().position(|a| a.id == *m && a.alive) {
                     if w.path_agent_to(i, spot) {
-                        w.agents[i].activity = crate::mind::Activity::Wandering { to: spot };
+                        // The meeting starts on arrival. Use the same twenty ticks
+                        // a completed wandering walk would have spent idle.
+                        w.agents[i].activity = crate::mind::Activity::Going {
+                            to: spot,
+                            then: Box::new(crate::mind::Activity::Staying {
+                                ticks_left: 20,
+                                why: crate::mind::Stay::AtMeeting,
+                            }),
+                        };
                         w.agents[i].activity_ticks = 0;
                     }
                 }
@@ -449,7 +457,10 @@ fn send_openers(w: &mut World) {
         if w.agents[i].pos.dist(b) <= 1 {
             // Already there: they stay, and do not go to the meeting.
             w.agents[i].path.clear();
-            w.agents[i].activity = crate::mind::Activity::Loitering { ticks_left: 60 };
+            w.agents[i].activity = crate::mind::Activity::Staying {
+                why: crate::mind::Stay::Waiting,
+                ticks_left: 60,
+            };
             continue;
         }
         // The valley's side of the wall.

@@ -275,6 +275,10 @@ pub struct Realm {
     /// what each host's land carries: (from, people, count, cause).
     #[serde(default)]
     pub fleeing: Vec<(u32, u32, u32, String)>,
+    /// Settlements taken this year with the culture each held before, oldest first: (site,
+    /// culture). `stories::record` drains it; by then the takers' ways are already in place.
+    #[serde(skip)]
+    pub taken_from: Vec<(u32, u32)>,
     /// The realm's year when the party came through (its years go on after).
     #[serde(default)]
     pub arrived: i64,

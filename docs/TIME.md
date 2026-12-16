@@ -64,6 +64,7 @@ walker is a feel question left open for the maintainer (WP-05 5.5); D90 records 
 | Safety | event-driven | |
 | Social | decays over a day | |
 | Comfort / purpose | slow, hours to days | |
+| Recreation | full → empty in 30 waking hours | unchanged during sleep |
 
 ## Work durations (base, before skill)
 

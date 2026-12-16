@@ -614,6 +614,7 @@ func _world_ready() -> void:
 	view = preload("res://scripts/world_view.gd").new()
 	add_child(view)
 	view.setup(sim, assets)
+	view.entities.mood_cues = persist.settings["mood_cues"]
 	var fs: Vector3i = sim.settlement_centre()
 	view.view_z = fs.z if z_arg == 9999 else z_arg
 	view.refresh()
@@ -3993,7 +3994,20 @@ func _build_settings() -> void:
 	name_tag_btn = _make_btn("Name tags: " + Rules.name_tag_name(name_tag_mode), "Cycle the names over people: off, favourites and the followed person, or everyone when zoomed in", func():
 		_cycle_name_tags()
 	)
-	settings_box.add_child(name_tag_btn)
+	var people_row := HBoxContainer.new()
+	settings_box.add_child(people_row)
+	name_tag_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	people_row.add_child(name_tag_btn)
+	var cues := CheckBox.new()
+	cues.text = "Mood cues"
+	cues.tooltip_text = "Underfoot marks brighten from miserable to cheerful. A pulsing mark means near breaking."
+	cues.button_pressed = view.entities.mood_cues
+	cues.toggled.connect(func(on: bool):
+		view.entities.mood_cues = on
+		persist.settings["mood_cues"] = on
+		persist.save_settings()
+	)
+	people_row.add_child(cues)
 	# The live state, not the saved preference: --no-director or a shot can start it off.
 	director_cb = CheckBox.new(); director_cb.text = "Camera director"; director_cb.button_pressed = director_on
 	director_cb.toggled.connect(_on_director_toggled)

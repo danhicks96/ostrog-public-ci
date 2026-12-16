@@ -360,12 +360,64 @@ func test_underground_stage_contains_gallery_water() -> void:
 	check(((water >> 24) & 3) != 0, "the demo gallery contains its deterministic review water")
 	sim.free()
 
+func test_mood_pip_colour_by_band() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var v := WorldView.new()
+	root.add_child(v)
+	v.setup(sim, preload("res://scripts/assets.gd").new())
+	var rows := sim.agents()
+	for i in range(0, rows.size(), v.AGENT_STRIDE):
+		if rows[i + 4] == 0:
+			v.agents = rows.slice(i, i + v.AGENT_STRIDE)
+			break
+	check(v.agents.size() == v.AGENT_STRIDE, "one staged person")
+	v.view_z = v.agents[3]
+	var layer = v.entities
+	var all := Rect2i(0, 0, v.w, v.h)
+	for group in ["figure", "person"]:
+		layer.illustrated = group == "figure"
+		v.agents[25] = 0
+		layer.rebuild(all, false)
+		var pip: Sprite2D = layer._pool[group][0].get_node_or_null("mood")
+		check(pip != null, "%s has a mood sprite" % group)
+		if pip == null:
+			continue
+		check(not pip.visible, "no band, no mark")
+		var colours: Array[Color] = []
+		for band in range(1, 5):
+			v.agents[25] = band
+			layer.animate()
+			check(pip.visible and pip.texture != null, "show band %d" % band)
+			for other in colours:
+				check(absf(other.get_luminance() - pip.modulate.get_luminance()) > 0.08, "bands differ in lightness")
+			colours.append(pip.modulate)
+		v.agents[25] = 5
+		v.anim_t = 0.0
+		layer.animate()
+		var start := pip.scale
+		v.anim_t = 0.4
+		layer.animate()
+		check(pip.visible and pip.scale != start, "near breaking pulses")
+		layer.mood_cues = false
+		layer.animate()
+		check(not pip.visible, "the setting hides the mark without rebuilding")
+		layer.mood_cues = true
+		v.agents[25] = 1
+		layer.animate()
+		check(pip.visible and pip.scale == Vector2.ONE and pip.modulate == colours[0], "ordinary band clears the pulse")
+		v.agents[25] = 0
+		layer.rebuild(all, false)
+		check(not pip.visible, "a reused sprite clears the previous person's cue")
+	v.free()
+	sim.free()
+
 func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
 	var sim := SimHost.new()
 	sim.stage_demo(1)
 	var rows := sim.agents()
 	var stride := WorldView.AGENT_STRIDE
-	check(stride == 26 and rows.size() % stride == 0, "complete agent rows with a mood cue")
+	check(stride == 27 and rows.size() % stride == 0, "complete agent rows with mood and thought cues")
 	var seen := {}
 	var people := 0
 	for i in range(0, rows.size(), stride):
@@ -376,6 +428,7 @@ func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
 		var d: Dictionary = sim.inspect(rows[i])
 		if d.is_empty():
 			continue
+		check(rows[i + 26] >= 0, "a thought cue is absent or a positive kind number")
 		var cue := rows[i + 25]
 		check(cue >= 1 and cue <= 5, "a living person has a mood cue")
 		if cue >= 1 and cue <= 4:
