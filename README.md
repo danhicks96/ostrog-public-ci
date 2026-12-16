@@ -61,6 +61,11 @@ changes how much of the interface is visible and **Q** opens the local colony ma
 tools/ci.sh      # fmt, clippy, tests, asset provenance, docs checks
 ```
 
+For a headless check of the residents, run
+`cargo run --release -p hf-cli -- soak --opening --seed 1 --days 2 --alive --csv seed1.csv`.
+The daily file tracks simulation health. [Resident measures](crates/hf-cli/README.md#resident-measures)
+go to `seed1.alive.csv`. A technical pass can still leave people idle or relationships unchanged.
+
 ## Architecture map
 
 ```text

@@ -1072,6 +1072,36 @@ fn scripted_death(recover: u32, feed: bool) -> AliveReport {
 }
 
 #[test]
+fn target_verdicts_need_the_right_observations() {
+    let (mut w, p) = party(4);
+    pair(&mut w, p[0], p[1]);
+    let mut tally = AliveTally::default();
+    for &i in &p {
+        w.agents[i].activity = hf_sim::mind::Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_HOUR,
+        };
+    }
+    tally.observe_hour(&w);
+    assert!(tally.has_target_sample("mood_hi"));
+    assert!(!tally.has_target_sample("work_share"));
+    assert!(!tally.has_target_sample("standing_share"));
+    assert!(!tally.has_target_sample("ties_saturated"));
+    let other = w.agents[p[1]].id;
+    w.agents[p[0]].relate(other, 1.0, 0.5, w.meta.tick);
+    tally.observe_ties(&w);
+    assert!(tally.has_target_sample("ties_saturated"));
+    assert!(tally.has_target_sample("ties_frozen"));
+    let events = death(&mut w, p[0]);
+    tally.observe_events(&w, &events);
+    assert_eq!(tally.report().get("grief_n"), Some(1.0));
+    assert!(!tally.has_target_sample("grief_drop_10d"));
+    w.meta.tick += 240 * TICKS_PER_HOUR;
+    tally.observe_hour(&w);
+    assert!(tally.has_target_sample("grief_drop_10d"));
+}
+
+#[test]
 fn grief_curve_reads_a_scripted_death() {
     // The issue's scenario: a partner dies, the survivor's mood falls 0.5 and recovers linearly
     // over 12 days (288 hours) while the two others stay at 0.5.

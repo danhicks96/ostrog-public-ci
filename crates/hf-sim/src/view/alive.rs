@@ -670,6 +670,14 @@ struct GriefTrack {
 }
 
 impl GriefTrack {
+    fn day_ten(&self) -> Option<f32> {
+        self.curve
+            .iter()
+            .find(|(since, _)| *since >= GRIEF_MARK)
+            .filter(|(since, _)| *since < GRIEF_MARK + GRIEF_MARK_SLACK)
+            .map(|(_, rel)| *rel)
+    }
+
     /// Days from the death until the person is back: the first look after the first one more than
     /// `GRIEF_BACK` below baseline at which they are no more than that far below it. Someone who
     /// was never that far below reads 0.0 days. Someone who left and is not back reads `None`
@@ -694,6 +702,23 @@ impl GriefTrack {
         aged.then_some((GRIEF_WINDOW / TICKS_PER_DAY) as f32)
     }
 }
+
+/// Inclusive bounds approved in docs/NORTH-STAR.md for keys the report measures.
+#[derive(Clone, Copy, Debug)]
+pub enum Target {
+    AtMost(f64),
+    AtLeast(f64),
+}
+
+pub const ALIVE_TARGETS: &[(&str, Target)] = &[
+    ("mood_hi", Target::AtMost(0.15)),
+    ("mood_clamped", Target::AtMost(0.02)),
+    ("grief_drop_10d", Target::AtLeast(0.4)),
+    ("standing_share", Target::AtMost(0.20)),
+    ("work_share", Target::AtLeast(0.15)),
+    ("ties_saturated", Target::AtMost(0.25)),
+    ("ties_frozen", Target::AtMost(0.0)),
+];
 
 /// Named keys and their values, in a fixed order.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1283,12 +1308,7 @@ impl AliveTally {
                 .map(|(_, rel)| drop(*rel))
                 .max_by(f32::total_cmp);
             early.extend(worst);
-            let at_mark = t.curve.iter().find(|(since, _)| *since >= GRIEF_MARK);
-            mark.extend(
-                at_mark
-                    .filter(|(since, _)| *since < GRIEF_MARK + GRIEF_MARK_SLACK)
-                    .map(|(_, rel)| drop(*rel)),
-            );
+            mark.extend(t.day_ten().map(drop));
             days.extend(t.days_back(self.last_hour));
         }
         for v in [&mut early, &mut mark, &mut days] {
@@ -1300,6 +1320,19 @@ impl AliveTally {
             median(&days),
             self.grief.len() as f64,
         )
+    }
+
+    /// Numeric rows keep their historical zero when no measurement exists.
+    /// A target verdict also needs observations behind that value.
+    pub fn has_target_sample(&self, key: &str) -> bool {
+        match key {
+            "mood_hi" | "mood_clamped" => !self.mood.is_empty(),
+            "work_share" | "standing_share" => waking_hours(&self.pooled_hours()) > 0,
+            "grief_drop_10d" => self.grief.iter().any(|t| t.day_ten().is_some()),
+            "ties_saturated" => self.ties.top > 0,
+            "ties_frozen" => self.ties.all > 0,
+            _ => false,
+        }
     }
 
     /// The keys. An empty tally gives every key as 0.0, so the rows keep their shape.
@@ -1755,10 +1788,14 @@ pub fn day_spread(hours: &[[u32; ACTIVITIES]], min_hours: u32) -> (usize, [DaySp
     (mixes.len(), out)
 }
 
+fn waking_hours(total: &[u64; ACTIVITIES]) -> u64 {
+    total.iter().sum::<u64>() - total[SLEEPING]
+}
+
 /// (standing, unreadable, work, talk) as shares of the waking hours (all but sleeping) in
 /// `total`; all 0.0 when there are none.
 fn waking_shares(total: &[u64; ACTIVITIES]) -> (f64, f64, f64, f64) {
-    let waking = total.iter().sum::<u64>() - total[SLEEPING];
+    let waking = waking_hours(total);
     if waking == 0 {
         return (0.0, 0.0, 0.0, 0.0);
     }

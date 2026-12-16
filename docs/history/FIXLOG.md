@@ -112,6 +112,14 @@ used for hunts. The original order survives when a goat wanders out of sight.
 A saved order for a dead or missing animal clears at the next planning hour.
 From then on another goat can be chosen, so later orders and work can differ.
 Work scores and the save format are unchanged.
+## 2026-12-15 — Include relationships in the resident report (OST-153, #70)
+
+The soak sampled hours and events but never called the relationship observer. The
+report could show zero frozen ties without checking a single relationship. With
+`--alive` it now checks ties every 30 days and at the end. When given a CSV path
+it records every report key at those checkpoints in a companion file. The final
+report compares the seven measured North Star targets and marks missing samples.
+The daily CSV, simulation choices and technical pass criteria stay the same.
 
 ## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
 
