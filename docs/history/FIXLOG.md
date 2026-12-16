@@ -289,6 +289,20 @@ The end of a Catch Up sequence must already have an individual detail on the car
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
 
+## 2026-12-15 — Require a living wood source for felling (OST-1543, #1333)
+
+On staged seed 1333 at 1bdf48c9, a logger arrived at (30,31,2)
+beside the marked tree at (30,32,2). Removing the tree before the
+last step gave one completed job at tick 9603 and zero logs. A visible
+stump now rules out a plan. A resident can still go check an old
+order behind a wall. Work stops at an empty site without consuming a
+replacement plant, claiming a harvest or blocking the next order.
+
+The felling tests compare missing, dead, cut and replaced trees with
+a living control, including earlier effort, travel and a reload. Only
+the control yields wood for the sawyer. An order names a tile, so
+another living wood source there can still supply the work.
+
 ## 2026-12-15 — Keep the giver with a treasured ring (#305)
 
 A ring recorded a pairing without saying who gave it. Keep the giver's name

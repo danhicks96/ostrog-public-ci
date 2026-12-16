@@ -715,6 +715,14 @@ pub struct Plant {
     pub alive: bool,
 }
 
+/// The same live source supplies the work check and the logs. This
+/// includes wood-bearing fungi underground, not just surface trees.
+pub(crate) fn wood_source(w: &crate::World, at: TilePos) -> Option<usize> {
+    w.plants
+        .iter()
+        .position(|p| p.pos == at && p.alive && p.kind.yields_wood())
+}
+
 impl Plant {
     pub fn new(pos: TilePos, kind: PlantKind, growth: f32, variant: u32) -> Plant {
         Plant {

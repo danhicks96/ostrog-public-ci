@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4458 strings (click to open)</summary>
+<details><summary>4463 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3915,49 +3915,51 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1443 | wet_route_rejected |
 | systems/decide.rs:1445 | no path |
 | systems/decide.rs:1554 | the stores are ours |
-| systems/decide.rs:1767 | work busy |
-| systems/decide.rs:1769 | work not planned |
-| systems/decide.rs:1771 | working |
-| systems/decide.rs:1831 | found |
-| systems/decide.rs:1831 | no_path |
-| systems/decide.rs:1836 | no path |
-| systems/decide.rs:1846 | started |
-| systems/decide.rs:1944 | ran toward {name}'s cry |
-| systems/decide.rs:1946 | their child cried out |
-| systems/decide.rs:1948 | someone dear to them cried out |
-| systems/decide.rs:2469 | no way there they know of |
-| systems/decide.rs:2471 | in the flood's way |
-| systems/decide.rs:2477 | found no way there lately |
-| systems/decide.rs:2669 | recent failed approach |
-| systems/decide.rs:2670 | the ground there is under water |
-| systems/decide.rs:2671 | someone else is already at it |
-| systems/decide.rs:2674 | off work since they broke down |
-| systems/decide.rs:2676 | weighs nothing now |
-| systems/decide.rs:2705 | target |
-| systems/decide.rs:2705 | aim |
-| systems/decide.rs:2705 | belief |
-| systems/decide.rs:2706 | duration_ticks |
-| systems/decide.rs:2706 | risk |
-| systems/decide.rs:2706 | rejected |
-| systems/decide.rs:2707 | base |
-| systems/decide.rs:2707 | emotion |
-| systems/decide.rs:2707 | gate |
-| systems/decide.rs:2707 | learned |
-| systems/decide.rs:2707 | fear |
-| systems/decide.rs:2708 | mood |
-| systems/decide.rs:2708 | temperament |
-| systems/decide.rs:2708 | vocation |
-| systems/decide.rs:2708 | terms |
-| systems/decide.rs:2708 | recall |
-| systems/decide.rs:4173 | hunger |
-| systems/decide.rs:4178 | thirst |
-| systems/decide.rs:4183 | tiredness |
-| systems/decide.rs:4188 | days of food in store |
-| systems/decide.rs:4194 | exposed to rain |
-| systems/decide.rs:4196 | night near with no bed or roof |
-| systems/decide.rs:4202 | arrival urge |
-| systems/decide.rs:4207 | leisure weight |
-| systems/decide.rs:4216 | nothing |
+| systems/decide.rs:1769 | failed |
+| systems/decide.rs:1769 | no wood source remains |
+| systems/decide.rs:1781 | work busy |
+| systems/decide.rs:1783 | work not planned |
+| systems/decide.rs:1785 | working |
+| systems/decide.rs:1845 | found |
+| systems/decide.rs:1845 | no_path |
+| systems/decide.rs:1850 | no path |
+| systems/decide.rs:1860 | started |
+| systems/decide.rs:1958 | ran toward {name}'s cry |
+| systems/decide.rs:1960 | their child cried out |
+| systems/decide.rs:1962 | someone dear to them cried out |
+| systems/decide.rs:2483 | no way there they know of |
+| systems/decide.rs:2485 | in the flood's way |
+| systems/decide.rs:2491 | found no way there lately |
+| systems/decide.rs:2683 | recent failed approach |
+| systems/decide.rs:2684 | the ground there is under water |
+| systems/decide.rs:2685 | someone else is already at it |
+| systems/decide.rs:2688 | off work since they broke down |
+| systems/decide.rs:2690 | weighs nothing now |
+| systems/decide.rs:2719 | target |
+| systems/decide.rs:2719 | aim |
+| systems/decide.rs:2719 | belief |
+| systems/decide.rs:2720 | duration_ticks |
+| systems/decide.rs:2720 | risk |
+| systems/decide.rs:2720 | rejected |
+| systems/decide.rs:2721 | base |
+| systems/decide.rs:2721 | emotion |
+| systems/decide.rs:2721 | gate |
+| systems/decide.rs:2721 | learned |
+| systems/decide.rs:2721 | fear |
+| systems/decide.rs:2722 | mood |
+| systems/decide.rs:2722 | temperament |
+| systems/decide.rs:2722 | vocation |
+| systems/decide.rs:2722 | terms |
+| systems/decide.rs:2722 | recall |
+| systems/decide.rs:4187 | hunger |
+| systems/decide.rs:4192 | thirst |
+| systems/decide.rs:4197 | tiredness |
+| systems/decide.rs:4202 | days of food in store |
+| systems/decide.rs:4208 | exposed to rain |
+| systems/decide.rs:4210 | night near with no bed or roof |
+| systems/decide.rs:4216 | arrival urge |
+| systems/decide.rs:4221 | leisure weight |
+| systems/decide.rs:4230 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4296,63 +4298,66 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:498 | failed |
 | systems/work.rs:498 | the fire is out |
 | systems/work.rs:503 | materials missing |
-| systems/work.rs:564 | from a slipped axe |
-| systems/work.rs:569 | from falling stone |
-| systems/work.rs:574 | at the building site |
-| systems/work.rs:638 | the site or need has changed |
-| systems/work.rs:641 | completed |
-| systems/work.rs:641 | effect applied |
-| systems/work.rs:649 | failed |
-| systems/work.rs:649 | effect rejected |
-| systems/work.rs:663 | building |
-| systems/work.rs:663 | digging |
-| systems/work.rs:757 | the old region |
-| systems/work.rs:783 | studying the {what} left at {site} |
-| systems/work.rs:969 | cannot reach |
-| systems/work.rs:969 | cannot reach the prey |
-| systems/work.rs:969 | path blocked |
-| systems/work.rs:977 | the site or need has changed |
-| systems/work.rs:994 | failed |
-| systems/work.rs:1033 | from a boar's tusk |
-| systems/work.rs:1034 | from a wolf's bite |
-| systems/work.rs:1035 | from a bear |
-| systems/work.rs:1044 | boar |
-| systems/work.rs:1044 | wolf |
-| systems/work.rs:1044 | bear |
-| systems/work.rs:1396 | chop |
-| systems/work.rs:1478 | mine |
-| systems/work.rs:1480 | iron ore |
+| systems/work.rs:509 | not at the site |
+| systems/work.rs:513 | failed |
+| systems/work.rs:513 | no wood source remains |
+| systems/work.rs:577 | from a slipped axe |
+| systems/work.rs:582 | from falling stone |
+| systems/work.rs:587 | at the building site |
+| systems/work.rs:651 | the site or need has changed |
+| systems/work.rs:654 | completed |
+| systems/work.rs:654 | effect applied |
+| systems/work.rs:662 | failed |
+| systems/work.rs:662 | effect rejected |
+| systems/work.rs:676 | building |
+| systems/work.rs:676 | digging |
+| systems/work.rs:770 | the old region |
+| systems/work.rs:796 | studying the {what} left at {site} |
+| systems/work.rs:982 | cannot reach |
+| systems/work.rs:982 | cannot reach the prey |
+| systems/work.rs:982 | path blocked |
+| systems/work.rs:990 | the site or need has changed |
+| systems/work.rs:1007 | failed |
+| systems/work.rs:1046 | from a boar's tusk |
+| systems/work.rs:1047 | from a wolf's bite |
+| systems/work.rs:1048 | from a bear |
+| systems/work.rs:1057 | boar |
+| systems/work.rs:1057 | wolf |
+| systems/work.rs:1057 | bear |
+| systems/work.rs:1405 | chop |
 | systems/work.rs:1489 | mine |
-| systems/work.rs:1491 | copper ore |
-| systems/work.rs:1494 | mine |
-| systems/work.rs:1504 | mine |
-| systems/work.rs:1506 | coal |
-| systems/work.rs:1526 | mine |
-| systems/work.rs:1534 | mine |
-| systems/work.rs:1536 | rough gems |
-| systems/work.rs:1547 | mine |
-| systems/work.rs:1576 | {f} here |
-| systems/work.rs:1595 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1597 |  around a still pool |
-| systems/work.rs:1600 | a cave |
-| systems/work.rs:1675 | dig |
-| systems/work.rs:1691 | a way down |
-| systems/work.rs:1727 | dig |
-| systems/work.rs:1784 | harvest |
-| systems/work.rs:1888 | beating at a fire |
-| systems/work.rs:1903 | poultice |
-| systems/work.rs:2007 | {n} {} |
-| systems/work.rs:2009 |  and  |
-| systems/work.rs:2087 | craft |
-| systems/work.rs:2096 | craft |
-| systems/work.rs:2123 | set with a {gem_name} |
-| systems/work.rs:2156 | cook |
-| systems/work.rs:2169 | cook |
-| systems/work.rs:2239 | hunted |
-| systems/work.rs:2263 | hunt |
-| systems/work.rs:2271 | hunt |
-| systems/work.rs:2417 | set about putting a lamp where they work below |
-| systems/work.rs:2418 | because it is too dark down there to see the rock |
+| systems/work.rs:1491 | iron ore |
+| systems/work.rs:1500 | mine |
+| systems/work.rs:1502 | copper ore |
+| systems/work.rs:1505 | mine |
+| systems/work.rs:1515 | mine |
+| systems/work.rs:1517 | coal |
+| systems/work.rs:1537 | mine |
+| systems/work.rs:1545 | mine |
+| systems/work.rs:1547 | rough gems |
+| systems/work.rs:1558 | mine |
+| systems/work.rs:1587 | {f} here |
+| systems/work.rs:1606 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1608 |  around a still pool |
+| systems/work.rs:1611 | a cave |
+| systems/work.rs:1686 | dig |
+| systems/work.rs:1702 | a way down |
+| systems/work.rs:1738 | dig |
+| systems/work.rs:1795 | harvest |
+| systems/work.rs:1899 | beating at a fire |
+| systems/work.rs:1914 | poultice |
+| systems/work.rs:2018 | {n} {} |
+| systems/work.rs:2020 |  and  |
+| systems/work.rs:2098 | craft |
+| systems/work.rs:2107 | craft |
+| systems/work.rs:2134 | set with a {gem_name} |
+| systems/work.rs:2167 | cook |
+| systems/work.rs:2180 | cook |
+| systems/work.rs:2250 | hunted |
+| systems/work.rs:2274 | hunt |
+| systems/work.rs:2282 | hunt |
+| systems/work.rs:2428 | set about putting a lamp where they work below |
+| systems/work.rs:2429 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |
