@@ -3083,8 +3083,8 @@ fn choose(
             .fires
             .iter()
             .map(|f| f.pos)
-            // A fire is hard to miss: flames and smoke carry a long way across open ground.
-            .filter(|p| p.z == me.z && p.dist(me) <= 18)
+            // A warning or an old sighting is not a view of a live flame.
+            .filter(|&p| super::hazards::can_locate_flame(w, a, p))
             .min_by_key(|p| p.dist(me));
         if let Some(fp) = near_fire {
             let run = a.beliefs.weight(Topic::Fire, 1.0);
