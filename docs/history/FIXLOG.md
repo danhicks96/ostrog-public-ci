@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
+
+People start with a full need for recreation. It falls to zero over 30
+waking hours and holds steady through sleep. It has no effect yet on
+mood or which job a person chooses.
+
+Old saves load with full recreation. A full value takes no space, so
+opening an old save keeps its digest. Once someone has spent time awake
+the saved value changes the digest. In a two-person seed 466 replay, all
+previous fields still matched through 1,201 ticks and a reload.
+
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
 The hourly planner now keeps up to 64 recent suggestions per community.

@@ -120,6 +120,7 @@ fn pair_at_the_end_of_a_rope(seed: u64) -> World {
         comfort: 1.0,
         thirst: 1.0,
         parched_ticks: 0,
+        recreation: 1.0,
     };
     a.activity = hf_sim::mind::Activity::Idle;
     w.agents[1].stress = 0.0;
