@@ -338,6 +338,24 @@ recovered.
 `a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure` puts
 a later event into the chronicle ahead of time, so the tick that records it
 fails. The host and client wiring needs Godot and has no test of its own.
+## 2026-12-16 — Deliver the lot a bench ordered (OST-1547)
+
+A carrier could reach a bench holding a different load than the one the plan
+picked up. A pickup that split a ground stack left the plan naming the old stack,
+so a later drop — even across a save and reload — could deliver whichever stack
+of the kind sat first in the pack. The plan now names the lot it picked up,
+including a split, so the drop delivers that lot and nothing else. A plan with no
+recorded pickup step, from an old save, uses its carried load only when that load
+is unambiguous: one stack of the kind, and for a site one the order will take. It
+never guesses between same-kind stacks.
+
+When the bench takes none of the load, the failure completes as usual but records
+no haul, consumes nothing, and awards no progress or credit. The rejected lot is
+set down where it can be reused or put away, and unrelated cargo stays in the
+carrier's hands. The regressions in `qa_1021.rs` cover the picked stack across
+splits and save/reload, zero accepted units with a later valid action, legacy
+plans without a pickup, a lost picked load, and unrelated cargo still carried
+after rejection.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
