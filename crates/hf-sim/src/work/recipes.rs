@@ -534,6 +534,12 @@ pub const RECIPES: &[Recipe] = &[
     },
 ];
 
+/// Whether this build has a recipe under `id`: a loaded save is checked before anything looks
+/// it up.
+pub fn known(id: u8) -> bool {
+    usize::from(id) < RECIPES.len()
+}
+
 pub fn recipe(id: u8) -> &'static Recipe {
     &RECIPES[id as usize]
 }
