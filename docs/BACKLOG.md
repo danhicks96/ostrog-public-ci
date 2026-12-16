@@ -368,7 +368,7 @@ Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997
 
 ### OST-1541 · Measure the time a stack spends under flood water
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1433](https://github.com/danhicks96/ostrog-public-ci/pull/1433)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, store (32,30,2), eight meals, cascade alone on 27867121. Two 14,400-tick exposures started at ticks 39653 and 39654. The first cost nothing. The second cost two meals and drew vermin. Just tick 54053 under water cost as much as a full day. All seven timing cases balanced the ledger.
 
