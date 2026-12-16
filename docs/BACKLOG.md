@@ -306,6 +306,16 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Sta
 
 **Acceptance:** Compare an eligible living source with each stale case before planning, on approach and at the last work step. Preserve valid felling, yield, material, stump and actual transport. Never credit a successful felling, story, lesson or supply for a missing effect. Distinguish work already spent from success. Release reservations and prevent retry loops without erasing a replacement plant or blocking a later valid order. Show the resulting shortage at a dependent job. Keep remote knowledge separate from local discovery. Verify a reload during travel, recorder parity and a dry unchanged control. Keep shared work checks and failure presentation in #433 and #1326.
 
+### OST-1547 · Deliver the actual carried lot to a site that can accept it
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, tick 9626 at `1bdf48c9`. A carpenter brought oak item 1 to a bench at (36,31,2). DropAt took pine item 0 already in hand and left the oak with the worker. Requiring oak prevented the transfer but still recorded a haul to a stockpile. In separate staged runs a full requirement recorded a haul, moving the order ten tiles away still consumed the log and a worker one floor down still delivered it. The inventory balanced and the same outcomes survived a snapshot before the drop.
+
+In the paired stockpile check at tick 9625, the carrier picked up three fresh meals. One older meal already in hand reached the stockpile instead. Reversing inventory order alone changed the delivered food. Water before departure prevented a plan. Water appearing just before drop still allowed all three meals into storage.
+
+**Acceptance:** Follow pickup, split, movement, drop and subsequent use. The carried portion and its properties must reach the correct site on the correct floor. Preserve unrelated cargo, mixed material refunds and old plans. Compare a whole and split stack, reversed inventory order, prior cargo of the same kind, changed or full requirements, a lost load, a moved or removed site and a real stockpile. Recheck a stockpile for water, completion and room on arrival. Check the live site and any required workshop before consumption. For zero accepted units, no successful delivery record, progress or porter credit. Distinguish site inputs from stockpiling in new history without guessing about older rows. Verify ledger, leases, save and recorder parity, cancellation, later recovery and material in the product. Keep the tree check in OST-1543 and the exposure clock in OST-1541 separate.
+
 ### OST-1538 · Name each kind of stock a flood spoiled
 
 **Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1394](https://github.com/danhicks96/ostrog-public-ci/pull/1394)
