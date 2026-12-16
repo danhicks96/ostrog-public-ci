@@ -96,6 +96,18 @@ save format are unchanged.
 `relief_follows_the_beast_that_was_slain_not_its_namesake` brings down the
 second of two wolves named Greyjaw and checks who is relieved.
 
+## 2026-12-16 — A burned settlement sends only those it had (#1456)
+
+A settlement burned in war sized its flight from its peak population, and
+its people had already been zeroed by the ending. A long-declined place
+could send more people to its neighbour than it held, adding people to the
+world. The ending now notes who was still there, and the flight is the
+smaller of that and the peak-based figure. Worlds generated from the same
+seed can differ from here on where this bound applies.
+
+`a_burned_settlement_sends_away_no_more_than_were_there` burns a settlement
+of several sizes and counts who arrives elsewhere.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
