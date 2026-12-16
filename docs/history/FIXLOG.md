@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-15 — Show mood at a person's feet (OST-488, #213)
+
+A small oval beneath each person shows their mood on both sets of figures.
+The four colours differ in brightness. Near a breakdown the lowest band
+pulses. The setting starts on and can be switched off without changing the
+simulation. Reusing a figure clears its old pulse.
+
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
 The hourly planner now keeps up to 64 recent suggestions per community.
