@@ -91,12 +91,23 @@ fi
 python3 -I tools/tests/public_boundary_guard_test.py
 python3 -I tools/tests/hygiene_rules_guard_test.py
 python3 -I tools/tests/repo_settings_guard_test.py
+python3 -I tools/tests/enum_order_test.py   # the enum guard must fail closed on bad refs and failed Git reads
 # Saved enums keep their variants' positions: each enum at the last tag is an unchanged prefix
 # of the same enum here (a merge once put a branch's new variants before master's, 2026-10-26).
-if base=$(git tag --merged HEAD~1 --sort=-creatordate 2>/dev/null | head -1) && [ -n "$base" ]; then
+# Baseline selection is explicit: exit 2 means "no release baseline" (shallow clone, first
+# commit, no reachable tag), anything else means a broken checkout or a failed Git read and
+# must fail the build. Never pipe git tag into head: under pipefail, head's early exit kills
+# git with SIGPIPE and used to turn a valid baseline into a silent skip.
+if base=$(python3 -I tools/enum_order.py . --select-baseline); then
   python3 -I tools/enum_order.py . "$base"
 else
-  echo "enum_order: no tag to compare against (shallow clone?), skipped"
+  rc=$?
+  if [ "$rc" -eq 2 ]; then
+    echo "enum_order: no release baseline; skipped by design"
+  else
+    echo "enum_order: could not select a trustworthy comparison baseline" >&2
+    exit 1
+  fi
 fi
 # Every GDScript must parse and compile (a client that failed to load once passed CI, C10).
 if [ -x tools/godot ]; then
