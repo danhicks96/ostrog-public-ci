@@ -256,7 +256,7 @@ pub(crate) fn relationship_lines_core(
     out
 }
 
-pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 26] {
+pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 27] {
     let lk = hf_sim::view::look::look(w, a);
     let carrying = w
         .items
@@ -330,6 +330,19 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
     } else {
         i32::from(mood)
     };
+    // Like the stable sort in inspect, prefer the first equal magnitude.
+    // max_by keeps the last tie, so scan backwards without sorting a copy.
+    let thought_cue = if mood == 0 {
+        0
+    } else {
+        a.thoughts
+            .list
+            .iter()
+            .rev()
+            .filter(|t| t.weight.abs() >= 0.25)
+            .max_by(|x, y| x.weight.abs().total_cmp(&y.weight.abs()))
+            .map_or(0, |t| t.kind as i32 + 1)
+    };
     [
         a.id.0 as i32,
         a.pos.x,
@@ -361,6 +374,7 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
         from.z,
         emote,
         mood_cue,
+        thought_cue,
     ]
 }
 
@@ -3774,12 +3788,13 @@ impl SimHost {
         out
     }
 
-    /// Agents, 26 ints each. In order, id, x, y, z,
+    /// Agents, 27 ints each. In order, id, x, y, z,
     /// species, facing, body, skin, hair, hair_colour,
     /// clothing, clothing_colour, from_x, from_y, progress*1000, pose, child(0/1), injured,
     /// elder, equipment, work sound, band (0 none, 1 one of a band of strangers, 2 out
     /// raiding), people, from_z, emote (0 none, else an item kind + 1: the activity's tool,
-    /// #192), mood cue (0 none, 1 miserable, 2 low, 3 content, 4 cheerful, 5 near breaking).
+    /// #192), mood cue (0 none, 1 miserable, 2 low, 3 content, 4 cheerful, 5 near breaking),
+    /// strongest thought (ThoughtKind + 1 by absolute weight, 0 below 0.25 or no living person).
     /// Poses are 0 idle, 1 walking, 2 working, 3 carrying, 4 sleeping, 5 sitting, 6 fighting,
     /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating.
     #[func]
@@ -4802,6 +4817,40 @@ mod tests {
     }
 
     #[test]
+    fn agent_row_carries_strongest_thought() {
+        use hf_sim::agents::Species;
+        use hf_sim::mind::ThoughtKind::{GoodTalk, LostSomeone};
+        use hf_sim::world::gen::GenParams;
+
+        let mut w = World::generate(486, GenParams::small());
+        let id = w.spawn_agent(Species::Person, w.meta.founding_site);
+        let i = w.agents.iter().position(|a| a.id == id).unwrap();
+        let cue = |w: &World| {
+            let row = agent_row(w, &w.agents[i], None);
+            assert_eq!(row.len(), 27);
+            *row.last().unwrap()
+        };
+        w.agents[i].thoughts.list.clear();
+        assert_eq!(cue(&w), 0);
+        w.agents[i].thoughts.add(GoodTalk, w.meta.tick, None);
+        assert_eq!(cue(&w), 0);
+        w.agents[i].thoughts.add(LostSomeone, w.meta.tick, None);
+        assert_eq!(cue(&w), LostSomeone as i32 + 1);
+        w.agents[i].alive = false;
+        assert_eq!(agent_row(&w, &w.agents[i], Some(9))[26], 0);
+        w.agents[i].alive = true;
+
+        // Inspection keeps the first thought on a tie, even across signs.
+        w.agents[i].thoughts.list[0].weight = 0.25;
+        w.agents[i].thoughts.list[1].weight = -0.25;
+        assert_eq!(cue(&w), GoodTalk as i32 + 1);
+        w.agents[i].thoughts.list[0].weight = 0.249;
+        assert_eq!(cue(&w), LostSomeone as i32 + 1);
+        w.agents[i].thoughts.list[1].weight = -0.249;
+        assert_eq!(cue(&w), 0);
+    }
+
+    #[test]
     fn agent_row_carries_mood_band() {
         use hf_sim::agents::Species;
         use hf_sim::systems::strain::threshold;
@@ -4853,7 +4902,7 @@ mod tests {
             };
         }
         let person = agent_row(&w, &w.agents[0], None);
-        assert_eq!(person.len(), 26);
+        assert_eq!(person.len(), 27);
         assert_eq!(person[4], hf_sim::agents::Species::Person as i32);
         assert_eq!(person[15], POSE_EAT);
         assert_eq!(person[19], -1, "eating still suppresses the spear");
