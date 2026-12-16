@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
+
+A valley emptied of every community kept the last major event of the world
+before it in the deity watch. A new party settling that valley woke to a
+long quiet measured from the old chapter's last notable day, answered on
+the new party's first day. The quiet now counts from the latest party's
+arrival, as the first-days graces already do (OST-130); the whimsical
+engine's lever reach reads the same base. The first chapter is unchanged —
+the arrival clock starts at zero there.
+
+`the_world_turns_back_to_the_valley` stages the emptied valley through its
+fallow, settles a new party at the old home with stocked packs beside a
+hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
+neighbour sends a band only after the new-party grace, and the deity
+answers something of the valley. A guard fails the run if any long quiet
+answers before the new party's fifth day.
+
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
 The hourly planner now keeps up to 64 recent suggestions per community.

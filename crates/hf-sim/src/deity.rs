@@ -270,7 +270,12 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
             wt.killing_seen = wt.last_killing;
             out.push((Trigger::Killing, Scope::Valley));
         }
-        if tick.saturating_sub(wt.last_major.max(w.meta.epoch)) > 5 * TICKS_PER_DAY {
+        // (OST-131) The quiet counts from the latest party's arrival: the old chapter's
+        // last major event belongs to the old chapter, and a new settlement should not
+        // wake to a long quiet that was not theirs.
+        if tick.saturating_sub(wt.last_major.max(w.meta.epoch).max(w.meta.arrived))
+            > 5 * TICKS_PER_DAY
+        {
             out.push((Trigger::LongQuiet, Scope::Valley));
         }
     }
@@ -457,7 +462,14 @@ pub fn mirre_lever(w: &World) -> Option<(Lever, Scope, f32, u64)> {
         crate::systems::animals::wild_cap(s).is_some_and(|cap| n * 2 < cap)
     });
     let site = nearest_site(w);
-    let quiet = tick.saturating_sub(w.deity_watch.last_major.max(w.meta.epoch)) / TICKS_PER_DAY;
+    // (OST-131) Same party-aware base as the notice: the quiet lever's reach describes
+    // the new chapter's silence, not the fallow that came before it.
+    let quiet = tick.saturating_sub(
+        w.deity_watch
+            .last_major
+            .max(w.meta.epoch)
+            .max(w.meta.arrived),
+    ) / TICKS_PER_DAY;
     let days = (2 + quiet).min(6);
     let bites = [
         (Lever::Harvest, site.is_some()),
