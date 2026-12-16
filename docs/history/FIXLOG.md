@@ -108,6 +108,20 @@ seed can differ from here on where this bound applies.
 `a_burned_settlement_sends_away_no_more_than_were_there` burns a settlement
 of several sizes and counts who arrives elsewhere.
 
+## 2026-12-16 — Say when the sim thread has died (#1458)
+
+If the step thread died with a batch in hand, the client waited for that
+batch for ever and the valley stood still with no word why. The session
+went down with the thread. `SimThread::try_take` read the closed channel as
+"not done yet", while `wait` panicked on the same condition. Both now
+return `WorkerDied`. The host then stops asking for ticks, pauses, says the
+simulation has stopped and refuses to save. It starts a new step thread, so
+loading a save carries on from there.
+
+`a_dead_step_thread_is_an_error_not_a_batch_still_running` kills the worker
+with a world that cannot be stepped and asks both ways. The host and client
+wiring needs Godot and has no test of its own.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
