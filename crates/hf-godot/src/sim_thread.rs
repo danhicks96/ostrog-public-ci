@@ -10,7 +10,7 @@
 //! (`tests` below, and the GDScript guards in tools/gd_test.gd). The worker is one thread; the
 //! sim's own parallel parts still use its rayon pool, capped as before (par.rs).
 
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::Arc;
 
 use hf_sim::ids::{AgentId, TilePos};
@@ -120,6 +120,10 @@ enum Msg {
     Drop(Arc<Snapshot>),
 }
 
+/// The step thread is gone, and the batch it had in hand with it, session and all (#1458).
+#[derive(Debug)]
+pub(crate) struct WorkerDied;
+
 /// The worker and the one batch it may have in hand.
 pub(crate) struct SimThread {
     tx: Sender<Msg>,
@@ -174,24 +178,31 @@ impl SimThread {
         self.in_flight = true;
     }
 
-    /// The batch, if it is done; never waits.
-    pub fn try_take(&mut self) -> Option<Done> {
+    /// The batch, if it is done (Ok(None) while it is not); never waits. A worker that died
+    /// with the batch is an error, the same one every time this thread is asked again.
+    pub fn try_take(&mut self) -> Result<Option<Done>, WorkerDied> {
         if !self.in_flight {
-            return None;
+            return Ok(None);
         }
-        let d = self.rx.try_recv().ok()?;
-        self.in_flight = false;
-        Some(d)
+        match self.rx.try_recv() {
+            Ok(d) => {
+                self.in_flight = false;
+                Ok(Some(d))
+            }
+            Err(TryRecvError::Empty) => Ok(None),
+            Err(TryRecvError::Disconnected) => Err(WorkerDied),
+        }
     }
 
-    /// The batch, waiting for it if it is still running (None when none was sent).
-    pub fn wait(&mut self) -> Option<Done> {
+    /// The batch, waiting for it if it is still running (Ok(None) when none was sent). Fails
+    /// as `try_take` does.
+    pub fn wait(&mut self) -> Result<Option<Done>, WorkerDied> {
         if !self.in_flight {
-            return None;
+            return Ok(None);
         }
-        let d = self.rx.recv().expect("step thread");
+        let d = self.rx.recv().map_err(|_| WorkerDied)?;
         self.in_flight = false;
-        Some(d)
+        Ok(Some(d))
     }
 
     pub fn discard(&self, s: Arc<Snapshot>) {
@@ -232,7 +243,7 @@ mod tests {
         for batch in [1u64, 7, 3, 40, 1, 20, 9] {
             here.run(batch);
             t.send(there.take().unwrap(), batch);
-            let d = t.wait().expect("a batch");
+            let d = t.wait().expect("a live worker").expect("a batch");
             assert_eq!(d.core.session.world.tick(), here.session.world.tick());
             assert_eq!(
                 hf_sim::digest::digest(&d.core.session.world),
@@ -248,7 +259,37 @@ mod tests {
             t.discard(d.snapshot);
             there = Some(d.core);
         }
-        assert!(t.wait().is_none(), "nothing in hand");
+        assert!(
+            t.wait().expect("a live worker").is_none(),
+            "nothing in hand"
+        );
+    }
+
+    /// #1458: a worker that died with a batch in hand used to read as "not done yet" forever
+    /// from `try_take`, while `wait` panicked. Both now say the worker is gone, and go on
+    /// saying it.
+    #[test]
+    fn a_dead_step_thread_is_an_error_not_a_batch_still_running() {
+        let mut doomed = core(3);
+        // No ground to stand on: the first tick panics, on the worker.
+        doomed.session.world.grid.ground.clear();
+        let mut t = SimThread::spawn();
+        t.send(doomed, 1);
+        let start = std::time::Instant::now();
+        let polled = loop {
+            match t.try_take() {
+                Ok(None) if start.elapsed() < std::time::Duration::from_secs(30) => {
+                    std::thread::sleep(std::time::Duration::from_millis(5))
+                }
+                other => break other.map(|d| d.is_some()),
+            }
+        };
+        assert!(
+            matches!(polled, Err(WorkerDied)),
+            "try_take with the worker dead: {polled:?} (Ok(false) is \"still running\")"
+        );
+        assert!(matches!(t.wait(), Err(WorkerDied)));
+        assert!(matches!(t.try_take(), Err(WorkerDied)));
     }
 
     /// #797 finding 2: while the client asks, every batch the step thread hands back carries
@@ -268,7 +309,7 @@ mod tests {
             let fallback = hf_sim::view::director::settlement_centre(w);
             let want = here.director.suggest(w.tick(), fallback, &people);
             t.send(there.take().unwrap(), batch);
-            let d = t.wait().expect("a batch");
+            let d = t.wait().expect("a live worker").expect("a batch");
             let got = d
                 .core
                 .suggestion

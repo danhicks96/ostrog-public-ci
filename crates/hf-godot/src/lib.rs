@@ -432,6 +432,9 @@ pub struct SimHost {
     snapshot: Option<std::sync::Arc<sim_thread::Snapshot>>,
     /// Ticks asked for and not yet handed to the step thread.
     pending: u64,
+    /// Why the sim stopped and will run no more ticks of this world (`sim_failure`), once it
+    /// has. A new or loaded world clears it.
+    failure: Option<String>,
     /// The director's last suggestion: made at home, or by the step thread after its last batch
     /// while the client asks (FIXLOG 2026-11-14, #797 finding 2).
     suggestion: Option<hf_sim::view::director::Suggestion>,
@@ -465,6 +468,7 @@ impl INode for SimHost {
                 .then(sim_thread::SimThread::spawn),
             snapshot: None,
             pending: 0,
+            failure: None,
             suggestion: None,
             suggest_asked: None,
             past_cache: Default::default(),
@@ -632,23 +636,37 @@ impl SimHost {
     /// Bring the session back from the step thread, waiting for the batch in hand if there is
     /// one. Everything that reads the chronicle or changes the world calls this first.
     fn settle(&mut self) {
-        let done = self.stepper.as_mut().and_then(|t| t.wait());
-        if let Some(d) = done {
-            self.restore(d);
+        if let Some(t) = self.stepper.as_mut() {
+            let done = t.wait();
+            self.receive(done);
         }
     }
 
     /// Take back a finished batch, if there is one, without waiting.
     fn poll(&mut self) {
-        let done = self.stepper.as_mut().and_then(|t| t.try_take());
-        if let Some(d) = done {
-            self.restore(d);
+        if let Some(t) = self.stepper.as_mut() {
+            let done = t.try_take();
+            self.receive(done);
+        }
+    }
+
+    /// Take in what the step thread had for us.
+    fn receive(&mut self, done: Result<Option<sim_thread::Done>, sim_thread::WorkerDied>) {
+        match done {
+            Ok(Some(d)) => self.restore(d),
+            Ok(None) => {}
+            Err(sim_thread::WorkerDied) => {
+                // The session went down with the worker; the next world gets a new one.
+                self.stepper = Some(sim_thread::SimThread::spawn());
+                self.fail("the simulation thread stopped".into());
+            }
         }
     }
 
     /// A new world: no ticks waiting for the old one, and no snapshot of it (#603).
     fn forget_steps(&mut self) {
         self.pending = 0;
+        self.failure = None;
         self.suggestion = None;
         self.past_cache.clear();
         if let Some(old) = self.snapshot.take() {
@@ -685,6 +703,13 @@ impl SimHost {
     fn suggestion_wanted(&self) -> bool {
         self.suggest_asked
             .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(5))
+    }
+
+    /// The sim cannot go on: run nothing more of this world, and keep why for the client.
+    fn fail(&mut self, why: String) {
+        godot_error!("the simulation stopped: {why}");
+        self.pending = 0;
+        self.failure = Some(why);
     }
 
     /// Hand the ticks asked for to the step thread, at most `BATCH` at a time so the view's
@@ -732,7 +757,9 @@ impl SimHost {
     /// into the chronicle and the feed now, so a world shown before its first tick is whole.
     fn attach(&mut self, world: World) {
         self.settle();
-        hf_sim::debuglog::finish_recorder_for_world_replacement(self.session.is_some());
+        hf_sim::debuglog::finish_recorder_for_world_replacement(
+            self.session.is_some() || self.failure.is_some(),
+        );
         self.forget_steps();
         let chron = Chronicle::working()
             .or_else(|_| Chronicle::in_memory())
@@ -1114,6 +1141,9 @@ impl SimHost {
     fn step(&mut self, ticks: i64) {
         if self.stepper.is_some() {
             self.poll();
+            if self.failure.is_some() {
+                return;
+            }
             self.pending = (self.pending + ticks.max(0) as u64).min(400);
             self.dispatch();
             return;
@@ -1220,6 +1250,12 @@ impl SimHost {
             .unwrap_or_default()
     }
 
+    /// Why the sim stopped and will run no more ticks of this world, or "" while it runs.
+    #[func]
+    fn sim_failure(&self) -> GString {
+        GString::from(self.failure.as_deref().unwrap_or_default())
+    }
+
     #[func]
     fn last_step_ms(&self) -> f64 {
         self.last_step_ms
@@ -1231,6 +1267,10 @@ impl SimHost {
     fn save_to(&mut self, path: GString) -> bool {
         self.settle();
         if self.save_thread.is_some() {
+            return false;
+        }
+        if let Some(why) = &self.failure {
+            self.last_save_result = format!("save failed: the simulation stopped ({why})");
             return false;
         }
         let Some(s) = self.session.as_mut() else {
@@ -1309,7 +1349,9 @@ impl SimHost {
     }
 
     fn restore_saved_world(&mut self, world: World, chronicle: Chronicle) {
-        hf_sim::debuglog::finish_recorder_for_world_replacement(self.session.is_some());
+        hf_sim::debuglog::finish_recorder_for_world_replacement(
+            self.session.is_some() || self.failure.is_some(),
+        );
         self.favourites = chronicle.favourites();
         self.session = Some(Session::new(world, chronicle));
         self.forget_steps();
