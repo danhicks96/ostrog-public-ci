@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
+
+A save's hashes show only that its files match each other. One whose craft
+order named an id past the end of the recipe table loaded, then panicked at
+the planner on the next tick. Loading now refuses it, so the previous
+generation is tried as for any other unreadable save.
+
+`a_save_naming_an_unknown_recipe_is_refused` writes a good and a bad save and
+reads both back.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world

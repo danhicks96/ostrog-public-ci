@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4446 strings (click to open)</summary>
+<details><summary>4447 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3633,17 +3633,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:184 | the save's chronicle could not be read |
 | save/mod.rs:188 | chronicle is ahead of the world ({} > {}): the files are from different saves |
 | save/mod.rs:229 | world.bin |
-| save/mod.rs:235 | manifest seed {} disagrees with world seed {} |
-| save/mod.rs:242 | manifest tick {} disagrees with world tick {} |
-| save/mod.rs:250 | chronicle.sqlite |
-| save/mod.rs:251 | the save's chronicle could not be read |
-| save/mod.rs:258 | chronicle is ahead of the world ({} > {}) |
-| save/mod.rs:291 | the chronicle stayed locked for a second |
-| save/mod.rs:302 | the save's path is not valid Unicode |
-| save/mod.rs:304 | file:// |
-| save/mod.rs:313 | %{b:02X} |
-| save/mod.rs:316 | ?mode=ro&immutable=1 |
-| save/mod.rs:323 | {}.{i}.hfsave |
+| save/mod.rs:238 | the save orders unknown recipe {id}; it was edited or comes from a newer game |
+| save/mod.rs:242 | manifest seed {} disagrees with world seed {} |
+| save/mod.rs:249 | manifest tick {} disagrees with world tick {} |
+| save/mod.rs:257 | chronicle.sqlite |
+| save/mod.rs:258 | the save's chronicle could not be read |
+| save/mod.rs:265 | chronicle is ahead of the world ({} > {}) |
+| save/mod.rs:298 | the chronicle stayed locked for a second |
+| save/mod.rs:309 | the save's path is not valid Unicode |
+| save/mod.rs:311 | file:// |
+| save/mod.rs:320 | %{b:02X} |
+| save/mod.rs:323 | ?mode=ro&immutable=1 |
+| save/mod.rs:330 | {}.{i}.hfsave |
 | save/snapshot.rs:71 | crate::policy::DecisionPolicy::is_baseline |
 | save/snapshot.rs:72 | crate::policy::deserialize |
 | save/snapshot.rs:80 | crate::storyteller::Storyteller::is_unread |
