@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-16 — A load waits for the save being written (#1460)
+
+Loading just after saving could bring back the save before it, with no error.
+The save is written by a background thread, and no load waited for it: until
+the new copy is installed, the slot still holds the previous one, and for a
+moment only its `.old`. F5 then F9 was enough. On a first save, Load could
+also answer that nothing was saved yet.
+
+`load_from`, `load_newest_save`, `newest_valid`, `save_slot_exists` and
+`save_slot_tick` now wait for the save in hand before reading. Its outcome is
+kept for the next `save_status`. `next_ring_slot` picks a slot to write, not
+to load, and does not wait.
+
+`a_load_during_a_save_reads_the_save_being_written` asks for a load while a
+worker is still writing and reads the newer save.
+`test_load_waits_for_the_save_being_written` (`tools/gd_test.gd`, needs Godot)
+saves and loads through the host.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
