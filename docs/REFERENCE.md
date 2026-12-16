@@ -3569,40 +3569,40 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/sites.rs:28 | village |
 | realm/sites.rs:29 | town |
 | realm/sites.rs:30 | mine |
-| realm/sites.rs:376 | site |
-| realm/sites.rs:455 | rare |
-| realm/sites.rs:604 | legendary |
-| realm/sites.rs:645 | the seam gave out |
-| realm/sites.rs:647 | hunger emptied it |
-| realm/sites.rs:662 | they went back to their kin |
-| realm/sites.rs:783 | rare |
-| realm/sites.rs:845 | suffix |
-| realm/stories.rs:136 | battle |
-| realm/stories.rs:231 | hunger |
-| realm/stories.rs:233 | sickness |
-| realm/stories.rs:271 | war |
-| realm/stories.rs:298 | war |
-| realm/stories.rs:305 | war |
-| realm/stories.rs:323 | god:{domain} |
-| realm/stories.rs:408 | a place now forgotten |
-| realm/stories.rs:414 | their people |
-| realm/stories.rs:419 | their enemies |
-| realm/stories.rs:426 | At {site} the {us} beat the {foe}, and {h} fell winning it |
-| realm/stories.rs:427 | At {site} the {us} beat the {foe} |
-| realm/stories.rs:429 | At {site} the gods gave the {us} the day over the {foe} |
-| realm/stories.rs:432 | At {site} the {us} were beaten by the {foe} |
-| realm/stories.rs:434 | At {site} the {us} were sold to the {foe} by {t} |
-| realm/stories.rs:435 | At {site} the {us} were betrayed to the {foe} |
-| realm/stories.rs:439 | At {site} one of the {us} was lost to a hard time |
-| realm/stories.rs:441 | At {site} {} of the {us} were lost to a hard time |
-| realm/stories.rs:445 | {h} fell at {site} so the {us} could keep it |
-| realm/stories.rs:446 | At {site} the {us} lost what they had to the {foe} |
-| realm/stories.rs:447 | The {us} mourn {site} |
-| realm/stories.rs:450 | A curse fell on {site}: {} of the {us} who lived there were lost |
-| realm/stories.rs:453 | A curse fell on {site} and the {us} who lived there |
-| realm/stories.rs:455 | {h} led the {us} to found {site} |
-| realm/stories.rs:456 | The {us} went out and founded {site} |
-| realm/stories.rs:458 | The {us} were driven out to {site} |
+| realm/sites.rs:380 | site |
+| realm/sites.rs:459 | rare |
+| realm/sites.rs:608 | legendary |
+| realm/sites.rs:649 | the seam gave out |
+| realm/sites.rs:651 | hunger emptied it |
+| realm/sites.rs:666 | they went back to their kin |
+| realm/sites.rs:787 | rare |
+| realm/sites.rs:849 | suffix |
+| realm/stories.rs:147 | battle |
+| realm/stories.rs:246 | hunger |
+| realm/stories.rs:248 | sickness |
+| realm/stories.rs:286 | war |
+| realm/stories.rs:313 | war |
+| realm/stories.rs:320 | war |
+| realm/stories.rs:338 | god:{domain} |
+| realm/stories.rs:423 | a place now forgotten |
+| realm/stories.rs:429 | their people |
+| realm/stories.rs:434 | their enemies |
+| realm/stories.rs:441 | At {site} the {us} beat the {foe}, and {h} fell winning it |
+| realm/stories.rs:442 | At {site} the {us} beat the {foe} |
+| realm/stories.rs:444 | At {site} the gods gave the {us} the day over the {foe} |
+| realm/stories.rs:447 | At {site} the {us} were beaten by the {foe} |
+| realm/stories.rs:449 | At {site} the {us} were sold to the {foe} by {t} |
+| realm/stories.rs:450 | At {site} the {us} were betrayed to the {foe} |
+| realm/stories.rs:454 | At {site} one of the {us} was lost to a hard time |
+| realm/stories.rs:456 | At {site} {} of the {us} were lost to a hard time |
+| realm/stories.rs:460 | {h} fell at {site} so the {us} could keep it |
+| realm/stories.rs:461 | At {site} the {us} lost what they had to the {foe} |
+| realm/stories.rs:462 | The {us} mourn {site} |
+| realm/stories.rs:465 | A curse fell on {site}: {} of the {us} who lived there were lost |
+| realm/stories.rs:468 | A curse fell on {site} and the {us} who lived there |
+| realm/stories.rs:470 | {h} led the {us} to found {site} |
+| realm/stories.rs:471 | The {us} went out and founded {site} |
+| realm/stories.rs:473 | The {us} were driven out to {site} |
 | realm/war.rs:62 | war |
 | realm/war.rs:151 | an old grudge over {place} |
 | realm/war.rs:153 | both had outgrown their country |
@@ -3613,9 +3613,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/war.rs:203 | peace was made |
 | realm/war.rs:295 | fell at {place} |
 | realm/war.rs:303 | fell in battle |
-| realm/war.rs:329 | their home was taken by {} |
-| realm/war.rs:339 | its seat was taken by {} |
-| realm/war.rs:351 | burned in the war between {} and {} |
+| realm/war.rs:330 | their home was taken by {} |
+| realm/war.rs:340 | its seat was taken by {} |
+| realm/war.rs:352 | burned in the war between {} and {} |
 | save/migrate.rs:14 | format 1 saves come from the pre-release build and cannot be loaded |
 | save/migrate.rs:19 | cannot migrate downward from {from} to {to} |
 | save/migrate.rs:25 | no migration step from format {v} to {} |
