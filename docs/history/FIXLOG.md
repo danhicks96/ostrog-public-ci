@@ -44,6 +44,16 @@ hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
 neighbour sends a band only after the new-party grace, and the deity
 answers something of the valley. A guard fails the run if any long quiet
 answers before the new party's fifth day.
+## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
+
+People start with a full need for recreation. It falls to zero over 30
+waking hours and holds steady through sleep. It has no effect yet on
+mood or which job a person chooses.
+
+Old saves load with full recreation. A full value takes no space, so
+opening an old save keeps its digest. Once someone has spent time awake
+the saved value changes the digest. In a two-person seed 466 replay, all
+previous fields still matched through 1,201 ticks and a reload.
 
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
