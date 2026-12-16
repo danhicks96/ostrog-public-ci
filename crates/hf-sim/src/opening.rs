@@ -323,7 +323,10 @@ pub fn resolve_pending_searches(w: &mut World) {
             if w.grid.walkable(next) && w.path_agent_to(idx, next) {
                 w.agents[idx].activity = crate::mind::Activity::Going {
                     to: next,
-                    then: Box::new(crate::mind::Activity::Loitering { ticks_left: 120 }),
+                    then: Box::new(crate::mind::Activity::Staying {
+                        why: crate::mind::Stay::Waiting,
+                        ticks_left: 120,
+                    }),
                 };
                 w.agents[idx].activity_ticks = 0;
                 if let Some(x) = w.searches.get_mut(i) {

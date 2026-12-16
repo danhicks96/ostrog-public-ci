@@ -195,7 +195,10 @@ pub fn seek(w: &mut World, members: &[AgentId], site: u32) {
             {
                 w.agents[i].activity = Activity::Going {
                     to: at,
-                    then: Box::new(Activity::Loitering { ticks_left: 30 }),
+                    then: Box::new(Activity::Staying {
+                        why: crate::mind::Stay::Waiting,
+                        ticks_left: 30,
+                    }),
                 };
                 w.agents[i].activity_ticks = 0;
             }
