@@ -3062,10 +3062,7 @@ impl SimHost {
         rerolls: PackedInt64Array,
         engine: GString,
     ) -> GString {
-        let three: Vec<u8> = (0..3)
-            .map(|k| chosen.get(k).unwrap_or(k as i64) as u8)
-            .collect();
-        let picked: [u8; hf_sim::opening::STARTING] = [three[0], three[1], three[2]];
+        let picked = chosen_slots(chosen.as_slice());
         let mut counts = [0u32; hf_sim::opening::PARTY];
         for (slot, count) in counts.iter_mut().enumerate() {
             *count = rerolls.get(slot).unwrap_or(0) as u32;
@@ -3359,9 +3356,7 @@ impl SimHost {
             .get("chosen")
             .and_then(|v| v.try_to::<PackedInt64Array>().ok())
         {
-            for (k, slot) in s.chosen.iter_mut().enumerate() {
-                *slot = c.get(k).unwrap_or(k as i64).clamp(0, 9) as u8;
-            }
+            s.chosen = chosen_slots(c.as_slice());
         }
         if let Some(r) = setup
             .get("rerolls")
@@ -4370,6 +4365,16 @@ fn peoples_from(d: &VarDictionary) -> hf_sim::species::PeopleSetup {
     p
 }
 
+/// The three survivor slots a caller picked, as `opening` and `begin` both read them (#1461):
+/// one left off the list is the default for its place, one outside the ten is the nearer end.
+/// Repeats are the sim's to make good.
+fn chosen_slots(chosen: &[i64]) -> [u8; hf_sim::opening::STARTING] {
+    std::array::from_fn(|k| {
+        let slot = chosen.get(k).copied().unwrap_or(k as i64);
+        slot.clamp(0, hf_sim::opening::PARTY as i64 - 1) as u8
+    })
+}
+
 /// One person's row for the Favourites and People panels (#413, #351): name, where they are,
 /// what they are doing now, alive or dead, and which community they belong to. Someone away is
 /// listed as travelling, never as dead: the valley has no word of them yet.
@@ -5211,5 +5216,15 @@ mod tests {
             !t.contains(&mood) || mood.is_empty(),
             "tending is not because of a mood: {t}"
         );
+    }
+
+    /// FIXLOG 2026-12-16 (#1461): a slot outside the ten is the nearer end of them, not
+    /// whatever its low byte happens to name.
+    #[test]
+    fn chosen_slots_outside_the_ten_take_the_nearer_end() {
+        assert_eq!(chosen_slots(&[10, -1, 3]), [9, 0, 3]);
+        assert_eq!(chosen_slots(&[256, i64::MIN, i64::MAX]), [9, 0, 9]);
+        assert_eq!(chosen_slots(&[7]), [7, 1, 2]);
+        assert_eq!(chosen_slots(&[]), [0, 1, 2]);
     }
 }

@@ -909,6 +909,17 @@ func test_sim_thread_steps_the_same_world_and_saves_exactly() -> void:
 	b.free()
 	c.free()
 
+# FIXLOG 2026-12-16 (#1461): the two ways into a world pick the same three from the same list.
+func test_both_openings_read_chosen_slots_alike() -> void:
+	var chosen := PackedInt64Array([10, -1, 3])
+	var a := SimHost.new()
+	var b := SimHost.new()
+	check(a.opening(5, chosen, PackedInt64Array([]), "steady") == "", "the quick opening")
+	check(b.begin({"seed": 5, "chosen": chosen, "deity": "steady"}) == "", "the wizard's opening")
+	check(a.state_digest() == b.state_digest(), "both pick the same survivors")
+	a.free()
+	b.free()
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		failed += 1
