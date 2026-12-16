@@ -213,6 +213,30 @@ pub struct Community {
     /// Appended (OST-546): dead members' tales told at the hearth: (teller, the dead, tick).
     #[serde(default)]
     pub told_dead: Vec<(AgentId, AgentId, u64)>,
+    /// The planner's recent building suggestions, oldest first (OST-825).
+    /// These follow orders for now. Nobody acts on them yet.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub suggestions: Vec<Suggestion>,
+}
+
+/// The need behind a suggestion. Saved variants are append-only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SuggestNeed {
+    Food,
+    FirstShelter,
+    Sleep,
+    Furnish,
+    Store,
+    Craft,
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Suggestion {
+    pub kind: crate::work::DesignationKind,
+    pub pos: TilePos,
+    pub need: SuggestNeed,
+    pub since: u64,
 }
 
 /// A wall round a community's houses and stores (C73), grown round what stood when it was
@@ -302,6 +326,7 @@ impl Community {
             watch: None,
             watched: Vec::new(),
             told_dead: Vec::new(),
+            suggestions: Vec::new(),
             hardships: Vec::new(),
             last_move_proposal: 0,
             no_site: Vec::new(),

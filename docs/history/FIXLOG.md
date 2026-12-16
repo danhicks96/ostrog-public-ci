@@ -1,5 +1,37 @@
 # Fix log
 
+## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
+
+A valley emptied of every community kept the last major event of the world
+before it in the deity watch. A new party settling that valley woke to a
+long quiet measured from the old chapter's last notable day, answered on
+the new party's first day. The quiet now counts from the latest party's
+arrival, as the first-days graces already do (OST-130); the whimsical
+engine's lever reach reads the same base. The first chapter is unchanged —
+the arrival clock starts at zero there.
+
+`the_world_turns_back_to_the_valley` stages the emptied valley through its
+fallow, settles a new party at the old home with stocked packs beside a
+hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
+neighbour sends a band only after the new-party grace, and the deity
+answers something of the valley. A guard fails the run if any long quiet
+answers before the new party's fifth day.
+
+## 2026-12-15 — Keep the reason for a building order (#295)
+
+The hourly planner now keeps up to 64 recent suggestions per community.
+Each names the work, place, need and original posting time. The planner
+records only orders it actually made. For example, the first roof can still
+be needed when every wall stands. A table that has to wait for that roof
+has no suggestion yet. Finishing or dropping an order retires the suggestion
+at the next planning pass. Moving camp clears the list.
+
+Older saves start with an empty list. A populated list changes the saved
+digest. Replaying the same seed 5 save with only that list left out of the
+comparison preserved the orders, ID sequence and rest of the simulation.
+The order list still drives work. Choosing whether to adopt a suggestion
+under D137 comes later.
+
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
 A neighbour behind a wall could remember seeing a breakdown and lower their
@@ -9,6 +41,18 @@ and the person's current sight range. Someone woken by a cry on this tick misses
 the sight. A recent breakdown still suppresses only the thought. The staged
 event tests in `break_witness.rs` run the event flush, hearing and observation
 steps. They leave the onset of breakdowns, death, news and grief unchanged.
+
+## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
+
+An unreadable primary could leave a watcher looking at an earlier
+checkpoint with no explanation. On automatic recovery, show the backup
+file name and the restored calendar time. A readable primary stays quiet.
+The load order, autosave rings and recorder boundaries are unchanged.
+
+`test_backup_recovery_is_disclosed` writes a native save, tries the
+ordinary start, then replaces the primary with an unreadable directory
+and checks the notice against the world restored from its backup.
+
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
 A walled-in person and a person stopped by deep water both looked like
@@ -53,6 +97,20 @@ Keep a single build event so the tile, builder, date and event ID
 stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
+
+## 2026-12-15 — Keep a sighting of fire with its observer (#191)
+
+A staged flame four tiles away gave an awake observer a thought but
+no location to act on. A sleeper and someone with no sight both got
+the same thought. Use the person's current sight up to six tiles and
+check the level and line of sight to each flame. A reported cry can
+wake someone. They can see a remaining fire on the next look.
+
+Keep one direct observation and one personal problem per visible
+burning tile, refreshed at that location when the observer moves.
+A wall can hide one fire while leaving another visible. Opening the
+problem gives no credit for a rescue or lesson. The later response
+belongs to #192. Keep the physical burn independent of sight.
 
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
@@ -101,6 +159,23 @@ in the order of same-year records, later births and deaths. Existing records
 and their IDs stay in place. The regression follows one person through a war,
 a save, and the loss of their next home, and checks a beast attack separately.
 
+## 2026-12-15 — Record what water spoiled at each store (OST-1538, #1333)
+
+On staged seed 1333 at (32,30,2), the nightly flood check at tick 54053
+took two berries and two meals. History called them four meals or four
+berries depending on stack order. Rain through a burned roof made the
+same error at tick 192053 in a separate setup on 27867121.
+
+Count losses by kind within each affected tile before writing its line.
+Keep one row and the same link to the flood or burned roof. Any new
+outbreak still points to that row. The recorded total, inventory debits,
+timing and rules for drawing vermin are unchanged. Old rows retain their
+original text because the lost breakdown cannot be reconstructed.
+
+See `cascade` for reversed stacks, two wet stores, dry stock, the visible
+line, ledger totals and a saved history across the loss. Fast water carrying
+things away and the protection of keepsakes from rot are separate checks.
+
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 
 Catch Up could highlight a moment without showing what came before it.
@@ -118,6 +193,22 @@ Older, anonymous deeds stay anonymous. Inspection now calls a cherished
 object treasured and uses the recorded keeper's name for a keepsake, even
 when the maker or first owner was someone else. Held and carried items use
 the same description. A new gift changes the saved text and its digest.
+
+## 2026-12-15 — Keep a trophy hide from rotting in a flood (OST-1539, #1333)
+
+At 27867121 the nightly flood check could rot a hide that had a story,
+contrary to D32. With that hide alone at (32,30,2) in a staged seed 1333
+store, tick 54053 recorded a loss. It drew vermin and a sleeper was bitten.
+The same dry store kept the hide.
+
+Apply the same exception as ordinary spoilage and rain after a roof burns.
+Another hide on the tile can still rot. An earlier outbreak keeps its cause.
+The flood rule for loose goods swept away in fast water and destruction by
+fire are unchanged. Existing losses stay in history.
+
+The two `cascade` guards check isolated and mixed stores, a dry control,
+the item's identity and condition, a save before the night and an existing
+outbreak. No change to the save format or the odds of a bite.
 
 ## 2026-12-15 — Count distance north when founding a settlement (#1115)
 

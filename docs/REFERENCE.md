@@ -1620,12 +1620,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | building.rs:551 | {kind}: walls up, roof {} of {}. |
 | building.rs:560 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
 | building.rs:564 | {kind}, roofed. |
-| cascade.rs:161 | {count} {what} |
-| cascade.rs:169 | drenched |
-| cascade.rs:219 | roof |
-| cascade.rs:291 | {count} {what} |
-| cascade.rs:299 | spoiled by the rain |
-| cascade.rs:424 | bitten by vermin |
+| cascade.rs:137 | {n} {} |
+| cascade.rs:139 |  and  |
+| cascade.rs:193 | drenched |
+| cascade.rs:243 | roof |
+| cascade.rs:326 | spoiled by the rain |
+| cascade.rs:451 | bitten by vermin |
 | channels.rs:249 | the water runs {n} paces to the field |
 | channels.rs:276 | the way was built over before the ditch was cut |
 | channels.rs:309 | finished the channel |
@@ -1939,9 +1939,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deity.rs:205 | fight |
 | deity.rs:205 | killed |
 | deity.rs:205 | stranger |
-| deity.rs:368 | for the killing of {dead}, by {}'s will |
-| deity.rs:398 | the region |
-| deity.rs:405 | a far place |
+| deity.rs:373 | for the killing of {dead}, by {}'s will |
+| deity.rs:403 | the region |
+| deity.rs:410 | a far place |
 | delving.rs:67 | iron and copper for the smelter |
 | delving.rs:68 | tin to make bronze |
 | delving.rs:69 | silver or gold to set a gem in |
@@ -2727,9 +2727,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
-| society.rs:265 | close |
-| society.rs:267 | divided |
-| society.rs:269 | uneasy |
+| society.rs:289 | close |
+| society.rs:291 | divided |
+| society.rs:293 | uneasy |
 | species.rs:40 | diurnal |
 | species.rs:145 | deep |
 | species.rs:146 | dark |
@@ -4003,20 +4003,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:461 | by lightning |
 | systems/hazards.rs:499 | spread |
 | systems/hazards.rs:529 | in the fire |
-| systems/hazards.rs:763 | made for higher ground |
-| systems/hazards.rs:763 | the water was rising |
-| systems/hazards.rs:765 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:766 | they noticed dangerous water |
-| systems/hazards.rs:886 | drowned in the flood |
-| systems/hazards.rs:888 | drowned in the flooded workings |
-| systems/hazards.rs:1186 | from the cold |
-| systems/hazards.rs:1194 | froze |
-| systems/hazards.rs:1213 | below ground |
-| systems/hazards.rs:1218 | hearth |
-| systems/hazards.rs:1220 | roofed, no hearth |
-| systems/hazards.rs:1224 | roofed, open side |
-| systems/hazards.rs:1231 | tent/nest |
-| systems/hazards.rs:1233 | open |
+| systems/hazards.rs:778 | made for higher ground |
+| systems/hazards.rs:778 | the water was rising |
+| systems/hazards.rs:780 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:781 | they noticed dangerous water |
+| systems/hazards.rs:902 | drowned in the flood |
+| systems/hazards.rs:904 | drowned in the flooded workings |
+| systems/hazards.rs:1202 | from the cold |
+| systems/hazards.rs:1210 | froze |
+| systems/hazards.rs:1229 | below ground |
+| systems/hazards.rs:1234 | hearth |
+| systems/hazards.rs:1236 | roofed, no hearth |
+| systems/hazards.rs:1240 | roofed, open side |
+| systems/hazards.rs:1247 | tent/nest |
+| systems/hazards.rs:1249 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |
@@ -4076,20 +4076,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:352 | does not trust {leader_name} |
 | systems/moving.rs:354 | this is home |
 | systems/moving.rs:356 | saw no reason to go |
-| systems/moving.rs:513 | the world beyond |
-| systems/moving.rs:558 | four |
-| systems/moving.rs:559 | five |
-| systems/moving.rs:560 | six |
-| systems/moving.rs:561 | seven |
-| systems/moving.rs:562 | eight |
-| systems/moving.rs:563 | nine |
-| systems/moving.rs:564 | ten |
-| systems/moving.rs:594 | left the region for {to} |
-| systems/moving.rs:605 | #last |
-| systems/moving.rs:612 | died out |
-| systems/moving.rs:614 | died out ({d}) |
-| systems/moving.rs:646 | {}: they {how}. |
-| systems/moving.rs:649 |  /  |
+| systems/moving.rs:514 | the world beyond |
+| systems/moving.rs:559 | four |
+| systems/moving.rs:560 | five |
+| systems/moving.rs:561 | six |
+| systems/moving.rs:562 | seven |
+| systems/moving.rs:563 | eight |
+| systems/moving.rs:564 | nine |
+| systems/moving.rs:565 | ten |
+| systems/moving.rs:595 | left the region for {to} |
+| systems/moving.rs:606 | #last |
+| systems/moving.rs:613 | died out |
+| systems/moving.rs:615 | died out ({d}) |
+| systems/moving.rs:647 | {}: they {how}. |
+| systems/moving.rs:650 |  /  |
 | systems/perceive.rs:645 | item |
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |
@@ -4197,25 +4197,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:358 | {} stood with them |
 | systems/rites.rs:360 | plain |
 | systems/rites.rs:362 | plain |
-| systems/settlement.rs:427 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:450 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:572 | added to |
-| systems/settlement.rs:584 | marked out |
-| systems/settlement.rs:1593 | gave up on the {} |
-| systems/settlement.rs:1596 | found no place for it on their own ground |
-| systems/settlement.rs:2264 | upper room for {} |
-| systems/settlement.rs:2650 | walls up |
-| systems/settlement.rs:2651 | mended |
-| systems/settlement.rs:2652 | roofed |
-| systems/settlement.rs:2667 | roofed |
-| systems/settlement.rs:2690 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:2990 | east |
-| systems/settlement.rs:2991 | west |
-| systems/settlement.rs:2992 | south |
-| systems/settlement.rs:2993 | north |
-| systems/settlement.rs:4363 | a need for another room |
-| systems/settlement.rs:4365 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4431 | We {label}, as our first house was built. |
+| systems/settlement.rs:515 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:538 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:660 | added to |
+| systems/settlement.rs:672 | marked out |
+| systems/settlement.rs:1684 | gave up on the {} |
+| systems/settlement.rs:1687 | found no place for it on their own ground |
+| systems/settlement.rs:2355 | upper room for {} |
+| systems/settlement.rs:2741 | walls up |
+| systems/settlement.rs:2742 | mended |
+| systems/settlement.rs:2743 | roofed |
+| systems/settlement.rs:2758 | roofed |
+| systems/settlement.rs:2781 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3081 | east |
+| systems/settlement.rs:3082 | west |
+| systems/settlement.rs:3083 | south |
+| systems/settlement.rs:3084 | north |
+| systems/settlement.rs:4454 | a need for another room |
+| systems/settlement.rs:4456 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4522 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -5847,7 +5847,7 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>500 strings (click to open)</summary>
+<details><summary>501 strings (click to open)</summary>
 
 | file:line | function | string |
 |---|---|---|
@@ -6175,6 +6175,7 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd:4017 | _build_settings | Every file Ostrog keeps on this computer, its size, and whether it is ever sent |
 | godot/scripts/main.gd:4066 | _inspection_heading | [b]%s[/b]  %s, %d years / %s /  |
 | godot/scripts/main.gd:4069 | _inspection_heading | Sleeping place ·  |
+| godot/scripts/main.gd:4076 | _report_automatic_load | Recovered %s at %s because the primary save could not be read. |
 | godot/scripts/history_panel.gd:6 |  | Nothing notable is recorded for this year. |
 | godot/scripts/history_panel.gd:7 |  | Nothing notable is recorded in this group for this year. |
 | godot/scripts/history_panel.gd:8 |  | All |
@@ -6364,7 +6365,6 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:390 | _debug_log_on | DEBUG_LOG on: %s |
 | godot/scripts/main.gd:441 | _ready | opening %s -> %s |
 | godot/scripts/main.gd:445 | _ready | LOAD %s -> %s |
-| godot/scripts/main.gd:450 | _ready | loaded %s |
 | godot/scripts/main.gd:468 | _ready | AUTOSAVE_RECOVERY unresolved; original rings untouched |
 | godot/scripts/main.gd:474 | _ready | HUNGRY %s |
 | godot/scripts/main.gd:488 | _fresh_world | opening failed (%s), falling back to a generated world |
@@ -6386,6 +6386,7 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd:3842 | _do_shot | SHOT_SAVED %s |
 | godot/scripts/main.gd:3870 | _do_footage | FOOTAGE_FRAME %d %s |
 | godot/scripts/main.gd:3872 | _do_footage | FOOTAGE_DONE |
+| godot/scripts/main.gd:4073 | _report_automatic_load | loaded %s |
 | godot/scripts/world_view.gd:198 | setup | Using layered world art; experimental batches are available in the frame-prep benchmark. |
 
 <!-- END GENERATED: strings-client -->

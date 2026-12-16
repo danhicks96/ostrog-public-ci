@@ -250,7 +250,7 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1533 · Show a daze and other pauses after a breakdown
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1324](https://github.com/danhicks96/ostrog-public-ci/pull/1324)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1324](https://github.com/danhicks96/ostrog-public-ci/pull/1324)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). This is the breakdown and fight slice of OST-283, using the saved reasons from OST-1532 and availability rules from OST-284. Leave the witnessing and mood work separate.
 
@@ -258,11 +258,19 @@ Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465
 
 ### OST-1534 · Distinguish waiting to start work from choosing to rest
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1326](https://github.com/danhicks96/ostrog-public-ci/pull/1326)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1326](https://github.com/danhicks96/ostrog-public-ci/pull/1326)
 
 Tracking issue: [#465](https://github.com/danhicks96/ostrog-public-ci/issues/465). One of the old pauses in OST-809 now belongs to `start_work`. A missing plan or a busy station can cause it without a walk. This is part of the final producer check in [#246](https://github.com/danhicks96/ostrog-public-ci/issues/246). Coordinate with OST-809 on the day-shape report.
 
 **Acceptance:** Show the existing 40-tick wait after a failed plan or lease as waiting. Test both failures and an available job. Preserve the cooldown, failure count, reservations and the distinction between a busy resource and a plan that could not be made. Keep the time attributed to the original failure in the report. Check that a blocked walk and voluntary rest stay distinct. Keep the integrated checks on OST-283 and OST-810.
+
+### OST-1542 · Choose a fire the resident can locate
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1430](https://github.com/danhicks96/ostrog-public-ci/pull/1430)
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 191, tick 9600, 247e6873 plus the direct sighting in #1367. The resident at (30,30,2) observed the fire at (30,34,2) and chose to fight the nearer fire at (28,30,2), unseen behind a wall. The same resident offered to flee from the hidden fire. Removing the hidden fire restored the visible target. In a separate run a blind resident with no previous knowledge went straight to the exact tile and put out the fire.
+
+**Acceptance:** Compare no fire, open sight, a wall, two competing fires, complete loss of sight and another level. Only use evidence the resident actually has for a precise target. A hidden nearer flame cannot displace a visible one. Keep a valid warning or remembered location distinct from seeing an active fire. Check the actual first decision, route and outcome including changes en route. Preserve burns, choice of response, existing firefighting checks and recorder parity. Direct sightings are tracked in OST-473. Lessons after a response are tracked in OST-474.
 
 ### OST-1535 · Check the cook's hearth when water reaches it
 
@@ -274,11 +282,13 @@ First slice of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/133
 
 ### OST-1536 · Tell the watcher when a backup restored the world
 
-**Milestone:** Ship · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1341](https://github.com/danhicks96/ostrog-public-ci/pull/1341)
+**Milestone:** Ship · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1341](https://github.com/danhicks96/ostrog-public-ci/pull/1341)
 
 Part of [#872](https://github.com/danhicks96/ostrog-public-ci/issues/872). An automatic load can resume from a backup without telling the watcher.
 
 **Acceptance:** Identify a recovered backup and the restored time on screen. Verify a damaged primary with a readable backup and a healthy control. Preserve save selection, recorder boundaries and quiet ordinary starts. Keep packaged checks separate.
+
+Landed in #1341 at `b7cd2a30`. All 127 source-client checks passed on Linux with Godot 4.6.3, including automatic recovery and the healthy control. The merged startup script and test match the tested files. Native Windows and packaged recovery remain separate requirements under #872 and #893.
 
 ### OST-1537 · Verify the fire before drinking melted snow
 
@@ -288,21 +298,81 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). On 
 
 **Acceptance:** Check source offers, local availability and actual drinking with a lit, cold, unfinished or submerged hearth and a dry stance. Lose the fire after choosing it, save and reload, and prove a nearby well or barrel cannot silently stand in for the selected source. Preserve independent use of that water, legal vertical reach, recovery when the fire is usable again, and the existing cold-weather controls.
 
+### OST-1543 · Check the tree before reporting a successful felling
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1431](https://github.com/danhicks96/ostrog-public-ci/pull/1431)
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333 at `8142cd84`. A Chop order with one tick left planned a walk from (30,31,2) to (30,32,2) and acquired its leases. At tick 9603 a standing tree produced five logs. A missing tree at planning, removal after planning, a stump, a dead tree and a berry bush each produced zero. All six recorded completion with the reason “effect applied”.
+
+**Acceptance:** Compare an eligible living source with each stale case before planning, on approach and at the last work step. Preserve valid felling, yield, material, stump and actual transport. Never credit a successful felling, story, lesson or supply for a missing effect. Distinguish work already spent from success. Release reservations and prevent retry loops without erasing a replacement plant or blocking a later valid order. Show the resulting shortage at a dependent job. Keep remote knowledge separate from local discovery. Verify a reload during travel, recorder parity and a dry unchanged control. Keep shared work checks and failure presentation in #433 and #1326.
+
+### OST-1547 · Deliver the actual carried lot to a site that can accept it
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, tick 9626 at `1bdf48c9`. A carpenter brought oak item 1 to a bench at (36,31,2). DropAt took pine item 0 already in hand and left the oak with the worker. Requiring oak prevented the transfer but still recorded a haul to a stockpile. In separate staged runs a full requirement recorded a haul, moving the order ten tiles away still consumed the log and a worker one floor down still delivered it. The inventory balanced and the same outcomes survived a snapshot before the drop.
+
+In the paired stockpile check at tick 9625, the carrier picked up three fresh meals. One older meal already in hand reached the stockpile instead. Reversing inventory order alone changed the delivered food. Water before departure prevented a plan. Water appearing just before drop still allowed all three meals into storage.
+
+**Acceptance:** Follow pickup, split, movement, drop and subsequent use. The carried portion and its properties must reach the correct site on the correct floor. Preserve unrelated cargo, mixed material refunds and old plans. Compare a whole and split stack, reversed inventory order, prior cargo of the same kind, changed or full requirements, a lost load, a moved or removed site and a real stockpile. Recheck a stockpile for water, completion and room on arrival. Check the live site and any required workshop before consumption. For zero accepted units, no successful delivery record, progress or porter credit. Distinguish site inputs from stockpiling in new history without guessing about older rows. Verify ledger, leases, save and recorder parity, cancellation, later recovery and material in the product. Keep the tree check in OST-1543 and the exposure clock in OST-1541 separate.
+
 ### OST-1538 · Name each kind of stock a flood spoiled
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1394](https://github.com/danhicks96/ostrog-public-ci/pull/1394)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). At (32,30,2) on staged seed 1333 a flood ruined two meals and two berries. The event called them four meals or four berries depending on inventory order.
 
 **Acceptance:** For a mixed wet tile compare each quantity in the history with the actual loss, in both inventory orders. Keep dry stock, other tiles and single-kind stock separate. Preserve the flood reference, one damage event per affected tile, the vermin link, normal spoilage, save compatibility and ledger totals. Check the visible line as well as the event. Leave the duration of exposure and the movement of loose stock to separate checks.
 
+**Verification:** #1394 merged at `219ea1f9`. Both inventory orders name two meals and two berries. Tile totals, single-kind wording, the observer line, the outbreak link and the saved history are covered. Exposure duration remains OST-1541.
+
 ### OST-1539 · Respect a keepsake's protection from rot during a flood
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1401](https://github.com/danhicks96/ostrog-public-ci/pull/1401)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Decision D32 protects a thing with a story from rot. On staged seed 1333 at tick 54053, a single trophy hide on a flooded store tile at (32,30,2) vanished through spoilage. That loss alone drew vermin and a sleeping neighbour was bitten. Ordinary spoilage and rain after a roof burns already respect D32.
 
 **Acceptance:** Compare a lone keepsake, an ordinary perishable hide, both together and a dry control. Verify item identity, condition, history, ledger and the exact source of any vermin. Without a real loss there must be no spoilage or downstream event attributed to that loss. Keep existing outbreaks and valid losses possible. Check a save across the transition. Keep physical removal by fast water, destruction by fire and the mixed-stock record in OST-1538 separate.
+
+### OST-1544 · Classify every goal for the leisure rule
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496), first slice of OST-320. The current list in `choose` gives any new goal full weight unless someone remembers to add it.
+
+**Acceptance:** Use an exhaustive `Goal::is_leisure` with no wildcard in place of the list. Preserve the current scores, including chores and grave visits. Exercise secured and unsecured choices and compare replay digests. Keep the separate activity census, the guard for every pastime and chore and the combined measurements on OST-320.
+
+### OST-1545 · Track the need for recreation during waking hours
+
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1435](https://github.com/danhicks96/ostrog-public-ci/pull/1435)
+
+Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), first slice of OST-286. D93 brings the leisure framework forward. The Stroll definition is available under OST-817. People have no recreation need for a completed pastime to satisfy.
+
+**Acceptance:** Append the need and its identifier. A full need lasts 30 waking hours on the needs schedule. Check the intermediate level, the lower bound, a sleeping control, old saves defaulting to full and a reload with a partly depleted need. No new goal or mood term in this slice. Account for the added field in replay comparisons. The choice, activity, thoughts and long comparisons stay on OST-286.
+
+### OST-1546 · Remember which kinds of pastime someone has taken up
+
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+
+Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), personal tolerance in OST-286. Use the six existing kinds and the catalogue from OST-817.
+
+**Acceptance:** Track tolerance and last use per person and kind. An hour adds 0.15 up to 1. Dawn removes 0.1 down to zero. Check partial hours, reduced gain, independent people and kinds, and a save across dawn with exactly one decrease. Old records start with no tolerance and no prior use. Keep taking a pastime, its completion and the combined outcomes as separate checks on OST-286.
+
+### OST-1540 · Retire a taming order when its animal is gone
+
+**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1409](https://github.com/danhicks96/ostrog-public-ci/pull/1409)
+
+Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A taming order for a dead animal stays on the board and blocks another animal from being considered. This is one planning failure in OST-1530.
+
+**Acceptance:** On the next hourly planning pass remove the order if its animal died or left the world. Keep the same order for a live animal that walked away, even when nobody can see it. With a second suitable goat available check that a new order can be planned. Retain hunt and haul cleanup, check a saved order across the hour and keep work scores unchanged. The two 120-day comparisons and their outcome requirements remain on OST-1530.
+
+### OST-1541 · Measure the time a stack spends under flood water
+
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+
+Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, store (32,30,2), eight meals, cascade alone on 27867121. Two 14,400-tick exposures started at ticks 39653 and 39654. The first cost nothing. The second cost two meals and drew vermin. Just tick 54053 under water cost as much as a full day. All seven timing cases balanced the ledger.
+
+**Acceptance:** Repeat equal exposures on either side of the check, plus one-tick, dry and full-day controls. Follow a partial rescue, a split and reunion, recession and another flood. Keep the exposure with the affected stock through movement and reload. No free reset or doubled charge. Separate ordinary rot, rain, D32 keepsakes and goods physically swept away. Verify the correct source, position, quantity, history and downstream outbreak when a real loss occurs. Preserve the existing sustained-flood cascade tests, old saves and recorder parity. Measure cost with a large store. No change to settler preferences or the odds of a bite.
 
 ## Milestones and parallel work
 
@@ -2490,7 +2560,7 @@ Watcher. The click-through and the feed are where a watcher learns that this is 
 
 ### OST-809 · A walk with no way through leaves someone 'resting a moment' with no sign they are stuck
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1307](https://github.com/danhicks96/ostrog-public-ci/pull/1307)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1307](https://github.com/danhicks96/ostrog-public-ci/pull/1307)
 
 A watcher cannot tell a stuck person from one resting, so a stranded person who later starves looks idle, not trapped. Tracking issue: [#243](https://github.com/danhicks96/ostrog-public-ci/issues/243).
 
@@ -2626,7 +2696,7 @@ Every later slice of a related item changes who decides. That is the maintainer'
 
 ### OST-825 · The planner's intentions are invisible until they are orders: write them as suggestions too, in shadow
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1382](https://github.com/danhicks96/ostrog-public-ci/pull/1382)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1382](https://github.com/danhicks96/ostrog-public-ci/pull/1382)
 
 A shadow list lets each later slice switch one kind from posting to adoption, with nothing else changing. Tracking issue: [#295](https://github.com/danhicks96/ostrog-public-ci/issues/295).
 
@@ -2636,7 +2706,7 @@ A shadow list lets each later slice switch one kind from posting to adoption, wi
 
 ### OST-826 · If nobody takes up the field or first shelter, people could starve or freeze: add a survival fallback
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Before any survival kind moves to adoption (a related item, OST-105), rule 7 must hold even if nobody wants the work. Tracking issue: [#298](https://github.com/danhicks96/ostrog-public-ci/issues/298).
 
@@ -2934,27 +3004,33 @@ Part of a related item: presence is when the viewer last touched or looked at th
 
 ### OST-860 · There is no way to ask "what happened since I last looked?" except by unfocusing and refocusing the window
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#884](https://github.com/danhicks96/ostrog-public-ci/pull/884)
 
 Part of a related item. RimWorld's letters stay until read; DF's announcements can be reopened. The catch-up should be one click away. Tracking issue: [#399](https://github.com/danhicks96/ostrog-public-ci/issues/399).
 
 **Acceptance:** Test `tools/gd_test.gd::test_since_you_looked_button_opens_spans`. Clicking the bar opens `&"catchup"`. Clicking Yesterday displays the native card for the exact previous-day tick range. The click-only session opens it without a key or focus change.
 
+**Verification:** #884 opened Catch Up by mouse at 1280 × 720 and checked the native Yesterday interval.
+
 ### OST-861 · A viewer who only ever glances never gets a summary of the day, because nothing opens one by itself
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#890](https://github.com/danhicks96/ostrog-public-ci/pull/890)
 
 Part of a related item. RimWorld's letters arrive on their own and wait at the screen edge; a pure watcher should get the day's life changes the same way, never as a pause. Tracking issue: [#401](https://github.com/danhicks96/ostrog-public-ci/issues/401).
 
 **Acceptance:** Test `tools/gd_test.gd::test_dawn_letter_stacks_and_never_pauses` with a quiet native card and three distinct days of native news. Play three days at 10× in the Linux client. Leave three dated letters waiting, with no change in speed and no panel opening by itself. Click the oldest to read its original day, then leave the other two waiting.
 
+**Verification:** #898 observed three letters over three days at 10× with no pause or automatic panel opening.
+
 ### OST-865 · A feed line you missed is gone for good: there is no log to scroll back through
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#891](https://github.com/danhicks96/ostrog-public-ci/pull/891)
 
 Part of OST-152. RimWorld's message log and DF's announcements list let you read what you missed. Tracking issue: [#411](https://github.com/danhicks96/ostrog-public-ci/issues/411).
 
 **Acceptance:** Test `tools/gd_test.gd::test_feed_log_scrolls_and_filters` (450 pushed rows keep 400; the "lives and deaths" filter keeps the `died` and `born` rows; a name search keeps rows naming that person). Done when the click-only session can open it and jump to a line's place.
+
+**Verification:** #898 checked the 400-row limit, scrolling and a mouse jump to a logged place at 1280 × 720.
 
 ### OST-866 · Nobody can say headlessly what a glance shows: sample the director's frame and count who is visibly busy
 
@@ -3312,7 +3388,7 @@ Story engine. Every later slice of a related item keys off this. Tracking issue:
 
 ### OST-131 · Guard that newcomers, bands, refugees and the deity all wake again once a new party settles an emptied valley
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Zilramus (Z) · **Public PR:** None
 
 Story engine. A new chapter that is quiet for ever would be the same dead valley with more people in it. Tracking issue: [#48](https://github.com/danhicks96/ostrog-public-ci/issues/48).
 
@@ -3360,11 +3436,13 @@ Part of OST-135. DF lets you go from a tomb to the figure buried in it. Tracking
 
 ### OST-142 · In History, year 3 is a line of counts with nothing behind it
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#881](https://github.com/danhicks96/ostrog-public-ci/pull/881)
 
 Part of OST-141. DF's legends let you open any year; a watcher should be able to. Tracking issue: [#59](https://github.com/danhicks96/ostrog-public-ci/issues/59).
 
 **Acceptance:** Test `tools/gd_test.gd::test_history_year_expands_and_pages` (a built two-page year shows page 1 and a "later" link; following it shows page 2). Done when a seed 5 day-600 save shows year 1's record.
+
+**Verification:** #898 opened Year 1 from a seed 5, day 600 save on Linux and read 345 lines across 12 pages.
 
 ### OST-143 · A year's record mixes deaths with buildings and dreams: there is no way to read only the lives
 
@@ -3614,11 +3692,13 @@ Inner life. A baby does not take in news of a death, and a dark account makes th
 
 ### OST-513 · Nothing reports what a siege, a flood or a capture left in people: add a `crisis_census` of mood, stress and thoughts before and after each one
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#887](https://github.com/danhicks96/ostrog-public-ci/pull/887)
 
 Inner life. Each slice after this one claims that a crisis now leaves a mark; this census is how the claim is checked, before and after. Tracking issue: [#129](https://github.com/danhicks96/ostrog-public-ci/issues/129).
 
 **Acceptance:** Test `crates/hf-sim/tests/sieges.rs::the_crisis_census_sees_a_capture`: a staged siege that carries off one person with a partner; the census helper (a `pub fn` in the example's shared module or in `crates/hf-sim/src/view/`) reports that partner as kin of the captive. Measured: seeds 1-5 at 700 days, tables pasted into the tracking item as the baseline. Not a sim change.
+
+**Verification:** The five seed tables on #129 cover 700 days each at `30083cb1` with 210, 168, 207, 160 and 206 distinct record numbers. The capture regression passed again on Linux at `71cb1292`.
 
 ### OST-514 · A partner who sees someone carried off by a host feels a passing fear of 0.45 at most: kin who see a capture are struck by it, with a thought that lasts until they come home
 
@@ -3768,7 +3848,7 @@ Inner life. Lifting a curse is a meeting: the suspected one and the healer face 
 
 ### OST-534 · Wading a cold ford is nothing to anyone, child or grown: give people a feeling about wading that differs by temperament
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1428](https://github.com/danhicks96/ostrog-public-ci/pull/1428)
 
 Inner life. Two people crossing the same cold ford, one grumbling and one splashing, is the cheapest visible difference of temperament there is, and the reason a community later wants a bridge. Children love it; most grown people do not. Tracking issue: [#428](https://github.com/danhicks96/ostrog-public-ci/issues/428).
 
@@ -3812,7 +3892,7 @@ Inner life. People's sleep moves with their lives: the one who sat up three nigh
 
 ### OST-540 · People forage on through the midday heat until their comfort is gone: let the hot go to a roof or a tree's shade and rest out the worst of it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life and living world. In any hot country work stops at midday and people sit in the shade; a watcher sees the camp empty out from the fields at noon and come back in the cool of the evening. It also makes the heat cost something a person can avoid by choice. Tracking issue: [#531](https://github.com/danhicks96/ostrog-public-ci/issues/531).
 
@@ -4865,7 +4945,7 @@ RimWorld's small "ate without table" thought is the bar: small, frequent, and th
 
 ### OST-314 · Sitting down rests no one: comfort only comes from a bed and a good meal
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1424](https://github.com/danhicks96/ostrog-public-ci/pull/1424)
 
 A chair should be worth having. In The Sims, comfort comes from what you sit on. Tracking issue: [#490](https://github.com/danhicks96/ostrog-public-ci/issues/490).
 
@@ -5553,15 +5633,17 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 ### OST-473 · Seeing a fire nearby is only a passing "saw fire" thought, never a problem the person is dealing with
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1367](https://github.com/danhicks96/ostrog-public-ci/pull/1367)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1367](https://github.com/danhicks96/ostrog-public-ci/pull/1367)
 
 Fire is the second most common hazard after water. Making it a personal problem lets rule 9's chain (problem → reaction → outcome → lesson) run for a second hazard, and lets warnings about it travel through `beliefs.rs:25-63` and a related item. Tracking issue: [#191](https://github.com/danhicks96/ostrog-public-ci/issues/191).
 
 **Acceptance:** Test: `crates/hf-sim/tests/hazards.rs::a_fire_nearby_is_a_personal_problem`. A person 4 tiles from a lit fire holds an open `Fire` problem and a `Fire` observation. One 10 tiles away does not. Done when the test passes.
 
+**Verification:** Direct sightings landed at `aca5443a`. Sleep, blindness, walls, levels and multiple fires are covered. Learning remains OST-474 and selection of a response target is separate.
+
 ### OST-474 · Escaping a fire or being burned by it teaches nothing, while escaping water does
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 This closes the second hazard loop. Someone who fled a fire, or was burned beating it out, carries a lesson that later choices (OST-449's pattern) and tellings (OST-453) can use. Tracking issue: [#192](https://github.com/danhicks96/ostrog-public-ci/issues/192).
 
@@ -5571,7 +5653,7 @@ This closes the second hazard loop. Someone who fled a fire, or was burned beati
 
 ### OST-475 · A person who can barely walk still sets off on the long forage: let the lame choose work near home
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1415](https://github.com/danhicks96/ostrog-public-ci/pull/1415)
 
 What would a normal person do here? Someone on a broken leg does not walk a long way for berries; they take the work that comes to them, or rest. Without this, a related item only makes the lame slow at the same choices. Tracking issue: [#195](https://github.com/danhicks96/ostrog-public-ci/issues/195).
 
@@ -5643,7 +5725,7 @@ Part of OST-484: every glance cue needs the mood in the row the renderer already
 
 ### OST-486 · The strongest thing on a person's mind is sent only to the inspect panel, and is not drawn there either
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1438](https://github.com/danhicks96/ostrog-public-ci/pull/1438)
 
 Part of OST-484: a thought bubble needs the strongest thought's kind in the row, not a label string in a click-only dictionary. Tracking issue: [#210](https://github.com/danhicks96/ostrog-public-ci/issues/210).
 
@@ -5653,7 +5735,7 @@ Part of OST-484: a thought bubble needs the strongest thought's kind in the row,
 
 ### OST-488 · From any distance the colony is a crowd of identical figures: nothing under them shows how they feel
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1441](https://github.com/danhicks96/ostrog-public-ci/pull/1441)
 
 Part of OST-484. The Sims' plumbob reads at any zoom; a field of coloured marks answers "is anyone unhappy?" in one look. Tracking issue: [#213](https://github.com/danhicks96/ostrog-public-ci/issues/213).
 
