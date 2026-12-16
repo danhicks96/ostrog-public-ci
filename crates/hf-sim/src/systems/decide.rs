@@ -2648,7 +2648,21 @@ fn choose(
             | Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
+        // Some policies defer planning until after ranking. A stranded cooking
+        // order must not take the place of another usable fire in that ranking.
         let rejected = unreachable(&g)
+            .or_else(|| {
+                let d = job.get()?;
+                if d.kind == crate::work::DesignationKind::Cook {
+                    // Check a present fire here. A missing station still follows
+                    // the policy's planning path, including late failure on replay.
+                    crate::work::planner::hearth_at(w, d.pos)?
+                        .hearth_status(&w.grid)
+                        .err()
+                } else {
+                    None
+                }
+            })
             .or((w.policy.intentions
                 && a.intent.blocked(offer.target, now)
                 && !deliberation::protective(&g))
