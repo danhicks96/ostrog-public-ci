@@ -335,3 +335,63 @@ fn ate_without_table_stings_only_where_tables_exist() {
         "starving"
     );
 }
+
+#[test]
+fn sitting_on_a_stool_restores_comfort() {
+    use hf_sim::mind::{Activity, Stay};
+    use hf_sim::structures::StructureKind::{Chair, Stool, Table};
+
+    let (mut camp, cid, home) = valley(490);
+    let i = camp
+        .agents
+        .iter()
+        .position(|a| a.community == Some(cid))
+        .unwrap();
+    let p = home.offset(2, 0, 0);
+    camp.structures.retain(|s| s.pos != p);
+    camp.agents[i].pos = p;
+    camp.agents[i].from = p;
+    let hours = 2 * TICKS_PER_HOUR;
+    let stay = |why| Activity::Staying {
+        why,
+        ticks_left: hours as u32,
+    };
+    // Hold the activity fixed and exercise the real needs stripes. No meal
+    // finishes during this comparison, so the food cannot add comfort.
+    let after = |activity, furniture: Option<(StructureKind, f32)>, start: f32| {
+        let mut w = camp.clone();
+        w.agents[i].activity = activity;
+        w.agents[i].needs.comfort = start;
+        if let Some((kind, progress)) = furniture {
+            w.place_structure(kind, p, Material::WOOD, false);
+            w.structures.last_mut().unwrap().progress = progress;
+        }
+        for _ in 0..hours {
+            w.meta.tick += 1;
+            hf_sim::systems::needs::step(&mut w);
+        }
+        w.agents[i].needs.comfort
+    };
+    let stool = Some((Stool, 1.0));
+    let chair = Some((Chair, 1.0));
+    let bare = after(stay(Stay::AtHearth), None, 0.5);
+    let seated = after(stay(Stay::AtHearth), stool, 0.5);
+    assert!(bare < 0.5 && seated > 0.5, "ground {bare}, stool {seated}");
+    assert!((seated - 0.5 - 2.0 / 12.0).abs() < 0.00001);
+    let warming = after(stay(Stay::Warming), chair, 0.5);
+    assert!((warming - 0.75).abs() < 0.00001);
+    let meal = Activity::Eating {
+        item: hf_sim::ids::ItemId(490),
+        ticks_left: hours as u32,
+    };
+    assert_eq!(after(meal, stool, 0.5), seated);
+    assert_eq!(after(stay(Stay::Warming), chair, 0.99), 1.0);
+    assert_eq!(after(stay(Stay::Dazed), stool, 0.5), bare);
+    assert_eq!(after(stay(Stay::AtHearth), Some((Stool, 0.9)), 0.5), bare);
+    assert_eq!(after(stay(Stay::AtHearth), Some((Table, 1.0)), 0.5), bare);
+    let asleep = Activity::Sleeping {
+        bed: None,
+        until: camp.meta.tick + hours,
+    };
+    assert_eq!(after(asleep.clone(), chair, 0.5), after(asleep, None, 0.5));
+}

@@ -9,6 +9,37 @@ pub const STRIPE: u32 = 20;
 /// and grazes through the day and the night (#422).
 pub const ANIMAL_BURN: f32 = 0.5;
 
+/// Hours to recover full comfort on the finished seat under this person.
+/// Only look up furniture for activities that can be done sitting down.
+fn seat_hours(
+    a: &crate::agents::Agent,
+    structures: &[crate::structures::Structure],
+) -> Option<f32> {
+    use crate::mind::{Activity, Stay};
+    use crate::structures::StructureKind::{Chair, Stool};
+
+    if a.is_moving()
+        || !matches!(
+            a.activity,
+            Activity::Eating { .. }
+                | Activity::Staying {
+                    why: Stay::AtHearth | Stay::Warming,
+                    ..
+                }
+        )
+    {
+        return None;
+    }
+    structures
+        .iter()
+        .filter(|s| s.pos == a.pos && s.progress >= 1.0)
+        .find_map(|s| match s.kind {
+            Stool => Some(12.0),
+            Chair => Some(8.0),
+            _ => None,
+        })
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     let stripe = (tick % STRIPE as u64) as usize;
@@ -60,9 +91,15 @@ pub fn step(w: &mut World) {
             a.needs.sleep(STRIPE, in_bed, a.hunger_scale());
         } else {
             let work = if a.is_moving() { 1.1 } else { 1.0 };
+            let comfort = a.needs.comfort;
             // A bigger body gets hungry faster (genetics.rs, P1).
             a.needs
                 .decay_awake(STRIPE, a.traits.hunger_rate() * work * a.hunger_scale());
+            if let Some(hours) = seat_hours(a, &w.structures) {
+                // Replace the awake loss. Starting at zero gives the same gain.
+                let elapsed = STRIPE as f32 / crate::time::TICKS_PER_HOUR as f32;
+                a.needs.comfort = (comfort + elapsed / hours).min(1.0);
+            }
             // Sociable people get lonely faster, solitary people slower (#947: `.max(0.0)`
             // threw away every rate below 1, so only the sociable half of people differed).
             let extra = (a.social_rate() - 1.0) * STRIPE as f32
