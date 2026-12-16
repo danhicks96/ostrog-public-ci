@@ -167,6 +167,105 @@ fn no_recorded_flood_no_cascade() {
     );
 }
 
+// D32 protects the individual item from rot. An ordinary hide beside it can still spoil.
+#[test]
+fn flood_rot_respects_the_story_on_each_hide_across_a_save() {
+    use hf_sim::digest::digest;
+    use hf_sim::items::ItemPlace;
+    for (wet, storied, fresh) in [
+        (false, true, true),
+        (true, false, true),
+        (true, true, true),
+        (true, true, false),
+    ] {
+        let (mut w, _, at) = valley(1333);
+        let place = ItemPlace::Ground(at);
+        let story = hf_sim::legend::Story {
+            name: Some("Winter's End".into()),
+            wear: 0.8,
+            ..Default::default()
+        };
+        let trophy = storied.then(|| {
+            let id = w.create_lone_item(ItemKind::Hide, 1, place, 0.9, "trophy");
+            let hide = w.items.iter_mut().find(|it| it.id == id).unwrap();
+            hide.story = Some(Box::new(story.clone()));
+            hide.rot = 0.25;
+            id
+        });
+        let plain = fresh.then(|| w.create_lone_item(ItemKind::Hide, 4, place, 0.9, "fresh"));
+        let source = wet.then(|| flood(&mut w, at));
+        let dir = tempfile::tempdir().unwrap();
+        let slot = dir.path().join("trophy.hfsave");
+        let mut history = hf_sim::chronicle::Chronicle::working().unwrap();
+        hf_sim::save::write(&w, &mut history, &slot).unwrap();
+        let (mut restored, _) = hf_sim::save::read(&slot).unwrap();
+        night(&mut w, 1);
+        night(&mut restored, 1);
+        assert_eq!(digest(&w), digest(&restored));
+        assert_eq!(w.ledger.expected(), hf_sim::economy::live_counts(&w.items));
+        if let Some(id) = trophy {
+            let hide = w.items.iter().find(|it| it.id == id).expect("D32 keepsake");
+            assert_eq!((hide.count, hide.place, hide.rot), (1, place, 0.25));
+            assert_eq!(hide.story.as_deref(), Some(&story));
+        }
+        if let Some(id) = plain {
+            let hide = w.items.iter().find(|it| it.id == id).unwrap();
+            assert_eq!(hide.count, if wet { 3 } else { 4 });
+        }
+        let losses: Vec<_> = w
+            .events
+            .pending
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::Drenched { .. }))
+            .collect();
+        if wet && fresh {
+            assert_eq!(losses.len(), 1);
+            let loss = losses[0];
+            assert!(
+                matches!(loss.kind, EventKind::Drenched {count: 1, cause, ..} if Some(cause) == source)
+            );
+            assert_eq!(w.vermin.len(), 1);
+            assert_eq!(cause_of(&w, w.vermin[0].row), loss.id);
+        } else {
+            assert!(losses.is_empty());
+            assert!(w.vermin.is_empty());
+            assert!(!w.events.pending.iter().any(|e| matches!(
+                e.kind,
+                EventKind::VerminDrawn { .. }
+                    | EventKind::VerminBite { .. }
+                    | EventKind::Festered { .. }
+            )));
+        }
+    }
+}
+
+#[test]
+fn a_keepsake_does_not_replace_the_cause_of_an_existing_outbreak() {
+    let (mut w, _, at) = valley(1333);
+    w.drop_item(ItemKind::Meal, 1, at);
+    flood(&mut w, at);
+    night(&mut w, 1);
+    let original = w.vermin.clone();
+    assert_eq!(original.len(), 1);
+    let id = w.create_lone_item(
+        ItemKind::Hide,
+        1,
+        hf_sim::items::ItemPlace::Ground(at),
+        0.9,
+        "trophy",
+    );
+    w.items.iter_mut().find(|it| it.id == id).unwrap().story = Some(Box::default());
+    w.events.drain();
+    night(&mut w, 2);
+    assert_eq!(w.vermin, original);
+    assert!(find(&w, |k| matches!(
+        k,
+        EventKind::Drenched { .. } | EventKind::VerminDrawn { .. }
+    ))
+    .is_none());
+    assert!(w.items.iter().any(|it| it.id == id));
+}
+
 #[test]
 fn the_cascade_is_deterministic() {
     fn run() -> (EventId, EventId, EventId, EventId) {
