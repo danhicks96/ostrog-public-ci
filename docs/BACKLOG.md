@@ -328,11 +328,13 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). At 
 
 ### OST-1539 · Respect a keepsake's protection from rot during a flood
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1401](https://github.com/danhicks96/ostrog-public-ci/pull/1401)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1401](https://github.com/danhicks96/ostrog-public-ci/pull/1401)
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Decision D32 protects a thing with a story from rot. On staged seed 1333 at tick 54053, a single trophy hide on a flooded store tile at (32,30,2) vanished through spoilage. That loss alone drew vermin and a sleeping neighbour was bitten. Ordinary spoilage and rain after a roof burns already respect D32.
 
 **Acceptance:** Compare a lone keepsake, an ordinary perishable hide, both together and a dry control. Verify item identity, condition, history, ledger and the exact source of any vermin. Without a real loss there must be no spoilage or downstream event attributed to that loss. Keep existing outbreaks and valid losses possible. Check a save across the transition. Keep physical removal by fast water, destruction by fire and the mixed-stock record in OST-1538 separate.
+
+**Verification:** #1401 merged at `a36aa2d3` after all 12 hosted checks passed. The staged keepsake retained its identity, condition and story through a save. Only ordinary wet stock counted toward a real loss. A lone trophy created no outbreak and did not change the cause of an existing one. Both the mixed-store and keepsake tests passed again with the exposure changes under review in #1433. No release claim.
 
 ### OST-1544 · Classify every goal for the leisure rule
 
