@@ -334,7 +334,7 @@ Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496
 
 ### OST-1545 · Track the need for recreation during waking hours
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1435](https://github.com/danhicks96/ostrog-public-ci/pull/1435)
 
 Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), first slice of OST-286. D93 brings the leisure framework forward. The Stroll definition is available under OST-817. People have no recreation need for a completed pastime to satisfy.
 
