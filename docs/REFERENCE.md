@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4446 strings (click to open)</summary>
+<details><summary>4447 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3559,21 +3559,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/relations.rs:345 | marr |
 | realm/relations.rs:430 | the realm of {} fell |
 | realm/relations.rs:436 | ally |
-| realm/relations.rs:544 | famine |
-| realm/relations.rs:547 | plague |
-| realm/relations.rs:549 | burned |
+| realm/relations.rs:545 | famine |
+| realm/relations.rs:548 | plague |
+| realm/relations.rs:550 | burned |
 | realm/sites.rs:27 | hamlet |
 | realm/sites.rs:28 | village |
 | realm/sites.rs:29 | town |
 | realm/sites.rs:30 | mine |
-| realm/sites.rs:376 | site |
-| realm/sites.rs:455 | rare |
-| realm/sites.rs:604 | legendary |
-| realm/sites.rs:645 | the seam gave out |
-| realm/sites.rs:647 | hunger emptied it |
-| realm/sites.rs:662 | they went back to their kin |
-| realm/sites.rs:783 | rare |
-| realm/sites.rs:845 | suffix |
+| realm/sites.rs:381 | site |
+| realm/sites.rs:460 | rare |
+| realm/sites.rs:487 | burned |
+| realm/sites.rs:612 | legendary |
+| realm/sites.rs:653 | the seam gave out |
+| realm/sites.rs:655 | hunger emptied it |
+| realm/sites.rs:670 | they went back to their kin |
+| realm/sites.rs:791 | rare |
+| realm/sites.rs:853 | suffix |
 | realm/stories.rs:136 | battle |
 | realm/stories.rs:231 | hunger |
 | realm/stories.rs:233 | sickness |

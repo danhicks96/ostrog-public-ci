@@ -275,6 +275,11 @@ pub struct Realm {
     /// what each host's land carries: (from, people, count, cause).
     #[serde(default)]
     pub fleeing: Vec<(u32, u32, u32, String)>,
+    /// Who was still in each settlement that burned this year, by site: the ending leaves
+    /// its population at zero, and `relations::step` sends no more than these away. Filled
+    /// and emptied within one year, so it is not saved.
+    #[serde(skip)]
+    pub burned: BTreeMap<u32, u32>,
     /// The realm's year when the party came through (its years go on after).
     #[serde(default)]
     pub arrived: i64,
@@ -479,6 +484,9 @@ impl Realm {
 
     fn end(&mut self, site: u32, cause: &str, out: &mut Vec<RealmEvent>) {
         let s = &mut self.sites[site as usize];
+        if cause.starts_with("burned") {
+            self.burned.insert(site, s.population as u32);
+        }
         s.ended = Some((self.year, cause.to_string()));
         s.population = 0.0;
         if s.deep {

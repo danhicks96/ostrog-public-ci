@@ -536,6 +536,7 @@ fn refugees(
     this_year: &[RealmEventKind],
     out: &mut Vec<RealmEvent>,
 ) {
+    let burned = std::mem::take(&mut realm.burned);
     for e in this_year {
         let (from, count, cause) = match e {
             // A hard year sends a few to kin; only a great famine or plague sends people
@@ -548,7 +549,8 @@ fn refugees(
             }
             RealmEventKind::Ended { site, cause } if cause.starts_with("burned") => (
                 *site,
-                6 + (realm.sites[*site as usize].peak / 40.0) as u32,
+                (6 + (realm.sites[*site as usize].peak / 40.0) as u32)
+                    .min(burned.get(site).copied().unwrap_or(0)),
                 cause.clone(),
             ),
             _ => continue,
