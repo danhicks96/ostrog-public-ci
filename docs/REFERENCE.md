@@ -1939,9 +1939,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deity.rs:205 | fight |
 | deity.rs:205 | killed |
 | deity.rs:205 | stranger |
-| deity.rs:368 | for the killing of {dead}, by {}'s will |
-| deity.rs:398 | the region |
-| deity.rs:405 | a far place |
+| deity.rs:373 | for the killing of {dead}, by {}'s will |
+| deity.rs:403 | the region |
+| deity.rs:410 | a far place |
 | delving.rs:67 | iron and copper for the smelter |
 | delving.rs:68 | tin to make bronze |
 | delving.rs:69 | silver or gold to set a gem in |
