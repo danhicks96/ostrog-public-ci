@@ -46,6 +46,7 @@ fn feel(w: &mut World, i: usize, k: F, about: Option<AgentId>, s: f32, src: crat
 
 pub fn observe(w: &mut World) {
     let evs: Vec<crate::events::Event> = w.last_events.clone();
+    let slain = std::mem::take(&mut w.slain_beasts);
     for e in &evs {
         let who = e.participants();
         let at = e.at;
@@ -249,14 +250,9 @@ pub fn observe(w: &mut World) {
                 }
             }
             // OST-544: a beast brought down relieves those it frightened.
-            EventKind::BeastSlain { beast, .. } => {
+            EventKind::BeastSlain { .. } => {
                 let tick = w.meta.tick;
-                let dead = w
-                    .agents
-                    .iter()
-                    .find(|o| &o.name == beast && !o.alive)
-                    .map(|o| o.id);
-                if let Some(bid) = dead {
+                if let Some(&(_, bid)) = slain.iter().find(|(id, _)| *id == e.id) {
                     for i in 0..w.agents.len() {
                         let a = &mut w.agents[i];
                         if a.alive
