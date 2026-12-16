@@ -56,3 +56,24 @@ fn a_realm_holds_only_its_own_people_s_settlements() {
         }
     }
 }
+
+/// #1449: the lament for a taken settlement was told under the takers' culture, so the grudge
+/// read as one against themselves and was dropped.
+#[test]
+fn those_who_lose_a_settlement_are_the_ones_who_remember_it() {
+    let mut told = 0;
+    for seed in [1u64, 4] {
+        let m = realm::generate(seed, &RealmParams::default());
+        let (rl, _) = sites::run(seed, &m, 800);
+        for s in &rl.stories {
+            let Some(foe) = s.foe else { continue };
+            assert_ne!(
+                rl.cultures[s.culture as usize].people, foe,
+                "seed {seed}: the {:?} story of year {} names its own tellers as the foe",
+                s.kind, s.year
+            );
+            told += 1;
+        }
+    }
+    assert!(told > 0, "no story of a foe in 800 years");
+}

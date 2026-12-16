@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-16 — Those who lose a settlement are the ones who remember it (#1449)
+
+In the history before arrival, a taken settlement took on the takers' culture
+before the year's stories were told. Its lament was filed under the conquerors,
+and the grudge read as one against themselves and was dropped, so no people
+ever held a grudge for a lost home. A realm whose seat fell had its defeat
+misfiled the same way. Stories now use the culture each settlement held before
+it was taken. New worlds' histories differ from here on.
+
+`those_who_lose_a_settlement_are_the_ones_who_remember_it` runs two 800-year
+histories and finds no story naming its own tellers as the foe.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
