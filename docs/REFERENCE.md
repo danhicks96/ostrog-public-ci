@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4454 strings (click to open)</summary>
+<details><summary>4457 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3997,29 +3997,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:292 | breached |
 | systems/feel.rs:292 | cavern_found |
 | systems/feel.rs:292 | shifted |
-| systems/hazards.rs:208 | spread |
-| systems/hazards.rs:231 | spreading to the houses |
-| systems/hazards.rs:362 | roof |
-| systems/hazards.rs:388 | the  |
-| systems/hazards.rs:395 | burned |
-| systems/hazards.rs:443 | from the hearth |
-| systems/hazards.rs:461 | by lightning |
-| systems/hazards.rs:499 | spread |
-| systems/hazards.rs:529 | in the fire |
-| systems/hazards.rs:778 | made for higher ground |
-| systems/hazards.rs:778 | the water was rising |
-| systems/hazards.rs:780 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:781 | they noticed dangerous water |
-| systems/hazards.rs:899 | drowned in the flood |
-| systems/hazards.rs:901 | drowned in the flooded workings |
-| systems/hazards.rs:1199 | from the cold |
-| systems/hazards.rs:1207 | froze |
-| systems/hazards.rs:1226 | below ground |
-| systems/hazards.rs:1231 | hearth |
-| systems/hazards.rs:1233 | roofed, no hearth |
-| systems/hazards.rs:1237 | roofed, open side |
-| systems/hazards.rs:1244 | tent/nest |
-| systems/hazards.rs:1246 | open |
+| systems/hazards.rs:242 | spread |
+| systems/hazards.rs:265 | spreading to the houses |
+| systems/hazards.rs:388 | roof |
+| systems/hazards.rs:414 | the  |
+| systems/hazards.rs:421 | burned |
+| systems/hazards.rs:469 | from the hearth |
+| systems/hazards.rs:487 | by lightning |
+| systems/hazards.rs:525 | spread |
+| systems/hazards.rs:555 | in the fire |
+| systems/hazards.rs:804 | made for higher ground |
+| systems/hazards.rs:804 | the water was rising |
+| systems/hazards.rs:806 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:807 | they noticed dangerous water |
+| systems/hazards.rs:925 | drowned in the flood |
+| systems/hazards.rs:927 | drowned in the flooded workings |
+| systems/hazards.rs:1225 | from the cold |
+| systems/hazards.rs:1233 | froze |
+| systems/hazards.rs:1252 | below ground |
+| systems/hazards.rs:1257 | hearth |
+| systems/hazards.rs:1259 | roofed, no hearth |
+| systems/hazards.rs:1263 | roofed, open side |
+| systems/hazards.rs:1270 | tent/nest |
+| systems/hazards.rs:1272 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |
@@ -4291,64 +4291,67 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:472 | not at the site |
 | systems/work.rs:479 | the hearth has changed |
 | systems/work.rs:483 | the ingredient is gone |
-| systems/work.rs:487 | materials missing |
-| systems/work.rs:548 | from a slipped axe |
-| systems/work.rs:553 | from falling stone |
-| systems/work.rs:558 | at the building site |
-| systems/work.rs:622 | the site or need has changed |
-| systems/work.rs:625 | completed |
-| systems/work.rs:625 | effect applied |
-| systems/work.rs:633 | failed |
-| systems/work.rs:633 | effect rejected |
-| systems/work.rs:642 | building |
-| systems/work.rs:642 | digging |
-| systems/work.rs:736 | the old region |
-| systems/work.rs:762 | studying the {what} left at {site} |
-| systems/work.rs:948 | cannot reach |
-| systems/work.rs:948 | cannot reach the prey |
-| systems/work.rs:948 | path blocked |
-| systems/work.rs:956 | the site or need has changed |
-| systems/work.rs:973 | failed |
-| systems/work.rs:1012 | from a boar's tusk |
-| systems/work.rs:1013 | from a wolf's bite |
-| systems/work.rs:1014 | from a bear |
-| systems/work.rs:1023 | boar |
-| systems/work.rs:1023 | wolf |
-| systems/work.rs:1023 | bear |
-| systems/work.rs:1375 | chop |
-| systems/work.rs:1457 | mine |
-| systems/work.rs:1459 | iron ore |
-| systems/work.rs:1468 | mine |
-| systems/work.rs:1470 | copper ore |
-| systems/work.rs:1473 | mine |
-| systems/work.rs:1483 | mine |
-| systems/work.rs:1485 | coal |
-| systems/work.rs:1505 | mine |
-| systems/work.rs:1513 | mine |
-| systems/work.rs:1515 | rough gems |
+| systems/work.rs:492 | not at the site |
+| systems/work.rs:498 | failed |
+| systems/work.rs:498 | the fire is out |
+| systems/work.rs:503 | materials missing |
+| systems/work.rs:564 | from a slipped axe |
+| systems/work.rs:569 | from falling stone |
+| systems/work.rs:574 | at the building site |
+| systems/work.rs:638 | the site or need has changed |
+| systems/work.rs:641 | completed |
+| systems/work.rs:641 | effect applied |
+| systems/work.rs:649 | failed |
+| systems/work.rs:649 | effect rejected |
+| systems/work.rs:663 | building |
+| systems/work.rs:663 | digging |
+| systems/work.rs:757 | the old region |
+| systems/work.rs:783 | studying the {what} left at {site} |
+| systems/work.rs:969 | cannot reach |
+| systems/work.rs:969 | cannot reach the prey |
+| systems/work.rs:969 | path blocked |
+| systems/work.rs:977 | the site or need has changed |
+| systems/work.rs:994 | failed |
+| systems/work.rs:1033 | from a boar's tusk |
+| systems/work.rs:1034 | from a wolf's bite |
+| systems/work.rs:1035 | from a bear |
+| systems/work.rs:1044 | boar |
+| systems/work.rs:1044 | wolf |
+| systems/work.rs:1044 | bear |
+| systems/work.rs:1396 | chop |
+| systems/work.rs:1478 | mine |
+| systems/work.rs:1480 | iron ore |
+| systems/work.rs:1489 | mine |
+| systems/work.rs:1491 | copper ore |
+| systems/work.rs:1494 | mine |
+| systems/work.rs:1504 | mine |
+| systems/work.rs:1506 | coal |
 | systems/work.rs:1526 | mine |
-| systems/work.rs:1555 | {f} here |
-| systems/work.rs:1574 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1576 |  around a still pool |
-| systems/work.rs:1579 | a cave |
-| systems/work.rs:1654 | dig |
-| systems/work.rs:1670 | a way down |
-| systems/work.rs:1706 | dig |
-| systems/work.rs:1763 | harvest |
-| systems/work.rs:1865 | beating at a fire |
-| systems/work.rs:1880 | poultice |
-| systems/work.rs:1984 | {n} {} |
-| systems/work.rs:1986 |  and  |
-| systems/work.rs:2064 | craft |
-| systems/work.rs:2073 | craft |
-| systems/work.rs:2100 | set with a {gem_name} |
-| systems/work.rs:2133 | cook |
-| systems/work.rs:2146 | cook |
-| systems/work.rs:2216 | hunted |
-| systems/work.rs:2240 | hunt |
-| systems/work.rs:2248 | hunt |
-| systems/work.rs:2394 | set about putting a lamp where they work below |
-| systems/work.rs:2395 | because it is too dark down there to see the rock |
+| systems/work.rs:1534 | mine |
+| systems/work.rs:1536 | rough gems |
+| systems/work.rs:1547 | mine |
+| systems/work.rs:1576 | {f} here |
+| systems/work.rs:1595 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1597 |  around a still pool |
+| systems/work.rs:1600 | a cave |
+| systems/work.rs:1675 | dig |
+| systems/work.rs:1691 | a way down |
+| systems/work.rs:1727 | dig |
+| systems/work.rs:1784 | harvest |
+| systems/work.rs:1888 | beating at a fire |
+| systems/work.rs:1903 | poultice |
+| systems/work.rs:2007 | {n} {} |
+| systems/work.rs:2009 |  and  |
+| systems/work.rs:2087 | craft |
+| systems/work.rs:2096 | craft |
+| systems/work.rs:2123 | set with a {gem_name} |
+| systems/work.rs:2156 | cook |
+| systems/work.rs:2169 | cook |
+| systems/work.rs:2239 | hunted |
+| systems/work.rs:2263 | hunt |
+| systems/work.rs:2271 | hunt |
+| systems/work.rs:2417 | set about putting a lamp where they work below |
+| systems/work.rs:2418 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:21 | heard |
 | systems/decide/deliberation.rs:21 | at |
 | systems/decide/deliberation.rs:21 | pull |

@@ -51,6 +51,40 @@ pub const FLEE_STAGE: f32 = crate::floods::SPATE - 0.5;
 /// How far someone looks for that place, in tiles.
 pub const FLEE_RANGE: i32 = 20;
 
+/// An open flame can draw a response farther away than the nearby
+/// SawFire thought. Keep the existing 18-tile reach across open ground.
+pub(super) fn can_locate_flame(w: &World, a: &crate::agents::Agent, at: TilePos) -> bool {
+    let distance = a.pos.dist(at);
+    if a.pos.z != at.z
+        || distance > 18
+        || a.activity.is_asleep()
+        || (w.cry_wakes.0 == w.meta.tick && w.cry_wakes.1.contains(&a.id))
+    {
+        return false;
+    }
+    let sight = a.body.sensory_share([Part::EYE_L, Part::EYE_R]);
+    sight > 0.0
+        && distance <= (18.0 * sight).round() as i32
+        && crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
+}
+
+pub(super) const DOUSE_AREA: [(i32, i32); 5] = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)];
+
+/// Sweep and execution must agree about whether the target still burns.
+/// A bucket can reach a neighbour. Beating flames only affects one tile.
+pub(super) fn fire_order_is_moot(fires: &[Fire], d: &crate::work::Designation) -> bool {
+    use crate::work::DesignationKind;
+    match d.kind {
+        DesignationKind::BeatOut => !fires.iter().any(|f| f.pos == d.pos),
+        DesignationKind::Douse => !fires.iter().any(|f| {
+            DOUSE_AREA
+                .iter()
+                .any(|&(dx, dy)| f.pos == d.pos.offset(dx, dy, 0))
+        }),
+        _ => false,
+    }
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     reaction_step(w);
@@ -306,16 +340,8 @@ impl World {
     }
 
     pub fn clear_moot_douse(&mut self) {
-        let fires: Vec<TilePos> = self.fires.iter().map(|f| f.pos).collect();
-        self.designations.retain(|d| {
-            if d.kind == crate::work::DesignationKind::BeatOut {
-                return fires.contains(&d.pos);
-            }
-            d.kind != crate::work::DesignationKind::Douse
-                || [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
-                    .iter()
-                    .any(|(dx, dy)| fires.contains(&d.pos.offset(*dx, *dy, 0)))
-        });
+        self.designations
+            .retain(|d| !fire_order_is_moot(&self.fires, d));
     }
 }
 

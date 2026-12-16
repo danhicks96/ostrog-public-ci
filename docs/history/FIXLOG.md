@@ -136,6 +136,23 @@ stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
 
+## 2026-12-15 — Check which fire a resident can locate and reach (OST-1542, #1333)
+
+At 1bdf48c9, staged seed 191, tick 9600, the resident at (30,30,2)
+saw the flame at (30,34,2) and started for (28,30,2) behind granite.
+The first step went north. With sight checked before distance ranking,
+the resident goes south. A wall, blindness and another level each
+exclude an otherwise precise target. The open-ground limit remains 18
+tiles at full sight. The nearby thought still has its own shorter range.
+
+On the last work step, somebody else putting out a fire could count
+as a failed technique trial. Recheck the actual reach of a bucket or
+a hand before spending effort. End obsolete work and free the leases.
+A real miss retains its technique feedback and burn risk without a
+successful work memory or career credit. A responder upstairs can no
+longer douse the floor below. The hazards tests compare movement and
+outcomes with decision tracing on and off and stage a change on arrival.
+
 ## 2026-12-15 — Keep a sighting of fire with its observer (#191)
 
 A staged flame four tiles away gave an awake observer a thought but
