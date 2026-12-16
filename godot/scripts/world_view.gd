@@ -6,7 +6,7 @@ extends Node2D
 
 const TILE := 32
 const Rules := preload("res://scripts/rules.gd")
-const AGENT_STRIDE := 26
+const AGENT_STRIDE := 27
 const DESIG_STRIDE := 8
 const CAVE_FLOORED := ["soil", "grass", "clay", "pale_stone", "warm_stone", "grey_stone", "dark_stone", "black_stone"]
 const SNOWABLE := ["grass", "soil", "peat", "clay", "sand", "gravel", "mud", "wildflower", "frozen_soil", "mossy", "scree", "wet_soil", "packed_earth", "bone_moss"]

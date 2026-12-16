@@ -365,7 +365,7 @@ func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
 	sim.stage_demo(1)
 	var rows := sim.agents()
 	var stride := WorldView.AGENT_STRIDE
-	check(stride == 26 and rows.size() % stride == 0, "complete agent rows with a mood cue")
+	check(stride == 27 and rows.size() % stride == 0, "complete agent rows with mood and thought cues")
 	var seen := {}
 	var people := 0
 	for i in range(0, rows.size(), stride):
@@ -376,6 +376,7 @@ func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
 		var d: Dictionary = sim.inspect(rows[i])
 		if d.is_empty():
 			continue
+		check(rows[i + 26] >= 0, "a thought cue is absent or a positive kind number")
 		var cue := rows[i + 25]
 		check(cue >= 1 and cue <= 5, "a living person has a mood cue")
 		if cue >= 1 and cue <= 4:

@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-15 — Carry a person's strongest thought in the display row (OST-486, #210)
+
+Field 26 carries the first strongest thought by absolute weight. A magnitude
+below 0.25 gives zero, as do animals and the dead. Otherwise the value is the
+thought kind plus one. Mood stays at field 25. Load the extension and the
+client scripts together because each row now has 27 fields.
+
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
 The hourly planner now keeps up to 64 recent suggestions per community.
