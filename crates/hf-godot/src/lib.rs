@@ -736,6 +736,9 @@ impl SimHost {
                 t.discard(old);
             }
         }
+        if let Some(why) = c.failed {
+            self.fail(why);
+        }
     }
 
     /// Whether the client asked for a director suggestion in the last few seconds (it asks
@@ -789,6 +792,7 @@ impl SimHost {
             // next batch over the moment the last one comes home).
             suggestion: self.suggestion.clone(),
             want_suggestion,
+            failed: None,
         });
         t.send(core, n);
     }
@@ -1188,6 +1192,9 @@ impl SimHost {
             self.dispatch();
             return;
         }
+        if self.failure.is_some() {
+            return;
+        }
         let t0 = std::time::Instant::now();
         let Some(s) = self.session.take() else {
             return;
@@ -1202,6 +1209,7 @@ impl SimHost {
             favourites: std::mem::take(&mut self.favourites),
             suggestion: self.suggestion.take(),
             want_suggestion: false,
+            failed: None,
         };
         core.run(ticks.max(0) as u64);
         self.session = Some(core.session);
@@ -1213,6 +1221,9 @@ impl SimHost {
         self.favourites = core.favourites;
         self.suggestion = core.suggestion;
         self.last_step_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if let Some(why) = core.failed {
+            self.fail(why);
+        }
     }
 
     /// Wait until every tick asked for has run and the session is back (#603): for shots,

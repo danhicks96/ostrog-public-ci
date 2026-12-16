@@ -9,6 +9,7 @@ generation is tried as for any other unreadable save.
 
 `a_save_naming_an_unknown_recipe_is_refused` writes a good and a bad save and
 reads both back.
+
 ## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
 
 `ostrog soak --opening --peoples N` never ran the wizard's check, so it
@@ -16,6 +17,7 @@ soaked worlds the game would not create, such as one with no peoples at all.
 It now refuses them with the wizard's message.
 
 `soak_refuses_the_peoples_counts_the_wizard_refuses` covers both limits.
+
 ## 2026-12-16 — Those who lose a settlement are the ones who remember it (#1449)
 
 In the history before arrival, a taken settlement took on the takers' culture
@@ -27,6 +29,7 @@ it was taken. New worlds' histories differ from here on.
 
 `those_who_lose_a_settlement_are_the_ones_who_remember_it` runs two 800-year
 histories and finds no story naming its own tellers as the foe.
+
 ## 2026-12-16 — A widow or widower can marry again (#1450)
 
 In the history before arrival and in the realm's years after it, no death
@@ -38,6 +41,7 @@ here on.
 
 `the_widowed_can_marry_again` runs eight 800-year histories and finds someone
 married twice.
+
 ## 2026-12-16 — A promise kept by another route is not a broken one (#1447)
 
 A pupil who picked the craft up elsewhere, or a hungry person who ate
@@ -52,6 +56,7 @@ death still lapse.
 
 `a_promise_met_by_another_route_is_released_without_a_lapse` meets a lesson
 and a food promise elsewhere, before and after the due time.
+
 ## 2026-12-16 — A load waits for the save being written (#1460)
 
 Loading just after saving could bring back the save before it, with no error.
@@ -69,6 +74,7 @@ to load, and does not wait.
 worker is still writing and reads the newer save.
 `test_load_waits_for_the_save_being_written` (`tools/gd_test.gd`, needs Godot)
 saves and loads through the host.
+
 ## 2026-12-16 — Both openings read the chosen three alike (#1461)
 
 A survivor slot outside the ten picked a different person by the way the world
@@ -122,6 +128,20 @@ loading a save carries on from there.
 with a world that cannot be stepped and asks both ways. The host and client
 wiring needs Godot and has no test of its own.
 
+## 2026-12-16 — Stop when the chronicle cannot be written (#1459)
+
+A failed `Session::step` in the Godot host was logged and the loop went on,
+so the world ran past a tick the record did not have, and could be saved
+that way. The CLI stops at the same error. `Core::run` now ends the run at
+the failed tick and hands the reason back. The host runs no further tick of
+that world, pauses, says the simulation has stopped and refuses to save it.
+Loading a save carries on from there. The failed tick's rows are not
+recovered.
+
+`a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure` puts
+a later event into the chronicle ahead of time, so the tick that records it
+fails. The host and client wiring needs Godot and has no test of its own.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
@@ -138,6 +158,7 @@ hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
 neighbour sends a band only after the new-party grace, and the deity
 answers something of the valley. A guard fails the run if any long quiet
 answers before the new party's fifth day.
+
 ## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
 
 People start with a full need for recreation. It falls to zero over 30
@@ -148,12 +169,14 @@ Old saves load with full recreation. A full value takes no space, so
 opening an old save keeps its digest. Once someone has spent time awake
 the saved value changes the digest. In a two-person seed 466 replay, all
 previous fields still matched through 1,201 ticks and a reload.
+
 ## 2026-12-15 — Carry a person's strongest thought in the display row (OST-486, #210)
 
 Field 26 carries the first strongest thought by absolute weight. A magnitude
 below 0.25 gives zero, as do animals and the dead. Otherwise the value is the
 thought kind plus one. Mood stays at field 25. Load the extension and the
 client scripts together because each row now has 27 fields.
+
 ## 2026-12-15 — Show mood at a person's feet (OST-488, #213)
 
 A small oval beneath each person shows their mood on both sets of figures.
@@ -206,6 +229,7 @@ used for hunts. The original order survives when a goat wanders out of sight.
 A saved order for a dead or missing animal clears at the next planning hour.
 From then on another goat can be chosen, so later orders and work can differ.
 Work scores and the save format are unchanged.
+
 ## 2026-12-15 — Include relationships in the resident report (OST-153, #70)
 
 The soak sampled hours and events but never called the relationship observer. The

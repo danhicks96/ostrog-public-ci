@@ -45,15 +45,19 @@ pub(crate) struct Core {
     /// asking for one (FIXLOG 2026-11-14, #797 finding 2).
     pub suggestion: Option<Suggestion>,
     pub want_suggestion: bool,
+    /// Why a tick's step failed: no further tick was run, and the host must run no more (#1459).
+    pub failed: Option<String>,
 }
 
 impl Core {
-    /// Run `ticks` ticks, passing each tick's events on as the host always has.
+    /// Run `ticks` ticks, passing each tick's events on as the host always has. A step that
+    /// fails ends the run there, as it ends the CLI's: the record now lacks that tick.
     pub fn run(&mut self, ticks: u64) {
         let s = &mut self.session;
         for _ in 0..ticks {
-            if s.step().is_err() {
-                godot::global::godot_error!("chronicle write failed");
+            if let Err(e) = s.step() {
+                self.failed = Some(format!("the chronicle could not be written: {e:#}"));
+                break;
             }
             let tick = s.world.tick();
             crate::publish(
@@ -229,6 +233,7 @@ mod tests {
             favourites: Default::default(),
             suggestion: None,
             want_suggestion: false,
+            failed: None,
         })
     }
 
@@ -330,5 +335,40 @@ mod tests {
             idle.suggestion.is_none(),
             "nobody asked: no suggestion worked out"
         );
+    }
+
+    /// #1459: a tick whose chronicle write failed was logged and stepped past, leaving a hole
+    /// in the record. No tick runs after it, and the batch comes home saying why.
+    #[test]
+    fn a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure() {
+        // Find the next event a world of this seed records.
+        let mut twin = core(3);
+        let start = twin.session.world.tick();
+        let written = twin.session.chronicle.max_event_id().unwrap();
+        let (bad_tick, row) = loop {
+            twin.run(1);
+            let w = &twin.session.world;
+            let next = w
+                .last_events
+                .iter()
+                .find(|e| e.severity != hf_sim::events::Severity::Trace && Some(e.id.0) > written);
+            if let Some(e) = next {
+                break (w.tick(), e.clone());
+            }
+            assert!(w.tick() < start + 2_000, "no event recorded to fail on");
+        };
+        // Already in the chronicle, so writing it again breaks the unique event id.
+        let mut doomed = core(3);
+        doomed.session.chronicle.record(&[row]).unwrap();
+        let mut t = SimThread::spawn();
+        t.send(doomed, bad_tick - start + 50);
+        let d = t.rx.recv().expect("a batch");
+        assert_eq!(
+            d.core.session.world.tick(),
+            bad_tick,
+            "no tick runs after the one that failed"
+        );
+        let why = d.core.failed.expect("the failure comes home");
+        assert!(why.contains("UNIQUE constraint failed"), "{why}");
     }
 }
