@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4446 strings (click to open)</summary>
+<details><summary>4448 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1651,56 +1651,58 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:662 | the stone that should not be |
 | conditions.rs:681 | they cry out in their sleep of things no one told them |
 | conditions.rs:724 | bitten in the night |
-| cooperation.rs:78 | occupied elsewhere |
-| cooperation.rs:79 | more pressing needs |
-| cooperation.rs:80 | another promise to keep |
-| cooperation.rs:81 | the cost outweighed the benefit |
-| cooperation.rs:82 | did not trust the other person |
-| cooperation.rs:83 | unwilling to study together |
-| cooperation.rs:408 | conversation unavailable |
-| cooperation.rs:414 | conversation interrupted |
-| cooperation.rs:447 | conversation declined |
-| cooperation.rs:642 | promised to teach {} to {name} |
-| cooperation.rs:644 | the only local practitioner of a craft in use |
-| cooperation.rs:646 | agreed to a lesson together |
-| cooperation.rs:669 | taught by {} |
-| cooperation.rs:749 | watching it as a child |
-| cooperation.rs:751 | an earlier lesson |
-| cooperation.rs:754 | {} passed {} on to {} after {source}. |
-| cooperation.rs:847 | apologised to {} |
-| cooperation.rs:849 | regretted quarrelling after seeing {} was {} |
-| cooperation.rs:964 | introduced {} to {} |
-| cooperation.rs:965 | learned {} from {} |
-| cooperation.rs:1179 | promised to bring food to {} |
-| cooperation.rs:1180 | asked for help and remembered a place to gather |
-| cooperation.rs:1247 | someone |
-| cooperation.rs:1251 | Promised {other} a lesson in {} |
-| cooperation.rs:1252 | {other} promised a lesson in {} |
-| cooperation.rs:1253 | Promised to bring food to {other} |
-| cooperation.rs:1254 | {other} promised to bring food |
-| cooperation.rs:1257 | {action} · due day {} |
-| cooperation.rs:1270 | missed encounter |
-| cooperation.rs:1272 | Waiting {delay} min before approaching {} again ({reason}) |
-| cooperation.rs:1285 | a lesson in {} |
-| cooperation.rs:1286 | food |
-| cooperation.rs:1289 | Remembers {} for {help} on day {} · inclined to help in return |
-| cooperation.rs:1297 | Declined {other}’s request ({}) |
-| cooperation.rs:1298 | {other} declined ({}) |
-| cooperation.rs:1299 | Taught {} to {other} |
-| cooperation.rs:1300 | Learned {} from {other} |
-| cooperation.rs:1302 | Lesson with {other} in {} lapsed |
-| cooperation.rs:1304 | Food arrangement with {other} ended |
-| cooperation.rs:1305 | {other} accepted an apology |
-| cooperation.rs:1306 | {other} declined an apology |
-| cooperation.rs:1307 | Accepted an apology from {other} |
-| cooperation.rs:1308 | Declined an apology from {other} |
-| cooperation.rs:1310 | Introduced {other} to {} for {} |
-| cooperation.rs:1313 | Met {other} through {} for {} |
-| cooperation.rs:1315 | Lent record {} to {other} and got it back |
-| cooperation.rs:1317 | Studied and returned record {} to {other} |
-| cooperation.rs:1319 | Shared food with {other} |
-| cooperation.rs:1320 | Received food from {other} |
-| cooperation.rs:1323 | Day {} · {what} |
+| cooperation.rs:86 | occupied elsewhere |
+| cooperation.rs:87 | more pressing needs |
+| cooperation.rs:88 | another promise to keep |
+| cooperation.rs:89 | the cost outweighed the benefit |
+| cooperation.rs:90 | did not trust the other person |
+| cooperation.rs:91 | unwilling to study together |
+| cooperation.rs:418 | conversation unavailable |
+| cooperation.rs:424 | conversation interrupted |
+| cooperation.rs:457 | conversation declined |
+| cooperation.rs:668 | promised to teach {} to {name} |
+| cooperation.rs:670 | the only local practitioner of a craft in use |
+| cooperation.rs:672 | agreed to a lesson together |
+| cooperation.rs:695 | taught by {} |
+| cooperation.rs:775 | watching it as a child |
+| cooperation.rs:777 | an earlier lesson |
+| cooperation.rs:780 | {} passed {} on to {} after {source}. |
+| cooperation.rs:873 | apologised to {} |
+| cooperation.rs:875 | regretted quarrelling after seeing {} was {} |
+| cooperation.rs:990 | introduced {} to {} |
+| cooperation.rs:991 | learned {} from {} |
+| cooperation.rs:1205 | promised to bring food to {} |
+| cooperation.rs:1206 | asked for help and remembered a place to gather |
+| cooperation.rs:1273 | someone |
+| cooperation.rs:1277 | Promised {other} a lesson in {} |
+| cooperation.rs:1278 | {other} promised a lesson in {} |
+| cooperation.rs:1279 | Promised to bring food to {other} |
+| cooperation.rs:1280 | {other} promised to bring food |
+| cooperation.rs:1283 | {action} · due day {} |
+| cooperation.rs:1296 | missed encounter |
+| cooperation.rs:1298 | Waiting {delay} min before approaching {} again ({reason}) |
+| cooperation.rs:1311 | a lesson in {} |
+| cooperation.rs:1312 | food |
+| cooperation.rs:1315 | Remembers {} for {help} on day {} · inclined to help in return |
+| cooperation.rs:1323 | Declined {other}’s request ({}) |
+| cooperation.rs:1324 | {other} declined ({}) |
+| cooperation.rs:1325 | Taught {} to {other} |
+| cooperation.rs:1326 | Learned {} from {other} |
+| cooperation.rs:1328 | Lesson with {other} in {} lapsed |
+| cooperation.rs:1330 | Food arrangement with {other} ended |
+| cooperation.rs:1332 | Lesson with {other} in {} no longer needed |
+| cooperation.rs:1335 | Food arrangement with {other} no longer needed |
+| cooperation.rs:1337 | {other} accepted an apology |
+| cooperation.rs:1338 | {other} declined an apology |
+| cooperation.rs:1339 | Accepted an apology from {other} |
+| cooperation.rs:1340 | Declined an apology from {other} |
+| cooperation.rs:1342 | Introduced {other} to {} for {} |
+| cooperation.rs:1345 | Met {other} through {} for {} |
+| cooperation.rs:1347 | Lent record {} to {other} and got it back |
+| cooperation.rs:1349 | Studied and returned record {} to {other} |
+| cooperation.rs:1351 | Shared food with {other} |
+| cooperation.rs:1352 | Received food from {other} |
+| cooperation.rs:1355 | Day {} · {what} |
 | creatures.rs:347 | the White Hart |
 | creatures.rs:374 | trophy |
 | creatures.rs:380 | the White Hart's hide |

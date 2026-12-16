@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-16 — A promise kept by another route is not a broken one (#1447)
+
+A pupil who picked the craft up elsewhere, or a hungry person who ate
+elsewhere, ended the promise as a lapse. The provider's `lapsed` count rose
+and the pair waited out a refusal's cooling over something that had worked
+out. A promise stayed valid only while the recipient still needed it, and
+every invalid promise was recorded as lapsed. While both are still present
+in the community, a promise whose need is met is now released. Neither side
+is charged or cooled, and the provider is not credited with keeping it. Each
+remembers it as no longer needed. Expiry with the need unmet, departure and
+death still lapse.
+
+`a_promise_met_by_another_route_is_released_without_a_lapse` meets a lesson
+and a food promise elsewhere, before and after the due time.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
