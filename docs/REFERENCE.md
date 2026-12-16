@@ -1704,15 +1704,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1352 | Received food from {other} |
 | cooperation.rs:1355 | Day {} · {what} |
 | creatures.rs:347 | the White Hart |
-| creatures.rs:374 | trophy |
-| creatures.rs:380 | the White Hart's hide |
-| creatures.rs:382 | {name}'s pelt |
-| creatures.rs:385 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:388 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:389 | person |
-| creatures.rs:389 | people |
-| creatures.rs:392 | taken from {name} by {hname} |
-| creatures.rs:467 | eaten by a beast in the stores |
+| creatures.rs:375 | trophy |
+| creatures.rs:381 | the White Hart's hide |
+| creatures.rs:383 | {name}'s pelt |
+| creatures.rs:386 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:389 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:390 | person |
+| creatures.rs:390 | people |
+| creatures.rs:393 | taken from {name} by {hname} |
+| creatures.rs:469 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -3201,7 +3201,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:258 | over {} at {:.2} |
 | why.rs:269 | {}: put off until food and shelter are secure |
 | why.rs:271 | {}: put off while the arrival is fresh |
-| world_state.rs:713 | returned |
+| world_state.rs:718 | returned |
 | experience/senses.rs:25 | smelled a meal |
 | experience/senses.rs:26 | noticed a stench |
 | experience/senses.rs:27 | felt water underfoot |
@@ -3988,20 +3988,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs:713 | robbed |
 | systems/expedition.rs:713 | hurt |
 | systems/expedition.rs:744 | the road to {site_name} |
-| systems/feel.rs:286 | born |
-| systems/feel.rs:286 | joined |
-| systems/feel.rs:286 | recovered |
-| systems/feel.rs:286 | returned |
-| systems/feel.rs:286 | came_back |
-| systems/feel.rs:286 | paired |
-| systems/feel.rs:289 | raided |
-| systems/feel.rs:289 | strangers_sighted |
-| systems/feel.rs:289 | besieged |
-| systems/feel.rs:289 | captured |
-| systems/feel.rs:289 | rose |
-| systems/feel.rs:292 | breached |
-| systems/feel.rs:292 | cavern_found |
-| systems/feel.rs:292 | shifted |
+| systems/feel.rs:282 | born |
+| systems/feel.rs:282 | joined |
+| systems/feel.rs:282 | recovered |
+| systems/feel.rs:282 | returned |
+| systems/feel.rs:282 | came_back |
+| systems/feel.rs:282 | paired |
+| systems/feel.rs:285 | raided |
+| systems/feel.rs:285 | strangers_sighted |
+| systems/feel.rs:285 | besieged |
+| systems/feel.rs:285 | captured |
+| systems/feel.rs:285 | rose |
+| systems/feel.rs:288 | breached |
+| systems/feel.rs:288 | cavern_found |
+| systems/feel.rs:288 | shifted |
 | systems/hazards.rs:242 | spread |
 | systems/hazards.rs:265 | spreading to the houses |
 | systems/hazards.rs:388 | roof |
