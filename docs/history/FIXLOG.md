@@ -69,6 +69,19 @@ to load, and does not wait.
 worker is still writing and reads the newer save.
 `test_load_waits_for_the_save_being_written` (`tools/gd_test.gd`, needs Godot)
 saves and loads through the host.
+## 2026-12-16 — Both openings read the chosen three alike (#1461)
+
+A survivor slot outside the ten picked a different person by the way the world
+was started. `opening()` kept only the number's low byte, so -1 became slot 5
+and 10 became slot 0; `begin()` held it to the nearer end, 0 and 9. The
+client's own screens send only slots inside the ten.
+
+Both now read the list through one function, which holds each slot to 0..9
+as `begin()` did. Repeated slots are still made good by the sim.
+
+`chosen_slots_outside_the_ten_take_the_nearer_end` covers the reading.
+`test_both_openings_read_chosen_slots_alike` (`tools/gd_test.gd`, needs Godot)
+starts a world each way and compares them.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
