@@ -3436,12 +3436,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/figures.rs:148 | plague |
 | realm/figures.rs:148 | famine |
 | realm/figures.rs:183 | old age |
-| realm/figures.rs:244 | person |
-| realm/figures.rs:272 | lost when their home emptied |
-| realm/figures.rs:351 | realm |
-| realm/figures.rs:383 | its seat emptied |
-| realm/figures.rs:389 | its seat emptied |
-| realm/figures.rs:395 | its seat was taken in war |
+| realm/figures.rs:241 | person |
+| realm/figures.rs:277 | lost when their home emptied |
+| realm/figures.rs:356 | realm |
+| realm/figures.rs:388 | its seat emptied |
+| realm/figures.rs:394 | its seat emptied |
+| realm/figures.rs:400 | its seat was taken in war |
 | realm/language.rs:15 | b |
 | realm/language.rs:15 | c |
 | realm/language.rs:15 | d |
