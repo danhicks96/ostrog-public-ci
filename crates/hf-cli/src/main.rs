@@ -1835,6 +1835,14 @@ fn alive_observe(
     sampled
 }
 
+/// The wizard refuses a peoples count outside its limits; so does the command line (#1462).
+fn check_peoples(peoples: Option<u8>) -> Result<()> {
+    let Some(n) = peoples else { return Ok(()) };
+    let mut setup = hf_sim::setup::WorldSetup::new(0).peoples;
+    setup.count = [n, n];
+    setup.check().map_err(anyhow::Error::msg)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn soak(
     seed: u64,
@@ -1851,6 +1859,9 @@ fn soak(
     wizard_policy: Option<&str>,
 ) -> Result<()> {
     use hf_sim::time::TICKS_PER_DAY;
+    if opening {
+        check_peoples(peoples)?;
+    }
     let world = match wizard_policy {
         Some(policy) => opening_pace::wizard(seed, engine, policy),
         None => soak_world(seed, agents, opening, peoples, provision, engine),
@@ -2182,6 +2193,16 @@ fn soak(
 mod tests {
     use super::*;
     use hf_sim::engine::Engine;
+
+    #[test]
+    fn soak_refuses_the_peoples_counts_the_wizard_refuses() {
+        for n in [0, 17] {
+            assert!(super::check_peoples(Some(n)).is_err(), "{n} peoples");
+        }
+        for n in [None, Some(1), Some(16)] {
+            assert!(super::check_peoples(n).is_ok(), "{n:?} peoples");
+        }
+    }
 
     #[test]
     fn simulation_limits_are_checked_before_startup() {

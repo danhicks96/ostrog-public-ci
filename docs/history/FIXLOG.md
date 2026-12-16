@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
+
+`ostrog soak --opening --peoples N` never ran the wizard's check, so it
+soaked worlds the game would not create, such as one with no peoples at all.
+It now refuses them with the wizard's message.
+
+`soak_refuses_the_peoples_counts_the_wizard_refuses` covers both limits.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
