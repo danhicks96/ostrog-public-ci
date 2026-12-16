@@ -432,6 +432,9 @@ pub struct SimHost {
     snapshot: Option<std::sync::Arc<sim_thread::Snapshot>>,
     /// Ticks asked for and not yet handed to the step thread.
     pending: u64,
+    /// Why the sim stopped and will run no more ticks of this world (`sim_failure`), once it
+    /// has. A new or loaded world clears it.
+    failure: Option<String>,
     /// The director's last suggestion: made at home, or by the step thread after its last batch
     /// while the client asks (FIXLOG 2026-11-14, #797 finding 2).
     suggestion: Option<hf_sim::view::director::Suggestion>,
@@ -465,6 +468,7 @@ impl INode for SimHost {
                 .then(sim_thread::SimThread::spawn),
             snapshot: None,
             pending: 0,
+            failure: None,
             suggestion: None,
             suggest_asked: None,
             past_cache: Default::default(),
@@ -649,6 +653,7 @@ impl SimHost {
     /// A new world: no ticks waiting for the old one, and no snapshot of it (#603).
     fn forget_steps(&mut self) {
         self.pending = 0;
+        self.failure = None;
         self.suggestion = None;
         self.past_cache.clear();
         if let Some(old) = self.snapshot.take() {
@@ -678,6 +683,9 @@ impl SimHost {
                 t.discard(old);
             }
         }
+        if let Some(why) = c.failed {
+            self.fail(why);
+        }
     }
 
     /// Whether the client asked for a director suggestion in the last few seconds (it asks
@@ -685,6 +693,13 @@ impl SimHost {
     fn suggestion_wanted(&self) -> bool {
         self.suggest_asked
             .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(5))
+    }
+
+    /// The sim cannot go on: run nothing more of this world, and keep why for the client.
+    fn fail(&mut self, why: String) {
+        godot_error!("the simulation stopped: {why}");
+        self.pending = 0;
+        self.failure = Some(why);
     }
 
     /// Hand the ticks asked for to the step thread, at most `BATCH` at a time so the view's
@@ -724,6 +739,7 @@ impl SimHost {
             // next batch over the moment the last one comes home).
             suggestion: self.suggestion.clone(),
             want_suggestion,
+            failed: None,
         });
         t.send(core, n);
     }
@@ -1114,8 +1130,14 @@ impl SimHost {
     fn step(&mut self, ticks: i64) {
         if self.stepper.is_some() {
             self.poll();
+            if self.failure.is_some() {
+                return;
+            }
             self.pending = (self.pending + ticks.max(0) as u64).min(400);
             self.dispatch();
+            return;
+        }
+        if self.failure.is_some() {
             return;
         }
         let t0 = std::time::Instant::now();
@@ -1132,6 +1154,7 @@ impl SimHost {
             favourites: std::mem::take(&mut self.favourites),
             suggestion: self.suggestion.take(),
             want_suggestion: false,
+            failed: None,
         };
         core.run(ticks.max(0) as u64);
         self.session = Some(core.session);
@@ -1143,6 +1166,9 @@ impl SimHost {
         self.favourites = core.favourites;
         self.suggestion = core.suggestion;
         self.last_step_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if let Some(why) = core.failed {
+            self.fail(why);
+        }
     }
 
     /// Wait until every tick asked for has run and the session is back (#603): for shots,
@@ -1220,6 +1246,12 @@ impl SimHost {
             .unwrap_or_default()
     }
 
+    /// Why the sim stopped and will run no more ticks of this world, or "" while it runs.
+    #[func]
+    fn sim_failure(&self) -> GString {
+        GString::from(self.failure.as_deref().unwrap_or_default())
+    }
+
     #[func]
     fn last_step_ms(&self) -> f64 {
         self.last_step_ms
@@ -1231,6 +1263,10 @@ impl SimHost {
     fn save_to(&mut self, path: GString) -> bool {
         self.settle();
         if self.save_thread.is_some() {
+            return false;
+        }
+        if let Some(why) = &self.failure {
+            self.last_save_result = format!("save failed: the simulation stopped ({why})");
             return false;
         }
         let Some(s) = self.session.as_mut() else {
