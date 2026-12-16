@@ -2719,6 +2719,24 @@ func test_save_worker_reports_a_failed_write_once() -> void:
 		DirAccess.remove_absolute(path + ".tmp")
 	sim.free()
 
+# FIXLOG 2026-12-16 (#1460): a load right behind a save waits for the write instead of reading
+# the copy before it.
+func test_load_waits_for_the_save_being_written() -> void:
+	var path := ProjectSettings.globalize_path("user://gd_test_1460-%d.hfsave" % Time.get_ticks_usec())
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(41)
+	check(sim.save_to(path), "the first write starts")
+	check(sim.load_from(path) == "", "a load right behind the first write finds it")
+	check(sim.save_status() == "ok", "the first write's outcome is still reported")
+	sim.step(240)
+	var newer: int = sim.tick()
+	check(sim.save_to(path), "the second write starts")
+	check(sim.load_from(path) == "", "a load right behind the second write")
+	check(sim.tick() == newer, "the newer save, not the one before it: %d and %d" % [sim.tick(), newer])
+	check(sim.save_status() == "ok", "the second write's outcome is still reported")
+	sim.free()
+
 # A recovery must follow the same capture boundary as a manual load.
 func test_autosave_recovery_seals_only_when_replacing_a_world() -> void:
 	var prefix := ProjectSettings.globalize_path("user://recorder-recovery-%s" % Time.get_ticks_usec())

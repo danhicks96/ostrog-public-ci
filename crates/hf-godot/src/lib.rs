@@ -412,6 +412,32 @@ fn clear_finished_update() {
     }
 }
 
+/// The thread writing a save, and what it ends with.
+type SaveThread = std::thread::JoinHandle<Result<(), String>>;
+
+/// Wait for a save worker and say how it ended, in `save_status`'s words.
+fn save_outcome(worker: SaveThread) -> String {
+    match worker.join() {
+        Ok(Ok(())) => "ok".into(),
+        Ok(Err(e)) => format!("save failed: {e}"),
+        Err(_) => "save failed: worker panicked".into(),
+    }
+}
+
+/// Read a save slot once no write is in hand, keeping the write's outcome for the next
+/// `save_status`. Until the worker has installed its copy, the slot reads as the save before
+/// it, with no error (#1460).
+fn after_save<T>(
+    worker: &mut Option<SaveThread>,
+    outcome: &mut String,
+    read: impl FnOnce() -> T,
+) -> T {
+    if let Some(worker) = worker.take() {
+        *outcome = save_outcome(worker);
+    }
+    read()
+}
+
 /// Owns a world + chronicle and steps it. Exposes read models for the client.
 #[derive(GodotClass)]
 #[class(base=Node)]
@@ -429,7 +455,7 @@ pub struct SimHost {
     /// on attach, before the first tick flushes them).
     published: Option<u32>,
     last_step_ms: f64,
-    save_thread: Option<std::thread::JoinHandle<Result<(), String>>>,
+    save_thread: Option<SaveThread>,
     last_save_prepare_ms: f64,
     last_save_result: String,
     /// The world's region map for the Legends browser, by seed (regenerated in milliseconds,
@@ -1295,11 +1321,7 @@ impl SimHost {
                 return GString::from("saving");
             }
             let t = self.save_thread.take().unwrap();
-            self.last_save_result = match t.join() {
-                Ok(Ok(())) => "ok".into(),
-                Ok(Err(e)) => format!("save failed: {e}"),
-                Err(_) => "save failed: worker panicked".into(),
-            };
+            self.last_save_result = save_outcome(t);
         }
         GString::from(std::mem::take(&mut self.last_save_result).as_str())
     }
@@ -1310,10 +1332,14 @@ impl SimHost {
     }
 
     /// Load a save directory, replacing the running world. Returns an error string or "".
+    /// Like every slot read below, it first waits for a save still being written.
     #[func]
     fn load_from(&mut self, path: GString) -> GString {
         self.settle();
-        match hf_sim::save::read(std::path::Path::new(&path.to_string())) {
+        let path = std::path::PathBuf::from(path.to_string());
+        match after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::read(&path)
+        }) {
             Ok((world, chronicle)) => {
                 self.restore_saved_world(world, chronicle);
                 GString::new()
@@ -1339,7 +1365,9 @@ impl SimHost {
         self.settle();
         let ring =
             hf_sim::save::ring_paths(std::path::Path::new(&base.to_string()), n.max(1) as usize);
-        match hf_sim::save::read_newest(&ring) {
+        match after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::read_newest(&ring)
+        }) {
             Some((p, world, chronicle)) => {
                 self.restore_saved_world(world, chronicle);
                 GString::from(p.to_string_lossy().as_ref())
@@ -1350,24 +1378,32 @@ impl SimHost {
 
     /// Newest checksum-valid copy, without loading it.
     #[func]
-    fn newest_valid(&self, base: GString, n: i64) -> GString {
+    fn newest_valid(&mut self, base: GString, n: i64) -> GString {
         let ring =
             hf_sim::save::ring_paths(std::path::Path::new(&base.to_string()), n.max(1) as usize);
-        match hf_sim::save::newest_valid(&ring) {
+        match after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::newest_valid(&ring)
+        }) {
             Some((p, _)) => GString::from(p.to_string_lossy().as_ref()),
             None => GString::new(),
         }
     }
 
     #[func]
-    fn save_slot_exists(&self, path: GString) -> bool {
-        hf_sim::save::slot_exists(std::path::Path::new(&path.to_string()))
+    fn save_slot_exists(&mut self, path: GString) -> bool {
+        let path = std::path::PathBuf::from(path.to_string());
+        after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::slot_exists(&path)
+        })
     }
 
     #[func]
-    fn save_slot_tick(&self, path: GString) -> i64 {
-        hf_sim::save::slot_manifest(std::path::Path::new(&path.to_string()))
-            .map_or(-1, |m| m.tick as i64)
+    fn save_slot_tick(&mut self, path: GString) -> i64 {
+        let path = std::path::PathBuf::from(path.to_string());
+        after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::slot_manifest(&path)
+        })
+        .map_or(-1, |m| m.tick as i64)
     }
 
     /// The ring slot to write next.
@@ -4496,6 +4532,43 @@ mod tests {
     use super::*;
     use hf_sim::ids::ItemId;
     use hf_sim::mind::Activity;
+
+    /// FIXLOG 2026-12-16 (#1460): a load asked for while the worker is still writing reads what
+    /// it writes, not the copy before it, and the write's outcome is still there to report.
+    #[test]
+    fn a_load_during_a_save_reads_the_save_being_written() {
+        let root = std::env::temp_dir().join(format!("ostrog-1460-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let slot = root.join("manual.hfsave");
+        let mut chronicle = Chronicle::in_memory().unwrap();
+        let mut world = World::generate(8, GenParams::small());
+        hf_sim::save::write(&world, &mut chronicle, &slot).unwrap();
+
+        world.meta.tick += 240;
+        let newer = world.tick();
+        let prepared = hf_sim::save::prepare(&world, &mut chronicle, &slot).unwrap();
+        let mut worker = Some(std::thread::spawn(move || {
+            // Still writing when the load is asked for.
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            hf_sim::save::commit(prepared).map_err(|e| e.to_string())
+        }));
+        let mut outcome = String::new();
+        let read = after_save(&mut worker, &mut outcome, || hf_sim::save::read(&slot));
+        let loaded = read
+            .map(|(world, _)| world.tick())
+            .map_err(|e| e.to_string());
+
+        if let Some(worker) = worker.take() {
+            let _ = worker.join();
+        }
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(
+            loaded,
+            Ok(newer),
+            "the save being written, not the one before it"
+        );
+        assert_eq!(outcome, "ok", "the outcome is kept for save_status");
+    }
 
     #[test]
     fn a_travellers_past_can_be_read_while_away_and_on_return() {
