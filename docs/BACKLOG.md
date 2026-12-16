@@ -3378,7 +3378,7 @@ Story engine. Every later slice of a related item keys off this. Tracking issue:
 
 ### OST-131 · Guard that newcomers, bands, refugees and the deity all wake again once a new party settles an emptied valley
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Zilramus (Z) · **Public PR:** None
 
 Story engine. A new chapter that is quiet for ever would be the same dead valley with more people in it. Tracking issue: [#48](https://github.com/danhicks96/ostrog-public-ci/issues/48).
 
