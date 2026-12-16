@@ -98,6 +98,7 @@ var sway_low: ShaderMaterial
 var blob: Texture2D
 ## A soft white disc, tinted for ground effects (the hollow, patches of wrong weather).
 var disc: Texture2D
+var cold_hearth: Texture2D
 var _pool := {}
 var _used := {}
 var person_heads := {}  # agent row -> head anchor in world pixels, for both art paths
@@ -460,6 +461,25 @@ func _season_tex(base: String) -> Texture2D:
 		t = v._tex(base + ".png")
 	return t
 
+# Every frame of the lit sheet contains a flame. Keep the stone ring visible
+# when the fire is out, even with an older three-frame sheet.
+func _cold_hearth() -> Texture2D:
+	if cold_hearth == null:
+		var ash := Image.create(TILE, TILE, false, Image.FORMAT_RGBA8)
+		for y in TILE:
+			for x in TILE:
+				var d := Vector2(x - 15.5, y - 16.0).length()
+				if d <= 10:
+					ash.set_pixel(x, y, Color("343743") if d < 7 else Color("484958"))
+		for i in 10:
+			var offset := Vector2.from_angle(TAU * i / 10.0 - PI / 2.0) * 11.0
+			var at := Vector2i(13, 14) + Vector2i(offset.round())
+			ash.fill_rect(Rect2i(at, Vector2i(5, 5)), Color("303043"))
+			ash.fill_rect(Rect2i(at, Vector2i(5, 3)), Color("696f83"))
+			ash.fill_rect(Rect2i(at, Vector2i(4, 1)), Color("a8acb7"))
+		cold_hearth = ImageTexture.create_from_image(ash)
+	return cold_hearth
+
 func _structure(i: int) -> void:
 	var S: PackedInt32Array = v.structures
 	var x: int = S[i + 1]
@@ -471,6 +491,9 @@ func _structure(i: int) -> void:
 	if tex == null:
 		return
 	var foot := Vector2(x * TILE, (y + 1) * TILE - 3)
+	if name == "hearth" and not active:
+		_sprite(_cold_hearth(), Rect2(0, 0, TILE, TILE), foot)
+		return
 	var drawn: Texture2D = v.field_art.prop(name) if illustrated else null
 	if drawn:
 		var region := Rect2(Vector2.ZERO,drawn.get_size())

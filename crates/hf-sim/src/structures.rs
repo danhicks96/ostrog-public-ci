@@ -168,6 +168,30 @@ pub struct Structure {
     pub quality: f32,
 }
 
+impl Structure {
+    /// Water can suppress the fire without rewriting a save or lighting a cold hearth.
+    pub fn active_on(&self, grid: &crate::world::WorldGrid) -> bool {
+        if self.kind == StructureKind::Hearth {
+            self.hearth_status(grid).is_ok()
+        } else {
+            self.active
+        }
+    }
+
+    /// Check a hearth already identified by the order or the settlement.
+    pub(crate) fn hearth_status(&self, grid: &crate::world::WorldGrid) -> Result<(), &'static str> {
+        if grid.over_head(self.pos) {
+            Err("the hearth is under water")
+        } else if self.progress < 1.0 {
+            Err("the hearth is unfinished")
+        } else if !self.active {
+            Err("the hearth is unlit")
+        } else {
+            Ok(())
+        }
+    }
+}
+
 fn half() -> f32 {
     0.5
 }

@@ -85,6 +85,44 @@ A person on the night watch has their own label too. See
 `goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
 and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
 
+## 2026-12-15 — Check the fire as well as the cook's footing (#1333)
+
+In a staged small world on seed 1333 at 11250892, a cook at (30,31,2)
+made a meal on a submerged hearth at (30,30,2). At tick 9604 one
+carried unit disappeared and a meal appeared. The failure also occurred
+with a cold hearth. The control with shallow water beside the fire worked.
+
+Check the finished, lit hearth and water on its own level when posting,
+planning and working. Use the station identity from the plan. A flooded
+order can wait while a dry fire gets work. An interrupted cook keeps
+the food, releases the leases and earns no meal credit. Show the reason
+in Waiting work and on the block. Suppress the flame and its light while
+the tile is under water. Recession cannot turn on an inactive hearth.
+This uses the existing submerged threshold and adds no persistent state.
+A missing station keeps its policy-specific planning path. The v3 replay
+in `autonomy_intent` still records the failed plan before trying another
+order. A submerged fire loses to a dry alternative under all three tested
+policies in `hearth_validity`.
+
+Record the exact split in the completed pickup. The lease stays on the
+source. Losing the rest of the stack cannot spoil a valid plan, and
+losing the carried portion cannot spend other food. An older plan that
+only identifies the source stops safely and can be planned again.
+
+In the baseline policy, the invalid order could still win the choice
+before the plan failed. With two kitchens and priority 10 on the flooded
+one, the cook now accepts the dry order at priority 7. The baseline and
+enhanced policies both pass without raising the flooded order's failures.
+
+The two-community queue check on seed 4701 used cook orders on empty
+ground. Hold a working kitchen fixed when comparing owners. Keep the
+empty positions as a separate control. Only cooking demand stays open
+when the local queue has no kitchen there.
+
+The tests in `hearth_validity` stage the final work tick and check
+inventory, a witness, recorder output and save continuity. Room heating,
+winter water, other recipes and flood aftermath still need separate checks.
+
 ## 2026-12-15 — Tell how long a shelter builder slept rough (#23)
 
 On seed 4830, Saeousin finished a personal lean-to after four nights

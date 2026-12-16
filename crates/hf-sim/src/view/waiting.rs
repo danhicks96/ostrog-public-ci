@@ -22,6 +22,11 @@ pub fn line(w: &World, d: &Designation) -> String {
 
 /// Why the order stands as it does, in plain words.
 pub fn reason(w: &World, d: &Designation) -> String {
+    if d.kind == DesignationKind::Cook {
+        if let Err(reason) = crate::work::planner::cooking_hearth(w, d.pos) {
+            return reason.into();
+        }
+    }
     if let Some(n) = w
         .reservations
         .holder(ResKey::Designation(d.id))
