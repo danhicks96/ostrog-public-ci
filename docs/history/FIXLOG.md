@@ -9,6 +9,20 @@ generation is tried as for any other unreadable save.
 
 `a_save_naming_an_unknown_recipe_is_refused` writes a good and a bad save and
 reads both back.
+## 2026-12-16 — Classify every goal for the leisure rule (OST-1544)
+
+The leisure gate in `choose` listed the goals that stay light while
+shelter is unsecured with a catch-all that gave every other goal full
+weight. A goal added later was silently work until someone remembered
+to classify it. `Goal::is_leisure` now names every variant with no
+wildcard, so a new goal must be classified here or the build fails.
+The set is unchanged: talk, wander, loiter, gather, grave visits, thin
+study, chores and study stay leisure; the rest keep full weight.
+
+`is_leisure_classifies_every_goal` pins the classification of every
+goal, so a chore or a grave visit can never quietly lose its leisure
+weight and nothing else gains it. Secured and unsecured choices both
+run through this gate.
 
 ## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
 
