@@ -1,5 +1,24 @@
 # Fix log
 
+## 2026-12-16 — A party eats its rations on the road (#1451)
+
+Only a stranded party ate. On an ordinary out-and-back `travel_day` never
+touched the rations, so they were set down at home whole however far the
+party had walked. Each outbound and returning day now takes one meal a head
+from them, the rate a stranded party already eats at. The two days at the
+site take none, and goods are still eaten only when stranded.
+
+A party packed two meals a head for any distance, and only when home could
+spare them all. Eaten on the road, those would run out after two days and
+leave longer trips lost far more often, so a party now packs a meal a head
+for each day out and back, or as much of that as is spare beyond a meal for
+each able adult. The hunger a traveller comes home with is still a flat cost.
+
+`a_party_eats_its_rations_on_the_road` in `tests/expedition.rs` sends a party
+one day out and three days out and counts what is left.
+`a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
+packed with plenty, a little and nothing to spare.
+
 ## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
 
 A save's hashes show only that its files match each other. One whose craft

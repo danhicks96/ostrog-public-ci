@@ -3963,32 +3963,32 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:4216 | arrival urge |
 | systems/decide.rs:4221 | leisure weight |
 | systems/decide.rs:4230 | nothing |
-| systems/expedition.rs:191 | to trade {} at {} |
-| systems/expedition.rs:193 | to find {} |
-| systems/expedition.rs:194 | to fetch {} from {} |
-| systems/expedition.rs:211 | set out {label} |
-| systems/expedition.rs:289 | nobody came to the gathering; the journey was given up |
-| systems/expedition.rs:293 | returned |
-| systems/expedition.rs:345 | home, day |
-| systems/expedition.rs:345 | day |
-| systems/expedition.rs:356 | {} {}: robbed on the road, lost {} {} |
-| systems/expedition.rs:364 | {} {}: waylaid, but had nothing to take |
-| systems/expedition.rs:373 | {} {}: a fall on bad ground hurt {} |
-| systems/expedition.rs:379 | {} {}: lost the way in fog |
-| systems/expedition.rs:390 | day {}: {} was lost on the road |
-| systems/expedition.rs:429 | {} {}: {} gathered {} {} by the way |
-| systems/expedition.rs:473 | at {}: nothing left to trade |
-| systems/expedition.rs:517 | at {}: traded {} {} for {} |
-| systems/expedition.rs:522 | nothing |
-| systems/expedition.rs:538 | reached {}, a {}: they have {} |
-| systems/expedition.rs:559 | found the road again |
-| systems/expedition.rs:569 | no food and no road; nothing more was heard |
-| systems/expedition.rs:645 | lost on the road |
-| systems/expedition.rs:687 | caravan |
-| systems/expedition.rs:713 | lost |
-| systems/expedition.rs:713 | robbed |
-| systems/expedition.rs:713 | hurt |
-| systems/expedition.rs:744 | the road to {site_name} |
+| systems/expedition.rs:193 | to trade {} at {} |
+| systems/expedition.rs:195 | to find {} |
+| systems/expedition.rs:196 | to fetch {} from {} |
+| systems/expedition.rs:213 | set out {label} |
+| systems/expedition.rs:291 | nobody came to the gathering; the journey was given up |
+| systems/expedition.rs:295 | returned |
+| systems/expedition.rs:347 | home, day |
+| systems/expedition.rs:347 | day |
+| systems/expedition.rs:358 | {} {}: robbed on the road, lost {} {} |
+| systems/expedition.rs:366 | {} {}: waylaid, but had nothing to take |
+| systems/expedition.rs:375 | {} {}: a fall on bad ground hurt {} |
+| systems/expedition.rs:381 | {} {}: lost the way in fog |
+| systems/expedition.rs:392 | day {}: {} was lost on the road |
+| systems/expedition.rs:431 | {} {}: {} gathered {} {} by the way |
+| systems/expedition.rs:478 | at {}: nothing left to trade |
+| systems/expedition.rs:522 | at {}: traded {} {} for {} |
+| systems/expedition.rs:527 | nothing |
+| systems/expedition.rs:543 | reached {}, a {}: they have {} |
+| systems/expedition.rs:564 | found the road again |
+| systems/expedition.rs:574 | no food and no road; nothing more was heard |
+| systems/expedition.rs:650 | lost on the road |
+| systems/expedition.rs:692 | caravan |
+| systems/expedition.rs:718 | lost |
+| systems/expedition.rs:718 | robbed |
+| systems/expedition.rs:718 | hurt |
+| systems/expedition.rs:749 | the road to {site_name} |
 | systems/feel.rs:282 | born |
 | systems/feel.rs:282 | joined |
 | systems/feel.rs:282 | recovered |
