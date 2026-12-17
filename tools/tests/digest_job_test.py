@@ -1,5 +1,5 @@
 """Run actual workflow shell with a synthetic CLI; never calculate game digests."""
-import importlib.util,io,os,shutil,subprocess,tempfile,textwrap,unittest
+import importlib.util,io,os,re,shutil,subprocess,tempfile,textwrap,unittest
 from pathlib import Path
 from unittest import mock
 ROOT=Path(__file__).resolve().parents[2]
@@ -90,4 +90,58 @@ class DigestJobs(unittest.TestCase):
     with self.subTest(workflow=w,mode=mode):
      result,content=self.run_job(w,mode);self.assertNotEqual(result.returncode,0,'workflow falsely passed '+mode)
      self.assertNotIn('seed 7 day3',content)
+def job(name):
+ text=WORKFLOWS[1].read_text() if isinstance(WORKFLOWS[1],Path) else (ROOT/WORKFLOWS[1]).read_text()
+ body=text.split(f'\n  {name}:\n',1)[1]
+ return re.split(r'\n  [a-z][a-z0-9-]*:\n',body,maxsplit=1)[0]
+
+def compare_body():
+ return job('digest-compare')
+
+def verdict_shell():
+ return textwrap.dedent(compare_body().split('        run: |\n',1)[1].split('      - uses:',1)[0])
+
+def compare_shell():
+ return textwrap.dedent(compare_body().rsplit('        run: |\n',1)[1])
+
+VALID=''.join(f'seed {s} tick0 {v*64}\nseed {s} day3 digest {v*64}\n' for s,v in [('3','a'),('7','b')])
+
+class DigestCompare(unittest.TestCase):
+ def test_verdict_checks_upstream_and_keeps_docs_only_cheap(self):
+  j=compare_body()
+  self.assertIn('always()',j)
+  self.assertIn("needs.changes.outputs.code == 'true'",j)
+  self.assertIn('needs.digest.result',j)
+  self.assertIn('CLASSIFIER',j);self.assertIn('DIGEST',j)
+  self.assertIn('digests-ubuntu-latest.txt',j);self.assertIn('digests-windows-latest.txt',j)
+  d=job('digest')
+  self.assertIn("if: needs.changes.outputs.code == 'true'",d)
+  self.assertIn('os: [ubuntu-latest, windows-latest]',d)
+
+ def test_upstream_failure_cancellation_and_missing_result_fail(self):
+  shell=verdict_shell()
+  for classifier,digest,expected in [('success','success',0),('success','failure',1),('success','cancelled',1),('success','skipped',1),('failure','success',1),('','',1)]:
+   with self.subTest(classifier=classifier,digest=digest):
+    p=subprocess.run(['bash','-ec',shell],env={**os.environ,'CLASSIFIER':classifier,'DIGEST':digest},capture_output=True,text=True)
+    self.assertEqual(p.returncode,expected,p.stderr)
+
+ def test_matching_and_unusable_digest_artifacts(self):
+  shell=compare_shell()
+  with tempfile.TemporaryDirectory() as tmp:
+   r=Path(tmp);left=r/'digests-ubuntu-latest.txt';right=r/'digests-windows-latest.txt'
+   def run():return subprocess.run(['bash','-ec',shell],cwd=r,capture_output=True,text=True)
+   left.write_text(VALID);right.write_text(VALID)
+   self.assertEqual(run().returncode,0)
+   right.write_text(VALID.replace('b'*64,'c'*64))
+   self.assertNotEqual(run().returncode,0)
+   right.write_text(VALID)
+   right.unlink()
+   self.assertNotEqual(run().returncode,0)
+   right.write_text('')
+   self.assertNotEqual(run().returncode,0)
+   right.write_text(VALID.replace('seed 7 day3 digest '+'b'*64,'seed 7 day3 digest not-a-digest'))
+   self.assertNotEqual(run().returncode,0)
+   right.write_text(VALID+'extra line\n')
+   self.assertNotEqual(run().returncode,0)
+
 if __name__=='__main__':unittest.main()

@@ -66,6 +66,7 @@ jobs:
       - run: python3 -I tools/tests/ci_changes_test.py
       - run: python3 -I tools/tests/changes_job_test.py
       - run: python3 -I tools/tests/rust_shard_gate_test.py
+      - run: python3 -I tools/tests/digest_job_test.py
 
   export-structure:
     # Structural absence check only; not privacy, rights, build or publication clearance.
@@ -206,14 +207,35 @@ jobs:
           path: digests-${{ matrix.os }}.txt
 
   digest-compare:
+    # One verdict for the whole cross-platform digest check: a failed, cancelled or skipped
+    # matrix leg must fail here rather than leave the required check green. Docs-only changes
+    # still take the cheap path without building either platform.
     needs: [changes, digest]
-    if: needs.changes.outputs.code == 'true'
+    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
+      - name: Check that both digest jobs produced evidence
+        env:
+          CLASSIFIER: ${{ needs.changes.result }}
+          DIGEST: ${{ needs.digest.result }}
+        run: |
+          if [ "$CLASSIFIER" != success ] || [ "$DIGEST" != success ]; then
+            printf 'Digest evidence incomplete: classifier=%s digest=%s\n' "$CLASSIFIER" "$DIGEST" >&2
+            exit 1
+          fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: digests-*
           merge-multiple: true
-      - run: |
+      - name: Compare exact digests
+        run: |
+          for os in ubuntu-latest windows-latest; do
+            f="digests-$os.txt"
+            [ -s "$f" ] || { printf 'missing or empty digest artifact: %s\n' "$f" >&2; exit 1; }
+            [ "$(wc -l < "$f")" -eq 4 ] || { printf 'incomplete digest artifact: %s\n' "$f" >&2; exit 1; }
+            rows=$(grep -Ec '^seed [37] (tick0 [0-9a-f]{64}|day3 digest [0-9a-f]{64})$' "$f" || true)
+            [ "$rows" -eq 4 ] || { printf 'unusable digest rows in %s\n' "$f" >&2; exit 1; }
+          done
           cat digests-*.txt
           diff digests-ubuntu-latest.txt digests-windows-latest.txt
