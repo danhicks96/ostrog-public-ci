@@ -604,6 +604,7 @@ fn a_customs_narrative_is_told_once() {
             label: "gather at the hearth at dusk".into(),
             origin: EventId(0),
             narrative: "Since the night ...".into(),
+            proposer: None,
         },
     };
     assert_eq!(hf_sim::view::narrate::detail(&e), None);

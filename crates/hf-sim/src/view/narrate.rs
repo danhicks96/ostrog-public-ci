@@ -765,15 +765,33 @@ pub fn line(w: &World, e: &Event) -> String {
         Paired { a, b } => format!("{} and {} became partners.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
         CustomFormed {
             community,
+            custom,
             label,
             narrative,
+            proposer,
             ..
-        } => format!(
-            "{} now hold that we {}: \"{}\"",
-            cname(w, *community),
-            label,
-            narrative
-        ),
+        } => match proposer {
+            Some(p) => {
+                let agreed = w
+                    .customs
+                    .iter()
+                    .find(|c| c.id.0 == *custom)
+                    .map(|c| format!("; {} agreed", c.adopted_by.len()))
+                    .unwrap_or_default();
+                format!(
+                    "By the hearth, {} said they should {}: \"{}\"{agreed}",
+                    named_as(w, e.tick, *p),
+                    label,
+                    narrative
+                )
+            }
+            None => format!(
+                "{} now hold that we {}: \"{}\"",
+                cname(w, *community),
+                label,
+                narrative
+            ),
+        },
         CustomAdopted {
             agent,
             community,

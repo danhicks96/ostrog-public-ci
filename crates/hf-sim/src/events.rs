@@ -487,6 +487,9 @@ pub enum EventKind {
         label: String,
         origin: EventId,
         narrative: String,
+        /// Who proposed it at the hearth (OST-171); absent on customs formed without a proposer.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        proposer: Option<AgentId>,
     },
     CustomAdopted {
         agent: AgentId,

@@ -497,6 +497,7 @@ fn year_record_filters_by_group() {
             label: "a rest day".into(),
             origin: EventId(1),
             narrative: "n".into(),
+            proposer: None,
         },
         EventKind::HouseStage {
             community: CommunityId(0),

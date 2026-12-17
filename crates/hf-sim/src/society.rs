@@ -217,6 +217,10 @@ pub struct Community {
     /// These follow orders for now. Nobody acts on them yet.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub suggestions: Vec<Suggestion>,
+    /// Customs drawn from recent events, waiting for one who holds the event to propose them
+    /// at the hearth (OST-171): oldest out past eight, dropped thirty days after the event.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub proposals: Vec<crate::culture::Proposal>,
 }
 
 /// The need behind a suggestion. Saved variants are append-only.
@@ -347,6 +351,7 @@ impl Community {
             accused: Vec::new(),
             record: Vec::new(),
             missing_food: Vec::new(),
+            proposals: Vec::new(),
         }
     }
 }

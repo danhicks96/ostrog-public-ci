@@ -1,5 +1,42 @@
 # Fix log
 
+## 2026-12-17 — A rest day is proposed at the hearth by one who holds the death (OST-171, #86, D148)
+
+At dawn `systems::culture::form` turned the first death of a community
+without a rest day straight into a `RestDay` custom and gave it to every
+living member. A death off the map that nobody saw, such as a traveller
+lost on the road, still became a rest day at the next dawn with no speaker.
+
+A death now only notes a `Proposal` on the community (at most eight,
+oldest out). After the tales at a hearth evening, each open proposal is
+brought up by the sitter old enough to tell who holds the death and has
+the highest `talk_weight`. Holding the death means holding an `Account`
+of it — seen, laid to rest, or told — or a short- or long-term memory
+with the death among its origins: an ordinary witness holds an account
+without a memory of it, because `accounts::keep` records a memory only
+for a dark telling. The proposer and the sitters eight or older whose
+opinion of the proposer is at least `CUSTOM_TRUST` (0.2) take the custom
+up. A proposal nobody sitting holds expires thirty days after the death
+(`origin_tick`), the same window `form` reads, so an expired proposal is
+not re-queued by the same event. `Custom` and `EventKind::CustomFormed`
+carry an optional `proposer`; a proposed custom reads "By the hearth, ...
+said they should rest on day N of each season: ...; K agreed". Food
+stores, food taboos and the welcome norm still form at dawn; giving
+splits and taboos holders of their own is left to a later slice.
+
+`a_custom_starts_with_the_one_who_saw_it` stages a death seen by one
+member and checks that dawn forms no custom, then that the next hearth
+evening forms one `CustomFormed` naming that member, taken up by the two
+who think well of them and not by the one who does not.
+`a_death_nobody_saw_makes_no_custom` runs thirty days of dawns and hearth
+evenings after an off-map death nobody holds and finds no custom, with
+the proposal expired. `a_proposal_nobody_brings_to_the_hearth_expires`
+keeps the only witness from the fire for thirty days, and
+`the_heaviest_talker_holding_the_memory_proposes` checks that a holder
+with only a memory origin may propose and that the higher `talk_weight`
+speaks. The existing rest-day tests now bring the death to a hearth, and
+`custom_census` reports how many formed customs named a proposer.
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never
