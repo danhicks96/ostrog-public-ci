@@ -30,17 +30,18 @@
   sampled nights have two or more fit. `a_bereaved_partner_is_measured` runs
   seeds 1-6 in scoped threads (bit-identical under D55), checks the scene,
   first-hour grief and first look in every world, requires a day-ten look in
-  the pooled curves, and prints the median of each world's figures (`grief_drop_2d`
-  1.041, `grief_drop_10d` 0.108, `grief_days` 6.23).
+  the pooled curves, and prints the median of each world's figures (merged with
+  `main` `a1b23afb`: `grief_drop_2d` 0.800, `grief_drop_10d` 0.043, `grief_days`
+  2.90; at `0da550fa` before OST-210's mood change, 1.041, 0.108 and 6.23).
 
 | seed | grief_drop_2d | grief_drop_10d | grief_days |
 |---|---|---|---|
-| 1 | 0.581 | 0.058 | 3.17 |
-| 2 | 1.268 | 0.060 | 5.92 |
-| 3 | 1.037 | -0.114 | 6.54 |
-| 4 | 1.159 | 0.693 | 6.92 |
-| 5 | 0.058 | 0.157 | 0.00 |
-| 6 | 1.044 | 0.276 | 8.75 |
+| 1 | 0.065 | 0.096 | 0.00 |
+| 2 | 1.020 | 0.544 | 7.08 |
+| 3 | 1.036 | -0.158 | 3.79 |
+| 4 | 0.580 | -0.020 | 2.00 |
+| 5 | 0.063 | -0.010 | 0.00 |
+| 6 | 1.041 | 0.509 | 8.79 |
 
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
