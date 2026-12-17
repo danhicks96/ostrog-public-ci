@@ -191,6 +191,64 @@ fn caravan_returns_with_outcome() {
 }
 
 #[test]
+fn a_party_eats_its_rations_on_the_road() {
+    // #1451: only a stranded party ate, so on an ordinary out-and-back the rations came home
+    // whole however long the road was.
+    for days in [1, 3] {
+        let (mut w, cid) = founded(1001);
+        let sid = w.overworld.sites[0].id;
+        {
+            let st = &mut w.overworld.sites[0];
+            st.danger = 0.0;
+            st.days = days;
+        }
+        let mut s = Session::new(w, Chronicle::in_memory().unwrap());
+        form_caravan(&mut s.world, cid, Purpose::Scout { site: sid }).expect("caravan forms");
+        let heads = s.world.overworld.caravans[0].members.len() as u32;
+        // More than either road needs, so what is left shows how much was eaten.
+        s.world.overworld.caravans[0].rations = heads * 10;
+        for _ in 0..TICKS_PER_DAY * 12 {
+            s.step().unwrap();
+            if matches!(s.world.overworld.caravans[0].state, CaravanState::Done) {
+                break;
+            }
+        }
+        let c = &s.world.overworld.caravans[0];
+        assert!(matches!(c.state, CaravanState::Done), "the party came home");
+        assert_eq!(c.members.len() as u32, heads);
+        assert_eq!(
+            c.rations,
+            heads * (10 - 2 * days),
+            "a meal a head for each day out and back, {days} days each way"
+        );
+    }
+}
+
+#[test]
+fn a_party_packs_for_the_whole_road_from_what_home_can_spare() {
+    // #1451: two meals a head were packed however far the party was going, and none at all
+    // when home could not spare that many.
+    let pack = |days: u32, meals: u32| {
+        let (mut w, cid) = founded(1001);
+        let sid = w.overworld.sites[0].id;
+        w.overworld.sites[0].days = days;
+        // Only the meals this case puts there, not the founding stores.
+        w.items.retain(|it| it.kind != ItemKind::Meal);
+        if meals > 0 {
+            w.drop_item(ItemKind::Meal, meals, w.communities[0].home);
+        }
+        form_caravan(&mut w, cid, Purpose::Scout { site: sid }).expect("caravan forms");
+        let c = &w.overworld.caravans[0];
+        (c.members.len() as u32, c.rations)
+    };
+    let (heads, plenty) = pack(3, 200);
+    assert_eq!(plenty, heads * 6, "a meal a head for three days each way");
+    // Ten able adults at home keep a meal each; the party takes what is over.
+    assert_eq!(pack(3, 15).1, 5, "a short surplus is still packed");
+    assert_eq!(pack(3, 10).1, 0, "no surplus, nothing taken from home");
+}
+
+#[test]
 fn caravan_lost_leaves_history() {
     // A far, dangerous site with no food on the road: some party, under some seed, is lost.
     let mut lost_seen = false;
