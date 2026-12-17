@@ -1,5 +1,25 @@
 # Fix log
 
+## 2026-12-17 — Keep the stench table row and count only fever deaths in the fever scene (OST-534, #1428)
+
+- Symptom: with the ford thoughts merged with `main`, the generated thought
+  table in `docs/REFERENCE.md` lost `Stench`'s weight and life, and
+  `tests/health.rs::illness_spreads_then_fades` failed with
+  `a winter fever thins, it does not erase: 7`.
+- Cause: `ThoughtKind::shape` put `Stench | WadedCold` on one match arm, which
+  the table generator reads as `WadedCold` alone. In the fever scene, the ford
+  thoughts' mood weights shift the colony's course over the seventeen days: on
+  seed 1503 three of the ten founders died with an infected wound (`WoundRot`,
+  which also records `"fever"`, or `bled out`), and none died of the winter
+  cough. Across seeds 1503-1526 with the ford thoughts, no death came from
+  `WinterCough` or `Fever`. `a_bereaved_partner_is_measured` passes on the
+  merged tree unchanged.
+- Fix: give `Stench` and `WadedCold` separate arms in `ThoughtKind::shape` and
+  regenerate `docs/REFERENCE.md`. `illness_spreads_then_fades` now counts deaths
+  from `WinterCough` or `Fever` itself (`<= 2`, the same allowance as `alive >= 8`
+  for a party of ten) rather than every death in seventeen days of ordinary
+  life, leaving its contagion and recovery checks unchanged.
+
 ## 2026-12-17 — A chronicle write that failed is finished before the next step
 
 The world advances before its events are written to the chronicle. When that

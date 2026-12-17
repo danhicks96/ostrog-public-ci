@@ -212,7 +212,8 @@ impl ThoughtKind {
             ThoughtKind::AteWithoutTable => (-0.05, 0.5),
             ThoughtKind::SleptCramped => (-0.1, 1.0),
             ThoughtKind::SleptInAFineRoom => (0.15, 1.0),
-            ThoughtKind::Stench | ThoughtKind::WadedCold => (-0.1, 0.25),
+            ThoughtKind::Stench => (-0.1, 0.25),
+            ThoughtKind::WadedCold => (-0.1, 0.25),
             ThoughtKind::SplashedThrough => (0.1, 0.25),
         }
     }

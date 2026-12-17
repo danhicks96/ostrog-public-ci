@@ -1071,7 +1071,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | AteWithoutTable | ate without a table | -0.05 | 0.5 |
 | SleptCramped | slept crowded in a cramped room | -0.1 | 1.0 |
 | SleptInAFineRoom | slept in a fine room | 0.15 | 1.0 |
-| Stench | a stench |  |  |
+| Stench | a stench | -0.1 | 0.25 |
 | WadedCold | waded through cold water | -0.1 | 0.25 |
 | SplashedThrough | splashed through the ford | 0.1 | 0.25 |
 
@@ -3294,18 +3294,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:101 | flee |
 | mind/problems.rs:102 | try something else |
 | mind/telling.rs:62 | a warning about {} |
-| mind/thoughts.rs:316 | quarrelled with {name} |
-| mind/thoughts.rs:317 | grieving for {name} |
-| mind/thoughts.rs:318 | saw {name} die |
-| mind/thoughts.rs:319 | saw {name} break down |
-| mind/thoughts.rs:320 | afraid of {name} |
-| mind/thoughts.rs:321 | angry with {name} |
-| mind/thoughts.rs:322 | glad of {name} |
-| mind/thoughts.rs:323 | in awe of {name} |
-| mind/thoughts.rs:324 | ashamed before {name} |
-| mind/thoughts.rs:325 | mourning {name} |
-| mind/thoughts.rs:326 | reminded of {name} |
-| mind/thoughts.rs:327 | missing {name} |
+| mind/thoughts.rs:317 | quarrelled with {name} |
+| mind/thoughts.rs:318 | grieving for {name} |
+| mind/thoughts.rs:319 | saw {name} die |
+| mind/thoughts.rs:320 | saw {name} break down |
+| mind/thoughts.rs:321 | afraid of {name} |
+| mind/thoughts.rs:322 | angry with {name} |
+| mind/thoughts.rs:323 | glad of {name} |
+| mind/thoughts.rs:324 | in awe of {name} |
+| mind/thoughts.rs:325 | ashamed before {name} |
+| mind/thoughts.rs:326 | mourning {name} |
+| mind/thoughts.rs:327 | reminded of {name} |
+| mind/thoughts.rs:328 | missing {name} |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |

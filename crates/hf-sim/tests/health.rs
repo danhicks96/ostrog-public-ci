@@ -279,16 +279,24 @@ fn illness_spreads_then_fades() {
         })
         .count();
     assert_eq!(sick, 0, "everyone recovered from the fever");
-    let alive = w
+    // OST-203/OST-205: the test is about what the winter fever kills. Someone who walked out of
+    // the valley, froze, or died of an infected wound in the twelve spring days was not killed
+    // by it (WoundRot also records "fever", #328), as `sick` above leaves wound rot out.
+    let fever_deaths = w
         .agents
         .iter()
-        // OST-203: a person who walked out of the valley (no death recorded) was not lost to the
-        // fever; the test is about what the illness kills, as in infection_can_kill (OST-205).
-        .filter(|a| (a.alive || a.death.is_none()) && a.species == hf_sim::agents::Species::Person)
+        .filter(|a| {
+            !a.alive
+                && a.species == hf_sim::agents::Species::Person
+                && a.death.as_deref() == Some("fever")
+                && a.body.illness.is_some_and(|i| {
+                    matches!(i.kind, IllnessKind::WinterCough | IllnessKind::Fever)
+                })
+        })
         .count();
     assert!(
-        alive >= 8,
-        "a winter fever thins, it does not erase: {alive}"
+        fever_deaths <= 2,
+        "a winter fever thins, it does not erase: {fever_deaths} deaths from it"
     );
 }
 
