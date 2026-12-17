@@ -60,7 +60,7 @@ pub fn knowers_away(w: &World, cid: CommunityId, t: Technique) -> Vec<String> {
 
 /// Whether `a`, who does not know `t`, may try the order `d` anyway: nobody of their
 /// community knows it, the order has waited a day, they are not on cooldown from a last try,
-/// and they are the community's best hand at making things (or curious).
+/// and they are the community's best hand at this work (or curious).
 pub fn may_try(w: &World, a: &Agent, t: Technique, d: &Designation) -> bool {
     let Some(cid) = a.community else {
         return false;
@@ -88,12 +88,13 @@ pub fn may_try(w: &World, a: &Agent, t: Technique, d: &Designation) -> bool {
     {
         return false;
     }
-    let mine = a.skills.level(crate::mind::Skill::Crafting);
+    let skill = super::work::skill_for(d.kind);
+    let mine = a.skills.level(skill);
     let best = w
         .agents
         .iter()
         .filter(|o| o.alive && o.community == Some(cid) && eligible(o))
-        .map(|o| o.skills.level(crate::mind::Skill::Crafting))
+        .map(|o| o.skills.level(skill))
         .fold(0.0f32, f32::max);
     a.traits.has(Trait::Curious) || mine >= best - 0.5
 }
@@ -101,12 +102,22 @@ pub fn may_try(w: &World, a: &Agent, t: Technique, d: &Designation) -> bool {
 /// Agent `i` finished a craft order of `t` without knowing it (C70): whether it came out,
 /// and the record of the try either way. Returns true when the work is good.
 pub fn tried(w: &mut World, i: usize, t: Technique, spoiled: &str) -> bool {
+    try_with_skill(w, i, t, crate::mind::Skill::Crafting, spoiled)
+}
+
+pub(crate) fn try_with_skill(
+    w: &mut World,
+    i: usize,
+    t: Technique,
+    skill: crate::mind::Skill,
+    spoiled: &str,
+) -> bool {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
     let who = w.agents[i].id;
     let mut r = stream(seed, &[purpose::AGENT_WORK, 0x7A1E, who.0 as u64, tick]);
     let curious = w.agents[i].traits.has(Trait::Curious);
-    let skill = w.agents[i].skills.level(crate::mind::Skill::Crafting);
+    let skill = w.agents[i].skills.level(skill);
     let chance = 0.2 + if curious { 0.15 } else { 0.0 } + skill / 40.0;
     let won = rand::Rng::gen::<f32>(&mut r) < chance;
     w.agents[i]
