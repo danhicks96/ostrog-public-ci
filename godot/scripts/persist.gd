@@ -15,6 +15,7 @@ var settings := {
 	"feed_rate": 1,
 	# Name tags over people (#1428): 0 off, 1 favourites and followed, 2 everyone up close.
 	"name_tags": 1,
+	"mood_cues": true,
 	"hints_seen": false,
 }
 var bookmarks := {}  # int -> {"pos": Vector2, "z": int, "zoom": float}

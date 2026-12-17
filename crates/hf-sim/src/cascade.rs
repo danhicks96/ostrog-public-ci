@@ -155,7 +155,7 @@ fn drench(w: &mut World) {
     let mut lost: BTreeMap<TilePos, SpoiledStock> = BTreeMap::new();
     let mut gone: Vec<(crate::ids::ItemId, u32)> = Vec::new();
     for it in w.items.iter_mut() {
-        if it.kind.keeps_days().is_none() {
+        if it.kind.keeps_days().is_none() || it.story.is_some() {
             continue;
         }
         let ItemPlace::Ground(p) = it.place else {

@@ -1,5 +1,281 @@
 # Fix log
 
+## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
+
+The morning `limbs` pass fitted a wooden limb whenever someone of the patient's
+community knew carpentry and any plank or log lay on the ground anywhere in the
+world. The carpenter could be asleep. The wood could be a storied thing, one
+leased for a job, one kept in a household's chest, or stock lying at another
+people's home. The carpenter must now be awake (as the healer in #405: any
+awake one of the community, wherever they are in the valley), and the wood
+must be what `take_items` counts as a community's stock: on the ground within
+eighteen tiles of its home, with no story, no lease and no keeper. A patient
+who cannot be fitted yet changes nothing, records nothing and is looked at again
+at the next morning's pass. No saved state changes, so saves load as before; a
+world that fitted a limb from far wood or by a sleeping carpenter now fits it
+later, or not at all, and its digest differs from there on.
+
+`tests/limbs.rs` lays down one kind of wrong wood or wrong carpenter at a time
+(asleep, a far plank, one five levels up, storied, leased, kept by a person,
+kept by a house) and checks that no `LimbMade` is chronicled and the plank is
+left; a control keeps the fitting by an awake carpenter from a plank or a log at
+home; and a patient who waits is fitted on the first morning it can be, once.
+
+## 2026-12-17 — Kin away from the valley grieve when they come home (OST-227, #313)
+
+A death was grieved only by kin on the map at that moment. A partner, child or
+parent on a journey, with a caravan, carried off or gone below took no loss from
+it, then or later, and a widowed traveller could pair again the next morning.
+The death is now held for them, and a new `homecoming` stage, run after those
+that bring people back, grieves for it by the same code as for those at home:
+the bereavement, the thoughts, the memory and the feeling. The loss counts from
+the day they are home. A save with a death waiting differs in its digest; older
+saves load with none, so a death missed before this stays missed.
+
+`tests/away_grief.rs` takes each way home in turn, checks that late grief
+matches grief at home, and saves and loads a death not yet heard.
+## 2026-12-16 — A camera sample counts as landing on the story (OST-161)
+
+The alive report had no number for how often the camera's glance landed
+where something notable had just happened. `AliveTally` now keeps events of
+Notable or above with a place for one game hour, and each camera sample counts
+as eventful when one of them is still inside the frame. `report()` reads
+`glance_eventful`: the share of samples that landed on the story, 0.0 with no
+sample taken.
+
+`glance_sees_a_fresh_event` in `tests/alive_report.rs` samples three times:
+once inside the frame and hour, once past the hour, and once on an event outside
+the frame; the share reads 1/3.
+
+## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
+
+A save's hashes show only that its files match each other. One whose craft
+order named an id past the end of the recipe table loaded, then panicked at
+the planner on the next tick. Loading now refuses it, so the previous
+generation is tried as for any other unreadable save.
+
+`a_save_naming_an_unknown_recipe_is_refused` writes a good and a bad save and
+reads both back.
+## 2026-12-16 — Classify every goal for the leisure rule (OST-1544)
+
+The leisure gate in `choose` listed the goals that stay light while
+shelter is unsecured with a catch-all that gave every other goal full
+weight. A goal added later was silently work until someone remembered
+to classify it. `Goal::is_leisure` now names every variant with no
+wildcard, so a new goal must be classified here or the build fails.
+The set is unchanged: talk, wander, loiter, gather, grave visits, thin
+study, chores and study stay leisure; the rest keep full weight.
+
+`is_leisure_classifies_every_goal` pins the classification of every
+goal, so a chore or a grave visit can never quietly lose its leisure
+weight and nothing else gains it. Secured and unsecured choices both
+run through this gate.
+## 2026-12-16 — Remember which kinds of pastime someone has taken up (OST-1546)
+
+Nothing recorded which pastimes a person had taken up lately, so
+nothing could grow stale and a person could settle on one kind forever. Each
+person now carries a `Leisure` record: a tolerance per kind of pastime and the
+tick that kind was last taken up. An hour of a kind lifts its tolerance by 0.15
+up to 1; dawn lets every kind fall by 0.1, down to 0. The tolerance a kind has
+built up cuts its gain and fades, so a person drifts between kinds.
+
+The record is skipped while empty, so an old save and an idle person keep their
+digest; an old record loads with no tolerance and no prior use. Taking a pastime
+and paying it out stay on OST-286; this is the record they read and write.
+
+`an_hour_lifts_tolerance_and_the_cap_reduces_the_gain`,
+`people_and_kinds_stay_independent`,
+`dawn_fades_and_a_save_across_it_decreases_once` and `old_records_start_empty`
+cover the rise, the cap, the independence, the dawn fade across a save, and the
+empty old record.
+
+## 2026-12-16 — A fever no longer passes through walls and floors (#1454)
+
+The daily contagion roll chose the sick close by on distance alone, so a
+cough or a fever passed through a solid wall, or from one level to the next.
+A person now catches it only from someone on the same level with no solid
+tile on the sight line between them, within eight tiles as before. Shut
+doors block it as walls do. Sickness from the unburied dead still goes by
+distance.
+
+`a_fever_does_not_pass_through_walls_or_floors` runs the daily pass in 64
+worlds: the fever still passes in one room, and never through the wall or
+the floor.
+
+## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
+
+`ostrog soak --opening --peoples N` never ran the wizard's check, so it
+soaked worlds the game would not create, such as one with no peoples at all.
+It now refuses them with the wizard's message.
+
+`soak_refuses_the_peoples_counts_the_wizard_refuses` covers both limits.
+
+## 2026-12-16 — Those who lose a settlement are the ones who remember it (#1449)
+
+In the history before arrival, a taken settlement took on the takers' culture
+before the year's stories were told. Its lament was filed under the conquerors,
+and the grudge read as one against themselves and was dropped, so no people
+ever held a grudge for a lost home. A realm whose seat fell had its defeat
+misfiled the same way. Stories now use the culture each settlement held before
+it was taken. New worlds' histories differ from here on.
+
+`those_who_lose_a_settlement_are_the_ones_who_remember_it` runs two 800-year
+histories and finds no story naming its own tellers as the foe.
+
+## 2026-12-16 — A widow or widower can marry again (#1450)
+
+In the history before arrival and in the realm's years after it, no death
+cleared the survivor's partner, and only figures without a partner could
+marry. Each death of a married figure took the survivor out of the pool for
+good. A dead partner now counts as none, for marrying and for who may have a
+child; the record of who was married to whom is kept. Histories differ from
+here on.
+
+`the_widowed_can_marry_again` runs eight 800-year histories and finds someone
+married twice.
+
+## 2026-12-16 — A promise kept by another route is not a broken one (#1447)
+
+A pupil who picked the craft up elsewhere, or a hungry person who ate
+elsewhere, ended the promise as a lapse. The provider's `lapsed` count rose
+and the pair waited out a refusal's cooling over something that had worked
+out. A promise stayed valid only while the recipient still needed it, and
+every invalid promise was recorded as lapsed. While both are still present
+in the community, a promise whose need is met is now released. Neither side
+is charged or cooled, and the provider is not credited with keeping it. Each
+remembers it as no longer needed. Expiry with the need unmet, departure and
+death still lapse.
+
+`a_promise_met_by_another_route_is_released_without_a_lapse` meets a lesson
+and a food promise elsewhere, before and after the due time.
+
+## 2026-12-16 — A load waits for the save being written (#1460)
+
+Loading just after saving could bring back the save before it, with no error.
+The save is written by a background thread, and no load waited for it: until
+the new copy is installed, the slot still holds the previous one, and for a
+moment only its `.old`. F5 then F9 was enough. On a first save, Load could
+also answer that nothing was saved yet.
+
+`load_from`, `load_newest_save`, `newest_valid`, `save_slot_exists` and
+`save_slot_tick` now wait for the save in hand before reading. Its outcome is
+kept for the next `save_status`. `next_ring_slot` picks a slot to write, not
+to load, and does not wait.
+
+`a_load_during_a_save_reads_the_save_being_written` asks for a load while a
+worker is still writing and reads the newer save.
+`test_load_waits_for_the_save_being_written` (`tools/gd_test.gd`, needs Godot)
+saves and loads through the host.
+
+## 2026-12-16 — Both openings read the chosen three alike (#1461)
+
+A survivor slot outside the ten picked a different person by the way the world
+was started. `opening()` kept only the number's low byte, so -1 became slot 5
+and 10 became slot 0; `begin()` held it to the nearer end, 0 and 9. The
+client's own screens send only slots inside the ten.
+
+Both now read the list through one function, which holds each slot to 0..9
+as `begin()` did. Repeated slots are still made good by the sim.
+
+`chosen_slots_outside_the_ten_take_the_nearer_end` covers the reading.
+`test_both_openings_read_chosen_slots_alike` (`tools/gd_test.gd`, needs Godot)
+starts a world each way and compares them.
+
+## 2026-12-16 — Relief follows the beast that fell (#1455)
+
+With two beasts of one name, someone who feared the second could stay
+afraid after it was brought down, while someone who feared the older corpse
+was relieved by a kill that was not theirs. `BeastSlain` carries only the
+name, and the witness pass took the first dead body that bore it.
+`creatures::slain` now notes the event with the beast's id for the same
+tick's witness pass to read. The note is not saved, so the event and the
+save format are unchanged.
+
+`relief_follows_the_beast_that_was_slain_not_its_namesake` brings down the
+second of two wolves named Greyjaw and checks who is relieved.
+
+## 2026-12-16 — A burned settlement sends only those it had (#1456)
+
+A settlement burned in war sized its flight from its peak population, and
+its people had already been zeroed by the ending. A long-declined place
+could send more people to its neighbour than it held, adding people to the
+world. The ending now notes who was still there, and the flight is the
+smaller of that and the peak-based figure. Worlds generated from the same
+seed can differ from here on where this bound applies.
+
+`a_burned_settlement_sends_away_no_more_than_were_there` burns a settlement
+of several sizes and counts who arrives elsewhere.
+
+## 2026-12-16 — Say when the sim thread has died (#1458)
+
+If the step thread died with a batch in hand, the client waited for that
+batch for ever and the valley stood still with no word why. The session
+went down with the thread. `SimThread::try_take` read the closed channel as
+"not done yet", while `wait` panicked on the same condition. Both now
+return `WorkerDied`. The host then stops asking for ticks, pauses, says the
+simulation has stopped and refuses to save. It starts a new step thread, so
+loading a save carries on from there.
+
+`a_dead_step_thread_is_an_error_not_a_batch_still_running` kills the worker
+with a world that cannot be stepped and asks both ways. The host and client
+wiring needs Godot and has no test of its own.
+
+## 2026-12-16 — Stop when the chronicle cannot be written (#1459)
+
+A failed `Session::step` in the Godot host was logged and the loop went on,
+so the world ran past a tick the record did not have, and could be saved
+that way. The CLI stops at the same error. `Core::run` now ends the run at
+the failed tick and hands the reason back. The host runs no further tick of
+that world, pauses, says the simulation has stopped and refuses to save it.
+Loading a save carries on from there. The failed tick's rows are not
+recovered.
+
+`a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure` puts
+a later event into the chronicle ahead of time, so the tick that records it
+fails. The host and client wiring needs Godot and has no test of its own.
+
+## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
+
+A valley emptied of every community kept the last major event of the world
+before it in the deity watch. A new party settling that valley woke to a
+long quiet measured from the old chapter's last notable day, answered on
+the new party's first day. The quiet now counts from the latest party's
+arrival, as the first-days graces already do (OST-130); the whimsical
+engine's lever reach reads the same base. The first chapter is unchanged —
+the arrival clock starts at zero there.
+
+`the_world_turns_back_to_the_valley` stages the emptied valley through its
+fallow, settles a new party at the old home with stocked packs beside a
+hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
+neighbour sends a band only after the new-party grace, and the deity
+answers something of the valley. A guard fails the run if any long quiet
+answers before the new party's fifth day.
+
+## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
+
+People start with a full need for recreation. It falls to zero over 30
+waking hours and holds steady through sleep. It has no effect yet on
+mood or which job a person chooses.
+
+Old saves load with full recreation. A full value takes no space, so
+opening an old save keeps its digest. Once someone has spent time awake
+the saved value changes the digest. In a two-person seed 466 replay, all
+previous fields still matched through 1,201 ticks and a reload.
+
+## 2026-12-15 — Carry a person's strongest thought in the display row (OST-486, #210)
+
+Field 26 carries the first strongest thought by absolute weight. A magnitude
+below 0.25 gives zero, as do animals and the dead. Otherwise the value is the
+thought kind plus one. Mood stays at field 25. Load the extension and the
+client scripts together because each row now has 27 fields.
+
+## 2026-12-15 — Show mood at a person's feet (OST-488, #213)
+
+A small oval beneath each person shows their mood on both sets of figures.
+The four colours differ in brightness. Near a breakdown the lowest band
+pulses. The setting starts on and can be switched off without changing the
+simulation. Reusing a figure clears its old pulse.
+
 ## 2026-12-15 — Keep the reason for a building order (#295)
 
 The hourly planner now keeps up to 64 recent suggestions per community.
@@ -15,6 +291,17 @@ comparison preserved the orders, ID sequence and rest of the simulation.
 The order list still drives work. Choosing whether to adopt a suggestion
 under D137 comes later.
 
+## 2026-12-15 — Rest on a finished seat (OST-314, #490)
+
+People who eat, sit at the hearth or warm themselves on a finished
+seat now recover comfort. A stool restores a twelfth per hour and a
+chair an eighth. On bare ground or unfinished furniture the usual
+waking loss continues. This is separate from enjoying the meal.
+
+A loaded world keeps the comfort people had when it was saved. Sitting
+can change comfort and later choices from the next needs update onward.
+The save format and mood formula are unchanged.
+
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
 A neighbour behind a wall could remember seeing a breakdown and lower their
@@ -24,6 +311,25 @@ and the person's current sight range. Someone woken by a cry on this tick misses
 the sight. A recent breakdown still suppresses only the thought. The staged
 event tests in `break_witness.rs` run the event flush, hearing and observation
 steps. They leave the onset of breakdowns, death, news and grief unchanged.
+
+## 2026-12-15 — Free the taming order when its goat is gone (OST-1540, #997)
+
+A dead goat could keep the settlement's only taming order for days. Each
+attempt failed and the failures faded while the order blocked a replacement.
+Hourly planning now checks the target against the same list of living animals
+used for hunts. The original order survives when a goat wanders out of sight.
+A saved order for a dead or missing animal clears at the next planning hour.
+From then on another goat can be chosen, so later orders and work can differ.
+Work scores and the save format are unchanged.
+
+## 2026-12-15 — Include relationships in the resident report (OST-153, #70)
+
+The soak sampled hours and events but never called the relationship observer. The
+report could show zero frozen ties without checking a single relationship. With
+`--alive` it now checks ties every 30 days and at the end. When given a CSV path
+it records every report key at those checkpoints in a companion file. The final
+report compares the seven measured North Star targets and marks missing samples.
+The daily CSV, simulation choices and technical pass criteria stay the same.
 
 ## 2026-12-15 — Tell the watcher when a backup was loaded (#872)
 
@@ -68,6 +374,44 @@ A person on the night watch has their own label too. See
 `goal_arrivals_name_their_reason`, `a_named_watcher_keeps_watch_at_the_stores`
 and `sitting_together_counts_towards_a_hearth_night_but_warming_does_not`.
 
+## 2026-12-15 — Check the fire as well as the cook's footing (#1333)
+
+In a staged small world on seed 1333 at 11250892, a cook at (30,31,2)
+made a meal on a submerged hearth at (30,30,2). At tick 9604 one
+carried unit disappeared and a meal appeared. The failure also occurred
+with a cold hearth. The control with shallow water beside the fire worked.
+
+Check the finished, lit hearth and water on its own level when posting,
+planning and working. Use the station identity from the plan. A flooded
+order can wait while a dry fire gets work. An interrupted cook keeps
+the food, releases the leases and earns no meal credit. Show the reason
+in Waiting work and on the block. Suppress the flame and its light while
+the tile is under water. Recession cannot turn on an inactive hearth.
+This uses the existing submerged threshold and adds no persistent state.
+A missing station keeps its policy-specific planning path. The v3 replay
+in `autonomy_intent` still records the failed plan before trying another
+order. A submerged fire loses to a dry alternative under all three tested
+policies in `hearth_validity`.
+
+Record the exact split in the completed pickup. The lease stays on the
+source. Losing the rest of the stack cannot spoil a valid plan, and
+losing the carried portion cannot spend other food. An older plan that
+only identifies the source stops safely and can be planned again.
+
+In the baseline policy, the invalid order could still win the choice
+before the plan failed. With two kitchens and priority 10 on the flooded
+one, the cook now accepts the dry order at priority 7. The baseline and
+enhanced policies both pass without raising the flooded order's failures.
+
+The two-community queue check on seed 4701 used cook orders on empty
+ground. Hold a working kitchen fixed when comparing owners. Keep the
+empty positions as a separate control. Only cooking demand stays open
+when the local queue has no kitchen there.
+
+The tests in `hearth_validity` stage the final work tick and check
+inventory, a witness, recorder output and save continuity. Room heating,
+winter water, other recipes and flood aftermath still need separate checks.
+
 ## 2026-12-15 — Tell how long a shelter builder slept rough (#23)
 
 On seed 4830, Saeousin finished a personal lean-to after four nights
@@ -93,6 +437,22 @@ The preference comes from age, temperament and a stable personal difference.
 People in older saves without dispositions keep the age and personal terms.
 The two thought kinds follow the existing saved values. A new crossing can
 change mood and later choices without changing the path or the step cost.
+## 2026-12-15 — Check which fire a resident can locate and reach (OST-1542, #1333)
+
+At 1bdf48c9, staged seed 191, tick 9600, the resident at (30,30,2)
+saw the flame at (30,34,2) and started for (28,30,2) behind granite.
+The first step went north. With sight checked before distance ranking,
+the resident goes south. A wall, blindness and another level each
+exclude an otherwise precise target. The open-ground limit remains 18
+tiles at full sight. The nearby thought still has its own shorter range.
+
+On the last work step, somebody else putting out a fire could count
+as a failed technique trial. Recheck the actual reach of a bucket or
+a hand before spending effort. End obsolete work and free the leases.
+A real miss retains its technique feedback and burn risk without a
+successful work memory or career credit. A responder upstairs can no
+longer douse the floor below. The hazards tests compare movement and
+outcomes with decision tracing on and off and stage a change on arrival.
 
 ## 2026-12-15 — Keep a sighting of fire with its observer (#191)
 
@@ -129,6 +489,7 @@ information. A busy station still leaves the order's failure count alone.
 Existing pauses retain the description recorded in the save.
 
 Guarded by `a_busy_or_unplannable_cook_order_is_a_wait`.
+
 ## 2026-12-15 — Send each person's mood with the drawing data (#209)
 
 Inspection could describe a person's mood but the renderer never received
@@ -181,6 +542,20 @@ The end of a Catch Up sequence must already have an individual detail on the car
 The query preserves uncertainty, ignores untold and trace rows, and matches people
 by ID. Only explicit event references count as causes. No save fields changed.
 
+## 2026-12-15 — Require a living wood source for felling (OST-1543, #1333)
+
+On staged seed 1333 at 1bdf48c9, a logger arrived at (30,31,2)
+beside the marked tree at (30,32,2). Removing the tree before the
+last step gave one completed job at tick 9603 and zero logs. A visible
+stump now rules out a plan. A resident can still go check an old
+order behind a wall. Work stops at an empty site without consuming a
+replacement plant, claiming a harvest or blocking the next order.
+
+The felling tests compare missing, dead, cut and replaced trees with
+a living control, including earlier effort, travel and a reload. Only
+the control yields wood for the sawyer. An order names a tile, so
+another living wood source there can still supply the work.
+
 ## 2026-12-15 — Keep the giver with a treasured ring (#305)
 
 A ring recorded a pairing without saying who gave it. Keep the giver's name
@@ -189,6 +564,22 @@ Older, anonymous deeds stay anonymous. Inspection now calls a cherished
 object treasured and uses the recorded keeper's name for a keepsake, even
 when the maker or first owner was someone else. Held and carried items use
 the same description. A new gift changes the saved text and its digest.
+
+## 2026-12-15 — Keep a trophy hide from rotting in a flood (OST-1539, #1333)
+
+At 27867121 the nightly flood check could rot a hide that had a story,
+contrary to D32. With that hide alone at (32,30,2) in a staged seed 1333
+store, tick 54053 recorded a loss. It drew vermin and a sleeper was bitten.
+The same dry store kept the hide.
+
+Apply the same exception as ordinary spoilage and rain after a roof burns.
+Another hide on the tile can still rot. An earlier outbreak keeps its cause.
+The flood rule for loose goods swept away in fast water and destruction by
+fire are unchanged. Existing losses stay in history.
+
+The two `cascade` guards check isolated and mixed stores, a dry control,
+the item's identity and condition, a save before the night and an existing
+outbreak. No change to the save format or the odds of a bite.
 
 ## 2026-12-15 — Count distance north when founding a settlement (#1115)
 
@@ -201,6 +592,19 @@ is 24 regions due north of home. It now records the split from culture 0 at
 founding. Later cultures, events and their IDs can therefore differ in a new
 history. Loading a save keeps the recorded sites, cultures and event IDs.
 Only future foundations use the corrected distance.
+
+## 2026-12-15 — Show who reached a gathering (#246)
+
+A walk to a rite, a meeting, a place of prayer or high ground now carries
+its own reason for stopping. Lost people and travelling bands show a wait
+at their destination. These new arrivals change the saved activity and
+digest. A previously saved arrival keeps its original countdown and label.
+
+A society member already by the wall stays there to wait. They are absent
+from the meeting. A member who reaches the meeting spends the old
+twenty-tick pause there. A failed walk never counts as attending. See
+`society_members_reach_the_meeting_before_they_are_counted_there` and
+`an_observance_ring_reads_at_observance` in `activity_reasons`.
 
 ## 2026-12-14 — Keep Catch Up personal and quiet on return (#1185)
 
@@ -499,6 +903,7 @@ and the pending food delivery case in `autonomy_social`.
 - Guards: `tests/hazards.rs::heat_is_noticed_as_heat`: at 38 °C on a summer midday, one person on
   open ground holds a `Heat` observation at their tile after one game hour, and one indoors in a
   wooden house holds none. On the old code it fails: the one outdoors has no `Heat` observation.
+
 ## 2026-12-10 — a solitary person goes off alone when something weighs on them (OST-523, #230)
 
 - Symptom: "to be alone a while" was one of four reasons drawn from a list on the same
@@ -521,6 +926,7 @@ and the pending food delivery case in `autonomy_social`.
   nearest peopled place, "to be alone a while, after quarrelling with" that person. On the old
   code they never go for such a reason. `tests/journeys.rs::a_contented_solitary_one_stays`: the
   same person at stress 0 with nothing on their mind never goes off to be alone in 200 days.
+
 ## 2026-12-10 — Mirre leans what the valley has not felt lately, not what a die says (OST-167, #82)
 
 - Symptom: Mirre answered plenty on seed 5 by leaning sickness over the valley for 5 days on
@@ -546,6 +952,7 @@ and the pending food delivery case in `autonomy_social`.
   and `tests/pacing.rs::mirre_is_the_same_on_two_runs` (the same autumn valley a year and two
   years on gives the same answer). On the old code the second answers sickness, cold and dry
   storms in the three years, and the first answers the herds in summer.
+
 ## 2026-12-10 — strike a lean-to once its owner has had a bed three days (OST-601, #119)
 
 - Symptom: nothing ever took a lean-to down. Once everyone has a bed of their own, the camp
@@ -588,6 +995,7 @@ and the pending food delivery case in `autonomy_social`.
   seed the patient is the most downcast of the ten (0.07), breaks and wanders off feverish, and is
   away from the house at the daily contagion check, so nobody caught the fever; the test is about
   the fever passing in the house, and with an even temperament it runs as before.
+
 ## 2026-12-10 — what failed starts and walks cost in standing about (OST-270, #436)
 
 - Symptom: a walk with no way there ends in `Loitering { 40 }`, a work start that cannot be
@@ -704,6 +1112,7 @@ and the pending food delivery case in `autonomy_social`.
   there. Both fail to compile on the old code (no `Keeper`, no `kept_by`). With the field in
   but the writes and merge rules taken out, both fail at their first keeper assert (5 and 4
   berries kept by nobody).
+
 ## 2026-12-10 — after a quarrel the two keep apart until the anger fades (OST-252, #390)
 
 - Symptom: two friends who had just quarrelled were back talking with each other within the half
@@ -726,6 +1135,7 @@ and the pending food delivery case in `autonomy_social`.
   least 1. The scene's colony runs itself for 20 days; with this change three people starve there
   on day 19, and their bereavements are followed too. Over 60 days of seeds 1 to 8 the same number
   of people die as on main (17).
+
 ## 2026-12-11 — how far along a want is, read from what is there (OST-335, #511)
 
 - Symptom: `aims::progress` read stand-ins, not the want. A bed of their own was "met" by any one
@@ -751,6 +1161,7 @@ and the pending food delivery case in `autonomy_social`.
   `progress_is_pure_and_does_not_touch_rng`. With the old readings in place the first, second and
   fourth fail (an owned bed reads 0, skill alone reads 1, familiarity 0.4 reads 0).
   `tests/aims.rs::progress_reads_only_the_holders_own_view` now sets familiarity.
+
 ## 2026-12-10 — the storyteller keeps a daily read of the colony's wealth and grown people (OST-111, #28)
 
 - Symptom: nothing in the world kept how rich or how many the colony was. `engine::tension`
@@ -815,6 +1226,7 @@ and the pending food delivery case in `autonomy_social`.
   Median 6.0 h (under a day); 8 of 11 within 7 hours. The three slowest are three deaths on one
   day on seed 2, whose partners heard in talk after several days. The runs differ between main and
   the branch from the first telling, so the deaths are not the same ones.
+
 ## 2026-12-10 — a town beaten three times in a year sets its grudge aside (OST-119, #36)
 
 - Symptom: a town beyond the valley whose hosts were routed again and again kept sending them.
@@ -841,6 +1253,7 @@ and the pending food delivery case in `autonomy_social`.
   host comes. On the old code it does not compile (`GrudgeSetAside` does not exist). With the
   set-aside skipped it fails at `one set aside` (0, not 1), and without the host gate it fails
   at `a host on day 17 of the forty`.
+
 ## 2026-12-10 — a dirty floor is swept (OST-820, #279)
 
 - Symptom: since OST-318 mud walked into a house stays on its floor and lowers the room
@@ -889,6 +1302,7 @@ and the pending food delivery case in `autonomy_social`.
   ranks (spread 80 points). It fails to compile on the old code, which has no `day_spread` and
   no `day_*` keys. `tests/alive_report.rs::an_empty_tally_gives_every_key_as_zero` lists the new
   keys.
+
 ## 2026-12-10 — a custom passes to those who hear it told at the hearth by someone they trust (OST-536, #527)
 
 - Symptom: every member took up a new custom the moment it formed, and every newcomer and every
@@ -920,6 +1334,7 @@ and the pending food delivery case in `autonomy_social`.
   takes the custom up at the evening, and the newcomer takes it up at the first dawn.
 - New census `examples/custom_census.rs`: per custom, its holders on day 100 of its life as a share
   of its community's living people, and the `custom_formed` and `custom_adopted` counts.
+
 ## 2026-12-10 — retire the unused intentions module and keep its two chances in aims (OST-325, #501)
 
 - Symptom: `mind/intentions.rs` (522 lines: an intention lifecycle with free-string kinds and
@@ -1042,6 +1457,7 @@ and the pending food delivery case in `autonomy_social`.
   `fish::caught`'s own roll, one neighbour in sight and one as close behind a wall). On the base
   it fails at `ice_witnesses` (`None`, not `Some(1.0)`). `tests/alive_report.rs::an_ice_death_keeps_its_water_tile_and_its_witnesses`
   pins the record, with the fisher diagonal to the hole and other ice beside them.
+
 ## 2026-12-08 — singing at the hearth is heard, and a scream through the wall unsettles (OST-465, #182)
 
 - Symptom: a hearth tale cheered nobody, not even those sitting at the fire, and a scream heard
@@ -1122,6 +1538,7 @@ and the pending food delivery case in `autonomy_social`.
   anger at a person; the 5 that set off all broke something. This was counted with a temporary
   probe, because the table the entry names (OST-223) does not exist yet.
 - Guard: `tests/breaks.rs::a_tantrum_over_someone_is_aimed_at_their_things`.
+
 ## 2026-12-08 — a parent who hears their child cry out goes to them (OST-464, #181)
 
 - Symptom: a child wounded behind a wall was heard (OST-462's `Noise`) and nobody did anything
@@ -1545,6 +1962,7 @@ and the pending food delivery case in `autonomy_social`.
 
 - A leaver still marked as a band member knew food they could reach. The normal band radius rejected every candidate, so the person went to sleep without eating.
 - A critically hungry person leaving without a community can forage a remembered, reachable plant beyond that radius. Raiders and ordinary camp members keep their old choices.
+
 ## 2026-12-07 — load a valid save from a read-only folder (#978)
 
 - A rendered Linux rehearsal stalled at startup on a read-only copy of a save with journal and
@@ -1557,6 +1975,7 @@ and the pending food delivery case in `autonomy_social`.
   loaded in 0.2 s with the same world digest, history rows, last tick and favourite. No save file
   changed. Three guards fail on the old reader: a read-only folder, stale sidecars, and an
   unchanged folder after a read.
+
 ## 2026-12-07 — the industrious stand about with work open to them: the cause is the decision, not supply (OST-497, #226)
 
 - Question: is the weak tie between industry and working (r +0.12) because the planner posts
@@ -1583,6 +2002,7 @@ and the pending food delivery case in `autonomy_social`.
 - In four matched 500-person full-day rehearsals, mean tick time fell from 6.204 to 5.383 ms
   and p99 from 13.011 to 11.385 ms. All terminal worlds and chronicles matched byte for byte.
   The shared-host timing targets remain unmet.
+
 ## 2026-12-07 — record who laid a floor and built a roof (#952)
 
 - Successful floor work records the actual changed cell. The floor under open ground and
@@ -1653,6 +2073,7 @@ and the pending food delivery case in `autonomy_social`.
 - A rendered Linux Settings click held a local connection open for 3.65 seconds while the
   valley advanced 70 ticks without a pause. The client offered no update when it failed.
   An unattended run using the same launch settings made no connection.
+
 ## 2026-12-07 — do not mistake a scouting return for a failed trip (#967)
 
 - A scout brought back news and a read on another village, but History called it “nothing to show for it” because the cargo field was empty. Describe that as a return, and still name actual goods if the record includes them.
@@ -1683,6 +2104,7 @@ and the pending food delivery case in `autonomy_social`.
 - A 64-sample headless comparison on the frozen 500-person fixture reduced the terrain
   transfer mean from 22.83 ms to 1.46 ms. Every level and the ground map had the same byte
   digest. This checks the renderer bridge, not complete rendered frame time.
+
 ## 2026-12-06 — a bereaved partner is kin of the dead when a camp moves (OST-888, #463)
 
 - `life::die` clears the survivor's `partner` before anyone asks, so `moving::consider`'s two partner checks (`a.partner == Some(dead)` for who is most touched, and a partner among the dead for the graves that hold someone) could never be true. A widow or widower counted as untouched by the death, was never the one to propose the move as kin of the dead, and was never held by the partner's grave.
@@ -1712,6 +2134,7 @@ and the pending food delivery case in `autonomy_social`.
   inputs, emergency aid and fey work keep their existing interruption rules. Once a need
   turns critical, check for a break every two game minutes, sooner than the ordinary rethink
   interval. On the ten-day fixture, tanning could cross the starvation line before that interval.
+
 ## 2026-12-07 — relieve a vacant night watch when someone has rested (#947)
 
 - Seed 2 had a nearby uninvited camp, but none of eight adults met the existing rest threshold
@@ -1729,6 +2152,7 @@ and the pending food delivery case in `autonomy_social`.
 - Incremental rebuilds now refresh the source chunks of same-level diagonal steps and ramps that cross both a chunk edge and a level. The walkability and step rules are unchanged.
 - The navigation guards force the ID to move without changing either portal endpoint. They check the real step and the unreachable island with A*, then require incremental and fresh reachability to agree.
 - Seed 373 (Steady, 12 agents, one worker) diverged between continuous and saved-and-resumed runs at day 20 on both the frozen RC and current main. With this fix, each pin's continuous run matches its resumed run. The format-2 day-10 checkpoint digest is unchanged on both pins.
+
 ## 2026-12-07 — name the source of a personal warning (#963)
 
 - Inspect showed an internal agent number after “told by” or “misled by.” Use the recorded teller’s name from the local or away roster when available. If the person is still unfound or no name is available, show “someone.” Direct observation and reported knowledge remain distinct.
@@ -1779,6 +2203,7 @@ and the pending food delivery case in `autonomy_social`.
   when new events arrive. A world load closes and clears the old log.
 - The Godot guards check retention, filters and link formatting. A rendered mouse-only run scrolled
   a full log, received new rows and jumped from a wrapped line to its exact tile one level below.
+
 ## 2026-12-05 — measure what a crisis left in people (OST-513)
 
 - Added a read-only headless census for siege, flood and capture records. It pairs
@@ -1914,6 +2339,7 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
   attempt outcomes, explicit coverage notices, and a read-only query.
 - Guard: cover repeated rotation, injected flush failure, off/on digest and durable chronicle,
   and an unattended choice-to-blocked-route-to-retry example.
+
 ## 2026-12-04: a small child hears a tale in talk but does not tell one (OST-870)
 
 - Symptom: a three-month-old told a neighbour that "fever emptied Kaur". On seeds 1-4 over 150
@@ -1933,6 +2359,7 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
   stone, quarrel, hearth, death told, observance, role and fostered-away were all 0); after it,
   every count below stage is 0. The umbrella's 700-day run takes about 90 minutes a seed and was
   not run.
+
 ## 2026-12-04: nobody carried an aim past the morning (OST-324, 326, 327, 328)
 
 - Symptom: wants existed only as the community's one-day proposals and a dice-drawn reason for a lone trip; no
@@ -1956,12 +2383,14 @@ The focused childhood, lore, social, and account guards and the full hosted Rust
   `aims_are_capped_at_three_and_eight_ended`, `a_want_met_or_out_of_time_is_closed`,
   `progress_reads_only_the_holders_own_view`, `a_want_survives_a_save`, `aims_census_counts_a_planted_want`,
   `the_same_world_forms_the_same_aims_at_1_and_6_threads`.
+
 ## 2026-12-04: a warm talk passes on where the berries are (OST-547)
 
 - Symptom: two foragers who talked every evening never learned where the other found berries or good water; a newcomer knew nothing of the valley's bushes and springs until they walked past them, however many talks they had.
 - Cause: `Knowledge.map` was written only by a person's own senses and work (`perceive.rs`, the work and act sites). The end of a talk passed on beliefs, tales, accounts and opinions, never where anything was.
 - Fix: `Knowledge::note_heard` keeps told news only when the teller saw the place later than the listener did, stamped with the teller's `seen_tick`, at a given confidence. At the end of a talk warmer than 0.6, `act.rs` `tell_places` has each side tell the other the freshest `Known::FoodPlant` seen in the last two hours and the freshest `Known::Water` (not foul or salt) within 40 tiles of the listener that the listener lacks or knows less freshly, one of each at most, held at confidence 0.6. Not passed on: a plant the listener knows for a look-alike, or one they have gathered from since the teller saw it (their meal memory of the place). The two-hour limit is there because older word sends people to bushes already picked: with a six-hour limit, `tests/autonomy.rs::need_satisfaction_seeded` saw a starving event on seed 11. No rng; no save change (the beliefs are the existing type). Seeded digests move wherever a warm talk happens with a place to tell. D103.
 - Guard: `crates/hf-sim/tests/knowledge.rs::a_friend_tells_where_the_berries_are` (a warm talk passes the bush with the teller's seen tick and confidence 0.6, and the listener's next forage goes there; a cold talk passes nothing), `a_friend_tells_of_good_water_but_not_salt`, `nobody_is_told_of_a_bush_they_have_picked_since` and `word_of_a_bush_seen_hours_ago_is_not_passed_on`; unit test `mind::knowledge::tests::heard_news_never_overwrites_a_fresher_sighting`.
+
 ## 2026-12-04: someone dear home from the road is greeted when they are seen (OST-275)
 
 - Symptom: a partner walked in after a ten-day trading trip and the other went on sitting at the hearth; nobody went to meet them.

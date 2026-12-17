@@ -329,16 +329,10 @@ fn a_beast_slain_and_a_fire_out_bring_relief() {
         .feelings
         .feel(F::Fear, Some(bid), 0.7, t, None);
     let at = w.agents[frightened].pos;
-    let hunter = w.agents[other].id;
-    happen(
-        &mut w,
-        at,
-        EventKind::BeastSlain {
-            agent: hunter,
-            beast: "Scarfang".into(),
-            hurt: 3,
-        },
-    );
+    w.events.pending.clear();
+    hf_sim::creatures::slain(&mut w, other, p[3]);
+    hf_sim::systems::flush::step(&mut w);
+    hf_sim::systems::feel::observe(&mut w);
     assert!(w.agents[frightened].thoughts.has(Relieved));
     assert_eq!(w.agents[frightened].feelings.of(F::Fear), 0.0);
     assert!(!w.agents[other].thoughts.has(Relieved));
@@ -745,4 +739,39 @@ fn the_same_person_can_mind_the_ford_differently_with_age_and_temperament() {
         ..Default::default()
     });
     assert!(underfoot_liking(a, now) < 0.25);
+}
+
+#[test]
+fn relief_follows_the_beast_that_was_slain_not_its_namesake() {
+    // #1455: two beasts share a name and the first is already a corpse. Bringing down the
+    // second lifts the fear of the second; the older corpse does not take the relief.
+    use hf_sim::agents::Species;
+    use hf_sim::mind::thoughts::ThoughtKind::Relieved;
+    let (mut w, p) = party(3);
+    let (feared_old, feared_new, hunter) = (p[0], p[1], p[2]);
+    let mut greyjaw = |x: i32| {
+        let at = w.grid.surface(x, 33);
+        let id = w.spawn_agent(Species::Wolf, at);
+        let k = w.agents.iter().position(|a| a.id == id).unwrap();
+        w.agents[k].name = "Greyjaw".into();
+        (k, id)
+    };
+    let ((old, old_id), (new, new_id)) = (greyjaw(30), greyjaw(32));
+    w.agents[old].alive = false;
+    let t = w.meta.tick;
+    w.agents[feared_old]
+        .feelings
+        .feel(F::Fear, Some(old_id), 0.7, t, None);
+    w.agents[feared_new]
+        .feelings
+        .feel(F::Fear, Some(new_id), 0.7, t, None);
+    w.events.pending.clear();
+    w.agents[new].alive = false;
+    hf_sim::creatures::slain(&mut w, hunter, new);
+    hf_sim::systems::flush::step(&mut w);
+    hf_sim::systems::feel::observe(&mut w);
+    assert_eq!(w.agents[feared_new].feelings.of(F::Fear), 0.0);
+    assert!(w.agents[feared_new].thoughts.has(Relieved));
+    assert!(w.agents[feared_old].feelings.of(F::Fear) > 0.0);
+    assert!(!w.agents[feared_old].thoughts.has(Relieved));
 }

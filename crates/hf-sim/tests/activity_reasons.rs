@@ -239,6 +239,128 @@ fn a_stay_counts_down_without_losing_its_reason() {
 }
 
 #[test]
+fn an_observance_ring_reads_at_observance() {
+    use hf_sim::{
+        items::ItemKind,
+        mind::Stay,
+        observances,
+        systems::{act, movement},
+        time::{TICKS_PER_DAY, TICKS_PER_HOUR},
+        world::gen::GenParams,
+        World,
+    };
+    let mut w = World::generate(4161, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(20, 20, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(4);
+    let centre = w.communities[0].home;
+    w.drop_item(ItemKind::Meal, 120, centre.offset(2, -2, 0));
+    for (n, id) in ids.iter().enumerate() {
+        let p = w.grid.surface(centre.x + 5 + n as i32, centre.y);
+        let a = w.agents.iter_mut().find(|a| a.id == *id).unwrap();
+        a.pos = p;
+        a.from = p;
+        a.needs.hunger = 0.95;
+        a.needs.rest = 0.9;
+        a.needs.thirst = 0.95;
+        a.activity = Activity::Idle;
+    }
+    w.meta.tick = w.meta.epoch + 5 * TICKS_PER_DAY + 11 * TICKS_PER_HOUR;
+    w.rebuild_caches();
+    w.ensure_nav();
+    observances::step(&mut w);
+    let mut present = std::collections::BTreeSet::new();
+    for _ in 0..300 {
+        act::step(&mut w);
+        movement::step(&mut w);
+        for a in w.agents.iter().filter(|a| ids.contains(&a.id)) {
+            if !matches!(a.activity, Activity::Going { .. }) && present.insert(a.id) {
+                assert_eq!(a.pos.dist(centre), 2);
+                assert_eq!(
+                    a.activity,
+                    Activity::Staying {
+                        ticks_left: 2 * TICKS_PER_HOUR as u32,
+                        why: Stay::AtObservance
+                    }
+                );
+                assert!(!a.activity.is_free());
+                assert_eq!(a.activity.describe(), "at an observance");
+            }
+        }
+        if present.len() == ids.len() {
+            break;
+        }
+        w.meta.tick += 1;
+    }
+    assert_eq!(present.len(), 4);
+}
+
+#[test]
+fn society_members_reach_the_meeting_before_they_are_counted_there() {
+    use hf_sim::{
+        mind::Stay,
+        societies::{self, Society},
+        systems::{act, movement},
+        world::gen::GenParams,
+        World,
+    };
+    let mut w = World::generate(3222, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    w.meta.tick = 50 * hf_sim::time::TICKS_PER_YEAR + 77;
+    w.societies.push(Society {
+        community: w.communities[0].id,
+        against: ids[0],
+        members: ids[1..].to_vec(),
+        formed: w.tick() - 100,
+        aim: None,
+        struck: false,
+    });
+    let at = societies::meeting_place(&w, &w.societies[0]).unwrap();
+    let i = w.agents.iter().position(|a| a.id == ids[1]).unwrap();
+    let turned_back = w.agents.iter().position(|a| a.id == ids[2]).unwrap();
+    w.ensure_nav();
+    societies::step(&mut w);
+    for j in [i, turned_back] {
+        assert!(matches!(w.agents[j].activity, Activity::Going { .. }));
+    }
+    w.agents[turned_back].path_blocked = true;
+    for _ in 0..300 {
+        act::step(&mut w);
+        movement::step(&mut w);
+        w.meta.tick += 1;
+        if !matches!(
+            w.agents[i].activity,
+            Activity::Going { .. } | Activity::Wandering { .. }
+        ) {
+            break;
+        }
+    }
+    let a = &w.agents[i];
+    assert_eq!(a.pos, at);
+    assert_eq!(
+        a.activity,
+        Activity::Staying {
+            ticks_left: 20,
+            why: Stay::AtMeeting
+        }
+    );
+    assert!(!a.activity.is_free());
+    assert_ne!(w.agents[turned_back].pos, at);
+    assert_eq!(w.agents[turned_back].activity, Activity::Idle);
+    for _ in 0..20 {
+        act::step(&mut w);
+        w.meta.tick += 1;
+    }
+    assert_eq!(w.agents[i].activity, Activity::Idle);
+    assert_eq!(w.agents[i].idle_ticks, 0);
+}
+
+#[test]
 fn goal_arrivals_name_their_reason() {
     use hf_sim::{
         intent::Purpose,

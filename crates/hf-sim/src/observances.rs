@@ -166,7 +166,8 @@ fn gather(w: &mut World) {
             if w.path_agent_to(k, spot) {
                 w.agents[k].activity = Activity::Going {
                     to: spot,
-                    then: Box::new(Activity::Loitering {
+                    then: Box::new(Activity::Staying {
+                        why: crate::mind::Stay::AtObservance,
                         ticks_left: 2 * TICKS_PER_HOUR as u32,
                     }),
                 };

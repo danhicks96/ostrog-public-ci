@@ -46,20 +46,28 @@ impl Promise {
         }
     }
 
+    /// Whether this end is still here to hold the promise, due or not.
+    fn held(self, a: &Agent) -> bool {
+        a.cooperation.promise == Some(self) && present(a) && a.community == Some(self.community)
+    }
+
+    /// Whether the recipient has what was promised, whoever it came from.
+    fn met(self, recipient: &Agent) -> bool {
+        match self.service {
+            Service::Lesson(t) => recipient.techniques.knows(t),
+            Service::BringFood => recipient.needs.hunger >= 0.60,
+        }
+    }
+
     fn valid(self, a: &Agent, now: u64) -> bool {
         now < self.expires
-            && a.cooperation.promise == Some(self)
-            && present(a)
-            && a.community == Some(self.community)
-            && match self.service {
-                Service::Lesson(t) => {
-                    (a.id == self.provider && a.techniques.knows(t))
-                        || (a.id == self.recipient && !a.techniques.knows(t))
-                }
-                Service::BringFood => {
-                    a.id == self.provider || (a.id == self.recipient && a.needs.hunger < 0.60)
-                }
-            }
+            && self.held(a)
+            && ((a.id == self.provider
+                && match self.service {
+                    Service::Lesson(t) => a.techniques.knows(t),
+                    Service::BringFood => true,
+                })
+                || (a.id == self.recipient && !self.met(a)))
     }
 }
 
@@ -100,6 +108,8 @@ enum Outcome {
     MetThrough(AgentId, Technique),
     LentRecord(crate::ids::ItemId),
     ReturnedRecord(crate::ids::ItemId),
+    /// Appended: the need was met some other way, so nobody broke the promise.
+    Unneeded(Service),
 }
 
 /// A refusal controls when this particular person can be asked again. A
@@ -507,9 +517,17 @@ pub fn step(w: &mut World) {
         return;
     }
     let mut active = BTreeMap::new();
+    // Ends still held here, with whether that end's need is already met.
+    let mut held = BTreeMap::new();
     for a in &w.agents {
-        if let Some(p) = a.cooperation.promise.filter(|p| p.valid(a, now)) {
+        let Some(p) = a.cooperation.promise else {
+            continue;
+        };
+        if p.valid(a, now) {
             active.insert(a.id, p);
+        }
+        if p.held(a) {
+            held.insert(a.id, (p, a.id == p.recipient && p.met(a)));
         }
     }
     // Someone just removed to an away roster cannot keep a local appointment.
@@ -527,11 +545,19 @@ pub fn step(w: &mut World) {
         };
         if active.get(&a.id) != Some(&p) || active.get(&p.partner(a.id)) != Some(&p) {
             a.cooperation.promise = None;
-            if p.provider == a.id {
-                a.cooperation.lapsed = a.cooperation.lapsed.saturating_add(1);
-            }
-            a.cooperation
-                .record(now, p.partner(a.id), Outcome::Lapsed(p.service));
+            // Met by any route while both are still here: release it, with no
+            // lapse against the provider and no cooling for either of them.
+            let outcome = if held.get(&p.recipient) == Some(&(p, true))
+                && held.get(&p.provider) == Some(&(p, false))
+            {
+                Outcome::Unneeded(p.service)
+            } else {
+                if p.provider == a.id {
+                    a.cooperation.lapsed = a.cooperation.lapsed.saturating_add(1);
+                }
+                Outcome::Lapsed(p.service)
+            };
+            a.cooperation.record(now, p.partner(a.id), outcome);
         }
     }
 }
@@ -1302,6 +1328,12 @@ pub fn explain(w: &World, i: usize) -> Vec<String> {
                 format!("Lesson with {other} in {} lapsed", t.name())
             }
             Outcome::Lapsed(Service::BringFood) => format!("Food arrangement with {other} ended"),
+            Outcome::Unneeded(Service::Lesson(t)) => {
+                format!("Lesson with {other} in {} no longer needed", t.name())
+            }
+            Outcome::Unneeded(Service::BringFood) => {
+                format!("Food arrangement with {other} no longer needed")
+            }
             Outcome::Apologised(true) => format!("{other} accepted an apology"),
             Outcome::Apologised(false) => format!("{other} declined an apology"),
             Outcome::HeardApology(true) => format!("Accepted an apology from {other}"),

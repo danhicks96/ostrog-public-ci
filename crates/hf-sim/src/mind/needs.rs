@@ -13,6 +13,7 @@ pub enum Need {
     Comfort,
     /// Appended (#433): water to drink.
     Thirst,
+    Recreation,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -28,10 +29,18 @@ pub struct Needs {
     /// Ticks spent parched (thirst at zero), on the needs stripe (#433); a day and a half kills.
     #[serde(default)]
     pub parched_ticks: u32,
+    /// Time for a change of pace (OST-1545). Older saves start fully satisfied.
+    #[serde(default = "full", skip_serializing_if = "is_full")]
+    pub recreation: f32,
 }
 
 fn full() -> f32 {
     1.0
+}
+
+// Keep an older snapshot byte-identical until someone spends time awake.
+fn is_full(value: &f32) -> bool {
+    *value == 1.0
 }
 
 impl Default for Needs {
@@ -44,6 +53,7 @@ impl Default for Needs {
             comfort: 0.6,
             thirst: 1.0,
             parched_ticks: 0,
+            recreation: full(),
         }
     }
 }
@@ -54,6 +64,7 @@ pub const REST_HOURS_AWAKE: f32 = 16.0;
 pub const REST_HOURS_TO_RECOVER: f32 = 8.0;
 pub const SOCIAL_HOURS: f32 = 24.0;
 pub const COMFORT_HOURS: f32 = 36.0;
+pub const RECREATION_HOURS: f32 = 30.0;
 /// Hours from just drunk to parched while awake (#433): faster than hunger, so people drink
 /// four or five times a day; asleep a quarter as fast. Heat and hard work hasten it.
 pub const THIRST_HOURS: f32 = 4.0;
@@ -69,6 +80,7 @@ impl Needs {
             Need::Social => self.social,
             Need::Comfort => self.comfort,
             Need::Thirst => self.thirst,
+            Need::Recreation => self.recreation,
         }
     }
 
@@ -79,6 +91,7 @@ impl Needs {
         self.rest = (self.rest - t / REST_HOURS_AWAKE).max(0.0);
         self.social = (self.social - t / SOCIAL_HOURS).max(0.0);
         self.comfort = (self.comfort - t / COMFORT_HOURS).max(0.0);
+        self.recreation = (self.recreation - t / RECREATION_HOURS).max(0.0);
     }
 
     /// Hunger alone, at `hunger_rate` times the waking rate (a grazing animal's, #422).
@@ -109,6 +122,7 @@ impl Needs {
     }
 
     /// Pressure of the most pressing need (0 none, 1 critical).
+    /// Recreation is tracked separately and never creates urgent work.
     pub fn worst(&self) -> (Need, f32) {
         let mut best = (Need::Hunger, 1.0 - self.hunger);
         for (n, v) in [

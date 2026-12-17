@@ -226,6 +226,10 @@ pub struct World {
     /// Woken by a cry during hearing. Only the current tick's witness pass
     /// reads this scratch list, so it is outside the saved world.
     pub(crate) cry_wakes: (u64, Vec<AgentId>),
+    /// Named beasts brought down this tick: the `BeastSlain` event and the beast's id (the
+    /// event carries only its name, which another may share). Written by `creatures::slain`
+    /// and emptied by the same tick's feelings pass, so it is outside the saved world.
+    pub(crate) slain_beasts: Vec<(crate::ids::EventId, AgentId)>,
     /// Finished surface orders from this tick, handed off to Session without changing history IDs.
     /// No system reads this and the world snapshot does not contain it.
     pub(crate) surface_builds: Vec<crate::building::SurfaceBuild>,
@@ -419,6 +423,7 @@ impl World {
             last_events: Vec::new(),
             sounds: Vec::new(),
             cry_wakes: (0, Vec::new()),
+            slain_beasts: Vec::new(),
             surface_builds: Vec::new(),
             weather: Default::default(),
             force_weather: None,

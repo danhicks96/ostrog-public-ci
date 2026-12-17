@@ -323,7 +323,10 @@ pub fn resolve_pending_searches(w: &mut World) {
             if w.grid.walkable(next) && w.path_agent_to(idx, next) {
                 w.agents[idx].activity = crate::mind::Activity::Going {
                     to: next,
-                    then: Box::new(crate::mind::Activity::Loitering { ticks_left: 120 }),
+                    then: Box::new(crate::mind::Activity::Staying {
+                        why: crate::mind::Stay::Waiting,
+                        ticks_left: 120,
+                    }),
                 };
                 w.agents[idx].activity_ticks = 0;
                 if let Some(x) = w.searches.get_mut(i) {
@@ -473,6 +476,7 @@ impl Identity {
             skills: self.skills,
             knowledge: Default::default(),
             learning: Default::default(),
+            leisure: Default::default(),
             problems: Default::default(),
             activity: Default::default(),
             activity_ticks: 0,
@@ -481,6 +485,7 @@ impl Identity {
             last_sleep: tick,
             last_bed: None,
             bereaved: Vec::new(),
+            unheard: Vec::new(),
             aims: Default::default(),
             intent: Default::default(),
             experience: Default::default(),

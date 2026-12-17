@@ -71,9 +71,18 @@ pub struct God {
 /// Stories a culture keeps; the oldest least-retold go first past this.
 pub const KEEP: usize = 200;
 
-fn culture_of_polity(r: &Realm, polity: u32) -> Option<u32> {
+/// The culture a settlement held when this year's events happened to it.
+fn culture_before(r: &Realm, taken: &[(u32, u32)], site: u32) -> Option<u32> {
+    taken
+        .iter()
+        .find(|t| t.0 == site)
+        .map(|t| t.1)
+        .or_else(|| r.sites.get(site as usize).map(|s| s.culture))
+}
+
+fn culture_of_polity(r: &Realm, taken: &[(u32, u32)], polity: u32) -> Option<u32> {
     let p = r.polities.get(polity as usize)?;
-    r.sites.get(p.seat as usize).map(|s| s.culture)
+    culture_before(r, taken, p.seat)
 }
 
 fn people_of_polity(r: &Realm, polity: u32) -> Option<u32> {
@@ -110,6 +119,7 @@ fn grudge(r: &mut Realm, culture: u32, against: u32, since: EventId, by: f32) {
 /// were recorded under, with the events.
 pub fn record(r: &mut Realm, rows: &[(EventId, RealmEvent)]) {
     let mut defeated: Vec<(u32, EventId)> = Vec::new();
+    let mut taken = std::mem::take(&mut r.taken_from);
     for (id, e) in rows {
         match &e.kind {
             RealmEventKind::Battle {
@@ -119,9 +129,10 @@ pub fn record(r: &mut Realm, rows: &[(EventId, RealmEvent)]) {
                     continue;
                 };
                 let lost_by = if w.a == *won_by { w.b } else { w.a };
-                let (Some(wc), Some(lc)) =
-                    (culture_of_polity(r, *won_by), culture_of_polity(r, lost_by))
-                else {
+                let (Some(wc), Some(lc)) = (
+                    culture_of_polity(r, &taken, *won_by),
+                    culture_of_polity(r, &taken, lost_by),
+                ) else {
                     continue;
                 };
                 let (wp, lp) = (people_of_polity(r, *won_by), people_of_polity(r, lost_by));
@@ -183,9 +194,13 @@ pub fn record(r: &mut Realm, rows: &[(EventId, RealmEvent)]) {
                 defeated.push((lc, *id));
             }
             RealmEventKind::Taken { site, by } => {
-                let Some(c) = r.sites.get(*site as usize).map(|s| s.culture) else {
+                // The lament and the grudge belong to the people who lost the place.
+                let Some(c) = culture_before(r, &taken, *site) else {
                     continue;
                 };
+                if let Some(k) = taken.iter().position(|t| t.0 == *site) {
+                    taken.remove(k);
+                }
                 let foe = people_of_polity(r, *by);
                 push(
                     r,
