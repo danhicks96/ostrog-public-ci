@@ -350,3 +350,35 @@ impl Community {
         }
     }
 }
+
+/// A load of one kind of goods: how many, of what material, and how good.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Cargo {
+    pub kind: crate::items::ItemKind,
+    pub material: crate::world::Material,
+    pub n: u32,
+    pub quality: f32,
+}
+
+/// Goods on the road between two communities (#1452). They leave the giver's stacks when the
+/// carrier sets out and reach the far home only when the carrier does; what the far side sends
+/// back is taken on arrival and set down at the first home on the return. A carrier who dies on
+/// the way leaves the goods where they fall.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct TradeTrip {
+    pub carrier: AgentId,
+    pub from: CommunityId,
+    pub to: CommunityId,
+    pub from_home: TilePos,
+    pub to_home: TilePos,
+    /// The tick the carrier set out; a trip not done two days on is given up.
+    pub set_out: u64,
+    /// What the carrier took from `from`. Spent once it is `delivered`.
+    pub load: Cargo,
+    /// The kind `to` can spare in return, if any: taken from its stacks on arrival.
+    pub ask: Option<crate::items::ItemKind>,
+    /// The load is set down at `to_home`; the carrier is on the way back (or done).
+    pub delivered: bool,
+    /// What the carrier brings back from `to`, while `delivered`.
+    pub back: Option<Cargo>,
+}

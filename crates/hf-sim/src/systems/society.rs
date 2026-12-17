@@ -10,7 +10,7 @@ use crate::ids::{AgentId, CommunityId, TilePos};
 use crate::items::{ItemKind, ItemPlace};
 use crate::mind::{Activity, Skill};
 use crate::rng::{purpose, stream};
-use crate::society::WelcomeNorm;
+use crate::society::{Cargo, TradeTrip, WelcomeNorm};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
 
@@ -22,6 +22,7 @@ pub fn step(w: &mut World) {
     if !tick.is_multiple_of(TICKS_PER_HOUR) {
         return;
     }
+    trips(w);
     newcomers(w);
     judge_newcomers(w);
     if (tick / TICKS_PER_HOUR) % 24 == 9 {
@@ -844,6 +845,7 @@ fn trade(w: &mut World) {
                             | Activity::Eating { .. }
                             | Activity::Foraging { .. }
                     )
+                    && !w.meta.trade_trips.iter().any(|t| t.carrier == a.id)
                     && w.nav
                         .as_ref()
                         .map(|n| n.reach(a.pos, b_home))
@@ -854,37 +856,31 @@ fn trade(w: &mut World) {
                 }
                 continue;
             };
-            // Move the goods: take from A's stacks near home, place at B's home; and back.
-            let amount = 8u32;
-            let load = take_items(w, a_home, give, amount);
-            let moved = load.n;
-            if moved == 0 {
+            // The carrier takes the goods from A's stacks near home and walks them over (#1452:
+            // they were set down at B's home in the tick the carrier set out). What B sends back
+            // is taken when the carrier is there, and the trade is recorded when it is done:
+            // see `trips`.
+            let load = take_items(w, a_home, give, TRADE_LOAD);
+            if load.n == 0 {
                 continue;
             }
-            w.create_item_of(
-                give,
-                load.material,
-                moved,
-                ItemPlace::Ground(b_home.offset(1, 1, 0)),
-                load.quality,
-                "trade",
-            );
-            let mut received_txt = "nothing".to_string();
-            if let Some(rk) = receive {
-                let load = take_items(w, b_home, rk, amount);
-                let back = load.n;
-                if back > 0 {
-                    w.create_item_of(
-                        rk,
-                        load.material,
-                        back,
-                        ItemPlace::Ground(a_home.offset(1, 1, 0)),
-                        load.quality,
-                        "trade",
-                    );
-                    received_txt = format!("{back} {}", kind_name(rk));
-                }
-            }
+            w.meta.trade_trips.push(TradeTrip {
+                carrier,
+                from: a_id,
+                to: b_id,
+                from_home: a_home,
+                to_home: b_home,
+                set_out: tick,
+                load: Cargo {
+                    kind: give,
+                    material: load.material,
+                    n: load.n,
+                    quality: load.quality,
+                },
+                ask: receive,
+                delivered: false,
+                back: None,
+            });
             if let Some(i) = w.agents.iter().position(|a| a.id == carrier) {
                 // The carrier walks there and back (visible), then resumes life.
                 w.agents[i].activity = Activity::Wandering { to: b_home };
@@ -902,21 +898,141 @@ fn trade(w: &mut World) {
             if let Some(c) = w.communities.iter_mut().find(|c| c.id == a_id) {
                 c.last_trade = tick;
             }
-            w.events.push(
-                tick,
-                Some(a_home),
-                Severity::Major,
-                EventKind::Traded {
-                    from: a_id,
-                    to: b_id,
-                    carrier,
-                    gave: format!("{moved} {}", kind_name(give)),
-                    received: received_txt,
-                },
-            );
             return;
         }
     }
+}
+
+/// How many units of a kind a carrier takes on a trade, and brings back.
+const TRADE_LOAD: u32 = 8;
+/// How near a home a carrier must come to have arrived, in tiles.
+const ARRIVED: i32 = 6;
+/// A trip not done this long after it set out is given up (#1452): what the carrier holds is
+/// set down where they stand.
+const GIVE_UP: u64 = 2 * TICKS_PER_DAY;
+
+/// The trade goods on the road (#1452), an hour on: a carrier who has reached the far home sets
+/// the load down there and takes what is sent back; one home again sets that down and the trade
+/// is recorded. One who died on the way leaves the goods where they fell.
+fn trips(w: &mut World) {
+    if w.meta.trade_trips.is_empty() {
+        return;
+    }
+    let tick = w.meta.tick;
+    let mut trips = std::mem::take(&mut w.meta.trade_trips);
+    trips.retain_mut(|t| !advance(w, t, tick));
+    w.meta.trade_trips = trips;
+}
+
+/// One hour of a trip: whether it is over.
+fn advance(w: &mut World, t: &mut TradeTrip, tick: u64) -> bool {
+    let overdue = tick.saturating_sub(t.set_out) >= GIVE_UP;
+    let Some(ci) = w.agents.iter().position(|a| a.id == t.carrier) else {
+        // Off the map on a journey: the goods wait in their pack until the road is given up.
+        if overdue {
+            spill(w, t, t.from_home.offset(1, 1, 0));
+        }
+        return overdue;
+    };
+    let here = w.agents[ci].pos;
+    if !w.agents[ci].alive {
+        spill(w, t, here);
+        return true;
+    }
+    let target = if t.delivered { t.from_home } else { t.to_home };
+    if here.dist(target) <= ARRIVED {
+        return arrive(w, ci, t, tick);
+    }
+    if overdue {
+        spill(w, t, here);
+        return true;
+    }
+    // Something turned them aside and left them standing: send them on again.
+    if matches!(w.agents[ci].activity, Activity::Idle) {
+        w.agents[ci].activity = Activity::Wandering { to: target };
+        let _ = w.path_agent_to(ci, target);
+    }
+    false
+}
+
+/// The carrier has reached the end of a leg. Whether the trip is over.
+fn arrive(w: &mut World, ci: usize, t: &mut TradeTrip, tick: u64) -> bool {
+    if t.delivered {
+        // Home again: what the far side sent is set down by the door.
+        if let Some(b) = t.back {
+            w.create_item_of(
+                b.kind,
+                b.material,
+                b.n,
+                ItemPlace::Ground(t.from_home.offset(1, 1, 0)),
+                b.quality,
+                "trade",
+            );
+        }
+        return traded(w, t, tick);
+    }
+    let l = t.load;
+    w.create_item_of(
+        l.kind,
+        l.material,
+        l.n,
+        ItemPlace::Ground(t.to_home.offset(1, 1, 0)),
+        l.quality,
+        "trade",
+    );
+    t.delivered = true;
+    if let Some(kind) = t.ask {
+        // What the far side can spare, from what it holds now rather than when they set out.
+        let got = take_items(w, t.to_home, kind, TRADE_LOAD);
+        if got.n > 0 {
+            t.back = Some(Cargo {
+                kind,
+                material: got.material,
+                n: got.n,
+                quality: got.quality,
+            });
+            w.agents[ci].activity = Activity::Wandering { to: t.from_home };
+            let _ = w.path_agent_to(ci, t.from_home);
+            return false;
+        }
+    }
+    // A gift, or nothing left to send back: the trade ends here.
+    traded(w, t, tick)
+}
+
+/// What the carrier holds is set down at `at`: a trip given up, or a carrier who died.
+fn spill(w: &mut World, t: &TradeTrip, at: TilePos) {
+    let cargo = if t.delivered { t.back } else { Some(t.load) };
+    if let Some(c) = cargo {
+        w.create_item_of(
+            c.kind,
+            c.material,
+            c.n,
+            ItemPlace::Ground(at),
+            c.quality,
+            "trade",
+        );
+    }
+}
+
+/// The trade is done: the goods are where they were going. Always over.
+fn traded(w: &mut World, t: &TradeTrip, tick: u64) -> bool {
+    let received = t.back.map_or("nothing".to_string(), |b| {
+        format!("{} {}", b.n, kind_name(b.kind))
+    });
+    w.events.push(
+        tick,
+        Some(t.from_home),
+        Severity::Major,
+        EventKind::Traded {
+            from: t.from,
+            to: t.to,
+            carrier: t.carrier,
+            gave: format!("{} {}", t.load.n, kind_name(t.load.kind)),
+            received,
+        },
+    );
+    true
 }
 
 /// Whether B, holding `sb` of a kind with `b_pop` people, sends some back to A, holding `sa`

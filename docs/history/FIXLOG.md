@@ -1,5 +1,32 @@
 # Fix log
 
+## 2026-12-17 — Trade goods move with the carrier (#1452)
+
+A carrier set out with a load for another community and the goods were in
+that community's stacks in the same tick: they came off the giver's ground
+and onto the far home's before the carrier had taken a step, and what the far
+side sent back appeared at home the same way. The walk moved nothing, so a
+carrier who fell on the road, or was turned aside, changed nothing, and
+anything counting stock mid-journey saw goods at a home nobody had carried
+them to.
+
+The load now leaves the giver's stacks with the carrier and is held in a
+trip kept in the save (`WorldMeta.trade_trips`, not written while empty). An
+hourly pass sets it down at the far home once the carrier is within six
+tiles, takes what the far side can spare from what it holds then, and sends
+the carrier home with it. The `Traded` line is recorded when the goods are
+where they were going, once, with what was actually received. A carrier who
+dies leaves the goods where they fall and no trade is recorded; a trip not
+finished two days after it set out is given up and the goods set down where
+the carrier stands. A carrier on a trip is not chosen for another.
+
+`trade_goods_reach_the_far_home_when_the_carrier_does` follows one trip
+tick by tick and checks that neither home gains anything early and that
+every item is accounted for at the end. The other two ends are
+`a_carrier_who_dies_on_the_road_leaves_the_goods_there` and
+`a_trip_on_the_road_survives_a_save`. A save made mid-trip differs in its
+digest; older saves load with no trips.
+
 ## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
 
 A lost arm or leg was replaced by any carpenter of the community, asleep or

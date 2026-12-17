@@ -66,6 +66,10 @@ pub struct WorldMeta {
     /// The limited wild-flora community (#486); None for saves from before the draw.
     #[serde(default)]
     pub flora_draw: Option<crate::world::gen::flora::FloraDraw>,
+    /// Trade goods on the road between communities (#1452): in the carrier's pack, in neither
+    /// community's stock. Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trade_trips: Vec<crate::society::TradeTrip>,
 }
 
 fn default_one() -> f32 {
@@ -325,6 +329,7 @@ impl World {
             crossing: None,
             lives: None,
             flora_draw: Some(g.flora_draw),
+            trade_trips: Vec::new(),
         };
         let mut w = World::from_parts(meta, g.grid, g.plants, Vec::new());
         w.events.push(
