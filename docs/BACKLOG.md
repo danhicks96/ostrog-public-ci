@@ -3584,7 +3584,7 @@ Story engine. A neighbour that Mirre fattens one year and starves the next is a 
 
 ### OST-169 · A community can keep every rite or let them all lapse and the deity behaves the same: make offerings, kept observances and lapsed ones things a deity notices
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Story engine. This is the link a related item asked for: what people do for the deity is something the deity can notice. With it, a run of lapses can be followed by a pressure that people may read as displeasure, which is how belief can come from patterns (design-organic.md section 8). Tracking issue: [#84](https://github.com/danhicks96/ostrog-public-ci/issues/84).
 
