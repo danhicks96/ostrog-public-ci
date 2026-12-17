@@ -68,6 +68,7 @@ pub const PIPELINE: &[Stage] = &[
     ("expedition", expedition::step),
     ("journeys", crate::journeys::step), // away on their own and back, still one of them (#347)
     ("threats", crate::threat::step),    // hungry places beyond the valley, and the bands they send
+    ("homecoming", strain::come_home), // those back on the map grieve kin who died meanwhile (OST-227)
     ("work_sweep", work::sweep),
     ("perceive", perceive::step),
     ("needs", needs::step),

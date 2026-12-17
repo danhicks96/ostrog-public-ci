@@ -6,7 +6,8 @@ use rand::Rng;
 
 use crate::agents::{Agent, Species};
 use crate::events::{BreakExplanation, EventKind, Severity};
-use crate::ids::{AgentId, TilePos};
+use crate::ids::{AgentId, EventId, TilePos};
+use crate::mind::bereavement::Tie;
 use crate::mind::thoughts::ThoughtKind;
 use crate::mind::{Activity, MemKind, Stay, Subject};
 use crate::rng::{purpose, stream};
@@ -161,53 +162,22 @@ pub fn observe(w: &mut World) {
                     kin.extend(d.father);
                     kin.extend(d.children.iter().copied());
                     for k in kin {
+                        // A grown child mourning a parent carries it twenty days; one who
+                        // lost a partner or a child, forty.
+                        let tie = if d.children.contains(&k) {
+                            Tie::Parent
+                        } else if d.partner == Some(k) {
+                            Tie::Partner
+                        } else {
+                            Tie::Child
+                        };
                         if let Some(i) = w.agents.iter().position(|a| a.id == k && a.alive) {
-                            w.agents[i]
-                                .thoughts
-                                .add(ThoughtKind::LostSomeone, tick, src);
-                            // How heavy grief lies depends on what earlier losses taught them.
-                            let g = w.agents[i]
-                                .beliefs
-                                .weight(crate::mind::beliefs::Topic::Death, 1.0);
-                            if let Some(t) = w.agents[i]
-                                .thoughts
-                                .list
-                                .iter_mut()
-                                .rev()
-                                .find(|t| t.kind == ThoughtKind::LostSomeone)
-                            {
-                                t.weight *= g;
-                            }
-                            // A grown child mourning a parent carries it twenty days; one who
-                            // lost a partner or a child, forty.
-                            let tie = if d.children.contains(&k) {
-                                crate::mind::bereavement::Tie::Parent
-                            } else if d.partner == Some(k) {
-                                crate::mind::bereavement::Tie::Partner
-                            } else {
-                                crate::mind::bereavement::Tie::Child
-                            };
-                            let bond = w.agents[i]
-                                .relationships
-                                .get(agent)
-                                .map(|r| r.opinion.clamp(0.2, 1.0))
-                                .unwrap_or(0.5);
-                            w.agents[i]
-                                .bereaved
-                                .push(crate::mind::bereavement::Bereavement {
-                                    who: *agent,
-                                    tie,
-                                    bond,
-                                    since: tick,
-                                });
-                            w.agents[i].remember(
-                                tick,
-                                MemKind::Hardship,
-                                Subject::Person(*agent),
-                                -0.9,
-                                1.0,
-                                src,
-                            );
+                            mourn(w, i, *agent, tie, e.id);
+                        } else if let Some(a) =
+                            w.overworld.away.iter_mut().find(|a| a.id == k && a.alive)
+                        {
+                            // OST-227: nobody off the map has heard; `come_home` tells them.
+                            a.unheard.push((*agent, tie, e.id));
                         }
                     }
                     let at = d.pos;
@@ -261,6 +231,59 @@ pub fn observe(w: &mut World) {
                 }
             }
             _ => {}
+        }
+    }
+}
+
+/// `w.agents[i]` takes the loss of `dead`, their partner, parent or child (`death`, the `Died`
+/// row), now: the thought, the bereavement and the long memory.
+fn mourn(w: &mut World, i: usize, dead: AgentId, tie: Tie, death: EventId) {
+    let tick = w.meta.tick;
+    let src = Some(death);
+    let a = &mut w.agents[i];
+    a.thoughts.add(ThoughtKind::LostSomeone, tick, src);
+    // How heavy grief lies depends on what earlier losses taught them.
+    let g = a.beliefs.weight(crate::mind::beliefs::Topic::Death, 1.0);
+    if let Some(t) = a
+        .thoughts
+        .list
+        .iter_mut()
+        .rev()
+        .find(|t| t.kind == ThoughtKind::LostSomeone)
+    {
+        t.weight *= g;
+    }
+    let bond = a
+        .relationships
+        .get(&dead)
+        .map(|r| r.opinion.clamp(0.2, 1.0))
+        .unwrap_or(0.5);
+    a.bereaved.push(crate::mind::bereavement::Bereavement {
+        who: dead,
+        tie,
+        bond,
+        since: tick,
+    });
+    a.remember(
+        tick,
+        MemKind::Hardship,
+        Subject::Person(dead),
+        -0.9,
+        1.0,
+        src,
+    );
+}
+
+/// OST-227: those back on the map grieve for the kin who died while they were away. One stage
+/// after every way home (the deep, caravans, journeys, captivity), so they share it.
+pub fn come_home(w: &mut World) {
+    for i in 0..w.agents.len() {
+        if !w.agents[i].alive || w.agents[i].unheard.is_empty() {
+            continue;
+        }
+        for (dead, tie, death) in std::mem::take(&mut w.agents[i].unheard) {
+            mourn(w, i, dead, tie, death);
+            super::feel::grieve(w, i, dead, death);
         }
     }
 }

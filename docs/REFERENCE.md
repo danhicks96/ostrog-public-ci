@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4480 strings (click to open)</summary>
+<details><summary>4482 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1442,11 +1442,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:694 | someone |
 | accounts.rs:704 | {} and {} more |
 | accounts.rs:708 |  Said: {words} ({by}). |
-| agents.rs:154 | crate::experience::Experience::is_empty |
-| agents.rs:159 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:575 | fur |
-| agents.rs:576 | feathers |
-| agents.rs:577 | scales |
+| agents.rs:125 | crate::mind::leisure::Leisure::is_default |
+| agents.rs:165 | crate::experience::Experience::is_empty |
+| agents.rs:170 | crate::cooperation::Cooperation::is_empty |
+| agents.rs:586 | fur |
+| agents.rs:587 | feathers |
+| agents.rs:588 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2412,24 +2413,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:611 | {name} is already back with the others |
-| opening.rs:612 | what became of {name} is already known |
-| opening.rs:624 | no sign of {who} here |
-| opening.rs:635 | {who} was alive, and is coming back |
-| opening.rs:642 | something |
-| opening.rs:646 | {who} had died there, of {cause} |
-| opening.rs:827 | coming through the portal |
-| opening.rs:985 | the herb-woman |
-| opening.rs:988 | apprenticed to {master} |
-| opening.rs:997 | the carpenter |
-| opening.rs:998 | apprenticed to {master} |
-| opening.rs:1007 | the smith |
-| opening.rs:1008 | apprenticed to {master} |
-| opening.rs:1024 | the quarry |
-| opening.rs:1025 | apprenticed to {master} |
-| opening.rs:1029 | the baker |
-| opening.rs:1030 | apprenticed to {master} |
-| opening.rs:1142 | brought through the portal |
+| opening.rs:613 | {name} is already back with the others |
+| opening.rs:614 | what became of {name} is already known |
+| opening.rs:626 | no sign of {who} here |
+| opening.rs:637 | {who} was alive, and is coming back |
+| opening.rs:644 | something |
+| opening.rs:648 | {who} had died there, of {cause} |
+| opening.rs:829 | coming through the portal |
+| opening.rs:987 | the herb-woman |
+| opening.rs:990 | apprenticed to {master} |
+| opening.rs:999 | the carpenter |
+| opening.rs:1000 | apprenticed to {master} |
+| opening.rs:1009 | the smith |
+| opening.rs:1010 | apprenticed to {master} |
+| opening.rs:1026 | the quarry |
+| opening.rs:1027 | apprenticed to {master} |
+| opening.rs:1031 | the baker |
+| opening.rs:1032 | apprenticed to {master} |
+| opening.rs:1144 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2676,14 +2677,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:517 | scenario |
-| scenario.rs:558 | brought by the founders |
-| scenario.rs:939 | scenario |
-| scenario.rs:946 | scenario |
-| scenario.rs:954 | scenario |
-| scenario.rs:973 | scenario |
-| scenario.rs:993 | scenario |
-| scenario.rs:1163 | scenario |
+| scenario.rs:521 | scenario |
+| scenario.rs:562 | brought by the founders |
+| scenario.rs:943 | scenario |
+| scenario.rs:950 | scenario |
+| scenario.rs:958 | scenario |
+| scenario.rs:977 | scenario |
+| scenario.rs:997 | scenario |
+| scenario.rs:1167 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3261,14 +3262,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/learning.rs:104 | a scream |
 | mind/learning.rs:105 | tools at work |
 | mind/learning.rs:106 | singing |
-| mind/leisure.rs:64 | {p:?} is out of order in Pastime::ALL |
-| mind/leisure.rs:66 | missing {p:?} |
-| mind/leisure.rs:68 | {p:?} needs a positive, ordered range of ticks |
-| mind/leisure.rs:71 | {p:?} hours must be in 0..24 |
-| mind/leisure.rs:74 | {p:?} needs a finite, nonnegative gain |
-| mind/leisure.rs:78 | {p:?} fit weights must sum to about one |
-| mind/leisure.rs:83 | {p:?} is missing from Pastime::ALL |
-| mind/leisure.rs:91 | ../../../../data/peoples/leisure.toml |
+| mind/leisure.rs:125 | {p:?} is out of order in Pastime::ALL |
+| mind/leisure.rs:127 | missing {p:?} |
+| mind/leisure.rs:129 | {p:?} needs a positive, ordered range of ticks |
+| mind/leisure.rs:132 | {p:?} hours must be in 0..24 |
+| mind/leisure.rs:135 | {p:?} needs a finite, nonnegative gain |
+| mind/leisure.rs:139 | {p:?} fit weights must sum to about one |
+| mind/leisure.rs:144 | {p:?} is missing from Pastime::ALL |
+| mind/leisure.rs:152 | ../../../../data/peoples/leisure.toml |
 | mind/problems.rs:45 | dangerous water |
 | mind/problems.rs:46 | flooding |
 | mind/problems.rs:47 | food spoiling |
@@ -3761,17 +3762,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/conscience.rs:69 | {name} was {} all along |
 | systems/conscience.rs:72 | told themselves {name} had it coming |
 | systems/conscience.rs:74 | {name} was {}, but they would not own the quarrel |
-| systems/crafts.rs:121 | worked out by trying |
-| systems/crafts.rs:158 | does not trust {teacher_name} |
-| systems/crafts.rs:165 | remembers {teacher_name} too well |
-| systems/crafts.rs:168 | would rather not be tied to a bench |
-| systems/crafts.rs:171 | will not work beside {teacher_name} all day |
-| systems/crafts.rs:241 | dead |
-| systems/crafts.rs:246 | gone to {} |
-| systems/crafts.rs:248 | gone from the region |
-| systems/crafts.rs:251 | gone |
-| systems/crafts.rs:365 | refused to learn {} from {} |
-| systems/crafts.rs:373 | taught by {} |
+| systems/crafts.rs:132 | worked out by trying |
+| systems/crafts.rs:169 | does not trust {teacher_name} |
+| systems/crafts.rs:176 | remembers {teacher_name} too well |
+| systems/crafts.rs:179 | would rather not be tied to a bench |
+| systems/crafts.rs:182 | will not work beside {teacher_name} all day |
+| systems/crafts.rs:252 | dead |
+| systems/crafts.rs:257 | gone to {} |
+| systems/crafts.rs:259 | gone from the region |
+| systems/crafts.rs:262 | gone |
+| systems/crafts.rs:376 | refused to learn {} from {} |
+| systems/crafts.rs:384 | taught by {} |
 | systems/culture.rs:199 | how their people tell it: {telling} |
 | systems/culture.rs:291 | one who is gone |
 | systems/culture.rs:321 | how {dname} {said} |
@@ -3795,174 +3796,174 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/culture.rs:1064 | stood against strangers |
 | systems/culture.rs:1065 | saw the dead laid to rest |
 | systems/culture.rs:1066 | stood by the hurt and the lonely |
-| systems/decide.rs:150 | someone |
-| systems/decide.rs:154 | search_for_the_lost |
-| systems/decide.rs:155 | look for the missing on less explored ground near {at} |
-| systems/decide.rs:158 | search_for_the_lost |
-| systems/decide.rs:159 | go looking for one of the lost near {at} |
-| systems/decide.rs:167 | food |
-| systems/decide.rs:168 | go_for_meals |
-| systems/decide.rs:168 | eat the {kind} at {at} |
-| systems/decide.rs:170 | go_for_meals |
-| systems/decide.rs:170 | gather food at {at} |
-| systems/decide.rs:171 | sleep |
-| systems/decide.rs:171 | sleep in the bed at {at} |
-| systems/decide.rs:172 | sleep |
-| systems/decide.rs:172 | sleep under cover at {at} |
-| systems/decide.rs:173 | sleep |
-| systems/decide.rs:173 | sleep where they are |
-| systems/decide.rs:174 | keep_watch |
-| systems/decide.rs:174 | keep the night watch at {at} |
-| systems/decide.rs:175 | talk |
-| systems/decide.rs:175 | talk with {} |
-| systems/decide.rs:176 | bring_news |
-| systems/decide.rs:176 | find {} and tell them |
-| systems/decide.rs:177 | wander |
-| systems/decide.rs:177 | wander toward {at} |
-| systems/decide.rs:178 | visit_home |
-| systems/decide.rs:178 | revisit the old camp at {at} |
-| systems/decide.rs:179 | investigate |
-| systems/decide.rs:179 | {} at {at} |
-| systems/decide.rs:180 | keep_together |
-| systems/decide.rs:180 | walk with a purpose to {at} |
-| systems/decide.rs:182 | stock_the_store |
-| systems/decide.rs:183 | gather a promised portion at {at} |
-| systems/decide.rs:185 | stock_the_store |
-| systems/decide.rs:185 | gather for the store at {at} |
-| systems/decide.rs:186 | rest_a_moment |
-| systems/decide.rs:186 | rest a moment |
-| systems/decide.rs:193 | work |
-| systems/decide.rs:194 | work |
-| systems/decide.rs:194 | work: {what} |
-| systems/decide.rs:196 | keep_warm |
-| systems/decide.rs:196 | get warm or under a roof at {at} |
-| systems/decide.rs:198 | fight_fire |
-| systems/decide.rs:199 | fight the fire at {at} by {} |
-| systems/decide.rs:201 | flee_fire |
-| systems/decide.rs:201 | get away from the fire to {at} |
-| systems/decide.rs:202 | tend |
-| systems/decide.rs:202 | tend {} |
-| systems/decide.rs:203 | confront |
-| systems/decide.rs:203 | go after {} |
-| systems/decide.rs:204 | welcome |
-| systems/decide.rs:204 | go out to the strangers' camp at {at} |
-| systems/decide.rs:205 | study |
-| systems/decide.rs:205 | study the old thing at {at} |
-| systems/decide.rs:212 | thing |
-| systems/decide.rs:213 | chore |
-| systems/decide.rs:213 | mend the worn {what} at {at} |
-| systems/decide.rs:216 | chore |
-| systems/decide.rs:216 | sweep the floor of the house at {at} |
-| systems/decide.rs:218 | avenge |
-| systems/decide.rs:218 | go after {} |
-| systems/decide.rs:219 | answer_a_cry |
-| systems/decide.rs:219 | go toward {}'s cry |
-| systems/decide.rs:220 | hearth |
-| systems/decide.rs:220 | sit at the hearth at {at} |
-| systems/decide.rs:222 | study_the_stone |
-| systems/decide.rs:223 | sit by the portal stone at {at} |
-| systems/decide.rs:225 | drink |
-| systems/decide.rs:225 | drink at {at} |
-| systems/decide.rs:227 | visit_grave |
-| systems/decide.rs:228 | stand at {}'s grave at {at} |
-| systems/decide.rs:230 | give_food |
-| systems/decide.rs:230 | take food to {} |
-| systems/decide.rs:563 | a cry from one of their own |
-| systems/decide.rs:565 | someone dear home from the road |
-| systems/decide.rs:571 | interrupted by {by} |
-| systems/decide.rs:648 | plan or reservation unavailable |
-| systems/decide.rs:672 | ambition |
-| systems/decide.rs:673 | unfinished intention |
-| systems/decide.rs:674 | anticipated cost |
-| systems/decide.rs:675 | experience |
-| systems/decide.rs:676 | personal strategy |
-| systems/decide.rs:682 | {name} {delta:+.3} |
-| systems/decide.rs:687 | estimated {} min, risk {:.0}% |
-| systems/decide.rs:700 | wanted a change after repeated successes |
-| systems/decide.rs:702 | tried a close alternative |
-| systems/decide.rs:726 | went for {} |
-| systems/decide.rs:728 | remembering good meals of it |
-| systems/decide.rs:730 | though not fond of it |
-| systems/decide.rs:764 | went to greet {name}, back from the road |
-| systems/decide.rs:765 | glad to see them home |
-| systems/decide.rs:794 | sought out {name} |
-| systems/decide.rs:795 | a good friend |
-| systems/decide.rs:821 | went after the strangers |
-| systems/decide.rs:835 | went out to the strangers' camp |
-| systems/decide.rs:878 | someone |
-| systems/decide.rs:885 | set out to look for {name} |
-| systems/decide.rs:886 | word came they were seen that way |
-| systems/decide.rs:1023 | nobody else was doing anything |
-| systems/decide.rs:1025 | they knew how, and believe {} |
-| systems/decide.rs:1028 | they knew how |
-| systems/decide.rs:1045 | went to fight the fire by {} |
-| systems/decide.rs:1082 | went after {bname} |
-| systems/decide.rs:1083 | it has hurt {hurt} people |
-| systems/decide.rs:1242 | interrupted |
-| systems/decide.rs:1242 | needs break |
-| systems/decide.rs:1258 | starving |
-| systems/decide.rs:1260 | parched |
-| systems/decide.rs:1262 | exhausted |
-| systems/decide.rs:1264 | cold in their sleep |
-| systems/decide.rs:1266 | freezing |
-| systems/decide.rs:1268 | a pressing need |
-| systems/decide.rs:1283 | {}h {:02}m from now |
-| systems/decide.rs:1290 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1295 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1300 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1340 | set out to fish on the ice |
-| systems/decide.rs:1341 | though afraid of it, with nothing else to eat |
-| systems/decide.rs:1412 | found |
-| systems/decide.rs:1414 | wet_route_rejected |
-| systems/decide.rs:1416 | no_path |
-| systems/decide.rs:1443 | wet_route_rejected |
-| systems/decide.rs:1445 | no path |
-| systems/decide.rs:1554 | the stores are ours |
-| systems/decide.rs:1769 | failed |
-| systems/decide.rs:1769 | no wood source remains |
-| systems/decide.rs:1781 | work busy |
-| systems/decide.rs:1783 | work not planned |
-| systems/decide.rs:1785 | working |
-| systems/decide.rs:1845 | found |
-| systems/decide.rs:1845 | no_path |
-| systems/decide.rs:1850 | no path |
-| systems/decide.rs:1860 | started |
-| systems/decide.rs:1958 | ran toward {name}'s cry |
-| systems/decide.rs:1960 | their child cried out |
-| systems/decide.rs:1962 | someone dear to them cried out |
-| systems/decide.rs:2483 | no way there they know of |
-| systems/decide.rs:2485 | in the flood's way |
-| systems/decide.rs:2491 | found no way there lately |
-| systems/decide.rs:2683 | recent failed approach |
-| systems/decide.rs:2684 | the ground there is under water |
-| systems/decide.rs:2685 | someone else is already at it |
-| systems/decide.rs:2688 | off work since they broke down |
-| systems/decide.rs:2690 | weighs nothing now |
-| systems/decide.rs:2719 | target |
-| systems/decide.rs:2719 | aim |
-| systems/decide.rs:2719 | belief |
-| systems/decide.rs:2720 | duration_ticks |
-| systems/decide.rs:2720 | risk |
-| systems/decide.rs:2720 | rejected |
-| systems/decide.rs:2721 | base |
-| systems/decide.rs:2721 | emotion |
-| systems/decide.rs:2721 | gate |
-| systems/decide.rs:2721 | learned |
-| systems/decide.rs:2721 | fear |
-| systems/decide.rs:2722 | mood |
-| systems/decide.rs:2722 | temperament |
-| systems/decide.rs:2722 | vocation |
-| systems/decide.rs:2722 | terms |
-| systems/decide.rs:2722 | recall |
-| systems/decide.rs:4187 | hunger |
-| systems/decide.rs:4192 | thirst |
-| systems/decide.rs:4197 | tiredness |
-| systems/decide.rs:4202 | days of food in store |
-| systems/decide.rs:4208 | exposed to rain |
-| systems/decide.rs:4210 | night near with no bed or roof |
-| systems/decide.rs:4216 | arrival urge |
-| systems/decide.rs:4221 | leisure weight |
-| systems/decide.rs:4230 | nothing |
+| systems/decide.rs:192 | someone |
+| systems/decide.rs:196 | search_for_the_lost |
+| systems/decide.rs:197 | look for the missing on less explored ground near {at} |
+| systems/decide.rs:200 | search_for_the_lost |
+| systems/decide.rs:201 | go looking for one of the lost near {at} |
+| systems/decide.rs:209 | food |
+| systems/decide.rs:210 | go_for_meals |
+| systems/decide.rs:210 | eat the {kind} at {at} |
+| systems/decide.rs:212 | go_for_meals |
+| systems/decide.rs:212 | gather food at {at} |
+| systems/decide.rs:213 | sleep |
+| systems/decide.rs:213 | sleep in the bed at {at} |
+| systems/decide.rs:214 | sleep |
+| systems/decide.rs:214 | sleep under cover at {at} |
+| systems/decide.rs:215 | sleep |
+| systems/decide.rs:215 | sleep where they are |
+| systems/decide.rs:216 | keep_watch |
+| systems/decide.rs:216 | keep the night watch at {at} |
+| systems/decide.rs:217 | talk |
+| systems/decide.rs:217 | talk with {} |
+| systems/decide.rs:218 | bring_news |
+| systems/decide.rs:218 | find {} and tell them |
+| systems/decide.rs:219 | wander |
+| systems/decide.rs:219 | wander toward {at} |
+| systems/decide.rs:220 | visit_home |
+| systems/decide.rs:220 | revisit the old camp at {at} |
+| systems/decide.rs:221 | investigate |
+| systems/decide.rs:221 | {} at {at} |
+| systems/decide.rs:222 | keep_together |
+| systems/decide.rs:222 | walk with a purpose to {at} |
+| systems/decide.rs:224 | stock_the_store |
+| systems/decide.rs:225 | gather a promised portion at {at} |
+| systems/decide.rs:227 | stock_the_store |
+| systems/decide.rs:227 | gather for the store at {at} |
+| systems/decide.rs:228 | rest_a_moment |
+| systems/decide.rs:228 | rest a moment |
+| systems/decide.rs:235 | work |
+| systems/decide.rs:236 | work |
+| systems/decide.rs:236 | work: {what} |
+| systems/decide.rs:238 | keep_warm |
+| systems/decide.rs:238 | get warm or under a roof at {at} |
+| systems/decide.rs:240 | fight_fire |
+| systems/decide.rs:241 | fight the fire at {at} by {} |
+| systems/decide.rs:243 | flee_fire |
+| systems/decide.rs:243 | get away from the fire to {at} |
+| systems/decide.rs:244 | tend |
+| systems/decide.rs:244 | tend {} |
+| systems/decide.rs:245 | confront |
+| systems/decide.rs:245 | go after {} |
+| systems/decide.rs:246 | welcome |
+| systems/decide.rs:246 | go out to the strangers' camp at {at} |
+| systems/decide.rs:247 | study |
+| systems/decide.rs:247 | study the old thing at {at} |
+| systems/decide.rs:254 | thing |
+| systems/decide.rs:255 | chore |
+| systems/decide.rs:255 | mend the worn {what} at {at} |
+| systems/decide.rs:258 | chore |
+| systems/decide.rs:258 | sweep the floor of the house at {at} |
+| systems/decide.rs:260 | avenge |
+| systems/decide.rs:260 | go after {} |
+| systems/decide.rs:261 | answer_a_cry |
+| systems/decide.rs:261 | go toward {}'s cry |
+| systems/decide.rs:262 | hearth |
+| systems/decide.rs:262 | sit at the hearth at {at} |
+| systems/decide.rs:264 | study_the_stone |
+| systems/decide.rs:265 | sit by the portal stone at {at} |
+| systems/decide.rs:267 | drink |
+| systems/decide.rs:267 | drink at {at} |
+| systems/decide.rs:269 | visit_grave |
+| systems/decide.rs:270 | stand at {}'s grave at {at} |
+| systems/decide.rs:272 | give_food |
+| systems/decide.rs:272 | take food to {} |
+| systems/decide.rs:605 | a cry from one of their own |
+| systems/decide.rs:607 | someone dear home from the road |
+| systems/decide.rs:613 | interrupted by {by} |
+| systems/decide.rs:690 | plan or reservation unavailable |
+| systems/decide.rs:714 | ambition |
+| systems/decide.rs:715 | unfinished intention |
+| systems/decide.rs:716 | anticipated cost |
+| systems/decide.rs:717 | experience |
+| systems/decide.rs:718 | personal strategy |
+| systems/decide.rs:724 | {name} {delta:+.3} |
+| systems/decide.rs:729 | estimated {} min, risk {:.0}% |
+| systems/decide.rs:742 | wanted a change after repeated successes |
+| systems/decide.rs:744 | tried a close alternative |
+| systems/decide.rs:768 | went for {} |
+| systems/decide.rs:770 | remembering good meals of it |
+| systems/decide.rs:772 | though not fond of it |
+| systems/decide.rs:806 | went to greet {name}, back from the road |
+| systems/decide.rs:807 | glad to see them home |
+| systems/decide.rs:836 | sought out {name} |
+| systems/decide.rs:837 | a good friend |
+| systems/decide.rs:863 | went after the strangers |
+| systems/decide.rs:877 | went out to the strangers' camp |
+| systems/decide.rs:920 | someone |
+| systems/decide.rs:927 | set out to look for {name} |
+| systems/decide.rs:928 | word came they were seen that way |
+| systems/decide.rs:1065 | nobody else was doing anything |
+| systems/decide.rs:1067 | they knew how, and believe {} |
+| systems/decide.rs:1070 | they knew how |
+| systems/decide.rs:1087 | went to fight the fire by {} |
+| systems/decide.rs:1124 | went after {bname} |
+| systems/decide.rs:1125 | it has hurt {hurt} people |
+| systems/decide.rs:1284 | interrupted |
+| systems/decide.rs:1284 | needs break |
+| systems/decide.rs:1300 | starving |
+| systems/decide.rs:1302 | parched |
+| systems/decide.rs:1304 | exhausted |
+| systems/decide.rs:1306 | cold in their sleep |
+| systems/decide.rs:1308 | freezing |
+| systems/decide.rs:1310 | a pressing need |
+| systems/decide.rs:1325 | {}h {:02}m from now |
+| systems/decide.rs:1332 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1337 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1342 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1382 | set out to fish on the ice |
+| systems/decide.rs:1383 | though afraid of it, with nothing else to eat |
+| systems/decide.rs:1454 | found |
+| systems/decide.rs:1456 | wet_route_rejected |
+| systems/decide.rs:1458 | no_path |
+| systems/decide.rs:1485 | wet_route_rejected |
+| systems/decide.rs:1487 | no path |
+| systems/decide.rs:1596 | the stores are ours |
+| systems/decide.rs:1811 | failed |
+| systems/decide.rs:1811 | no wood source remains |
+| systems/decide.rs:1823 | work busy |
+| systems/decide.rs:1825 | work not planned |
+| systems/decide.rs:1827 | working |
+| systems/decide.rs:1887 | found |
+| systems/decide.rs:1887 | no_path |
+| systems/decide.rs:1892 | no path |
+| systems/decide.rs:1902 | started |
+| systems/decide.rs:2000 | ran toward {name}'s cry |
+| systems/decide.rs:2002 | their child cried out |
+| systems/decide.rs:2004 | someone dear to them cried out |
+| systems/decide.rs:2525 | no way there they know of |
+| systems/decide.rs:2527 | in the flood's way |
+| systems/decide.rs:2533 | found no way there lately |
+| systems/decide.rs:2721 | recent failed approach |
+| systems/decide.rs:2722 | the ground there is under water |
+| systems/decide.rs:2723 | someone else is already at it |
+| systems/decide.rs:2726 | off work since they broke down |
+| systems/decide.rs:2728 | weighs nothing now |
+| systems/decide.rs:2757 | target |
+| systems/decide.rs:2757 | aim |
+| systems/decide.rs:2757 | belief |
+| systems/decide.rs:2758 | duration_ticks |
+| systems/decide.rs:2758 | risk |
+| systems/decide.rs:2758 | rejected |
+| systems/decide.rs:2759 | base |
+| systems/decide.rs:2759 | emotion |
+| systems/decide.rs:2759 | gate |
+| systems/decide.rs:2759 | learned |
+| systems/decide.rs:2759 | fear |
+| systems/decide.rs:2760 | mood |
+| systems/decide.rs:2760 | temperament |
+| systems/decide.rs:2760 | vocation |
+| systems/decide.rs:2760 | terms |
+| systems/decide.rs:2760 | recall |
+| systems/decide.rs:4225 | hunger |
+| systems/decide.rs:4230 | thirst |
+| systems/decide.rs:4235 | tiredness |
+| systems/decide.rs:4240 | days of food in store |
+| systems/decide.rs:4246 | exposed to rain |
+| systems/decide.rs:4248 | night near with no bed or roof |
+| systems/decide.rs:4254 | arrival urge |
+| systems/decide.rs:4259 | leisure weight |
+| systems/decide.rs:4268 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -3989,20 +3990,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs:718 | robbed |
 | systems/expedition.rs:718 | hurt |
 | systems/expedition.rs:749 | the road to {site_name} |
-| systems/feel.rs:282 | born |
-| systems/feel.rs:282 | joined |
-| systems/feel.rs:282 | recovered |
-| systems/feel.rs:282 | returned |
-| systems/feel.rs:282 | came_back |
-| systems/feel.rs:282 | paired |
-| systems/feel.rs:285 | raided |
-| systems/feel.rs:285 | strangers_sighted |
-| systems/feel.rs:285 | besieged |
-| systems/feel.rs:285 | captured |
-| systems/feel.rs:285 | rose |
-| systems/feel.rs:288 | breached |
-| systems/feel.rs:288 | cavern_found |
-| systems/feel.rs:288 | shifted |
+| systems/feel.rs:287 | born |
+| systems/feel.rs:287 | joined |
+| systems/feel.rs:287 | recovered |
+| systems/feel.rs:287 | returned |
+| systems/feel.rs:287 | came_back |
+| systems/feel.rs:287 | paired |
+| systems/feel.rs:290 | raided |
+| systems/feel.rs:290 | strangers_sighted |
+| systems/feel.rs:290 | besieged |
+| systems/feel.rs:290 | captured |
+| systems/feel.rs:290 | rose |
+| systems/feel.rs:293 | breached |
+| systems/feel.rs:293 | cavern_found |
+| systems/feel.rs:293 | shifted |
 | systems/hazards.rs:242 | spread |
 | systems/hazards.rs:265 | spreading to the houses |
 | systems/hazards.rs:388 | roof |
@@ -4040,9 +4041,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:649 | bled out |
 | systems/health.rs:652 | fever |
 | systems/health.rs:727 | taken to save them |
-| systems/health.rs:764 | a made limb |
-| systems/health.rs:766 | a wooden leg |
-| systems/health.rs:768 | a wooden hand |
+| systems/health.rs:779 | a made limb |
+| systems/health.rs:781 | a wooden leg |
+| systems/health.rs:783 | a wooden hand |
 | systems/learn.rs:407 | from watching {dname} |
 | systems/life.rs:133 | worn out |
 | systems/life.rs:189 | worn |
@@ -4244,25 +4245,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:87 | rotted |
 | systems/spoil.rs:99 | {n} {k} |
-| systems/strain.rs:468 | hunger |
-| systems/strain.rs:469 | thirst |
-| systems/strain.rs:470 | weariness |
-| systems/strain.rs:471 | cold |
-| systems/strain.rs:472 | loneliness |
-| systems/strain.rs:473 | discomfort |
-| systems/strain.rs:685 | hunger |
-| systems/strain.rs:723 | from {} |
-| systems/strain.rs:727 | because they were {} |
-| systems/strain.rs:731 | from {n} |
-| systems/strain.rs:810 | eaten in a binge |
-| systems/strain.rs:884 | set by {name} in a rage |
-| systems/strain.rs:981 | wondered where {who} is |
-| systems/strain.rs:982 | the rest of the party is not here |
-| systems/strain.rs:1005 | starting a fight |
-| systems/strain.rs:1054 | in a fight |
-| systems/strain.rs:1079 | in a fight |
-| systems/strain.rs:1149 | {}'s {} |
-| systems/strain.rs:1191 | breaking the {label} |
+| systems/strain.rs:491 | hunger |
+| systems/strain.rs:492 | thirst |
+| systems/strain.rs:493 | weariness |
+| systems/strain.rs:494 | cold |
+| systems/strain.rs:495 | loneliness |
+| systems/strain.rs:496 | discomfort |
+| systems/strain.rs:708 | hunger |
+| systems/strain.rs:746 | from {} |
+| systems/strain.rs:750 | because they were {} |
+| systems/strain.rs:754 | from {n} |
+| systems/strain.rs:833 | eaten in a binge |
+| systems/strain.rs:907 | set by {name} in a rage |
+| systems/strain.rs:1004 | wondered where {who} is |
+| systems/strain.rs:1005 | the rest of the party is not here |
+| systems/strain.rs:1028 | starting a fight |
+| systems/strain.rs:1077 | in a fight |
+| systems/strain.rs:1102 | in a fight |
+| systems/strain.rs:1172 | {}'s {} |
+| systems/strain.rs:1214 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -4490,84 +4491,85 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:408 | day_drinking_min |
 | view/alive.rs:409 | day_drinking_max |
 | view/alive.rs:410 | day_drinking_spread |
-| view/alive.rs:714 | mood_hi |
-| view/alive.rs:715 | mood_clamped |
-| view/alive.rs:716 | grief_drop_10d |
-| view/alive.rs:717 | standing_share |
-| view/alive.rs:718 | work_share |
-| view/alive.rs:719 | ties_saturated |
-| view/alive.rs:720 | ties_frozen |
-| view/alive.rs:1329 | mood_hi |
-| view/alive.rs:1329 | mood_clamped |
-| view/alive.rs:1330 | work_share |
-| view/alive.rs:1330 | standing_share |
-| view/alive.rs:1331 | grief_drop_10d |
-| view/alive.rs:1332 | ties_saturated |
-| view/alive.rs:1333 | ties_frozen |
-| view/alive.rs:1486 | mood_median |
-| view/alive.rs:1487 | mood_p10 |
-| view/alive.rs:1488 | mood_hi |
-| view/alive.rs:1489 | mood_lo |
-| view/alive.rs:1490 | mood_clamped |
-| view/alive.rs:1491 | mood_spread |
-| view/alive.rs:1492 | mood_p25 |
-| view/alive.rs:1493 | mood_p75 |
-| view/alive.rs:1494 | mood_below_m03 |
-| view/alive.rs:1495 | mood_term_needs |
-| view/alive.rs:1496 | mood_term_recent |
-| view/alive.rs:1497 | mood_term_long |
-| view/alive.rs:1498 | mood_term_thoughts |
-| view/alive.rs:1499 | mood_term_temperament |
-| view/alive.rs:1500 | standing_share |
-| view/alive.rs:1501 | unreadable_share |
-| view/alive.rs:1502 | work_share |
-| view/alive.rs:1503 | talk_share |
-| view/alive.rs:1504 | child_standing_share |
-| view/alive.rs:1505 | child_unreadable_share |
-| view/alive.rs:1506 | child_work_share |
-| view/alive.rs:1507 | child_talk_share |
-| view/alive.rs:1508 | adult_standing_share |
-| view/alive.rs:1509 | adult_unreadable_share |
-| view/alive.rs:1510 | adult_work_share |
-| view/alive.rs:1511 | adult_talk_share |
-| view/alive.rs:1512 | day_distance |
-| view/alive.rs:1513 | act_entropy_sd |
-| view/alive.rs:1515 | ties_saturated |
-| view/alive.rs:1519 | ties_hostile |
-| view/alive.rs:1522 | ties_frozen |
-| view/alive.rs:1523 | ties_frozen_max_days |
-| view/alive.rs:1525 | ties_to_dead_share |
-| view/alive.rs:1528 | grief_drop_2d |
-| view/alive.rs:1529 | grief_drop_10d |
-| view/alive.rs:1530 | grief_days |
-| view/alive.rs:1531 | grief_n |
-| view/alive.rs:1532 | cause_repeat |
-| view/alive.rs:1533 | lesson_ignored |
-| view/alive.rs:1534 | ice_deaths |
-| view/alive.rs:1535 | ice_witnesses |
-| view/alive.rs:1536 | ice_witness_return |
-| view/alive.rs:1537 | ice_witness_before |
-| view/alive.rs:1538 | ice_fish |
-| view/alive.rs:1539 | glance_major_n |
-| view/alive.rs:1540 | glance_missed_major |
-| view/alive.rs:1541 | feed_lines_day |
-| view/alive.rs:1542 | feed_folded_day |
-| view/alive.rs:1545 | glance_missed_major_died |
-| view/alive.rs:1546 | glance_missed_major_captured |
-| view/alive.rs:1547 | glance_missed_major_broke |
-| view/alive.rs:1548 | glance_missed_major_exiled |
-| view/alive.rs:1549 | glance_missed_major_born |
-| view/alive.rs:1550 | glance_missed_major_paired |
-| view/alive.rs:1551 | glance_missed_major_returned |
-| view/alive.rs:1555 | work_top_family_share |
-| view/alive.rs:1556 | work_top_family_n |
-| view/alive.rs:1559 | day_people |
-| view/alive.rs:1564 | want_hours |
-| view/alive.rs:1565 | want_lift_share |
-| view/alive.rs:1671 | children |
-| view/alive.rs:1676 | adults |
-| view/alive.rs:1697 | {name}_bottom |
-| view/alive.rs:1699 | {name}_top |
+| view/alive.rs:720 | mood_hi |
+| view/alive.rs:721 | mood_clamped |
+| view/alive.rs:722 | grief_drop_10d |
+| view/alive.rs:723 | standing_share |
+| view/alive.rs:724 | work_share |
+| view/alive.rs:725 | ties_saturated |
+| view/alive.rs:726 | ties_frozen |
+| view/alive.rs:1368 | mood_hi |
+| view/alive.rs:1368 | mood_clamped |
+| view/alive.rs:1369 | work_share |
+| view/alive.rs:1369 | standing_share |
+| view/alive.rs:1370 | grief_drop_10d |
+| view/alive.rs:1371 | ties_saturated |
+| view/alive.rs:1372 | ties_frozen |
+| view/alive.rs:1536 | mood_median |
+| view/alive.rs:1537 | mood_p10 |
+| view/alive.rs:1538 | mood_hi |
+| view/alive.rs:1539 | mood_lo |
+| view/alive.rs:1540 | mood_clamped |
+| view/alive.rs:1541 | mood_spread |
+| view/alive.rs:1542 | mood_p25 |
+| view/alive.rs:1543 | mood_p75 |
+| view/alive.rs:1544 | mood_below_m03 |
+| view/alive.rs:1545 | mood_term_needs |
+| view/alive.rs:1546 | mood_term_recent |
+| view/alive.rs:1547 | mood_term_long |
+| view/alive.rs:1548 | mood_term_thoughts |
+| view/alive.rs:1549 | mood_term_temperament |
+| view/alive.rs:1550 | standing_share |
+| view/alive.rs:1551 | unreadable_share |
+| view/alive.rs:1552 | work_share |
+| view/alive.rs:1553 | talk_share |
+| view/alive.rs:1554 | child_standing_share |
+| view/alive.rs:1555 | child_unreadable_share |
+| view/alive.rs:1556 | child_work_share |
+| view/alive.rs:1557 | child_talk_share |
+| view/alive.rs:1558 | adult_standing_share |
+| view/alive.rs:1559 | adult_unreadable_share |
+| view/alive.rs:1560 | adult_work_share |
+| view/alive.rs:1561 | adult_talk_share |
+| view/alive.rs:1562 | day_distance |
+| view/alive.rs:1563 | act_entropy_sd |
+| view/alive.rs:1565 | ties_saturated |
+| view/alive.rs:1569 | ties_hostile |
+| view/alive.rs:1572 | ties_frozen |
+| view/alive.rs:1573 | ties_frozen_max_days |
+| view/alive.rs:1575 | ties_to_dead_share |
+| view/alive.rs:1578 | grief_drop_2d |
+| view/alive.rs:1579 | grief_drop_10d |
+| view/alive.rs:1580 | grief_days |
+| view/alive.rs:1581 | grief_n |
+| view/alive.rs:1582 | cause_repeat |
+| view/alive.rs:1583 | lesson_ignored |
+| view/alive.rs:1584 | ice_deaths |
+| view/alive.rs:1585 | ice_witnesses |
+| view/alive.rs:1586 | ice_witness_return |
+| view/alive.rs:1587 | ice_witness_before |
+| view/alive.rs:1588 | ice_fish |
+| view/alive.rs:1589 | glance_major_n |
+| view/alive.rs:1590 | glance_missed_major |
+| view/alive.rs:1591 | glance_eventful |
+| view/alive.rs:1592 | feed_lines_day |
+| view/alive.rs:1593 | feed_folded_day |
+| view/alive.rs:1596 | glance_missed_major_died |
+| view/alive.rs:1597 | glance_missed_major_captured |
+| view/alive.rs:1598 | glance_missed_major_broke |
+| view/alive.rs:1599 | glance_missed_major_exiled |
+| view/alive.rs:1600 | glance_missed_major_born |
+| view/alive.rs:1601 | glance_missed_major_paired |
+| view/alive.rs:1602 | glance_missed_major_returned |
+| view/alive.rs:1606 | work_top_family_share |
+| view/alive.rs:1607 | work_top_family_n |
+| view/alive.rs:1610 | day_people |
+| view/alive.rs:1615 | want_hours |
+| view/alive.rs:1616 | want_lift_share |
+| view/alive.rs:1722 | children |
+| view/alive.rs:1727 | adults |
+| view/alive.rs:1748 | {name}_bottom |
+| view/alive.rs:1750 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
@@ -7186,7 +7188,7 @@ row. Policy and counts: ASSETS.md.
 
 #### godot/assets/people/
 
-<details><summary>2143 files (click to open)</summary>
+<details><summary>1763 files (click to open)</summary>
 
 | file | pixels | layout | generator |
 |---|---|---|---|
@@ -7198,12 +7200,6 @@ row. Policy and counts: ASSETS.md.
 | body_amphibious_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_below_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_digitigrade_tail_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7230,16 +7226,8 @@ row. Policy and counts: ASSETS.md.
 | body_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_holm_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_holm_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_holm_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7260,12 +7248,6 @@ row. Policy and counts: ASSETS.md.
 | body_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| body_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | body_skarri_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_skarri_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | body_skarri_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7326,10 +7308,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_apron_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7344,12 +7322,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_apron_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_apron_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_apron_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7398,10 +7370,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_cloak_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7416,12 +7384,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_cloak_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_cloak_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_cloak_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7470,10 +7432,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_coat_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7488,12 +7446,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_coat_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_coat_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_coat_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7542,10 +7494,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_dress_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7560,12 +7508,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_dress_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_dress_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_dress_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7614,10 +7556,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_robe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7632,12 +7570,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_robe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_robe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_robe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7686,10 +7618,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_tunic_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7704,12 +7632,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_tunic_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_tunic_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_tunic_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7758,10 +7680,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_vest_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7776,12 +7694,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_vest_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_vest_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_vest_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7830,10 +7742,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_workshirt_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7848,12 +7756,6 @@ row. Policy and counts: ASSETS.md.
 | clothing_workshirt_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| clothing_workshirt_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | clothing_workshirt_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7902,10 +7804,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_axe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7920,12 +7818,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_axe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_axe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_axe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7974,10 +7866,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_basket_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -7992,12 +7880,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_basket_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_basket_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_basket_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8046,10 +7928,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_bucket_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8064,12 +7942,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_bucket_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bucket_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bucket_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8118,10 +7990,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_bundle_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8136,12 +8004,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_bundle_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_bundle_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_bundle_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8190,10 +8052,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_hoe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8208,12 +8066,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_hoe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_hoe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_hoe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8262,10 +8114,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_pickaxe_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8280,12 +8128,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_pickaxe_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_pickaxe_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_pickaxe_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8334,10 +8176,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_sack_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8352,12 +8190,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_sack_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_sack_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_sack_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8406,10 +8238,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_spear_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8424,12 +8252,6 @@ row. Policy and counts: ASSETS.md.
 | equipment_spear_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| equipment_spear_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | equipment_spear_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8478,10 +8300,6 @@ row. Policy and counts: ASSETS.md.
 | hair_01_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8496,12 +8314,6 @@ row. Policy and counts: ASSETS.md.
 | hair_01_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_01_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_01_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8550,10 +8362,6 @@ row. Policy and counts: ASSETS.md.
 | hair_02_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8568,12 +8376,6 @@ row. Policy and counts: ASSETS.md.
 | hair_02_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_02_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_02_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8622,10 +8424,6 @@ row. Policy and counts: ASSETS.md.
 | hair_03_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8640,12 +8438,6 @@ row. Policy and counts: ASSETS.md.
 | hair_03_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_03_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_03_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8694,10 +8486,6 @@ row. Policy and counts: ASSETS.md.
 | hair_04_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8712,12 +8500,6 @@ row. Policy and counts: ASSETS.md.
 | hair_04_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_04_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_04_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8766,10 +8548,6 @@ row. Policy and counts: ASSETS.md.
 | hair_05_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8784,12 +8562,6 @@ row. Policy and counts: ASSETS.md.
 | hair_05_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_05_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_05_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8838,10 +8610,6 @@ row. Policy and counts: ASSETS.md.
 | hair_06_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8856,12 +8624,6 @@ row. Policy and counts: ASSETS.md.
 | hair_06_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_06_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_06_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8910,10 +8672,6 @@ row. Policy and counts: ASSETS.md.
 | hair_07_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8928,12 +8686,6 @@ row. Policy and counts: ASSETS.md.
 | hair_07_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_07_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_07_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -8982,10 +8734,6 @@ row. Policy and counts: ASSETS.md.
 | hair_08_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9000,12 +8748,6 @@ row. Policy and counts: ASSETS.md.
 | hair_08_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_08_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_08_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9054,10 +8796,6 @@ row. Policy and counts: ASSETS.md.
 | hair_09_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9072,12 +8810,6 @@ row. Policy and counts: ASSETS.md.
 | hair_09_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_09_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_09_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9126,10 +8858,6 @@ row. Policy and counts: ASSETS.md.
 | hair_10_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9144,12 +8872,6 @@ row. Policy and counts: ASSETS.md.
 | hair_10_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| hair_10_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9170,96 +8892,6 @@ row. Policy and counts: ASSETS.md.
 | hair_10_winged_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_winged_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | hair_10_winged_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_amphibious_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_1_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_2_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_below_3_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_murrow_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_screeling_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_1_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_2_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| marks_skarri_3_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_amphibious_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_amphibious_average_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_amphibious_broad_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9288,10 +8920,6 @@ row. Policy and counts: ASSETS.md.
 | overlay_bandage_hollin_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_hollin_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_huge_biped_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_huge_biped_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_huge_biped_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_murrow_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9306,12 +8934,6 @@ row. Policy and counts: ASSETS.md.
 | overlay_bandage_seamfolk_broad_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_seamfolk_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_seamfolk_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_average_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_average_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_broad_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_broad_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_slim_adult.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
-| overlay_bandage_serpentine_slim_child.png | 4608x384 | 144 columns x 12 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_slim_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_slim_child.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
 | overlay_bandage_small_biped_average_adult.png | 2304x192 | 72 columns x 6 rows (rows S, W, E, N) | tools/art/people.py |
@@ -9757,74 +9379,75 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 23 | expedition | `expedition::step` | caravans form, leave, travel in day-steps, return (hourly) |
 | 24 | journeys | `crate::journeys::step` | away on their own and back, still one of them (#347) |
 | 25 | threats | `crate::threat::step` | hungry places beyond the valley, and the bands they send |
-| 26 | work_sweep | `work::sweep` | execute work plans; lease sweep; designation effects |
-| 27 | perceive | `perceive::step` | local perception into knowledge (striped) |
-| 28 | needs | `needs::step` | needs decay by activity |
-| 29 | initiative | `crate::initiative::step` |  |
-| 30 | cooperation | `crate::cooperation::step` |  |
-| 31 | decide | `decide::step` | idle agents score goals from needs × traits × knowledge and commit |
-| 32 | act | `act::step` | carry out the committed activity (eat, sleep, forage, talk, loiter) |
-| 33 | animals | `animals::step` | wildlife: graze, flee, hunt, breed |
-| 34 | livestock | `crate::livestock::step` | the herd grows (#285) |
-| 35 | traps | `crate::traps::step` | snares take game, or a stranger by the leg (#316) |
-| 36 | movement | `movement::step` | agents follow their paths, one tile per step cost |
-| 37 | paths | `crate::paths::step` | ground walked often wears to a path (#84) |
-| 38 | searches | `crate::opening::resolve_pending_searches` | whoever went looking has arrived, or given up |
-| 39 | reunions | `crate::opening::reunite` | the lost and the party meeting by sight |
-| 40 | life | `life::step` | pairing, births, aging, death |
-| 41 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
-| 42 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
-| 43 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
-| 44 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
-| 45 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
-| 46 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
-| 47 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
-| 48 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
-| 49 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
-| 50 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
-| 51 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
-| 52 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
-| 53 | culture | `culture::step` | customs form, spread, are observed, fade |
-| 54 | legend | `crate::legend::step` |  |
-| 55 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
-| 56 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
-| 57 | arms | `arms::step` | spears and armour taken up when strangers threaten |
-| 58 | moods | `moods::step` | fey moods taken and passed |
-| 59 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
-| 60 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
-| 61 | underground | `crate::underground::step` | light below, the dark, the burrower |
-| 62 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
-| 63 | thin | `crate::thin::step` | the thin place at the portal stone |
-| 64 | lore | `crate::lore::step` |  |
-| 65 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
-| 66 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
-| 67 | spoil | `spoil::step` | food left lying goes off |
-| 68 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
-| 69 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
-| 70 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
-| 71 | fate | `crate::fate::step` | how each community is faring (#353) |
-| 72 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
-| 73 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
-| 74 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
-| 75 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
-| 76 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
-| 77 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
-| 78 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
-| 79 | feel_observe | `feel::observe` | events felt by those they touch |
-| 80 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
-| 81 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 82 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 83 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 84 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 85 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 86 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 87 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 88 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 89 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 90 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 91 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 92 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 93 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 26 | homecoming | `strain::come_home` | those back on the map grieve kin who died meanwhile (OST-227) |
+| 27 | work_sweep | `work::sweep` | execute work plans; lease sweep; designation effects |
+| 28 | perceive | `perceive::step` | local perception into knowledge (striped) |
+| 29 | needs | `needs::step` | needs decay by activity |
+| 30 | initiative | `crate::initiative::step` |  |
+| 31 | cooperation | `crate::cooperation::step` |  |
+| 32 | decide | `decide::step` | idle agents score goals from needs × traits × knowledge and commit |
+| 33 | act | `act::step` | carry out the committed activity (eat, sleep, forage, talk, loiter) |
+| 34 | animals | `animals::step` | wildlife: graze, flee, hunt, breed |
+| 35 | livestock | `crate::livestock::step` | the herd grows (#285) |
+| 36 | traps | `crate::traps::step` | snares take game, or a stranger by the leg (#316) |
+| 37 | movement | `movement::step` | agents follow their paths, one tile per step cost |
+| 38 | paths | `crate::paths::step` | ground walked often wears to a path (#84) |
+| 39 | searches | `crate::opening::resolve_pending_searches` | whoever went looking has arrived, or given up |
+| 40 | reunions | `crate::opening::reunite` | the lost and the party meeting by sight |
+| 41 | life | `life::step` | pairing, births, aging, death |
+| 42 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
+| 43 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
+| 44 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
+| 45 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
+| 46 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
+| 47 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
+| 48 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
+| 49 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
+| 50 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
+| 51 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
+| 52 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
+| 53 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
+| 54 | culture | `culture::step` | customs form, spread, are observed, fade |
+| 55 | legend | `crate::legend::step` |  |
+| 56 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
+| 57 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
+| 58 | arms | `arms::step` | spears and armour taken up when strangers threaten |
+| 59 | moods | `moods::step` | fey moods taken and passed |
+| 60 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
+| 61 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
+| 62 | underground | `crate::underground::step` | light below, the dark, the burrower |
+| 63 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
+| 64 | thin | `crate::thin::step` | the thin place at the portal stone |
+| 65 | lore | `crate::lore::step` |  |
+| 66 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
+| 67 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
+| 68 | spoil | `spoil::step` | food left lying goes off |
+| 69 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
+| 70 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
+| 71 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
+| 72 | fate | `crate::fate::step` | how each community is faring (#353) |
+| 73 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
+| 74 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
+| 75 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
+| 76 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
+| 77 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
+| 78 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
+| 79 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
+| 80 | feel_observe | `feel::observe` | events felt by those they touch |
+| 81 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
+| 82 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 83 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 84 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 85 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 86 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 87 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 88 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 89 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 90 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 91 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 92 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 93 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 94 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 

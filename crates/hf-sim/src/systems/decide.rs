@@ -113,6 +113,48 @@ enum Goal {
     GiveFood(AgentId, crate::ids::ItemId, TilePos),
 }
 
+impl Goal {
+    /// OST-1544: which goals count as leisure for the unsecured gate. Exhaustive and
+    /// wildcard-free, so a goal added later must be classified here or the build fails; the
+    /// old list in `choose` silently gave any new goal full weight. Chores and grave visits
+    /// stay leisure (#415, OST-308, OST-217); the rest is work or need, gated at full weight.
+    fn is_leisure(&self) -> bool {
+        match self {
+            Goal::Talk(..)
+            | Goal::Wander(_)
+            | Goal::Loiter
+            | Goal::Gather(_)
+            | Goal::VisitGrave(..)
+            | Goal::StudyThin(_)
+            | Goal::Chore(..)
+            | Goal::Study(..) => true,
+            Goal::Search(..)
+            | Goal::EatItem(..)
+            | Goal::Forage(_)
+            | Goal::SleepBed(..)
+            | Goal::SleepHere
+            | Goal::SleepUnder(_)
+            | Goal::Seek(_)
+            | Goal::Investigate(..)
+            | Goal::Revisit(_)
+            | Goal::Stock(_)
+            | Goal::Work(_)
+            | Goal::Warm(_)
+            | Goal::Respond(..)
+            | Goal::Flee(_)
+            | Goal::Tend(..)
+            | Goal::Confront(..)
+            | Goal::Welcome(..)
+            | Goal::Avenge(..)
+            | Goal::Drink(..)
+            | Goal::Watch(_)
+            | Goal::Tell(..)
+            | Goal::Answer(..)
+            | Goal::GiveFood(..) => false,
+        }
+    }
+}
+
 /// A chore someone takes up without an order (OST-308, D29). Append-only.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ChoreKind {
@@ -2537,16 +2579,12 @@ fn choose(
             _ => m,
         }
     };
-    let gate = |g: &Goal| match g {
-        Goal::Talk(..)
-        | Goal::Wander(_)
-        | Goal::Loiter
-        | Goal::Gather(_)
-        | Goal::VisitGrave(..)
-        | Goal::StudyThin(_)
-        | Goal::Chore(..)
-        | Goal::Study(..) => leisure,
-        _ => 1.0,
+    let gate = |g: &Goal| {
+        if g.is_leisure() {
+            leisure
+        } else {
+            1.0
+        }
     };
     // Food others are already set on is not a choice (#553): see `spoken_for`.
     let (picked, eaten) = spoken_for(w, i);
@@ -3989,8 +4027,8 @@ fn choose(
                 crate::work::DesignationKind::Mine => {
                     0.6 + a.skills.level(crate::mind::Skill::Mining) / 20.0
                 }
-                crate::work::DesignationKind::Cook => {
-                    0.6 + a.skills.level(crate::mind::Skill::Cooking) / 20.0
+                crate::work::DesignationKind::Cook | crate::work::DesignationKind::Craft(_) => {
+                    0.6 + a.skills.level(super::work::skill_for(d.kind)) / 20.0
                 }
                 crate::work::DesignationKind::Sow | crate::work::DesignationKind::Harvest => {
                     0.6 + a.skills.level(crate::mind::Skill::Farming) / 20.0
@@ -4338,4 +4376,59 @@ pub(crate) fn suitable(w: &World, i: usize, other: AgentId) -> bool {
                 && m.subject == Subject::Person(other)
                 && now.saturating_sub(m.tick) < 4 * TICKS_PER_HOUR
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// OST-1544: the leisure rule names every goal, with no wildcard. The exhaustive match in
+    /// `is_leisure` is the compile-time guard; this pins the intended classification so a chore
+    /// or a grave visit can never quietly lose its leisure weight, and nothing else gains it.
+    /// Secured and unsecured choices both run through this gate in the digest runs.
+    #[test]
+    fn is_leisure_classifies_every_goal() {
+        let at = TilePos::new(0, 0, 2);
+        let leisure = [
+            Goal::Talk(AgentId(1), at),
+            Goal::Wander(at),
+            Goal::Loiter,
+            Goal::Gather(at),
+            Goal::VisitGrave(at, AgentId(1)),
+            Goal::StudyThin(at),
+            Goal::Chore(ChoreKind::Mend(StructureId(1)), at),
+            Goal::Study(crate::ids::ItemId(1), at),
+        ];
+        let work_or_need = [
+            Goal::Search(None, at),
+            Goal::EatItem(crate::ids::ItemId(1), at),
+            Goal::Forage(at),
+            Goal::SleepBed(StructureId(1), at),
+            Goal::SleepHere,
+            Goal::SleepUnder(at),
+            Goal::Seek(at),
+            Goal::Investigate(at, crate::experience::Response::Observe),
+            Goal::Revisit(at),
+            Goal::Stock(at),
+            Goal::Work(crate::work::DesignationId(1)),
+            Goal::Warm(at),
+            Goal::Respond(at, crate::mind::Technique::BeatFlames),
+            Goal::Flee(at),
+            Goal::Tend(AgentId(1), at),
+            Goal::Confront(AgentId(1), at),
+            Goal::Welcome(1, at),
+            Goal::Avenge(AgentId(1), at),
+            Goal::Drink(at, crate::water::DrinkSource::Hearth(at)),
+            Goal::Watch(at),
+            Goal::Tell(AgentId(1), at),
+            Goal::Answer(AgentId(1), at),
+            Goal::GiveFood(AgentId(1), crate::ids::ItemId(1), at),
+        ];
+        for g in leisure {
+            assert!(g.is_leisure(), "{g:?} counts as leisure");
+        }
+        for g in work_or_need {
+            assert!(!g.is_leisure(), "{g:?} is not leisure");
+        }
+    }
 }

@@ -18,6 +18,79 @@ each able adult. The hunger a traveller comes home with is still a flat cost.
 one day out and three days out and counts what is left.
 `a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
 packed with plenty, a little and nothing to spare.
+## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
+
+The morning `limbs` pass fitted a wooden limb whenever someone of the patient's
+community knew carpentry and any plank or log lay on the ground anywhere in the
+world. The carpenter could be asleep. The wood could be a storied thing, one
+leased for a job, one kept in a household's chest, or stock lying at another
+people's home. The carpenter must now be awake (as the healer in #405: any
+awake one of the community, wherever they are in the valley), and the wood
+must be what `take_items` counts as a community's stock: on the ground within
+eighteen tiles of its home, with no story, no lease and no keeper. A patient
+who cannot be fitted yet changes nothing, records nothing and is looked at again
+at the next morning's pass. No saved state changes, so saves load as before; a
+world that fitted a limb from far wood or by a sleeping carpenter now fits it
+later, or not at all, and its digest differs from there on.
+
+`tests/limbs.rs` lays down one kind of wrong wood or wrong carpenter at a time
+(asleep, a far plank, one five levels up, storied, leased, kept by a person,
+kept by a house) and checks that no `LimbMade` is chronicled and the plank is
+left; a control keeps the fitting by an awake carpenter from a plank or a log at
+home; and a patient who waits is fitted on the first morning it can be, once.
+
+## 2026-12-17 — A fear of the ice holds back enough to meet its own requirement (#120, D144)
+
+A person who saw a neighbour go through the ice weighed an ice-fishing order at
+`1 - 0.7 * fear`, which at the fear a witness forms (0.55) is x0.615. The
+requirement behind it (#120, the test `seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`)
+is that they go out on the ice on at most 40% as many mornings as they would
+without the fear. Over 48 seeds that held in 12: the median world gave 0.52, and
+the test passed on `main` only because seed 0 happens to land at 0.38. Any change
+that moved the world a little could fail it.
+
+The weight is now 1.15, so the same fear weighs x0.3675. The floor of 0.3 and the
+opening for the starving are unchanged. Across 48 to 57 seeds the number of worlds
+over 0.40 and the median ratio were:
+
+| weight | worlds over 0.40 | median |
+|---|---|---|
+| 0.7 (before) | 36 of 48 | 0.52 |
+| 1.0 | 17 of 50 | 0.34 |
+| 1.05 | 15 of 53 | 0.31 |
+| 1.10 | 9 of 53 | 0.20 |
+| 1.15 | 3 of 50 | 0.21 |
+| 1.20 | 2 of 55 | 0.13 |
+| 1.3 | 0 of 57 | 0.08 |
+
+Past 1.2 the witness all but stops fishing on the ice. The two tests that pinned
+x0.615 now pin x0.3675. A game with ice fishing plays differently from this change on.
+
+## 2026-12-17 — Kin away from the valley grieve when they come home (OST-227, #313)
+
+A death was grieved only by kin on the map at that moment. A partner, child or
+parent on a journey, with a caravan, carried off or gone below took no loss from
+it, then or later, and a widowed traveller could pair again the next morning.
+The death is now held for them, and a new `homecoming` stage, run after those
+that bring people back, grieves for it by the same code as for those at home:
+the bereavement, the thoughts, the memory and the feeling. The loss counts from
+the day they are home. A save with a death waiting differs in its digest; older
+saves load with none, so a death missed before this stays missed.
+
+`tests/away_grief.rs` takes each way home in turn, checks that late grief
+matches grief at home, and saves and loads a death not yet heard.
+## 2026-12-16 — A camera sample counts as landing on the story (OST-161)
+
+The alive report had no number for how often the camera's glance landed
+where something notable had just happened. `AliveTally` now keeps events of
+Notable or above with a place for one game hour, and each camera sample counts
+as eventful when one of them is still inside the frame. `report()` reads
+`glance_eventful`: the share of samples that landed on the story, 0.0 with no
+sample taken.
+
+`glance_sees_a_fresh_event` in `tests/alive_report.rs` samples three times:
+once inside the frame and hour, once past the hour, and once on an event outside
+the frame; the share reads 1/3.
 
 ## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
 
@@ -28,6 +101,51 @@ generation is tried as for any other unreadable save.
 
 `a_save_naming_an_unknown_recipe_is_refused` writes a good and a bad save and
 reads both back.
+## 2026-12-16 — Classify every goal for the leisure rule (OST-1544)
+
+The leisure gate in `choose` listed the goals that stay light while
+shelter is unsecured with a catch-all that gave every other goal full
+weight. A goal added later was silently work until someone remembered
+to classify it. `Goal::is_leisure` now names every variant with no
+wildcard, so a new goal must be classified here or the build fails.
+The set is unchanged: talk, wander, loiter, gather, grave visits, thin
+study, chores and study stay leisure; the rest keep full weight.
+
+`is_leisure_classifies_every_goal` pins the classification of every
+goal, so a chore or a grave visit can never quietly lose its leisure
+weight and nothing else gains it. Secured and unsecured choices both
+run through this gate.
+## 2026-12-16 — Remember which kinds of pastime someone has taken up (OST-1546)
+
+Nothing recorded which pastimes a person had taken up lately, so
+nothing could grow stale and a person could settle on one kind forever. Each
+person now carries a `Leisure` record: a tolerance per kind of pastime and the
+tick that kind was last taken up. An hour of a kind lifts its tolerance by 0.15
+up to 1; dawn lets every kind fall by 0.1, down to 0. The tolerance a kind has
+built up cuts its gain and fades, so a person drifts between kinds.
+
+The record is skipped while empty, so an old save and an idle person keep their
+digest; an old record loads with no tolerance and no prior use. Taking a pastime
+and paying it out stay on OST-286; this is the record they read and write.
+
+`an_hour_lifts_tolerance_and_the_cap_reduces_the_gain`,
+`people_and_kinds_stay_independent`,
+`dawn_fades_and_a_save_across_it_decreases_once` and `old_records_start_empty`
+cover the rise, the cap, the independence, the dawn fade across a save, and the
+empty old record.
+
+## 2026-12-16 — A fever no longer passes through walls and floors (#1454)
+
+The daily contagion roll chose the sick close by on distance alone, so a
+cough or a fever passed through a solid wall, or from one level to the next.
+A person now catches it only from someone on the same level with no solid
+tile on the sight line between them, within eight tiles as before. Shut
+doors block it as walls do. Sickness from the unburied dead still goes by
+distance.
+
+`a_fever_does_not_pass_through_walls_or_floors` runs the daily pass in 64
+worlds: the fever still passes in one room, and never through the wall or
+the floor.
 
 ## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
 
@@ -15474,3 +15592,18 @@ weight; `a_feeling_thought_names_its_object` fails without `about`.
 - The rendered click checklist holds Follow for longer than a refresh interval
   and checks that releasing it follows the person. The same checklist confirms
   the Load prompt before checking restore of the saved favourite.
+
+## 2026-12-14 — Match a craft order to the skill of its recipe (#1139)
+
+A trained cook made a poultice as slowly and poorly as a novice. The order,
+trade, quality and practice paths used Crafting for every bench recipe.
+Cooking now governs poultices, ale and berry wine. Construction governs
+dressing stone and making thatch. The same skill informs who can attempt
+an unknown recipe and the chance that the attempt succeeds. The trade IDs
+stay fixed. A catalog guard compares every recipe with both selection paths.
+
+Under the default policy, the decision to take a bench order also used
+Construction for every recipe. It now uses the same skill as the work itself,
+with the original scoring formula. A decision trace compares a novice,
+the relevant specialist and an unrelated specialist for poultices, planks
+and dressed stone.
