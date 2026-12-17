@@ -928,7 +928,7 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Hunt(_) | DesignationKind::Fish | DesignationKind::Snare => Skill::Animals,
         DesignationKind::Sow | DesignationKind::Harvest => Skill::Farming,
         DesignationKind::Cook => Skill::Cooking,
-        DesignationKind::Craft(_) => Skill::Crafting,
+        DesignationKind::Craft(id) => crate::work::recipes::recipe(id).skill,
         DesignationKind::Tend(_) => Skill::Cooking,
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
@@ -2005,7 +2005,7 @@ fn apply_effect(
         DesignationKind::Craft(r) => {
             // Inputs were consumed as they were delivered; make the output by the station.
             let rc = crate::work::recipes::recipe(r);
-            let skill = w.agents[i].skills.level(Skill::Crafting);
+            let skill = w.agents[i].skills.level(rc.skill);
             // One who does not know the craft is trying it (C70, design rule 3): the work
             // comes out only if the try works; else the materials are spoiled.
             let trying =
@@ -2018,7 +2018,7 @@ fn apply_effect(
                         .map(|(k, n)| format!("{n} {}", k.label()))
                         .collect::<Vec<_>>()
                         .join(" and ");
-                    crate::systems::crafts::tried(w, i, t, &spoiled)
+                    crate::systems::crafts::try_with_skill(w, i, t, rc.skill, &spoiled)
                 }
                 None => true,
             };
@@ -2141,7 +2141,7 @@ fn apply_effect(
                     tick,
                     rc.output.0 as u16,
                 );
-                w.agents[i].skills.practise(Skill::Crafting, 0.5);
+                w.agents[i].skills.practise(rc.skill, 0.5);
                 w.events.push(
                     tick,
                     Some(pos),

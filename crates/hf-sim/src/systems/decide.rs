@@ -4027,8 +4027,8 @@ fn choose(
                 crate::work::DesignationKind::Mine => {
                     0.6 + a.skills.level(crate::mind::Skill::Mining) / 20.0
                 }
-                crate::work::DesignationKind::Cook => {
-                    0.6 + a.skills.level(crate::mind::Skill::Cooking) / 20.0
+                crate::work::DesignationKind::Cook | crate::work::DesignationKind::Craft(_) => {
+                    0.6 + a.skills.level(super::work::skill_for(d.kind)) / 20.0
                 }
                 crate::work::DesignationKind::Sow | crate::work::DesignationKind::Harvest => {
                     0.6 + a.skills.level(crate::mind::Skill::Farming) / 20.0
