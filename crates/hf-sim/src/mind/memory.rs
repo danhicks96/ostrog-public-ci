@@ -1,8 +1,8 @@
 //! Memory. Short-term: a bounded ring of compact event records gathered while awake.
 //! Long-term: bounded, decaying memories with a valence and a strength, consolidated from
 //! the short-term ring at the end of a sleep. Memories bias choices (see `systems::decide`)
-//! and move relationships; details fade (strength decays) while attitudes persist (valence
-//! is kept as an average).
+//! and move relationships; details fade (strength decays with the days) while attitudes
+//! persist (valence is kept as an average).
 use crate::fmath::Det;
 
 use serde::{Deserialize, Serialize};
@@ -68,13 +68,19 @@ type Group = (f32, f32, Vec<EventId>);
 pub const SHORT_CAP: usize = 64;
 pub const LONG_CAP: usize = 48;
 pub const CONSOLIDATE_TOP: usize = 6;
-pub const DECAY_PER_SLEEP: f32 = 0.97;
+/// The share of its strength a long memory keeps from one wake to the next a game-day on. A
+/// nearer wake costs its share of that, a later one costs no more.
+pub const DECAY_PER_DAY: f32 = 0.97;
 pub const FORGET_BELOW: f32 = 0.05;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Memories {
     pub short: Vec<Record>,
     pub long: Vec<Memory>,
+    /// The tick the long memories last decayed. None until the first consolidation, and on a
+    /// save from before this was kept: the next one then takes one night's decay (OST-240).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    decayed: Option<u64>,
 }
 
 impl Memories {
@@ -174,8 +180,20 @@ impl Memories {
             touched += 1;
         }
         self.short.clear();
+        // By the time that has passed, not once a sleep: a nap takes only its share of a
+        // night (OST-240). Never more than one night's, though. Someone away for days (a
+        // journey, a captivity, years below the valley) has not slept in between, and has
+        // always lost just one night's decay at their next sleep; 0.97 for every day missed
+        // would erase the past of anyone gone for about 99 days.
+        let days = match self.decayed.replace(now) {
+            Some(then) => {
+                (now.saturating_sub(then) as f32 / crate::time::TICKS_PER_DAY as f32).min(1.0)
+            }
+            None => 1.0,
+        };
+        let keep = DECAY_PER_DAY.d_powf(days);
         for m in self.long.iter_mut() {
-            m.strength *= DECAY_PER_SLEEP;
+            m.strength *= keep;
         }
         self.long.retain(|m| m.strength >= FORGET_BELOW);
         if self.long.len() > LONG_CAP {
