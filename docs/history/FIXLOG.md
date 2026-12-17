@@ -1,5 +1,47 @@
 # Fix log
 
+## 2026-12-17 — Adapt two scene fixtures to the evening hearings (OST-521, #1386)
+
+- Symptom: with OST-521's evening hearings, two tests failed in CI (run
+  50149606820): `threats::the_watch_passes_round` on seed 7 (`[(Some(0), 3),
+  (Some(4), 3), (Some(9), 1), (Some(4), 2), (Some(116), 1), (Some(0), 4)]`) and
+  `alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 (no grief look
+  in day 10..11).
+- Cause: both pinned a single world's path, which shifted when the 18:05
+  instant judgement became an evening gathering. Simulation rules are
+  unchanged and behaved as designed in both:
+  - In seed 7's valley most adults end the day at rest 0.06-0.14 at the
+    21:00:29 call, below the 0.15 bar. Eleven different people kept the watch
+    over eight days and every call named the fit person who had watched least
+    lately, but only two to four people cleared the bar on a given night, so
+    the four sampled nights with a choice rotated between two of them.
+  - In seed 5101 the bereaved survivor (`mood` -1.0) started a fight on day 2
+    and was hurt (`body.needs_care()`). On `main` the 18:05 judgement pardoned
+    them (`judge_op` +0.01) and they stayed until day 11. Under OST-521 the
+    hearing let the injured survivor rest rather than calling them out; the
+    case sat on day 5 (`judge_op` -0.04, "to make amends"), and two more fights
+    led to exile on day 9 under the unchanged repeat-fighter rule. Exile ends
+    the grief curve (`leaving_the_community_stops_a_mourners_curve`). Across
+    seeds 1-8 every survivor supplies day-ten looks; seeds 1-6 all record 480
+    hourly looks (table below).
+- Fix: `the_watch_passes_round` pools the watchers on nights with a choice
+  across seeds 1-10 (at least three), keeps a per-seed floor of two when four
+  or more nights had a choice, and keeps the pooled OST-1314 guard that most
+  sampled nights have two or more fit. `a_bereaved_partner_is_measured` runs
+  seeds 1-6 in scoped threads (bit-identical under D55), checks the scene,
+  first-hour grief and first look in every world, requires a day-ten look in
+  the pooled curves, and prints the median of each world's figures (`grief_drop_2d`
+  1.041, `grief_drop_10d` 0.108, `grief_days` 6.23).
+
+| seed | grief_drop_2d | grief_drop_10d | grief_days |
+|---|---|---|---|
+| 1 | 0.581 | 0.058 | 3.17 |
+| 2 | 1.268 | 0.060 | 5.92 |
+| 3 | 1.037 | -0.114 | 6.54 |
+| 4 | 1.159 | 0.693 | 6.92 |
+| 5 | 0.058 | 0.157 | 0.00 |
+| 6 | 1.044 | 0.276 | 8.75 |
+
 ## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
 
 `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran
