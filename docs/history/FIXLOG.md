@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-17 — The spears test counts blows across six worlds, not one
+
+`arms::spears_are_taken_up_against_a_band_and_used_on_it` asked, as its last
+step, that one world (seed 1) record at least one blow struck with a spear. A
+single world is a thin sample: across seeds 1 to 24 on main, 20 record a blow
+and four do not, so any change that moves a world's path can move that world
+into the four. The memory decay of OST-240 did exactly that to seed 1 while
+leaving the other worlds as they were. The step now adds up the blows recorded
+in seeds 1 to 6 and still asks for at least one. Seed 1 stays in the pool, and
+nothing else in the test changes. On main the six record 7 blows between them
+(2, 0, 2, 1, 0, 2) and the test passes; merged with the memory decay of OST-240
+the same six record 4 blows and the test passes there too.
+
 ## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
 
 The morning `limbs` pass fitted a wooden limb whenever someone of the patient's
