@@ -5,6 +5,7 @@ const INK := Color("23232e")
 const BRASS := Color("ffc979")
 const HIDE := Color("654234")
 const LINEN := Color("ede3c4")
+const SLUMP_DROP := 1.6
 var portrait := false
 var expression := ""
 var parts := {}
@@ -17,6 +18,7 @@ var skin: Color
 var cloth: Color
 var hair: Color
 var pose := 0
+var mood_band := 0
 var facing := 0
 var phase := 0.0
 var lift := 1.0
@@ -30,7 +32,7 @@ func _palette(swaps: Dictionary, key: String, index: int) -> Color:
 	return Color(targets[index % targets.size()][2])
 
 func dress(a: PackedInt32Array, i: int, art: Dictionary, swaps: Dictionary, condition: Dictionary = {}) -> void:
-	row = a.slice(i,i+25)
+	row = a.slice(i,i+27)
 	plan = art.get("plan","biped")
 	body = art.get("body","human")
 	hairy = art.get("hair",true)
@@ -41,6 +43,7 @@ func dress(a: PackedInt32Array, i: int, art: Dictionary, swaps: Dictionary, cond
 	hair = _palette(swaps,"hair",row[9])
 	cloth = _palette(swaps,"cloth",row[11])
 	pose = row[15]
+	mood_band = row[25] if row.size() > 25 else 0
 	facing = row[5]%4
 	var height := 1.0
 	if plan=="small_biped" or plan=="digitigrade_tail": height = 0.78
@@ -56,9 +59,21 @@ func dress(a: PackedInt32Array, i: int, art: Dictionary, swaps: Dictionary, cond
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	last_frame = -1
 
-func advance(t: float, pickup: float, cargo: Texture2D, tool: Texture2D) -> void:
+# Miserable (1) and low (2) people drop their head and shoulders while standing idle;
+# the hips and feet stay planted. Band 0 (none), 5 (near breaking) and the other poses
+# keep their own carriage.
+func slumped() -> bool:
+	return pose == 0 and mood_band in [1, 2]
+
+func slump_drop() -> float:
+	return SLUMP_DROP if slumped() else 0.0
+
+func advance(t: float, pickup: float, cargo: Texture2D, tool: Texture2D, mood: int = -1) -> void:
+	var was_slumped := slumped()
+	if mood >= 0:
+		mood_band = mood
 	var frame := floori(t*24)
-	if frame==last_frame and cargo==held and tool==implement:
+	if frame==last_frame and cargo==held and tool==implement and was_slumped==slumped():
 		return
 	last_frame = frame
 	phase = t+float(row[0]%17)*0.137
@@ -235,7 +250,7 @@ func _draw() -> void:
 	var crouch := maxf(reach,beat*0.7 if working else 0.0)
 	var up := -absf(stride)*1.4+sin(phase*3.1)*0.45
 	var hip := Vector2(0,-10+up+crouch*4+(5 if pose==5 else 0))
-	var neck := hip+Vector2(front*crouch*4,-12+crouch*3)
+	var neck := hip+Vector2(front*crouch*4,-12+crouch*3+slump_drop())
 	var head := neck+Vector2(front*crouch*2,-7.4)
 	if pose==7: head.x-=front*3
 	if plan in ["digitigrade_tail","serpentine","taur"]:

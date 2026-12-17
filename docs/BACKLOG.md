@@ -1007,7 +1007,7 @@ Heat wears people down the same whether they stand under a grown tree or on bare
 
 ### OST-505 · Pray over a warning once
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#668](https://github.com/danhicks96/ostrog-public-ci/pull/668)
 
 A warning sign stays open five days and the devout set out to pray over it every few hours, so one warning sends the same person to the shrine again and again. Remember the signs each person has prayed over (bounded to 8) and do not send them for the same sign twice. Grief and loss are unchanged.
 
@@ -1015,7 +1015,7 @@ A warning sign stays open five days and the devout set out to pray over it every
 
 ### OST-506 · Tell a realm story only when most sitters lack it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#669](https://github.com/danhicks96/ostrog-public-ci/pull/669)
 
 One newcomer in the circle is enough for the whole hearth to hear the same battle again. Count a realm story as fresh only when at least half of the other sitters lack it, and pick the story the most sitters lack.
 
@@ -1023,7 +1023,7 @@ One newcomer in the circle is enough for the whole hearth to hear the same battl
 
 ### OST-165 · Read a grave once, even after the account of it is forgotten
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#660](https://github.com/danhicks96/ostrog-public-ci/pull/660)
 
 A person keeps at most 24 accounts, and a grave reading is the first kept account to go, so the same person reads the same grave again within weeks. Give each person a bounded list (64, oldest out) of the deaths whose graves they have read, and skip those graves in the reading step. The account limit is unchanged.
 
@@ -1039,7 +1039,7 @@ The People panel lists only the living, so someone followed for years disappears
 
 ### OST-130 · Count the first-days grace from the latest party
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#686](https://github.com/danhicks96/ostrog-public-ci/pull/686)
 
 Every "first days" grace (newcomer grace, bands not yet knowing of the valley, the deity's first day, fate's settled days) counts from the first portal, so a party arriving years later would get none. Add the tick of the latest party's arrival (zero on old saves, meaning the first portal) and count those four graces from it. Calendar years keep counting from the first portal. Nothing sets the new tick yet.
 
@@ -1047,7 +1047,7 @@ Every "first days" grace (newcomer grace, bands not yet knowing of the valley, t
 
 ### OST-357 · Count consecutive nights on the ground
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#677](https://github.com/danhicks96/ostrog-public-ci/pull/677)
 
 A week sleeping on the ground weighs the same as one night, because the thought is refreshed rather than stacked and nothing remembers how many nights in a row a person has slept rough. Give each person a count of consecutive rough nights (reset by a night in a bed) and make the slept-on-the-ground thought weigh a little more for each night in a row, up to a cap.
 
@@ -1239,7 +1239,7 @@ A sleep under six hours gave no thought, so a night cut short by cold, hunger or
 
 ### OST-241 · Make a break's cost last
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#687](https://github.com/danhicks96/ostrog-public-ci/pull/687)
 
 A breakdown and a quarrel each knock a fixed amount off mood, and the next needs pass rebuilds mood from its terms a game-minute later, so both costs vanish at once. Replace the two direct writes with a thought that decays over days, so the cost of a break is felt the next morning.
 
@@ -1332,7 +1332,7 @@ Mood's needs term already averages all six needs and takes the lowest (it landed
 
 ### OST-511 · Let small children listen at the hearth and not tell
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Story (OT) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#741](https://github.com/danhicks96/ostrog-public-ci/pull/741)
 
 Everyone awake near the hearth sits, and any sitter can be the teller, so a four-month-old tells a realm battle. Keep children in the circle as listeners, but let only someone old enough tell: a realm story or an old-valley tale needs the older childhood stage, and a lived belief needs someone of age.
 
@@ -1582,7 +1582,7 @@ Add a viewer page that follows a history line back through its recorded causes, 
 
 ### OST-003 · Compare long-run camera coverage
 
-**State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**State:** Ready · **Developer:** None · **Public PR:** None
 
 **Dependencies:** A candidate ref with the major-event scoring change (OST-001), and working camera-coverage instrumentation (OST-004) available on both baseline and candidate refs. This comparison can run before merge or release once those refs are available.
 
@@ -3232,7 +3232,7 @@ Story engine. A threat budget like RimWorld's needs these inputs first. See OST-
 
 ### OST-112 · The valley has no memory of how hard the last weeks were, so threats cannot ease off after losses
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Story engine. RimWorld's storytellers adapt to recent losses. Here, tension is the input that lets OST-114 and OST-122 hold back after a crisis. Tracking issue: [#29](https://github.com/danhicks96/ostrog-public-ci/issues/29).
 
@@ -3310,7 +3310,7 @@ Story engine. A feud that can end is a story; one that only repeats is noise. a 
 
 ### OST-120 · A town with a grudge can only besiege; it never sends word asking for a price to end it
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Story engine. A demand that is paid or refused gives the valley a choice and the watcher a turning point. Tracking issue: [#37](https://github.com/danhicks96/ostrog-public-ci/issues/37).
 
@@ -3330,7 +3330,7 @@ Story engine. In RimWorld, points set the size of a raid, not only its timing. A
 
 ### OST-123 · The sim never notes when a crisis is over, so nothing can give the valley a breather after one
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Story engine. This is the anchor for every recovery rule in OST-122. Tracking issue: [#40](https://github.com/danhicks96/ostrog-public-ci/issues/40).
 
@@ -3408,7 +3408,7 @@ Part of OST-135. A storyteller compresses: "suspected by nine neighbours of cryi
 
 ### OST-138 · A life story with no shape: arrival, pairing, children, troubles and death need chapters
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Part of OST-135. DF's figure pages and RimWorld's art tales read as a life; an earlier run had to write Ulounor's by hand. Tracking issue: [#55](https://github.com/danhicks96/ostrog-public-ci/issues/55).
 
@@ -3574,7 +3574,7 @@ Story engine. Mirre is "amused": what amuses is what is new. Chosen from the val
 
 ### OST-168 · Mirre answers a starving neighbour on a 3-in-10 roll with a harvest strength drawn from 0.4 to 1.6: let it answer a neighbour it has left alone lately, turning the other way from its last answer there
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Story engine. A neighbour that Mirre fattens one year and starves the next is a pattern its people, and the valley's traders, can come to notice and talk about (design-organic.md section 8). A die drawn each time leaves nothing to notice. Tracking issue: [#83](https://github.com/danhicks96/ostrog-public-ci/issues/83).
 
@@ -4232,7 +4232,7 @@ design-feelings.md section 5 asks for "fear on going near its object; anger on C
 
 ### OST-223 · Nobody knows how a person felt when they broke down: record mood, stress and feeling at each break
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 OST-224 ties breaks to mood; its effect has to be measured on the breaker, not the colony. Tracking issue: [#300](https://github.com/danhicks96/ostrog-public-ci/issues/300).
 
@@ -4280,7 +4280,7 @@ What would a normal person do here? Someone who saw the death goes to find the p
 
 ### OST-230 · Report how far each person's core dispositions have drifted from birth, and why
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 OST-229's target (20-50% of colonists with a ≥ 0.1 shift by year 10, none past 0.25) needs a census. Tracking issue: [#322](https://github.com/danhicks96/ostrog-public-ci/issues/322).
 
@@ -4440,7 +4440,7 @@ Inner life. A watcher should see two people who just fell out keep apart for a w
 
 ### OST-253 · The bold never go and have it out with someone who wronged them
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Story engine. In RimWorld and The Sims, insults and fights between colonists come from who resents whom. Here quarrels come from chance in ordinary talk. A watcher should see someone cross the camp to have it out. Tracking issue: [#392](https://github.com/danhicks96/ostrog-public-ci/issues/392).
 
@@ -4683,7 +4683,7 @@ Inner life (The Sims bar) and watcher. - In RimWorld, recreation is a need that 
 
 ### OST-287 · There is no activity for doing something for its own sake
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 A pastime of 1-2 game-hours is the unit the watcher sees. It is also what slows the flicker (OST-286). Tracking issue: [#460](https://github.com/danhicks96/ostrog-public-ci/issues/460).
 
@@ -4901,7 +4901,7 @@ This is the first self-chosen chore: the clearest way industry can show (OST-307
 
 ### OST-309 · Tools wear down and snap in someone's hand; nobody ever mends one
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 A worn tool mended before it snaps is a small act of care that leaves history (D57). In DF and RimWorld, worn gear is something someone sees to. Tracking issue: [#484](https://github.com/danhicks96/ostrog-public-ci/issues/484).
 
@@ -5071,7 +5071,7 @@ Love and grudges are the wants a watcher reads most easily ("Mordric means to ge
 
 ### OST-330 · Why someone sets out alone is a dice roll among four phrases: make a lone trip come from a want
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 A watcher can't connect a departure to anything the person heard or lived. Tracking issue: [#506](https://github.com/danhicks96/ostrog-public-ci/issues/506).
 
@@ -5081,7 +5081,7 @@ A watcher can't connect a departure to anything the person heard or lived. Track
 
 ### OST-331 · New parents never want a home of their own or to keep their child safe: add HomeForHousehold and KeepSafe
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 "A house for my family" is the most ordinary want there is, and it gives the household a story. Tracking issue: [#507](https://github.com/danhicks96/ostrog-public-ci/issues/507).
 
@@ -5155,7 +5155,7 @@ A watcher sees one person drift to another's side evening after evening, which i
 
 ### OST-340 · A want neither ends nor is ever told to have ended: close wants as met or given up, on record
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 An ending is the story beat (OST-339). Tracking issue: [#516](https://github.com/danhicks96/ostrog-public-ci/issues/516).
 
@@ -5295,7 +5295,7 @@ It is the most ordinary kindness there is, and the one a watcher understands at 
 
 ### OST-380 · When the store runs short, nobody puts a little by: let the careful and ungenerous set food aside
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Hoarding is a believable private response to a short store, and it sets up OST-381 and a related item. Tracking issue: [#268](https://github.com/danhicks96/ostrog-public-ci/issues/268).
 
@@ -5331,7 +5331,7 @@ Meaning, not wear, makes a thing dear. Tracking issue: [#278](https://github.com
 
 ### OST-385 · A figure carved in a fey mood of a lost child goes into the store like any stock: the maker keeps it
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 The maker of a figure of their dead child keeping it by them is the most legible grief a watcher can see. Tracking issue: [#281](https://github.com/danhicks96/ostrog-public-ci/issues/281).
 
@@ -5381,7 +5381,7 @@ A baseline is needed before standing is wired into choices, and dead code should
 
 ### OST-440 · Seeing someone tend the sick or start a fight leaves deference or an accusation, not a memory of who they are
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 A reputation is what people remember someone doing, good and bad. Tracking issue: [#118](https://github.com/danhicks96/ostrog-public-ci/issues/118).
 
@@ -5795,7 +5795,7 @@ Inner life and watcher: the standing-about share is the number a related item wi
 
 ### OST-494 · Gate CI on repeats, quiet stretches and routine memories at today's worst, so a loop cannot creep back
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 These are the keys the loop fixes and a related item's mood formula will move; once moved they need a floor. Tracking issue: [#222](https://github.com/danhicks96/ostrog-public-ci/issues/222).
 
@@ -5805,7 +5805,7 @@ These are the keys the loop fixes and a related item's mood formula will move; o
 
 ### OST-495 · Keep what personality already shows: gate curious people wandering and sociable people talking more
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 The behaviour fixes (a related item) will reshape decision scores; the two places personality already shows must not be lost on the way. Tracking issue: [#224](https://github.com/danhicks96/ostrog-public-ci/issues/224).
 
