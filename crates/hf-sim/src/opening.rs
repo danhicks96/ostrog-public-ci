@@ -578,6 +578,7 @@ impl Identity {
             fears: Default::default(),
             heard_cry: None,
             conscience: Default::default(),
+            seen_acts: Vec::new(),
         }
     }
 }

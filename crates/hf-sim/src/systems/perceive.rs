@@ -3,6 +3,7 @@
 
 use crate::ids::TilePos;
 use crate::items::ItemPlace;
+use crate::mind::acts::ActKind;
 use crate::mind::knowledge::Known;
 use crate::mind::perception::line_of_sight_by;
 use crate::mind::{Evidence, Observation, ObservationKind};
@@ -11,6 +12,8 @@ use crate::world::TileFlags;
 use crate::world_state::World;
 
 pub const STRIPE: u32 = 20;
+/// The most acts one look notes, nearest first (OST-457).
+pub const ACTS_PER_LOOK: usize = 2;
 
 thread_local! {
     static STORE_WALKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
@@ -45,6 +48,11 @@ pub fn water_reads() -> u64 {
 /// Side of the square cells the perception index buckets things into.
 const CELL: i32 = 16;
 
+/// Whether the community holds under `SECURE_DAYS` of food (OST-457).
+fn short_of_food(w: &World, c: crate::ids::CommunityId) -> bool {
+    crate::systems::settlement::food_days_below(w, c, crate::systems::decide::SECURE_DAYS)
+}
+
 fn cell(p: TilePos) -> (i32, i32, i32) {
     (p.x.div_euclid(CELL), p.y.div_euclid(CELL), p.z)
 }
@@ -62,13 +70,20 @@ struct Index {
     plants: Bucket,
     structures: Bucket,
     agents: std::collections::BTreeMap<Cell, Vec<(usize, Known, TilePos, u16)>>,
+    /// What each person is seen doing, by roster index, worked out the first time a look asks
+    /// (OST-457); and whether each community holds under `SECURE_DAYS` of food, likewise.
+    acts: Vec<std::sync::OnceLock<Option<ActKind>>>,
+    /// Whether each person could be doing an act at all (`acts::may_act`), likewise.
+    may: Vec<std::sync::OnceLock<bool>>,
+    lookups: crate::mind::acts::Lookups,
+    short: std::collections::BTreeMap<crate::ids::CommunityId, std::sync::OnceLock<bool>>,
     ground: std::collections::BTreeMap<crate::ids::ItemId, TilePos>,
     fruit: std::collections::BTreeSet<TilePos>,
     standing: std::collections::BTreeSet<crate::ids::StructureId>,
     /// Food on the ground, which a nose finds without sight (P4).
     food: std::collections::BTreeSet<crate::ids::ItemId>,
     /// People and beasts awake: moving and working make the noise hearing picks up (P4).
-    awake: std::collections::BTreeSet<usize>,
+    awake: Vec<bool>,
 }
 
 impl Index {
@@ -112,15 +127,21 @@ impl Index {
             ));
             ix.standing.insert(s.id);
         }
+        ix.awake = vec![false; w.agents.len()];
+        ix.acts = (0..w.agents.len()).map(|_| Default::default()).collect();
+        ix.may = (0..w.agents.len()).map(|_| Default::default()).collect();
+        ix.short = w
+            .communities
+            .iter()
+            .map(|c| (c.id, Default::default()))
+            .collect();
         for (j, o) in w
             .agents
             .iter()
             .enumerate()
             .filter(|(_, o)| o.alive && want(o.pos))
         {
-            if !o.activity.is_asleep() {
-                ix.awake.insert(j);
-            }
+            ix.awake[j] = !o.activity.is_asleep();
             ix.agents.entry(cell(o.pos)).or_default().push((
                 j,
                 Known::Agent(o.id),
@@ -129,6 +150,38 @@ impl Index {
             ));
         }
         ix
+    }
+
+    /// Whether person `j` could be doing an act at all, worked out once a tick (OST-457).
+    fn may_act(&self, w: &World, j: usize) -> bool {
+        *self.may[j].get_or_init(|| {
+            let o = &w.agents[j];
+            o.species == crate::agents::Species::Person && crate::mind::acts::may_act(w, o)
+        })
+    }
+
+    /// Whether the community holds under `SECURE_DAYS` of food, counted once a tick, on the
+    /// first ask.
+    fn short_of_food(&self, w: &World, c: crate::ids::CommunityId) -> bool {
+        match self.short.get(&c) {
+            Some(s) => *s.get_or_init(|| short_of_food(w, c)),
+            None => short_of_food(w, c),
+        }
+    }
+
+    /// What person `j` is seen doing, worked out once a tick and only when a look asks that
+    /// has them in sight (OST-457). Only standing about reads `secured`, whose last question
+    /// is the community's stores.
+    fn act(&self, w: &World, j: usize) -> Option<ActKind> {
+        *self.acts[j].get_or_init(|| {
+            let o = &w.agents[j];
+            self.lookups.act_of_by(w, o, || {
+                crate::systems::decide::all_secured(w, o, || match o.community {
+                    None => false,
+                    Some(c) => self.short_of_food(w, c),
+                })
+            })
+        })
     }
 
     /// The cells within `r` tiles of `me`, in a fixed order.
@@ -439,6 +492,8 @@ struct LookOut {
     /// The death of the nearest body left lying that this looker smells (OST-466, D116).
     stench: Option<crate::ids::EventId>,
     meal_scent: Option<TilePos>,
+    /// Acts seen, nearest first, at most `ACTS_PER_LOOK` (OST-457).
+    acts: Vec<(crate::ids::AgentId, ActKind)>,
 }
 
 pub fn step(w: &mut World) {
@@ -565,6 +620,7 @@ fn look(
         percepts: Vec::new(),
         stench: None,
         meal_scent: None,
+        acts: Vec::new(),
     };
     let me = w.agents[i].pos;
     out.community = w.agents[i].community;
@@ -693,10 +749,33 @@ fn look(
         }
     }
     let mut others: Vec<(Known, TilePos, u16)> = Vec::new();
+    let mut acts = Vec::new();
     for c in Index::near(me, reach) {
         for &(j, k, p, tag) in ix.agents.get(&c).into_iter().flatten() {
-            if j != i && (near(p, smell) || (near(p, hear) && ix.awake.contains(&j)) || sees(p)) {
+            if j == i {
+                continue;
+            }
+            if near(p, smell) || (near(p, hear) && ix.awake[j]) || sees(p) {
                 others.push((k, p, tag));
+                let distance = d(p);
+                if distance <= sight && ix.may_act(w, j) {
+                    acts.push(std::cmp::Reverse((distance, j)));
+                }
+            }
+        }
+    }
+    // Build the heap once. Only order as many candidates as the look needs.
+    // Roster position breaks ties even if a later cell is visited first. Smell
+    // and sound may reveal someone behind a wall, so sight still comes first.
+    let mut candidates = std::collections::BinaryHeap::from(acts);
+    while out.acts.len() < ACTS_PER_LOOK {
+        let Some(std::cmp::Reverse((_, j))) = candidates.pop() else {
+            break;
+        };
+        let other = &w.agents[j];
+        if sees(other.pos) {
+            if let Some(act) = ix.act(w, j) {
+                out.acts.push((other.id, act));
             }
         }
     }
@@ -749,7 +828,7 @@ fn look(
                 && ix.agents.get(&cell(p)).is_some_and(|group| {
                     group
                         .iter()
-                        .any(|(j, _, q, _)| *q == p && *j != i && ix.awake.contains(j))
+                        .any(|(j, _, q, _)| *q == p && *j != i && ix.awake[*j])
                 })
             {
                 out.contacts.note(me, p, Channel::Hearing, "activity", tick);
@@ -1045,6 +1124,9 @@ fn apply_agent(
             }
         }
         a.knowledge.forget(k);
+    }
+    for (who, act) in out.acts {
+        crate::mind::acts::note_seen(&mut a.seen_acts, who, act, tick);
     }
     // Refreshed while it is smelled, never stacked: one thought, not one a look.
     if let Some(death) = out.stench {

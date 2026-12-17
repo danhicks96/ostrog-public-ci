@@ -922,3 +922,44 @@ four naps; an old valence of -0.8 met by four views of +0.5 ends at +0.19 after 
 -0.41 after one sleep; and twelve distinct subjects leave 6 memories after one sleep (the cap
 is per wake) and 12 after four naps. All measured with the decay fixed, so the two sides fade
 alike.
+
+## 2026-12-10 — A look notes what it sees others doing (OST-457, #173)
+
+Each look now notes up to two acts it sees others doing, nearest first: asleep on the ground,
+eating on the ground, standing about in need, carrying for the store, building, tending,
+mourning, weeping (`mind::acts::act_of`). They are kept in a ring of 16 per person,
+`Agent::seen_acts`, and the same act by the same person is noted once a game-day. Nothing
+reads the ring yet, so nobody does anything differently.
+
+The day-3 digests move because the ring is saved. `tools/ci_digests.py` on main at `daa9ff0`
+and on this branch merged with it:
+
+| run | main `daa9ff0` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `c6e94ad34197c69b85eef0baf3a95f3abda97c9dd543a451071b94ec45350179` | `adbec100e43d1d7ac54fd17bc3c6184dddcf60743cb7417c166bcb74b15558f8` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `bf980ab9eae562f14a2200d39b80afb37c6c3a1b15e805fb289e8d8f0af2fdb4` | `de7bb2bd737f05f47b8140ca933548910870e3a03c958b2cf7405beb37fe6d94` |
+
+What happened did not move. The rest of `ostrog run --opening --days 3` for seeds 3 and 7 is
+the same on both, line for line, apart from the timing line: every person's needs, mood,
+activity and plan switches, the event counts, the 14,524 chronicle rows of seed 3, the items
+and the stockpiles. Tick 0 is world generation, which this does not touch.
+
+The cost of the look. The first version worked out each person's act for everyone in a looked-into
+cell, in `Index::build`, one thread: perceive's mean went from 2.07 ms to 4.88 ms (+136%) over
+`ostrog profile --agents 500 --provision --days 20`. It now asks only of those in sight who could
+be doing an act, nearest first, and `secured` and the community's stores are asked cheapest
+question first and once a tick. The same command at `HF_SIM_THREADS=8` through the sim queue on
+the shared CI host, main then branch back to back:
+
+| | perceive mean | mean tick |
+|---|---|---|
+| main `a5512e7` | 1.960 ms | 4.10 ms |
+| this branch `de50a53` | 2.157 ms | 4.26 ms |
+
+That is +10% (+0.20 ms), and the acceptance asks for +5%, so it is still missed. The host had
+other load (234% and 243% CPU for the two runs), so a repeat can move the figure by a few points.
+The digests were first taken on main `a5512e7` against this branch at `b5d163b`, and again on
+`de50a53`, and were the same both times, so the change in cost moved nothing the sim does. The
+table is the merge with main `daa9ff0`, which has moved main's own digests since.

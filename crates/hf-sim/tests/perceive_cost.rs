@@ -808,3 +808,61 @@ fn hearing_pass_is_bounded() {
         .count();
     assert!(heard > 0);
 }
+
+/// OST-457: seeing what someone is doing traces no sight line of its own. A sleeper on a tile
+/// the look traces anyway leaves the count as it was, and is noted.
+#[test]
+fn seen_acts_add_no_sight_lines() {
+    use hf_sim::mind::acts::ActKind;
+    let look = |sleeper: bool| {
+        let (mut w, li, me) = meadow();
+        w.items.clear();
+        let spot = me.offset(5, 3, 0);
+        w.drop_item(ItemKind::Log, 1, spot);
+        if sleeper {
+            w.spawn_agent(Species::Person, spot);
+            let s = w.agents.len() - 1;
+            w.agents[s].activity = Activity::Sleeping {
+                bed: None,
+                until: w.meta.tick + TICKS_PER_DAY,
+            };
+        }
+        let lines = one_look(&mut w);
+        let noted = w.agents[li]
+            .seen_acts
+            .iter()
+            .any(|s| s.act == ActKind::SleepingRough);
+        (lines, noted)
+    };
+    let (without, noted_without) = look(false);
+    let (with, noted_with) = look(true);
+    assert!(!noted_without);
+    assert!(noted_with, "the sleeper in view is noted");
+    assert_eq!(with, without, "and costs no sight line");
+}
+
+#[test]
+fn a_look_judges_stores_like_the_planner_even_at_the_exact_threshold() {
+    use hf_sim::systems::settlement::{food_days, food_days_below};
+    let (mut w, i, at) = meadow();
+    let cid = w.agents[i].community.unwrap();
+    w.items.clear();
+    let check = |w: &World| {
+        let days = food_days(w, cid);
+        for limit in [0.0, days, days + 0.01, 2.0] {
+            assert_eq!(food_days_below(w, cid, limit), days < limit);
+        }
+    };
+    check(&w);
+    w.create_item(
+        ItemKind::Meal,
+        3,
+        ItemPlace::Carried(w.agents[i].id),
+        0.6,
+        "test",
+    );
+    w.drop_item(ItemKind::Log, 8, at);
+    check(&w);
+    w.drop_item(ItemKind::Berries, 7, at);
+    check(&w);
+}

@@ -1447,9 +1447,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:586 | fur |
-| agents.rs:587 | feathers |
-| agents.rs:588 | scales |
+| agents.rs:591 | fur |
+| agents.rs:592 | feathers |
+| agents.rs:593 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2415,24 +2415,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:613 | {name} is already back with the others |
-| opening.rs:614 | what became of {name} is already known |
-| opening.rs:626 | no sign of {who} here |
-| opening.rs:637 | {who} was alive, and is coming back |
-| opening.rs:644 | something |
-| opening.rs:648 | {who} had died there, of {cause} |
-| opening.rs:829 | coming through the portal |
-| opening.rs:987 | the herb-woman |
-| opening.rs:990 | apprenticed to {master} |
-| opening.rs:999 | the carpenter |
-| opening.rs:1000 | apprenticed to {master} |
-| opening.rs:1009 | the smith |
-| opening.rs:1010 | apprenticed to {master} |
-| opening.rs:1026 | the quarry |
-| opening.rs:1027 | apprenticed to {master} |
-| opening.rs:1031 | the baker |
-| opening.rs:1032 | apprenticed to {master} |
-| opening.rs:1144 | brought through the portal |
+| opening.rs:614 | {name} is already back with the others |
+| opening.rs:615 | what became of {name} is already known |
+| opening.rs:627 | no sign of {who} here |
+| opening.rs:638 | {who} was alive, and is coming back |
+| opening.rs:645 | something |
+| opening.rs:649 | {who} had died there, of {cause} |
+| opening.rs:830 | coming through the portal |
+| opening.rs:988 | the herb-woman |
+| opening.rs:991 | apprenticed to {master} |
+| opening.rs:1000 | the carpenter |
+| opening.rs:1001 | apprenticed to {master} |
+| opening.rs:1010 | the smith |
+| opening.rs:1011 | apprenticed to {master} |
+| opening.rs:1027 | the quarry |
+| opening.rs:1028 | apprenticed to {master} |
+| opening.rs:1032 | the baker |
+| opening.rs:1033 | apprenticed to {master} |
+| opening.rs:1145 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2679,14 +2679,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:521 | scenario |
-| scenario.rs:562 | brought by the founders |
-| scenario.rs:943 | scenario |
-| scenario.rs:950 | scenario |
-| scenario.rs:958 | scenario |
-| scenario.rs:977 | scenario |
-| scenario.rs:997 | scenario |
-| scenario.rs:1167 | scenario |
+| scenario.rs:523 | scenario |
+| scenario.rs:564 | brought by the founders |
+| scenario.rs:945 | scenario |
+| scenario.rs:952 | scenario |
+| scenario.rs:960 | scenario |
+| scenario.rs:979 | scenario |
+| scenario.rs:999 | scenario |
+| scenario.rs:1169 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3933,39 +3933,39 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:2000 | ran toward {name}'s cry |
 | systems/decide.rs:2002 | their child cried out |
 | systems/decide.rs:2004 | someone dear to them cried out |
-| systems/decide.rs:2525 | no way there they know of |
-| systems/decide.rs:2527 | in the flood's way |
-| systems/decide.rs:2533 | found no way there lately |
-| systems/decide.rs:2721 | recent failed approach |
-| systems/decide.rs:2722 | the ground there is under water |
-| systems/decide.rs:2723 | someone else is already at it |
-| systems/decide.rs:2726 | off work since they broke down |
-| systems/decide.rs:2728 | weighs nothing now |
-| systems/decide.rs:2757 | target |
-| systems/decide.rs:2757 | aim |
-| systems/decide.rs:2757 | belief |
-| systems/decide.rs:2758 | duration_ticks |
-| systems/decide.rs:2758 | risk |
-| systems/decide.rs:2758 | rejected |
-| systems/decide.rs:2759 | base |
-| systems/decide.rs:2759 | emotion |
-| systems/decide.rs:2759 | gate |
-| systems/decide.rs:2759 | learned |
-| systems/decide.rs:2759 | fear |
-| systems/decide.rs:2760 | mood |
-| systems/decide.rs:2760 | temperament |
-| systems/decide.rs:2760 | vocation |
-| systems/decide.rs:2760 | terms |
-| systems/decide.rs:2760 | recall |
-| systems/decide.rs:4225 | hunger |
-| systems/decide.rs:4230 | thirst |
-| systems/decide.rs:4235 | tiredness |
-| systems/decide.rs:4240 | days of food in store |
-| systems/decide.rs:4246 | exposed to rain |
-| systems/decide.rs:4248 | night near with no bed or roof |
-| systems/decide.rs:4254 | arrival urge |
-| systems/decide.rs:4259 | leisure weight |
-| systems/decide.rs:4268 | nothing |
+| systems/decide.rs:2543 | no way there they know of |
+| systems/decide.rs:2545 | in the flood's way |
+| systems/decide.rs:2551 | found no way there lately |
+| systems/decide.rs:2739 | recent failed approach |
+| systems/decide.rs:2740 | the ground there is under water |
+| systems/decide.rs:2741 | someone else is already at it |
+| systems/decide.rs:2744 | off work since they broke down |
+| systems/decide.rs:2746 | weighs nothing now |
+| systems/decide.rs:2775 | target |
+| systems/decide.rs:2775 | aim |
+| systems/decide.rs:2775 | belief |
+| systems/decide.rs:2776 | duration_ticks |
+| systems/decide.rs:2776 | risk |
+| systems/decide.rs:2776 | rejected |
+| systems/decide.rs:2777 | base |
+| systems/decide.rs:2777 | emotion |
+| systems/decide.rs:2777 | gate |
+| systems/decide.rs:2777 | learned |
+| systems/decide.rs:2777 | fear |
+| systems/decide.rs:2778 | mood |
+| systems/decide.rs:2778 | temperament |
+| systems/decide.rs:2778 | vocation |
+| systems/decide.rs:2778 | terms |
+| systems/decide.rs:2778 | recall |
+| systems/decide.rs:4243 | hunger |
+| systems/decide.rs:4248 | thirst |
+| systems/decide.rs:4253 | tiredness |
+| systems/decide.rs:4258 | days of food in store |
+| systems/decide.rs:4264 | exposed to rain |
+| systems/decide.rs:4266 | night near with no bed or roof |
+| systems/decide.rs:4272 | arrival urge |
+| systems/decide.rs:4277 | leisure weight |
+| systems/decide.rs:4286 | nothing |
 | systems/expedition.rs:191 | to trade {} at {} |
 | systems/expedition.rs:193 | to find {} |
 | systems/expedition.rs:194 | to fetch {} from {} |
@@ -4102,33 +4102,33 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:615 | died out ({d}) |
 | systems/moving.rs:647 | {}: they {how}. |
 | systems/moving.rs:650 |  /  |
-| systems/perceive.rs:645 | item |
-| systems/perceive.rs:648 | food |
-| systems/perceive.rs:653 | meal |
-| systems/perceive.rs:657 | stench |
-| systems/perceive.rs:733 | fruit |
-| systems/perceive.rs:733 | structure |
-| systems/perceive.rs:738 | fruit |
-| systems/perceive.rs:743 | creature |
-| systems/perceive.rs:746 | creature |
-| systems/perceive.rs:755 | activity |
-| systems/perceive.rs:932 | water |
-| systems/perceive.rs:934 | water |
-| systems/perceive.rs:1228 | old age |
-| systems/perceive.rs:1228 | starvation |
-| systems/perceive.rs:1228 | thirst |
-| systems/perceive.rs:1228 | fever |
-| systems/perceive.rs:1228 | poisoning |
-| systems/perceive.rs:1228 | bled out |
-| systems/perceive.rs:1228 | froze |
-| systems/perceive.rs:1229 | turned to stone |
-| systems/perceive.rs:1413 | cry · low interest |
-| systems/perceive.rs:1414 | cry · curiosity |
-| systems/perceive.rs:1415 | cry · concern |
-| systems/perceive.rs:1416 | cry |
-| systems/perceive.rs:1419 | cry |
-| systems/perceive.rs:1425 | singing |
-| systems/perceive.rs:1427 | workshop |
+| systems/perceive.rs:701 | item |
+| systems/perceive.rs:704 | food |
+| systems/perceive.rs:709 | meal |
+| systems/perceive.rs:713 | stench |
+| systems/perceive.rs:812 | fruit |
+| systems/perceive.rs:812 | structure |
+| systems/perceive.rs:817 | fruit |
+| systems/perceive.rs:822 | creature |
+| systems/perceive.rs:825 | creature |
+| systems/perceive.rs:834 | activity |
+| systems/perceive.rs:1011 | water |
+| systems/perceive.rs:1013 | water |
+| systems/perceive.rs:1310 | old age |
+| systems/perceive.rs:1310 | starvation |
+| systems/perceive.rs:1310 | thirst |
+| systems/perceive.rs:1310 | fever |
+| systems/perceive.rs:1310 | poisoning |
+| systems/perceive.rs:1310 | bled out |
+| systems/perceive.rs:1310 | froze |
+| systems/perceive.rs:1311 | turned to stone |
+| systems/perceive.rs:1495 | cry · low interest |
+| systems/perceive.rs:1496 | cry · curiosity |
+| systems/perceive.rs:1497 | cry · concern |
+| systems/perceive.rs:1498 | cry |
+| systems/perceive.rs:1501 | cry |
+| systems/perceive.rs:1507 | singing |
+| systems/perceive.rs:1509 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
@@ -4225,9 +4225,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:3091 | west |
 | systems/settlement.rs:3092 | south |
 | systems/settlement.rs:3093 | north |
-| systems/settlement.rs:4463 | a need for another room |
-| systems/settlement.rs:4465 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4531 | We {label}, as our first house was built. |
+| systems/settlement.rs:4502 | a need for another room |
+| systems/settlement.rs:4504 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4570 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

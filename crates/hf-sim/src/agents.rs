@@ -457,6 +457,11 @@ pub struct Agent {
     /// written while empty, so an old save and a quiet world encode as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heard_cry: Option<HeardCry>,
+    /// Appended (OST-457): the last acts they saw others do, oldest first, at most
+    /// `acts::SEEN_ACTS` (mind/acts.rs). Nothing reads it yet. Not written while empty, so an
+    /// old save encodes as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seen_acts: Vec<crate::mind::acts::SeenAct>,
 }
 
 /// A cry heard from someone of one's own (OST-464, D117): who cried out, where it came from,
