@@ -81,6 +81,17 @@ impl Dispositions {
         stress: f32,
         pain: f32,
     ) -> Vec<SurfaceTrait> {
+        self.surface_with_offset(needs, mood, stress, pain, 0.0)
+    }
+
+    fn surface_with_offset(
+        self,
+        needs: &Needs,
+        mood: f32,
+        stress: f32,
+        pain: f32,
+        offset_h: f32,
+    ) -> Vec<SurfaceTrait> {
         let current = self.expressed(needs, mood, stress, pain);
         let dimensions = [
             ("sociable", "solitary", current.sociability),
@@ -118,6 +129,17 @@ impl Dispositions {
                 salience: fatigue,
             });
         }
+        // OST-265. A strong rhythm competes for a place like other traits.
+        if offset_h.abs() >= 1.0 {
+            surface.push(SurfaceTrait {
+                label: if offset_h < 0.0 {
+                    "early riser"
+                } else {
+                    "keeps late"
+                },
+                salience: offset_h.abs() / 2.0,
+            });
+        }
         surface.sort_by(|a, b| {
             b.salience
                 .total_cmp(&a.salience)
@@ -140,7 +162,14 @@ impl crate::agents::Agent {
     pub fn surface_traits(&self) -> Vec<SurfaceTrait> {
         let pain = self.body.worst_wound().max(self.body.ill());
         match self.dispositions {
-            Some(d) => d.surface_traits(&self.needs, self.mood, self.stress, pain),
+            Some(d) => {
+                // No personal shift in the daytime rest of nocturnal people.
+                let offset = self
+                    .rhythm
+                    .filter(|_| !self.species_def().nocturnal())
+                    .map_or(0.0, |r| r.offset_h);
+                d.surface_with_offset(&self.needs, self.mood, self.stress, pain, offset)
+            }
             None => self
                 .traits
                 .list
