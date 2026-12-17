@@ -42,6 +42,11 @@ pub fn step(w: &mut World) {
         let act = w.agents[i].activity.clone();
         match act {
             Activity::Idle => {}
+            Activity::Down { until } => {
+                if tick >= until {
+                    finish(w, i, 0);
+                }
+            }
             Activity::Working { .. } => {
                 crate::systems::work::run(w, i);
             }

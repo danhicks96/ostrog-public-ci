@@ -1,5 +1,29 @@
 # Fix log
 
+## 2026-12-17 — Kin and healers go to whoever is lying down hurt (#198)
+
+Someone lying hurt in the open was only offered `Goal::Tend` when they passed
+`Body::needs_care()` (a wound of 0.35 or worse, illness of 0.4 or worse, or an
+infected wound) and had not been tended that day. A person down from pain shock
+with a lighter hurt, or one tended earlier in the day who has gone down since,
+was left lying while their partner hauled.
+
+`Activity::Down { until }` is appended last (`mind/activity.rs`, the shape
+OST-842's pain-shock slice will drive, D148): the person lies where they fell,
+does not decide or answer a cry, and gets up when `until` passes. In
+`decide.rs`'s tend block, a patient in `Activity::Down` is eligible whatever
+`needs_care()` and `tended_until` say, and the goal's weight gains +1.0 (+1.5
+for kin) before the distance discount, above ordinary work and below fleeing a
+fire. Kin without a poultice still nurse them where they lie; no carrying is
+added, and knowing where they lie still follows `located` (seen now or a recent
+sighting in the same place).
+
+Guard: `bodies::kin_come_to_one_who_is_down` puts a person `Down` 15 tiles from
+home with a 0.2 cut (below `needs_care`) and a day's tending already on them.
+Their partner, otherwise taking a priority-9 haul order (1.09 on `main`'s
+`decide.rs`), chooses `Goal::Tend` in one decision (2.18), while a stranger of
+another community does not.
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never

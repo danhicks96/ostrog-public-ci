@@ -304,3 +304,188 @@ fn pain_sums_wounds_by_depth_and_eases_with_treatment() {
         untended * 0.7
     );
 }
+
+#[test]
+fn kin_come_to_one_who_is_down() {
+    use hf_sim::ids::{AgentId, CommunityId, TilePos};
+    use hf_sim::items::ItemKind;
+    use hf_sim::mind::knowledge::Known;
+    use hf_sim::mind::{Activity, Dispositions};
+    use hf_sim::structures::StructureKind;
+    use hf_sim::systems::{decide, settlement};
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    use hf_sim::work::{DesignationId, DesignationKind};
+    use hf_sim::world::gen::GenParams;
+    use hf_sim::world::Material;
+    use hf_sim::World;
+
+    struct Scene {
+        world: World,
+        haul: DesignationId,
+        patient: AgentId,
+        partner: AgentId,
+        stranger: AgentId,
+        home_cid: CommunityId,
+    }
+
+    // Home at (20, 20); the hurt person lies 15 tiles off with a 0.2 cut (below `needs_care`)
+    // and a day's tending already on them, so only `Activity::Down` makes them eligible. A log
+    // beside a stockpile under a priority-9 haul order is what the partner would take instead.
+    let scene = |down: bool| -> Scene {
+        let mut w = World::generate(4780, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.items.clear();
+        w.meta.founding_site = TilePos::new(20, 20, 2);
+        w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+        w.rebuild_caches();
+        let ids = w.found_party(3);
+        w.items.clear();
+        w.meta.autoplan = false;
+        let (patient, partner, stranger) = (ids[0], ids[1], ids[2]);
+        let pi = w.agents.iter().position(|a| a.id == patient).unwrap();
+        let ki = w.agents.iter().position(|a| a.id == partner).unwrap();
+        let si = w.agents.iter().position(|a| a.id == stranger).unwrap();
+        let home_cid = w.agents[pi].community.unwrap();
+        let home = w
+            .communities
+            .iter()
+            .find(|c| c.id == home_cid)
+            .unwrap()
+            .home;
+        let now = w.meta.tick;
+        let other_cid = w.found_community(TilePos::new(50, 50, 2));
+        w.join_community(stranger, other_cid);
+
+        for (i, at) in [(pi, home), (ki, home), (si, TilePos::new(50, 50, 2))] {
+            let a = &mut w.agents[i];
+            a.pos = at;
+            a.from = at;
+            a.activity = Activity::Idle;
+            a.idle_ticks = if i == ki || i == si { 0 } else { 1 };
+            a.needs.hunger = 0.95;
+            a.needs.thirst = 1.0;
+            a.needs.rest = 0.9;
+            a.needs.social = 1.0;
+            a.needs.warmth = 1.0;
+            a.mood = 0.0;
+            a.stress = 0.0;
+            a.thoughts = Default::default();
+            a.feelings = Default::default();
+            a.knowledge.map.clear();
+            a.traits.list.clear();
+            a.dispositions = Some(Dispositions::default());
+            for skill in &mut a.skills.states {
+                skill.level = 0.0;
+                skill.xp = 0.0;
+            }
+        }
+
+        let lying = home.offset(15, 0, 0);
+        w.agents[pi].pos = lying;
+        w.agents[pi].from = lying;
+        w.agents[pi].partner = Some(partner);
+        w.agents[ki].partner = Some(patient);
+        w.agents[pi].tended_until = now + TICKS_PER_DAY;
+        w.agents[pi].body.wounds.push(Wound {
+            part: Part::LEG_L,
+            kind: WoundKind::Cut,
+            severity: 0.2,
+            bleeding: 0.0,
+            infected: false,
+            since: now,
+            by: None,
+            tissue: hf_sim::body::Tissue::Muscle,
+            treated: None,
+            in_anger: false,
+        });
+        assert!(!w.agents[pi].body.needs_care());
+        if down {
+            w.agents[pi].activity = Activity::Down {
+                until: now + TICKS_PER_HOUR,
+            };
+        }
+        for i in [ki, si] {
+            w.agents[i]
+                .knowledge
+                .note(Known::Agent(patient), lying, now, 0);
+        }
+
+        let haul_at = home.offset(2, 0, 0);
+        w.drop_item(ItemKind::Log, 1, haul_at);
+        w.place_structure(
+            StructureKind::Stockpile,
+            home.offset(3, 0, 0),
+            Material::AIR,
+            false,
+        );
+        w.drop_item(ItemKind::Meal, 90, home.offset(0, -2, 0));
+        let mut haul = settlement::make(&mut w, DesignationKind::Haul, haul_at, 9);
+        haul.community = Some(home_cid);
+        let haul_id = haul.id;
+        w.designations.push(haul);
+        w.ensure_nav();
+        Scene {
+            world: w,
+            haul: haul_id,
+            patient,
+            partner,
+            stranger,
+            home_cid,
+        }
+    };
+
+    // Without the down state, the partner takes the haul order at home.
+    let Scene {
+        mut world,
+        haul,
+        partner,
+        ..
+    } = scene(false);
+    let ki = world.agents.iter().position(|a| a.id == partner).unwrap();
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    let c = world.why.as_ref().unwrap().latest().unwrap();
+    let chosen = c.options.iter().find(|o| o.chosen).unwrap();
+    assert_eq!(chosen.cycle, "work", "{c:#?}");
+    assert!(
+        matches!(&world.agents[ki].activity, Activity::Working { plan } if plan.designation == haul),
+        "{:?}",
+        world.agents[ki].activity
+    );
+
+    // Down in the open, their partner leaves the haul and chooses `Goal::Tend` in one decision.
+    let Scene {
+        mut world,
+        patient,
+        partner,
+        home_cid,
+        ..
+    } = scene(true);
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    let c = world.why.as_ref().unwrap().latest().unwrap();
+    let chosen = c.options.iter().find(|o| o.chosen).unwrap();
+    assert_eq!(chosen.cycle, "tend", "{c:#?}");
+    assert!(world.designations.iter().any(|d| !d.done
+        && d.kind == DesignationKind::Tend(patient)
+        && d.owner == Some(partner)
+        && d.community == Some(home_cid)));
+
+    // A stranger of another community does not go to them.
+    let Scene {
+        mut world,
+        patient,
+        stranger,
+        ..
+    } = scene(true);
+    world.trace_why(Some(stranger));
+    decide::step(&mut world);
+    let c = world.why.as_ref().unwrap().latest().unwrap();
+    let chosen = c.options.iter().find(|o| o.chosen).unwrap();
+    assert_ne!(chosen.cycle, "tend", "{c:#?}");
+    assert!(!world
+        .designations
+        .iter()
+        .any(|d| !d.done && d.kind == DesignationKind::Tend(patient) && d.owner == Some(stranger)));
+}

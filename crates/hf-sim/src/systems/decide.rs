@@ -1942,7 +1942,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
         return false;
     };
     match &a.activity {
-        Activity::Sleeping { .. } => false,
+        Activity::Sleeping { .. } | Activity::Down { .. } => false,
         Activity::Going { to, .. } => to.dist(c.at) > 1,
         Activity::Working { plan } => {
             !crate::systems::moods::is_fey_work(w, plan.designation)
@@ -3201,6 +3201,7 @@ fn choose(
     };
     if !owns_something && !a.body.needs_care() && !a.is_child(now) {
         let patients = w.agents.iter().filter(|p| {
+            let down = matches!(p.activity, Activity::Down { .. });
             p.alive
                     && p.id != a.id
                     // One who regrets a quarrel with them goes to make amends (#568).
@@ -3209,8 +3210,9 @@ fn choose(
                         || a.conscience.help_toward(p.id, now) > AMENDS)
                     && p.community.is_some()
                     && p.community == a.community
-                    && p.body.needs_care()
-                    && p.tended_until < now
+                    // Someone lying down hurt in the open is eligible whatever `tended_until`
+                    // says (#198), not only those passing `needs_care`.
+                    && ((p.body.needs_care() && p.tended_until < now) || down)
                     // Up or down a stair as well as across, where a way leads (#439: the sick
                     // below were never looked for from the ground, and a tending was chosen for
                     // the sick no way led to, 825 times on seed 4).
@@ -3231,7 +3233,13 @@ fn choose(
             } else {
                 0.0
             };
-            (1.1 + 0.5 * skill + family + urgent) * dist_discount(p.pos)
+            // Beats ordinary work but not fleeing (#198): +1.0, or +1.5 for kin.
+            let down = match (matches!(p.activity, Activity::Down { .. }), kin(p)) {
+                (true, true) => 1.5,
+                (true, false) => 1.0,
+                (false, _) => 0.0,
+            };
+            (1.1 + 0.5 * skill + family + urgent + down) * dist_discount(p.pos)
         };
         if w.policy.multiple_targets {
             let mut options = Shortlist::new(true);
