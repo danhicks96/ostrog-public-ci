@@ -93,8 +93,9 @@ pub fn temper(a: &crate::agents::Agent) -> f32 {
 }
 
 /// How much a full fear of the ice (strength 1) takes off the weight of an ice-fishing order
-/// (OST-351, D107): the order weighs `1 - FEAR_WEIGHT * strength`.
-pub const FEAR_WEIGHT: f32 = 0.7;
+/// (OST-351, D107, D144): the order weighs `1 - FEAR_WEIGHT * strength`, never under
+/// `FEAR_FLOOR`, which a fear of 0.61 or more reaches.
+pub const FEAR_WEIGHT: f32 = 1.15;
 /// The least a fear leaves of an order's weight: a fear holds back, it never forbids.
 pub const FEAR_FLOOR: f32 = 0.3;
 /// Below this hunger (`needs.hunger`, 1 fed, 0 starving) and with the stores under
