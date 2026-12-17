@@ -476,6 +476,7 @@ impl Identity {
             skills: self.skills,
             knowledge: Default::default(),
             learning: Default::default(),
+            leisure: Default::default(),
             problems: Default::default(),
             activity: Default::default(),
             activity_ticks: 0,

@@ -119,6 +119,12 @@ pub struct Agent {
     /// Personal observations and revisable lessons (E16); never a colony-wide fact store.
     #[serde(default)]
     pub learning: crate::mind::Learning,
+    /// Settledness with each kind of pastime (OST-1546); see `mind::leisure::Leisure`.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::mind::leisure::Leisure::is_default"
+    )]
+    pub leisure: crate::mind::leisure::Leisure,
     /// Problems this person has personally noticed and their attempted responses (E16).
     #[serde(default)]
     pub problems: crate::mind::Problems,
