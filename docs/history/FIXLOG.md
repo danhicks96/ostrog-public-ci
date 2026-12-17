@@ -1,5 +1,29 @@
 # Fix log
 
+## 2026-12-17 — The spears test counts blows across six worlds, not one
+
+`arms::spears_are_taken_up_against_a_band_and_used_on_it` asked, as its last
+step, that one world (seed 1) record at least one blow struck with a spear. A
+single world is a thin sample: across seeds 1 to 24 on main, 20 record a blow
+and four do not, so any change that moves a world's path can move that world
+into the four. The memory decay of OST-240 did exactly that to seed 1 while
+leaving the other worlds as they were. The step now adds up the blows recorded
+in seeds 1 to 6 and still asks for at least one. Seed 1 stays in the pool, and
+nothing else in the test changes. On main the six record 7 blows between them
+(2, 0, 2, 1, 0, 2) and the test passes; merged with the memory decay of OST-240
+the same six record 4 blows and the test passes there too.
+## 2026-12-17 — A chronicle write that failed is finished before the next step
+
+The world advances before its events are written to the chronicle. When that
+write failed - a save that turned read-only mid-tick, for instance - the next
+`Session::step` simulated the following tick and overwrote `last_events`, losing
+the interrupted tick's ordinary history rows for good: against a control that
+kept event ids [1, 2, 3], a recovered run kept [1, 3]. `Session::step` now
+finishes the unwritten batch first, without touching the world or the clock, and
+only steps again when nothing is unwritten. `crates/hf-sim/tests/chronicle_retry.rs`
+fails one write with `PRAGMA query_only = ON`, recovers, and compares event ids,
+world tick, digest and a save round trip with a clean control.
+
 ## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
 
 The morning `limbs` pass fitted a wooden limb whenever someone of the patient's
@@ -15598,3 +15622,18 @@ weight; `a_feeling_thought_names_its_object` fails without `about`.
 - The rendered click checklist holds Follow for longer than a refresh interval
   and checks that releasing it follows the person. The same checklist confirms
   the Load prompt before checking restore of the saved favourite.
+
+## 2026-12-14 — Match a craft order to the skill of its recipe (#1139)
+
+A trained cook made a poultice as slowly and poorly as a novice. The order,
+trade, quality and practice paths used Crafting for every bench recipe.
+Cooking now governs poultices, ale and berry wine. Construction governs
+dressing stone and making thatch. The same skill informs who can attempt
+an unknown recipe and the chance that the attempt succeeds. The trade IDs
+stay fixed. A catalog guard compares every recipe with both selection paths.
+
+Under the default policy, the decision to take a bench order also used
+Construction for every recipe. It now uses the same skill as the work itself,
+with the original scoring formula. A decision trace compares a novice,
+the relevant specialist and an unrelated specialist for poultices, planks
+and dressed stone.
