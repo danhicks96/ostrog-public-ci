@@ -3632,7 +3632,7 @@ Story engine and inner life. Each repeat is an act that should happen once and m
 
 ### OST-502 · Eiskoo was carried off and their partner's mood stayed at or near +1.00 for ten days: captures, sieges and floods leave no mark, and nobody goes after the taken
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Inner life and story engine. If you can see misery, they must feel it (D93's North Star). A partner carried off by raiders is the strongest thing that can happen to someone short of a death; today it changes nothing in them and leads nowhere. RimWorld's colonists despair at a kidnapping and the player mounts a rescue; here the people themselves should do the asking, the paying or the going, as the parents of a taken child already do (`crates/hf-sim/src/taken.rs`). Tracking issue: [#98](https://github.com/danhicks96/ostrog-public-ci/issues/98).
 
