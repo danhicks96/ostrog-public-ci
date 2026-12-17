@@ -1,5 +1,26 @@
 # Fix log
 
+## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
+
+The morning `limbs` pass fitted a wooden limb whenever someone of the patient's
+community knew carpentry and any plank or log lay on the ground anywhere in the
+world. The carpenter could be asleep. The wood could be a storied thing, one
+leased for a job, one kept in a household's chest, or stock lying at another
+people's home. The carpenter must now be awake (as the healer in #405: any
+awake one of the community, wherever they are in the valley), and the wood
+must be what `take_items` counts as a community's stock: on the ground within
+eighteen tiles of its home, with no story, no lease and no keeper. A patient
+who cannot be fitted yet changes nothing, records nothing and is looked at again
+at the next morning's pass. No saved state changes, so saves load as before; a
+world that fitted a limb from far wood or by a sleeping carpenter now fits it
+later, or not at all, and its digest differs from there on.
+
+`tests/limbs.rs` lays down one kind of wrong wood or wrong carpenter at a time
+(asleep, a far plank, one five levels up, storied, leased, kept by a person,
+kept by a house) and checks that no `LimbMade` is chronicled and the plank is
+left; a control keeps the fitting by an awake carpenter from a plank or a log at
+home; and a patient who waits is fitted on the first morning it can be, once.
+
 ## 2026-12-17 — Kin away from the valley grieve when they come home (OST-227, #313)
 
 A death was grieved only by kin on the map at that moment. A partner, child or
