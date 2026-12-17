@@ -2762,7 +2762,7 @@ A watcher clicking someone should see the people that matter to them, named as w
 
 ### OST-832 · A watcher cannot ask why someone chose to needle or console another, and new verbs would flood the feed
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 A choice that cannot be explained looks random; a feed full of chatter hides the story. Tracking issue: [#317](https://github.com/danhicks96/ostrog-public-ci/issues/317).
 
