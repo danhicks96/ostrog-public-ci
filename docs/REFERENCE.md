@@ -3232,24 +3232,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/conscience.rs:54 | hurt |
 | mind/conscience.rs:55 | sick |
 | mind/conscience.rs:56 | grieving |
-| mind/dispositions.rs:86 | sociable |
-| mind/dispositions.rs:86 | solitary |
-| mind/dispositions.rs:87 | industrious |
-| mind/dispositions.rs:87 | easygoing |
-| mind/dispositions.rs:88 | curious |
-| mind/dispositions.rs:88 | settled |
-| mind/dispositions.rs:89 | cautious |
-| mind/dispositions.rs:89 | bold |
-| mind/dispositions.rs:90 | warm |
-| mind/dispositions.rs:90 | reserved |
-| mind/dispositions.rs:91 | cheerful |
-| mind/dispositions.rs:91 | downcast |
-| mind/dispositions.rs:92 | orderly |
-| mind/dispositions.rs:92 | flexible |
-| mind/dispositions.rs:93 | self-reliant |
-| mind/dispositions.rs:93 | communal |
-| mind/dispositions.rs:111 | irritable |
-| mind/dispositions.rs:117 | exhausted |
+| mind/dispositions.rs:97 | sociable |
+| mind/dispositions.rs:97 | solitary |
+| mind/dispositions.rs:98 | industrious |
+| mind/dispositions.rs:98 | easygoing |
+| mind/dispositions.rs:99 | curious |
+| mind/dispositions.rs:99 | settled |
+| mind/dispositions.rs:100 | cautious |
+| mind/dispositions.rs:100 | bold |
+| mind/dispositions.rs:101 | warm |
+| mind/dispositions.rs:101 | reserved |
+| mind/dispositions.rs:102 | cheerful |
+| mind/dispositions.rs:102 | downcast |
+| mind/dispositions.rs:103 | orderly |
+| mind/dispositions.rs:103 | flexible |
+| mind/dispositions.rs:104 | self-reliant |
+| mind/dispositions.rs:104 | communal |
+| mind/dispositions.rs:122 | irritable |
+| mind/dispositions.rs:128 | exhausted |
+| mind/dispositions.rs:136 | early riser |
+| mind/dispositions.rs:138 | keeps late |
 | mind/fears.rs:34 | the ice |
 | mind/fears.rs:35 | deep water |
 | mind/fears.rs:36 | the dark |
@@ -3296,18 +3298,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:101 | flee |
 | mind/problems.rs:102 | try something else |
 | mind/telling.rs:62 | a warning about {} |
-| mind/thoughts.rs:317 | quarrelled with {name} |
-| mind/thoughts.rs:318 | grieving for {name} |
-| mind/thoughts.rs:319 | saw {name} die |
-| mind/thoughts.rs:320 | saw {name} break down |
-| mind/thoughts.rs:321 | afraid of {name} |
-| mind/thoughts.rs:322 | angry with {name} |
-| mind/thoughts.rs:323 | glad of {name} |
-| mind/thoughts.rs:324 | in awe of {name} |
-| mind/thoughts.rs:325 | ashamed before {name} |
-| mind/thoughts.rs:326 | mourning {name} |
-| mind/thoughts.rs:327 | reminded of {name} |
-| mind/thoughts.rs:328 | missing {name} |
+| mind/thoughts.rs:328 | quarrelled with {name} |
+| mind/thoughts.rs:329 | grieving for {name} |
+| mind/thoughts.rs:330 | saw {name} die |
+| mind/thoughts.rs:331 | saw {name} break down |
+| mind/thoughts.rs:332 | afraid of {name} |
+| mind/thoughts.rs:333 | angry with {name} |
+| mind/thoughts.rs:334 | glad of {name} |
+| mind/thoughts.rs:335 | in awe of {name} |
+| mind/thoughts.rs:336 | ashamed before {name} |
+| mind/thoughts.rs:337 | mourning {name} |
+| mind/thoughts.rs:338 | reminded of {name} |
+| mind/thoughts.rs:339 | missing {name} |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |
@@ -4255,19 +4257,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/strain.rs:494 | cold |
 | systems/strain.rs:495 | loneliness |
 | systems/strain.rs:496 | discomfort |
-| systems/strain.rs:708 | hunger |
-| systems/strain.rs:746 | from {} |
-| systems/strain.rs:750 | because they were {} |
-| systems/strain.rs:754 | from {n} |
-| systems/strain.rs:833 | eaten in a binge |
-| systems/strain.rs:907 | set by {name} in a rage |
-| systems/strain.rs:1004 | wondered where {who} is |
-| systems/strain.rs:1005 | the rest of the party is not here |
-| systems/strain.rs:1028 | starting a fight |
-| systems/strain.rs:1077 | in a fight |
-| systems/strain.rs:1102 | in a fight |
-| systems/strain.rs:1172 | {}'s {} |
-| systems/strain.rs:1214 | breaking the {label} |
+| systems/strain.rs:711 | hunger |
+| systems/strain.rs:749 | from {} |
+| systems/strain.rs:753 | because they were {} |
+| systems/strain.rs:757 | from {n} |
+| systems/strain.rs:836 | eaten in a binge |
+| systems/strain.rs:910 | set by {name} in a rage |
+| systems/strain.rs:1007 | wondered where {who} is |
+| systems/strain.rs:1008 | the rest of the party is not here |
+| systems/strain.rs:1031 | starting a fight |
+| systems/strain.rs:1080 | in a fight |
+| systems/strain.rs:1105 | in a fight |
+| systems/strain.rs:1175 | {}'s {} |
+| systems/strain.rs:1217 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
