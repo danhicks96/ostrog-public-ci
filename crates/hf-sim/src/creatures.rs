@@ -362,7 +362,8 @@ pub fn slain(w: &mut World, hunter: usize, beast: usize) {
         return;
     }
     let name = b.name.clone();
-    let hurt = wounds_by(w, b.id);
+    let bid = b.id;
+    let hurt = wounds_by(w, bid);
     let at = w.agents[hunter].pos;
     let who = w.agents[hunter].id;
     let hname = w.agents[hunter].name.clone();
@@ -402,7 +403,7 @@ pub fn slain(w: &mut World, hunter: usize, beast: usize) {
             ..Default::default()
         }));
     }
-    w.events.push(
+    let event = w.events.push(
         tick,
         Some(at),
         Severity::Major,
@@ -412,6 +413,7 @@ pub fn slain(w: &mut World, hunter: usize, beast: usize) {
             hurt,
         },
     );
+    w.slain_beasts.push((event, bid));
 }
 
 /// #270: what the settlement keeps draws things in. Once a day a fox, a swarm of rats (#423), or

@@ -330,8 +330,8 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
     let order = post_fishing(&mut p.w, p.spot);
     let a = &p.w.agents[seer];
     let lean = hf_sim::fears::lean(&p.w, a, order, Some(10.0));
-    // 1 - 0.7 * 0.55.
-    assert!(close(lean, 0.615), "the ice order weighs x{lean} on them");
+    // 1 - 1.15 * 0.55.
+    assert!(close(lean, 0.3675), "the ice order weighs x{lean} on them");
 
     // No ice, no fear of it: the same order on a thawed day weighs on them as on anyone.
     let mut thaw = p.w.clone();

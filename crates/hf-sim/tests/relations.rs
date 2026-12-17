@@ -277,3 +277,39 @@ fn hybrid_takes_one_plan() {
         }
     }
 }
+
+#[test]
+fn a_burned_settlement_sends_away_no_more_than_were_there() {
+    // #1456: the flight was sized from the site's peak after its people were zeroed, so a
+    // settlement long in decline sent out more people than it held.
+    use hf_sim::realm::{self, relations, sites, RealmParams};
+    let m = realm::generate(
+        1,
+        &RealmParams {
+            size: 24,
+            ..Default::default()
+        },
+    );
+    let (mut old, _) = sites::run(1, &m, 122);
+    // Every other settlement has room, so only the flight's own size limits it.
+    for s in old.sites.iter_mut() {
+        s.population = 0.0;
+    }
+    // (peak, people there when it burns, people who reach a new home)
+    for (peak, there, arrive) in [
+        (2000.0, 0.0, 0),
+        (2000.0, 2.0, 0),
+        (2000.0, 5.0, 5),
+        (2000.0, 40.0, 40),
+        (200.0, 100.0, 11),
+    ] {
+        let mut r = old.clone();
+        r.sites[19].peak = peak;
+        r.sites[19].population = there;
+        let mut out = Vec::new();
+        r.end_site(19, "burned in a test", &mut out);
+        relations::step(&mut r, &m, 0, &mut out);
+        let arrived: f32 = r.sites.iter().map(|s| s.population).sum();
+        assert_eq!(arrived, arrive as f32, "peak {peak}, {there} there");
+    }
+}

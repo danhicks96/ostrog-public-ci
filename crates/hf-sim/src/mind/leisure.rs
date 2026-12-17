@@ -30,6 +30,67 @@ pub enum PastimeKind {
     Play,
 }
 
+impl PastimeKind {
+    /// How many kinds there are, and the stable slot of each in the per-kind
+    /// arrays (OST-1546). Append-only with the enum itself.
+    pub const COUNT: usize = 6;
+
+    pub fn index(self) -> usize {
+        match self {
+            Self::Solitary => 0,
+            Self::Social => 1,
+            Self::Making => 2,
+            Self::Outdoors => 3,
+            Self::Contemplative => 4,
+            Self::Play => 5,
+        }
+    }
+}
+
+/// OST-1546: one person's settledness with each kind of pastime. `tolerance[kind]`
+/// is 0..1 and rises with use; `last[kind]` is the tick that kind was
+/// last taken up, 0 for never. The tolerance a kind has built up cuts its gain (OST-286) and
+/// fades at dawn, so a person drifts between kinds instead of settling on one. An old record
+/// starts with no tolerance and no prior use.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Leisure {
+    #[serde(default)]
+    pub tolerance: [f32; PastimeKind::COUNT],
+    #[serde(default)]
+    pub last: [u64; PastimeKind::COUNT],
+}
+
+impl Default for Leisure {
+    fn default() -> Self {
+        Self {
+            tolerance: [0.0; PastimeKind::COUNT],
+            last: [0; PastimeKind::COUNT],
+        }
+    }
+}
+
+impl Leisure {
+    /// True when nothing has been tracked yet. Kept out of a save while so, so an old
+    /// record and an idle person neither change nor carry a digest.
+    pub fn is_default(&self) -> bool {
+        self.tolerance.iter().all(|&t| t == 0.0) && self.last.iter().all(|&l| l == 0)
+    }
+
+    /// An hour of one kind of pastime lifts its tolerance by 0.15, capped at 1.
+    /// Past the cap the gain is reduced to nothing, so tolerance never overshoots.
+    pub fn gain(&mut self, kind: PastimeKind, hours: f32) {
+        let slot = kind.index();
+        self.tolerance[slot] = (self.tolerance[slot] + 0.15 * hours).min(1.0);
+    }
+
+    /// Dawn lets every kind's tolerance fall by 0.1, down to 0.
+    pub fn dawn(&mut self) {
+        for t in self.tolerance.iter_mut() {
+            *t = (*t - 0.1).max(0.0);
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Place {

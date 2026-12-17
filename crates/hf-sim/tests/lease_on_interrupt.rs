@@ -66,6 +66,13 @@ fn a_cook_taken_off_the_work_lets_go_of_the_hearth() {
         ItemKind::Berries as u16,
     );
     let d = w.designations.iter().find(|d| d.id == did).unwrap().clone();
+    // Cold fires take no lease. Light this one so the interruption exercises a real plan.
+    assert!(hf_sim::work::planner::plan_for(&w, ids[0], &d).is_none());
+    w.structures
+        .iter_mut()
+        .find(|s| s.id == hearth)
+        .unwrap()
+        .active = true;
     let p = hf_sim::work::planner::plan_for(&w, ids[0], &d).expect("fixture: the cooking plans");
     assert!(w
         .reservations

@@ -2,7 +2,7 @@
 
 use hf_sim::agents::Species;
 use hf_sim::events::{Event, EventKind, Severity};
-use hf_sim::ids::{AgentId, CommunityId, ItemId, TilePos};
+use hf_sim::ids::{AgentId, CommunityId, EventId, ItemId, TilePos};
 use hf_sim::mind::Activity;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::view::alive::{AliveReport, AliveTally};
@@ -180,6 +180,7 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "ice_fish",
             "glance_major_n",
             "glance_missed_major",
+            "glance_eventful",
             "feed_lines_day",
             "feed_folded_day",
             "glance_missed_major_died",
@@ -1069,6 +1070,36 @@ fn scripted_death(recover: u32, feed: bool) -> AliveReport {
         tally.observe_hour(&w);
     }
     tally.report()
+}
+
+#[test]
+fn target_verdicts_need_the_right_observations() {
+    let (mut w, p) = party(4);
+    pair(&mut w, p[0], p[1]);
+    let mut tally = AliveTally::default();
+    for &i in &p {
+        w.agents[i].activity = hf_sim::mind::Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_HOUR,
+        };
+    }
+    tally.observe_hour(&w);
+    assert!(tally.has_target_sample("mood_hi"));
+    assert!(!tally.has_target_sample("work_share"));
+    assert!(!tally.has_target_sample("standing_share"));
+    assert!(!tally.has_target_sample("ties_saturated"));
+    let other = w.agents[p[1]].id;
+    w.agents[p[0]].relate(other, 1.0, 0.5, w.meta.tick);
+    tally.observe_ties(&w);
+    assert!(tally.has_target_sample("ties_saturated"));
+    assert!(tally.has_target_sample("ties_frozen"));
+    let events = death(&mut w, p[0]);
+    tally.observe_events(&w, &events);
+    assert_eq!(tally.report().get("grief_n"), Some(1.0));
+    assert!(!tally.has_target_sample("grief_drop_10d"));
+    w.meta.tick += 240 * TICKS_PER_HOUR;
+    tally.observe_hour(&w);
+    assert!(tally.has_target_sample("grief_drop_10d"));
 }
 
 #[test]
@@ -2716,4 +2747,42 @@ fn every_kind_of_order_has_a_family() {
     for (kind, family) in table {
         assert_eq!(work_family(&kind), family, "{kind:?}");
     }
+}
+
+/// OST-161: a camera sample lands on the story when an event kept by `observe_events` is still
+/// inside its game hour and inside the frame. The same event an hour and a hundred ticks later,
+/// and a fresh event outside the frame, do not: three samples, one of them eventful.
+#[test]
+fn glance_sees_a_fresh_event() {
+    let (w, _p) = party(1);
+    let mut tally = AliveTally::default();
+    let t = w.meta.tick;
+    let frame = TilePos::new(30, 30, 2);
+    let event = Event {
+        id: EventId(0),
+        tick: t,
+        at: Some(frame),
+        severity: Severity::Notable,
+        kind: EventKind::WorldCreated { seed: 5101 },
+    };
+    tally.observe_events(&w, &[event]);
+    // Inside the frame and inside the hour: the sample landed on the story.
+    tally.observe_glance(t + 600, frame);
+    // The same event an hour and a hundred ticks later: past its hour.
+    tally.observe_glance(t + 1_300, frame);
+    // A fresh event outside the frame: not landed on.
+    let elsewhere = Event {
+        id: EventId(1),
+        tick: t + 1_300,
+        at: Some(TilePos::new(10, 10, 2)),
+        severity: Severity::Notable,
+        kind: EventKind::WorldCreated { seed: 5101 },
+    };
+    tally.observe_events(&w, &[elsewhere]);
+    tally.observe_glance(t + 1_300, frame);
+    let r = tally.report();
+    let got = r
+        .get("glance_eventful")
+        .unwrap_or_else(|| panic!("no key glance_eventful"));
+    assert!((got - 1.0 / 3.0).abs() < 1e-9, "glance_eventful {got}");
 }

@@ -230,6 +230,13 @@ fn read_verified(dir: &Path, m: Manifest) -> Result<(World, Chronicle)> {
     let world_bytes = migrate::migrate(m.format_version, FORMAT_VERSION, world_bytes)?;
     let snap: Snapshot = decode(&world_bytes)?;
     let world = snap.restore();
+    // The hashes only show the files match each other; an edited world can carry any id.
+    if let Some(id) = world.designations.iter().find_map(|d| match d.kind {
+        crate::work::DesignationKind::Craft(id) if !crate::work::recipes::known(id) => Some(id),
+        _ => None,
+    }) {
+        bail!("the save orders unknown recipe {id}; it was edited or comes from a newer game");
+    }
     if world.seed() != m.seed {
         return Err(anyhow!(
             "manifest seed {} disagrees with world seed {}",

@@ -1,5 +1,6 @@
 //! ostrog: headless CLI for running, digesting, saving and soaking worlds.
 
+mod alive_output;
 mod opening_pace;
 
 use std::path::PathBuf;
@@ -107,8 +108,8 @@ enum Cmd {
         #[arg(long, default_value_t = hf_sim::engine::Engine::Steady)]
         engine: hf_sim::engine::Engine,
         /// Also run the camera director as the game does, sample it every 600 ticks, and print
-        /// the alive report's keys as `ALIVE key value` lines at the end (OST-868). Reads the
-        /// world only: the simulation is the same with and without it.
+        /// the final resident measures. With --csv, also write STEM.alive.csv every 30 days
+        /// and at the end. Read-only observations leave the simulation unchanged.
         #[arg(long)]
         alive: bool,
     },
@@ -1835,6 +1836,14 @@ fn alive_observe(
     sampled
 }
 
+/// The wizard refuses a peoples count outside its limits; so does the command line (#1462).
+fn check_peoples(peoples: Option<u8>) -> Result<()> {
+    let Some(n) = peoples else { return Ok(()) };
+    let mut setup = hf_sim::setup::WorldSetup::new(0).peoples;
+    setup.count = [n, n];
+    setup.check().map_err(anyhow::Error::msg)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn soak(
     seed: u64,
@@ -1851,6 +1860,9 @@ fn soak(
     wizard_policy: Option<&str>,
 ) -> Result<()> {
     use hf_sim::time::TICKS_PER_DAY;
+    if opening {
+        check_peoples(peoples)?;
+    }
     let world = match wizard_policy {
         Some(policy) => opening_pace::wizard(seed, engine, policy),
         None => soak_world(seed, agents, opening, peoples, provision, engine),
@@ -1862,6 +1874,14 @@ fn soak(
     let mut s = Session::new(world, Chronicle::working()?);
     // The world's history before the arrival goes to the record before the first day.
     s.write_pending()?;
+    let mut alive_out = csv
+        .as_ref()
+        .filter(|_| alive)
+        .map(|path| {
+            std::fs::File::create(path.with_extension("alive.csv")).map(std::io::BufWriter::new)
+        })
+        .transpose()?;
+    let mut final_report = None;
     let mut out: Box<dyn std::io::Write> = match &csv {
         Some(p) => Box::new(std::fs::File::create(p)?),
         None => Box::new(std::io::stdout()),
@@ -2031,6 +2051,18 @@ fn soak(
             s.world.overworld.caravans.len(),
         )?;
         out.flush()?;
+        if alive && alive_output::checkpoint(day, days) {
+            alive_tally.observe_ties(&s.world);
+            if alive_out.is_some() || day == days {
+                let report = alive_tally.report();
+                if let Some(writer) = &mut alive_out {
+                    alive_output::write_report(writer, day, &report)?;
+                }
+                if day == days {
+                    final_report = Some(report);
+                }
+            }
+        }
     }
     // Report.
     let elapsed_h = t_start.elapsed().as_secs_f64() / 3600.0;
@@ -2104,11 +2136,11 @@ fn soak(
             .collect::<Vec<_>>()
             .join(", ")
     );
-    if alive {
+    if let Some(report) = final_report {
         // The camera was sampled every SAMPLE_STRIDE ticks; `glance_major_n` counts only the
         // Major events that settled, not the samples.
-        for (key, value) in alive_tally.report().rows {
-            eprintln!("ALIVE {key} {value}");
+        for (key, value) in report.rows {
+            eprintln!("{}", alive_output::line(&alive_tally, key, value));
         }
         // OST-554: shares of each group's sampled hours by activity, children and adults apart
         // and the bottom and top quarter of grown-ups by each disposition.
@@ -2182,6 +2214,16 @@ fn soak(
 mod tests {
     use super::*;
     use hf_sim::engine::Engine;
+
+    #[test]
+    fn soak_refuses_the_peoples_counts_the_wizard_refuses() {
+        for n in [0, 17] {
+            assert!(super::check_peoples(Some(n)).is_err(), "{n} peoples");
+        }
+        for n in [None, Some(1), Some(16)] {
+            assert!(super::check_peoples(n).is_ok(), "{n:?} peoples");
+        }
+    }
 
     #[test]
     fn simulation_limits_are_checked_before_startup() {
@@ -2258,6 +2300,48 @@ mod tests {
             soak_world(6, 12, true, None, false, engine).meta.engine,
             Engine::Steady
         );
+    }
+
+    #[test]
+    fn soak_alive_prints_every_key() {
+        let dir = std::env::temp_dir().join(format!("ostrog-alive-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let csv = dir.join("seed.one.csv");
+        soak(
+            1,
+            2,
+            12,
+            Some(csv.clone()),
+            None,
+            5,
+            true,
+            None,
+            false,
+            Engine::Steady,
+            true,
+            None,
+        )
+        .unwrap();
+        let daily = std::fs::read_to_string(csv).unwrap();
+        let alive = std::fs::read_to_string(dir.join("seed.one.alive.csv"));
+        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(daily.lines().count(), 3);
+        let alive = alive.expect("the alive report beside the daily CSV");
+        let report = hf_sim::view::alive::AliveTally::default().report();
+        let mut lines = alive.lines();
+        let header = lines.next().unwrap().split(',').collect::<Vec<_>>();
+        let values = lines.next().unwrap().split(',').collect::<Vec<_>>();
+        assert_eq!(header[0], "day");
+        assert_eq!(values[0], "2");
+        assert_eq!(header.len(), report.rows.len() + 1);
+        assert_eq!(values.len(), header.len());
+        for ((key, _), (name, value)) in
+            report.rows.iter().zip(header[1..].iter().zip(&values[1..]))
+        {
+            assert_eq!(key, name);
+            assert!(value.parse::<f64>().unwrap().is_finite());
+        }
+        assert_eq!(lines.next(), None);
     }
 
     /// OST-868: `soak --alive` parses, samples the camera at the fixed stride, and reads the world

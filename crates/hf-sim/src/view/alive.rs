@@ -505,6 +505,12 @@ pub struct AliveTally {
     /// Per kind in `GLANCE_MAJOR_KINDS`: (missed, all) of the watched events whose hour has run
     /// out. They are folded in here once settled, so a long run keeps no per-event record.
     major_counts: BTreeMap<&'static str, (u32, u32)>,
+    /// OST-161: events of Notable or above with a place, kept for one game hour
+    /// (`GLANCE_MAJOR_WINDOW`), so a camera sample near one can be counted eventful.
+    eventful_watch: Vec<(u64, TilePos)>,
+    /// OST-161: camera samples seen, and of those the ones that landed on a kept event.
+    glance_eventful_n: u32,
+    glance_samples_n: u32,
     /// The feed's rows of the day being read (OST-864): events at Notable or above that the
     /// viewer may be told of, with the day they belong to.
     feed_day: Option<u64>,
@@ -670,6 +676,14 @@ struct GriefTrack {
 }
 
 impl GriefTrack {
+    fn day_ten(&self) -> Option<f32> {
+        self.curve
+            .iter()
+            .find(|(since, _)| *since >= GRIEF_MARK)
+            .filter(|(since, _)| *since < GRIEF_MARK + GRIEF_MARK_SLACK)
+            .map(|(_, rel)| *rel)
+    }
+
     /// Days from the death until the person is back: the first look after the first one more than
     /// `GRIEF_BACK` below baseline at which they are no more than that far below it. Someone who
     /// was never that far below reads 0.0 days. Someone who left and is not back reads `None`
@@ -694,6 +708,23 @@ impl GriefTrack {
         aged.then_some((GRIEF_WINDOW / TICKS_PER_DAY) as f32)
     }
 }
+
+/// Inclusive bounds approved in docs/NORTH-STAR.md for keys the report measures.
+#[derive(Clone, Copy, Debug)]
+pub enum Target {
+    AtMost(f64),
+    AtLeast(f64),
+}
+
+pub const ALIVE_TARGETS: &[(&str, Target)] = &[
+    ("mood_hi", Target::AtMost(0.15)),
+    ("mood_clamped", Target::AtMost(0.02)),
+    ("grief_drop_10d", Target::AtLeast(0.4)),
+    ("standing_share", Target::AtMost(0.20)),
+    ("work_share", Target::AtLeast(0.15)),
+    ("ties_saturated", Target::AtMost(0.25)),
+    ("ties_frozen", Target::AtMost(0.0)),
+];
 
 /// Named keys and their values, in a fixed order.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -738,6 +769,9 @@ impl AliveTally {
             terms_window: None,
             major_watch: Vec::new(),
             major_counts: BTreeMap::new(),
+            eventful_watch: Vec::new(),
+            glance_eventful_n: 0,
+            glance_samples_n: 0,
             feed_day: None,
             feed_rows: Vec::new(),
             feed_days: Vec::new(),
@@ -941,6 +975,17 @@ impl AliveTally {
     /// whose cause contains "through the ice" (see `observe_ice_death`).
     pub fn observe_events(&mut self, w: &World, events: &[Event]) {
         self.ice_now = self.ice_now.max(w.meta.tick);
+        // OST-161: keep events of Notable or above with a place for one game hour, so a camera
+        // sample near one of them can be counted eventful in `observe_glance`.
+        self.eventful_watch
+            .retain(|&(t, _)| w.meta.tick.saturating_sub(t) <= GLANCE_MAJOR_WINDOW);
+        for e in events {
+            if e.severity >= Severity::Notable {
+                if let Some(at) = e.at {
+                    self.eventful_watch.push((e.tick, at));
+                }
+            }
+        }
         for e in events {
             if let EventKind::Fished {
                 agent,
@@ -1211,7 +1256,26 @@ impl AliveTally {
     /// `GLANCE_MAJOR_WINDOW` ticks after the event; a later sample, or one taken before the event
     /// existed, shows nothing. Then every event older than the window settles into the counts,
     /// shown or missed. An event with no place is never marked, so it settles missed.
+    ///
+    /// The sample also counts toward `glance_eventful` (OST-161): it is eventful when an event kept
+    /// by `observe_events` is still inside its game hour and within `GLANCE_MAJOR_REACH` tiles of
+    /// the suggestion. The caller samples when the camera is on the scene; the tally itself cannot
+    /// see the people.
     pub fn observe_glance(&mut self, tick: u64, suggestion_at: TilePos) {
+        // OST-161: an event older than the window can no longer be landed on by this sample.
+        self.eventful_watch
+            .retain(|&(t, _)| tick.saturating_sub(t) <= GLANCE_MAJOR_WINDOW);
+        let near = |at: TilePos| {
+            at.z == suggestion_at.z
+                && (at.x - suggestion_at.x)
+                    .abs()
+                    .max((at.y - suggestion_at.y).abs())
+                    <= GLANCE_MAJOR_REACH
+        };
+        if self.eventful_watch.iter().any(|&(_, at)| near(at)) {
+            self.glance_eventful_n += 1;
+        }
+        self.glance_samples_n += 1;
         for m in self.major_watch.iter_mut().filter(|m| !m.shown) {
             let Some(p) = m.at else { continue };
             let age = tick.checked_sub(m.at_tick);
@@ -1283,12 +1347,7 @@ impl AliveTally {
                 .map(|(_, rel)| drop(*rel))
                 .max_by(f32::total_cmp);
             early.extend(worst);
-            let at_mark = t.curve.iter().find(|(since, _)| *since >= GRIEF_MARK);
-            mark.extend(
-                at_mark
-                    .filter(|(since, _)| *since < GRIEF_MARK + GRIEF_MARK_SLACK)
-                    .map(|(_, rel)| drop(*rel)),
-            );
+            mark.extend(t.day_ten().map(drop));
             days.extend(t.days_back(self.last_hour));
         }
         for v in [&mut early, &mut mark, &mut days] {
@@ -1300,6 +1359,19 @@ impl AliveTally {
             median(&days),
             self.grief.len() as f64,
         )
+    }
+
+    /// Numeric rows keep their historical zero when no measurement exists.
+    /// A target verdict also needs observations behind that value.
+    pub fn has_target_sample(&self, key: &str) -> bool {
+        match key {
+            "mood_hi" | "mood_clamped" => !self.mood.is_empty(),
+            "work_share" | "standing_share" => waking_hours(&self.pooled_hours()) > 0,
+            "grief_drop_10d" => self.grief.iter().any(|t| t.day_ten().is_some()),
+            "ties_saturated" => self.ties.top > 0,
+            "ties_frozen" => self.ties.all > 0,
+            _ => false,
+        }
     }
 
     /// The keys. An empty tally gives every key as 0.0, so the rows keep their shape.
@@ -1431,6 +1503,11 @@ impl AliveTally {
     ///   the event. An event with no place is always missed.
     /// - `glance_missed_major_died`, `..._captured`, `..._broke`, `..._exiled`, `..._born`,
     ///   `..._paired`, `..._returned`: the same share for one kind.
+    /// - `glance_eventful` (OST-161): the share of camera samples that landed on the story: a
+    ///   Notable-or-above event with a place, kept by `observe_events` for one game hour, within
+    ///   12 tiles of the suggestion on the same level at the sample's tick. The caller samples when
+    ///   the camera is on the scene, so this reads as the share of glances that landed on something
+    ///   worth looking at; 0.0 with no sample taken.
     pub fn report(&self) -> AliveReport {
         let mut sorted = self.mood.clone();
         sorted.sort_by(f32::total_cmp);
@@ -1448,6 +1525,12 @@ impl AliveTally {
         let (day_distance, act_entropy_sd) = self.person_mix_keys();
         let (grief_2d, grief_10d, grief_days, grief_n) = self.grief_keys();
         let (glance_missed, glance_n, glance_by_kind) = self.glance_keys();
+        // OST-161: the share of camera samples that landed on the story.
+        let glance_eventful = if self.glance_samples_n == 0 {
+            0.0
+        } else {
+            f64::from(self.glance_eventful_n) / f64::from(self.glance_samples_n)
+        };
         let (ice_deaths, ice_witnesses, ice_return, ice_before) = self.ice_keys();
         let mut rows = vec![
             ("mood_median", median(&sorted)),
@@ -1505,6 +1588,7 @@ impl AliveTally {
             ("ice_fish", self.ice_fish as f64),
             ("glance_major_n", glance_n),
             ("glance_missed_major", glance_missed),
+            ("glance_eventful", glance_eventful),
             ("feed_lines_day", self.feed_means().0),
             ("feed_folded_day", self.feed_means().1),
         ];
@@ -1755,10 +1839,14 @@ pub fn day_spread(hours: &[[u32; ACTIVITIES]], min_hours: u32) -> (usize, [DaySp
     (mixes.len(), out)
 }
 
+fn waking_hours(total: &[u64; ACTIVITIES]) -> u64 {
+    total.iter().sum::<u64>() - total[SLEEPING]
+}
+
 /// (standing, unreadable, work, talk) as shares of the waking hours (all but sleeping) in
 /// `total`; all 0.0 when there are none.
 fn waking_shares(total: &[u64; ACTIVITIES]) -> (f64, f64, f64, f64) {
-    let waking = total.iter().sum::<u64>() - total[SLEEPING];
+    let waking = waking_hours(total);
     if waking == 0 {
         return (0.0, 0.0, 0.0, 0.0);
     }

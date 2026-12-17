@@ -360,12 +360,64 @@ func test_underground_stage_contains_gallery_water() -> void:
 	check(((water >> 24) & 3) != 0, "the demo gallery contains its deterministic review water")
 	sim.free()
 
+func test_mood_pip_colour_by_band() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var v := WorldView.new()
+	root.add_child(v)
+	v.setup(sim, preload("res://scripts/assets.gd").new())
+	var rows := sim.agents()
+	for i in range(0, rows.size(), v.AGENT_STRIDE):
+		if rows[i + 4] == 0:
+			v.agents = rows.slice(i, i + v.AGENT_STRIDE)
+			break
+	check(v.agents.size() == v.AGENT_STRIDE, "one staged person")
+	v.view_z = v.agents[3]
+	var layer = v.entities
+	var all := Rect2i(0, 0, v.w, v.h)
+	for group in ["figure", "person"]:
+		layer.illustrated = group == "figure"
+		v.agents[25] = 0
+		layer.rebuild(all, false)
+		var pip: Sprite2D = layer._pool[group][0].get_node_or_null("mood")
+		check(pip != null, "%s has a mood sprite" % group)
+		if pip == null:
+			continue
+		check(not pip.visible, "no band, no mark")
+		var colours: Array[Color] = []
+		for band in range(1, 5):
+			v.agents[25] = band
+			layer.animate()
+			check(pip.visible and pip.texture != null, "show band %d" % band)
+			for other in colours:
+				check(absf(other.get_luminance() - pip.modulate.get_luminance()) > 0.08, "bands differ in lightness")
+			colours.append(pip.modulate)
+		v.agents[25] = 5
+		v.anim_t = 0.0
+		layer.animate()
+		var start := pip.scale
+		v.anim_t = 0.4
+		layer.animate()
+		check(pip.visible and pip.scale != start, "near breaking pulses")
+		layer.mood_cues = false
+		layer.animate()
+		check(not pip.visible, "the setting hides the mark without rebuilding")
+		layer.mood_cues = true
+		v.agents[25] = 1
+		layer.animate()
+		check(pip.visible and pip.scale == Vector2.ONE and pip.modulate == colours[0], "ordinary band clears the pulse")
+		v.agents[25] = 0
+		layer.rebuild(all, false)
+		check(not pip.visible, "a reused sprite clears the previous person's cue")
+	v.free()
+	sim.free()
+
 func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
 	var sim := SimHost.new()
 	sim.stage_demo(1)
 	var rows := sim.agents()
 	var stride := WorldView.AGENT_STRIDE
-	check(stride == 26 and rows.size() % stride == 0, "complete agent rows with a mood cue")
+	check(stride == 27 and rows.size() % stride == 0, "complete agent rows with mood and thought cues")
 	var seen := {}
 	var people := 0
 	for i in range(0, rows.size(), stride):
@@ -376,6 +428,7 @@ func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
 		var d: Dictionary = sim.inspect(rows[i])
 		if d.is_empty():
 			continue
+		check(rows[i + 26] >= 0, "a thought cue is absent or a positive kind number")
 		var cue := rows[i + 25]
 		check(cue >= 1 and cue <= 5, "a living person has a mood cue")
 		if cue >= 1 and cue <= 4:
@@ -908,6 +961,17 @@ func test_sim_thread_steps_the_same_world_and_saves_exactly() -> void:
 	a.free()
 	b.free()
 	c.free()
+
+# FIXLOG 2026-12-16 (#1461): the two ways into a world pick the same three from the same list.
+func test_both_openings_read_chosen_slots_alike() -> void:
+	var chosen := PackedInt64Array([10, -1, 3])
+	var a := SimHost.new()
+	var b := SimHost.new()
+	check(a.opening(5, chosen, PackedInt64Array([]), "steady") == "", "the quick opening")
+	check(b.begin({"seed": 5, "chosen": chosen, "deity": "steady"}) == "", "the wizard's opening")
+	check(a.state_digest() == b.state_digest(), "both pick the same survivors")
+	a.free()
+	b.free()
 
 func check(ok: bool, what: String) -> void:
 	if not ok:
@@ -2664,6 +2728,24 @@ func test_save_worker_reports_a_failed_write_once() -> void:
 		check(st.begins_with("save failed"), "report the worker failure, not success")
 		check(sim.save_status() == "", "consume a terminal status only once")
 		DirAccess.remove_absolute(path + ".tmp")
+	sim.free()
+
+# FIXLOG 2026-12-16 (#1460): a load right behind a save waits for the write instead of reading
+# the copy before it.
+func test_load_waits_for_the_save_being_written() -> void:
+	var path := ProjectSettings.globalize_path("user://gd_test_1460-%d.hfsave" % Time.get_ticks_usec())
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(41)
+	check(sim.save_to(path), "the first write starts")
+	check(sim.load_from(path) == "", "a load right behind the first write finds it")
+	check(sim.save_status() == "ok", "the first write's outcome is still reported")
+	sim.step(240)
+	var newer: int = sim.tick()
+	check(sim.save_to(path), "the second write starts")
+	check(sim.load_from(path) == "", "a load right behind the second write")
+	check(sim.tick() == newer, "the newer save, not the one before it: %d and %d" % [sim.tick(), newer])
+	check(sim.save_status() == "ok", "the second write's outcome is still reported")
 	sim.free()
 
 # A recovery must follow the same capture boundary as a manual load.

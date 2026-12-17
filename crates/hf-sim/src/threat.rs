@@ -785,7 +785,10 @@ fn go(w: &mut World, i: usize, to: TilePos) -> bool {
     if w.grid.walkable(to) && w.path_agent_to(i, to) {
         w.agents[i].activity = Activity::Going {
             to,
-            then: Box::new(Activity::Loitering { ticks_left: 60 }),
+            then: Box::new(Activity::Staying {
+                why: crate::mind::Stay::Waiting,
+                ticks_left: 60,
+            }),
         };
         w.agents[i].activity_ticks = 0;
         return true;

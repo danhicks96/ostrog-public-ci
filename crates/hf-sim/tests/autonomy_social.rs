@@ -283,6 +283,58 @@ fn a_food_request_waits_for_a_real_harvest_then_delivers_one_portion() {
     );
 }
 
+/// A pupil who picks the craft up elsewhere, or a hungry person who eats
+/// elsewhere, has what was promised. The provider broke nothing: no lapse and
+/// no cooling, whether that is noticed before or after the due time.
+#[test]
+fn a_promise_met_by_another_route_is_released_without_a_lapse() {
+    use hf_sim::cooperation::request_food;
+    use hf_sim::mind::Known;
+    use hf_sim::plants::{Plant, PlantKind};
+    for food in [false, true] {
+        for wait in [TICKS_PER_MINUTE, TICKS_PER_DAY] {
+            let case = format!("food {food}, noticed after {wait} ticks");
+            let mut w = workshop();
+            if food {
+                w.agents[0].needs.hunger = 1.;
+                w.agents[0].skills = Default::default();
+                w.agents[1].needs.hunger = 0.25;
+                let pos = w.agents[0].pos;
+                w.plants.clear();
+                let mut berry = Plant::new(pos, PlantKind::BerryBush, 1., 1);
+                berry.fruit = 0.75;
+                w.plants.push(berry);
+                w.agents[0].knowledge.note(
+                    Known::FoodPlant(pos),
+                    pos,
+                    w.meta.tick,
+                    PlantKind::BerryBush as u16,
+                );
+                assert!(request_food(&mut w, 0, 1), "{case}");
+                w.agents[1].needs.hunger = 0.9;
+            } else {
+                assert!(offer(&mut w, 0, 1, Carpentry, true), "{case}");
+                w.agents[1]
+                    .techniques
+                    .learn(Carpentry, Learned::Watched, 0.2, w.meta.tick);
+            }
+            w.meta.tick += wait;
+            step(&mut w);
+            for i in [0, 1] {
+                let c = &w.agents[i].cooperation;
+                assert!(c.promise.is_none(), "{case}");
+                assert_eq!((c.lapsed, c.fulfilled), (0, 0), "{case}");
+                assert!(welcomes(&w, i, &w.agents[1 - i]), "{case}");
+                let said = explain(&w, i);
+                assert!(
+                    said.iter().any(|s| s.contains("no longer needed")),
+                    "{case}: {said:?}"
+                );
+            }
+        }
+    }
+}
+
 // Exercise the real friendly branch of act::step without a random quarrel
 // replacing the intended interaction.
 fn friendly_meeting(w: &mut World, i: usize, j: usize) {

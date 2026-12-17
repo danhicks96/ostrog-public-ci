@@ -10,7 +10,7 @@
 //! (`tests` below, and the GDScript guards in tools/gd_test.gd). The worker is one thread; the
 //! sim's own parallel parts still use its rayon pool, capped as before (par.rs).
 
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::Arc;
 
 use hf_sim::ids::{AgentId, TilePos};
@@ -45,15 +45,19 @@ pub(crate) struct Core {
     /// asking for one (FIXLOG 2026-11-14, #797 finding 2).
     pub suggestion: Option<Suggestion>,
     pub want_suggestion: bool,
+    /// Why a tick's step failed: no further tick was run, and the host must run no more (#1459).
+    pub failed: Option<String>,
 }
 
 impl Core {
-    /// Run `ticks` ticks, passing each tick's events on as the host always has.
+    /// Run `ticks` ticks, passing each tick's events on as the host always has. A step that
+    /// fails ends the run there, as it ends the CLI's: the record now lacks that tick.
     pub fn run(&mut self, ticks: u64) {
         let s = &mut self.session;
         for _ in 0..ticks {
-            if s.step().is_err() {
-                godot::global::godot_error!("chronicle write failed");
+            if let Err(e) = s.step() {
+                self.failed = Some(format!("the chronicle could not be written: {e:#}"));
+                break;
             }
             let tick = s.world.tick();
             crate::publish(
@@ -120,6 +124,10 @@ enum Msg {
     Drop(Arc<Snapshot>),
 }
 
+/// The step thread is gone, and the batch it had in hand with it, session and all (#1458).
+#[derive(Debug)]
+pub(crate) struct WorkerDied;
+
 /// The worker and the one batch it may have in hand.
 pub(crate) struct SimThread {
     tx: Sender<Msg>,
@@ -174,24 +182,31 @@ impl SimThread {
         self.in_flight = true;
     }
 
-    /// The batch, if it is done; never waits.
-    pub fn try_take(&mut self) -> Option<Done> {
+    /// The batch, if it is done (Ok(None) while it is not); never waits. A worker that died
+    /// with the batch is an error, the same one every time this thread is asked again.
+    pub fn try_take(&mut self) -> Result<Option<Done>, WorkerDied> {
         if !self.in_flight {
-            return None;
+            return Ok(None);
         }
-        let d = self.rx.try_recv().ok()?;
-        self.in_flight = false;
-        Some(d)
+        match self.rx.try_recv() {
+            Ok(d) => {
+                self.in_flight = false;
+                Ok(Some(d))
+            }
+            Err(TryRecvError::Empty) => Ok(None),
+            Err(TryRecvError::Disconnected) => Err(WorkerDied),
+        }
     }
 
-    /// The batch, waiting for it if it is still running (None when none was sent).
-    pub fn wait(&mut self) -> Option<Done> {
+    /// The batch, waiting for it if it is still running (Ok(None) when none was sent). Fails
+    /// as `try_take` does.
+    pub fn wait(&mut self) -> Result<Option<Done>, WorkerDied> {
         if !self.in_flight {
-            return None;
+            return Ok(None);
         }
-        let d = self.rx.recv().expect("step thread");
+        let d = self.rx.recv().map_err(|_| WorkerDied)?;
         self.in_flight = false;
-        Some(d)
+        Ok(Some(d))
     }
 
     pub fn discard(&self, s: Arc<Snapshot>) {
@@ -218,6 +233,7 @@ mod tests {
             favourites: Default::default(),
             suggestion: None,
             want_suggestion: false,
+            failed: None,
         })
     }
 
@@ -232,7 +248,7 @@ mod tests {
         for batch in [1u64, 7, 3, 40, 1, 20, 9] {
             here.run(batch);
             t.send(there.take().unwrap(), batch);
-            let d = t.wait().expect("a batch");
+            let d = t.wait().expect("a live worker").expect("a batch");
             assert_eq!(d.core.session.world.tick(), here.session.world.tick());
             assert_eq!(
                 hf_sim::digest::digest(&d.core.session.world),
@@ -248,7 +264,37 @@ mod tests {
             t.discard(d.snapshot);
             there = Some(d.core);
         }
-        assert!(t.wait().is_none(), "nothing in hand");
+        assert!(
+            t.wait().expect("a live worker").is_none(),
+            "nothing in hand"
+        );
+    }
+
+    /// #1458: a worker that died with a batch in hand used to read as "not done yet" forever
+    /// from `try_take`, while `wait` panicked. Both now say the worker is gone, and go on
+    /// saying it.
+    #[test]
+    fn a_dead_step_thread_is_an_error_not_a_batch_still_running() {
+        let mut doomed = core(3);
+        // No ground to stand on: the first tick panics, on the worker.
+        doomed.session.world.grid.ground.clear();
+        let mut t = SimThread::spawn();
+        t.send(doomed, 1);
+        let start = std::time::Instant::now();
+        let polled = loop {
+            match t.try_take() {
+                Ok(None) if start.elapsed() < std::time::Duration::from_secs(30) => {
+                    std::thread::sleep(std::time::Duration::from_millis(5))
+                }
+                other => break other.map(|d| d.is_some()),
+            }
+        };
+        assert!(
+            matches!(polled, Err(WorkerDied)),
+            "try_take with the worker dead: {polled:?} (Ok(false) is \"still running\")"
+        );
+        assert!(matches!(t.wait(), Err(WorkerDied)));
+        assert!(matches!(t.try_take(), Err(WorkerDied)));
     }
 
     /// #797 finding 2: while the client asks, every batch the step thread hands back carries
@@ -268,7 +314,7 @@ mod tests {
             let fallback = hf_sim::view::director::settlement_centre(w);
             let want = here.director.suggest(w.tick(), fallback, &people);
             t.send(there.take().unwrap(), batch);
-            let d = t.wait().expect("a batch");
+            let d = t.wait().expect("a live worker").expect("a batch");
             let got = d
                 .core
                 .suggestion
@@ -289,5 +335,40 @@ mod tests {
             idle.suggestion.is_none(),
             "nobody asked: no suggestion worked out"
         );
+    }
+
+    /// #1459: a tick whose chronicle write failed was logged and stepped past, leaving a hole
+    /// in the record. No tick runs after it, and the batch comes home saying why.
+    #[test]
+    fn a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure() {
+        // Find the next event a world of this seed records.
+        let mut twin = core(3);
+        let start = twin.session.world.tick();
+        let written = twin.session.chronicle.max_event_id().unwrap();
+        let (bad_tick, row) = loop {
+            twin.run(1);
+            let w = &twin.session.world;
+            let next = w
+                .last_events
+                .iter()
+                .find(|e| e.severity != hf_sim::events::Severity::Trace && Some(e.id.0) > written);
+            if let Some(e) = next {
+                break (w.tick(), e.clone());
+            }
+            assert!(w.tick() < start + 2_000, "no event recorded to fail on");
+        };
+        // Already in the chronicle, so writing it again breaks the unique event id.
+        let mut doomed = core(3);
+        doomed.session.chronicle.record(&[row]).unwrap();
+        let mut t = SimThread::spawn();
+        t.send(doomed, bad_tick - start + 50);
+        let d = t.rx.recv().expect("a batch");
+        assert_eq!(
+            d.core.session.world.tick(),
+            bad_tick,
+            "no tick runs after the one that failed"
+        );
+        let why = d.core.failed.expect("the failure comes home");
+        assert!(why.contains("UNIQUE constraint failed"), "{why}");
     }
 }

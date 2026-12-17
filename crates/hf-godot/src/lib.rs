@@ -256,7 +256,7 @@ pub(crate) fn relationship_lines_core(
     out
 }
 
-pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 26] {
+pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 27] {
     let lk = hf_sim::view::look::look(w, a);
     let carrying = w
         .items
@@ -330,6 +330,19 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
     } else {
         i32::from(mood)
     };
+    // Like the stable sort in inspect, prefer the first equal magnitude.
+    // max_by keeps the last tie, so scan backwards without sorting a copy.
+    let thought_cue = if mood == 0 {
+        0
+    } else {
+        a.thoughts
+            .list
+            .iter()
+            .rev()
+            .filter(|t| t.weight.abs() >= 0.25)
+            .max_by(|x, y| x.weight.abs().total_cmp(&y.weight.abs()))
+            .map_or(0, |t| t.kind as i32 + 1)
+    };
     [
         a.id.0 as i32,
         a.pos.x,
@@ -361,6 +374,7 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
         from.z,
         emote,
         mood_cue,
+        thought_cue,
     ]
 }
 
@@ -398,6 +412,32 @@ fn clear_finished_update() {
     }
 }
 
+/// The thread writing a save, and what it ends with.
+type SaveThread = std::thread::JoinHandle<Result<(), String>>;
+
+/// Wait for a save worker and say how it ended, in `save_status`'s words.
+fn save_outcome(worker: SaveThread) -> String {
+    match worker.join() {
+        Ok(Ok(())) => "ok".into(),
+        Ok(Err(e)) => format!("save failed: {e}"),
+        Err(_) => "save failed: worker panicked".into(),
+    }
+}
+
+/// Read a save slot once no write is in hand, keeping the write's outcome for the next
+/// `save_status`. Until the worker has installed its copy, the slot reads as the save before
+/// it, with no error (#1460).
+fn after_save<T>(
+    worker: &mut Option<SaveThread>,
+    outcome: &mut String,
+    read: impl FnOnce() -> T,
+) -> T {
+    if let Some(worker) = worker.take() {
+        *outcome = save_outcome(worker);
+    }
+    read()
+}
+
 /// Owns a world + chronicle and steps it. Exposes read models for the client.
 #[derive(GodotClass)]
 #[class(base=Node)]
@@ -415,7 +455,7 @@ pub struct SimHost {
     /// on attach, before the first tick flushes them).
     published: Option<u32>,
     last_step_ms: f64,
-    save_thread: Option<std::thread::JoinHandle<Result<(), String>>>,
+    save_thread: Option<SaveThread>,
     last_save_prepare_ms: f64,
     last_save_result: String,
     /// The world's region map for the Legends browser, by seed (regenerated in milliseconds,
@@ -432,6 +472,9 @@ pub struct SimHost {
     snapshot: Option<std::sync::Arc<sim_thread::Snapshot>>,
     /// Ticks asked for and not yet handed to the step thread.
     pending: u64,
+    /// Why the sim stopped and will run no more ticks of this world (`sim_failure`), once it
+    /// has. A new or loaded world clears it.
+    failure: Option<String>,
     /// The director's last suggestion: made at home, or by the step thread after its last batch
     /// while the client asks (FIXLOG 2026-11-14, #797 finding 2).
     suggestion: Option<hf_sim::view::director::Suggestion>,
@@ -465,6 +508,7 @@ impl INode for SimHost {
                 .then(sim_thread::SimThread::spawn),
             snapshot: None,
             pending: 0,
+            failure: None,
             suggestion: None,
             suggest_asked: None,
             past_cache: Default::default(),
@@ -632,23 +676,37 @@ impl SimHost {
     /// Bring the session back from the step thread, waiting for the batch in hand if there is
     /// one. Everything that reads the chronicle or changes the world calls this first.
     fn settle(&mut self) {
-        let done = self.stepper.as_mut().and_then(|t| t.wait());
-        if let Some(d) = done {
-            self.restore(d);
+        if let Some(t) = self.stepper.as_mut() {
+            let done = t.wait();
+            self.receive(done);
         }
     }
 
     /// Take back a finished batch, if there is one, without waiting.
     fn poll(&mut self) {
-        let done = self.stepper.as_mut().and_then(|t| t.try_take());
-        if let Some(d) = done {
-            self.restore(d);
+        if let Some(t) = self.stepper.as_mut() {
+            let done = t.try_take();
+            self.receive(done);
+        }
+    }
+
+    /// Take in what the step thread had for us.
+    fn receive(&mut self, done: Result<Option<sim_thread::Done>, sim_thread::WorkerDied>) {
+        match done {
+            Ok(Some(d)) => self.restore(d),
+            Ok(None) => {}
+            Err(sim_thread::WorkerDied) => {
+                // The session went down with the worker; the next world gets a new one.
+                self.stepper = Some(sim_thread::SimThread::spawn());
+                self.fail("the simulation thread stopped".into());
+            }
         }
     }
 
     /// A new world: no ticks waiting for the old one, and no snapshot of it (#603).
     fn forget_steps(&mut self) {
         self.pending = 0;
+        self.failure = None;
         self.suggestion = None;
         self.past_cache.clear();
         if let Some(old) = self.snapshot.take() {
@@ -678,6 +736,9 @@ impl SimHost {
                 t.discard(old);
             }
         }
+        if let Some(why) = c.failed {
+            self.fail(why);
+        }
     }
 
     /// Whether the client asked for a director suggestion in the last few seconds (it asks
@@ -685,6 +746,13 @@ impl SimHost {
     fn suggestion_wanted(&self) -> bool {
         self.suggest_asked
             .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(5))
+    }
+
+    /// The sim cannot go on: run nothing more of this world, and keep why for the client.
+    fn fail(&mut self, why: String) {
+        godot_error!("the simulation stopped: {why}");
+        self.pending = 0;
+        self.failure = Some(why);
     }
 
     /// Hand the ticks asked for to the step thread, at most `BATCH` at a time so the view's
@@ -724,6 +792,7 @@ impl SimHost {
             // next batch over the moment the last one comes home).
             suggestion: self.suggestion.clone(),
             want_suggestion,
+            failed: None,
         });
         t.send(core, n);
     }
@@ -732,7 +801,9 @@ impl SimHost {
     /// into the chronicle and the feed now, so a world shown before its first tick is whole.
     fn attach(&mut self, world: World) {
         self.settle();
-        hf_sim::debuglog::finish_recorder_for_world_replacement(self.session.is_some());
+        hf_sim::debuglog::finish_recorder_for_world_replacement(
+            self.session.is_some() || self.failure.is_some(),
+        );
         self.forget_steps();
         let chron = Chronicle::working()
             .or_else(|_| Chronicle::in_memory())
@@ -1114,8 +1185,14 @@ impl SimHost {
     fn step(&mut self, ticks: i64) {
         if self.stepper.is_some() {
             self.poll();
+            if self.failure.is_some() {
+                return;
+            }
             self.pending = (self.pending + ticks.max(0) as u64).min(400);
             self.dispatch();
+            return;
+        }
+        if self.failure.is_some() {
             return;
         }
         let t0 = std::time::Instant::now();
@@ -1132,6 +1209,7 @@ impl SimHost {
             favourites: std::mem::take(&mut self.favourites),
             suggestion: self.suggestion.take(),
             want_suggestion: false,
+            failed: None,
         };
         core.run(ticks.max(0) as u64);
         self.session = Some(core.session);
@@ -1143,6 +1221,9 @@ impl SimHost {
         self.favourites = core.favourites;
         self.suggestion = core.suggestion;
         self.last_step_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if let Some(why) = core.failed {
+            self.fail(why);
+        }
     }
 
     /// Wait until every tick asked for has run and the session is back (#603): for shots,
@@ -1220,6 +1301,12 @@ impl SimHost {
             .unwrap_or_default()
     }
 
+    /// Why the sim stopped and will run no more ticks of this world, or "" while it runs.
+    #[func]
+    fn sim_failure(&self) -> GString {
+        GString::from(self.failure.as_deref().unwrap_or_default())
+    }
+
     #[func]
     fn last_step_ms(&self) -> f64 {
         self.last_step_ms
@@ -1231,6 +1318,10 @@ impl SimHost {
     fn save_to(&mut self, path: GString) -> bool {
         self.settle();
         if self.save_thread.is_some() {
+            return false;
+        }
+        if let Some(why) = &self.failure {
+            self.last_save_result = format!("save failed: the simulation stopped ({why})");
             return false;
         }
         let Some(s) = self.session.as_mut() else {
@@ -1281,11 +1372,7 @@ impl SimHost {
                 return GString::from("saving");
             }
             let t = self.save_thread.take().unwrap();
-            self.last_save_result = match t.join() {
-                Ok(Ok(())) => "ok".into(),
-                Ok(Err(e)) => format!("save failed: {e}"),
-                Err(_) => "save failed: worker panicked".into(),
-            };
+            self.last_save_result = save_outcome(t);
         }
         GString::from(std::mem::take(&mut self.last_save_result).as_str())
     }
@@ -1296,10 +1383,14 @@ impl SimHost {
     }
 
     /// Load a save directory, replacing the running world. Returns an error string or "".
+    /// Like every slot read below, it first waits for a save still being written.
     #[func]
     fn load_from(&mut self, path: GString) -> GString {
         self.settle();
-        match hf_sim::save::read(std::path::Path::new(&path.to_string())) {
+        let path = std::path::PathBuf::from(path.to_string());
+        match after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::read(&path)
+        }) {
             Ok((world, chronicle)) => {
                 self.restore_saved_world(world, chronicle);
                 GString::new()
@@ -1309,7 +1400,9 @@ impl SimHost {
     }
 
     fn restore_saved_world(&mut self, world: World, chronicle: Chronicle) {
-        hf_sim::debuglog::finish_recorder_for_world_replacement(self.session.is_some());
+        hf_sim::debuglog::finish_recorder_for_world_replacement(
+            self.session.is_some() || self.failure.is_some(),
+        );
         self.favourites = chronicle.favourites();
         self.session = Some(Session::new(world, chronicle));
         self.forget_steps();
@@ -1325,7 +1418,9 @@ impl SimHost {
         self.settle();
         let ring =
             hf_sim::save::ring_paths(std::path::Path::new(&base.to_string()), n.max(1) as usize);
-        match hf_sim::save::read_newest(&ring) {
+        match after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::read_newest(&ring)
+        }) {
             Some((p, world, chronicle)) => {
                 self.restore_saved_world(world, chronicle);
                 GString::from(p.to_string_lossy().as_ref())
@@ -1336,24 +1431,32 @@ impl SimHost {
 
     /// Newest checksum-valid copy, without loading it.
     #[func]
-    fn newest_valid(&self, base: GString, n: i64) -> GString {
+    fn newest_valid(&mut self, base: GString, n: i64) -> GString {
         let ring =
             hf_sim::save::ring_paths(std::path::Path::new(&base.to_string()), n.max(1) as usize);
-        match hf_sim::save::newest_valid(&ring) {
+        match after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::newest_valid(&ring)
+        }) {
             Some((p, _)) => GString::from(p.to_string_lossy().as_ref()),
             None => GString::new(),
         }
     }
 
     #[func]
-    fn save_slot_exists(&self, path: GString) -> bool {
-        hf_sim::save::slot_exists(std::path::Path::new(&path.to_string()))
+    fn save_slot_exists(&mut self, path: GString) -> bool {
+        let path = std::path::PathBuf::from(path.to_string());
+        after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::slot_exists(&path)
+        })
     }
 
     #[func]
-    fn save_slot_tick(&self, path: GString) -> i64 {
-        hf_sim::save::slot_manifest(std::path::Path::new(&path.to_string()))
-            .map_or(-1, |m| m.tick as i64)
+    fn save_slot_tick(&mut self, path: GString) -> i64 {
+        let path = std::path::PathBuf::from(path.to_string());
+        after_save(&mut self.save_thread, &mut self.last_save_result, || {
+            hf_sim::save::slot_manifest(&path)
+        })
+        .map_or(-1, |m| m.tick as i64)
     }
 
     /// The ring slot to write next.
@@ -1460,7 +1563,7 @@ impl SimHost {
         let mut out = PackedInt32Array::new();
         if let Some(w) = self.world() {
             for s in &w.structures {
-                if s.active && s.kind.emits_light() {
+                if s.kind.emits_light() && s.active_on(&w.grid) {
                     for v in [s.pos.x, s.pos.y, s.pos.z, s.kind as i32] {
                         out.push(v);
                     }
@@ -3062,10 +3165,7 @@ impl SimHost {
         rerolls: PackedInt64Array,
         engine: GString,
     ) -> GString {
-        let three: Vec<u8> = (0..3)
-            .map(|k| chosen.get(k).unwrap_or(k as i64) as u8)
-            .collect();
-        let picked: [u8; hf_sim::opening::STARTING] = [three[0], three[1], three[2]];
+        let picked = chosen_slots(chosen.as_slice());
         let mut counts = [0u32; hf_sim::opening::PARTY];
         for (slot, count) in counts.iter_mut().enumerate() {
             *count = rerolls.get(slot).unwrap_or(0) as u32;
@@ -3359,9 +3459,7 @@ impl SimHost {
             .get("chosen")
             .and_then(|v| v.try_to::<PackedInt64Array>().ok())
         {
-            for (k, slot) in s.chosen.iter_mut().enumerate() {
-                *slot = c.get(k).unwrap_or(k as i64).clamp(0, 9) as u8;
-            }
+            s.chosen = chosen_slots(c.as_slice());
         }
         if let Some(r) = setup
             .get("rerolls")
@@ -3774,12 +3872,13 @@ impl SimHost {
         out
     }
 
-    /// Agents, 26 ints each. In order, id, x, y, z,
+    /// Agents, 27 ints each. In order, id, x, y, z,
     /// species, facing, body, skin, hair, hair_colour,
     /// clothing, clothing_colour, from_x, from_y, progress*1000, pose, child(0/1), injured,
     /// elder, equipment, work sound, band (0 none, 1 one of a band of strangers, 2 out
     /// raiding), people, from_z, emote (0 none, else an item kind + 1: the activity's tool,
-    /// #192), mood cue (0 none, 1 miserable, 2 low, 3 content, 4 cheerful, 5 near breaking).
+    /// #192), mood cue (0 none, 1 miserable, 2 low, 3 content, 4 cheerful, 5 near breaking),
+    /// strongest thought (ThoughtKind + 1 by absolute weight, 0 below 0.25 or no living person).
     /// Poses are 0 idle, 1 walking, 2 working, 3 carrying, 4 sleeping, 5 sitting, 6 fighting,
     /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating.
     #[func]
@@ -3977,7 +4076,7 @@ impl SimHost {
                     s.pos.z,
                     s.kind as i32,
                     s.material.0 as i32,
-                    s.active as i32,
+                    s.active_on(&w.grid) as i32,
                     (s.progress * 100.0) as i32,
                 ] {
                     out.push(v);
@@ -4370,6 +4469,16 @@ fn peoples_from(d: &VarDictionary) -> hf_sim::species::PeopleSetup {
     p
 }
 
+/// The three survivor slots a caller picked, as `opening` and `begin` both read them (#1461):
+/// one left off the list is the default for its place, one outside the ten is the nearer end.
+/// Repeats are the sim's to make good.
+fn chosen_slots(chosen: &[i64]) -> [u8; hf_sim::opening::STARTING] {
+    std::array::from_fn(|k| {
+        let slot = chosen.get(k).copied().unwrap_or(k as i64);
+        slot.clamp(0, hf_sim::opening::PARTY as i64 - 1) as u8
+    })
+}
+
 /// One person's row for the Favourites and People panels (#413, #351): name, where they are,
 /// what they are doing now, alive or dead, and which community they belong to. Someone away is
 /// listed as travelling, never as dead: the valley has no word of them yet.
@@ -4481,6 +4590,43 @@ mod tests {
     use super::*;
     use hf_sim::ids::ItemId;
     use hf_sim::mind::Activity;
+
+    /// FIXLOG 2026-12-16 (#1460): a load asked for while the worker is still writing reads what
+    /// it writes, not the copy before it, and the write's outcome is still there to report.
+    #[test]
+    fn a_load_during_a_save_reads_the_save_being_written() {
+        let root = std::env::temp_dir().join(format!("ostrog-1460-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let slot = root.join("manual.hfsave");
+        let mut chronicle = Chronicle::in_memory().unwrap();
+        let mut world = World::generate(8, GenParams::small());
+        hf_sim::save::write(&world, &mut chronicle, &slot).unwrap();
+
+        world.meta.tick += 240;
+        let newer = world.tick();
+        let prepared = hf_sim::save::prepare(&world, &mut chronicle, &slot).unwrap();
+        let mut worker = Some(std::thread::spawn(move || {
+            // Still writing when the load is asked for.
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            hf_sim::save::commit(prepared).map_err(|e| e.to_string())
+        }));
+        let mut outcome = String::new();
+        let read = after_save(&mut worker, &mut outcome, || hf_sim::save::read(&slot));
+        let loaded = read
+            .map(|(world, _)| world.tick())
+            .map_err(|e| e.to_string());
+
+        if let Some(worker) = worker.take() {
+            let _ = worker.join();
+        }
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(
+            loaded,
+            Ok(newer),
+            "the save being written, not the one before it"
+        );
+        assert_eq!(outcome, "ok", "the outcome is kept for save_status");
+    }
 
     #[test]
     fn a_travellers_past_can_be_read_while_away_and_on_return() {
@@ -4802,6 +4948,40 @@ mod tests {
     }
 
     #[test]
+    fn agent_row_carries_strongest_thought() {
+        use hf_sim::agents::Species;
+        use hf_sim::mind::ThoughtKind::{GoodTalk, LostSomeone};
+        use hf_sim::world::gen::GenParams;
+
+        let mut w = World::generate(486, GenParams::small());
+        let id = w.spawn_agent(Species::Person, w.meta.founding_site);
+        let i = w.agents.iter().position(|a| a.id == id).unwrap();
+        let cue = |w: &World| {
+            let row = agent_row(w, &w.agents[i], None);
+            assert_eq!(row.len(), 27);
+            *row.last().unwrap()
+        };
+        w.agents[i].thoughts.list.clear();
+        assert_eq!(cue(&w), 0);
+        w.agents[i].thoughts.add(GoodTalk, w.meta.tick, None);
+        assert_eq!(cue(&w), 0);
+        w.agents[i].thoughts.add(LostSomeone, w.meta.tick, None);
+        assert_eq!(cue(&w), LostSomeone as i32 + 1);
+        w.agents[i].alive = false;
+        assert_eq!(agent_row(&w, &w.agents[i], Some(9))[26], 0);
+        w.agents[i].alive = true;
+
+        // Inspection keeps the first thought on a tie, even across signs.
+        w.agents[i].thoughts.list[0].weight = 0.25;
+        w.agents[i].thoughts.list[1].weight = -0.25;
+        assert_eq!(cue(&w), GoodTalk as i32 + 1);
+        w.agents[i].thoughts.list[0].weight = 0.249;
+        assert_eq!(cue(&w), LostSomeone as i32 + 1);
+        w.agents[i].thoughts.list[1].weight = -0.249;
+        assert_eq!(cue(&w), 0);
+    }
+
+    #[test]
     fn agent_row_carries_mood_band() {
         use hf_sim::agents::Species;
         use hf_sim::systems::strain::threshold;
@@ -4853,7 +5033,7 @@ mod tests {
             };
         }
         let person = agent_row(&w, &w.agents[0], None);
-        assert_eq!(person.len(), 26);
+        assert_eq!(person.len(), 27);
         assert_eq!(person[4], hf_sim::agents::Species::Person as i32);
         assert_eq!(person[15], POSE_EAT);
         assert_eq!(person[19], -1, "eating still suppresses the spear");
@@ -5211,5 +5391,15 @@ mod tests {
             !t.contains(&mood) || mood.is_empty(),
             "tending is not because of a mood: {t}"
         );
+    }
+
+    /// FIXLOG 2026-12-16 (#1461): a slot outside the ten is the nearer end of them, not
+    /// whatever its low byte happens to name.
+    #[test]
+    fn chosen_slots_outside_the_ten_take_the_nearer_end() {
+        assert_eq!(chosen_slots(&[10, -1, 3]), [9, 0, 3]);
+        assert_eq!(chosen_slots(&[256, i64::MIN, i64::MAX]), [9, 0, 9]);
+        assert_eq!(chosen_slots(&[7]), [7, 1, 2]);
+        assert_eq!(chosen_slots(&[]), [0, 1, 2]);
     }
 }

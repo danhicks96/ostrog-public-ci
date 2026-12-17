@@ -586,3 +586,278 @@ fn a_hidden_flame_does_not_displace_two_visible_ones() {
         );
     }
 }
+
+#[test]
+fn a_hidden_fire_cannot_displace_one_in_view() {
+    use hf_sim::body::{Part, PartState};
+    use hf_sim::mind::ObservationKind;
+    use hf_sim::work::DesignationKind;
+
+    let home = TilePos::new(30, 30, 2);
+    let west = home.offset(-2, 0, 0);
+    let south = home.offset(0, 4, 0);
+    let above = home.offset(0, 1, 1);
+    let mut base = meadow(191);
+    base.meta.tick -= 1;
+    let id = base.spawn_agent(hf_sim::agents::Species::Person, home);
+    let i = base.agents.iter().position(|a| a.id == id).unwrap();
+    base.meta.autoplan = false;
+    base.policy = hf_sim::policy::DecisionPolicy::enhanced();
+    base.policy.exploration = false;
+    base.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    for (wall, blind, fires, expected) in [
+        (true, false, vec![], None),
+        (false, false, vec![west], Some(west)),
+        (true, false, vec![south], Some(south)),
+        (true, false, vec![west, south], Some(south)),
+        (true, false, vec![west], None),
+        (false, true, vec![west], None),
+        (false, false, vec![above], None),
+        (
+            false,
+            false,
+            vec![home.offset(18, 0, 0)],
+            Some(home.offset(18, 0, 0)),
+        ),
+        (false, false, vec![home.offset(19, 0, 0)], None),
+    ] {
+        let mut w = base.clone();
+        if wall {
+            w.grid.set(
+                home.offset(-1, 0, 0),
+                Tile {
+                    material: Material::GRANITE,
+                    shape: Shape::Wall,
+                    flags: TileFlags::NONE,
+                },
+            );
+        }
+        if blind {
+            for part in [Part::EYE_L, Part::EYE_R] {
+                w.agents[i].body.parts.insert(part, PartState::Lost);
+            }
+        }
+        for &p in &fires {
+            w.grid.set(
+                p,
+                Tile {
+                    material: Material::WOOD,
+                    shape: Shape::Floor,
+                    flags: TileFlags::NONE,
+                },
+            );
+            assert!(w.ignite(p, "test"));
+        }
+        w.rebuild_caches();
+        w.ensure_nav();
+        let mut control = w.clone();
+        w.trace_why(Some(id));
+        w.step();
+        control.step();
+        assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&control));
+        let sight = w.agents[i]
+            .learning
+            .observations
+            .iter()
+            .filter(|o| o.kind == ObservationKind::Fire)
+            .map(|o| o.pos)
+            .collect::<Vec<_>>();
+        // A distant open flame can draw a response without a nearby problem.
+        let nearby = expected.filter(|p| p.dist(home) <= 6);
+        assert_eq!(sight, nearby.into_iter().collect::<Vec<_>>());
+        let target = w
+            .designations
+            .iter()
+            .find(|d| {
+                d.owner == Some(id)
+                    && matches!(d.kind, DesignationKind::BeatOut | DesignationKind::Douse)
+            })
+            .map(|d| d.pos);
+        assert_eq!(
+            target, expected,
+            "wall={wall} blind={blind} fires={fires:?}"
+        );
+        if expected.is_none() {
+            let cycle = w.why.as_ref().unwrap().latest().unwrap();
+            assert!(!cycle
+                .options
+                .iter()
+                .any(|o| matches!(o.cycle, "fight_fire" | "flee_fire")));
+        }
+        if let Some(p) = nearby {
+            let mut first = None;
+            let mut extinguished = false;
+            for _ in 0..60 {
+                if first.is_none() && w.agents[i].pos != home {
+                    first = Some(w.agents[i].pos);
+                }
+                extinguished |= w
+                    .last_events
+                    .iter()
+                    .any(|e| matches!(e.kind, EventKind::BeatOut { agent, at } if agent == id && at == p));
+                w.step();
+                control.step();
+            }
+            assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&control));
+            assert_eq!(
+                first,
+                Some(if p == west {
+                    home.offset(-1, 0, 0)
+                } else {
+                    home.offset(0, 1, 0)
+                })
+            );
+            assert_eq!(extinguished, !w.fires.iter().any(|f| f.pos == p));
+        }
+    }
+}
+
+// The cleanup pass can be 200 ticks away. Recheck on arrival even when
+// somebody else put the fire out during the walk.
+#[test]
+fn a_vanished_flame_cannot_teach_or_credit_a_responder() {
+    use hf_sim::mind::{techniques::Learned, Activity, Technique};
+    use hf_sim::systems::{movement, settlement, work};
+    use hf_sim::work::{planner, DesignationKind, Step};
+    let mut base = meadow(191);
+    base.meta.lives = Some(Default::default());
+    let start = base.meta.founding_site;
+    let fire = start.offset(0, 4, 0);
+    let id = base.spawn_agent(hf_sim::agents::Species::Person, start);
+    let i = base.agents.iter().position(|a| a.id == id).unwrap();
+    base.grid.set(
+        fire,
+        Tile {
+            material: Material::WOOD,
+            shape: Shape::Floor,
+            flags: TileFlags::NONE,
+        },
+    );
+    assert!(base.ignite(fire, "test"));
+    base.rebuild_caches();
+    base.ensure_nav();
+    base.agents[i]
+        .techniques
+        .learn(Technique::BeatFlames, Learned::Taught, 0.5, base.meta.tick);
+    let mut d = settlement::make(&mut base, DesignationKind::BeatOut, fire, 9);
+    d.owner = Some(id);
+    d.work_left = 1;
+    let job = planner::plan_for(&base, id, &d).unwrap();
+    base.designations.push(d);
+    assert!(base
+        .reservations
+        .acquire_all(id, &job.keys, base.meta.tick + job.estimate as u64));
+    base.agents[i].activity = Activity::Working { plan: job.plan };
+    let mut outcomes = [false; 2];
+    for at in 0..16 {
+        let mut w = base.clone();
+        w.meta.tick += at;
+        // Use a real plan, including movement, then compare the same final step.
+        for _ in 0..80 {
+            if matches!(&w.agents[i].activity, Activity::Working { plan } if matches!(plan.current(), Some(Step::Work { .. })))
+            {
+                break;
+            }
+            work::run(&mut w, i);
+            movement::step(&mut w);
+            w.meta.tick += 1;
+        }
+        assert_ne!(w.agents[i].pos, start);
+        assert!(w.agents[i].pos.dist(fire) <= 1);
+        let mut gone = w.clone();
+        assert!(gone.extinguish(fire));
+        let prior = gone.agents[i].techniques.clone();
+        let wounds = gone.agents[i].body.wounds.len();
+        assert!(work::run(&mut gone, i));
+        assert_eq!(gone.agents[i].techniques, prior);
+        assert_eq!(gone.agents[i].body.wounds.len(), wounds);
+        assert!(!gone.meta.lives.as_ref().unwrap().careers.contains_key(&id));
+        assert!(job
+            .keys
+            .iter()
+            .all(|k| gone.reservations.is_free_for(*k, hf_sim::ids::AgentId(999))));
+        assert!(work::run(&mut w, i));
+        let won = w.fires.is_empty();
+        outcomes[usize::from(won)] = true;
+        let experience = w
+            .meta
+            .lives
+            .as_ref()
+            .unwrap()
+            .careers
+            .get(&id)
+            .and_then(|c| c.work.get(&hf_sim::vocation::Trade::Brigade))
+            .copied()
+            .unwrap_or(0);
+        assert_eq!(experience, u64::from(won));
+        assert_ne!(w.agents[i].techniques, prior);
+    }
+    assert_eq!(outcomes, [true, true]);
+}
+
+// Stage the final throw to isolate the effect from fetching the water.
+// A neighbouring tile can still be burning after the original fire goes out.
+#[test]
+fn a_bucket_and_the_order_sweep_agree_on_which_flames_are_in_reach() {
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::{settlement, work};
+    use hf_sim::work::{DesignationKind, Plan, Step};
+    let mut base = meadow(191);
+    let at = base.meta.founding_site;
+    let who = base.spawn_agent(hf_sim::agents::Species::Person, at.offset(-1, 0, 0));
+    let d = settlement::make(&mut base, DesignationKind::Douse, at, 9);
+    let did = d.id;
+    base.designations.push(d);
+    base.designations[0].work_left = 1;
+    base.agents[0].activity = Activity::Working {
+        plan: Plan {
+            designation: did,
+            cursor: 0,
+            label: "dousing".into(),
+            steps: vec![Step::Work {
+                designation: did,
+                station: None,
+            }],
+        },
+    };
+    for (p, in_reach) in [
+        (at, true),
+        (at.offset(1, 0, 0), true),
+        (at.offset(1, 1, 0), false),
+        (at.offset(0, 0, 1), false),
+    ] {
+        let mut w = base.clone();
+        w.grid.set(
+            p,
+            Tile {
+                material: Material::WOOD,
+                shape: Shape::Floor,
+                flags: TileFlags::NONE,
+            },
+        );
+        assert!(w.ignite(p, "test"));
+        if in_reach {
+            let mut upstairs = w.clone();
+            upstairs.agents[0].pos.z += 1;
+            assert!(work::run(&mut upstairs, 0));
+            assert_eq!(upstairs.fires.len(), 1);
+            assert_eq!(upstairs.agents[0].techniques, w.agents[0].techniques);
+            assert!(!upstairs.designations[0].done);
+        }
+        let mut sweep = w.clone();
+        sweep.clear_moot_douse();
+        assert_eq!(!sweep.designations.is_empty(), in_reach);
+        assert!(work::run(&mut w, 0));
+        assert_eq!(w.fires.is_empty(), in_reach);
+        assert_eq!(
+            w.events
+                .pending
+                .iter()
+                .any(|e| matches!(e.kind, EventKind::Doused { agent, .. } if agent == who)),
+            in_reach
+        );
+        if !in_reach {
+            assert_eq!(w.agents[0].techniques, base.agents[0].techniques);
+        }
+    }
+}
