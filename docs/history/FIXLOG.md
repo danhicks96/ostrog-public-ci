@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-17 — A chronicle write that failed is finished before the next step
+
+The world advances before its events are written to the chronicle. When that
+write failed - a save that turned read-only mid-tick, for instance - the next
+`Session::step` simulated the following tick and overwrote `last_events`, losing
+the interrupted tick's ordinary history rows for good: against a control that
+kept event ids [1, 2, 3], a recovered run kept [1, 3]. `Session::step` now
+finishes the unwritten batch first, without touching the world or the clock, and
+only steps again when nothing is unwritten. `crates/hf-sim/tests/chronicle_retry.rs`
+fails one write with `PRAGMA query_only = ON`, recovers, and compares event ids,
+world tick, digest and a save round trip with a clean control.
+
 ## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
 
 The morning `limbs` pass fitted a wooden limb whenever someone of the patient's
@@ -20,6 +32,33 @@ later, or not at all, and its digest differs from there on.
 kept by a house) and checks that no `LimbMade` is chronicled and the plank is
 left; a control keeps the fitting by an awake carpenter from a plank or a log at
 home; and a patient who waits is fitted on the first morning it can be, once.
+
+## 2026-12-17 — A fear of the ice holds back enough to meet its own requirement (#120, D144)
+
+A person who saw a neighbour go through the ice weighed an ice-fishing order at
+`1 - 0.7 * fear`, which at the fear a witness forms (0.55) is x0.615. The
+requirement behind it (#120, the test `seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`)
+is that they go out on the ice on at most 40% as many mornings as they would
+without the fear. Over 48 seeds that held in 12: the median world gave 0.52, and
+the test passed on `main` only because seed 0 happens to land at 0.38. Any change
+that moved the world a little could fail it.
+
+The weight is now 1.15, so the same fear weighs x0.3675. The floor of 0.3 and the
+opening for the starving are unchanged. Across 48 to 57 seeds the number of worlds
+over 0.40 and the median ratio were:
+
+| weight | worlds over 0.40 | median |
+|---|---|---|
+| 0.7 (before) | 36 of 48 | 0.52 |
+| 1.0 | 17 of 50 | 0.34 |
+| 1.05 | 15 of 53 | 0.31 |
+| 1.10 | 9 of 53 | 0.20 |
+| 1.15 | 3 of 50 | 0.21 |
+| 1.20 | 2 of 55 | 0.13 |
+| 1.3 | 0 of 57 | 0.08 |
+
+Past 1.2 the witness all but stops fishing on the ice. The two tests that pinned
+x0.615 now pin x0.3675. A game with ice fishing plays differently from this change on.
 
 ## 2026-12-17 — Kin away from the valley grieve when they come home (OST-227, #313)
 
@@ -15547,3 +15586,18 @@ weight; `a_feeling_thought_names_its_object` fails without `about`.
 - The rendered click checklist holds Follow for longer than a refresh interval
   and checks that releasing it follows the person. The same checklist confirms
   the Load prompt before checking restore of the saved favourite.
+
+## 2026-12-14 — Match a craft order to the skill of its recipe (#1139)
+
+A trained cook made a poultice as slowly and poorly as a novice. The order,
+trade, quality and practice paths used Crafting for every bench recipe.
+Cooking now governs poultices, ale and berry wine. Construction governs
+dressing stone and making thatch. The same skill informs who can attempt
+an unknown recipe and the chance that the attempt succeeds. The trade IDs
+stay fixed. A catalog guard compares every recipe with both selection paths.
+
+Under the default policy, the decision to take a bench order also used
+Construction for every recipe. It now uses the same skill as the work itself,
+with the original scoring formula. A decision trace compares a novice,
+the relevant specialist and an unrelated specialist for poultices, planks
+and dressed stone.

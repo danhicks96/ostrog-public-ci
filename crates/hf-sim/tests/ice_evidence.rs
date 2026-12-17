@@ -98,8 +98,8 @@ fn cycle(afraid: bool, hungry: bool, frozen: bool, other_jobs: usize) -> Observa
 #[test]
 fn recorder_and_why_agree_on_fear_even_when_another_choice_wins() {
     for (afraid, hungry, frozen, others, expected) in [
-        (true, false, true, 100, 0.615),
-        (true, false, true, 200, 0.615),
+        (true, false, true, 100, 0.3675),
+        (true, false, true, 200, 0.3675),
         (true, false, false, 0, 1.0),
         (false, false, true, 0, 1.0),
         (true, true, true, 0, 1.0),
