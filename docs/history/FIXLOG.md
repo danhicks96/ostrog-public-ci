@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
+
+A lost arm or leg was replaced by any carpenter of the community, asleep or
+not, from the first plank or log lying anywhere in the world: another
+settlement's stock, a household's chest, a person's own, a stack someone held
+a lease on, or a thing with a story. The carpenter still comes from wherever
+they are, as the healer does (#405); they must now be awake. The wood must be
+loose stock within the community's reach (the same reach as its stores, no
+nearer another settlement's home), unleased, nobody's own and without a story.
+
+`a_sleeping_carpenter_makes_no_limb` and
+`a_limb_is_made_only_of_the_communitys_own_loose_wood` fail without this: the
+second leaves wood that is a person's, a household's, leased, storied and
+another settlement's lying about, and checks that only the loose plank at home
+is used.
+
 ## 2026-12-17 — Kin away from the valley grieve when they come home (OST-227, #313)
 
 A death was grieved only by kin on the map at that moment. A partner, child or

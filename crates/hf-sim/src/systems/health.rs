@@ -741,15 +741,30 @@ pub fn limbs(w: &mut World) {
             .find(|(p, st)| limbs.contains(p) && matches!(st, PartState::Lost))
             .map(|(p, _)| *p);
         let Some(part) = lost else { continue };
+        // The carpenter comes from wherever they are, as the healer does (#405), but must be
+        // awake to make a limb (#1453: a sleeper fitted one).
         let Some(c) = (0..w.agents.len()).find(|&k| {
             let h = &w.agents[k];
             k != i
                 && h.alive
                 && h.community == Some(cid)
+                && !h.activity.is_asleep()
                 && h.techniques.knows(crate::mind::Technique::Carpentry)
         }) else {
             continue;
         };
+        // The wood is the community's own: loose stock within its reach and no nearer another
+        // settlement, not a leased stack, a household's or a person's own, nor a thing with a
+        // story (#1453: any plank or log anywhere in the world would do).
+        let Some(home) = w
+            .communities
+            .iter()
+            .find(|c| c.id == cid && !c.dissolved)
+            .map(|c| c.home)
+        else {
+            continue;
+        };
+        let here = crate::systems::settlement::Here::of(w, cid, home);
         let wood = w
             .items
             .iter()
@@ -757,7 +772,12 @@ pub fn limbs(w: &mut World) {
                 matches!(
                     it.kind,
                     crate::items::ItemKind::Plank | crate::items::ItemKind::Log
-                ) && matches!(it.place, crate::items::ItemPlace::Ground(_))
+                ) && here.holds_item(it)
+                    && it.story.is_none()
+                    && it.kept_by.is_none()
+                    && w.reservations
+                        .holder(crate::work::ResKey::Item(it.id))
+                        .is_none()
             })
             .map(|it| it.id);
         let Some(wood) = wood else { continue };
