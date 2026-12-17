@@ -3,7 +3,7 @@
 //! shrine to pray.
 
 use hf_sim::events::EventKind;
-use hf_sim::ids::{AgentId, ItemId, TilePos};
+use hf_sim::ids::{AgentId, CommunityId, EventId, ItemId, TilePos};
 use hf_sim::items::{ItemKind, ItemPlace};
 use hf_sim::mind::beliefs::{Source, Topic};
 use hf_sim::mind::feelings::FeelingKind;
@@ -245,42 +245,127 @@ fn in_grief_a_believer_goes_to_the_shrine_and_is_eased_but_not_while_hungry() {
     assert!(!set_out.contains(&ids[3]));
 }
 
+/// Advance tick by tick to `target` through real `movement`, `act`, and hourly `pilgrimage`:
+/// pilgrims walk to the shrine, pray there, and walk back to camp, so their slots free on
+/// their own rather than the test clearing `pilgrims` or forcing `Idle`.
+fn walk_until(w: &mut World, target: u64) {
+    let home = w
+        .grid
+        .surface(w.communities[0].home.x, w.communities[0].home.y);
+    while w.meta.tick < target {
+        for k in 0..w.agents.len() {
+            if w.agents[k].alive
+                && matches!(w.agents[k].activity, hf_sim::mind::Activity::Idle)
+                && w.agents[k].pos.dist(home) > 4
+                && w.faith
+                    .shrines
+                    .iter()
+                    .any(|s| w.agents[k].pos.dist(s.pos) <= 3)
+                && w.path_agent_to(k, home)
+            {
+                w.agents[k].activity = hf_sim::mind::Activity::Going {
+                    to: home,
+                    then: Box::new(hf_sim::mind::Activity::Idle),
+                };
+            }
+        }
+        w.meta.tick += 1;
+        hf_sim::systems::movement::step(w);
+        hf_sim::systems::act::step(w);
+        if w.meta.tick % TICKS_PER_HOUR == 29 {
+            hf_sim::pilgrimage::step(w);
+        }
+    }
+}
+
+/// Each daylight pilgrimage hour of `days` days, with real walking in between.
+fn hours_walking(w: &mut World, days: u64, mut f: impl FnMut(&mut World) -> bool) {
+    let start = w.meta.tick / TICKS_PER_DAY + 1;
+    for d in start..start + days {
+        for h in 8..=16 {
+            walk_until(w, d * TICKS_PER_DAY + h * TICKS_PER_HOUR + 29);
+            if f(w) {
+                return;
+            }
+        }
+    }
+}
+
+/// The first daylight pilgrimage minute after `after` at which `id`'s hourly roll to set out
+/// succeeds, so a guard can stage several hard times without depending on a lucky streak.
+fn next_roll(w: &World, id: AgentId, after: u64) -> u64 {
+    use hf_sim::pilgrimage::SETS_OUT_A_HOUR;
+    use hf_sim::rng::{purpose, stream};
+    use rand::Rng;
+    let first_hour = after / TICKS_PER_HOUR + 1;
+    (first_hour..first_hour + 24 * 10)
+        .map(|h| h * TICKS_PER_HOUR + 29)
+        .find(|&t| {
+            (8..=16).contains(&((t % TICKS_PER_DAY) / TICKS_PER_HOUR))
+                && stream(
+                    w.meta.seed,
+                    &[purpose::AGENT_SOCIAL, 0x2977, id.0 as u64, t],
+                )
+                .gen_bool(SETS_OUT_A_HOUR)
+        })
+        .expect("a daylight roll succeeds within ten days")
+}
+
+/// A bad omen read to `cid`, open for five days.
+fn warn(w: &mut World, cid: CommunityId, reader: AgentId, ev: u32) {
+    let until = w.meta.tick + 5 * TICKS_PER_DAY;
+    w.faith.signs.push(hf_sim::faith::SignRead {
+        reader,
+        community: cid,
+        good: false,
+        of: "a bad omen".into(),
+        event: EventId(ev),
+        until,
+    });
+}
+
+/// `keeper`'s tool becomes a relic on their death, then is carried out of the valley.
+fn lose_relic(w: &mut World, cid: CommunityId, keeper: AgentId) {
+    w.faith.keepers.push(hf_sim::keepers::Keeper {
+        community: cid,
+        agent: keeper,
+        since: 0,
+        challenged: 0,
+    });
+    let tool = give_tool(w, keeper);
+    dies(w, keeper);
+    assert!(hf_sim::relics::is_relic(w, tool));
+    w.events.drain();
+    hf_sim::relics::lose(
+        w,
+        cid,
+        tool,
+        "a hammer",
+        "it was carried out of the region",
+        None,
+    );
+}
+
+fn count_pilgrimages(w: &mut World, why: &str, going: &mut Vec<AgentId>) {
+    for e in w.events.drain() {
+        if let EventKind::Pilgrimage { agent, why: w, .. } = e.kind {
+            if w == why {
+                going.push(agent);
+            }
+        }
+    }
+}
+
 /// OST-505: one warning sends each believer to pray over it once, not every few hours for as
 /// long as it stays open; a second warning sends them again.
 #[test]
 fn one_warning_sends_each_person_to_pray_once() {
     let (mut w, ids, _shrine) = valley(2973, 4);
     let cid = w.communities[0].id;
-    let warn = |w: &mut World, ev: u32| {
-        let reader = ids[0];
-        let until = w.meta.tick + 5 * TICKS_PER_DAY;
-        w.faith.signs.push(hf_sim::faith::SignRead {
-            reader,
-            community: cid,
-            good: false,
-            of: "a bad omen".into(),
-            event: hf_sim::ids::EventId(ev),
-            until,
-        });
-    };
-    let goings = |w: &mut World, going: &mut Vec<AgentId>| {
-        // Nobody walks in this test: whoever set out is back, idle, by the next hour.
-        w.faith.pilgrims.clear();
-        for a in w.agents.iter_mut() {
-            a.activity = hf_sim::mind::activity::Activity::Idle;
-        }
-        for e in w.events.drain() {
-            if let EventKind::Pilgrimage { agent, why, .. } = e.kind {
-                if why.starts_with("afraid") {
-                    going.push(agent);
-                }
-            }
-        }
-    };
     let mut going = Vec::new();
-    warn(&mut w, 900_001);
-    hours(&mut w, 5, |w| {
-        goings(w, &mut going);
+    warn(&mut w, cid, ids[0], 900_001);
+    hours_walking(&mut w, 5, |w| {
+        count_pilgrimages(w, "afraid of the warning read to them", &mut going);
         false
     });
     for id in &ids {
@@ -289,9 +374,9 @@ fn one_warning_sends_each_person_to_pray_once() {
     }
     assert!(!going.is_empty(), "somebody still goes to pray");
     let first = going.len();
-    warn(&mut w, 900_002);
-    hours(&mut w, 5, |w| {
-        goings(w, &mut going);
+    warn(&mut w, cid, ids[0], 900_002);
+    hours_walking(&mut w, 5, |w| {
+        count_pilgrimages(w, "afraid of the warning read to them", &mut going);
         false
     });
     for id in &ids {
@@ -307,44 +392,10 @@ fn one_warning_sends_each_person_to_pray_once() {
 fn one_loss_sends_each_person_to_pray_once() {
     let (mut w, ids, _shrine) = valley(2973, 4);
     let cid = w.communities[0].id;
-    let lose_relic = |w: &mut World, keeper: AgentId| {
-        w.faith.keepers.push(hf_sim::keepers::Keeper {
-            community: cid,
-            agent: keeper,
-            since: 0,
-            challenged: 0,
-        });
-        let tool = give_tool(w, keeper);
-        dies(w, keeper);
-        assert!(hf_sim::relics::is_relic(w, tool));
-        w.events.drain();
-        hf_sim::relics::lose(
-            w,
-            cid,
-            tool,
-            "a hammer",
-            "it was carried out of the region",
-            None,
-        );
-    };
-    let goings = |w: &mut World, going: &mut Vec<AgentId>| {
-        // Nobody walks in this test: whoever set out is back, idle, by the next hour.
-        w.faith.pilgrims.clear();
-        for a in w.agents.iter_mut() {
-            a.activity = hf_sim::mind::activity::Activity::Idle;
-        }
-        for e in w.events.drain() {
-            if let EventKind::Pilgrimage { agent, why, .. } = e.kind {
-                if why == "troubled by what was lost" {
-                    going.push(agent);
-                }
-            }
-        }
-    };
     let mut going = Vec::new();
-    lose_relic(&mut w, ids[0]);
-    hours(&mut w, 5, |w| {
-        goings(w, &mut going);
+    lose_relic(&mut w, cid, ids[0]);
+    hours_walking(&mut w, 2, |w| {
+        count_pilgrimages(w, "troubled by what was lost", &mut going);
         false
     });
     for id in &ids[1..] {
@@ -353,9 +404,9 @@ fn one_loss_sends_each_person_to_pray_once() {
     }
     assert!(!going.is_empty(), "somebody still goes to pray");
     let first = going.len();
-    lose_relic(&mut w, ids[1]);
-    hours(&mut w, 5, |w| {
-        goings(w, &mut going);
+    lose_relic(&mut w, cid, ids[1]);
+    hours_walking(&mut w, 2, |w| {
+        count_pilgrimages(w, "troubled by what was lost", &mut going);
         false
     });
     for id in &ids[2..] {
@@ -363,4 +414,143 @@ fn one_loss_sends_each_person_to_pray_once() {
         assert!(n <= 2, "{id:?} went {n} times over two losses");
     }
     assert!(going.len() > first, "a second loss sends them again");
+}
+
+/// OST-501 (#96): a loss thought with no recorded event (`add_shaped` or an old save) has no
+/// shrine or relic event to pray over; it never sends believers out hour after hour.
+#[test]
+fn a_loss_without_a_source_event_does_not_loop_pilgrimages() {
+    let (mut w, ids, _shrine) = valley(2973, 4);
+    let now = w.meta.tick;
+    for id in &ids {
+        let i = idx(&w, *id);
+        w.agents[i]
+            .thoughts
+            .add_shaped(ThoughtKind::RelicLost, -0.3, 5.0, now);
+        assert!(w.agents[i]
+            .thoughts
+            .list
+            .iter()
+            .any(|t| t.kind == ThoughtKind::RelicLost && t.source.is_none()));
+    }
+    let mut going = Vec::new();
+    hours_walking(&mut w, 5, |w| {
+        count_pilgrimages(w, "troubled by what was lost", &mut going);
+        false
+    });
+    assert!(
+        going.len() <= 1,
+        "{} pilgrimages over one source-less loss: {going:?}",
+        going.len()
+    );
+}
+
+/// OST-501 (#96): more pilgrimages than `PRAYED_KEPT` inside a loss's five-day life must not
+/// evict the loss from `prayed_over` and send the believer back to pray over it a second time.
+#[test]
+fn nine_pilgrimages_inside_five_days_do_not_rearm_an_active_loss() {
+    let (mut w, ids, _shrine) = valley(2973, 4);
+    let cid = w.communities[0].id;
+    let mut going = Vec::new();
+    lose_relic(&mut w, cid, ids[0]);
+    hours_walking(&mut w, 1, |w| {
+        count_pilgrimages(w, "troubled by what was lost", &mut going);
+        !going.is_empty()
+    });
+    let believer = going[0];
+    let b = idx(&w, believer);
+    let loss_ev = w.agents[b]
+        .thoughts
+        .list
+        .iter()
+        .find(|t| t.kind == ThoughtKind::RelicLost)
+        .and_then(|t| t.source)
+        .expect("the loss thought names its event");
+    assert_eq!(w.agents[b].prayed_over, vec![loss_ev]);
+    // Seven earlier warnings already prayed over this week fill `prayed_over` to `PRAYED_KEPT`;
+    // the ninth pilgrimage (`900_100`) pushes the oldest entry out unless it is still active.
+    for n in 0..7 {
+        w.agents[b].prayed_over.push(EventId(900_000 + n));
+    }
+    assert_eq!(
+        w.agents[b].prayed_over.len(),
+        hf_sim::pilgrimage::PRAYED_KEPT
+    );
+    warn(&mut w, cid, ids[1], 900_100);
+    let ninth = next_roll(&w, believer, w.meta.tick);
+    walk_until(&mut w, ninth);
+    count_pilgrimages(&mut w, "troubled by what was lost", &mut going);
+    assert!(w.agents[b].prayed_over.contains(&EventId(900_100)));
+
+    // Once that warning closes, a believer who still holds the five-day loss thought must not
+    // set out for it again at their next roll.
+    w.faith.signs.clear();
+    let again = next_roll(&w, believer, ninth + TICKS_PER_DAY);
+    walk_until(&mut w, again);
+    count_pilgrimages(&mut w, "troubled by what was lost", &mut going);
+    let n = going.iter().filter(|a| **a == believer).count();
+    assert_eq!(
+        n, 1,
+        "{believer:?} was sent back to the loss after nine pilgrimages in five days"
+    );
+    assert!(w.agents[b].prayed_over.contains(&loss_ev));
+}
+
+/// OST-501 (#96): a pilgrim who is hurt too badly to walk on, dies, or is carried off
+/// (`overworld.away`) releases their place among the community's `AT_ONCE` pilgrims.
+#[test]
+fn an_incapacitated_or_lost_pilgrim_releases_their_slot() {
+    let (mut w, ids, _shrine) = valley(2973, 5);
+    let cid = w.communities[0].id;
+    lose_relic(&mut w, cid, ids[0]);
+    // Nobody walks yet: believers set out until all `AT_ONCE` places are taken.
+    let mut set_out = Vec::new();
+    hours(&mut w, 4, |w| {
+        for e in w.events.drain() {
+            if let EventKind::Pilgrimage { agent, .. } = e.kind {
+                set_out.push(agent);
+            }
+        }
+        w.faith.pilgrims.len() >= hf_sim::pilgrimage::AT_ONCE
+    });
+    assert_eq!(w.faith.pilgrims.len(), hf_sim::pilgrimage::AT_ONCE);
+    assert_eq!(
+        ids[1..].iter().filter(|id| !set_out.contains(id)).count(),
+        1,
+        "one believer is left waiting for a place"
+    );
+
+    let next_hour = |w: &mut World| {
+        w.meta.tick += TICKS_PER_HOUR;
+        w.meta.tick -= w.meta.tick % TICKS_PER_HOUR;
+        w.meta.tick += 29;
+        hf_sim::pilgrimage::step(w);
+    };
+    let hurt = idx(&w, w.faith.pilgrims[0].agent);
+    w.agents[hurt].injured_until = w.meta.tick + TICKS_PER_DAY;
+    next_hour(&mut w);
+    assert_eq!(
+        w.faith.pilgrims.len(),
+        hf_sim::pilgrimage::AT_ONCE - 1,
+        "the hurt pilgrim still holds a place"
+    );
+
+    let dead = idx(&w, w.faith.pilgrims[0].agent);
+    w.agents[dead].alive = false;
+    next_hour(&mut w);
+    assert_eq!(
+        w.faith.pilgrims.len(),
+        1,
+        "the dead pilgrim still holds a place"
+    );
+
+    let taken = idx(&w, w.faith.pilgrims[0].agent);
+    let captive = w.agents.remove(taken);
+    w.overworld.away.push(captive);
+    next_hour(&mut w);
+    assert!(
+        w.faith.pilgrims.is_empty(),
+        "the captured pilgrim still holds a place: {:?}",
+        w.faith.pilgrims
+    );
 }

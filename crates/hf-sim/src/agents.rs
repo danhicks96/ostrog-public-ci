@@ -288,8 +288,9 @@ pub struct Agent {
     #[serde(default)]
     pub rough_nights: u8,
     /// The warning signs and shrine or relic losses they have set out to pray over, newest
-    /// last, at most `pilgrimage::PRAYED_KEPT`: one warning or loss sends a person to the
-    /// shrine once (OST-505, OST-501).
+    /// last: one warning or loss sends a person to the shrine once. Past
+    /// `pilgrimage::PRAYED_KEPT`, entries no longer open or held are dropped first (OST-505,
+    /// OST-501).
     #[serde(default)]
     pub prayed_over: Vec<crate::ids::EventId>,
     /// The deaths whose graves they have read, newest last, at most `accounts::GRAVES_KEPT`:
