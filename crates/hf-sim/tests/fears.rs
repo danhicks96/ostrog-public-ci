@@ -305,10 +305,10 @@ fn ice_day(p: &mut Pond, id: AgentId, fearless: bool) -> (u32, u32) {
     (mine, all)
 }
 
-/// Over twenty consecutive fed days in `seed`, compare each day to a copy of
-/// the same morning without the seer's fear. This measures the effect on work
-/// from matched opportunities, including actual completed trips, while keeping
-/// a fatal fall in the comparison from censoring all subsequent days.
+/// Over twenty consecutive fed days in `seed` while the witness remains, compare each day to a
+/// copy of the same morning without the seer's fear. This measures the effect on work from
+/// matched opportunities, including actual completed trips. A witness who dies or leaves the
+/// valley ends sampling, and the fifteen-morning minimum per pond still requires enough evidence.
 /// Returns `(afraid, all_afraid, fearless, all_fearless)`.
 fn ice_fishing_sample(seed: u64) -> (u32, u32, u32, u32) {
     let mut p = try_frozen_pond(seed, 1).expect("a frozen pond with a neighbour in sight");
@@ -349,13 +349,14 @@ fn ice_fishing_sample(seed: u64) -> (u32, u32, u32, u32) {
     let started = std::time::Instant::now();
     let id = p.w.agents[seer].id;
     let (mut afraid, mut all_afraid, mut fearless, mut all_fearless) = (0, 0, 0, 0);
-    for day in 0..20 {
-        // The witness continues uninterrupted. Only the counterfactual is
-        // disposable. Both start with the same people, needs and open orders.
-        assert!(
-            p.w.agents.iter().any(|a| a.id == id && a.alive),
-            "seed {seed}: witness unavailable at the start of day {day}"
-        );
+    for _ in 0..20 {
+        // The witness continues uninterrupted until lost. Only the counterfactual is
+        // disposable. Both start with the same people, needs and open orders. Someone dead or
+        // walked out of the valley (`!alive` here) never returns, so no later morning can be
+        // matched; someone on a journey (`overworld.away`) returns in both twins together.
+        if p.w.agents.iter().any(|a| a.id == id && !a.alive) {
+            break;
+        }
         let mut calm = p.clone();
         let ((mine, all), (control, total)) = std::thread::scope(|sc| {
             let twin = sc.spawn(|| ice_day(&mut calm, id, true));

@@ -41,6 +41,21 @@ pub struct SurfaceTrait {
     pub salience: f32,
 }
 
+/// How much this person enjoys getting their feet wet (OST-534). Age changes
+/// the answer. The small personal difference is stable even in an older world
+/// with no saved dispositions.
+pub fn underfoot_liking(a: &crate::agents::Agent, now: u64) -> f32 {
+    let temperament = a.dispositions.map_or(0.0, |d| {
+        0.6 * (d.cheerfulness - 0.5) + 0.4 * (d.curiosity - 0.5)
+            - 0.4 * (d.caution - 0.5)
+            - 0.3 * (d.order - 0.5)
+            - 0.2
+    });
+    let child = if a.is_child(now) { 0.6 } else { 0.0 };
+    let draw = crate::rng::hash64(&[u64::from(a.id.0), 0x6E5]) % 100;
+    (temperament + child + (draw as f32 / 100.0 - 0.5) * 0.4).clamp(-1.0, 1.0)
+}
+
 impl Dispositions {
     fn expressed(self, needs: &Needs, mood: f32, stress: f32, pain: f32) -> Self {
         let fatigue = 1.0 - needs.rest.clamp(0.0, 1.0);

@@ -882,3 +882,43 @@ from a copy, the entire snapshot digest matched the old run at ticks 0,
 600, 1200, 1800 and 2400 on both seeds 7 and 42. The complete new digests
 matched at one, two and six threads. The version 2 migration and archived
 portal both passed. No golden update.
+
+## 2026-12-17 — Memories fade by the day, not by the wake (OST-240, #355)
+
+Every wake multiplied each long memory's strength by 0.97, so a person who slept in four
+pieces faded four times as fast as one who slept once. `Memories::consolidate` now multiplies
+by `0.97^days`, days being the time since the last decay and never more than one (D143). A wake
+a day or more after the last takes `0.97` exactly as before (`powf(x, 1.0)` is `x` in libm), so
+a long journey or captivity costs one night, not one for each day missed. A first wake, or the
+first after a save without the new tick `decayed`, takes one night's decay. The tick is left out
+of a save until it is set, so a world no one has slept in keeps its digest.
+
+`tools/ci_digests.py` on main `0262213` and on that commit with this change on top:
+
+| run | main | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `fb0dd0ab1a00f064f265a87e28d188ab11646debf54cf69b98b4eb5eb3f4d822` | `608a0b77fa9c07a2669c7896f06314bff1f7504d24a87716633cec233401e545` |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `eafd74ad8a5ccc6bee2544aaa38b21b414b63c6834aeb58927a2677b462c29e8` | `edf630442b6041b839ba1c1fe243a9e3bc27bdf9126ab8623fd963fe84535fe0` |
+
+Tick 0 is world generation, which this does not touch. Day 3 moves, and not only because the
+tick is saved: with the tick left out of the saved bytes the day-3 digests are still not main's
+(seed 3 `193d78e490b7...`, seed 7 `453e5fc4c969...`), because a wake less than a day after the
+last now takes only its share of a night. On main, seeds 1-4 over 40 days, a person wakes 1.07
+to 1.10 times a day, the median gap between wakes is 24.0 hours and the tenth percentile 12.0 to
+15.9 hours.
+
+Over 40 days of `ostrog run --opening` on seeds 1-12, main against this branch, summed over
+the twelve from the run's own `alive` line and event counts: alive 966 and 925, `died` 665 and
+647, `slept` 6761 and 6729. The runs part company within days (a decay that differs in the last
+bits is enough), so per seed the numbers differ either way (seed 12: 105 and 77 alive, seed 1:
+75 and 76); six seeds end with more alive here and six with fewer.
+
+What a nap still changes, left alone here: the same four equal views of one person, met in
+four naps rather than one sleep, make a memory of strength 0.34 (reinforced 3 times) rather than
+0.42; four views each too faint for the 0.05 floor are kept by one sleep (0.067) and dropped by
+four naps; an old valence of -0.8 met by four views of +0.5 ends at +0.19 after four naps and
+-0.41 after one sleep; and twelve distinct subjects leave 6 memories after one sleep (the cap
+is per wake) and 12 after four naps. All measured with the decay fixed, so the two sides fade
+alike.
