@@ -1,24 +1,34 @@
 # Fix log
 
-## 2026-12-17 — Keep the stench table row and count only fever deaths in the fever scene (OST-534, #1428)
+## 2026-12-17 — Keep the stench table row and adapt two scene fixtures to shifted worlds (OST-534, #1428)
 
 - Symptom: with the ford thoughts merged with `main`, the generated thought
-  table in `docs/REFERENCE.md` lost `Stench`'s weight and life, and
-  `tests/health.rs::illness_spreads_then_fades` failed with
-  `a winter fever thins, it does not erase: 7`.
+  table in `docs/REFERENCE.md` lost `Stench`'s weight and life, and two scene
+  tests failed: `tests/health.rs::illness_spreads_then_fades`
+  (`a winter fever thins, it does not erase: 7`) and
+  `tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`
+  (`witness unavailable at the start of day 15`).
 - Cause: `ThoughtKind::shape` put `Stench | WadedCold` on one match arm, which
-  the table generator reads as `WadedCold` alone. In the fever scene, the ford
-  thoughts' mood weights shift the colony's course over the seventeen days: on
-  seed 1503 three of the ten founders died with an infected wound (`WoundRot`,
-  which also records `"fever"`, or `bled out`), and none died of the winter
-  cough. Across seeds 1503-1526 with the ford thoughts, no death came from
-  `WinterCough` or `Fever`. `a_bereaved_partner_is_measured` passes on the
+  the table generator reads as `WadedCold` alone. The ford thoughts' mood
+  weights shift unrelated colony trajectories. In the fever scene on seed 1503,
+  three of the ten founders died with an infected wound (`WoundRot`, which also
+  records `"fever"`, or `bled out`), and none died of the winter cough; across
+  seeds 1503-1526 with the ford thoughts, no death came from `WinterCough` or
+  `Fever`. In the ice-fishing scene on seed 1, the witness drowned through the
+  ice at the end of day 14 in the main run (and so in every later morning's
+  fearless copy), after fifteen matched mornings had given `afraid 3/164`
+  against `fearless 25/160`. `a_bereaved_partner_is_measured` passes on the
   merged tree unchanged.
 - Fix: give `Stench` and `WadedCold` separate arms in `ThoughtKind::shape` and
-  regenerate `docs/REFERENCE.md`. `illness_spreads_then_fades` now counts deaths
-  from `WinterCough` or `Fever` itself (`<= 2`, the same allowance as `alive >= 8`
-  for a party of ten) rather than every death in seventeen days of ordinary
-  life, leaving its contagion and recovery checks unchanged.
+  regenerate `docs/REFERENCE.md`. `illness_spreads_then_fades` counts deaths from
+  `WinterCough` or `Fever` itself (`<= 2`, the same allowance as `alive >= 8` for
+  a party of ten) rather than every death in seventeen days of ordinary life,
+  leaving its contagion and recovery checks unchanged. The ice-fishing
+  comparison stops when the witness has died or left the valley instead of
+  panicking, still requiring at least fifteen fearless mornings and the 60%
+  share reduction. Across `opening_world` seeds 1-8, early witness losses
+  (seeds 3-4) and smaller share reductions (seeds 2 and 6) still fail those
+  checks, while seeds 1, 5, 7 and 8 meet them.
 
 ## 2026-12-17 — A chronicle write that failed is finished before the next step
 
