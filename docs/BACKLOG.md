@@ -2734,7 +2734,7 @@ Before any survival kind moves to adoption (a related item, OST-105), rule 7 mus
 
 ### OST-829 · Ties never fade: an exiled partner is still loved at +1.00 three hundred days on, and gossip counts as contact
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Inner life. In The Sims a friendship you stop tending drifts down toward acquaintance; in Dwarf Fortress friends who stop meeting slowly become mere acquaintances. Without fading there is no drifting apart, no reunion that matters, no "they used to be close". A watcher sees a valley where everyone loves everyone they ever met, the dead and the exiled included, for ever. Tracking issue: [#308](https://github.com/danhicks96/ostrog-public-ci/issues/308).
 
@@ -2762,7 +2762,7 @@ A watcher clicking someone should see the people that matter to them, named as w
 
 ### OST-832 · A watcher cannot ask why someone chose to needle or console another, and new verbs would flood the feed
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 A choice that cannot be explained looks random; a feed full of chatter hides the story. Tracking issue: [#317](https://github.com/danhicks96/ostrog-public-ci/issues/317).
 
@@ -3584,7 +3584,7 @@ Story engine. A neighbour that Mirre fattens one year and starves the next is a 
 
 ### OST-169 · A community can keep every rite or let them all lapse and the deity behaves the same: make offerings, kept observances and lapsed ones things a deity notices
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Story engine. This is the link a related item asked for: what people do for the deity is something the deity can notice. With it, a run of lapses can be followed by a pressure that people may read as displeasure, which is how belief can come from patterns (design-organic.md section 8). Tracking issue: [#84](https://github.com/danhicks96/ostrog-public-ci/issues/84).
 
@@ -3600,7 +3600,7 @@ Story engine. Care for the dead is the oldest religious act, and a grave going t
 
 ### OST-171 · Oakfolk took up a rest day for Aeleiric, who died off the map and was seen by nobody, because a rule turns any death into one: let a person who holds the event propose a custom at the hearth
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Story engine and rule 3 (knowledge belongs to people). A custom begins when someone says "we should": the widow, the one who found the body, the cook who fell ill. Formed by a rule at dawn, nobody owns it and nothing can be argued. Proposed at the hearth, it has a face, a moment the watcher can see, and listeners who can take it up or not. Tracking issue: [#86](https://github.com/danhicks96/ostrog-public-ci/issues/86).
 
@@ -3624,7 +3624,7 @@ Inner life: the audit's roadmap says "two people in the same rain do different t
 
 ### OST-501 · Late runs fall into one act repeated by the hundred: the same prayer, the same grave, the same tale to the same listeners, a whole camp collapsing at one hour
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Story engine and inner life. Each repeat is an act that should happen once and mean something: a prayer over a warning, a stranger reading a grave, an old tale for someone who has not heard it, a hard night after a flood. Tracking issue: [#96](https://github.com/danhicks96/ostrog-public-ci/issues/96).
 
@@ -3632,7 +3632,7 @@ Story engine and inner life. Each repeat is an act that should happen once and m
 
 ### OST-502 · Eiskoo was carried off and their partner's mood stayed at or near +1.00 for ten days: captures, sieges and floods leave no mark, and nobody goes after the taken
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Inner life and story engine. If you can see misery, they must feel it (D93's North Star). A partner carried off by raiders is the strongest thing that can happen to someone short of a death; today it changes nothing in them and leads nowhere. RimWorld's colonists despair at a kidnapping and the player mounts a rescue; here the people themselves should do the asking, the paying or the going, as the parents of a taken child already do (`crates/hf-sim/src/taken.rs`). Tracking issue: [#98](https://github.com/danhicks96/ostrog-public-ci/issues/98).
 
@@ -3824,7 +3824,7 @@ Inner life and the watcher. Choosing a new coat from the chest is one of the sma
 
 ### OST-526 · A healer anywhere in the valley takes a limb in the same tick, and the test guards it: walk to the patient and make the cut at their side
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Inner life and living world. Taking a limb is the gravest thing one person does to another in the valley; the healer coming to the bedside, and others seeing it, is the scene. Done from across the valley, it has no place, no witness and no cost in time. Tracking issue: [#407](https://github.com/danhicks96/ostrog-public-ci/issues/407).
 
@@ -5679,7 +5679,7 @@ RimWorld's pain thought comes in bands (minor, serious, intense, mind-shattering
 
 ### OST-478 · Someone lying hurt in the open is tended only if they "need care": send kin and healers to whoever is down
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 The point of a down state (a related item) is the response to it: a partner running to someone lying in the field. Without this the down simply wait. Tracking issue: [#198](https://github.com/danhicks96/ostrog-public-ci/issues/198).
 
@@ -5711,7 +5711,7 @@ Status from scars is one of the oldest stories there is; it is how a watcher lea
 
 ### OST-484 · Nobody on the map looks happy or unhappy: sprites carry no mood, and stress and thoughts are never drawn
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Pillar: watcher (and inner life made visible). The Sims puts a plumbob over every Sim whose colour is the mood at a glance, and a thought bubble shows what is on their mind right now; RimWorld shows a mood bar in the colonist bar and a breakdown-risk colour, and a colonist about to snap is visibly different. Tracking issue: [#207](https://github.com/danhicks96/ostrog-public-ci/issues/207).
 

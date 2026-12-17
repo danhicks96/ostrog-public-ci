@@ -169,10 +169,12 @@ pub fn form_caravan_led(
         })
         .map(|it| it.count)
         .sum();
-    let want = party.len() as u32 * 2;
+    // A meal a head for each day of road out and back, as far as the surplus goes (#1451).
+    let want = party.len() as u32 * 2 * site.days;
+    let spare = meals_home.saturating_sub(able.len() as u32);
     let mut rations = 0;
-    if meals_home >= want + able.len() as u32 {
-        rations = take_items(w, home, ItemKind::Meal, want).n;
+    if want.min(spare) > 0 {
+        rations = take_items(w, home, ItemKind::Meal, want.min(spare)).n;
     }
     let id = w.overworld.next_caravan_id;
     w.overworld.next_caravan_id += 1;
@@ -439,6 +441,9 @@ fn travel_day(w: &mut World) {
                         }
                     }
                 }
+                // The day's walk costs a meal a head, the rate a stranded party eats at
+                // (FIXLOG 2026-12-16 #1451: only the stranded ate).
+                rations = rations.saturating_sub(members.len() as u32);
                 if let Some(s) = stranded {
                     s
                 } else {
