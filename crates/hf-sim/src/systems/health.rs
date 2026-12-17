@@ -664,7 +664,7 @@ pub fn killed_by(a: &crate::agents::Agent, cause: &str) -> Option<crate::ids::Ag
 
 /// #284: a limb whose wound has gone bad, with the rot deep in them, is taken by one who knows
 /// healing to save them; a limb lost is in time replaced by a made one, by one who knows
-/// carpentry, from a plank or a log.
+/// carpentry and is awake, from a plank or a log of the community's own (#1453).
 pub fn limbs(w: &mut World) {
     use crate::body::{Part, PartState};
     let tick = w.meta.tick;
@@ -733,7 +733,10 @@ pub fn limbs(w: &mut World) {
                 continue;
             }
         }
-        // Replacing one.
+        // Replacing one (#1453): by a carpenter of their community who is awake, who comes to
+        // them as the healer does, wherever they are (#405: a reach of tiles starved it); from
+        // wood that is the community's to spend. One who cannot be fitted yet changes nothing
+        // and is looked at again at the next morning's pass.
         let lost = w.agents[i]
             .body
             .parts
@@ -746,10 +749,17 @@ pub fn limbs(w: &mut World) {
             k != i
                 && h.alive
                 && h.community == Some(cid)
+                && !h.activity.is_asleep()
                 && h.techniques.knows(crate::mind::Technique::Carpentry)
         }) else {
             continue;
         };
+        let Some(home) = w.communities.iter().find(|k| k.id == cid).map(|k| k.home) else {
+            continue;
+        };
+        // Plain wood, as take_items (systems/society.rs) counts a community's stock: not a
+        // thing with a story, not one leased for a job, not one somebody keeps (OST-378), lying
+        // within eighteen tiles of its home; not any plank in the world.
         let wood = w
             .items
             .iter()
@@ -757,7 +767,12 @@ pub fn limbs(w: &mut World) {
                 matches!(
                     it.kind,
                     crate::items::ItemKind::Plank | crate::items::ItemKind::Log
-                ) && matches!(it.place, crate::items::ItemPlace::Ground(_))
+                ) && it.story.is_none()
+                    && it.kept_by.is_none()
+                    && matches!(it.place, crate::items::ItemPlace::Ground(p) if p.dist(home) <= 18)
+                    && w.reservations
+                        .holder(crate::work::ResKey::Item(it.id))
+                        .is_none()
             })
             .map(|it| it.id);
         let Some(wood) = wood else { continue };

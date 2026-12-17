@@ -4041,9 +4041,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:649 | bled out |
 | systems/health.rs:652 | fever |
 | systems/health.rs:727 | taken to save them |
-| systems/health.rs:764 | a made limb |
-| systems/health.rs:766 | a wooden leg |
-| systems/health.rs:768 | a wooden hand |
+| systems/health.rs:779 | a made limb |
+| systems/health.rs:781 | a wooden leg |
+| systems/health.rs:783 | a wooden hand |
 | systems/learn.rs:407 | from watching {dname} |
 | systems/life.rs:133 | worn out |
 | systems/life.rs:189 | worn |
