@@ -684,6 +684,18 @@ With personal mornings both attempts to learn carpentry failed and the
 household missed that deadline. Repeat the furnishing check with a
 carpenter and personal mornings. The larger seating census remains open.
 
+`culture::custom_changes_behavior` on seed 92 counted rest-day work from
+five founders who had split off into a community of their own before the
+rest day was kept. A split leaves the leavers on the old community's
+`adopted_by` roll, while `rest_day_for` binds only holders in their own
+community. Count work from holders in the custom's own unlapsed community,
+matching `rest_day_for`, and guard the split case directly; rest-day work
+is then 0 against 14,170 on seed 92 (0 against 21,578 on seed 93).
+`alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 loses its
+survivor to an in-anger wound at hour 236 (day 9), before the day-10
+sample; on `main` (`0da550fa`) the same survivor dies at hour 272 (day
+11). Seeds 1 to 8 all keep their day-10 sample with personal mornings.
+
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
 War and beasts could empty a settlement after its residents had already taken
