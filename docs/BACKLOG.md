@@ -5679,7 +5679,7 @@ RimWorld's pain thought comes in bands (minor, serious, intense, mind-shattering
 
 ### OST-478 · Someone lying hurt in the open is tended only if they "need care": send kin and healers to whoever is down
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 The point of a down state (a related item) is the response to it: a partner running to someone lying in the field. Without this the down simply wait. Tracking issue: [#198](https://github.com/danhicks96/ostrog-public-ci/issues/198).
 
