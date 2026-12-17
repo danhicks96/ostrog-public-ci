@@ -4863,7 +4863,7 @@ Friendship from play should come from playing (OST-303). Tracking issue: [#480](
 
 ### OST-305 · Children watch the grown-ups work but never play at it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 RimWorld's children play at work; DF's learn by imitation. Playing at building is a picture a watcher reads at once. Tracking issue: [#481](https://github.com/danhicks96/ostrog-public-ci/issues/481).
 
