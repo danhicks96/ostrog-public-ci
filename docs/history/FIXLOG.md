@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-17 — Kin away from the valley grieve when they come home (OST-227, #313)
+
+A death was grieved only by kin on the map at that moment. A partner, child or
+parent on a journey, with a caravan, carried off or gone below took no loss from
+it, then or later, and a widowed traveller could pair again the next morning.
+The death is now held for them, and a new `homecoming` stage, run after those
+that bring people back, grieves for it by the same code as for those at home:
+the bereavement, the thoughts, the memory and the feeling. The loss counts from
+the day they are home. A save with a death waiting differs in its digest; older
+saves load with none, so a death missed before this stays missed.
+
+`tests/away_grief.rs` takes each way home in turn, checks that late grief
+matches grief at home, and saves and loads a death not yet heard.
+
 ## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
 
 A save's hashes show only that its files match each other. One whose craft
@@ -23,6 +37,19 @@ study, chores and study stay leisure; the rest keep full weight.
 goal, so a chore or a grave visit can never quietly lose its leisure
 weight and nothing else gains it. Secured and unsecured choices both
 run through this gate.
+
+## 2026-12-16 — A fever no longer passes through walls and floors (#1454)
+
+The daily contagion roll chose the sick close by on distance alone, so a
+cough or a fever passed through a solid wall, or from one level to the next.
+A person now catches it only from someone on the same level with no solid
+tile on the sight line between them, within eight tiles as before. Shut
+doors block it as walls do. Sickness from the unburied dead still goes by
+distance.
+
+`a_fever_does_not_pass_through_walls_or_floors` runs the daily pass in 64
+worlds: the fever still passes in one room, and never through the wall or
+the floor.
 
 ## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
 

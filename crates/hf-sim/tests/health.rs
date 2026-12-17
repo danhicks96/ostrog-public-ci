@@ -1,13 +1,14 @@
 //! Phase 15 gates: a wound heals with bed rest; an untreated infection can kill while a
 //! tended one does not; winter sickness spreads between people sleeping close and fades.
 
-use hf_sim::body::{Illness, Part, WoundKind};
+use hf_sim::body::{Illness, IllnessKind, Part, WoundKind};
 use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
 use hf_sim::items::ItemKind;
 use hf_sim::plants::{Plant, PlantKind};
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
+use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
 /// A 9×7 wooden house at (24,24) with six beds, as the planner would build it.
@@ -288,5 +289,51 @@ fn illness_spreads_then_fades() {
     assert!(
         alive >= 8,
         "a winter fever thins, it does not erase: {alive}"
+    );
+}
+
+/// #1454: the daily contagion roll chose contacts by distance alone, so a fever passed through
+/// a solid wall and through a floor to the storey above.
+#[test]
+fn a_fever_does_not_pass_through_walls_or_floors() {
+    let mut w = meadow(1504);
+    let ids = w.found_party(2);
+    house_with_beds(&mut w);
+    // A storey over one corner of the room, with its plank floor between the two levels.
+    let upstairs = TilePos::new(26, 27, 3);
+    w.grid.set(upstairs, Tile::floor(Material::WOOD));
+    // Summer, at the hour of the daily pass: nothing but contact brings a fever now.
+    w.meta.tick = 6 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR + 600;
+    let sick = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let well = w.agents.iter().position(|a| a.id == ids[1]).unwrap();
+    // In how many of 64 worlds does the healthy one catch it from where they stand?
+    let mut catches = |from: TilePos, to: TilePos| {
+        assert!(from.dist(to) <= 8, "within the reach of contagion");
+        (0..64)
+            .filter(|&seed| {
+                w.meta.seed = seed;
+                w.agents[sick].pos = from;
+                w.agents[sick].body.illness = Some(Illness {
+                    severity: 0.8,
+                    since: w.tick(),
+                    kind: IllnessKind::Fever,
+                    treated: None,
+                });
+                w.agents[well].pos = to;
+                w.agents[well].body.illness = None;
+                hf_sim::systems::health::step(&mut w);
+                w.agents[well].body.illness.is_some()
+            })
+            .count()
+    };
+    let bedside = TilePos::new(26, 27, 2);
+    let same_room = catches(bedside, TilePos::new(30, 27, 2));
+    let through_wall = catches(bedside, TilePos::new(22, 27, 2));
+    let through_floor = catches(bedside, upstairs);
+    assert!(same_room > 0, "the fever still passes in one room");
+    assert_eq!(
+        (through_wall, through_floor),
+        (0, 0),
+        "caught through a wall or a floor (in one room: {same_room})"
     );
 }
