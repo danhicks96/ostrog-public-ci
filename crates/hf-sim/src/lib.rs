@@ -167,6 +167,25 @@ impl Session {
     }
 
     pub fn step(&mut self) -> anyhow::Result<()> {
+        // The world advances before its events are written. If that write failed, the tick is
+        // already simulated: step again would overwrite last_events with the next tick and
+        // lose this tick's ordinary history rows for good. Finish the interrupted write first,
+        // without touching the world or the clock, and only step when nothing is unwritten.
+        let k = self
+            .world
+            .last_events
+            .partition_point(|e| self.written.is_some_and(|w| e.id.0 <= w));
+        if k < self.world.last_events.len() {
+            if let Some(w) = write(
+                &mut self.chronicle,
+                &self.world.last_events[k..],
+                &self.world.surface_builds,
+            )? {
+                self.written = Some(w);
+            }
+            self.world.surface_builds.clear();
+            return Ok(());
+        }
         // Settle surfaces recorded before this tick, including after a failed writer call.
         if !self.world.surface_builds.is_empty() {
             self.write_pending()?;
