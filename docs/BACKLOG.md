@@ -5711,7 +5711,7 @@ Status from scars is one of the oldest stories there is; it is how a watcher lea
 
 ### OST-484 · Nobody on the map looks happy or unhappy: sprites carry no mood, and stress and thoughts are never drawn
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Pillar: watcher (and inner life made visible). The Sims puts a plumbob over every Sim whose colour is the mood at a glance, and a thought bubble shows what is on their mind right now; RimWorld shows a mood bar in the colonist bar and a breakdown-risk colour, and a colonist about to snap is visibly different. Tracking issue: [#207](https://github.com/danhicks96/ostrog-public-ci/issues/207).
 
