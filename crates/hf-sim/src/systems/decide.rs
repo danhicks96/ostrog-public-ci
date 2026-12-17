@@ -2985,7 +2985,7 @@ fn choose(
                                 * dist_discount(*p)
                                 * skill
                                 * cold_trip(*p)
-                                * trip_effort(*p),
+                                * if hungry { 1.0 } else { trip_effort(*p) },
                             g,
                             false,
                             &mut consider,
@@ -4089,10 +4089,11 @@ fn choose(
             } else {
                 1.0
             };
-            // Leave bench work, aid and emergencies alone. For ordinary orders
-            // use the same local distance as the walk back to camp below.
+            // Leave bench work, aid, emergencies and a person's own undertakings alone.
+            // For ordinary orders use the same local distance as the walk back to camp below.
             let travel = match d.kind {
                 K::Craft(_) | K::Tend(_) | K::Douse | K::BeatOut => 1.0,
+                _ if d.owner == Some(a.id) => 1.0,
                 K::Hunt(_) | K::Fish | K::Snare | K::Harvest if hungry => 1.0,
                 K::Hunt(_) => trip_effort(d.pos),
                 _ if moving < 1.0 && me.dist(d.pos) > 12 => trip_effort(d.pos),

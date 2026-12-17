@@ -18,6 +18,35 @@ each able adult. The hunger a traveller comes home with is still a flat cost.
 one day out and three days out and counts what is left.
 `a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
 packed with plenty, a little and nothing to spare.
+
+## 2026-12-17 — Keep hungry stocking and personal orders out of the long-trip discount (OST-475, #1415)
+
+- Symptom: with the community stores under `SECURE_DAYS` and the stocker in
+  the hungry band (`needs.hunger < 0.5`), a limping forager (`moving = 0.4`)
+  still had `Goal::Stock` scaled by `trip_effort` (`0.4` at 25 tiles, base
+  `0.1772` vs `0.4431`), so nearby bench work (`0.3281`) beat laying in food
+  for the empty pot (`0.1540`). Self-owned orders (`Designation.owner ==
+  Some(a.id)`) more than 12 tiles out were likewise discounted even though
+  only their owner can take them.
+- Cause: `Goal::Forage` and hungry `Hunt`/`Fish`/`Snare`/`Harvest` work
+  already skipped `trip_effort` when `hungry`, but `Goal::Stock` applied it
+  unconditionally, and `Goal::Work`'s `travel` match had no arm for personal
+  undertakings (such as the self-owned clothes-fetch orders in #1358).
+- Fix: in `systems/decide.rs`, scale `Goal::Stock` by
+  `if hungry { 1.0 } else { trip_effort(*p) }`, matching `Goal::Forage`, and
+  give `Goal::Work` `travel = 1.0` when `d.owner == Some(a.id)`. Routine
+  provisioning while not hungry and community orders keep the mobility
+  discount.
+- Guard: `bodies::a_limping_stocker_still_stocks_when_stores_run_short` and
+  `bodies::a_limping_colonist_keeps_their_own_far_order` failed before the fix
+  (chose the nearby bench over the 25-tile store trip and the self-owned
+  felling order) and pass after.
+  `bodies::a_lame_forager_takes_bench_work_instead` now checks both food trips
+  against the same hungry full-base factor. `cargo test -p hf-sim --test
+  bodies --test crafts -- --test-threads=4` (12 + 12 passed); `cargo check -p
+  hf-sim --all-targets`, `cargo clippy -p hf-sim --all-targets -- -D warnings`,
+  and `cargo fmt --all -- --check` clean.
+
 ## 2026-12-17 — Keep the bench-versus-store mobility test independent of recipe skills
 
 - Symptom: after merging `main` (`0da550fa`) into #1415 (`4afbbb5f`),

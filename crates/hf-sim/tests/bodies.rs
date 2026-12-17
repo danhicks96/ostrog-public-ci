@@ -420,11 +420,246 @@ fn a_lame_forager_takes_bench_work_instead() {
                 assert!(matches!(v.agents[0].activity, Activity::Going { to, .. } if to == bush));
             }
         }
-        // The urgent meal keeps its full base. Routine provisioning still costs effort.
+        // Urgent hunger keeps both food trips at full base. Routine provisioning still costs effort.
         let factor = 1.0 / (1.0 + distance as f32 * 0.5 / 10.0);
         let [(meal, stock), (hurt_meal, hurt_stock)] = bases;
-        assert!((hurt_stock - stock * factor).abs() < 1e-5);
         let food_factor = if hunger < 0.5 { 1.0 } else { factor };
+        assert!((hurt_stock - stock * food_factor).abs() < 1e-5);
         assert!((hurt_meal - meal * food_factor).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn a_limping_stocker_still_stocks_when_stores_run_short() {
+    use hf_sim::body::{PartState, Tissue};
+    use hf_sim::ids::TilePos;
+    use hf_sim::items::ItemKind;
+    use hf_sim::mind::memory::Memory;
+    use hf_sim::mind::{techniques::Learned, Activity, Known, MemKind, Subject, Technique};
+    use hf_sim::plants::{Plant, PlantKind};
+    use hf_sim::structures::StructureKind;
+    use hf_sim::systems::{decide, settlement};
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    use hf_sim::work::{planner, recipes, DesignationKind};
+    use hf_sim::world::{gen::GenParams, Material};
+    use hf_sim::World;
+
+    let home = TilePos::new(20, 20, 2);
+    let bench = home.offset(-1, 0, 0);
+    let bush = home.offset(25, 0, 0);
+    let mut w = World::generate(195, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.agents.clear();
+    w.structures.clear();
+    w.meta.tick = 30 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
+    w.meta.founding_site = home;
+    w.rebuild_caches();
+    let cid = w.found_community(home);
+    w.arrive_party(1, home, Some(cid));
+    w.items.clear();
+    w.place_structure(StructureKind::CarpenterBench, bench, Material::WOOD, false);
+    let sid = w.structures.last().unwrap().id;
+    w.drop_item(ItemKind::Log, 1, home);
+    let log = w.items[0].id;
+    let at = w.tick();
+    let a = &mut w.agents[0];
+    let id = a.id;
+    a.pos = home;
+    a.from = home;
+    a.activity = Activity::Idle;
+    a.idle_ticks = 0;
+    a.needs.rest = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.warmth = 1.0;
+    a.needs.social = 1.0;
+    a.knowledge = Default::default();
+    a.skills = Default::default();
+    a.techniques
+        .learn(Technique::Carpentry, Learned::Taught, 0.8, at);
+    a.knowledge.note(
+        Known::Structure(sid),
+        bench,
+        at,
+        StructureKind::CarpenterBench as u16,
+    );
+    a.knowledge
+        .note(Known::Item(log), home, at, ItemKind::Log as u16);
+    let mut job = settlement::make(&mut w, DesignationKind::Craft(recipes::PLANK), bench, 1);
+    job.community = Some(cid);
+    w.ensure_nav();
+    assert!(planner::plan_for(&w, id, &job).is_some());
+    w.designations.push(job);
+    w.plants
+        .push(Plant::new(bush, PlantKind::BerryBush, 1.0, 1));
+    w.ensure_nav();
+    let food_days = settlement::food_days(&w, cid);
+    assert!(food_days < decide::SECURE_DAYS, "{food_days}");
+    assert_eq!(home.dist(bush), 25);
+    assert!(w.nav.as_ref().unwrap().reach(home, bush));
+
+    let mut stock_bases = [0.0; 2];
+    for (idx, (limping, moving)) in [(false, 1.0), (true, 0.4)].into_iter().enumerate() {
+        let mut v = w.clone();
+        let a = &mut v.agents[0];
+        a.needs.hunger = 0.49;
+        a.knowledge.note(
+            Known::FoodPlant(bush),
+            bush,
+            at,
+            PlantKind::BerryBush as u16,
+        );
+        // Hurt at the far bush: personal foraging there is damped by the bad ground, while
+        // laying in food for the empty pot still calls them out.
+        a.memories.long.push(Memory {
+            kind: MemKind::Hardship,
+            subject: Subject::Place(bush),
+            valence: -1.0,
+            strength: 1.0,
+            formed: at,
+            reinforced: 0,
+            last: at,
+            origins: Vec::new(),
+        });
+        if limping {
+            a.body.parts.insert(Part::LEG_L, PartState::Lost);
+            a.body.wounds.push(Wound {
+                part: Part::LEG_R,
+                kind: WoundKind::Bruise,
+                severity: 0.4,
+                bleeding: 0.0,
+                infected: false,
+                since: at,
+                by: None,
+                tissue: Tissue::Muscle,
+                treated: None,
+                in_anger: false,
+            });
+        }
+        assert!((a.body.capacities().moving - moving).abs() < 1e-5);
+        let mut control = v.clone();
+        decide::step(&mut control);
+        v.trace_why(Some(id));
+        decide::step(&mut v);
+        assert_eq!(hf_sim::digest::digest(&control), hf_sim::digest::digest(&v));
+        let cycle = v.why.as_ref().unwrap().latest().unwrap();
+        let choice = cycle.options.iter().find(|o| o.chosen).unwrap();
+        stock_bases[idx] = cycle
+            .options
+            .iter()
+            .find(|o| o.cycle == "stock_the_store")
+            .unwrap()
+            .base;
+        assert_eq!(
+            choice.cycle, "stock_the_store",
+            "limping={limping}: {cycle:?}"
+        );
+        assert!(!matches!(v.agents[0].activity, Activity::Loitering { .. }));
+        assert!(matches!(v.agents[0].activity, Activity::Going { to, .. } if to == bush));
+    }
+    assert!(stock_bases[0] > 0.0);
+    assert!((stock_bases[1] - stock_bases[0]).abs() < 1e-5);
+}
+
+#[test]
+fn a_limping_colonist_keeps_their_own_far_order() {
+    use hf_sim::body::{PartState, Tissue};
+    use hf_sim::ids::TilePos;
+    use hf_sim::items::ItemKind;
+    use hf_sim::mind::{techniques::Learned, Activity, Known, Technique};
+    use hf_sim::plants::{Plant, PlantKind};
+    use hf_sim::structures::StructureKind;
+    use hf_sim::systems::{decide, settlement};
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    use hf_sim::work::{planner, recipes, DesignationKind};
+    use hf_sim::world::{gen::GenParams, Material};
+    use hf_sim::World;
+
+    let home = TilePos::new(20, 20, 2);
+    let bench = home.offset(-1, 0, 0);
+    let tree = home.offset(25, 0, 0);
+    let mut w = World::generate(195, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.agents.clear();
+    w.structures.clear();
+    w.meta.tick = 30 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
+    w.meta.founding_site = home;
+    w.rebuild_caches();
+    let cid = w.found_community(home);
+    w.arrive_party(1, home, Some(cid));
+    w.items.clear();
+    w.place_structure(StructureKind::CarpenterBench, bench, Material::WOOD, false);
+    let sid = w.structures.last().unwrap().id;
+    w.drop_item(ItemKind::Log, 1, home);
+    let log = w.items[0].id;
+    let at = w.tick();
+    let a = &mut w.agents[0];
+    let id = a.id;
+    a.pos = home;
+    a.from = home;
+    a.activity = Activity::Idle;
+    a.idle_ticks = 0;
+    a.needs.rest = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.warmth = 1.0;
+    a.needs.social = 1.0;
+    a.needs.hunger = 0.9;
+    a.knowledge = Default::default();
+    a.skills = Default::default();
+    a.techniques
+        .learn(Technique::Carpentry, Learned::Taught, 0.8, at);
+    a.knowledge.note(
+        Known::Structure(sid),
+        bench,
+        at,
+        StructureKind::CarpenterBench as u16,
+    );
+    a.knowledge
+        .note(Known::Item(log), home, at, ItemKind::Log as u16);
+    a.body.parts.insert(Part::LEG_L, PartState::Lost);
+    a.body.wounds.push(Wound {
+        part: Part::LEG_R,
+        kind: WoundKind::Bruise,
+        severity: 0.4,
+        bleeding: 0.0,
+        infected: false,
+        since: at,
+        by: None,
+        tissue: Tissue::Muscle,
+        treated: None,
+        in_anger: false,
+    });
+    assert!((a.body.capacities().moving - 0.4).abs() < 1e-5);
+    let mut bench_job = settlement::make(&mut w, DesignationKind::Craft(recipes::PLANK), bench, 1);
+    bench_job.community = Some(cid);
+    w.plants.push(Plant::new(tree, PlantKind::Tree, 1.0, 7));
+    w.ensure_nav();
+    assert!(planner::plan_for(&w, id, &bench_job).is_some());
+    w.designations.push(bench_job);
+
+    for (owner, takes_tree) in [(None, false), (Some(id), true)] {
+        let mut v = w.clone();
+        let mut chop = settlement::make(&mut v, DesignationKind::Chop, tree, 9);
+        chop.community = Some(cid);
+        chop.owner = owner;
+        let chop_id = chop.id;
+        assert!(planner::plan_for(&v, id, &chop).is_some());
+        v.designations.push(chop);
+        let mut control = v.clone();
+        decide::step(&mut control);
+        v.trace_why(Some(id));
+        decide::step(&mut v);
+        assert_eq!(hf_sim::digest::digest(&control), hf_sim::digest::digest(&v));
+        let cycle = v.why.as_ref().unwrap().latest().unwrap();
+        let choice = cycle.options.iter().find(|o| o.chosen).unwrap();
+        assert_eq!(choice.cycle, "work", "owner={owner:?}: {cycle:?}");
+        let expected = if takes_tree {
+            chop_id
+        } else {
+            v.designations[0].id
+        };
+        assert!(matches!(&v.agents[0].activity, Activity::Working { plan }
+            if plan.designation == expected));
     }
 }
