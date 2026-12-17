@@ -1906,6 +1906,48 @@ fn apply_effect(
             if beside_patient(w, i, patient).is_none() {
                 return false;
             }
+            // A downed patient already nursed within the day is visited for water and comfort
+            // only (#198, D149): no second poultice spent and no extension of `tended_until`.
+            let comfort_only = w
+                .agents
+                .iter()
+                .find(|o| o.id == patient && o.alive)
+                .is_some_and(|p| {
+                    matches!(p.activity, Activity::Down { .. }) && p.tended_until > tick
+                });
+            if comfort_only {
+                if let Some(j) = w.agents.iter().position(|o| o.id == patient && o.alive) {
+                    let ppos = w.agents[j].pos;
+                    // Water within reach of where they lie (a stream, well or the barrel) can
+                    // be given at once; carrying water to the open field is #350's handoff.
+                    if crate::water::has_drink_at(w, ppos) {
+                        crate::water::drink(w, j);
+                    }
+                    let p = &mut w.agents[j];
+                    p.needs.comfort = (p.needs.comfort + 0.1).min(1.0);
+                    p.work_cooldowns.insert(
+                        super::decide::down_comfort_key(patient),
+                        tick + super::decide::DOWN_COMFORT_TICKS,
+                    );
+                    w.events.push(
+                        tick,
+                        Some(ppos),
+                        Severity::Notable,
+                        EventKind::Tended {
+                            healer: who,
+                            patient,
+                        },
+                    );
+                    crate::duties::credit(
+                        w,
+                        i,
+                        crate::society::Role::Healer,
+                        crate::duties::TEND_CREDIT,
+                    );
+                }
+                w.designations[dix].done = true;
+                return achieved;
+            }
             // The poultice in hand goes on the patient's wounds; a healer's care lingers a day.
             let poultice = w.items.iter().position(|it| {
                 it.place == ItemPlace::Carried(who) && it.kind == ItemKind::Poultice
@@ -1999,6 +2041,14 @@ fn apply_effect(
                     i,
                     crate::society::Role::Healer,
                     crate::duties::TEND_CREDIT,
+                );
+            }
+            if let Some(j) = w.agents.iter().position(|o| {
+                o.id == patient && o.alive && matches!(o.activity, Activity::Down { .. })
+            }) {
+                w.agents[j].work_cooldowns.insert(
+                    super::decide::down_comfort_key(patient),
+                    tick + super::decide::DOWN_COMFORT_TICKS,
                 );
             }
             let _ = station;

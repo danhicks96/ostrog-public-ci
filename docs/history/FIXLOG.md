@@ -1,5 +1,33 @@
 # Fix log
 
+## 2026-12-17 — Downed nursing respects a cooldown, wakes to a bed, and counts apart (#198)
+
+Pre-merge audit of #1506 found four defects in the `Activity::Down` tend slice
+(D149 amends D148):
+
+- `Goal::Tend` accepted a `Down` patient whatever `tended_until` said, so every
+  kin member and healer re-tended them on each decision, pinning `Body::pain`
+  at its ×0.7 tended discount and pulling kin off survival work. Wound-nursing
+  now respects the existing `tended_until` day window even while down. A
+  parched downed patient (`thirst < 0.35`) can still draw a visit for water and
+  comfort once per four hours (`down_comfort_key` on the patient); that visit
+  gives water within reach of where they lie (`water::has_drink_at`) and adds
+  comfort without spending a poultice or extending `tended_until`. D149 records
+  the water-handoff contract #350 must meet before enabling live `Down` entry.
+- `Down` expiry dropped still-hurt patients into `Idle`, where daytime rest
+  (gated on `ill()`, not wounds) let them haul on a broken leg. When `until`
+  passes with `needs_care()` and they are not starving, `decide::wake_to_rest`
+  sends them to a free known or home bed, or to lie down hurt where they are.
+- `view/alive.rs` mapped `Down` to `LOITERING`, inflating `standing_share`.
+  `Down` now has its own activity bucket (`day_down_*`, `drawn().activity ==
+  "down"`) and is excluded from waking hours alongside `sleeping`.
+
+Guards: `bodies::downed_nursing_respects_a_cooldown_and_wakes_to_bed_not_work`,
+`bodies::downed_agent_with_heavy_wounds_seeks_a_bed_not_hauling`, and
+`alive_report::downed_hours_are_counted_apart_from_loitering` (all fail on
+`8221dc1f`); `bodies::kin_come_to_one_who_is_down` now stages an unnursed
+patient so it tests the `needs_care` bypass alone.
+
 ## 2026-12-17 — Kin and healers go to whoever is lying down hurt (#198)
 
 Someone lying hurt in the open was only offered `Goal::Tend` when they passed
