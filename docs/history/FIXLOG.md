@@ -51,6 +51,19 @@ hours (`movement`, `act`, `pilgrimage`) instead of clearing `pilgrims` and
 forcing `Idle` each hour. `one_loss_sends_each_person_to_pray_once` still
 fails on the pre-fix code (`AgentId(2) went 3 times over one loss`) and passes
 with the fix, as do the three regression guards above.
+## 2026-12-17 — Slump idle figures when mood is miserable or low (OST-484, #207)
+
+Standing figures at mood band 1 (miserable) or 2 (low) lower their head and
+shoulders by 1.6 px while their feet stay planted, on the map and in
+portraits. Other poses, content and cheerful people, and people near a
+breakdown keep their existing carriage. The hover and relationship-line head
+anchor drops by the same amount. A mood change redraws the figure even when
+the animation clock is paused. The fixed-sheet fallback path has no separate
+head layer and is unchanged.
+
+`test_slump_posture_follows_mood_band` in `tools/gd_test.gd` checks the band
+and pose gates, the head anchor, live mood changes without a rebuild, figure
+reuse, and 25-field setup previews.
 
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
