@@ -5,6 +5,7 @@
 //! ground and drowns if they are under too long (#390).
 
 mod rooms;
+pub use rooms::ROOM_TILE_BUDGET;
 use rooms::{Rooms, Shelter};
 
 use rand::Rng;

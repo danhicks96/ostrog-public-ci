@@ -393,3 +393,64 @@ fn a_room_fire_cannot_leak_diagonally_between_two_walls() {
     assert_eq!(warmth_bucket(&w, fire), "hearth");
     assert!(warmth_lost(&w, i, outside) > 0.0);
 }
+
+#[test]
+fn a_burning_room_is_not_heated_comfort() {
+    use hf_sim::{structures::StructureKind, systems::hazards::warmth_bucket, world::Material};
+    let (mut w, i) = winter_meadow();
+    // Deep cold: an unheated 5x5 room reads -11 C, below comfort, while a
+    // benign hearth holds the 18 C floor.
+    w.weather.temperature_c -= 15.0;
+    w.build_house(28, 28, 5, 5, 1, Material::STONE_BLOCK, Material::WOOD);
+    let p = TilePos::new(30, 30, 2);
+    let hearth = TilePos::new(29, 29, 2);
+    w.place_structure(StructureKind::Hearth, hearth, Material::STONE_BLOCK, true);
+    assert_eq!(warmth_bucket(&w, p), "hearth");
+    assert_eq!(warmth_lost(&w, i, p), 0.0);
+
+    // An interior tile catches from the hearth: the room is on fire, not cozy.
+    let burning = p.offset(1, 0, 0);
+    assert!(w.ignite(burning, "from the hearth"));
+    assert_eq!(warmth_bucket(&w, p), "roofed, no hearth");
+    assert!(warmth_lost(&w, i, p) > 0.0);
+
+    // An uncontrolled fire alone in a closed room is not benign heating either.
+    assert!(w.extinguish(burning));
+    w.structures.clear();
+    assert!(w.ignite(burning, "by lightning"));
+    assert_eq!(warmth_bucket(&w, p), "roofed, no hearth");
+    assert!(warmth_lost(&w, i, p) > 0.0);
+}
+
+#[test]
+fn an_overlarge_roofed_space_stops_at_the_room_budget() {
+    use hf_sim::{
+        structures::StructureKind,
+        systems::hazards::{warmth_bucket, ROOM_TILE_BUDGET},
+        world::{Material, Tile},
+    };
+    let (mut w, i) = winter_meadow();
+    // A fully enclosed roofed space larger than the room budget.
+    let side = ((ROOM_TILE_BUDGET + 1).isqrt() + 3) as i32;
+    let interior = ((side - 2) * (side - 2)) as usize;
+    assert!(interior > ROOM_TILE_BUDGET);
+    w.build_house(8, 8, side, side, 1, Material::STONE_BLOCK, Material::WOOD);
+    let p = TilePos::new(8 + side / 2, 8 + side / 2, 2);
+    let hearth = TilePos::new(10, 10, 2);
+    w.place_structure(StructureKind::Hearth, hearth, Material::STONE_BLOCK, true);
+    assert!(p.dist(hearth) > 3);
+    assert_eq!(warmth_bucket(&w, p), "roofed, open side");
+    assert!(warmth_lost(&w, i, p) > 0.0);
+
+    // A house within the budget keeps its room warmth.
+    w.build_house(40, 25, 13, 9, 1, Material::STONE_BLOCK, Material::WOOD);
+    let home = TilePos::new(46, 29, 2);
+    assert_eq!(warmth_bucket(&w, home), "roofed, no hearth");
+    w.place_structure(StructureKind::Hearth, home, Material::STONE_BLOCK, true);
+    assert_eq!(warmth_bucket(&w, home), "hearth");
+    assert_eq!(warmth_lost(&w, i, home), 0.0);
+
+    // Breaching the overlarge space still terminates quickly as an open roof.
+    w.grid.set(TilePos::new(8, 8 + side / 2, 2), Tile::AIR);
+    assert_eq!(warmth_bucket(&w, p), "roofed, open side");
+}

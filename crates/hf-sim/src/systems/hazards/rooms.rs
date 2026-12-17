@@ -9,6 +9,12 @@ use crate::structures::StructureKind;
 use crate::threat::BandState;
 use crate::World;
 
+/// Largest connected roofed space treated as a room. Houses cap at
+/// `houses::MAX_FLOOR` (64) floor tiles and dug rooms at `houses::MAX_ROOM` (40);
+/// 256 leaves headroom for large homes while bounding roofed yards, overhangs
+/// and cliff ceilings so one query never flood-fills the map.
+pub const ROOM_TILE_BUDGET: usize = 256;
+
 #[derive(Clone, Copy)]
 pub(super) enum Shelter {
     Open,
@@ -38,6 +44,7 @@ impl Shelter {
 
 pub(super) struct Rooms {
     sources: BTreeSet<TilePos>,
+    fires: BTreeSet<TilePos>,
     seen: BTreeMap<TilePos, Shelter>,
 }
 
@@ -49,7 +56,6 @@ impl Rooms {
             .filter(|s| s.kind == StructureKind::Hearth && s.active && s.progress >= 1.0)
             .map(|s| s.pos)
             .collect();
-        sources.extend(w.fires.iter().map(|f| f.pos));
         // A camped band keeps a fire at its camp.
         sources.extend(
             w.bands
@@ -59,6 +65,7 @@ impl Rooms {
         );
         Self {
             sources,
+            fires: w.fires.iter().map(|f| f.pos).collect(),
             seen: BTreeMap::new(),
         }
     }
@@ -72,11 +79,12 @@ impl Rooms {
         }
 
         // Follow covered air across shared edges. Doors close like walls.
-        // A gap in the wall or the roof opens the whole connected space.
+        // A gap in the wall or the roof opens the whole connected space, as does
+        // growing past ROOM_TILE_BUDGET tiles.
         let mut pending = vec![p];
         let mut floor = BTreeSet::from([p]);
         let mut closed = true;
-        while let Some(tile) = pending.pop() {
+        'search: while let Some(tile) = pending.pop() {
             for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
                 let q = tile.offset(dx, dy, 0);
                 if !w.grid.in_bounds(q) {
@@ -85,6 +93,10 @@ impl Rooms {
                     if !roofed(w, q) {
                         closed = false;
                     } else if floor.insert(q) {
+                        if floor.len() > ROOM_TILE_BUDGET {
+                            closed = false;
+                            break 'search;
+                        }
                         pending.push(q);
                     }
                 }
@@ -92,7 +104,8 @@ impl Rooms {
         }
         let shelter = if closed {
             Shelter::Room {
-                heated: !self.sources.is_disjoint(&floor),
+                // A room with an active fire is burning, not comfortably heated.
+                heated: self.fires.is_disjoint(&floor) && !self.sources.is_disjoint(&floor),
             }
         } else {
             Shelter::Roof
@@ -104,7 +117,7 @@ impl Rooms {
     /// A diagonal neighbour can see the source between two solid edges.
     /// Only fires outside a closed room can warm a passer-by directly.
     pub(super) fn exposed_sources(&mut self, w: &World) -> Vec<TilePos> {
-        let mut sources: Vec<_> = self.sources.iter().copied().collect();
+        let mut sources: Vec<_> = self.sources.iter().chain(&self.fires).copied().collect();
         sources.retain(|&p| !matches!(self.at(w, p), Shelter::Room { .. }));
         sources
     }

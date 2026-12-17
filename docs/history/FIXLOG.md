@@ -1,5 +1,31 @@
 # Fix log
 
+## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+
+- Symptom: a closed room with an active fire inside still counted as a heated
+  room, holding the air at the 18 °C hearth floor, stopping cold stress and
+  drying wet clothes at hearth speed while the room burned. Separately, the
+  connected-room flood-fill had no visit budget, so a roofed yard, solid
+  overhang or cliff ceiling could walk a huge connected area in `cold_step`
+  and `decide::step`.
+- Cause: `Rooms::new` put every `w.fires` tile into the same benign heat-source
+  set as finished active hearths and camped band fires, so any fire inside a
+  closed space set `Shelter::Room { heated: true }`. `Rooms::at` flood-filled
+  every four-connected roofed, non-sight-blocking tile with no upper bound,
+  even though `building::roofed` also covers solid ceilings above walkable
+  ground and open-sided `w.roofs` yards.
+- Fix: keep uncontrolled `w.fires` in a separate set from benign room heat
+  sources. A closed room is `heated` only when it holds a benign source and no
+  active uncontrolled fire; fires outside a closed room still warm a passer-by
+  within three tiles in clear sight. Stop the flood-fill once it grows past
+  `ROOM_TILE_BUDGET` (256 tiles) and classify the space as `Shelter::Roof`,
+  caching the visited tiles for the rest of the step. Real houses cap at 64
+  floor tiles (`houses::MAX_FLOOR`) and dug rooms at 40 (`houses::MAX_ROOM`),
+  so no real home reaches the budget. D148 amends D135.
+- Guards: `tests/thermal.rs::a_burning_room_is_not_heated_comfort` and
+  `tests/thermal.rs::an_overlarge_roofed_space_stops_at_the_room_budget`, both
+  verified to fail before the fix.
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never
