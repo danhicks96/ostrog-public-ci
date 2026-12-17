@@ -631,6 +631,7 @@ pub fn step(w: &mut World) {
                 chosen: String::new(),
                 because: Vec::new(),
                 put_off: Vec::new(),
+                interaction: None,
             }
         });
         let need_break = work_break.then_some(BreakNeeds { hungry, thirsty });
@@ -707,6 +708,17 @@ pub fn step(w: &mut World) {
             observe_knowing(w, i, g);
         }
         if let Some(mut c) = cycle {
+            if let Some(Goal::Talk(who, _)) = &goal {
+                if let Some(j) = w.agents.iter().position(|o| o.id == *who && o.alive) {
+                    let choice = crate::mind::interactions::choose(w, i, j);
+                    c.interaction = Some(crate::why::InteractionTrace {
+                        with: *who,
+                        who: w.agents[j].name.clone(),
+                        interaction: choice.interaction,
+                        because: choice.because(),
+                    });
+                }
+            }
             crate::why::explain(&mut c);
             if let Some(r) = selection {
                 let o = r.offer;

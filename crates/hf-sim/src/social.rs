@@ -384,6 +384,73 @@ fn tell(w: &mut World, ai: usize, bi: usize, what: crate::mind::telling::What) {
     );
 }
 
+/// OST-832 (#317): resolve the social act `a` chose to carry into a talk with `b` that did not
+/// sour into a quarrel. Ordinary chat changes nothing here, so routine talks add no rows; a
+/// comfort eases the perceived loss and warms the bereaved to the comforter, and a needle
+/// stings a little. `Interacted` is always Minor — first-of-kind pairs included — and records
+/// the top two weight terms from the state at the act, never from whatever decision cycle the
+/// Why? lens happens to hold latest.
+pub fn resolve_interaction(w: &mut World, i: usize, j: usize) {
+    use crate::mind::feelings::FeelingKind;
+    use crate::mind::interactions::Interaction;
+    if i == j || !w.agents[i].alive || !w.agents[j].alive {
+        return;
+    }
+    let choice = crate::mind::interactions::choose(w, i, j);
+    let tick = w.meta.tick;
+    let (a, b) = (w.agents[i].id, w.agents[j].id);
+    let at = w.agents[i].pos;
+    match choice.interaction {
+        Interaction::Chat => return,
+        Interaction::Console => {
+            if let Some(dead) = choice.dead {
+                for f in w.agents[j]
+                    .feelings
+                    .list
+                    .iter_mut()
+                    .filter(|f| f.kind == FeelingKind::Grief && f.about == Some(dead))
+                {
+                    f.strength *= 0.75;
+                }
+                w.agents[j].feelings.list.retain(|f| f.strength >= 0.05);
+                crate::mind::bereavement::eased_by_visit(&mut w.agents[j].bereaved, dead);
+            }
+            w.agents[j].relate(a, 0.05, 0.02, tick);
+        }
+        Interaction::Needle => {
+            w.agents[j].relate(a, -0.04, 0.01, tick);
+            let sting = 0.15 * crate::mind::feelings::gain(&w.agents[j], FeelingKind::Anger);
+            w.agents[j]
+                .feelings
+                .feel(FeelingKind::Anger, Some(a), sting, tick, None);
+        }
+    }
+    let because = choice.because();
+    w.events.push(
+        tick,
+        Some(at),
+        Severity::Minor,
+        EventKind::Interacted {
+            a,
+            b,
+            interaction: choice.interaction,
+            because: because.clone(),
+        },
+    );
+    if let Some(t) = w.why.as_mut().filter(|t| t.agent == a) {
+        if let Some(s) = t
+            .cycles
+            .iter_mut()
+            .rev()
+            .filter_map(|c| c.interaction.as_mut())
+            .find(|s| s.with == b)
+        {
+            s.interaction = choice.interaction;
+            s.because = because;
+        }
+    }
+}
+
 fn make_up(w: &mut World, a: AgentId, b: AgentId, warmth: f32) {
     let tick = w.meta.tick;
     let (Some(ai), Some(bi)) = (idx(w, a), idx(w, b)) else {
