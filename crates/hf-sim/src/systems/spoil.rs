@@ -57,6 +57,11 @@ pub fn step(w: &mut World) {
             ItemPlace::Carried(_) => None,
             _ => continue,
         };
+        // The flood clock accounts for submerged food. Resume the usual
+        // temperature and storage calculation once it is out of the water.
+        if w.waters.flood_event.is_some() && p.is_some_and(|p| w.flooded.contains(&p)) {
+            continue;
+        }
         let mut rate = 1.0 / (days * 24.0);
         if p.is_some_and(|p| kept.contains(&p)) {
             rate *= 0.15;

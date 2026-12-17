@@ -679,3 +679,46 @@ fn returning_water_respects_existing_builds_after_reload() {
     assert!(!w.grid.get(p).is_water());
     assert!(!w.grid.get(p.offset(1, 0, 0)).is_water());
 }
+
+#[test]
+fn a_swept_stack_cannot_later_spoil_in_the_flood() {
+    use hf_sim::events::EventKind;
+    use hf_sim::items::{ItemKind, ItemPlace};
+    let mut w = with_floodplain(3934);
+    let plain = TilePos::new(30, 36, 1);
+    let dry = TilePos::new(30, 36, 3);
+    let washed = w.create_lone_item(ItemKind::Meal, 4, ItemPlace::Ground(plain), 1.0, "test");
+    let safe = w.create_lone_item(ItemKind::Meal, 4, ItemPlace::Ground(dry), 1.0, "test");
+    w.weather.sky = Sky::Storm;
+    w.weather.drizzle = false;
+    w.weather.temperature_c = 20.0;
+    // The real hour pass removes loose goods in deep flow before the
+    // cascade can charge that tick of exposure. Keep the original flood.
+    for _ in 0..14 {
+        w.meta.tick += TICKS_PER_HOUR;
+        floods::hour(&mut w);
+        hf_sim::cascade::step(&mut w);
+    }
+    assert!(w.flooded.contains(&plain));
+    assert!(!w.items.iter().any(|i| i.id == washed));
+    assert!(w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::CarriedOff { things: 4, .. })));
+    for _ in 0..hf_sim::time::TICKS_PER_DAY {
+        w.meta.tick += 1;
+        hf_sim::cascade::step(&mut w);
+    }
+    assert!(w
+        .items
+        .iter()
+        .any(|i| i.id == safe && i.count == 4 && i.flood_ticks == 0));
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::Drenched { .. })));
+    assert!(w.vermin.is_empty());
+    assert_eq!(w.ledger.expected(), hf_sim::economy::live_counts(&w.items));
+}

@@ -273,3 +273,125 @@ fn attitudes_respect_reinforcement_other_people_and_serious_harm() {
     assert!(store.attitude(a) > before && store.attitude(a) < 0.);
     assert_eq!(store.long[0].origins, [EventId(0), EventId(1)]);
 }
+
+/// How strong a hard memory still is after `days` days of being slept on in `sleeps` pieces
+/// a day, eight hours' sleep in all. Every sleep ends through `act::rise`, as in play.
+fn strength_after(days: u64, sleeps: u64) -> f32 {
+    strength_after_away(days, sleeps, 0)
+}
+
+/// As `strength_after`, then `away` days with no sleep at all (a journey, a captivity) and one
+/// more wake at the end.
+fn strength_after_away(days: u64, sleeps: u64, away: u64) -> f32 {
+    use hf_sim::mind::Record;
+    use hf_sim::systems::act::rise;
+    let mut w = meadow(240);
+    let id = w.spawn_agent(Species::Person, TilePos::new(30, 30, 2));
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    w.agents[i].traits.list.clear();
+    w.agents[i].memories.record(Record {
+        tick: w.meta.tick,
+        kind: MemKind::Hardship,
+        subject: Subject::None,
+        valence: -0.8,
+        salience: 1.0,
+        event: None,
+    });
+    // The first night forms the memory and takes one night's decay from it.
+    let mut now = w.meta.tick;
+    rise(&mut w, i, now, None);
+    for _ in 0..days * sleeps {
+        now += TICKS_PER_DAY / sleeps;
+        w.meta.tick = now;
+        w.agents[i].activity_ticks = (8 * TICKS_PER_HOUR / sleeps) as u32;
+        rise(&mut w, i, now, None);
+    }
+    if away > 0 {
+        now += away * TICKS_PER_DAY;
+        w.meta.tick = now;
+        w.agents[i].activity_ticks = (8 * TICKS_PER_HOUR) as u32;
+        rise(&mut w, i, now, None);
+    }
+    w.agents[i]
+        .memories
+        .long
+        .iter()
+        .find(|m| m.kind == MemKind::Hardship)
+        .expect("still remembered")
+        .strength
+}
+
+#[test]
+fn memories_fade_by_the_day_not_by_the_sleep() {
+    assert!((strength_after(0, 1) - 0.485).abs() < 1e-5);
+    for days in [1, 5] {
+        let (night, naps) = (strength_after(days, 1), strength_after(days, 4));
+        let expected = 0.485 * 0.97f32.powi(days as i32);
+        assert!(
+            (night - expected).abs() < 1e-5,
+            "{days} days of one sleep: {night}, expected {expected}"
+        );
+        assert!(
+            (naps - night).abs() < 1e-5,
+            "{days} days: one sleep a day leaves {night}, four naps a day leave {naps}"
+        );
+    }
+}
+
+/// A gap of a day or more between wakes costs one night's decay and no more, as it always has:
+/// someone back from a long journey keeps their past.
+#[test]
+fn days_away_cost_one_night_not_one_for_each() {
+    let one_night = strength_after(2, 1) * 0.97;
+    for away in [1, 2, 12, 120] {
+        let back = strength_after_away(2, 1, away);
+        assert!(
+            (back - one_night).abs() < 1e-5,
+            "{away} days away: {back}, expected {one_night}"
+        );
+    }
+}
+
+/// Through named-field MessagePack, as the game saves.
+fn reloaded(value: &impl serde::Serialize) -> hf_sim::mind::Memories {
+    rmp_serde::from_slice(&rmp_serde::to_vec_named(value).unwrap()).unwrap()
+}
+
+#[test]
+fn an_old_save_loses_one_sleep_of_memory_then_keeps_time() {
+    // Saved before the decay tick was kept: only the two stores.
+    let old = serde_json::json!({
+        "short": [],
+        "long": [{
+            "kind": "Hardship",
+            "subject": "None",
+            "valence": -0.8,
+            "strength": 0.5,
+            "formed": 0,
+            "reinforced": 0,
+            "origins": [],
+        }],
+    });
+    let mut memories = reloaded(&old);
+    let later = 400 * TICKS_PER_DAY;
+    memories.consolidate(later, false, false);
+    let first = memories.long[0].strength;
+    assert!((first - 0.485).abs() < 1e-5, "one sleep's decay: {first}");
+    let mut memories = reloaded(&memories);
+    memories.consolidate(later + TICKS_PER_DAY / 4, false, false);
+    let next = memories.long[0].strength;
+    let expected = 0.485 * hf_sim::fmath::Det::d_powf(0.97f32, 0.25);
+    assert!(
+        (next - expected).abs() < 1e-5,
+        "a quarter day after a reload: {next}, expected {expected}"
+    );
+    // Thirty days with no wake costs one night, not thirty.
+    let mut memories = reloaded(&memories);
+    memories.consolidate(later + TICKS_PER_DAY / 4 + 30 * TICKS_PER_DAY, false, false);
+    let after = memories.long[0].strength;
+    assert!(
+        (after - next * 0.97).abs() < 1e-5,
+        "thirty days on: {after}, expected {}",
+        next * 0.97
+    );
+}

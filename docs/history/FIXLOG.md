@@ -18,6 +18,88 @@ each able adult. The hunger a traveller comes home with is still a flat cost.
 one day out and three days out and counts what is left.
 `a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
 packed with plenty, a little and nothing to spare.
+## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
+
+`fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran
+its twenty-day comparison in one world, the first of seeds 0 to 19 with a
+frozen pond and a neighbour in sight (seed 0). D144 settled `FEAR_WEIGHT` at
+1.15 with a floor of 0.3: a fear holds back, it never forbids. At that weight
+3 of 50 worlds still exceed the 0.40 share bar. When caravan rations (#1451)
+shifted the background colony's path, seed 0 landed in that tail: 15 of 279 ice
+mornings against 29 of 278 fearless (0.515), and seed 2 also crossed the bar at
+18 of 340 against 43 of 331 (0.408), failing #1484 without any change to how
+fear weighs an order.
+
+The test now builds the same frozen pond in each of seeds 1 to 6 (the first
+six, as in D146) and pools the twenty-day counts across the six ponds before
+comparing shares. Each pond still checks the unit numbers (fear 0.55, order
+weight x0.3675, thawed weight 1.0), that the witness survives all twenty days,
+that both groups fished, and at least 15 fearless ice mornings; the pooled
+comparison still requires a 60% drop in share. The six ponds run in scoped
+threads, which D55 keeps bit-identical to running them one after another.
+
+Counts are `afraid/all_afraid` against `fearless/all_fearless`, with the ratio
+of the two shares, at `FEAR_WEIGHT = 1.15` on main (`a1e18485`) and on #1484
+(`f916f66e`):
+
+| seed | main | ratio | #1484 | ratio |
+|---|---|---|---|---|
+| 0 (old fixture) | 11/286 vs 43/288 | 0.258 | 15/279 vs 29/278 | 0.515 |
+| 1 | 1/227 vs 19/227 | 0.053 | 3/249 vs 26/255 | 0.118 |
+| 2 | 5/350 vs 41/353 | 0.123 | 18/340 vs 43/331 | 0.408 |
+| 3 | 2/371 vs 21/381 | 0.098 | 2/371 vs 21/381 | 0.098 |
+| 4 | 1/223 vs 35/229 | 0.029 | 1/223 vs 35/229 | 0.029 |
+| 5 | 17/269 vs 73/277 | 0.240 | 17/269 vs 73/277 | 0.240 |
+| 6 | 5/308 vs 39/311 | 0.130 | 5/313 vs 41/315 | 0.123 |
+| pooled 1 to 6 | 31/1748 vs 228/1778 | 0.138 | 46/1765 vs 239/1788 | 0.195 |
+
+Mutation checks (with the pinned `lean` matched to the mutated weight so the
+twenty-day comparison runs): at `FEAR_WEIGHT = 0.0` the surviving ponds (3, 4,
+6) give a pooled ratio of 1.000 and the witnesses in seeds 1, 2 and 5 drown
+mid-run; at `0.7` the witness in seed 2 drowns on day 15 and the five surviving
+ponds pool to 85/1316 against 175/1332 (0.492). Both fail the test.
+## 2026-12-17 — Keep the stench table row and adapt two scene fixtures to shifted worlds (OST-534, #1428)
+
+- Symptom: with the ford thoughts merged with `main`, the generated thought
+  table in `docs/REFERENCE.md` lost `Stench`'s weight and life, and two scene
+  tests failed: `tests/health.rs::illness_spreads_then_fades`
+  (`a winter fever thins, it does not erase: 7`) and
+  `tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`
+  (`witness unavailable at the start of day 15`).
+- Cause: `ThoughtKind::shape` put `Stench | WadedCold` on one match arm, which
+  the table generator reads as `WadedCold` alone. The ford thoughts' mood
+  weights shift unrelated colony trajectories. In the fever scene on seed 1503,
+  three of the ten founders died with an infected wound (`WoundRot`, which also
+  records `"fever"`, or `bled out`), and none died of the winter cough; across
+  seeds 1503-1526 with the ford thoughts, no death came from `WinterCough` or
+  `Fever`. In the ice-fishing scene on seed 1, the witness drowned through the
+  ice at the end of day 14 in the main run (and so in every later morning's
+  fearless copy), after fifteen matched mornings had given `afraid 3/164`
+  against `fearless 25/160`. `a_bereaved_partner_is_measured` passes on the
+  merged tree unchanged.
+- Fix: give `Stench` and `WadedCold` separate arms in `ThoughtKind::shape` and
+  regenerate `docs/REFERENCE.md`. `illness_spreads_then_fades` counts deaths from
+  `WinterCough` or `Fever` itself (`<= 2`, the same allowance as `alive >= 8` for
+  a party of ten) rather than every death in seventeen days of ordinary life,
+  leaving its contagion and recovery checks unchanged. The ice-fishing
+  comparison stops when the witness has died or left the valley instead of
+  panicking, still requiring at least fifteen fearless mornings and the 60%
+  share reduction. Across `opening_world` seeds 1-8, early witness losses
+  (seeds 3-4) and smaller share reductions (seeds 2 and 6) still fail those
+  checks, while seeds 1, 5, 7 and 8 meet them.
+
+## 2026-12-17 — The spears test counts blows across six worlds, not one
+
+`arms::spears_are_taken_up_against_a_band_and_used_on_it` asked, as its last
+step, that one world (seed 1) record at least one blow struck with a spear. A
+single world is a thin sample: across seeds 1 to 24 on main, 20 record a blow
+and four do not, so any change that moves a world's path can move that world
+into the four. The memory decay of OST-240 did exactly that to seed 1 while
+leaving the other worlds as they were. The step now adds up the blows recorded
+in seeds 1 to 6 and still asks for at least one. Seed 1 stays in the pool, and
+nothing else in the test changes. On main the six record 7 blows between them
+(2, 0, 2, 1, 0, 2) and the test passes; merged with the memory decay of OST-240
+the same six record 4 blows and the test passes there too.
 ## 2026-12-17 — A chronicle write that failed is finished before the next step
 
 The world advances before its events are written to the chronicle. When that
@@ -103,6 +185,30 @@ sample taken.
 `glance_sees_a_fresh_event` in `tests/alive_report.rs` samples three times:
 once inside the frame and hour, once past the hour, and once on an event outside
 the frame; the share reads 1/3.
+## 2026-12-17 — Fade memories by the day, not by the nap (OST-240, #355)
+
+Every wake settled the day's memories and took 3% from every long memory, so
+someone who slept in four pieces forgot four times as fast as someone who
+slept once. From a strength of 0.4850, one sleep left 0.4705 and four naps
+left 0.4294. A wake now takes its share of that 3% by the time since the last
+wake, and never more than the whole of it: a wake a day or more after the last
+takes exactly 3%, as before. One 8-hour sleep and four 2-hour sleeps a day
+now leave the same strength. Anyone who wakes a day or more apart fades as
+before, the first night included, and so does anyone away for days with no
+sleep in between (a journey, a captivity). A save from before this change
+takes one night's decay at the next wake and keeps time from there.
+
+Only decay is changed. Merging, the six-memory cap, the 0.05 weight floor,
+reinforcement and the drift of a memory's valence still run at every wake, so
+naps still differ there. Saves differ once a wake has happened (the decay time
+is saved), and later play differs wherever someone wakes less than a day after
+the last wake.
+
+`memories_fade_by_the_day_not_by_the_sleep` wakes one person through `rise`
+once a day and another four times, 2 hours each, and finds the same strength;
+`days_away_cost_one_night_not_one_for_each` finds that a gap of 1, 2, 12 or 120
+days costs one night; `an_old_save_loses_one_sleep_of_memory_then_keeps_time`
+reads a save without the saved time, a reloaded one, and a thirty-day gap.
 
 ## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
 
@@ -482,6 +588,18 @@ stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
 
+## 2026-12-15 — Feel the water when stepping into a ford (OST-534, #428)
+
+A person who steps off the bank now remembers the crossing for six hours.
+A child or adult who enjoys it splashes when the air at the ford reaches
+10 °C. Others mind the water, especially below 8 °C. The first wet step
+counts once even across a wide ford. Crossing again refreshes the thought
+at the new temperature.
+
+The preference comes from age, temperament and a stable personal difference.
+People in older saves without dispositions keep the age and personal terms.
+The two thought kinds follow the existing saved values. A new crossing can
+change mood and later choices without changing the path or the step cost.
 ## 2026-12-15 — Check which fire a resident can locate and reach (OST-1542, #1333)
 
 At 1bdf48c9, staged seed 191, tick 9600, the resident at (30,30,2)
@@ -525,6 +643,19 @@ existing state and changes no sleep decisions or saved fields.
 Guards include `room_phrase_reads_the_room` and
 `test_person_inspection_shows_their_room`.
 
+## 2026-12-15 — Check the source when drinking melted snow (#1333)
+
+At tick 441601 on seed 1333 the weather was −4.52 °C. A person beside
+an unlit or submerged hearth could still drink from it. In the staged
+last tick of a drink, thirst satisfaction rose from 0.10 to 1.00 even
+after saving and reloading. Use the hearth's effective state for the
+offer, the local check and the committed drink. A separately chosen
+well still works. Losing the hearth does not spend another source or
+block the stand while the well is available.
+
+The existing frost threshold, source coordinates and save format
+stay unchanged. This does not decide how quickly a room cools.
+
 ## 2026-12-15 — Name the wait after a failed start (#465)
 
 A cook who could not book the hearth or plan a meal appeared to be resting.
@@ -560,6 +691,30 @@ reload so region IDs still point to the same places. New histories can differ
 in the order of same-year records, later births and deaths. Existing records
 and their IDs stay in place. The regression follows one person through a war,
 a save, and the loss of their next home, and checks a beast attack separately.
+
+## 2026-12-15 — Follow the time each lot spends in flood water (OST-1541, #1333)
+
+Staged seed 1333, store (32,30,2), eight meals at ff8c70b7. At tick
+54053 a single tick of flooding cost two meals and drew vermin. Moving
+a half day of exposure from ticks 39653–54052 to 39654–54053 changed
+the loss from zero to two. The ledger balanced either way.
+
+Count each observed tick under a recorded flood. The same 28,800 wet
+ticks cost a quarter of the remaining stack, rounded up. Record the
+flood and tile where that threshold was reached. Earlier exposure
+survives a rescue, a dry spell, a split or a save. Keep lots with
+different clocks apart. Old saves retain existing rot and start with
+zero measured time. Food still in hand, a pond left after recession
+and normal river water are outside the recorded flood. Existing rules
+for storied goods and goods carried away by deep flow still apply.
+
+Ordinary rot and rain through a missing roof resume when the food is
+out of the flood. The night check for bites stays in place. The
+cascade fixtures now run the intervening ticks to establish sustained
+exposure. Skipping forward in a test gives no evidence of where a
+stack spent that interval. The exposure and floods tests cover a
+second flood, overlapping floors, transport, a mixed cause, real
+history across reload and strong flow.
 
 ## 2026-12-15 — Record what water spoiled at each store (OST-1538, #1333)
 

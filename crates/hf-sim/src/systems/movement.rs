@@ -5,8 +5,7 @@ use crate::agents::Agent;
 use crate::nav::step_cost;
 use crate::world_state::World;
 
-/// How a step related to water (OST-1305): read by `examples/crossing_census.rs` and its test;
-/// the simulation itself does not call it.
+/// How a step related to water, shared by the crossing census and the person's response.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Wade {
     /// Stepped from dry ground (or another level) onto a water tile.
@@ -111,6 +110,19 @@ fn carry_mud(
     }
 }
 
+fn enter_ford(a: &mut Agent, now: u64, air: f32) {
+    use crate::mind::dispositions::underfoot_liking;
+    use crate::mind::thoughts::ThoughtKind::{SplashedThrough, WadedCold};
+    if air >= 10.0 && underfoot_liking(a, now) > 0.25 {
+        a.thoughts.add(SplashedThrough, now, None);
+    } else {
+        // Refresh the weight as well as the time. It may be warmer on the way back.
+        let (normal, days) = WadedCold.shape();
+        let weight = if air < 8.0 { -0.2 } else { normal };
+        a.thoughts.add_shaped(WadedCold, weight, days, now);
+    }
+}
+
 fn step_inner(
     w: &mut World,
     trodden: &mut Vec<(i32, i32)>,
@@ -122,6 +134,7 @@ fn step_inner(
     let grid = &w.grid;
     let communities = &w.communities;
     let roofs = &w.roofs;
+    let mut entering_ford = Vec::new();
     // (#324) Falls this tick: (agent index, levels fallen, into water, cause).
     let mut falls: Vec<(usize, i32, bool, &'static str)> = Vec::new();
     for (ai, a) in w.agents.iter_mut().enumerate() {
@@ -270,11 +283,20 @@ fn step_inner(
         {
             trodden.push((next.x, next.y));
         }
-        if a.species == crate::agents::Species::Person && !undiscovered {
-            carry_mud(a, next, grid, communities, roofs, tracked);
+        if a.species == crate::agents::Species::Person {
+            if wading_kind(a.from, next, grid) == Some(Wade::Entered) {
+                entering_ford.push(ai);
+            }
+            if !undiscovered {
+                carry_mud(a, next, grid, communities, roofs, tracked);
+            }
         }
         a.move_total = cost.max(1);
         a.move_ticks = 1;
+    }
+    for i in entering_ford {
+        let air = w.temp_at(w.agents[i].pos);
+        enter_ford(&mut w.agents[i], tick_now, air);
     }
     for (i, levels, water, cause) in falls {
         fall(w, i, levels, water, cause);

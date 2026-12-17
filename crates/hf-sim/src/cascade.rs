@@ -70,6 +70,9 @@ pub fn weak_now(w: &World, a: &crate::agents::Agent) -> bool {
 /// started it, so what follows can be recorded with its cause.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Roots {
+    /// A repeated check in the same tick cannot age a stack twice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_flood_sample: Option<u64>,
     /// Tiles whose roof burned or fell: that row and its tick.
     #[serde(default)]
     pub unroofed: BTreeMap<TilePos, (EventId, u64)>,
@@ -101,6 +104,7 @@ pub fn step(w: &mut World) {
     let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
     let minute = tick % TICKS_PER_HOUR;
     notice(w);
+    drench(w);
     if minute != 53 {
         return;
     }
@@ -111,7 +115,6 @@ pub fn step(w: &mut World) {
     if hour != 21 {
         return;
     }
-    drench(w);
     bite(w);
     w.vermin
         .retain(|v| tick.saturating_sub(v.since) < OUTBREAK_DAYS * TICKS_PER_DAY);
@@ -149,8 +152,27 @@ fn drench(w: &mut World) {
     let Some(flood) = w.waters.flood_event else {
         return;
     };
-    if w.flooded.is_empty() {
+    if w.flooded.is_empty() || w.cascades.last_flood_sample == Some(tick) {
         return;
+    }
+    w.cascades.last_flood_sample = Some(tick);
+    // A large store can have thousands of stacks. Index the flooded
+    // positions once per pass. Two positions sharing a slot (including
+    // different floors) always fall back to the authoritative set.
+    #[derive(Clone, Copy)]
+    enum Slot {
+        Empty,
+        One(TilePos),
+        Shared,
+    }
+    let mut sites = [Slot::Empty; 1024];
+    let slot = |p: TilePos| (p.x as usize % 64) + 64 * (p.y as usize % 16);
+    for &p in &w.flooded {
+        let entry = &mut sites[slot(p)];
+        *entry = match entry {
+            Slot::Empty => Slot::One(p),
+            _ => Slot::Shared,
+        };
     }
     let mut lost: BTreeMap<TilePos, SpoiledStock> = BTreeMap::new();
     let mut gone: Vec<(crate::ids::ItemId, u32)> = Vec::new();
@@ -161,18 +183,25 @@ fn drench(w: &mut World) {
         let ItemPlace::Ground(p) = it.place else {
             continue;
         };
-        if !w.flooded.contains(&p) {
+        let wet = match sites[slot(p)] {
+            Slot::Empty => false,
+            Slot::One(at) => at == p,
+            Slot::Shared => w.flooded.contains(&p),
+        };
+        if !wet {
             continue;
         }
-        // A day under water ruins it; the stack loses a quarter of itself, as in spoil.rs.
-        it.rot += 1.0;
-        if it.rot >= 1.0 {
-            it.rot = 0.75;
-            let lose = it.count.div_ceil(4);
-            lost.entry(p).or_default().add(it.kind, lose);
-            let id = it.id;
-            gone.push((id, lose));
+        // Charge only the sampled tick. Clock jumps and old saves say
+        // nothing about where this lot spent the intervening time.
+        it.flood_ticks = it.flood_ticks.saturating_add(1);
+        if it.flood_ticks < TICKS_PER_DAY {
+            continue;
         }
+        it.flood_ticks = 0;
+        it.rot = it.rot.max(0.75);
+        let lose = it.count.div_ceil(4);
+        lost.entry(p).or_default().add(it.kind, lose);
+        gone.push((it.id, lose));
     }
     for (at, stock) in lost {
         let (count, what) = stock.record();
@@ -293,6 +322,9 @@ fn rain(w: &mut World) {
         let ItemPlace::Ground(p) = it.place else {
             continue;
         };
+        if w.waters.flood_event.is_some() && w.flooded.contains(&p) {
+            continue;
+        }
         let Some((roof, _)) = w.cascades.unroofed.get(&p) else {
             continue;
         };
