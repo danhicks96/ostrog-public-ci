@@ -436,3 +436,139 @@ fn mirre_is_the_same_on_two_runs() {
         "the same valley answered differently: {answers:?}"
     );
 }
+
+/// A valley staged for observances (OST-169): everyone grown, at home, awake and idle, the
+/// first followed in the spirit and heeding the signs, with food in store and nothing major
+/// lately.
+fn rite_staged(seed: u64, engine: Engine) -> World {
+    let mut w = opened(seed, engine);
+    w.meta.autoplan = false;
+    w.meta.tick = w.meta.epoch + 4 * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + 10;
+    w.deity_watch = Default::default();
+    w.deity_watch.last_major = w.meta.tick;
+    w.deity_answers.clear();
+    let leader = w.agents[0].id;
+    w.communities[0].leaders[hf_sim::justice::Domain::Spirit as usize] = Some(leader);
+    let home = w.communities[0].home;
+    for (k, a) in w.agents.iter_mut().enumerate() {
+        a.born = w.meta.tick as i64 - (30 * hf_sim::time::TICKS_PER_YEAR) as i64;
+        a.pos = w.grid.surface(home.x + k as i32, home.y);
+        a.activity = hf_sim::mind::Activity::Idle;
+        a.needs.hunger = 1.0;
+        a.needs.social = 1.0;
+        a.body.illness = None;
+        a.beliefs.hold(
+            hf_sim::mind::beliefs::Topic::DeitySigns,
+            0.6,
+            0.6,
+            hf_sim::mind::beliefs::Source::Culture(0),
+            0,
+        );
+    }
+    w.drop_item(ItemKind::Meal, 200, home);
+    w.events.drain();
+    w.last_events.clear();
+    w
+}
+
+/// Noon of `day` after arrival: `keep` true gathers everyone at home with the first followed in
+/// the spirit; false leaves nobody to lead it. Steps one tick past noon so the deity reads the
+/// observance rows, then steps the next 04:00 look within a day, appending what it answered.
+fn rite_day(w: &mut World, day: u64, keep: bool, out: &mut Vec<Event>) {
+    let noon = w.meta.epoch + day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    let home = w.communities[0].home;
+    let leader = w.agents[0].id;
+    w.communities[0].leaders[hf_sim::justice::Domain::Spirit as usize] =
+        if keep { Some(leader) } else { None };
+    let stance = if keep { 0.6 } else { -0.3 };
+    for (k, a) in w.agents.iter_mut().enumerate() {
+        a.pos = w.grid.surface(home.x + k as i32, home.y);
+        a.activity = hf_sim::mind::Activity::Idle;
+        a.needs.hunger = 1.0;
+        a.needs.social = 1.0;
+        a.body.illness = None;
+        a.beliefs.hold(
+            hf_sim::mind::beliefs::Topic::DeitySigns,
+            stance,
+            0.6,
+            hf_sim::mind::beliefs::Source::Culture(0),
+            0,
+        );
+    }
+    w.events.drain();
+    w.last_events.clear();
+    w.meta.tick = noon;
+    hf_sim::observances::step(w);
+    w.last_events = w.events.drain();
+    w.meta.tick = noon + 1;
+    w.step();
+    out.extend(w.last_events.iter().cloned());
+    // One tick before the next morning's 04:00:11 look.
+    w.meta.tick = noon + TICKS_PER_DAY - 8 * TICKS_PER_HOUR + 10;
+    w.deity_watch.last_major = w.meta.tick;
+    w.deity_watch.plenty_days = 0;
+    w.deity_watch.hard_days = 0;
+    for a in w.agents.iter_mut() {
+        a.body.illness = None;
+        a.needs.hunger = 1.0;
+        a.needs.social = 1.0;
+    }
+    w.step();
+    out.extend(w.last_events.iter().cloned());
+}
+
+fn answers_to<'a>(ev: &'a [Event], trigger: &str) -> Vec<&'a Event> {
+    ev.iter()
+        .filter(|e| matches!(&e.kind, EventKind::DeityAnswered { trigger: t, .. } if t == trigger))
+        .collect()
+}
+
+#[test]
+fn aun_notices_a_lapsed_observance() {
+    let mut w = rite_staged(5, Engine::Steady);
+    let mut ev = Vec::new();
+    // Two kept observances in a row: noticed as devotion, never as neglect.
+    rite_day(&mut w, 5, true, &mut ev);
+    assert!(
+        !answers_to(&ev, "devotion").is_empty(),
+        "a kept observance is noticed as devotion: {ev:?}"
+    );
+    rite_day(&mut w, 10, true, &mut ev);
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "kept rites are not neglect"
+    );
+    // Let two in a row lapse. One lapse after kept rites is not yet neglect.
+    ev.clear();
+    rite_day(&mut w, 15, false, &mut ev);
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "one lapse after kept rites is not yet neglect: {ev:?}"
+    );
+    // The second called observance in a row lapses (observances.rs tells a lapse only once):
+    // within a day Aun answers neglect.
+    rite_day(&mut w, 20, false, &mut ev);
+    let neglect = answers_to(&ev, "neglect");
+    assert!(
+        !neglect.is_empty(),
+        "two lapses in a row bring an answer of neglect within a day: {ev:?}"
+    );
+    assert!(neglect.iter().all(|e| e.severity == Severity::Trace));
+}
+
+#[test]
+fn a_deity_outside_its_domain_does_not_answer() {
+    // Hask and Mirre do not notice rites: the same two kept and two lapsed observances bring
+    // neither devotion nor neglect.
+    for engine in [Engine::Relentless, Engine::Whimsical] {
+        let mut w = rite_staged(5, engine);
+        let mut ev = Vec::new();
+        for (day, keep) in [(5, true), (10, true), (15, false), (20, false)] {
+            rite_day(&mut w, day, keep, &mut ev);
+        }
+        assert!(
+            answers_to(&ev, "devotion").is_empty() && answers_to(&ev, "neglect").is_empty(),
+            "{engine}: rites outside its domain are not answered: {ev:?}"
+        );
+    }
+}

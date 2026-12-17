@@ -1,5 +1,31 @@
 # Fix log
 
+## 2026-12-17 — Aun notices observances kept and let lapse (OST-169, #84)
+
+- Symptom: a community could keep every seasonal observance or let them all lapse, and lose its
+  shrine to ruin untended, without the deity noticing. Seed 5 let 45 observances lapse and lost
+  4 shrines; seed 2 kept 139 with no lapse, and every `DeityAnswered` row in both named only
+  food, a hard stretch or killings.
+- Cause: `deity::notice` read food, hunger, sickness, tension, killings, the last Major event
+  and the sites beyond, and nothing of what people did for the deity.
+- Fix: appended `Trigger::Devotion` ("devotion") and `Trigger::Neglect` ("neglect"). `deity::step`
+  records `Observance`, `ObservanceLapsed` and untended `ShrineLost` rows in serde-defaulted
+  `Watch` fields (`rites`, `rites_checked`, `devotion_seen`, `untended_shrine`). At the daily
+  04:00 look, `notice` checks each called seasonal observance (the morning after day 1 of a
+  season, once the arrival's first day is past) for each community with members not apart in a
+  faction: kept clears its lapses and notices `Devotion`; not kept adds a lapse unless that
+  noon's `ObservanceLapsed` row was already counted, because `observances.rs` tells a lapse only
+  once after a kept rite. Two lapses in a row, or an untended shrine lost within a 20-day year,
+  notices `Neglect`. Only Aun (`Motive::Balance`) answers them, with no RNG draw: `Neglect`
+  leans the cold by -2.0 and sickness by 1.3 over the valley for 4 days; `Devotion` leans the
+  herds by 1.3 for 4 days. Hask and Mirre do not notice rites (D148, amending the rite scope of
+  D98's watch and using D18's arrival calendar). Offerings (`Offered`) and the wider deity-domain
+  table belong to OST-164's unopened sibling slices.
+- Guards: `tests/pacing.rs::aun_notices_a_lapsed_observance` (two kept observances bring
+  "devotion"; one lapse alone does not bring "neglect", two in a row bring "neglect" within a
+  day) and `tests/pacing.rs::a_deity_outside_its_domain_does_not_answer` (the same rites under
+  Hask and Mirre bring neither).
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never
