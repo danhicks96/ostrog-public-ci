@@ -3232,7 +3232,7 @@ Story engine. A threat budget like RimWorld's needs these inputs first. See OST-
 
 ### OST-112 · The valley has no memory of how hard the last weeks were, so threats cannot ease off after losses
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Story engine. RimWorld's storytellers adapt to recent losses. Here, tension is the input that lets OST-114 and OST-122 hold back after a crisis. Tracking issue: [#29](https://github.com/danhicks96/ostrog-public-ci/issues/29).
 
