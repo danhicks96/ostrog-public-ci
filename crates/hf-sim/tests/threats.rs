@@ -1348,20 +1348,14 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
 
 #[test]
 fn the_watch_passes_round() {
-    // Over seeds 1-10, the nights with a choice of watcher (two or more fit at the nightfall
-    // call) are kept by at least three different people, some seed passes the watch to a second
-    // person, and no seed with four or more such nights keeps one person every time (OST-1314:
-    // a 21:00 bar nobody tired at nightfall could clear kept naming the same two). A night with
-    // one fit person names that person, so a tired valley that repeats them is the rule working,
-    // not a stuck watch (OST-313 review: seed 6, where three of four nights had one fit member
-    // each). Rotation on the choice nights is pooled across the ten seeds: in a tired valley
-    // only two to four people clear the rest bar on a given night, so one seed's choice nights
-    // can legitimately alternate between the two who watched least lately even while the whole
-    // valley takes turns (OST-521: seed 7 named eleven watchers over eight days, but two across
-    // its four choice nights).
+    // Over seeds 1-10, whenever four or more nights each had a choice of watcher (two or more
+    // fit at the nightfall call), at least three different people keep those nights, and some
+    // seed passes the watch to a second person (OST-1314: a 21:00 bar nobody tired at nightfall
+    // could clear kept naming the same two). A night with one fit person names that person, so
+    // a tired valley that repeats them is the rule working, not a stuck watch (OST-313 review:
+    // seed 6, where three of four nights had one fit member each).
     let mut best = 0;
     let (mut sampled, mut with_choice) = (0, 0);
-    let mut pooled_choice = BTreeSet::new();
     for seed in 1u64..=10 {
         let (nights, _) = nights_with_strangers(seed);
         let chosen: Vec<_> = nights.iter().filter(|n| n.1 >= 2).map(|n| n.0).collect();
@@ -1369,21 +1363,16 @@ fn the_watch_passes_round() {
         with_choice += chosen.len();
         let all: BTreeSet<_> = nights.iter().filter_map(|n| n.0).collect();
         best = best.max(all.len().min(nights.len()));
-        let distinct: BTreeSet<_> = chosen.iter().flatten().copied().collect();
-        pooled_choice.extend(distinct.iter().copied());
+        let distinct: BTreeSet<_> = chosen.iter().flatten().collect();
         if chosen.len() >= 4 {
             assert!(
-                distinct.len() >= 2,
-                "seed {seed}: one person kept every watch with others fit: {nights:?}"
+                distinct.len() >= 3,
+                "seed {seed}: the same few kept every watch with others fit: {nights:?}"
             );
         }
     }
-    assert!(
-        pooled_choice.len() >= 3,
-        "the same few kept every watch with others fit across seeds 1-10"
-    );
     assert!(best >= 2, "the watch never passed to a second person");
-    // The guards above only bite on nights with a choice. A bar nobody tired at nightfall can
+    // The guard above only bites on nights with a choice. A bar nobody tired at nightfall can
     // clear (OST-1314) would leave almost no such nights, so most sampled nights must have one.
     assert!(
         with_choice * 2 > sampled,

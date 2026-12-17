@@ -681,16 +681,31 @@ const CLOSE: u64 = 21 * TICKS_PER_HOUR;
 const QUARTER: u64 = TICKS_PER_HOUR / 4;
 const PRIOR_WINDOW: u64 = 40 * TICKS_PER_DAY;
 
+/// Awake and able to take part in a sitting. Someone asleep, needing urgent care, walking out
+/// of the valley, or in a breakdown cannot preside or stand as an attendee even beside the
+/// hearth. (PR #1506's `Activity::Down` joins this check when it lands.)
 fn at_hearing(a: &crate::agents::Agent, at: TilePos, radius: i32) -> bool {
+    use crate::mind::{Activity, Stay};
     crate::families::present(a)
+        && !a.leaving
+        && !a.body.needs_care()
         && a.pos.z == at.z
         && a.pos.dist(at) <= radius
-        && !a.activity.is_asleep()
+        && !matches!(
+            a.activity,
+            Activity::Sleeping { .. }
+                | Activity::Smashing { .. }
+                | Activity::Staying {
+                    why: Stay::Dazed | Stay::Withdrawn,
+                    ..
+                }
+        )
 }
 
 /// Each invitation lasts one sitting. Try again next quarter for someone
 /// who finishes work late. Only the two principals may come when stores
-/// are short. Nobody is called out of work, sleep or urgent personal care.
+/// are short. Nobody is called out of work, sleep, the night watch or
+/// urgent personal care.
 fn hearing_gather(w: &mut World, cid: CommunityId, at: TilePos, cases: &[Accusation]) {
     use crate::mind::{Activity, Stay};
     let mut invited = std::collections::BTreeMap::new();
@@ -728,6 +743,13 @@ fn hearing_gather(w: &mut World, cid: CommunityId, at: TilePos, cases: &[Accusat
             || a.leaving
             || a.body.needs_care()
             || !a.activity.is_free()
+            || matches!(
+                a.activity,
+                Activity::Staying {
+                    why: Stay::KeepingWatch,
+                    ..
+                }
+            )
             || a.is_moving()
         {
             continue;
@@ -786,23 +808,50 @@ fn hearings(w: &mut World) {
             if at_hearing(&w.agents[oi], at, 6) {
                 acc.attended = Some(day);
             }
-            let Some(ji) = judge_of(w, cid, acc.of)
-                .filter(|&i| time >= FIRST_VERDICT && at_hearing(&w.agents[i], at, 4))
-            else {
+            let seated = judge_of(w, cid, acc.of);
+            let presiding =
+                seated.filter(|&i| time >= FIRST_VERDICT && at_hearing(&w.agents[i], at, 4));
+            if !here && time < CLOSE && acc.attended != Some(day) && presiding.is_some() {
+                acc.first_sitting.get_or_insert(day);
+            }
+            // A sitting opened on an earlier evening closes at 21:00 even when an
+            // early-rising judge has gone to sleep: another awake adult at the hearth
+            // closes it, or the seated judge's court records the second-evening no-show.
+            let closes_absent = time == CLOSE
+                && !here
+                && acc.attended != Some(day)
+                && acc.first_sitting.is_some_and(|d| d < day);
+            let ji = match presiding {
+                Some(i) => Some(i),
+                None if closes_absent => (0..w.agents.len())
+                    .filter(|&k| {
+                        let a = &w.agents[k];
+                        a.community == Some(cid)
+                            && a.id != acc.of
+                            && !a.is_child(tick)
+                            && at_hearing(a, at, 6)
+                    })
+                    .max_by_key(|&k| {
+                        (
+                            Some(k) == seated,
+                            w.agents[k].age_years(tick),
+                            std::cmp::Reverse(w.agents[k].id),
+                        )
+                    })
+                    .or(seated),
+                None => None,
+            };
+            let Some(ji) = ji else {
                 w.communities[ci].accused.push(acc);
                 continue;
             };
-            if !here {
-                if time < CLOSE && acc.attended != Some(day) {
-                    acc.first_sitting.get_or_insert(day);
-                }
-                if time != CLOSE
+            if !here
+                && (time != CLOSE
                     || acc.attended == Some(day)
-                    || acc.first_sitting.is_none_or(|d| d >= day)
-                {
-                    w.communities[ci].accused.push(acc);
-                    continue;
-                }
+                    || acc.first_sitting.is_none_or(|d| d >= day))
+            {
+                w.communities[ci].accused.push(acc);
+                continue;
             }
             let judge = w.agents[ji].id;
             let c = &mut w.communities[ci];

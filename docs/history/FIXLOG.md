@@ -1,38 +1,42 @@
 # Fix log
 
-## 2026-12-17 — Adapt two scene fixtures to the evening hearings (OST-521, #1386)
+## 2026-12-17 — Keep watch and closing whole at evening hearings (OST-521, #1386)
 
-- Symptom: with OST-521's evening hearings, two tests failed in CI (run
-  50149606820): `threats::the_watch_passes_round` on seed 7 (`[(Some(0), 3),
-  (Some(4), 3), (Some(9), 1), (Some(4), 2), (Some(116), 1), (Some(0), 4)]`) and
-  `alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 (no grief look
-  in day 10..11).
-- Cause: both pinned a single world's path, which shifted when the 18:05
-  instant judgement became an evening gathering. Simulation rules are
-  unchanged and behaved as designed in both:
-  - In seed 7's valley most adults end the day at rest 0.06-0.14 at the
-    21:00:29 call, below the 0.15 bar. Eleven different people kept the watch
-    over eight days and every call named the fit person who had watched least
-    lately, but only two to four people cleared the bar on a given night, so
-    the four sampled nights with a choice rotated between two of them.
-  - In seed 5101 the bereaved survivor (`mood` -1.0) started a fight on day 2
-    and was hurt (`body.needs_care()`). On `main` the 18:05 judgement pardoned
-    them (`judge_op` +0.01) and they stayed until day 11. Under OST-521 the
-    hearing let the injured survivor rest rather than calling them out; the
-    case sat on day 5 (`judge_op` -0.04, "to make amends"), and two more fights
-    led to exile on day 9 under the unchanged repeat-fighter rule. Exile ends
-    the grief curve (`leaving_the_community_stops_a_mourners_curve`). Across
-    seeds 1-8 every survivor supplies day-ten looks; seeds 1-6 all record 480
-    hourly looks (table below).
-- Fix: `the_watch_passes_round` pools the watchers on nights with a choice
-  across seeds 1-10 (at least three), keeps a per-seed floor of two when four
-  or more nights had a choice, and keeps the pooled OST-1314 guard that most
-  sampled nights have two or more fit. `a_bereaved_partner_is_measured` runs
-  seeds 1-6 in scoped threads (bit-identical under D55), checks the scene,
-  first-hour grief and first look in every world, requires a day-ten look in
-  the pooled curves, and prints the median of each world's figures (merged with
-  `main` `a1b23afb`: `grief_drop_2d` 0.800, `grief_drop_10d` 0.043, `grief_days`
-  2.90; at `0da550fa` before OST-210's mood change, 1.041, 0.108 and 6.23).
+Pre-merge review and CI (run 50149606820) found three defects in the evening
+gathering and one brittle single-seed grief fixture:
+
+- **Watch abandonment (`the_watch_passes_round`, seed 7).** `Stay::KeepingWatch`
+  counts as `is_free()`, so `hearing_gather` overwrote a named watcher's pause
+  at the stores with a walk to the hearth whenever the watcher was a principal
+  or witness. `hearing_gather` now skips `Stay::KeepingWatch`, and
+  `tests/threats.rs` keeps `main`'s strict per-seed bar (at least three
+  watchers on four or more choice nights). On seed 7 all four choice nights now
+  pass to four different people (`1, 9, 5, 110`), where pulling watchers off
+  the stores had left only two (`0, 4, 4, 0`).
+- **21:00 `CLOSE` deadlock.** A case could only close in absentia with an awake
+  judge within four tiles at 21:00. With personal mornings (#1295), an
+  early-rising social leader sleeps at 20:00, re-queuing every case forever.
+  A sitting opened on an earlier evening (`first_sitting < day`) now closes at
+  21:00 on a second-evening no-show: another awake adult at the hearth closes
+  it, or the seated judge's court records the absence if nobody is awake there.
+  A judge who never opened a sitting still cannot convict or count a missed
+  evening (`an_absent_judge_cannot_convict_or_count_a_missed_evening`).
+- **Incapacitated presence.** `at_hearing` only excluded `Sleeping`, so someone
+  needing urgent care (`body.needs_care()`, whom `hearing_gather` will not call
+  out), walking out (`leaving`), or in a breakdown (`Dazed`, `Withdrawn`,
+  `Smashing`) counted as an awake judge or attendee beside the hearth. Those
+  states are now excluded, leaving a seam for #1506's `Activity::Down`.
+- **Bereaved-partner fixture (`a_bereaved_partner_is_measured`, seed 5101).**
+  The grieving survivor (`mood` -1.0) started a fight on day 2 and was hurt. On
+  `main` the 18:05 judgement pardoned them (`judge_op` +0.01) and they stayed
+  until day 11. Under OST-521 the hearing let the injured survivor rest; the
+  case sat on day 5 (`judge_op` -0.04, "to make amends"), and two more fights
+  led to exile on day 9 under the unchanged repeat-fighter rule, ending their
+  grief curve before day 10. The test now runs seeds 1-6 in scoped threads
+  (bit-identical under D55), checks the scene, first-hour grief and first look
+  in every world, requires a day-ten look in the pooled curves, and prints the
+  median figures (`main` `a1b23afb`: `grief_drop_2d` 0.800, `grief_drop_10d`
+  0.043, `grief_days` 2.90).
 
 | seed | grief_drop_2d | grief_drop_10d | grief_days |
 |---|---|---|---|

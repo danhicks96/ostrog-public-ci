@@ -760,3 +760,163 @@ fn a_journey_leaves_no_stand_in_at_the_last_known_tile() {
     );
     assert!(w.communities[0].absences.is_empty());
 }
+
+#[test]
+fn a_sleeping_judge_at_closing_does_not_deadlock_a_second_evening_no_show() {
+    use hf_sim::mind::Activity;
+    let (mut w, p, _) = evening_case();
+    let [_, accused, by] = [p[0], p[1], p[2]].map(|i| w.agents[i].id);
+    sit(&mut w, 0, 21);
+    assert_eq!(w.communities[0].accused[0].first_sitting, Some(0));
+    assert_eq!(count(&w, |e| matches!(e, EventKind::Judged { .. })), 0);
+
+    // An early-rising judge sits on the second evening too, then goes to sleep at 20:00.
+    // With everyone else asleep by 21:00, the sitting still closes and records the no-show.
+    sit(&mut w, 1, 20);
+    for &i in &p {
+        w.agents[i].activity = Activity::Sleeping {
+            bed: None,
+            until: u64::MAX,
+        };
+    }
+    sit(&mut w, 1, 21);
+    assert!(
+        w.communities[0].accused.is_empty(),
+        "a second-evening no-show must not stay pending forever when the judge sleeps at 21:00"
+    );
+    assert_eq!(
+        count(&w, |e| matches!(
+            e,
+            EventKind::Judged { of, verdict, .. }
+                if *of == accused && verdict.ends_with(" (did not come)")
+        )),
+        1
+    );
+    let closed = TICKS_PER_DAY + 21 * TICKS_PER_HOUR;
+    assert_eq!(w.communities[0].absences, [(accused, closed)]);
+    assert_eq!(w.communities[0].record, [(accused, by, closed)]);
+
+    // When another adult is still awake at the hearth at 21:00, they close the sitting.
+    let (mut w, p, fire) = evening_case();
+    let [judge, accused, bystander] = [p[0], p[1], p[2]].map(|i| w.agents[i].id);
+    sit(&mut w, 0, 21);
+    sit(&mut w, 1, 20);
+    w.agents[p[0]].activity = Activity::Sleeping {
+        bed: None,
+        until: u64::MAX,
+    };
+    w.agents[p[2]].pos = fire.offset(1, 0, 0);
+    w.agents[p[2]].activity = Activity::Idle;
+    w.agents[p[3]].activity = Activity::Sleeping {
+        bed: None,
+        until: u64::MAX,
+    };
+    sit(&mut w, 1, 21);
+    assert!(w.communities[0].accused.is_empty());
+    assert_eq!(
+        count(&w, |e| matches!(
+            e,
+            EventKind::Hearing { judge: j, present, .. }
+                if *j == bystander && present.contains(&bystander) && !present.contains(&judge)
+        )),
+        1
+    );
+    assert_eq!(
+        count(&w, |e| matches!(
+            e,
+            EventKind::Judged { judge: j, of, verdict, .. }
+                if *j == bystander && *of == accused && verdict.ends_with(" (did not come)")
+        )),
+        1
+    );
+}
+
+#[test]
+fn a_named_watcher_is_not_pulled_off_the_stores_for_a_hearing() {
+    use hf_sim::mind::{Activity, Stay};
+    let (mut w, p, fire) = evening_case();
+    w.communities[0].accused[0].witnesses = vec![w.agents[p[3]].id];
+    for &i in &p {
+        w.agents[i].pos = fire.offset(1, 0, 0);
+        w.agents[i].from = w.agents[i].pos;
+        w.agents[i].activity = Activity::Staying {
+            why: Stay::KeepingWatch,
+            ticks_left: 400,
+        };
+    }
+    sit(&mut w, 0, 18);
+    for &i in &p {
+        assert!(
+            matches!(
+                w.agents[i].activity,
+                Activity::Staying {
+                    why: Stay::KeepingWatch,
+                    ..
+                }
+            ),
+            "{:?} was pulled off watch: {:?}",
+            w.agents[i].id,
+            w.agents[i].activity
+        );
+    }
+}
+
+#[test]
+fn an_incapacitated_judge_neither_presides_nor_counts_as_present() {
+    use hf_sim::{
+        body::{Part, Tissue, Wound, WoundKind},
+        mind::{Activity, Stay},
+    };
+    // Someone who needs care is not called to a hearing; lying beside the hearth does not
+    // make them an awake judge either.
+    let (mut w, p, fire) = evening_case();
+    let [judge, accused] = [p[0], p[1]].map(|i| w.agents[i].id);
+    w.agents[p[1]].pos = fire.offset(1, 0, 0);
+    w.agents[p[1]].activity = Activity::Idle;
+    w.agents[p[0]].pos = fire.offset(0, 1, 0);
+    w.agents[p[0]].activity = Activity::Idle;
+    w.agents[p[0]].body.wounds.push(Wound {
+        part: Part::TORSO,
+        kind: WoundKind::Cut,
+        severity: 0.5,
+        bleeding: 0.0,
+        infected: false,
+        since: 0,
+        by: None,
+        tissue: Tissue::Skin,
+        treated: None,
+        in_anger: false,
+    });
+    assert!(w.agents[p[0]].body.needs_care());
+    sit(&mut w, 0, 19);
+    assert_eq!(w.communities[0].accused[0].first_sitting, None);
+    assert_eq!(count(&w, |e| matches!(e, EventKind::Judged { .. })), 0);
+    assert_eq!(
+        count(&w, |e| matches!(
+            e,
+            EventKind::Hearing { present, .. } if present.contains(&judge)
+        )),
+        0
+    );
+
+    // Neither can a judge in a breakdown daze or a tantrum beside the hearth.
+    for activity in [
+        Activity::Staying {
+            why: Stay::Dazed,
+            ticks_left: 600,
+        },
+        Activity::Smashing {
+            at: fire,
+            over: accused,
+        },
+    ] {
+        let (mut w, p, fire) = evening_case();
+        w.agents[p[1]].pos = fire.offset(1, 0, 0);
+        w.agents[p[1]].activity = Activity::Idle;
+        w.agents[p[0]].pos = fire.offset(0, 1, 0);
+        w.agents[p[0]].activity = activity;
+        sit(&mut w, 0, 18);
+        assert_eq!(w.communities[0].accused[0].first_sitting, None);
+        assert_eq!(count(&w, |e| matches!(e, EventKind::Judged { .. })), 0);
+    }
+}
