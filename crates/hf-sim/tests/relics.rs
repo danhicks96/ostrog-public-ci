@@ -300,3 +300,67 @@ fn one_warning_sends_each_person_to_pray_once() {
     }
     assert!(going.len() > first, "a second warning sends them again");
 }
+
+/// OST-501 (#96): losing a relic sends each believer to pray over that loss once, not every
+/// few hours for the five days the thought lasts; a second loss sends them again.
+#[test]
+fn one_loss_sends_each_person_to_pray_once() {
+    let (mut w, ids, _shrine) = valley(2973, 4);
+    let cid = w.communities[0].id;
+    let lose_relic = |w: &mut World, keeper: AgentId| {
+        w.faith.keepers.push(hf_sim::keepers::Keeper {
+            community: cid,
+            agent: keeper,
+            since: 0,
+            challenged: 0,
+        });
+        let tool = give_tool(w, keeper);
+        dies(w, keeper);
+        assert!(hf_sim::relics::is_relic(w, tool));
+        w.events.drain();
+        hf_sim::relics::lose(
+            w,
+            cid,
+            tool,
+            "a hammer",
+            "it was carried out of the region",
+            None,
+        );
+    };
+    let goings = |w: &mut World, going: &mut Vec<AgentId>| {
+        // Nobody walks in this test: whoever set out is back, idle, by the next hour.
+        w.faith.pilgrims.clear();
+        for a in w.agents.iter_mut() {
+            a.activity = hf_sim::mind::activity::Activity::Idle;
+        }
+        for e in w.events.drain() {
+            if let EventKind::Pilgrimage { agent, why, .. } = e.kind {
+                if why == "troubled by what was lost" {
+                    going.push(agent);
+                }
+            }
+        }
+    };
+    let mut going = Vec::new();
+    lose_relic(&mut w, ids[0]);
+    hours(&mut w, 5, |w| {
+        goings(w, &mut going);
+        false
+    });
+    for id in &ids[1..] {
+        let n = going.iter().filter(|a| *a == id).count();
+        assert!(n <= 1, "{id:?} went {n} times over one loss");
+    }
+    assert!(!going.is_empty(), "somebody still goes to pray");
+    let first = going.len();
+    lose_relic(&mut w, ids[1]);
+    hours(&mut w, 5, |w| {
+        goings(w, &mut going);
+        false
+    });
+    for id in &ids[2..] {
+        let n = going.iter().filter(|a| *a == id).count();
+        assert!(n <= 2, "{id:?} went {n} times over two losses");
+    }
+    assert!(going.len() > first, "a second loss sends them again");
+}

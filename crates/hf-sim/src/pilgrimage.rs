@@ -38,7 +38,7 @@ pub struct Pilgrim {
     pub event: EventId,
 }
 
-/// Warnings a person remembers having gone to pray over (OST-505): oldest out.
+/// Warnings and losses a person remembers having gone to pray over (OST-505, OST-501): oldest out.
 pub const PRAYED_KEPT: usize = 8;
 
 /// Whether agent `k` may leave the day's work to pray or gather apart: everything secured
@@ -49,8 +49,9 @@ pub fn free_to_go(w: &World, k: usize) -> bool {
     crate::systems::decide::is_secured(w, k) && !a.injured(w.meta.tick) && !a.body.needs_care()
 }
 
-/// What makes the times hard for agent `k`, if they are, and for a warning the sign they have
-/// not yet prayed over (OST-505): a warning they have already gone to pray over is no hard time.
+/// What makes the times hard for agent `k`, if they are, and for a warning or a loss the event
+/// they have not yet prayed over (OST-505, OST-501): a warning or a lost shrine or relic they
+/// have already gone to pray over is no hard time.
 fn hard_times(w: &World, k: usize, cid: CommunityId) -> Option<(&'static str, Option<EventId>)> {
     let a = &w.agents[k];
     if a.feelings
@@ -68,8 +69,11 @@ fn hard_times(w: &World, k: usize, cid: CommunityId) -> Option<(&'static str, Op
     {
         return Some(("afraid of the warning read to them", Some(sign.event)));
     }
-    if a.thoughts.has(ThoughtKind::ShrineLost) || a.thoughts.has(ThoughtKind::RelicLost) {
-        return Some(("troubled by what was lost", None));
+    if let Some(loss) = a.thoughts.list.iter().find(|t| {
+        matches!(t.kind, ThoughtKind::ShrineLost | ThoughtKind::RelicLost)
+            && t.source.is_none_or(|ev| !a.prayed_over.contains(&ev))
+    }) {
+        return Some(("troubled by what was lost", loss.source));
     }
     None
 }
@@ -107,7 +111,7 @@ pub fn step(w: &mut World) {
         {
             continue;
         }
-        let Some((why, sign)) = hard_times(w, k, cid) else {
+        let Some((why, cause)) = hard_times(w, k, cid) else {
             continue;
         };
         if !free_to_go(w, k) {
@@ -145,9 +149,9 @@ pub fn step(w: &mut World) {
             continue;
         }
         let id = w.agents[k].id;
-        if let Some(sign) = sign {
+        if let Some(cause) = cause {
             let a = &mut w.agents[k];
-            a.prayed_over.push(sign);
+            a.prayed_over.push(cause);
             if a.prayed_over.len() > PRAYED_KEPT {
                 a.prayed_over.remove(0);
             }

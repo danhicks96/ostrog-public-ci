@@ -1,5 +1,33 @@
 # Fix log
 
+## 2026-12-17 — Pray over a lost shrine or relic once (OST-501, #96)
+
+Re-verifying #96 on `2aa9e213` found four of its loops already fixed and
+passing their guards: warning pilgrimages (OST-505, #668), grave readings
+after the account is forgotten (OST-165), realm stories most sitters know
+(OST-506, #669) and lived-belief tellings within a year (OST-507, #739), as
+well as beds in a flood's way (OST-1202, #613). One prayer loop remained in
+`pilgrimage::hard_times`: a lost shrine or relic.
+
+`ShrineLost` and `RelicLost` thoughts last five days and praying does not
+ease them, so a believer whose food was secured set out again every few
+daylight hours over the same loss, each going a Notable `Pilgrimage` row.
+OST-505 had left loss unchanged because `hard_times` returned no event for
+it and `prayed_over` only held warning signs.
+
+`hard_times` now finds a `ShrineLost` or `RelicLost` thought whose source
+event is not yet in `prayed_over` and returns that event, so setting out
+records it in the same bounded list (8, oldest out). One loss sends each
+believer once; a later, distinct loss has a new event id and sends them once
+more. Grief is unchanged: each prayer already cuts grief by 40%, so it falls
+below the 0.3 threshold after a few goings. No saved field is added; old
+saves load with `prayed_over` as before.
+
+`one_loss_sends_each_person_to_pray_once` in `tests/relics.rs` loses a
+relic while the shrine stands and counts goings over five days. Without the
+fix it fails (`AgentId(2) went 3 times over one loss`); with it each
+believer goes once, and a second loss sends the survivors once more.
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never
