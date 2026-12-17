@@ -3824,7 +3824,7 @@ Inner life and the watcher. Choosing a new coat from the chest is one of the sma
 
 ### OST-526 · A healer anywhere in the valley takes a limb in the same tick, and the test guards it: walk to the patient and make the cut at their side
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Inner life and living world. Taking a limb is the gravest thing one person does to another in the valley; the healer coming to the bedside, and others seeing it, is the scene. Done from across the valley, it has no place, no witness and no cost in time. Tracking issue: [#407](https://github.com/danhicks96/ostrog-public-ci/issues/407).
 
