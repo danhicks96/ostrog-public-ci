@@ -15574,3 +15574,18 @@ weight; `a_feeling_thought_names_its_object` fails without `about`.
 - The rendered click checklist holds Follow for longer than a refresh interval
   and checks that releasing it follows the person. The same checklist confirms
   the Load prompt before checking restore of the saved favourite.
+
+## 2026-12-14 — Match a craft order to the skill of its recipe (#1139)
+
+A trained cook made a poultice as slowly and poorly as a novice. The order,
+trade, quality and practice paths used Crafting for every bench recipe.
+Cooking now governs poultices, ale and berry wine. Construction governs
+dressing stone and making thatch. The same skill informs who can attempt
+an unknown recipe and the chance that the attempt succeeds. The trade IDs
+stay fixed. A catalog guard compares every recipe with both selection paths.
+
+Under the default policy, the decision to take a bench order also used
+Construction for every recipe. It now uses the same skill as the work itself,
+with the original scoring formula. A decision trace compares a novice,
+the relevant specialist and an unrelated specialist for poultices, planks
+and dressed stone.
