@@ -1,5 +1,35 @@
 # Fix log
 
+## 2026-12-17 — Keep the stench table row and adapt two scene fixtures to shifted worlds (OST-534, #1428)
+
+- Symptom: with the ford thoughts merged with `main`, the generated thought
+  table in `docs/REFERENCE.md` lost `Stench`'s weight and life, and two scene
+  tests failed: `tests/health.rs::illness_spreads_then_fades`
+  (`a winter fever thins, it does not erase: 7`) and
+  `tests/fears.rs::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer`
+  (`witness unavailable at the start of day 15`).
+- Cause: `ThoughtKind::shape` put `Stench | WadedCold` on one match arm, which
+  the table generator reads as `WadedCold` alone. The ford thoughts' mood
+  weights shift unrelated colony trajectories. In the fever scene on seed 1503,
+  three of the ten founders died with an infected wound (`WoundRot`, which also
+  records `"fever"`, or `bled out`), and none died of the winter cough; across
+  seeds 1503-1526 with the ford thoughts, no death came from `WinterCough` or
+  `Fever`. In the ice-fishing scene on seed 1, the witness drowned through the
+  ice at the end of day 14 in the main run (and so in every later morning's
+  fearless copy), after fifteen matched mornings had given `afraid 3/164`
+  against `fearless 25/160`. `a_bereaved_partner_is_measured` passes on the
+  merged tree unchanged.
+- Fix: give `Stench` and `WadedCold` separate arms in `ThoughtKind::shape` and
+  regenerate `docs/REFERENCE.md`. `illness_spreads_then_fades` counts deaths from
+  `WinterCough` or `Fever` itself (`<= 2`, the same allowance as `alive >= 8` for
+  a party of ten) rather than every death in seventeen days of ordinary life,
+  leaving its contagion and recovery checks unchanged. The ice-fishing
+  comparison stops when the witness has died or left the valley instead of
+  panicking, still requiring at least fifteen fearless mornings and the 60%
+  share reduction. Across `opening_world` seeds 1-8, early witness losses
+  (seeds 3-4) and smaller share reductions (seeds 2 and 6) still fail those
+  checks, while seeds 1, 5, 7 and 8 meet them.
+
 ## 2026-12-17 — The spears test counts blows across six worlds, not one
 
 `arms::spears_are_taken_up_against_a_band_and_used_on_it` asked, as its last
@@ -500,6 +530,18 @@ stay together. Its optional count survives a later good sleep and
 the loss of the shelter. Older records have no count. A zero count
 makes no claim of a rough night. See `tests/narrate_aims.rs`.
 
+## 2026-12-15 — Feel the water when stepping into a ford (OST-534, #428)
+
+A person who steps off the bank now remembers the crossing for six hours.
+A child or adult who enjoys it splashes when the air at the ford reaches
+10 °C. Others mind the water, especially below 8 °C. The first wet step
+counts once even across a wide ford. Crossing again refreshes the thought
+at the new temperature.
+
+The preference comes from age, temperament and a stable personal difference.
+People in older saves without dispositions keep the age and personal terms.
+The two thought kinds follow the existing saved values. A new crossing can
+change mood and later choices without changing the path or the step cost.
 ## 2026-12-15 — Check which fire a resident can locate and reach (OST-1542, #1333)
 
 At 1bdf48c9, staged seed 191, tick 9600, the resident at (30,30,2)

@@ -313,10 +313,10 @@ fn ice_day(p: &mut Pond, id: AgentId, fearless: bool) -> (u32, u32) {
 }
 
 /// OST-351 (#120): one who saw a neighbour drown through the ice takes the ice-fishing order
-/// less. Over twenty consecutive fed days, compare each day to a copy of the
-/// same morning without their fear. This measures the effect on work from
-/// matched opportunities, including actual completed trips, while keeping a
-/// fatal fall in the comparison from censoring all subsequent days. Require
+/// less. Over twenty consecutive fed days while the witness remains, compare each day to a copy
+/// of the same morning without their fear. This measures the effect on work from matched
+/// opportunities, including actual completed trips. A witness who dies or leaves the valley
+/// ends sampling, and the fifteen-morning minimum below still requires enough evidence. Require
 /// a 60% reduction in share in this fixture. Other trajectories can differ.
 #[test]
 fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
@@ -346,13 +346,14 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
     let started = std::time::Instant::now();
     let id = p.w.agents[seer].id;
     let (mut afraid, mut all_afraid, mut fearless, mut all_fearless) = (0, 0, 0, 0);
-    for day in 0..20 {
-        // The witness continues uninterrupted. Only the counterfactual is
-        // disposable. Both start with the same people, needs and open orders.
-        assert!(
-            p.w.agents.iter().any(|a| a.id == id && a.alive),
-            "witness unavailable at the start of day {day}"
-        );
+    for _ in 0..20 {
+        // The witness continues uninterrupted until lost. Only the counterfactual is
+        // disposable. Both start with the same people, needs and open orders. Someone dead or
+        // walked out of the valley (`!alive` here) never returns, so no later morning can be
+        // matched; someone on a journey (`overworld.away`) returns in both twins together.
+        if p.w.agents.iter().any(|a| a.id == id && !a.alive) {
+            break;
+        }
         let mut calm = p.clone();
         let ((mine, all), (control, total)) = std::thread::scope(|sc| {
             let twin = sc.spawn(|| ice_day(&mut calm, id, true));
