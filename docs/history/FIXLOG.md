@@ -13,6 +13,18 @@ saves load with none, so a death missed before this stays missed.
 
 `tests/away_grief.rs` takes each way home in turn, checks that late grief
 matches grief at home, and saves and loads a death not yet heard.
+## 2026-12-16 — A camera sample counts as landing on the story (OST-161)
+
+The alive report had no number for how often the camera's glance landed
+where something notable had just happened. `AliveTally` now keeps events of
+Notable or above with a place for one game hour, and each camera sample counts
+as eventful when one of them is still inside the frame. `report()` reads
+`glance_eventful`: the share of samples that landed on the story, 0.0 with no
+sample taken.
+
+`glance_sees_a_fresh_event` in `tests/alive_report.rs` samples three times:
+once inside the frame and hour, once past the hour, and once on an event outside
+the frame; the share reads 1/3.
 
 ## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
 
