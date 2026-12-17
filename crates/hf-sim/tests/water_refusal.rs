@@ -60,6 +60,7 @@ fn two_ponds(seed: u64, foul: bool) -> (World, TilePos) {
             material: Material::MEAT,
             story: None,
             rot: 0.9,
+            flood_ticks: 0,
             kept_by: None,
         });
         w.meta.tick = 9 * TICKS_PER_HOUR + 300;

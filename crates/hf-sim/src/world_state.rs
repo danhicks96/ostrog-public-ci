@@ -617,6 +617,8 @@ impl World {
                 it.kind == kind
                     && it.material == material
                     && it.place == place
+                    // Fresh stock cannot inherit another lot's time in water.
+                    && it.flood_ticks == 0
                     && it.count + count <= cap
                     && it.story.is_none()
                     // Nor into a household's stowed food (OST-378): what is made is nobody's.
@@ -660,6 +662,7 @@ impl World {
             material: crate::world::Material::AIR,
             story: None,
             rot: 0.0,
+            flood_ticks: 0,
             kept_by: None,
         });
         id

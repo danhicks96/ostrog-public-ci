@@ -120,6 +120,7 @@ fn knowledge_only_targets() {
         material: hf_sim::world::Material::AIR,
         story: None,
         rot: 0.0,
+        flood_ticks: 0,
         kept_by: None,
     });
     let who = w.spawn_agent(Species::Person, TilePos::new(10, 10, z));

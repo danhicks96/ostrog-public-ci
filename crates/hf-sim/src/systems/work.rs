@@ -292,6 +292,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     material,
                     story: None,
                     rot,
+                    flood_ticks: w.items[ix].flood_ticks,
                     kept_by: None,
                 });
                 // The lease stays on the source. The completed pickup records the actual
@@ -2339,6 +2340,8 @@ pub fn put_down(w: &mut World, ix: usize, to: crate::ids::TilePos) {
             && it.id != id
             // A household's stowed stack and the store's never merge (OST-378).
             && it.kept_by == kept_by
+            // A rescued portion keeps its own exposure on return.
+            && it.flood_ticks == w.items[ix].flood_ticks
             && it.place == ItemPlace::Ground(to)
             && it.kind == kind
             && it.material == material

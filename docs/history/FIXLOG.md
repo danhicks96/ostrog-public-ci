@@ -634,6 +634,30 @@ in the order of same-year records, later births and deaths. Existing records
 and their IDs stay in place. The regression follows one person through a war,
 a save, and the loss of their next home, and checks a beast attack separately.
 
+## 2026-12-15 — Follow the time each lot spends in flood water (OST-1541, #1333)
+
+Staged seed 1333, store (32,30,2), eight meals at ff8c70b7. At tick
+54053 a single tick of flooding cost two meals and drew vermin. Moving
+a half day of exposure from ticks 39653–54052 to 39654–54053 changed
+the loss from zero to two. The ledger balanced either way.
+
+Count each observed tick under a recorded flood. The same 28,800 wet
+ticks cost a quarter of the remaining stack, rounded up. Record the
+flood and tile where that threshold was reached. Earlier exposure
+survives a rescue, a dry spell, a split or a save. Keep lots with
+different clocks apart. Old saves retain existing rot and start with
+zero measured time. Food still in hand, a pond left after recession
+and normal river water are outside the recorded flood. Existing rules
+for storied goods and goods carried away by deep flow still apply.
+
+Ordinary rot and rain through a missing roof resume when the food is
+out of the flood. The night check for bites stays in place. The
+cascade fixtures now run the intervening ticks to establish sustained
+exposure. Skipping forward in a test gives no evidence of where a
+stack spent that interval. The exposure and floods tests cover a
+second flood, overlapping floors, transport, a mixed cause, real
+history across reload and strong flow.
+
 ## 2026-12-15 — Record what water spoiled at each store (OST-1538, #1333)
 
 On staged seed 1333 at (32,30,2), the nightly flood check at tick 54053
