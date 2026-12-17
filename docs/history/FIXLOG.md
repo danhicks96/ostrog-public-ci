@@ -37,6 +37,24 @@ study, chores and study stay leisure; the rest keep full weight.
 goal, so a chore or a grave visit can never quietly lose its leisure
 weight and nothing else gains it. Secured and unsecured choices both
 run through this gate.
+## 2026-12-16 — Remember which kinds of pastime someone has taken up (OST-1546)
+
+Nothing recorded which pastimes a person had taken up lately, so
+nothing could grow stale and a person could settle on one kind forever. Each
+person now carries a `Leisure` record: a tolerance per kind of pastime and the
+tick that kind was last taken up. An hour of a kind lifts its tolerance by 0.15
+up to 1; dawn lets every kind fall by 0.1, down to 0. The tolerance a kind has
+built up cuts its gain and fades, so a person drifts between kinds.
+
+The record is skipped while empty, so an old save and an idle person keep their
+digest; an old record loads with no tolerance and no prior use. Taking a pastime
+and paying it out stay on OST-286; this is the record they read and write.
+
+`an_hour_lifts_tolerance_and_the_cap_reduces_the_gain`,
+`people_and_kinds_stay_independent`,
+`dawn_fades_and_a_save_across_it_decreases_once` and `old_records_start_empty`
+cover the rise, the cap, the independence, the dawn fade across a save, and the
+empty old record.
 
 ## 2026-12-16 — A fever no longer passes through walls and floors (#1454)
 

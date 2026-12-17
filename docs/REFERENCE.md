@@ -1381,7 +1381,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4480 strings (click to open)</summary>
+<details><summary>4481 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1442,11 +1442,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:694 | someone |
 | accounts.rs:704 | {} and {} more |
 | accounts.rs:708 |  Said: {words} ({by}). |
-| agents.rs:159 | crate::experience::Experience::is_empty |
-| agents.rs:164 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:580 | fur |
-| agents.rs:581 | feathers |
-| agents.rs:582 | scales |
+| agents.rs:125 | crate::mind::leisure::Leisure::is_default |
+| agents.rs:165 | crate::experience::Experience::is_empty |
+| agents.rs:170 | crate::cooperation::Cooperation::is_empty |
+| agents.rs:586 | fur |
+| agents.rs:587 | feathers |
+| agents.rs:588 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2412,24 +2413,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:612 | {name} is already back with the others |
-| opening.rs:613 | what became of {name} is already known |
-| opening.rs:625 | no sign of {who} here |
-| opening.rs:636 | {who} was alive, and is coming back |
-| opening.rs:643 | something |
-| opening.rs:647 | {who} had died there, of {cause} |
-| opening.rs:828 | coming through the portal |
-| opening.rs:986 | the herb-woman |
-| opening.rs:989 | apprenticed to {master} |
-| opening.rs:998 | the carpenter |
-| opening.rs:999 | apprenticed to {master} |
-| opening.rs:1008 | the smith |
-| opening.rs:1009 | apprenticed to {master} |
-| opening.rs:1025 | the quarry |
-| opening.rs:1026 | apprenticed to {master} |
-| opening.rs:1030 | the baker |
-| opening.rs:1031 | apprenticed to {master} |
-| opening.rs:1143 | brought through the portal |
+| opening.rs:613 | {name} is already back with the others |
+| opening.rs:614 | what became of {name} is already known |
+| opening.rs:626 | no sign of {who} here |
+| opening.rs:637 | {who} was alive, and is coming back |
+| opening.rs:644 | something |
+| opening.rs:648 | {who} had died there, of {cause} |
+| opening.rs:829 | coming through the portal |
+| opening.rs:987 | the herb-woman |
+| opening.rs:990 | apprenticed to {master} |
+| opening.rs:999 | the carpenter |
+| opening.rs:1000 | apprenticed to {master} |
+| opening.rs:1009 | the smith |
+| opening.rs:1010 | apprenticed to {master} |
+| opening.rs:1026 | the quarry |
+| opening.rs:1027 | apprenticed to {master} |
+| opening.rs:1031 | the baker |
+| opening.rs:1032 | apprenticed to {master} |
+| opening.rs:1144 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2676,14 +2677,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:519 | scenario |
-| scenario.rs:560 | brought by the founders |
-| scenario.rs:941 | scenario |
-| scenario.rs:948 | scenario |
-| scenario.rs:956 | scenario |
-| scenario.rs:975 | scenario |
-| scenario.rs:995 | scenario |
-| scenario.rs:1165 | scenario |
+| scenario.rs:521 | scenario |
+| scenario.rs:562 | brought by the founders |
+| scenario.rs:943 | scenario |
+| scenario.rs:950 | scenario |
+| scenario.rs:958 | scenario |
+| scenario.rs:977 | scenario |
+| scenario.rs:997 | scenario |
+| scenario.rs:1167 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3261,14 +3262,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/learning.rs:104 | a scream |
 | mind/learning.rs:105 | tools at work |
 | mind/learning.rs:106 | singing |
-| mind/leisure.rs:64 | {p:?} is out of order in Pastime::ALL |
-| mind/leisure.rs:66 | missing {p:?} |
-| mind/leisure.rs:68 | {p:?} needs a positive, ordered range of ticks |
-| mind/leisure.rs:71 | {p:?} hours must be in 0..24 |
-| mind/leisure.rs:74 | {p:?} needs a finite, nonnegative gain |
-| mind/leisure.rs:78 | {p:?} fit weights must sum to about one |
-| mind/leisure.rs:83 | {p:?} is missing from Pastime::ALL |
-| mind/leisure.rs:91 | ../../../../data/peoples/leisure.toml |
+| mind/leisure.rs:125 | {p:?} is out of order in Pastime::ALL |
+| mind/leisure.rs:127 | missing {p:?} |
+| mind/leisure.rs:129 | {p:?} needs a positive, ordered range of ticks |
+| mind/leisure.rs:132 | {p:?} hours must be in 0..24 |
+| mind/leisure.rs:135 | {p:?} needs a finite, nonnegative gain |
+| mind/leisure.rs:139 | {p:?} fit weights must sum to about one |
+| mind/leisure.rs:144 | {p:?} is missing from Pastime::ALL |
+| mind/leisure.rs:152 | ../../../../data/peoples/leisure.toml |
 | mind/problems.rs:45 | dangerous water |
 | mind/problems.rs:46 | flooding |
 | mind/problems.rs:47 | food spoiling |
