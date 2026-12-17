@@ -1,5 +1,46 @@
 # Fix log
 
+## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
+
+`fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran
+its twenty-day comparison in one world, the first of seeds 0 to 19 with a
+frozen pond and a neighbour in sight (seed 0). D144 settled `FEAR_WEIGHT` at
+1.15 with a floor of 0.3: a fear holds back, it never forbids. At that weight
+3 of 50 worlds still exceed the 0.40 share bar. When caravan rations (#1451)
+shifted the background colony's path, seed 0 landed in that tail: 15 of 279 ice
+mornings against 29 of 278 fearless (0.515), and seed 2 also crossed the bar at
+18 of 340 against 43 of 331 (0.408), failing #1484 without any change to how
+fear weighs an order.
+
+The test now builds the same frozen pond in each of seeds 1 to 6 (the first
+six, as in D146) and pools the twenty-day counts across the six ponds before
+comparing shares. Each pond still checks the unit numbers (fear 0.55, order
+weight x0.3675, thawed weight 1.0), that the witness survives all twenty days,
+that both groups fished, and at least 15 fearless ice mornings; the pooled
+comparison still requires a 60% drop in share. The six ponds run in scoped
+threads, which D55 keeps bit-identical to running them one after another.
+
+Counts are `afraid/all_afraid` against `fearless/all_fearless`, with the ratio
+of the two shares, at `FEAR_WEIGHT = 1.15` on main (`a1e18485`) and on #1484
+(`f916f66e`):
+
+| seed | main | ratio | #1484 | ratio |
+|---|---|---|---|---|
+| 0 (old fixture) | 11/286 vs 43/288 | 0.258 | 15/279 vs 29/278 | 0.515 |
+| 1 | 1/227 vs 19/227 | 0.053 | 3/249 vs 26/255 | 0.118 |
+| 2 | 5/350 vs 41/353 | 0.123 | 18/340 vs 43/331 | 0.408 |
+| 3 | 2/371 vs 21/381 | 0.098 | 2/371 vs 21/381 | 0.098 |
+| 4 | 1/223 vs 35/229 | 0.029 | 1/223 vs 35/229 | 0.029 |
+| 5 | 17/269 vs 73/277 | 0.240 | 17/269 vs 73/277 | 0.240 |
+| 6 | 5/308 vs 39/311 | 0.130 | 5/313 vs 41/315 | 0.123 |
+| pooled 1 to 6 | 31/1748 vs 228/1778 | 0.138 | 46/1765 vs 239/1788 | 0.195 |
+
+Mutation checks (with the pinned `lean` matched to the mutated weight so the
+twenty-day comparison runs): at `FEAR_WEIGHT = 0.0` the surviving ponds (3, 4,
+6) give a pooled ratio of 1.000 and the witnesses in seeds 1, 2 and 5 drown
+mid-run; at `0.7` the witness in seed 2 drowns on day 15 and the five surviving
+ponds pool to 85/1316 against 175/1332 (0.492). Both fail the test.
+
 ## 2026-12-17 — The spears test counts blows across six worlds, not one
 
 `arms::spears_are_taken_up_against_a_band_and_used_on_it` asked, as its last

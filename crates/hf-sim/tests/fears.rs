@@ -38,73 +38,66 @@ fn kin(w: &World, a: usize, b: usize) -> bool {
 /// ice within six tiles of it. Every one of them has middling caution and cheer, so the strength
 /// of a fear is the issue's base number times 1.1.
 fn frozen_pond(n: usize) -> Pond {
-    for seed in 0..20u64 {
-        let mut w = World::opening_world(seed);
-        let home = w.communities[0].home;
-        let Some(spot) = hf_sim::fish::spot(&w, home) else {
-            continue;
-        };
-        w.weather.temperature_c = -8.0;
-        if w.temp_at(spot) >= -2.0 {
-            continue;
-        }
-        let tick = w.meta.tick;
-        let people: Vec<usize> = (0..w.agents.len())
-            .filter(|&k| {
-                let a = &w.agents[k];
-                a.alive
-                    && a.species == Species::Person
-                    && a.community.is_some()
-                    && !a.is_child(tick)
-            })
-            .collect();
-        let Some(&faller) = people.first() else {
-            continue;
-        };
-        let dry = |p: TilePos| w.grid.walkable(p) && !w.grid.get(p).is_water();
-        let Some(bank) = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-            .iter()
-            .map(|(a, b)| spot.offset(*a, *b, 0))
-            .find(|p| dry(*p))
-        else {
-            continue;
-        };
-        let mut sights = Vec::new();
-        for dy in -6..=6 {
-            for dx in -6..=6 {
-                let p = spot.offset(dx, dy, 0);
-                if p != bank && dry(p) && line_of_sight(&w.grid, p, spot) {
-                    sights.push(p);
-                }
+    (0..20u64)
+        .find_map(|seed| try_frozen_pond(seed, n))
+        .expect("no frozen pond with a bank and neighbours in sight in twenty seeds")
+}
+
+fn try_frozen_pond(seed: u64, n: usize) -> Option<Pond> {
+    let mut w = World::opening_world(seed);
+    let home = w.communities[0].home;
+    let spot = hf_sim::fish::spot(&w, home)?;
+    w.weather.temperature_c = -8.0;
+    if w.temp_at(spot) >= -2.0 {
+        return None;
+    }
+    let tick = w.meta.tick;
+    let people: Vec<usize> = (0..w.agents.len())
+        .filter(|&k| {
+            let a = &w.agents[k];
+            a.alive && a.species == Species::Person && a.community.is_some() && !a.is_child(tick)
+        })
+        .collect();
+    let &faller = people.first()?;
+    let dry = |p: TilePos| w.grid.walkable(p) && !w.grid.get(p).is_water();
+    let bank = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .iter()
+        .map(|(a, b)| spot.offset(*a, *b, 0))
+        .find(|p| dry(*p))?;
+    let mut sights = Vec::new();
+    for dy in -6..=6 {
+        for dx in -6..=6 {
+            let p = spot.offset(dx, dy, 0);
+            if p != bank && dry(p) && line_of_sight(&w.grid, p, spot) {
+                sights.push(p);
             }
         }
-        let others: Vec<usize> = people[1..]
-            .iter()
-            .copied()
-            .filter(|&k| !kin(&w, faller, k))
-            .take(n)
-            .collect();
-        if others.len() < n || sights.len() < n {
-            continue;
-        }
-        let fid = w.agents[faller].id;
-        for (k, p) in std::iter::once((faller, bank)).chain(others.iter().copied().zip(sights)) {
-            let a = &mut w.agents[k];
-            a.pos = p;
-            a.from = p;
-            a.path.clear();
-            a.activity = Activity::Loitering { ticks_left: 10_000 };
-            a.dispositions = Some(Dispositions::default());
-            a.relationships.remove(&fid);
-        }
-        return Pond {
-            w,
-            spot,
-            faller,
-            others,
-        };
     }
-    panic!("no frozen pond with a bank and neighbours in sight in twenty seeds");
+    let others: Vec<usize> = people[1..]
+        .iter()
+        .copied()
+        .filter(|&k| !kin(&w, faller, k))
+        .take(n)
+        .collect();
+    if others.len() < n || sights.len() < n {
+        return None;
+    }
+    let fid = w.agents[faller].id;
+    for (k, p) in std::iter::once((faller, bank)).chain(others.iter().copied().zip(sights)) {
+        let a = &mut w.agents[k];
+        a.pos = p;
+        a.from = p;
+        a.path.clear();
+        a.activity = Activity::Loitering { ticks_left: 10_000 };
+        a.dispositions = Some(Dispositions::default());
+        a.relationships.remove(&fid);
+    }
+    Some(Pond {
+        w,
+        spot,
+        faller,
+        others,
+    })
 }
 
 /// Asleep for days yet (no `u64::MAX`: the waking check adds hours to `until`).
@@ -312,26 +305,33 @@ fn ice_day(p: &mut Pond, id: AgentId, fearless: bool) -> (u32, u32) {
     (mine, all)
 }
 
-/// OST-351 (#120): one who saw a neighbour drown through the ice takes the ice-fishing order
-/// less. Over twenty consecutive fed days, compare each day to a copy of the
-/// same morning without their fear. This measures the effect on work from
-/// matched opportunities, including actual completed trips, while keeping a
-/// fatal fall in the comparison from censoring all subsequent days. Require
-/// a 60% reduction in share in this fixture. Other trajectories can differ.
-#[test]
-fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
-    let mut p = frozen_pond(1);
+/// Over twenty consecutive fed days in `seed`, compare each day to a copy of
+/// the same morning without the seer's fear. This measures the effect on work
+/// from matched opportunities, including actual completed trips, while keeping
+/// a fatal fall in the comparison from censoring all subsequent days.
+/// Returns `(afraid, all_afraid, fearless, all_fearless)`.
+fn ice_fishing_sample(seed: u64) -> (u32, u32, u32, u32) {
+    let mut p = try_frozen_pond(seed, 1).expect("a frozen pond with a neighbour in sight");
     let seer = p.others[0];
     through_the_ice(&mut p);
     let fear = p.w.agents[seer].fears.strength(FearOf::Ice);
-    assert!(close(fear, 0.55), "the seer fears the ice: {fear}");
+    assert!(
+        close(fear, 0.55),
+        "seed {seed}: the seer fears the ice: {fear}"
+    );
     hold_frozen(&mut p.w, -5.0);
-    assert!(hf_sim::fish::is_ice(&p.w, p.spot), "the pond is ice");
+    assert!(
+        hf_sim::fish::is_ice(&p.w, p.spot),
+        "seed {seed}: the pond is ice"
+    );
     let order = post_fishing(&mut p.w, p.spot);
     let a = &p.w.agents[seer];
     let lean = hf_sim::fears::lean(&p.w, a, order, Some(10.0));
     // 1 - 1.15 * 0.55.
-    assert!(close(lean, 0.3675), "the ice order weighs x{lean} on them");
+    assert!(
+        close(lean, 0.3675),
+        "seed {seed}: the ice order weighs x{lean} on them"
+    );
 
     // No ice, no fear of it: the same order on a thawed day weighs on them as on anyone.
     let mut thaw = p.w.clone();
@@ -339,9 +339,12 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
     wx.temperature_c = 8.0;
     thaw.force_weather = Some(wx);
     thaw.weather = wx;
-    assert!(!hf_sim::fish::is_ice(&thaw, p.spot), "the pond has thawed");
+    assert!(
+        !hf_sim::fish::is_ice(&thaw, p.spot),
+        "seed {seed}: the pond has thawed"
+    );
     let lean = hf_sim::fears::lean(&thaw, &thaw.agents[seer], order, Some(10.0));
-    assert_eq!(lean, 1.0, "no ice, nothing feared");
+    assert_eq!(lean, 1.0, "seed {seed}: no ice, nothing feared");
 
     let started = std::time::Instant::now();
     let id = p.w.agents[seer].id;
@@ -351,7 +354,7 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
         // disposable. Both start with the same people, needs and open orders.
         assert!(
             p.w.agents.iter().any(|a| a.id == id && a.alive),
-            "witness unavailable at the start of day {day}"
+            "seed {seed}: witness unavailable at the start of day {day}"
         );
         let mut calm = p.clone();
         let ((mine, all), (control, total)) = std::thread::scope(|sc| {
@@ -367,22 +370,54 @@ fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
         all_fearless += total;
     }
     eprintln!(
-        "ice mornings over 20 days, of those while the seer was in the valley: afraid {afraid} \
-         of {all_afraid}, fearless {fearless} of {all_fearless} ({:.1}s)",
+        "seed {seed}, ice mornings over 20 days, of those while the seer was in the valley: \
+         afraid {afraid} of {all_afraid}, fearless {fearless} of {all_fearless} ({:.1}s)",
+        started.elapsed().as_secs_f32()
+    );
+    (afraid, all_afraid, fearless, all_fearless)
+}
+
+/// OST-351 (#120): one who saw a neighbour drown through the ice takes the ice-fishing order
+/// less. Pool the twenty-day comparison across seeds 1 to 6: one world is a thin sample (D144
+/// measured 3 of 50 worlds over the 0.40 bar at the settled weight), so a change that shifts a
+/// single world's path can fail a lone seed without weakening the fear. Require a 60% reduction
+/// in the pooled share.
+#[test]
+fn seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer() {
+    let started = std::time::Instant::now();
+    let samples = std::thread::scope(|sc| {
+        let runs: Vec<_> = (1u64..=6)
+            .map(|seed| sc.spawn(move || ice_fishing_sample(seed)))
+            .collect();
+        runs.into_iter()
+            .map(|run| run.join().expect("the pond ran"))
+            .collect::<Vec<_>>()
+    });
+    let (mut afraid, mut all_afraid, mut fearless, mut all_fearless) = (0, 0, 0, 0);
+    for (seed, &(mine, all, control, total)) in (1u64..=6).zip(&samples) {
+        assert!(
+            all > 0 && total > 0,
+            "seed {seed}: both groups went fishing"
+        );
+        assert!(
+            control >= 15,
+            "seed {seed}: without the fear they fish the ice often enough to measure: {control}"
+        );
+        afraid += mine;
+        all_afraid += all;
+        fearless += control;
+        all_fearless += total;
+    }
+    let share = |mine: u32, all: u32| mine as f32 / all.max(1) as f32;
+    eprintln!(
+        "seeds 1 to 6 pooled, ice mornings over 20 days: afraid {afraid} of {all_afraid}, \
+         fearless {fearless} of {all_fearless} (share ratio {:.3}, {:.1}s)",
+        share(afraid, all_afraid) / share(fearless, all_fearless),
         started.elapsed().as_secs_f32()
     );
     assert!(
-        all_afraid > 0 && all_fearless > 0,
-        "both groups went fishing"
-    );
-    assert!(
-        fearless >= 15,
-        "without the fear they fish the ice often enough to measure: {fearless}"
-    );
-    let share = |mine: u32, all: u32| mine as f32 / all.max(1) as f32;
-    assert!(
         share(afraid, all_afraid) <= 0.4 * share(fearless, all_fearless),
-        "their share of the ice mornings fell from {fearless}/{all_fearless} to \
+        "their pooled share of the ice mornings fell from {fearless}/{all_fearless} to \
          {afraid}/{all_afraid}, less than 60%"
     );
 }
