@@ -948,10 +948,14 @@ fn daily(w: &mut World) {
         // twice as readily.
         let weakened = crate::cascade::weak_now(w, a);
         let sickness = if weakened { sickness * 2.0 } else { sickness };
+        // Caught only from someone on the same level with no wall between (#1454).
         let near = sick
             .iter()
             .filter(|(p, k)| {
-                p.dist(a.pos) <= 8 && (cold || ill_wind || *k == K::Fever) && !a.immune.contains(k)
+                p.dist(a.pos) <= 8
+                    && (cold || ill_wind || *k == K::Fever)
+                    && !a.immune.contains(k)
+                    && crate::mind::perception::line_of_sight(&w.grid, a.pos, *p)
             })
             .min_by_key(|(p, _)| p.dist(a.pos))
             .map(|x| x.1);

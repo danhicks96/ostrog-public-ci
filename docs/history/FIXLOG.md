@@ -9,6 +9,18 @@ generation is tried as for any other unreadable save.
 
 `a_save_naming_an_unknown_recipe_is_refused` writes a good and a bad save and
 reads both back.
+## 2026-12-16 — A fever no longer passes through walls and floors (#1454)
+
+The daily contagion roll chose the sick close by on distance alone, so a
+cough or a fever passed through a solid wall, or from one level to the next.
+A person now catches it only from someone on the same level with no solid
+tile on the sight line between them, within eight tiles as before. Shut
+doors block it as walls do. Sickness from the unburied dead still goes by
+distance.
+
+`a_fever_does_not_pass_through_walls_or_floors` runs the daily pass in 64
+worlds: the fever still passes in one room, and never through the wall or
+the floor.
 
 ## 2026-12-16 — The soak refuses the peoples the wizard refuses (#1462)
 
