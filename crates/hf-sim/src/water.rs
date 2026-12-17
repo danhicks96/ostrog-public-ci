@@ -7,7 +7,7 @@
 //! a hearth, where snow and ice are melted to drink.
 
 use crate::ids::TilePos;
-use crate::structures::StructureKind;
+use crate::structures::{Structure, StructureKind};
 use crate::World;
 use rand::Rng;
 
@@ -109,6 +109,12 @@ pub fn frozen(w: &World) -> bool {
     w.weather.temperature_c < ICE_C
 }
 
+/// Check the source again on arrival. A dry place to stand is not enough
+/// to melt snow when the fire has gone out or water has reached it.
+fn melts_snow(w: &World, s: &Structure) -> bool {
+    s.kind == StructureKind::Hearth && frozen(w) && s.hearth_status(&w.grid).is_ok()
+}
+
 /// Whether the water at `p` is iced over (#268): a tarn on the heights freezes in a cold
 /// the valley floor does not.
 pub fn frozen_at(w: &World, p: TilePos) -> bool {
@@ -168,11 +174,7 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
     }
     // Frozen over, a hearth melts snow and ice (#433): what anyone does in a hard winter.
     if frozen(w) {
-        for s in w
-            .structures
-            .iter()
-            .filter(|s| s.kind == StructureKind::Hearth && s.progress >= 1.0)
-        {
+        for s in w.structures.iter().filter(|s| melts_snow(w, s)) {
             let d = s.pos.dist(near);
             if d <= radius {
                 // A hearth can serve the people below it even if the ledge
@@ -369,9 +371,8 @@ pub fn can_drink_at(w: &World, at: TilePos) -> bool {
                         }))
             })
     }) || w.structures.iter().any(|s| {
-        s.progress >= 1.0
+        ((s.kind == StructureKind::Well && s.progress >= 1.0) || melts_snow(w, s))
             && reaches(at, s.pos)
-            && (s.kind == StructureKind::Well || (s.kind == StructureKind::Hearth && frozen(w)))
     })
 }
 
@@ -391,15 +392,18 @@ pub(crate) fn drink_from(w: &mut World, i: usize, source: DrinkSource) -> bool {
     if !reaches(w.agents[i].pos, p) {
         return false;
     }
-    let finished = |kind| {
-        w.structures
-            .iter()
-            .any(|s| s.pos == p && s.kind == kind && s.progress >= 1.0)
-    };
     let open_water = match source {
         DrinkSource::OpenWater(_) if w.grid.in_bounds(p) && fresh(w, p) => Some(p),
-        DrinkSource::Well(_) if finished(StructureKind::Well) => None,
-        DrinkSource::Hearth(_) if frozen(w) && finished(StructureKind::Hearth) => None,
+        DrinkSource::Well(_)
+            if w.structures
+                .iter()
+                .any(|s| s.pos == p && s.kind == StructureKind::Well && s.progress >= 1.0) =>
+        {
+            None
+        }
+        DrinkSource::Hearth(_) if w.structures.iter().any(|s| s.pos == p && melts_snow(w, s)) => {
+            None
+        }
         DrinkSource::Barrel { community, .. } => {
             let Some(k) = w.communities.iter().position(|c| {
                 c.id == community && !c.dissolved && c.water > 0 && barrel(w, c.home) == Some(p)
