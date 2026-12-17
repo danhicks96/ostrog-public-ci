@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-17 — Kin away from the valley grieve when they come home (OST-227, #313)
+
+A death was grieved only by kin on the map at that moment. A partner, child or
+parent on a journey, with a caravan, carried off or gone below took no loss from
+it, then or later, and a widowed traveller could pair again the next morning.
+The death is now held for them, and a new `homecoming` stage, run after those
+that bring people back, grieves for it by the same code as for those at home:
+the bereavement, the thoughts, the memory and the feeling. The loss counts from
+the day they are home. A save with a death waiting differs in its digest; older
+saves load with none, so a death missed before this stays missed.
+
+`tests/away_grief.rs` takes each way home in turn, checks that late grief
+matches grief at home, and saves and loads a death not yet heard.
+
 ## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
 
 A save's hashes show only that its files match each other. One whose craft

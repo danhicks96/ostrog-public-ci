@@ -144,6 +144,11 @@ pub struct Agent {
     /// Losses still weighing on them (OST-215); see `mind::bereavement`.
     #[serde(default)]
     pub bereaved: Vec<crate::mind::bereavement::Bereavement>,
+    /// Kin who died while this person was off the map (OST-227), as (who, tie, the `Died` row),
+    /// oldest first: grieved once they are back (`systems::strain::come_home`). Not written
+    /// while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unheard: Vec<(AgentId, crate::mind::bereavement::Tie, crate::ids::EventId)>,
     /// What they are reaching for (OST-324); see `aims`.
     #[serde(default)]
     pub aims: crate::aims::Aims,

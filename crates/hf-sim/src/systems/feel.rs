@@ -44,6 +44,14 @@ fn feel(w: &mut World, i: usize, k: F, about: Option<AgentId>, s: f32, src: crat
     w.agents[i].feelings.feel(k, about, s * g, tick, Some(src));
 }
 
+/// Grief at a death in one who held the dead dear, the more the dearer.
+pub(crate) fn grieve(w: &mut World, k: usize, dead: AgentId, src: crate::ids::EventId) {
+    let o = w.agents[k].opinion_of(dead);
+    if o > 0.3 {
+        feel(w, k, F::Grief, Some(dead), 0.3 + 0.5 * o, src);
+    }
+}
+
 pub fn observe(w: &mut World) {
     let evs: Vec<crate::events::Event> = w.last_events.clone();
     let slain = std::mem::take(&mut w.slain_beasts);
@@ -71,13 +79,10 @@ pub fn observe(w: &mut World) {
             EventKind::Died { agent, .. } => {
                 // Grief in those who held them dear; a little fear in those who saw.
                 let dead = *agent;
-                let mourners: Vec<(usize, f32)> = (0..w.agents.len())
-                    .filter(|&k| w.agents[k].alive && w.agents[k].id != dead)
-                    .map(|k| (k, w.agents[k].opinion_of(dead)))
-                    .filter(|(_, o)| *o > 0.3)
-                    .collect();
-                for (k, o) in mourners {
-                    feel(w, k, F::Grief, Some(dead), 0.3 + 0.5 * o, e.id);
+                for k in 0..w.agents.len() {
+                    if w.agents[k].alive && w.agents[k].id != dead {
+                        grieve(w, k, dead, e.id);
+                    }
                 }
                 if let Some(p) = at {
                     for k in seen_near(w, p, 8) {

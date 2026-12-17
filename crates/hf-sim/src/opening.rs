@@ -484,6 +484,7 @@ impl Identity {
             last_sleep: tick,
             last_bed: None,
             bereaved: Vec::new(),
+            unheard: Vec::new(),
             aims: Default::default(),
             intent: Default::default(),
             experience: Default::default(),
