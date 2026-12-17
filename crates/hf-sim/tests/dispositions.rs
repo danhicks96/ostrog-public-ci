@@ -124,6 +124,63 @@ fn circumstances_change_the_same_persons_work_and_wander_weights() {
 }
 
 #[test]
+fn rhythm_shows_as_a_surface_trait() {
+    let (mut w, i) = person();
+    let a = &mut w.agents[i];
+    a.dispositions = Some(Dispositions::default());
+    a.mood = 0.0;
+    let mut rhythm = a.rhythm.take().unwrap();
+    assert!(a.surface_traits().is_empty());
+    for (offset, label) in [
+        (-2.0, Some("early riser")),
+        (-1.0, Some("early riser")),
+        (-0.99, None),
+        (0.0, None),
+        (0.99, None),
+        (1.0, Some("keeps late")),
+        (1.5, Some("keeps late")),
+    ] {
+        rhythm.offset_h = offset;
+        a.rhythm = Some(rhythm);
+        let terms = a.surface_traits();
+        assert_eq!(terms.len(), usize::from(label.is_some()), "offset {offset}");
+        if let Some(text) = label {
+            assert_eq!(terms[0].label, text);
+            assert_eq!(terms[0].salience, offset.abs() / 2.0);
+        }
+    }
+    // A tie uses the existing alphabetical rule. Less prominent labels
+    // give way, even when that means losing the sleep label itself.
+    a.dispositions = Some(Dispositions {
+        sociability: 1.0,
+        industry: 1.0,
+        curiosity: 1.0,
+        caution: 1.0,
+        warmth: 1.0,
+        ..Dispositions::default()
+    });
+    assert_eq!(a.surface_traits().len(), 5);
+    assert!(!a.surface_traits().iter().any(|t| t.label == "keeps late"));
+    rhythm.offset_h = -2.0;
+    a.rhythm = Some(rhythm);
+    let names: Vec<_> = a.surface_traits().iter().map(|t| t.label).collect();
+    assert_eq!(
+        names,
+        [
+            "cautious",
+            "curious",
+            "early riser",
+            "industrious",
+            "sociable"
+        ]
+    );
+    // The daytime rest of nocturnal people has no personal shift.
+    a.kind = None;
+    a.people = hf_sim::species::by_key("grisk").unwrap();
+    assert!(!a.surface_traits().iter().any(|t| t.label == "early riser"));
+}
+
+#[test]
 fn surface_is_salience_ordered_capped_and_legacy_saves_keep_their_traits() {
     let (mut w, i) = person();
     let a = &mut w.agents[i];

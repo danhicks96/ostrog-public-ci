@@ -1383,7 +1383,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4482 strings (click to open)</summary>
+<details><summary>4484 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3230,24 +3230,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/conscience.rs:54 | hurt |
 | mind/conscience.rs:55 | sick |
 | mind/conscience.rs:56 | grieving |
-| mind/dispositions.rs:86 | sociable |
-| mind/dispositions.rs:86 | solitary |
-| mind/dispositions.rs:87 | industrious |
-| mind/dispositions.rs:87 | easygoing |
-| mind/dispositions.rs:88 | curious |
-| mind/dispositions.rs:88 | settled |
-| mind/dispositions.rs:89 | cautious |
-| mind/dispositions.rs:89 | bold |
-| mind/dispositions.rs:90 | warm |
-| mind/dispositions.rs:90 | reserved |
-| mind/dispositions.rs:91 | cheerful |
-| mind/dispositions.rs:91 | downcast |
-| mind/dispositions.rs:92 | orderly |
-| mind/dispositions.rs:92 | flexible |
-| mind/dispositions.rs:93 | self-reliant |
-| mind/dispositions.rs:93 | communal |
-| mind/dispositions.rs:111 | irritable |
-| mind/dispositions.rs:117 | exhausted |
+| mind/dispositions.rs:97 | sociable |
+| mind/dispositions.rs:97 | solitary |
+| mind/dispositions.rs:98 | industrious |
+| mind/dispositions.rs:98 | easygoing |
+| mind/dispositions.rs:99 | curious |
+| mind/dispositions.rs:99 | settled |
+| mind/dispositions.rs:100 | cautious |
+| mind/dispositions.rs:100 | bold |
+| mind/dispositions.rs:101 | warm |
+| mind/dispositions.rs:101 | reserved |
+| mind/dispositions.rs:102 | cheerful |
+| mind/dispositions.rs:102 | downcast |
+| mind/dispositions.rs:103 | orderly |
+| mind/dispositions.rs:103 | flexible |
+| mind/dispositions.rs:104 | self-reliant |
+| mind/dispositions.rs:104 | communal |
+| mind/dispositions.rs:122 | irritable |
+| mind/dispositions.rs:128 | exhausted |
+| mind/dispositions.rs:136 | early riser |
+| mind/dispositions.rs:138 | keeps late |
 | mind/fears.rs:34 | the ice |
 | mind/fears.rs:35 | deep water |
 | mind/fears.rs:36 | the dark |
