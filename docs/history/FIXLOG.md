@@ -18,6 +18,35 @@ each able adult. The hunger a traveller comes home with is still a flat cost.
 one day out and three days out and counts what is left.
 `a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
 packed with plenty, a little and nothing to spare.
+## 2026-12-17 — Keep the bench-versus-store mobility test independent of recipe skills
+
+- Symptom: after merging `main` (`0da550fa`) into #1415 (`4afbbb5f`),
+  `bodies::a_lame_forager_takes_bench_work_instead` failed on the healthy row
+  (`injured=false, hunger=0.7, distance=30` chose `"work"` instead of
+  `"stock_the_store"`).
+- Cause: #1191 (OST-1512) changed `Cook | Craft(_)` bench fit in
+  `systems/decide.rs` from `0.6 + Construction/20` to
+  `0.6 + skill_for(kind)/20`, matching the skill used to do the work. The
+  seed-195 `arrive_party` agent rolled `Crafting = 4.25` against
+  `Construction = 0.72` (`techniques.learn(Carpentry)` does not change
+  `skills`), raising plank bench fit from `0.636` to `0.813`. For a healthy
+  agent `trip_effort` is `1.0`, so the mobility discount was not active and
+  bench work (`0.4916`) beat stocking the store (`0.4499`) regardless of
+  mobility.
+- Fix: reset the fixture agent's skills (`a.skills = Default::default()`) so
+  bench fit and forage skill are pinned to zero and do not depend on arrival
+  rolls or on which skill a recipe declares. Expectations are unchanged:
+  healthy agents take the 30-tile store trip (`stock_the_store` base `0.4114`
+  vs `work` `0.3629`), half-mobile agents take the bench (`0.3629` vs
+  discounted `0.1646`), meals at hunger 0.3 keep full base (`1.2096`), and a
+  2-tile trip wins for both. No simulation behaviour changes.
+- Guard: `cargo test -p hf-sim --test bodies -- --test-threads=4` (10 passed)
+  and `cargo test -p hf-sim --test crafts -- --test-threads=4` (12 passed);
+  `cargo check -p hf-sim --all-targets` and `cargo clippy -p hf-sim
+  --all-targets -- -D warnings` clean. Mutation check: disabling the discount
+  for impaired walkers (`moving > 0.0` in `trip_effort`) fails the test at
+  `injured=true, hunger=0.7, distance=30` (`"stock_the_store"` vs `"work"`).
+
 ## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
 
 `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran

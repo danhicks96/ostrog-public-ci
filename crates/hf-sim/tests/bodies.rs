@@ -348,6 +348,8 @@ fn a_lame_forager_takes_bench_work_instead() {
     a.needs.warmth = 1.0;
     a.needs.social = 1.0;
     a.knowledge = Default::default();
+    // Zeroed skills keep bench fit and forage skill equal regardless of arrival rolls (#1191).
+    a.skills = Default::default();
     a.techniques
         .learn(Technique::Carpentry, Learned::Taught, 0.8, at);
     a.knowledge.note(
