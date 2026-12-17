@@ -189,3 +189,23 @@ fn no_two_places_or_people_share_a_name() {
         assert!(seen.insert(n.clone()), "{n} is given twice");
     }
 }
+
+/// #1450: a widow or widower kept the dead as their partner and never married again.
+#[test]
+fn the_widowed_can_marry_again() {
+    let again: usize = (1u64..=8)
+        .map(|seed| {
+            let m = realm::generate(seed, &RealmParams::default());
+            let (_, events) = sites::run(seed, &m, 800);
+            let mut weddings: BTreeMap<u32, u32> = BTreeMap::new();
+            for e in &events {
+                if let RealmEventKind::Married { a, b, .. } = e.kind {
+                    *weddings.entry(a).or_default() += 1;
+                    *weddings.entry(b).or_default() += 1;
+                }
+            }
+            weddings.values().filter(|&&n| n > 1).count()
+        })
+        .sum();
+    assert!(again > 0, "nobody married twice across eight histories");
+}

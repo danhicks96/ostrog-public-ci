@@ -226,6 +226,7 @@ var summary_panel: PanelContainer
 var history_panel := HistoryPanel.new()
 ## The valley's ending (C60): shown once, when nobody of any community is left in it.
 var ending_shown := false
+var sim_failure_shown := false
 var ending_accum := 0.0
 ## The Legends browser (L): the world map at a year, and pages about the world's peoples,
 ## settlements, figures and realms with links between them (view::legends).
@@ -3383,6 +3384,7 @@ func _process(d: float) -> void:
 	if timelapse_recording and Timelapse.sample_due(sim.tick(), timelapse_next_tick):
 		_capture_timelapse()
 	_push_feed(sim.drain_feed())
+	_check_sim_failure()
 	# After drain_feed, which collects a finished batch, so the tick is the newest (OST-861).
 	_observe_dawn_letters()
 	if save_at_end == "":
@@ -3436,6 +3438,21 @@ func _process(d: float) -> void:
 	if fav_accum >= 0.5 and panels.is_open(&"favourites") and not _favourite_button_held():
 		fav_accum = 0.0
 		_refresh_favourites()
+
+## The sim stopped for good: pause and say so, once. Loading a save replaces the world.
+func _check_sim_failure() -> void:
+	var why: String = sim.sim_failure()
+	if why == "":
+		sim_failure_shown = false
+		return
+	if sim_failure_shown:
+		return
+	sim_failure_shown = true
+	speed_idx = 0
+	_set_world_only(false)
+	summary_box.text = "[b]The simulation has stopped.[/b]\n\nWhat happened: %s. Nothing more will happen in this region, and it cannot be saved. Press F9 to load your manual save, or quit and reopen to return to your last autosave. [Esc] to close." % why.replace("[", "[lb]")
+	panels.open(&"summary")
+	printerr("SIM_STOPPED %s" % why)
 
 ## The live list recreates its rows. Leave the pressed button in the tree until its
 ## action can finish on release, even if a refresh becomes due during the click.

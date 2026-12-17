@@ -206,17 +206,14 @@ pub fn step(realm: &mut Realm, size: usize, first: usize, out: &mut Vec<RealmEve
                 .copied()
                 .filter(|&f| (18..46).contains(&realm.figures[f as usize].age(year)))
                 .filter(|&f| {
-                    realm.figures[f as usize]
-                        .partner
+                    living_partner(&realm.figures, f)
                         .is_none_or(|o| crate::species::fertile(species(f), species(o)))
                 })
                 .min_by_key(|&f| (r.gen::<u32>(), f))
         });
         // The other parent, their partner while living; the child is one parent's people
         // whole, drawn even (decision 1).
-        let other = parent
-            .and_then(|f| realm.figures[f as usize].partner)
-            .filter(|&o| realm.figures[o as usize].alive());
+        let other = parent.and_then(|f| living_partner(&realm.figures, f));
         if let (Some(f), Some(o)) = (parent, other) {
             let (pf, po) = (
                 realm.figures[f as usize].people,
@@ -267,6 +264,14 @@ pub fn step(realm: &mut Realm, size: usize, first: usize, out: &mut Vec<RealmEve
         );
     }
     polities(realm, size, &this_year, &mut at, out);
+}
+
+/// A figure's partner while that partner lives. Deaths leave the record of who was married to
+/// whom, so anything that asks whether someone is still married asks here (#1450).
+pub(super) fn living_partner(figures: &[Figure], f: u32) -> Option<u32> {
+    figures[f as usize]
+        .partner
+        .filter(|&o| figures[o as usize].alive())
 }
 
 const HOMELESS: &str = "lost when their home emptied";

@@ -962,6 +962,17 @@ func test_sim_thread_steps_the_same_world_and_saves_exactly() -> void:
 	b.free()
 	c.free()
 
+# FIXLOG 2026-12-16 (#1461): the two ways into a world pick the same three from the same list.
+func test_both_openings_read_chosen_slots_alike() -> void:
+	var chosen := PackedInt64Array([10, -1, 3])
+	var a := SimHost.new()
+	var b := SimHost.new()
+	check(a.opening(5, chosen, PackedInt64Array([]), "steady") == "", "the quick opening")
+	check(b.begin({"seed": 5, "chosen": chosen, "deity": "steady"}) == "", "the wizard's opening")
+	check(a.state_digest() == b.state_digest(), "both pick the same survivors")
+	a.free()
+	b.free()
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		failed += 1
@@ -2717,6 +2728,24 @@ func test_save_worker_reports_a_failed_write_once() -> void:
 		check(st.begins_with("save failed"), "report the worker failure, not success")
 		check(sim.save_status() == "", "consume a terminal status only once")
 		DirAccess.remove_absolute(path + ".tmp")
+	sim.free()
+
+# FIXLOG 2026-12-16 (#1460): a load right behind a save waits for the write instead of reading
+# the copy before it.
+func test_load_waits_for_the_save_being_written() -> void:
+	var path := ProjectSettings.globalize_path("user://gd_test_1460-%d.hfsave" % Time.get_ticks_usec())
+	var sim := SimHost.new()
+	sim.set_threaded(false)
+	sim.stage_demo(41)
+	check(sim.save_to(path), "the first write starts")
+	check(sim.load_from(path) == "", "a load right behind the first write finds it")
+	check(sim.save_status() == "ok", "the first write's outcome is still reported")
+	sim.step(240)
+	var newer: int = sim.tick()
+	check(sim.save_to(path), "the second write starts")
+	check(sim.load_from(path) == "", "a load right behind the second write")
+	check(sim.tick() == newer, "the newer save, not the one before it: %d and %d" % [sim.tick(), newer])
+	check(sim.save_status() == "ok", "the second write's outcome is still reported")
 	sim.free()
 
 # A recovery must follow the same capture boundary as a manual load.
