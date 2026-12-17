@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-16 — A party eats its rations on the road (#1451)
+
+Only a stranded party ate. On an ordinary out-and-back `travel_day` never
+touched the rations, so they were set down at home whole however far the
+party had walked. Each outbound and returning day now takes one meal a head
+from them, the rate a stranded party already eats at. The two days at the
+site take none, and goods are still eaten only when stranded.
+
+A party packed two meals a head for any distance, and only when home could
+spare them all. Eaten on the road, those would run out after two days and
+leave longer trips lost far more often, so a party now packs a meal a head
+for each day out and back, or as much of that as is spare beyond a meal for
+each able adult. The hunger a traveller comes home with is still a flat cost.
+
+`a_party_eats_its_rations_on_the_road` in `tests/expedition.rs` sends a party
+one day out and three days out and counts what is left.
+`a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
+packed with plenty, a little and nothing to spare.
 ## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
 
 `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran
@@ -732,6 +750,14 @@ original text because the lost breakdown cannot be reconstructed.
 See `cascade` for reversed stacks, two wet stores, dry stock, the visible
 line, ledger totals and a saved history across the loss. Fast water carrying
 things away and the protection of keepsakes from rot are separate checks.
+
+## 2026-12-15 — Name especially early or late mornings (#422)
+
+The inspection panel left a person's sleep rhythm out of their traits. Give
+“early riser” or “keeps late” a place in the same ranked list when their
+usual morning shifts by an hour or more. Stronger traits can still fill
+all five places. Keep the old descriptions for people without a personal
+shift, including those on the fixed nocturnal schedule.
 
 ## 2026-12-15 — Follow a recorded story across several lives (#1185)
 

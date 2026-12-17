@@ -1383,7 +1383,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4486 strings (click to open)</summary>
+<details><summary>4488 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3230,24 +3230,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/conscience.rs:54 | hurt |
 | mind/conscience.rs:55 | sick |
 | mind/conscience.rs:56 | grieving |
-| mind/dispositions.rs:86 | sociable |
-| mind/dispositions.rs:86 | solitary |
-| mind/dispositions.rs:87 | industrious |
-| mind/dispositions.rs:87 | easygoing |
-| mind/dispositions.rs:88 | curious |
-| mind/dispositions.rs:88 | settled |
-| mind/dispositions.rs:89 | cautious |
-| mind/dispositions.rs:89 | bold |
-| mind/dispositions.rs:90 | warm |
-| mind/dispositions.rs:90 | reserved |
-| mind/dispositions.rs:91 | cheerful |
-| mind/dispositions.rs:91 | downcast |
-| mind/dispositions.rs:92 | orderly |
-| mind/dispositions.rs:92 | flexible |
-| mind/dispositions.rs:93 | self-reliant |
-| mind/dispositions.rs:93 | communal |
-| mind/dispositions.rs:111 | irritable |
-| mind/dispositions.rs:117 | exhausted |
+| mind/dispositions.rs:97 | sociable |
+| mind/dispositions.rs:97 | solitary |
+| mind/dispositions.rs:98 | industrious |
+| mind/dispositions.rs:98 | easygoing |
+| mind/dispositions.rs:99 | curious |
+| mind/dispositions.rs:99 | settled |
+| mind/dispositions.rs:100 | cautious |
+| mind/dispositions.rs:100 | bold |
+| mind/dispositions.rs:101 | warm |
+| mind/dispositions.rs:101 | reserved |
+| mind/dispositions.rs:102 | cheerful |
+| mind/dispositions.rs:102 | downcast |
+| mind/dispositions.rs:103 | orderly |
+| mind/dispositions.rs:103 | flexible |
+| mind/dispositions.rs:104 | self-reliant |
+| mind/dispositions.rs:104 | communal |
+| mind/dispositions.rs:122 | irritable |
+| mind/dispositions.rs:128 | exhausted |
+| mind/dispositions.rs:136 | early riser |
+| mind/dispositions.rs:138 | keeps late |
 | mind/fears.rs:34 | the ice |
 | mind/fears.rs:35 | deep water |
 | mind/fears.rs:36 | the dark |
@@ -3966,32 +3968,32 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:4254 | arrival urge |
 | systems/decide.rs:4259 | leisure weight |
 | systems/decide.rs:4268 | nothing |
-| systems/expedition.rs:191 | to trade {} at {} |
-| systems/expedition.rs:193 | to find {} |
-| systems/expedition.rs:194 | to fetch {} from {} |
-| systems/expedition.rs:211 | set out {label} |
-| systems/expedition.rs:289 | nobody came to the gathering; the journey was given up |
-| systems/expedition.rs:293 | returned |
-| systems/expedition.rs:345 | home, day |
-| systems/expedition.rs:345 | day |
-| systems/expedition.rs:356 | {} {}: robbed on the road, lost {} {} |
-| systems/expedition.rs:364 | {} {}: waylaid, but had nothing to take |
-| systems/expedition.rs:373 | {} {}: a fall on bad ground hurt {} |
-| systems/expedition.rs:379 | {} {}: lost the way in fog |
-| systems/expedition.rs:390 | day {}: {} was lost on the road |
-| systems/expedition.rs:429 | {} {}: {} gathered {} {} by the way |
-| systems/expedition.rs:473 | at {}: nothing left to trade |
-| systems/expedition.rs:517 | at {}: traded {} {} for {} |
-| systems/expedition.rs:522 | nothing |
-| systems/expedition.rs:538 | reached {}, a {}: they have {} |
-| systems/expedition.rs:559 | found the road again |
-| systems/expedition.rs:569 | no food and no road; nothing more was heard |
-| systems/expedition.rs:645 | lost on the road |
-| systems/expedition.rs:687 | caravan |
-| systems/expedition.rs:713 | lost |
-| systems/expedition.rs:713 | robbed |
-| systems/expedition.rs:713 | hurt |
-| systems/expedition.rs:744 | the road to {site_name} |
+| systems/expedition.rs:193 | to trade {} at {} |
+| systems/expedition.rs:195 | to find {} |
+| systems/expedition.rs:196 | to fetch {} from {} |
+| systems/expedition.rs:213 | set out {label} |
+| systems/expedition.rs:291 | nobody came to the gathering; the journey was given up |
+| systems/expedition.rs:295 | returned |
+| systems/expedition.rs:347 | home, day |
+| systems/expedition.rs:347 | day |
+| systems/expedition.rs:358 | {} {}: robbed on the road, lost {} {} |
+| systems/expedition.rs:366 | {} {}: waylaid, but had nothing to take |
+| systems/expedition.rs:375 | {} {}: a fall on bad ground hurt {} |
+| systems/expedition.rs:381 | {} {}: lost the way in fog |
+| systems/expedition.rs:392 | day {}: {} was lost on the road |
+| systems/expedition.rs:431 | {} {}: {} gathered {} {} by the way |
+| systems/expedition.rs:478 | at {}: nothing left to trade |
+| systems/expedition.rs:522 | at {}: traded {} {} for {} |
+| systems/expedition.rs:527 | nothing |
+| systems/expedition.rs:543 | reached {}, a {}: they have {} |
+| systems/expedition.rs:564 | found the road again |
+| systems/expedition.rs:574 | no food and no road; nothing more was heard |
+| systems/expedition.rs:650 | lost on the road |
+| systems/expedition.rs:692 | caravan |
+| systems/expedition.rs:718 | lost |
+| systems/expedition.rs:718 | robbed |
+| systems/expedition.rs:718 | hurt |
+| systems/expedition.rs:749 | the road to {site_name} |
 | systems/feel.rs:287 | born |
 | systems/feel.rs:287 | joined |
 | systems/feel.rs:287 | recovered |
