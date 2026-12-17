@@ -3762,17 +3762,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/conscience.rs:69 | {name} was {} all along |
 | systems/conscience.rs:72 | told themselves {name} had it coming |
 | systems/conscience.rs:74 | {name} was {}, but they would not own the quarrel |
-| systems/crafts.rs:121 | worked out by trying |
-| systems/crafts.rs:158 | does not trust {teacher_name} |
-| systems/crafts.rs:165 | remembers {teacher_name} too well |
-| systems/crafts.rs:168 | would rather not be tied to a bench |
-| systems/crafts.rs:171 | will not work beside {teacher_name} all day |
-| systems/crafts.rs:241 | dead |
-| systems/crafts.rs:246 | gone to {} |
-| systems/crafts.rs:248 | gone from the region |
-| systems/crafts.rs:251 | gone |
-| systems/crafts.rs:365 | refused to learn {} from {} |
-| systems/crafts.rs:373 | taught by {} |
+| systems/crafts.rs:132 | worked out by trying |
+| systems/crafts.rs:169 | does not trust {teacher_name} |
+| systems/crafts.rs:176 | remembers {teacher_name} too well |
+| systems/crafts.rs:179 | would rather not be tied to a bench |
+| systems/crafts.rs:182 | will not work beside {teacher_name} all day |
+| systems/crafts.rs:252 | dead |
+| systems/crafts.rs:257 | gone to {} |
+| systems/crafts.rs:259 | gone from the region |
+| systems/crafts.rs:262 | gone |
+| systems/crafts.rs:376 | refused to learn {} from {} |
+| systems/crafts.rs:384 | taught by {} |
 | systems/culture.rs:199 | how their people tell it: {telling} |
 | systems/culture.rs:291 | one who is gone |
 | systems/culture.rs:321 | how {dname} {said} |
