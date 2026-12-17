@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-17 — A chronicle write that failed is finished before the next step
+
+The world advances before its events are written to the chronicle. When that
+write failed - a save that turned read-only mid-tick, for instance - the next
+`Session::step` simulated the following tick and overwrote `last_events`, losing
+the interrupted tick's ordinary history rows for good: against a control that
+kept event ids [1, 2, 3], a recovered run kept [1, 3]. `Session::step` now
+finishes the unwritten batch first, without touching the world or the clock, and
+only steps again when nothing is unwritten. `crates/hf-sim/tests/chronicle_retry.rs`
+fails one write with `PRAGMA query_only = ON`, recovers, and compares event ids,
+world tick, digest and a save round trip with a clean control.
+
 ## 2026-12-17 — A made limb needs an awake carpenter and the community's own wood (#1453)
 
 The morning `limbs` pass fitted a wooden limb whenever someone of the patient's
