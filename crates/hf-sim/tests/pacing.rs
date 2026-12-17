@@ -146,52 +146,58 @@ fn deity_run(engine: Engine, seed: u64) -> BTreeSet<(Trigger, Lever, bool, i32)>
 
 #[test]
 fn hask_presses_plenty_and_lets_go_of_the_broken() {
-    let mut w = opened(7, Engine::Relentless);
-    let home = w.communities[0].home;
-    // Plenty that lasts: enough for a growing village for weeks.
-    w.drop_item(ItemKind::Meal, 900, home);
-    let mut ev = Vec::new();
-    let mut pressed = false;
-    for _ in 0..12 {
-        // Plenty is about food and mood, not company: keep the village's social need topped up
-        // so a Lonely thought (OST-1101) does not push strain over the plenty gate.
+    // One untreated illness (a flux from foul water lingers for days) holds `plenty` off for a
+    // whole 12-day window on a single seed, depending on which way the valley's hauls fell
+    // (OST-1547 shifted seed 7 onto one, and later main shifts off it). As in
+    // `troubles_overlap_and_then_ease`, run a small pool of seeds whose courses stay fed; every
+    // one of them must still be pressed in plenty and let go of once broken.
+    each_seed(&[3, 7, 19, 29], |seed| {
+        let mut w = opened(seed, Engine::Relentless);
+        let home = w.communities[0].home;
+        // Plenty that lasts: enough for a growing village for weeks.
+        w.drop_item(ItemKind::Meal, 900, home);
+        let mut ev = Vec::new();
+        let mut pressed = false;
+        for _ in 0..12 {
+            // Plenty is about food and mood, not company: keep the village's social need topped up
+            // so a Lonely thought (OST-1101) does not push strain over the plenty gate.
+            for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {
+                a.needs.social = 1.0;
+            }
+            run(&mut w, 1, &mut ev);
+            if w.deity_answers.iter().any(|a| {
+                a.trigger == Trigger::Plenty && a.lever == Lever::Harvest && a.strength < 1.0
+            }) {
+                pressed = true;
+                break;
+            }
+        }
+        assert!(pressed, "seed {seed}: a settlement with plenty is tested");
+        // Now break it: everyone sick and starving.
         for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {
-            a.needs.social = 1.0;
+            a.needs.hunger = 0.05;
+            a.body.illness = Some(hf_sim::body::Illness {
+                severity: 0.5,
+                since: 0,
+                kind: Default::default(),
+                treated: None,
+            });
         }
-        run(&mut w, 1, &mut ev);
-        if w.deity_answers
-            .iter()
-            .any(|a| a.trigger == Trigger::Plenty && a.lever == Lever::Harvest && a.strength < 1.0)
-        {
-            pressed = true;
-            break;
-        }
-    }
-    assert!(pressed, "a settlement with plenty is tested");
-    // Now break it: everyone sick and starving.
-    for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {
-        a.needs.hunger = 0.05;
-        a.body.illness = Some(hf_sim::body::Illness {
-            severity: 0.5,
-            since: 0,
-            kind: Default::default(),
-            treated: None,
-        });
-    }
-    w.items.retain(|it| !it.kind.is_food());
-    // And nothing to gather: since #415 people with nothing in store go out and gather at once,
-    // and a valley with its bushes in fruit was no longer broken for long enough to count.
-    w.plants.retain(|p| !p.kind.yields_food());
-    // Two hard days must be seen before the deity lets go; how many days into the run the first
-    // falls depends on the path the valley took here, so give it room (OST-549).
-    run(&mut w, 5, &mut ev);
-    let now = w.meta.tick;
-    assert!(
-        !w.deity_answers
-            .iter()
-            .any(|a| a.trigger == Trigger::Plenty && a.until > now),
-        "the pressure lifts when the settlement is broken"
-    );
+        w.items.retain(|it| !it.kind.is_food());
+        // And nothing to gather: since #415 people with nothing in store go out and gather at once,
+        // and a valley with its bushes in fruit was no longer broken for long enough to count.
+        w.plants.retain(|p| !p.kind.yields_food());
+        // Two hard days must be seen before the deity lets go; how many days into the run the first
+        // falls depends on the path the valley took here, so give it room (OST-549).
+        run(&mut w, 5, &mut ev);
+        let now = w.meta.tick;
+        assert!(
+            !w.deity_answers
+                .iter()
+                .any(|a| a.trigger == Trigger::Plenty && a.until > now),
+            "seed {seed}: the pressure lifts when the settlement is broken"
+        );
+    });
 }
 
 fn troubles_run(seed: u64) -> (Vec<(Event, String)>, World) {

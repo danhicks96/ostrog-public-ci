@@ -415,6 +415,19 @@ splits and save/reload, zero accepted units with a later valid action, legacy
 plans without a pickup, a lost picked load, and unrelated cargo still carried
 after rejection.
 
+Test follow-up after rebasing onto main: `tests/building.rs::a_house_goes_up_in_stages`
+and `a_fallen_roof_is_mended` now give the first roof 12 days, not 8, as in `463749b1`.
+Delivering the picked-up lot changes what a hauler already carrying foraged food puts
+into the store (the hauled lot, not the snack in hand), which shifts seed 7's course:
+its first house roofs at day 8.08, just past the old cutoff (seeds 3 and 11 roof at
+days 5.3 and 3.3). No drop misfired and the remaining roof orders stayed plannable;
+blocking roof orders still fails `a_house_goes_up_in_stages`, and every stage, open-sky
+and note assertion is unchanged. `tests/pacing.rs::hask_presses_plenty_and_lets_go_of_the_broken`
+now runs a pool of four seeds (3, 7, 19, 29) through `each_seed`, as
+`troubles_overlap_and_then_ease` does: one untreated flux from foul water can hold
+`plenty` off for a whole 12-day window on a single seed. Every seed in the pool must
+still be pressed in plenty within 12 days and let go of within 5 days of breaking.
+
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
 A valley emptied of every community kept the last major event of the world
