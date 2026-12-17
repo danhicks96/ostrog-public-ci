@@ -1,5 +1,30 @@
 # Fix log
 
+## 2026-12-17 — Fade memories by the day, not by the nap (OST-240, #355)
+
+Every wake settled the day's memories and took 3% from every long memory, so
+someone who slept in four pieces forgot four times as fast as someone who
+slept once. From a strength of 0.4850, one sleep left 0.4705 and four naps
+left 0.4294. A wake now takes its share of that 3% by the time since the last
+wake, and never more than the whole of it: a wake a day or more after the last
+takes exactly 3%, as before. One 8-hour sleep and four 2-hour sleeps a day
+now leave the same strength. Anyone who wakes a day or more apart fades as
+before, the first night included, and so does anyone away for days with no
+sleep in between (a journey, a captivity). A save from before this change
+takes one night's decay at the next wake and keeps time from there.
+
+Only decay is changed. Merging, the six-memory cap, the 0.05 weight floor,
+reinforcement and the drift of a memory's valence still run at every wake, so
+naps still differ there. Saves differ once a wake has happened (the decay time
+is saved), and later play differs wherever someone wakes less than a day after
+the last wake.
+
+`memories_fade_by_the_day_not_by_the_sleep` wakes one person through `rise`
+once a day and another four times, 2 hours each, and finds the same strength;
+`days_away_cost_one_night_not_one_for_each` finds that a gap of 1, 2, 12 or 120
+days costs one night; `an_old_save_loses_one_sleep_of_memory_then_keeps_time`
+reads a save without the saved time, a reloaded one, and a thirty-day gap.
+
 ## 2026-12-16 — Refuse a save that orders a recipe the game does not have (#1457)
 
 A save's hashes show only that its files match each other. One whose craft
