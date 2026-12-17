@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-17 — Keep an in-flight clothes walk across meals and sleep (OST-525)
+
+- Symptom: someone walking to a remembered set of clothes could have the walk
+  cancelled at the next 05:00 sweep and a second `TakeUp` posted for the same
+  owner and set if they happened to be eating, drinking, warming up, talking or
+  asleep at that tick.
+- Cause: `life::clothes` kept an open `TakeUp` only when its owner was in
+  `Activity::Working` for that order at the exact tick of the sweep, and the
+  posting loop below it then saw no open request and posted another.
+  `World::clear_stale_undertakings` also dropped day-old requests whose owner
+  was not `Working` at its check seven ticks later.
+- Fix: share `life::take_up_still_valid` between both sweeps so a request and
+  its leases stay open while the owner is alive, present and still in rags and
+  the set is still wearable on the ground and not leased to someone else. The
+  posting loop also skips an owner who already has an open request or who
+  finished or failed a plan at that tick. Guard test:
+  `legend::an_interrupted_clothes_walk_never_duplicates_take_up`.
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never

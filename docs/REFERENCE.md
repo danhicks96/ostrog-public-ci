@@ -1385,7 +1385,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4484 strings (click to open)</summary>
+<details><summary>4486 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4012,27 +4012,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:293 | shifted |
 | systems/hazards.rs:242 | spread |
 | systems/hazards.rs:265 | spreading to the houses |
-| systems/hazards.rs:400 | roof |
-| systems/hazards.rs:426 | the  |
-| systems/hazards.rs:433 | burned |
-| systems/hazards.rs:481 | from the hearth |
-| systems/hazards.rs:499 | by lightning |
-| systems/hazards.rs:537 | spread |
-| systems/hazards.rs:567 | in the fire |
-| systems/hazards.rs:816 | made for higher ground |
-| systems/hazards.rs:816 | the water was rising |
-| systems/hazards.rs:818 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:819 | they noticed dangerous water |
-| systems/hazards.rs:940 | drowned in the flood |
-| systems/hazards.rs:942 | drowned in the flooded workings |
-| systems/hazards.rs:1240 | from the cold |
-| systems/hazards.rs:1248 | froze |
-| systems/hazards.rs:1267 | below ground |
-| systems/hazards.rs:1272 | hearth |
-| systems/hazards.rs:1274 | roofed, no hearth |
-| systems/hazards.rs:1278 | roofed, open side |
-| systems/hazards.rs:1285 | tent/nest |
-| systems/hazards.rs:1287 | open |
+| systems/hazards.rs:393 | roof |
+| systems/hazards.rs:419 | the  |
+| systems/hazards.rs:426 | burned |
+| systems/hazards.rs:474 | from the hearth |
+| systems/hazards.rs:492 | by lightning |
+| systems/hazards.rs:530 | spread |
+| systems/hazards.rs:560 | in the fire |
+| systems/hazards.rs:809 | made for higher ground |
+| systems/hazards.rs:809 | the water was rising |
+| systems/hazards.rs:811 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:812 | they noticed dangerous water |
+| systems/hazards.rs:933 | drowned in the flood |
+| systems/hazards.rs:935 | drowned in the flooded workings |
+| systems/hazards.rs:1233 | from the cold |
+| systems/hazards.rs:1241 | froze |
+| systems/hazards.rs:1260 | below ground |
+| systems/hazards.rs:1265 | hearth |
+| systems/hazards.rs:1267 | roofed, no hearth |
+| systems/hazards.rs:1271 | roofed, open side |
+| systems/hazards.rs:1278 | tent/nest |
+| systems/hazards.rs:1280 | open |
 | systems/health.rs:93 | human |
 | systems/health.rs:93 | hollin |
 | systems/health.rs:163 | head ({} lost) |
@@ -4051,14 +4051,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:781 | a wooden leg |
 | systems/health.rs:783 | a wooden hand |
 | systems/learn.rs:407 | from watching {dname} |
-| systems/life.rs:195 | worn out |
-| systems/life.rs:251 | worn |
-| systems/life.rs:278 | starvation |
-| systems/life.rs:336 | thirst |
-| systems/life.rs:469 | of unknown make |
-| systems/life.rs:472 | was given by {} at a pairing |
-| systems/life.rs:647 | old age |
-| systems/life.rs:783 | none of their own people |
+| systems/life.rs:229 | worn out |
+| systems/life.rs:285 | worn |
+| systems/life.rs:312 | starvation |
+| systems/life.rs:370 | thirst |
+| systems/life.rs:503 | of unknown make |
+| systems/life.rs:506 | was given by {} at a pairing |
+| systems/life.rs:681 | old age |
+| systems/life.rs:817 | none of their own people |
 | systems/moods.rs:50 | as {master}, {craft}, taught them |
 | systems/moods.rs:52 | smith |
 | systems/moods.rs:56 | remembering {child}, their child |

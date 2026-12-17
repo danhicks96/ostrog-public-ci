@@ -39,6 +39,7 @@ pub fn step(w: &mut World) {
 fn clothes(w: &mut World) {
     use crate::items::{ItemKind, ItemPlace};
     use crate::work::DesignationKind;
+    let tick = w.meta.tick;
     let n = w.agents.len();
     let worn_by = |w: &World, who: AgentId| {
         w.items
@@ -86,18 +87,27 @@ fn clothes(w: &mut World) {
             put_on(w, i, id);
         }
     }
-    // A missed day is a chance to reconsider, not a queue of old requests.
-    // Leave a walk already under way (including its leases) alone.
-    for d in &mut w.designations {
-        if !d.done && matches!(d.kind, DesignationKind::TakeUp(_)) {
-            d.done = !w.agents.iter().any(|a| {
-                a.alive
-                    && Some(a.id) == d.owner
-                    && a.clothes_wear <= 0.25
-                    && matches!(&a.activity, Activity::Working { plan } if plan.designation == d.id)
-            });
+    // Leave a request and its walk (including its leases) alone while its owner is here,
+    // still in rags and the set is still theirs to take, even if they paused to eat or sleep.
+    for i in 0..w.designations.len() {
+        if !w.designations[i].done && matches!(w.designations[i].kind, DesignationKind::TakeUp(_)) {
+            let keep = take_up_still_valid(w, &w.designations[i]);
+            w.designations[i].done = !keep;
         }
     }
+    // A change of clothes that finished or failed at this tick is not posted again today.
+    let settled: std::collections::BTreeSet<AgentId> = w
+        .events
+        .pending
+        .iter()
+        .filter(|e| e.tick == tick)
+        .filter_map(|e| match &e.kind {
+            EventKind::NewClothes { agent, .. } | EventKind::PlanFailed { agent, .. } => {
+                Some(*agent)
+            }
+            _ => None,
+        })
+        .collect();
     for i in 0..n {
         let a = &w.agents[i];
         if !a.alive
@@ -110,9 +120,11 @@ fn clothes(w: &mut World) {
             continue;
         }
         let who = a.id;
-        if w.designations.iter().any(|d| {
-            !d.done && d.owner == Some(who) && matches!(d.kind, DesignationKind::TakeUp(_))
-        }) {
+        if settled.contains(&who)
+            || w.designations.iter().any(|d| {
+                !d.done && d.owner == Some(who) && matches!(d.kind, DesignationKind::TakeUp(_))
+            })
+        {
             continue;
         }
         let community = a.community;
@@ -162,6 +174,28 @@ fn wearable(it: &crate::items::Item) -> bool {
         // A stored story keeps its real wear. Do not put on rags that
         // cold_step treats as unclothed (#467).
         && (it.count != 1 || it.story.as_ref().is_none_or(|s| s.wear > 0.2))
+}
+
+/// A personal clothes request stays open while its owner is alive, present and still in rags,
+/// and the set is still on the ground, wearable and not leased to someone else.
+pub(crate) fn take_up_still_valid(w: &World, d: &crate::work::Designation) -> bool {
+    use crate::work::{DesignationKind, ResKey};
+    let (Some(who), DesignationKind::TakeUp(id)) = (d.owner, d.kind) else {
+        return false;
+    };
+    let Some(a) = w.agents.iter().find(|a| a.id == who) else {
+        return false;
+    };
+    a.alive
+        && a.species == Species::Person
+        && !a.leaving
+        && a.caravan.is_none()
+        && a.journey.is_none()
+        && a.community == d.community
+        && a.clothes_wear <= 0.25
+        && w.items.iter().any(|it| {
+            it.id == id && wearable(it) && w.reservations.is_free_for(ResKey::Item(id), who)
+        })
 }
 
 /// Exchange only after reaching the set. A stale sighting must never cost

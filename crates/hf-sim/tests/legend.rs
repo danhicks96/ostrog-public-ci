@@ -1087,6 +1087,13 @@ fn clothes_left_to_a_parent_are_only_set_down() {
 /// same open floor. Put its location in the wearer's memory, or leave it
 /// out entirely.
 fn distant_clothes(known: bool) -> (World, usize, hf_sim::ids::ItemId, hf_sim::ids::TilePos) {
+    distant_clothes_at(known, 25)
+}
+
+fn distant_clothes_at(
+    known: bool,
+    dist: i32,
+) -> (World, usize, hf_sim::ids::ItemId, hf_sim::ids::TilePos) {
     use hf_sim::{
         ids::TilePos,
         mind::{Activity, Known},
@@ -1104,7 +1111,7 @@ fn distant_clothes(known: bool) -> (World, usize, hf_sim::ids::ItemId, hf_sim::i
     w.rebuild_caches();
     let who = w.spawn_agent(Species::Person, home);
     let i = w.agents.iter().position(|a| a.id == who).unwrap();
-    let at = home.offset(25, 0, 0);
+    let at = home.offset(dist, 0, 0);
     let set = w.create_item(ItemKind::Clothes, 1, ItemPlace::Ground(at), 0.65, "test");
     let a = &mut w.agents[i];
     a.activity = Activity::Idle;
@@ -1322,6 +1329,89 @@ fn the_clothes_request_survives_sleep_but_ends_on_departure() {
     assert!(!requested(&w));
     dawn(&mut w, 31);
     assert!(!requested(&w));
+}
+
+#[test]
+fn an_interrupted_clothes_walk_never_duplicates_take_up() {
+    use hf_sim::mind::Activity;
+    use hf_sim::time::TICKS_PER_HOUR;
+    use hf_sim::work::ResKey;
+
+    let (mut w, i, set, at) = distant_clothes_at(true, 20);
+    let who = w.agents[i].id;
+    let home = w.agents[i].pos;
+    assert_eq!(home.dist(at), 20);
+    w.step();
+    let did = w
+        .designations
+        .iter()
+        .find(|d| !d.done && d.owner == Some(who) && d.kind == DesignationKind::TakeUp(set))
+        .expect("the 05:00 sweep posts a request")
+        .id;
+    let mut started = false;
+    for _ in 0..2 * TICKS_PER_HOUR {
+        w.step();
+        if matches!(&w.agents[i].activity, Activity::Working { plan } if plan.designation == did)
+            && w.reservations.holder(ResKey::Item(set)) == Some(who)
+            && w.agents[i].pos != home
+        {
+            started = true;
+            break;
+        }
+    }
+    assert!(started, "the wearer set out for the set");
+
+    // Still on the way at the next 05:00 sweep, but sitting down to a meal, not Working.
+    let food = w.create_item(ItemKind::Meal, 1, ItemPlace::Carried(who), 0.6, "test");
+    w.meta.tick = 31 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR - 1;
+    w.agents[i].activity = Activity::Eating {
+        item: food,
+        ticks_left: hf_sim::systems::act::MEAL_TICKS,
+    };
+    w.agents[i].activity_ticks = 0;
+    w.agents[i].path.clear();
+
+    let mut new_clothes = 0;
+    for _ in 0..4 * TICKS_PER_HOUR {
+        w.step();
+        let requests = w
+            .designations
+            .iter()
+            .filter(|d| d.owner == Some(who) && matches!(d.kind, DesignationKind::TakeUp(_)))
+            .count();
+        assert_eq!(
+            requests, 1,
+            "an interrupted walk is never posted a second time"
+        );
+        let open = w
+            .designations
+            .iter()
+            .filter(|d| {
+                !d.done && d.owner == Some(who) && matches!(d.kind, DesignationKind::TakeUp(_))
+            })
+            .count();
+        assert!(open <= 1, "at most one open TakeUp");
+        let leases = w
+            .reservations
+            .held_by(who)
+            .into_iter()
+            .filter(|k| matches!(k, ResKey::Item(_)))
+            .count();
+        assert!(leases <= 1, "at most one item lease");
+        for e in &w.last_events {
+            if matches!(e.kind, EventKind::NewClothes { agent, .. } if agent == who) {
+                new_clothes += 1;
+            }
+        }
+        assert!(new_clothes <= 1, "NewClothes fires at most once");
+        if new_clothes == 1 {
+            assert_eq!(w.agents[i].pos, at);
+            assert_eq!(open, 0);
+            assert_eq!(leases, 0);
+            return;
+        }
+    }
+    panic!("the interrupted walk never completed");
 }
 
 #[test]
