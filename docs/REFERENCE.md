@@ -1074,6 +1074,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Stench | a stench | -0.1 | 0.25 |
 | WadedCold | waded through cold water | -0.1 | 0.25 |
 | SplashedThrough | splashed through the ford | 0.1 | 0.25 |
+| Taken | someone dear carried off | -0.6 | 1.5 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -1383,7 +1384,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4482 strings (click to open)</summary>
+<details><summary>4483 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3294,18 +3295,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:101 | flee |
 | mind/problems.rs:102 | try something else |
 | mind/telling.rs:62 | a warning about {} |
-| mind/thoughts.rs:317 | quarrelled with {name} |
-| mind/thoughts.rs:318 | grieving for {name} |
-| mind/thoughts.rs:319 | saw {name} die |
-| mind/thoughts.rs:320 | saw {name} break down |
-| mind/thoughts.rs:321 | afraid of {name} |
-| mind/thoughts.rs:322 | angry with {name} |
-| mind/thoughts.rs:323 | glad of {name} |
-| mind/thoughts.rs:324 | in awe of {name} |
-| mind/thoughts.rs:325 | ashamed before {name} |
-| mind/thoughts.rs:326 | mourning {name} |
-| mind/thoughts.rs:327 | reminded of {name} |
-| mind/thoughts.rs:328 | missing {name} |
+| mind/thoughts.rs:321 | quarrelled with {name} |
+| mind/thoughts.rs:322 | grieving for {name} |
+| mind/thoughts.rs:323 | saw {name} die |
+| mind/thoughts.rs:324 | saw {name} break down |
+| mind/thoughts.rs:325 | afraid of {name} |
+| mind/thoughts.rs:326 | angry with {name} |
+| mind/thoughts.rs:327 | glad of {name} |
+| mind/thoughts.rs:328 | in awe of {name} |
+| mind/thoughts.rs:329 | ashamed before {name} |
+| mind/thoughts.rs:330 | mourning {name} |
+| mind/thoughts.rs:331 | reminded of {name} |
+| mind/thoughts.rs:332 | missing {name} |
+| mind/thoughts.rs:333 | {name} was carried off |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |
@@ -4247,25 +4249,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:969 | trade |
 | systems/spoil.rs:92 | rotted |
 | systems/spoil.rs:104 | {n} {k} |
-| systems/strain.rs:491 | hunger |
-| systems/strain.rs:492 | thirst |
-| systems/strain.rs:493 | weariness |
-| systems/strain.rs:494 | cold |
-| systems/strain.rs:495 | loneliness |
-| systems/strain.rs:496 | discomfort |
-| systems/strain.rs:708 | hunger |
-| systems/strain.rs:746 | from {} |
-| systems/strain.rs:750 | because they were {} |
-| systems/strain.rs:754 | from {n} |
-| systems/strain.rs:833 | eaten in a binge |
-| systems/strain.rs:907 | set by {name} in a rage |
-| systems/strain.rs:1004 | wondered where {who} is |
-| systems/strain.rs:1005 | the rest of the party is not here |
-| systems/strain.rs:1028 | starting a fight |
-| systems/strain.rs:1077 | in a fight |
-| systems/strain.rs:1102 | in a fight |
-| systems/strain.rs:1172 | {}'s {} |
-| systems/strain.rs:1214 | breaking the {label} |
+| systems/strain.rs:570 | hunger |
+| systems/strain.rs:571 | thirst |
+| systems/strain.rs:572 | weariness |
+| systems/strain.rs:573 | cold |
+| systems/strain.rs:574 | loneliness |
+| systems/strain.rs:575 | discomfort |
+| systems/strain.rs:819 | hunger |
+| systems/strain.rs:857 | from {} |
+| systems/strain.rs:861 | because they were {} |
+| systems/strain.rs:865 | from {n} |
+| systems/strain.rs:944 | eaten in a binge |
+| systems/strain.rs:1018 | set by {name} in a rage |
+| systems/strain.rs:1115 | wondered where {who} is |
+| systems/strain.rs:1116 | the rest of the party is not here |
+| systems/strain.rs:1139 | starting a fight |
+| systems/strain.rs:1188 | in a fight |
+| systems/strain.rs:1213 | in a fight |
+| systems/strain.rs:1283 | {}'s {} |
+| systems/strain.rs:1325 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |

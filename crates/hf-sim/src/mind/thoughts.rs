@@ -137,6 +137,8 @@ pub enum ThoughtKind {
     /// Appended (OST-534): a person's reaction on entering a ford.
     WadedCold,
     SplashedThrough,
+    /// Appended (OST-502): a partner, parent or child was carried off by a host.
+    Taken,
 }
 
 impl ThoughtKind {
@@ -215,6 +217,7 @@ impl ThoughtKind {
             ThoughtKind::Stench => (-0.1, 0.25),
             ThoughtKind::WadedCold => (-0.1, 0.25),
             ThoughtKind::SplashedThrough => (0.1, 0.25),
+            ThoughtKind::Taken => (-0.6, 1.5),
         }
     }
     /// (copies held at once, what each further copy counts against the one before) (OST-209).
@@ -308,6 +311,7 @@ impl ThoughtKind {
             ThoughtKind::Stench => "a stench",
             ThoughtKind::WadedCold => "waded through cold water",
             ThoughtKind::SplashedThrough => "splashed through the ford",
+            ThoughtKind::Taken => "someone dear carried off",
         }
     }
     /// The label with who the thought is about (OST-213): "quarrelled with Huflio", "grieving
@@ -326,6 +330,7 @@ impl ThoughtKind {
             ThoughtKind::Mourning => format!("mourning {name}"),
             ThoughtKind::Reminded => format!("reminded of {name}"),
             ThoughtKind::Longing => format!("missing {name}"),
+            ThoughtKind::Taken => format!("{name} was carried off"),
             _ => self.label().to_string(),
         }
     }

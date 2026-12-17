@@ -1474,3 +1474,312 @@ fn a_beaten_town_sets_its_grudge_aside() {
     // Once the forty days are out, the grudge sends a host again.
     assert!(host_after.is_some(), "a host after the forty days");
 }
+
+/// OST-502: in a settled, contented valley, a staged capture of a partner leaves the survivor
+/// with `Taken` and a Hardship memory of the host's camp, and pulls their mood at least 0.4
+/// below both their own pre-capture mood and the rest of the valley within a day.
+#[test]
+fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
+    use hf_sim::items::ItemKind;
+    use hf_sim::mind::{MemKind, Subject, ThoughtKind};
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let mut w = World::opening_world(1);
+    w.meta.autoplan = true;
+    let home = w.communities[0].home;
+    w.drop_item(ItemKind::Meal, 500, home);
+    w.run(12 * TICKS_PER_DAY);
+    let noon = w.meta.tick - w.meta.tick % TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
+    w.meta.tick = noon;
+    let valley_mean = |w: &World, victim, partner| {
+        let others: Vec<f32> = w
+            .agents
+            .iter()
+            .filter(|a| a.alive && a.community.is_some() && a.id != victim && a.id != partner)
+            .map(|a| a.mood)
+            .collect();
+        others.iter().sum::<f32>() / others.len() as f32
+    };
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&j| {
+            let a = &w.agents[j];
+            a.alive && a.community.is_some() && a.band.is_none() && !a.is_child(noon)
+        })
+        .collect();
+    let mean_all = grown.iter().map(|&j| w.agents[j].mood).sum::<f32>() / grown.len() as f32;
+    let pi = *grown
+        .iter()
+        .min_by(|&&x, &&y| {
+            (w.agents[x].mood - mean_all)
+                .abs()
+                .total_cmp(&(w.agents[y].mood - mean_all).abs())
+        })
+        .unwrap();
+    let vi = *grown.iter().find(|&&j| j != pi).unwrap();
+    let victim = w.agents[vi].id;
+    let partner = w.agents[pi].id;
+    for a in w.agents.iter_mut() {
+        if a.partner == Some(victim) || a.partner == Some(partner) {
+            a.partner = None;
+        }
+    }
+    w.agents[vi].partner = Some(partner);
+    w.agents[pi].partner = Some(victim);
+
+    // A host camped beside open ground, one raider standing over the downed victim.
+    let spot = (4..40)
+        .map(|d| w.grid.surface(home.x + d, home.y))
+        .find(|&p| {
+            w.grid.walkable(p)
+                && !hf_sim::systems::settlement::in_walls(&w, p)
+                && !hf_sim::systems::hazards::indoors(&w, p)
+        })
+        .expect("open ground outside the houses");
+    let camp = w.grid.surface(spot.x + 2, spot.y);
+    let (site_id, site_name) = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.people > 0)
+        .map(|s| (s.id, s.name.clone()))
+        .unwrap();
+    let raider = w.spawn_agent(hf_sim::agents::Species::Person, camp);
+    let ri = w.agents.iter().position(|a| a.id == raider).unwrap();
+    w.agents[ri].band = Some(1);
+    w.bands.push(hf_sim::threat::Band {
+        id: 1,
+        site: site_id,
+        site_name,
+        members: vec![raider],
+        size: 4,
+        camp,
+        state: hf_sim::threat::BandState::Camped(noon),
+        formed: noon,
+        want: 32,
+        taken: 0,
+        lost: 0,
+        sighted: true,
+        welcomed: false,
+        pursuits: Vec::new(),
+        raiders: Vec::new(),
+        envoys: Vec::new(),
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: Vec::new(),
+        host: true,
+        captives: Vec::new(),
+        heard: Vec::new(),
+    });
+    let k = w.bands.len() - 1;
+    w.agents[vi].pos = spot;
+    w.agents[ri].pos = spot;
+    hf_sim::systems::health::wound(
+        &mut w,
+        vi,
+        hf_sim::body::Part::LEG_L,
+        hf_sim::body::WoundKind::Cut,
+        0.7,
+        0.0,
+        "a test",
+        None,
+    );
+    let partner_before = w.agents[pi].mood;
+    let mean_before = valley_mean(&w, victim, partner);
+    assert!(
+        partner_before >= 0.3,
+        "the partner starts contented: {partner_before} (valley {mean_before})"
+    );
+    for n in 0..24u64 {
+        w.meta.tick = noon + n * 17;
+        hf_sim::siege::besiege(&mut w, k, noon);
+        if w.overworld.away.iter().any(|a| a.id == victim) {
+            break;
+        }
+    }
+    assert!(
+        w.overworld.away.iter().any(|a| a.id == victim),
+        "carried off"
+    );
+    let e = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::Captured { agent, .. } if agent == victim))
+        .expect("captured row")
+        .clone();
+    w.last_events = vec![e];
+    hf_sim::systems::strain::observe(&mut w);
+    w.events.drain();
+    // No second capture while we watch the valley for a day.
+    w.bands[k].state = hf_sim::threat::BandState::Leaving;
+
+    let pi = w.agents.iter().position(|a| a.id == partner).unwrap();
+    assert_eq!(
+        w.agents[pi].thoughts.about_of(ThoughtKind::Taken),
+        Some(victim)
+    );
+    assert!(
+        w.agents[pi].memories.short.iter().any(|r| {
+            r.kind == MemKind::Hardship && r.subject == Subject::Place(camp) && r.valence < 0.0
+        }),
+        "a Hardship memory of the camp"
+    );
+
+    let mut worst_gap = 0.0_f32;
+    let mut worst_drop = 0.0_f32;
+    for _ in 0..24 {
+        w.run(TICKS_PER_DAY / 24);
+        let a = &w.agents[pi];
+        worst_gap = worst_gap.max(valley_mean(&w, victim, partner) - a.mood);
+        worst_drop = worst_drop.max(partner_before - a.mood);
+    }
+    let mood_after = w.agents[pi].mood;
+    let mean_after = valley_mean(&w, victim, partner);
+    assert!(
+        worst_gap >= 0.4 && mean_after - mood_after >= 0.4 && worst_drop >= 0.4,
+        "partner mood {partner_before} -> {mood_after} vs valley mean {mean_before} -> {mean_after} \
+         a day on (worst gap {worst_gap}, worst drop {worst_drop})"
+    );
+    let a = &w.agents[pi];
+    assert!(
+        a.memories
+            .short
+            .iter()
+            .any(|r| r.kind == MemKind::Hardship && r.subject == Subject::Place(camp))
+            || a.memories
+                .long
+                .iter()
+                .any(|m| m.kind == MemKind::Hardship && m.subject == Subject::Place(camp)),
+        "the camp is still remembered a day on"
+    );
+}
+
+/// OST-502: when the captive is let go and `Returned` is observed, kin lose `Taken` and gain
+/// `Relieved`, and the hourly upkeep does not bring `Taken` back.
+#[test]
+fn a_returned_captive_relieves_their_kin() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let (mut w, site) = aggrieved(3);
+    let vi = w
+        .agents
+        .iter()
+        .position(|a| a.alive && a.community.is_some())
+        .unwrap();
+    let who = w.agents[vi].id;
+    let pi = (0..w.agents.len())
+        .find(|&j| j != vi && w.agents[j].alive && w.agents[j].community.is_some())
+        .unwrap();
+    let partner = w.agents[pi].id;
+    w.agents[vi].partner = Some(partner);
+    w.agents[pi].partner = Some(who);
+    let tick = w.meta.tick;
+    w.agents[pi]
+        .thoughts
+        .add_about(ThoughtKind::Taken, Some(who), tick, None);
+    let mut a = w.agents.remove(vi);
+    a.caravan = None;
+    w.overworld.away.push(a);
+    for s in w.overworld.sites.iter_mut().filter(|s| s.id == site) {
+        s.captives.push((who, tick - 9 * TICKS_PER_DAY));
+    }
+    let mut returned = None;
+    for d in 0..30 {
+        w.meta.tick = tick + d * TICKS_PER_DAY;
+        hf_sim::siege::daily(&mut w);
+        if let Some(row) = w
+            .events
+            .pending
+            .iter()
+            .find(|e| matches!(e.kind, EventKind::Returned { agent, .. } if agent == who))
+            .cloned()
+        {
+            returned = Some(row);
+            break;
+        }
+    }
+    let row = returned.expect("let go within a month");
+    let pi = w.agents.iter().position(|a| a.id == partner).unwrap();
+    assert!(w.agents[pi].thoughts.has(ThoughtKind::Taken));
+    w.last_events = vec![row];
+    hf_sim::systems::strain::observe(&mut w);
+    assert!(
+        !w.agents[pi].thoughts.has(ThoughtKind::Taken),
+        "Taken cleared"
+    );
+    assert!(w.agents[pi].thoughts.has(ThoughtKind::Relieved), "relieved");
+
+    w.meta.tick = w.meta.tick - w.meta.tick % TICKS_PER_HOUR + 899;
+    w.step();
+    assert!(!w.agents[pi].thoughts.has(ThoughtKind::Taken));
+    assert!(w.agents[pi].thoughts.has(ThoughtKind::Relieved));
+}
+
+/// OST-502: `Taken` is appended (old variants keep their indices) and no saved field is added;
+/// a pre-`Taken` save mid-captivity loads and its daily refresh gives kin `Taken`.
+#[test]
+fn an_old_save_mid_captivity_loads_and_kin_take_up_the_loss() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let old_thought = serde_json::json!({
+        "kind": "SleptInBed",
+        "weight": 0.1,
+        "since": 10,
+        "until": 20,
+        "source": null,
+    });
+    let mut buf = Vec::new();
+    let mut ser = rmp_serde::Serializer::new(&mut buf).with_struct_map();
+    serde::Serialize::serialize(&old_thought, &mut ser).unwrap();
+    let t: hf_sim::mind::thoughts::Thought = rmp_serde::from_slice(&buf).unwrap();
+    assert_eq!(t.kind, ThoughtKind::SleptInBed);
+    assert_eq!(t.about, None);
+
+    let (mut w, site) = aggrieved(3);
+    let vi = w
+        .agents
+        .iter()
+        .position(|a| a.alive && a.community.is_some())
+        .unwrap();
+    let who = w.agents[vi].id;
+    let pi = (0..w.agents.len())
+        .find(|&j| j != vi && w.agents[j].alive && w.agents[j].community.is_some())
+        .unwrap();
+    let partner = w.agents[pi].id;
+    w.agents[vi].partner = Some(partner);
+    w.agents[pi].partner = Some(who);
+    let tick = w.meta.tick;
+    let a = w.agents.remove(vi);
+    w.overworld.away.push(a);
+    w.overworld
+        .sites
+        .iter_mut()
+        .find(|s| s.id == site)
+        .unwrap()
+        .captives
+        .push((who, tick));
+    for a in w.agents.iter_mut() {
+        a.thoughts.drop_kind(ThoughtKind::Taken);
+    }
+    let bytes = encode(&Snapshot::capture(&w)).unwrap();
+    let mut back = decode(&bytes).unwrap().restore();
+    assert!(!back
+        .agents
+        .iter()
+        .any(|a| a.thoughts.has(ThoughtKind::Taken)));
+
+    let day = back.meta.tick / TICKS_PER_DAY + 1;
+    back.meta.tick = day * TICKS_PER_DAY + 6 * TICKS_PER_HOUR + 899;
+    back.step();
+    let pi = back.agents.iter().position(|a| a.id == partner).unwrap();
+    assert_eq!(
+        back.agents[pi].thoughts.about_of(ThoughtKind::Taken),
+        Some(who),
+        "an old save mid-captivity takes up `Taken` on the daily pass"
+    );
+}

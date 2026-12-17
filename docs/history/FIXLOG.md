@@ -15774,3 +15774,25 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-17 OST-502: a partner carried off left their kin at +1.00
+Symptom: when a host carried someone off, their partner's mood stayed at or near +1.00 for the
+whole captivity (seed 1, days 170-180: Eiskoo carried off to Gloogli, partner Nial at +1.00 with
+no thought or feeling about them; Stianae's partner Iastpei likewise).
+Cause: `siege::carry_off` removed the captive from `w.agents` into `overworld.away` before
+pushing `Captured`, so `feel::observe` found nobody to grieve and gave only nearby witnesses a
+generic `Fear` (0.3, about nobody), under the 0.5 threshold for a thought; `strain::observe` had
+no `Captured` arm, and `social::longing` treated a captive like a trader away on business.
+Fix: a new `ThoughtKind::Taken` (-0.6 for 1.5 days, appended, naming the captive in `about`) and
+a Hardship memory of the host's camp (valence -0.8, salience 1.0) for the living partner,
+parents and children on the map (`strain::observe`, `captive_kin`). `strain::step` keeps `Taken`
+fresh hourly while the captive is in `overworld.sites[].captives`, and once a day at 06:15 gives
+it to kin who were away or whose save predates `Taken`. On `Returned`, kin with no one else still
+held drop `Taken` and gain `Relieved` (+0.3 for 2 days). D148.
+Measured: in the staged seed-1 colony (12 days settled, partner at +0.40 against a valley mean of
++0.44), the partner falls to -0.09 within an hour of the capture and stands at -0.26 a day on
+against the valley's +0.35 (gap 0.61, worst hourly gap 0.88). With `Taken` mutated to 0.0 weight
+the camp memory alone leaves the partner at +0.22 (gap 0.13, worst gap 0.40) and the guard fails.
+Guard: `tests/sieges.rs::a_capture_drags_a_partners_mood_below_the_valley_within_a_day`,
+`a_returned_captive_relieves_their_kin`,
+`an_old_save_mid_captivity_loads_and_kin_take_up_the_loss`.
