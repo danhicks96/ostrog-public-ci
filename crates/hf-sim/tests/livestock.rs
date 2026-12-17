@@ -118,3 +118,72 @@ fn the_planner_census_flags_an_unseen_deer() {
     );
     assert_eq!(planner_census::unseen_hunt(&w, &hunt), Some(false));
 }
+
+#[test]
+fn only_a_dead_or_missing_goat_frees_the_order_for_another() {
+    use hf_sim::mind::knowledge::Known;
+    use hf_sim::policy::DecisionPolicy;
+    use hf_sim::work::planner::plan_for;
+
+    for policy in [DecisionPolicy::default(), DecisionPolicy::enhanced()] {
+        let mut w = World::generate(9978, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.meta.founding_site = TilePos::new(30, 30, 2);
+        w.meta.tick = 10 * TICKS_PER_HOUR;
+        w.plants.clear();
+        w.rebuild_caches();
+        let who = w.found_party(1)[0];
+        w.policy = policy;
+        w.meta.autoplan = true;
+        let home = w.communities[0].home;
+        let worker = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+        worker.pos = home;
+        worker.from = home;
+        let one = w.spawn_agent(Species::Goat, home.offset(2, 0, 0));
+        let two = w.spawn_agent(Species::Goat, home.offset(3, 0, 0));
+        w.ensure_nav();
+        hf_sim::livestock::plan(&mut w, home, false);
+        let first = w
+            .designations
+            .iter()
+            .find(|d| d.kind == DesignationKind::Tame(one))
+            .unwrap();
+        assert!(plan_for(&w, who, first).is_some());
+        let id = first.id;
+
+        // Out of sight is not gone. Keep the original order, even with a nearer goat.
+        w.agents.iter_mut().find(|a| a.id == one).unwrap().pos = TilePos::new(58, 58, 2);
+        let worker = w.agents.iter().find(|a| a.id == who).unwrap();
+        assert!(!worker.knowledge.map.contains_key(&Known::Agent(one)));
+        w.meta.tick += TICKS_PER_HOUR;
+        hf_sim::systems::settlement::step(&mut w);
+        assert!(w
+            .designations
+            .iter()
+            .any(|d| d.id == id && d.kind == DesignationKind::Tame(one)));
+        assert!(!w
+            .designations
+            .iter()
+            .any(|d| d.kind == DesignationKind::Tame(two)));
+
+        for missing in [false, true] {
+            let mut trial = w.clone();
+            if missing {
+                trial.agents.retain(|a| a.id != one);
+            } else {
+                trial.agents.iter_mut().find(|a| a.id == one).unwrap().alive = false;
+            }
+            trial.meta.tick += TICKS_PER_HOUR;
+            hf_sim::systems::settlement::step(&mut trial);
+            assert!(!trial.designations.iter().any(|d| d.id == id));
+            let mut orders = trial
+                .designations
+                .iter()
+                .filter(|d| matches!(d.kind, DesignationKind::Tame(_)));
+            let replacement = orders.next().expect("a new goat can now be tamed");
+            assert_eq!(replacement.kind, DesignationKind::Tame(two));
+            assert!(orders.next().is_none());
+            assert!(plan_for(&trial, who, replacement).is_some());
+        }
+    }
+}

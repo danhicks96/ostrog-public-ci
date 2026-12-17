@@ -240,7 +240,8 @@ pub fn gather_apart(w: &mut World, cid: CommunityId) {
     // The leader waits where they are.
     if w.agents[li].activity.is_free() {
         w.agents[li].path.clear();
-        w.agents[li].activity = Activity::Loitering {
+        w.agents[li].activity = Activity::Staying {
+            why: crate::mind::Stay::AtMeeting,
             ticks_left: 2 * TICKS_PER_HOUR as u32,
         };
     }
@@ -263,7 +264,8 @@ pub fn gather_apart(w: &mut World, cid: CommunityId) {
         if w.path_agent_to(k, spot) {
             w.agents[k].activity = Activity::Going {
                 to: spot,
-                then: Box::new(Activity::Loitering {
+                then: Box::new(Activity::Staying {
+                    why: crate::mind::Stay::AtMeeting,
                     ticks_left: 2 * TICKS_PER_HOUR as u32,
                 }),
             };

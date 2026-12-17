@@ -317,11 +317,12 @@ pub fn step(realm: &mut Realm, size: usize, out: &mut Vec<RealmEvent>) {
         if take {
             // Taken: it is the attackers' now, and their ways with it (P9); some of its old
             // people flee rather than live under them.
-            let (old_people, pop) = (s.people, s.population);
+            let (old_people, old_culture, pop) = (s.people, s.culture, s.population);
             let new_people = realm.polities[att as usize].people;
             s.people = new_people;
             let seat = realm.polities[att as usize].seat as usize;
             realm.sites[site as usize].culture = realm.sites[seat].culture;
+            realm.taken_from.push((site, old_culture));
             realm.polities[def as usize].members.retain(|&x| x != site);
             realm.polities[att as usize].members.push(site);
             push(out, year, RealmEventKind::Taken { site, by: att });

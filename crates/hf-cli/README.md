@@ -17,6 +17,30 @@ manual route and cross-platform digest coverage. A green cheap push job is not e
 [decision log](../hf-sim/src/debuglog.rs) captures scored choices, plan failures, abandonments and day counters,
 not every intermediate state. Keep separate what a run measured and what it merely configured.
 
+## Resident measures
+
+Run `ostrog soak --opening --seed 1 --days 31 --alive --csv seed1.csv` to compare the first 30
+days with the final day. The daily results stay in `seed1.csv`. The companion `seed1.alive.csv`
+has one row per 30 completed days and one at the end, with no duplicate on a boundary.
+Day 31 includes the run so far. Relationship measures use the most recent look, except
+`ties_hostile`, which pools those looks. Without `--csv`, the daily results go to stdout
+and no companion file is created.
+
+The final stderr report keeps the first three fields `ALIVE key value`. Seven keys have
+[published targets](../../docs/NORTH-STAR.md). For example,
+`ALIVE work_share 0.12 target 0.15 below` means that residents spent 12% of their waking
+hours working and fell short of the 15% minimum. For a ceiling such as `mood_hi`, exceeding
+the limit also reads `below` because the result falls short of the goal. Equality counts as
+`ok`. An `unsampled` result has no usable observations, such as no surviving partner with
+a reading at ten days. The numeric field and CSV keep the report's usual zero in that case.
+Keys without a published limit carry no verdict. These measures leave the technical
+`SOAK PASS` checks for stalls, item accounting and memory unchanged.
+
+Read `standing_share` as a measure of what a watcher can see. It combines the idle
+and loitering counters. The latter also includes waiting, mourning and a brief handoff
+because they use the standing pose. To investigate a high share, check the day report
+for blocked work and the person's recorded reason before changing a preference.
+
 ## Measure before optimizing
 
 Use fixed seed or save, engine, build mode, tick count and machine class. Record both commit IDs and repeat

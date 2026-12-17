@@ -96,6 +96,10 @@ var shadows: Node2D
 var sway_tree: ShaderMaterial
 var sway_low: ShaderMaterial
 var blob: Texture2D
+var mood_cues := true
+var mood_mark: Texture2D
+# Miserable to cheerful, with increasing lightness as well as different hues.
+const MOOD_COLOURS := [Color("904581"), Color("e57c35"), Color("65c9cc"), Color("fff28a")]
 ## A soft white disc, tinted for ground effects (the hollow, patches of wrong weather).
 var disc: Texture2D
 var cold_hearth: Texture2D
@@ -135,6 +139,7 @@ func init(view, shadow_parent: Node2D) -> void:
 	sway_low = ShaderMaterial.new(); sway_low.shader = sh
 	sway_low.set_shader_parameter("amp", 0.8)
 	blob = _make_blob()
+	mood_mark = _make_mood_mark()
 	disc = _make_disc()
 
 func set_wind(wind: float) -> void:
@@ -208,8 +213,37 @@ func _new_sprite(parent: Node) -> Sprite2D:
 	parent.add_child(s)
 	return s
 
+# One outlined ellipse shared by both sets of people. The mark follows the
+# foot through a step and stays level when the figure turns or lies down.
+func _make_mood_mark() -> Texture2D:
+	var img := Image.create(20, 6, false, Image.FORMAT_RGBA8)
+	for y in 6:
+		for x in 20:
+			var d := Vector2(x - 9.5, y - 2.5)
+			if (d / Vector2(10, 3)).length_squared() <= 1.0:
+				var inside := (d / Vector2(9, 2)).length_squared() <= 1.0
+				img.set_pixel(x, y, Color.WHITE if inside else Color(0.09, 0.09, 0.12))
+	return ImageTexture.create_from_image(img)
+
+func _add_mood_mark(p: Node2D) -> void:
+	var mark := Sprite2D.new()
+	mark.name = "mood"
+	mark.texture = mood_mark
+	mark.position = Vector2(16, 3)
+	mark.visible = false
+	p.add_child(mark)
+
+func _show_mood(mark: Sprite2D, band: int, t: float) -> void:
+	mark.visible = mood_cues and band >= 1 and band <= 5
+	if not mark.visible:
+		return
+	# Near breaking uses the miserable colour with a slow pulse.
+	mark.modulate = MOOD_COLOURS[0 if band == 5 else band - 1]
+	mark.scale = Vector2.ONE * (1.15 + 0.15 * sin(t * PI)) if band == 5 else Vector2.ONE
+
 func _new_person() -> Node2D:
 	var p := Node2D.new()
+	_add_mood_mark(p)
 	for n in ["body", "cloth", "hair", "band", "equip"]:
 		var s := _new_sprite(p)
 		s.name = n
@@ -241,7 +275,10 @@ func _take(kind: String) -> Node:
 			"person": node = _new_person()
 			"figure":
 				node = Node2D.new()
-				node.add_child(Figure.new())
+				_add_mood_mark(node)
+				var fig := Figure.new()
+				fig.name = "figure"
+				node.add_child(fig)
 				add_child(node)
 			"shadow", "blob", "iblob", "ashadow": node = _new_sprite(shadows)
 			_: node = _new_sprite(self)
@@ -591,7 +628,7 @@ func _figure(a: PackedInt32Array, i: int, foot: Vector2) -> void:
 	var p: Node2D = _take("figure")
 	p.position = foot
 	p.modulate = Color("dac7bb") if a[i+21]!=0 else Color.WHITE
-	var fig: Figure = p.get_child(0)
+	var fig: Figure = p.get_node("figure")
 	var sp := a[i+22]
 	if not v.species_art.has(sp):
 		v.species_art = v.sim.species_art()
@@ -608,7 +645,7 @@ func _figure(a: PackedInt32Array, i: int, foot: Vector2) -> void:
 	# The figure's own transform includes age, body size and reclining pose.
 	var head: Vector2 = foot + fig.transform * Vector2(0, -30)
 	person_heads[i / v.AGENT_STRIDE] = head + Vector2.UP * (9 * fig.scale.y + 4)
-	animated.append(["figure",fig,pickup,_icon(kind,mat),tool])
+	animated.append(["figure",fig,pickup,_icon(kind,mat),tool,p.get_node("mood"),i])
 	_blob(foot+Vector2(16,-2),0.47,"blob",fig.scale.x)
 
 func _agent(i: int) -> void:
@@ -739,7 +776,9 @@ func animate() -> void:
 		e[1].region_rect = Rect2(f * TILE, 0, TILE, e[3])
 	for e in animated:
 		match e[0]:
-			"figure": e[1].advance(t,e[2],e[3],e[4])
+			"figure":
+				e[1].advance(t,e[2],e[3],e[4])
+				_show_mood(e[5], A[e[6] + 25], t)
 			"struct":
 				var f := int(t * 6.0) % int(e[2])
 				e[1].region_rect = Rect2(f * TILE, 0, TILE, e[3])
@@ -750,6 +789,7 @@ func animate() -> void:
 				e[1].region_rect = Rect2(af * e[4], A[i + 5] * e[3], e[4], e[3])
 			"person":
 				var i: int = e[2]
+				_show_mood(e[1].get_node("mood"), A[i + 25], t)
 				var pose: int = A[i + 15]
 				var ph: float = t + float(A[i] % 7) * 0.137
 				var frame := P_IDLE
@@ -799,7 +839,7 @@ func animate() -> void:
 				if c.visible:
 					var facing: int = A[i + 5] % 4
 					c.position = _carry_at(facing, e[3]) + Vector2(0, bob)
-					e[1].move_child(c, 0 if facing == 3 else e[1].get_child_count() - 1)
+					e[1].move_child(c, 1 if facing == 3 else e[1].get_child_count() - 1)
 				# The activity emote (#192): the work's own tool over the head, and only when
 				# the watcher is close enough to read it (the roof cut-away's zoom).
 				var em: Sprite2D = e[1].get_node("emote")

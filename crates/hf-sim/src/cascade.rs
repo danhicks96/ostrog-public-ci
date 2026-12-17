@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 use crate::body::WoundKind;
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, CommunityId, EventId, TilePos};
-use crate::items::ItemPlace;
+use crate::items::{ItemKind, ItemPlace};
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
@@ -117,6 +117,30 @@ pub fn step(w: &mut World) {
         .retain(|v| tick.saturating_sub(v.since) < OUTBREAK_DAYS * TICKS_PER_DAY);
 }
 
+/// Keep a single causal row per tile. Order its contents by kind so that
+/// moving a stack in the inventory cannot change the recorded loss.
+#[derive(Default)]
+struct SpoiledStock {
+    by_kind: BTreeMap<ItemKind, u32>,
+}
+
+impl SpoiledStock {
+    fn add(&mut self, kind: ItemKind, count: u32) {
+        *self.by_kind.entry(kind).or_default() += count;
+    }
+
+    fn record(self) -> (u32, String) {
+        let count = self.by_kind.values().sum();
+        let what = self
+            .by_kind
+            .into_iter()
+            .map(|(kind, n)| format!("{n} {}", kind.label()))
+            .collect::<Vec<_>>()
+            .join(" and ");
+        (count, what)
+    }
+}
+
 /// Food standing under flood water rots in a day, and the rot is recorded with the flood's
 /// row; each drenched tile draws vermin, recorded with the rot's row.
 fn drench(w: &mut World) {
@@ -128,10 +152,10 @@ fn drench(w: &mut World) {
     if w.flooded.is_empty() {
         return;
     }
-    let mut lost: BTreeMap<TilePos, (u32, String)> = BTreeMap::new();
+    let mut lost: BTreeMap<TilePos, SpoiledStock> = BTreeMap::new();
     let mut gone: Vec<(crate::ids::ItemId, u32)> = Vec::new();
     for it in w.items.iter_mut() {
-        if it.kind.keeps_days().is_none() {
+        if it.kind.keeps_days().is_none() || it.story.is_some() {
             continue;
         }
         let ItemPlace::Ground(p) = it.place else {
@@ -145,20 +169,20 @@ fn drench(w: &mut World) {
         if it.rot >= 1.0 {
             it.rot = 0.75;
             let lose = it.count.div_ceil(4);
-            let entry = lost.entry(p).or_insert((0, it.kind.label().into()));
-            entry.0 += lose;
+            lost.entry(p).or_default().add(it.kind, lose);
             let id = it.id;
             gone.push((id, lose));
         }
     }
-    for (at, (count, what)) in lost {
+    for (at, stock) in lost {
+        let (count, what) = stock.record();
         let drench = w.events.push(
             tick,
             Some(at),
             Severity::Minor,
             EventKind::Drenched {
                 at,
-                what: format!("{count} {what}"),
+                what,
                 count,
                 cause: flood,
             },
@@ -260,7 +284,7 @@ fn rain(w: &mut World) {
     if w.cascades.unroofed.is_empty() || !w.weather.sky.wet() {
         return;
     }
-    let mut lost: BTreeMap<TilePos, (u32, String, EventId)> = BTreeMap::new();
+    let mut lost: BTreeMap<TilePos, (SpoiledStock, EventId)> = BTreeMap::new();
     let mut gone: Vec<(crate::ids::ItemId, u32)> = Vec::new();
     for it in w.items.iter_mut() {
         if it.kind.keeps_days().is_none() || it.story.is_some() {
@@ -276,19 +300,22 @@ fn rain(w: &mut World) {
         if it.rot >= 1.0 {
             it.rot = 0.75;
             let lose = it.count.div_ceil(4);
-            let entry = lost.entry(p).or_insert((0, it.kind.label().into(), *roof));
-            entry.0 += lose;
+            let (stock, _) = lost
+                .entry(p)
+                .or_insert_with(|| (SpoiledStock::default(), *roof));
+            stock.add(it.kind, lose);
             gone.push((it.id, lose));
         }
     }
-    for (at, (count, what, roof)) in lost {
+    for (at, (stock, roof)) in lost {
+        let (count, what) = stock.record();
         let row = w.events.push(
             tick,
             Some(at),
             Severity::Minor,
             EventKind::RainSpoiled {
                 at,
-                what: format!("{count} {what}"),
+                what,
                 count,
                 cause: roof,
             },

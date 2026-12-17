@@ -483,8 +483,37 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return abort(w, i, "the ingredient is gone");
                 }
             }
+            if here.z != dpos.z
+                && matches!(
+                    w.designations[dix].kind,
+                    DesignationKind::BeatOut | DesignationKind::Douse
+                )
+            {
+                return abort(w, i, "not at the site");
+            }
+            // A second responder may have finished since the last sweep.
+            // Discover it here, without spending effort or learning a false lesson.
+            if super::hazards::fire_order_is_moot(&w.fires, &w.designations[dix]) {
+                w.designations[dix].done = true;
+                crate::debuglog::work(w, i, designation, "failed", "the fire is out");
+                crate::intent::failed(w, i, crate::intent::Outcome::Superseded);
+                return finish(w, i);
+            }
             if !w.designations[dix].materials_complete() {
                 return abort(w, i, "materials missing");
+            }
+            // A worker checking an old report may find only a stump. A
+            // different plant on this tile is not a substitute for timber.
+            if w.designations[dix].kind == DesignationKind::Chop {
+                if here.z != dpos.z {
+                    return abort(w, i, "not at the site");
+                }
+                if crate::plants::wood_source(w, dpos).is_none() {
+                    w.designations[dix].done = true;
+                    crate::debuglog::work(w, i, designation, "failed", "no wood source remains");
+                    crate::intent::failed(w, i, crate::intent::Outcome::Superseded);
+                    return finish(w, i);
+                }
             }
             let skill = if w.meta.lives.is_some() {
                 crate::vocation::trade(w.designations[dix].kind).skill()
@@ -634,6 +663,11 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     // No product, or the site became unsafe. Finishing the
                     // attempt is not evidence of a successful approach.
                     crate::intent::failed(w, i, crate::intent::Outcome::Different);
+                    if matches!(kind_now, DesignationKind::BeatOut | DesignationKind::Douse) {
+                        // The technique already records the real attempt. A miss
+                        // earns no memory of successful work at this place.
+                        return finish(w, i);
+                    }
                 }
                 let label = match &w.agents[i].activity {
                     Activity::Working { plan } => plan.label.clone(),
@@ -894,7 +928,7 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Hunt(_) | DesignationKind::Fish | DesignationKind::Snare => Skill::Animals,
         DesignationKind::Sow | DesignationKind::Harvest => Skill::Farming,
         DesignationKind::Cook => Skill::Cooking,
-        DesignationKind::Craft(_) => Skill::Crafting,
+        DesignationKind::Craft(id) => crate::work::recipes::recipe(id).skill,
         DesignationKind::Tend(_) => Skill::Cooking,
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
@@ -1337,11 +1371,7 @@ fn apply_effect(
                 .retain(|p| !(p.pos == pos && p.alive && p.kind.is_weed()));
         }
         DesignationKind::Chop => {
-            if let Some(px) = w
-                .plants
-                .iter()
-                .position(|p| p.pos == pos && p.alive && p.kind.yields_wood())
-            {
+            if let Some(px) = crate::plants::wood_source(w, pos) {
                 let growth = w.plants[px].growth;
                 let variant = w.plants[px].variant;
                 let wood = crate::world::material::wood_of(w.plants[px].kind, variant);
@@ -1389,6 +1419,8 @@ fn apply_effect(
                         at: pos,
                     },
                 );
+            } else {
+                achieved = false;
             }
         }
         DesignationKind::Mine => {
@@ -1786,7 +1818,7 @@ fn apply_effect(
         DesignationKind::Douse => {
             // A bucket of water on the fire here and its neighbours.
             let mut put_out = 0;
-            for (dx, dy) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+            for (dx, dy) in super::hazards::DOUSE_AREA {
                 if w.extinguish(pos.offset(dx, dy, 0)) {
                     put_out += 1;
                 }
@@ -1794,7 +1826,8 @@ fn apply_effect(
             w.agents[i]
                 .techniques
                 .outcome(crate::mind::Technique::CarryWater, put_out > 0, tick);
-            if put_out > 0 {
+            achieved = put_out > 0;
+            if achieved {
                 w.agents[i].skills.practise(Skill::Hauling, 0.2);
                 w.events.push(
                     tick,
@@ -1830,6 +1863,7 @@ fn apply_effect(
             w.agents[i]
                 .techniques
                 .outcome(crate::mind::Technique::BeatFlames, won, tick);
+            achieved = won;
             if won {
                 // One Notable line a fire (#221: "beat out the flames" three times in twelve
                 // minutes): the first tile this hour is Notable, the rest of the fire Minor.
@@ -1971,7 +2005,7 @@ fn apply_effect(
         DesignationKind::Craft(r) => {
             // Inputs were consumed as they were delivered; make the output by the station.
             let rc = crate::work::recipes::recipe(r);
-            let skill = w.agents[i].skills.level(Skill::Crafting);
+            let skill = w.agents[i].skills.level(rc.skill);
             // One who does not know the craft is trying it (C70, design rule 3): the work
             // comes out only if the try works; else the materials are spoiled.
             let trying =
@@ -1984,7 +2018,7 @@ fn apply_effect(
                         .map(|(k, n)| format!("{n} {}", k.label()))
                         .collect::<Vec<_>>()
                         .join(" and ");
-                    crate::systems::crafts::tried(w, i, t, &spoiled)
+                    crate::systems::crafts::try_with_skill(w, i, t, rc.skill, &spoiled)
                 }
                 None => true,
             };
@@ -2107,7 +2141,7 @@ fn apply_effect(
                     tick,
                     rc.output.0 as u16,
                 );
-                w.agents[i].skills.practise(Skill::Crafting, 0.5);
+                w.agents[i].skills.practise(rc.skill, 0.5);
                 w.events.push(
                     tick,
                     Some(pos),
