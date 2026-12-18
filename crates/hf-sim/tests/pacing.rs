@@ -436,3 +436,425 @@ fn mirre_is_the_same_on_two_runs() {
         "the same valley answered differently: {answers:?}"
     );
 }
+
+/// A valley staged for observances (OST-169): everyone grown, fed and watered at home, awake
+/// and idle under a clear sky, the first followed in the spirit and heeding the signs, with
+/// food in store and nothing major lately.
+fn rite_staged(seed: u64, engine: Engine) -> World {
+    let mut w = opened(seed, engine);
+    w.meta.autoplan = false;
+    w.meta.tick = w.meta.epoch + 4 * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + 10;
+    w.deity_watch = Default::default();
+    w.deity_watch.last_major = w.meta.tick;
+    w.deity_answers.clear();
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    let home = w.communities[0].home;
+    for a in w.agents.iter_mut() {
+        a.born = w.meta.tick as i64 - (30 * hf_sim::time::TICKS_PER_YEAR) as i64;
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.social = 1.0;
+        a.body.illness = None;
+    }
+    let cid = w.communities[0].id;
+    stage_rite(&mut w, cid, true);
+    w.drop_item(ItemKind::Meal, 200, home);
+    w.events.drain();
+    w.last_events.clear();
+    w
+}
+
+/// Gather `cid`'s members at home, awake and idle; `keep` true makes the first followed in the
+/// spirit and heeding the signs, false leaves nobody of them able to lead it.
+fn stage_rite(w: &mut World, cid: hf_sim::ids::CommunityId, keep: bool) {
+    let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
+        return;
+    };
+    let home = c.home;
+    let leader = w
+        .agents
+        .iter()
+        .find(|a| a.alive && a.community == Some(cid))
+        .map(|a| a.id);
+    if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
+        c.leaders[hf_sim::justice::Domain::Spirit as usize] = if keep { leader } else { None };
+    }
+    let stance = if keep { 0.6 } else { -0.3 };
+    for (k, a) in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.community == Some(cid))
+        .enumerate()
+    {
+        a.pos = w.grid.surface(home.x + k as i32, home.y);
+        a.activity = hf_sim::mind::Activity::Idle;
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.social = 1.0;
+        a.body.illness = None;
+        a.beliefs.hold(
+            hf_sim::mind::beliefs::Topic::DeitySigns,
+            stance,
+            0.6,
+            hf_sim::mind::beliefs::Source::Culture(0),
+            0,
+        );
+    }
+}
+
+/// Noon of `day` after arrival for each `(community, keep)` in `keeps`: steps one tick past
+/// noon so the deity reads the observance rows, then steps the next 04:00 look within a day,
+/// appending what it answered.
+fn rite_days(
+    w: &mut World,
+    day: u64,
+    keeps: &[(hf_sim::ids::CommunityId, bool)],
+    out: &mut Vec<Event>,
+) {
+    let noon = w.meta.epoch + day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    for &(cid, keep) in keeps {
+        stage_rite(w, cid, keep);
+    }
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    w.events.drain();
+    w.last_events.clear();
+    w.meta.tick = noon;
+    hf_sim::observances::step(w);
+    w.last_events = w.events.drain();
+    w.meta.tick = noon + 1;
+    w.step();
+    out.extend(w.last_events.iter().cloned());
+    // One tick before the next morning's 04:00:11 look.
+    w.meta.tick = noon + TICKS_PER_DAY - 8 * TICKS_PER_HOUR + 10;
+    w.deity_watch.last_major = w.meta.tick;
+    w.deity_watch.plenty_days = 0;
+    w.deity_watch.hard_days = 0;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    for a in w.agents.iter_mut() {
+        a.body.illness = None;
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.social = 1.0;
+    }
+    w.step();
+    out.extend(w.last_events.iter().cloned());
+}
+
+fn rite_day(w: &mut World, day: u64, keep: bool, out: &mut Vec<Event>) {
+    let cid = w.communities[0].id;
+    rite_days(w, day, &[(cid, keep)], out);
+}
+
+fn answers_to<'a>(ev: &'a [Event], trigger: &str) -> Vec<&'a Event> {
+    ev.iter()
+        .filter(|e| matches!(&e.kind, EventKind::DeityAnswered { trigger: t, .. } if t == trigger))
+        .collect()
+}
+
+#[test]
+fn aun_notices_a_lapsed_observance() {
+    let mut w = rite_staged(5, Engine::Steady);
+    let mut ev = Vec::new();
+    // Two kept observances in a row: noticed as devotion, never as neglect.
+    rite_day(&mut w, 5, true, &mut ev);
+    assert!(
+        !answers_to(&ev, "devotion").is_empty(),
+        "a kept observance is noticed as devotion: {ev:?}"
+    );
+    rite_day(&mut w, 10, true, &mut ev);
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "kept rites are not neglect"
+    );
+    // Let two in a row lapse. One lapse after kept rites is not yet neglect.
+    ev.clear();
+    rite_day(&mut w, 15, false, &mut ev);
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "one lapse after kept rites is not yet neglect: {ev:?}"
+    );
+    // The second called observance in a row lapses (observances.rs tells a lapse only once):
+    // within a day Aun answers neglect.
+    rite_day(&mut w, 20, false, &mut ev);
+    let neglect = answers_to(&ev, "neglect");
+    assert!(
+        !neglect.is_empty(),
+        "two lapses in a row bring an answer of neglect within a day: {ev:?}"
+    );
+    assert!(neglect.iter().all(|e| e.severity == Severity::Trace));
+}
+
+#[test]
+fn a_deity_outside_its_domain_does_not_answer() {
+    // Hask and Mirre do not notice rites: the same two kept and two lapsed observances bring
+    // neither devotion nor neglect.
+    for engine in [Engine::Relentless, Engine::Whimsical] {
+        let mut w = rite_staged(5, engine);
+        let mut ev = Vec::new();
+        for (day, keep) in [(5, true), (10, true), (15, false), (20, false)] {
+            rite_day(&mut w, day, keep, &mut ev);
+        }
+        assert!(
+            answers_to(&ev, "devotion").is_empty() && answers_to(&ev, "neglect").is_empty(),
+            "{engine}: rites outside its domain are not answered: {ev:?}"
+        );
+    }
+}
+
+#[test]
+fn pre_ost169_save_does_not_grant_free_devotion_on_first_rite() {
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    let mut w = rite_staged(5, Engine::Steady);
+    let cid = w.communities[0].id;
+    // Keep the summer observance on day 5 and save on that tick, as a pre-OST-169 build did:
+    // `Faith::kept` and `Snapshot::last_events` hold the rite, `Watch` has no rite fields yet.
+    let noon = w.meta.epoch + 5 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    stage_rite(&mut w, cid, true);
+    w.meta.tick = noon;
+    hf_sim::observances::step(&mut w);
+    w.last_events = w.events.drain();
+    w.deity_watch = Default::default();
+    let mut back = decode(&encode(&Snapshot::capture(&w)).unwrap())
+        .unwrap()
+        .restore();
+    assert!(back.deity_watch.rites_init);
+    assert_eq!(back.deity_watch.devotion_seen, noon);
+    // The tick after the save replays `last_events`, and the next 04:00 look sees the kept
+    // rite: neither grants Devotion for a rite already kept before the save.
+    let mut ev = Vec::new();
+    back.step();
+    ev.extend(back.last_events.iter().cloned());
+    back.meta.tick = noon + TICKS_PER_DAY - 8 * TICKS_PER_HOUR + 10;
+    back.step();
+    ev.extend(back.last_events.iter().cloned());
+    assert!(
+        answers_to(&ev, "devotion").is_empty(),
+        "a pre-OST-169 save's already-kept rite is not answered again: {ev:?}"
+    );
+    // The next season's kept observance is new, and is noticed as devotion.
+    rite_day(&mut back, 10, true, &mut ev);
+    assert!(
+        !answers_to(&ev, "devotion").is_empty(),
+        "the next kept observance after the save is noticed: {ev:?}"
+    );
+}
+
+#[test]
+fn one_communitys_rites_do_not_answer_for_another() {
+    let mut w = rite_staged(5, Engine::Steady);
+    // Split the third founder into a second community eight tiles east, with food in store.
+    let home_b = w.communities[0].home.offset(8, 0, 0);
+    let cid_a = w.communities[0].id;
+    let cid_b = w.found_community(home_b);
+    let ids_b: Vec<_> = w.agents.iter().skip(2).take(1).map(|a| a.id).collect();
+    for a in w.agents.iter_mut().skip(2).take(1) {
+        a.community = Some(cid_b);
+    }
+    w.communities[0].members.retain(|id| !ids_b.contains(id));
+    w.communities[1].members = ids_b.clone();
+    w.communities[1].leaders[hf_sim::justice::Domain::Spirit as usize] = Some(ids_b[0]);
+    w.drop_item(ItemKind::Meal, 200, home_b);
+
+    // Both let summer lapse (one lapse each, no answer). In autumn A keeps while B lets its
+    // second in a row lapse: neither valley-wide devotion (for A, beside B's neglect) nor
+    // valley-wide neglect (for B, beside A's kept rite) may fire.
+    let mut ev = Vec::new();
+    rite_days(&mut w, 5, &[(cid_a, false), (cid_b, false)], &mut ev);
+    assert!(answers_to(&ev, "devotion").is_empty() && answers_to(&ev, "neglect").is_empty());
+    rite_days(&mut w, 10, &[(cid_a, true), (cid_b, false)], &mut ev);
+    assert!(
+        answers_to(&ev, "devotion").is_empty() && answers_to(&ev, "neglect").is_empty(),
+        "one community's rites do not answer for another's: {ev:?}"
+    );
+    // B dissolves with two lapses on record; A alone keeps its rite on day 15: no Neglect
+    // fires on the living valley, and A's kept rite is noticed as Devotion.
+    w.communities[1].dissolved = true;
+    rite_day(&mut w, 15, true, &mut ev);
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "a dissolved community's lapses do not curse the living valley: {ev:?}"
+    );
+    assert!(
+        !answers_to(&ev, "devotion").is_empty(),
+        "the surviving community's kept rite is noticed: {ev:?}"
+    );
+    assert!(w.deity_watch.rites.iter().all(|(cid, _)| *cid != cid_b));
+}
+
+#[test]
+fn neglect_does_not_refire_every_week_without_a_new_lapse() {
+    let mut w = rite_staged(5, Engine::Steady);
+    let mut ev = Vec::new();
+    for (day, keep) in [(5, true), (10, true), (15, false), (20, false)] {
+        rite_day(&mut w, day, keep, &mut ev);
+    }
+    assert_eq!(answers_to(&ev, "neglect").len(), 2, "two leans per answer");
+    // Thirty days with nobody called (hungry and no stores, rule 7): no new lapse, so the
+    // one streak is not answered again when the answer's cooldown ends.
+    ev.clear();
+    w.items.retain(|it| !it.kind.is_food());
+    for a in w.agents.iter_mut() {
+        a.needs.hunger = 0.1;
+    }
+    for day in 22..51 {
+        w.meta.tick = w.meta.epoch + day * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + 10;
+        for a in w.agents.iter_mut() {
+            a.needs.hunger = 0.1;
+            a.needs.thirst = 1.0;
+        }
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+    }
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "a lapse streak is answered once, not every week: {ev:?}"
+    );
+    // A further lapse is a new streak to answer; keeping a rite resets it, and two more
+    // lapses bring one more answer.
+    let home = w.communities[0].home;
+    w.drop_item(ItemKind::Meal, 200, home);
+    ev.clear();
+    rite_day(&mut w, 55, false, &mut ev);
+    assert_eq!(
+        answers_to(&ev, "neglect").len(),
+        2,
+        "a further lapse is answered"
+    );
+    rite_day(&mut w, 60, true, &mut ev);
+    assert!(!answers_to(&ev, "devotion").is_empty(), "kept rite noticed");
+    ev.clear();
+    rite_day(&mut w, 65, false, &mut ev);
+    assert!(answers_to(&ev, "neglect").is_empty());
+    rite_day(&mut w, 70, false, &mut ev);
+    assert_eq!(
+        answers_to(&ev, "neglect").len(),
+        2,
+        "a new two-lapse streak after a kept rite is answered once"
+    );
+}
+
+#[test]
+fn unsecured_or_caravan_away_community_is_not_punished_for_lapse() {
+    // Unsecured: nobody has food or stores at either noon, so nobody is called (rule 7).
+    let mut w = rite_staged(5, Engine::Steady);
+    w.items.retain(|it| !it.kind.is_food());
+    let mut ev = Vec::new();
+    for day in [5, 10] {
+        let cid = w.communities[0].id;
+        stage_rite(&mut w, cid, false);
+        for a in w.agents.iter_mut() {
+            a.needs.hunger = 0.1;
+        }
+        let noon = w.meta.epoch + day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+        w.events.drain();
+        w.last_events.clear();
+        w.meta.tick = noon;
+        hf_sim::observances::step(&mut w);
+        w.last_events = w.events.drain();
+        w.meta.tick = noon + 1;
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+        w.meta.tick = noon + TICKS_PER_DAY - 8 * TICKS_PER_HOUR + 10;
+        for a in w.agents.iter_mut() {
+            a.needs.hunger = 0.1;
+            a.needs.thirst = 1.0;
+        }
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+    }
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "an unsecured camp is not called to a rite and does not lapse: {ev:?}"
+    );
+    assert!(w.deity_watch.rites.iter().all(|(_, rw)| rw.lapses == 0));
+
+    // Away: every grown member is with a caravan at both noons.
+    let mut w = rite_staged(5, Engine::Steady);
+    let mut ev = Vec::new();
+    for day in [5, 10] {
+        let cid = w.communities[0].id;
+        stage_rite(&mut w, cid, false);
+        for a in w.agents.iter_mut() {
+            a.caravan = Some(7);
+        }
+        let noon = w.meta.epoch + day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+        w.events.drain();
+        w.last_events.clear();
+        w.meta.tick = noon;
+        hf_sim::observances::step(&mut w);
+        w.last_events = w.events.drain();
+        w.meta.tick = noon + 1;
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+        w.meta.tick = noon + TICKS_PER_DAY - 8 * TICKS_PER_HOUR + 10;
+        for a in w.agents.iter_mut() {
+            a.caravan = Some(7);
+        }
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+    }
+    assert!(
+        answers_to(&ev, "neglect").is_empty(),
+        "a camp whose grown members are away with a caravan is not called and does not lapse: {ev:?}"
+    );
+    assert!(w.deity_watch.rites.iter().all(|(_, rw)| rw.lapses == 0));
+}
+
+#[test]
+fn faction_observance_does_not_count_as_community_devotion() {
+    let mut w = rite_staged(5, Engine::Steady);
+    let cid = w.communities[0].id;
+    // The first two founders hold apart in a faction and keep their own rite; the remaining
+    // founder holds the community's rite with nobody to lead it.
+    let keeper = w.agents[0].id;
+    let members: Vec<_> = w.agents.iter().take(2).map(|a| a.id).collect();
+    w.faith.factions.push(hf_sim::heresy::Faction {
+        community: cid,
+        leader: keeper,
+        keeper,
+        members,
+        formed: 0,
+        kept: 0,
+    });
+    w.communities[0].leaders[hf_sim::justice::Domain::Spirit as usize] = None;
+    let mut ev = Vec::new();
+    for day in [5, 10] {
+        let noon = w.meta.epoch + day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+        stage_rite(&mut w, cid, false);
+        for a in w.agents.iter_mut().take(2) {
+            a.beliefs.hold(
+                hf_sim::mind::beliefs::Topic::DeitySigns,
+                0.8,
+                0.8,
+                hf_sim::mind::beliefs::Source::Culture(0),
+                0,
+            );
+        }
+        w.events.drain();
+        w.last_events.clear();
+        w.meta.tick = noon;
+        hf_sim::observances::step(&mut w);
+        ev.extend(w.events.pending.iter().cloned());
+        w.last_events = w.events.drain();
+        w.meta.tick = noon + 1;
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+        w.meta.tick = noon + TICKS_PER_DAY - 8 * TICKS_PER_HOUR + 10;
+        w.deity_watch.last_major = w.meta.tick;
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+    }
+    assert!(
+        ev.iter()
+            .any(|e| matches!(e.kind, EventKind::FactionObservance { .. })),
+        "the faction kept its own observance apart"
+    );
+    assert!(
+        answers_to(&ev, "devotion").is_empty(),
+        "a faction's observance apart is not the community's devotion: {ev:?}"
+    );
+    assert!(
+        !answers_to(&ev, "neglect").is_empty(),
+        "the community's own two lapses still bring neglect: {ev:?}"
+    );
+}
