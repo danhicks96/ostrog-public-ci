@@ -15829,16 +15829,23 @@ Cause: `siege::carry_off` removed the captive from `w.agents` into `overworld.aw
 pushing `Captured`, so `feel::observe` found nobody to grieve and gave only nearby witnesses a
 generic `Fear` (0.3, about nobody), under the 0.5 threshold for a thought; `strain::observe` had
 no `Captured` arm, and `social::longing` treated a captive like a trader away on business.
-Fix: a new `ThoughtKind::Taken` (-0.6 for 1.5 days, appended, naming the captive in `about`) and
-a Hardship memory of the host's camp (valence -0.8, salience 1.0) for the living partner,
-parents and children on the map (`strain::observe`, `captive_kin`). `strain::step` keeps `Taken`
-fresh hourly while the captive is in `overworld.sites[].captives`, and once a day at 06:15 gives
-it to kin who were away or whose save predates `Taken`. On `Returned`, kin with no one else still
-held drop `Taken` and gain `Relieved` (+0.3 for 2 days). D148.
-Measured: in the staged seed-1 colony (12 days settled, partner at +0.40 against a valley mean of
-+0.44), the partner falls to -0.09 within an hour of the capture and stands at -0.26 a day on
-against the valley's +0.35 (gap 0.61, worst hourly gap 0.88). With `Taken` mutated to 0.0 weight
-the camp memory alone leaves the partner at +0.22 (gap 0.13, worst gap 0.40) and the guard fails.
+Fix: a new `ThoughtKind::Taken` (-0.6 for 1.5 days, appended, naming the captive in `about`,
+counted person by person at one copy per captive and up to four) for the living partner,
+parents and children on the map (`strain::observe`, `captive_kin`). No camp memory is laid on
+kin who never saw the host's camp (rule 8). `strain::step` keeps `Taken` fresh hourly via
+`Thoughts::refresh_about` while the captive is in `overworld.sites[].captives`, preserving the
+onset `since`, and once a day at 06:15 gives it to kin who were away or whose save predates
+`Taken`. On `Returned`, only the returned captive's copy is dropped, and kin left with no
+captive kin gain `Relieved` (+0.3 for 2 days). `Taken` is not a routine good thought, so
+OST-210's `routine`/`lapsed` wear-off leaves it at full weight. D150.
+Measured: in the staged seed-1 colony (12 days settled on `a1b23afb`, partner contented and near
+the valley mean), the partner's mood drops by at least 0.4 below both their pre-capture mood and
+the valley mean within 24 hours of the capture on `Taken` alone (no camp memory granted), and
+`Taken` is still held a day on. Pre-merge audit guards `unseen_kin_grieve_the_captive_without_a_camp_memory`,
+`taken_upkeep_preserves_onset_across_hours_and_reload` and
+`two_captives_keep_both_distresses_until_each_returns` all fail on `4c792bac` (an unseen camp
+memory laid; `since` moved at hour 1; only the second captive's `Taken` held) and pass with the
+repair.
 Guard: `tests/sieges.rs::a_capture_drags_a_partners_mood_below_the_valley_within_a_day`,
 `a_returned_captive_relieves_their_kin`,
-`an_old_save_mid_captivity_loads_and_kin_take_up_the_loss`.
+`an_old_save_mid_captivity_loads_and_kin_take_up_the_loss`, plus the three audit guards above.

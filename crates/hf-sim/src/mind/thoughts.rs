@@ -240,13 +240,18 @@ impl ThoughtKind {
             ThoughtKind::Quarrel => (4, 0.5),
             ThoughtKind::SawDeath | ThoughtKind::GhostSeen => (3, 0.5),
             ThoughtKind::SawBreak => (2, 0.5),
+            ThoughtKind::Taken => (4, 0.7),
             _ => (1, 0.0),
         }
     }
     /// For a kind counted person by person, how many copies about one person are held. Each
     /// person's copies fall off among themselves, and then the people's totals do.
     fn per_person(self) -> Option<u8> {
-        (self == ThoughtKind::Quarrel).then_some(3)
+        match self {
+            ThoughtKind::Quarrel => Some(3),
+            ThoughtKind::Taken => Some(1),
+            _ => None,
+        }
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -483,6 +488,29 @@ impl Thoughts {
             held_since: Some(held_since),
         });
     }
+    /// Keep a held thought about `about` alive for its shaped life from `now` without moving
+    /// `since` (OST-502: standing upkeep must not read as a fresh onset or jump the
+    /// oldest-first eviction order) and without stacking a second copy for the same person.
+    /// Returns false when no live copy of `(kind, about)` is held.
+    pub fn refresh_about(
+        &mut self,
+        kind: ThoughtKind,
+        about: Option<crate::ids::AgentId>,
+        now: u64,
+        source: Option<EventId>,
+    ) -> bool {
+        let (_, days) = kind.shape();
+        let Some(t) = self
+            .list
+            .iter_mut()
+            .find(|t| t.kind == kind && t.about == about && t.live(now))
+        else {
+            return false;
+        };
+        t.until = now + (days * TICKS_PER_DAY as f32) as u64;
+        t.source = source.or(t.source);
+        true
+    }
     /// Drop the oldest of the thoughts `of` picks until one more fits under `limit`. A loop,
     /// because a save from before the limits may hold many more.
     fn make_room(&mut self, limit: usize, of: impl Fn(&Thought) -> bool) {
@@ -537,6 +565,17 @@ impl Thoughts {
             .rev()
             .find(|t| t.kind == kind)
             .and_then(|t| t.about)
+    }
+    /// Whether a live thought of this kind about `about` is held.
+    pub fn has_about(
+        &self,
+        kind: ThoughtKind,
+        about: Option<crate::ids::AgentId>,
+        now: u64,
+    ) -> bool {
+        self.list
+            .iter()
+            .any(|t| t.kind == kind && t.about == about && t.live(now))
     }
     /// How much of a held thought's life is left, 0..1 (0 when not held).
     pub fn left(&self, kind: ThoughtKind, now: u64) -> f32 {
@@ -682,6 +721,11 @@ impl Thoughts {
     pub fn drop_kind(&mut self, kind: ThoughtKind) {
         self.list.retain(|t| t.kind != kind);
         self.lapsed.retain(|l| l.kind != kind);
+    }
+
+    /// Let go of the copies of this kind about `about`, leaving other people's copies.
+    pub fn drop_about(&mut self, kind: ThoughtKind, about: Option<crate::ids::AgentId>) {
+        self.list.retain(|t| !(t.kind == kind && t.about == about));
     }
 
     pub fn has(&self, kind: ThoughtKind) -> bool {
