@@ -3659,34 +3659,34 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/snapshot.rs:71 | crate::policy::DecisionPolicy::is_baseline |
 | save/snapshot.rs:72 | crate::policy::deserialize |
 | save/snapshot.rs:80 | crate::storyteller::Storyteller::is_unread |
-| systems/act.rs:65 | path blocked |
-| systems/act.rs:73 | the shelter was no longer usable |
-| systems/act.rs:88 | did not arrive |
-| systems/act.rs:170 | selected water is unavailable |
-| systems/act.rs:225 | food gone |
-| systems/act.rs:253 | food moved |
-| systems/act.rs:269 | eat |
-| systems/act.rs:343 | nothing to gather |
-| systems/act.rs:352 | recognized a poisonous plant |
-| systems/act.rs:393 | forage |
-| systems/act.rs:405 | forage |
-| systems/act.rs:487 | {oname} was in the bed |
-| systems/act.rs:489 | the bed was taken |
-| systems/act.rs:546 | they left |
-| systems/act.rs:817 | a poisoning from {} |
-| systems/act.rs:876 | bed |
-| systems/act.rs:876 | hard ground |
-| systems/act.rs:975 | food gone |
-| systems/act.rs:983 | food already claimed |
-| systems/act.rs:989 | they were gone |
-| systems/act.rs:993 | lost sight of the recipient |
-| systems/act.rs:1018 | food already claimed |
-| systems/act.rs:1029 | food moved |
-| systems/act.rs:1050 | they had gone on |
-| systems/act.rs:1055 | food gone |
-| systems/act.rs:1286 | recognized a poisonous plant |
-| systems/act.rs:1287 | conversation declined |
-| systems/act.rs:1288 | conversation interrupted |
+| systems/act.rs:79 | path blocked |
+| systems/act.rs:87 | the shelter was no longer usable |
+| systems/act.rs:102 | did not arrive |
+| systems/act.rs:184 | selected water is unavailable |
+| systems/act.rs:239 | food gone |
+| systems/act.rs:267 | food moved |
+| systems/act.rs:283 | eat |
+| systems/act.rs:357 | nothing to gather |
+| systems/act.rs:366 | recognized a poisonous plant |
+| systems/act.rs:407 | forage |
+| systems/act.rs:419 | forage |
+| systems/act.rs:501 | {oname} was in the bed |
+| systems/act.rs:503 | the bed was taken |
+| systems/act.rs:560 | they left |
+| systems/act.rs:835 | a poisoning from {} |
+| systems/act.rs:894 | bed |
+| systems/act.rs:894 | hard ground |
+| systems/act.rs:993 | food gone |
+| systems/act.rs:1001 | food already claimed |
+| systems/act.rs:1007 | they were gone |
+| systems/act.rs:1011 | lost sight of the recipient |
+| systems/act.rs:1036 | food already claimed |
+| systems/act.rs:1047 | food moved |
+| systems/act.rs:1068 | they had gone on |
+| systems/act.rs:1073 | food gone |
+| systems/act.rs:1304 | recognized a poisonous plant |
+| systems/act.rs:1305 | conversation declined |
+| systems/act.rs:1306 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
