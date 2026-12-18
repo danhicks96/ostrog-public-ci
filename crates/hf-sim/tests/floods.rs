@@ -607,6 +607,110 @@ fn getting_out_of_the_water_is_felt_remembered_and_relieved() {
     assert!(felt >= 1, "someone who fled holds the thought and a memory");
 }
 
+/// OST-518 (#154): once a sleeper who fled rising water reaches dry ground, their mood sits at
+/// least 0.2 below an identical twin who slept through the same storm on high dry ground.
+#[test]
+fn fleeing_the_water_leaves_mood_below_a_dry_ground_twin() {
+    use hf_sim::ids::AgentId;
+    use hf_sim::mind::{Activity, MemKind, Subject, ThoughtKind};
+    use hf_sim::systems::hazards::{in_floods_way, under_water};
+
+    fn sleepers(w: &mut World, floodplain: bool) -> Vec<AgentId> {
+        w.meta.autoplan = false;
+        w.meta.tick = TICKS_PER_HOUR * 20;
+        w.grid.set(
+            TilePos::new(40, 38, 1),
+            Tile {
+                material: Material::SOIL,
+                shape: Shape::RampUp,
+                flags: TileFlags::NONE,
+            },
+        );
+        if !floodplain {
+            // Solid to level 4 (people stand at 5): above MAX_STAGE over the level-2 stream.
+            w.flatten(44, 48, 56, 56, 4);
+        }
+        let ids = w.found_party(4);
+        let now = w.meta.tick;
+        for (k, id) in ids.iter().enumerate() {
+            let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+            let p = if floodplain {
+                TilePos::new(21 + k as i32, 33, 1)
+            } else {
+                TilePos::new(45 + k as i32, 52, 5)
+            };
+            let a = &mut w.agents[i];
+            a.pos = p;
+            a.from = p;
+            a.path.clear();
+            a.needs.hunger = 1.0;
+            a.needs.thirst = 1.0;
+            a.needs.rest = 0.5;
+            a.needs.social = 1.0;
+            a.needs.comfort = 1.0;
+            a.needs.warmth = 1.0;
+            a.activity = Activity::Sleeping {
+                bed: None,
+                until: now + 10 * TICKS_PER_HOUR,
+            };
+        }
+        w.rebuild_caches();
+        weather(w, Sky::Storm, 20.0);
+        ids
+    }
+
+    let mut flood = with_floodplain(3938);
+    let mut dry = with_floodplain(3938);
+    let fled_ids = sleepers(&mut flood, true);
+    let dry_ids = sleepers(&mut dry, false);
+    let mut escaped_at = [None; 4];
+    let mut checked = [false; 4];
+    for _ in 0..8 * TICKS_PER_HOUR {
+        flood.step();
+        dry.step();
+        for (k, id) in fled_ids.iter().enumerate() {
+            let a = flood.agents.iter().find(|a| a.id == *id).unwrap();
+            let d = dry.agents.iter().find(|x| x.id == dry_ids[k]).unwrap();
+            assert!(a.alive && d.alive);
+            assert!(
+                !under_water(&dry, d.pos) && !in_floods_way(&dry, d.pos),
+                "the dry twin stays out of the water and its way"
+            );
+            assert!(!d.thoughts.has(ThoughtKind::FledTheWater));
+            if escaped_at[k].is_none() && a.thoughts.has(ThoughtKind::FledTheWater) {
+                escaped_at[k] = Some(flood.meta.tick);
+                let home = TilePos::new(21 + k as i32, 33, 1);
+                assert!(!under_water(&flood, a.pos) && !in_floods_way(&flood, a.pos));
+                assert!(
+                    a.memories.short.iter().any(|r| {
+                        r.kind == MemKind::Hardship && r.subject == Subject::Place(home)
+                    }),
+                    "{} remembers the flooded tile {home:?}",
+                    a.name
+                );
+            }
+            if let Some(t0) = escaped_at[k].filter(|_| !checked[k]) {
+                // Mood is recomputed on each person's needs stripe (20 ticks); an hour on both
+                // have summed the flight into mood.
+                if flood.meta.tick - t0 >= TICKS_PER_HOUR {
+                    checked[k] = true;
+                    assert!(
+                        a.mood <= d.mood - 0.2,
+                        "{} fled the water: mood {:+.3} vs dry twin {:+.3}",
+                        a.name,
+                        a.mood,
+                        d.mood
+                    );
+                }
+            }
+        }
+    }
+    assert!(
+        checked.iter().all(|c| *c),
+        "every sleeper reached dry ground and was compared: {checked:?}"
+    );
+}
+
 #[test]
 fn dry_shallows_stay_walkable_but_not_buildable() {
     use hf_sim::items::{ItemKind, ItemPlace};
