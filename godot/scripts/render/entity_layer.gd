@@ -642,8 +642,8 @@ func _figure(a: PackedInt32Array, i: int, foot: Vector2) -> void:
 	var pickup: float = prior[2] if prior[0]==kind and prior[1]==mat else v.anim_t
 	loads[id] = [kind,mat,pickup]
 	var tool := _icon(a[i+24]-1,0) if a[i+15] in [2,5] else null
-	# The figure's own transform includes age, body size and reclining pose.
-	var head: Vector2 = foot + fig.transform * Vector2(0, -30)
+	# The figure's own transform includes age, body size, slump and reclining pose.
+	var head: Vector2 = foot + fig.transform * Vector2(0, -30 + fig.slump_drop())
 	person_heads[i / v.AGENT_STRIDE] = head + Vector2.UP * (9 * fig.scale.y + 4)
 	animated.append(["figure",fig,pickup,_icon(kind,mat),tool,p.get_node("mood"),i])
 	_blob(foot+Vector2(16,-2),0.47,"blob",fig.scale.x)
@@ -777,7 +777,7 @@ func animate() -> void:
 	for e in animated:
 		match e[0]:
 			"figure":
-				e[1].advance(t,e[2],e[3],e[4])
+				e[1].advance(t,e[2],e[3],e[4],A[e[6] + 25])
 				_show_mood(e[5], A[e[6] + 25], t)
 			"struct":
 				var f := int(t * 6.0) % int(e[2])
