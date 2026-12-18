@@ -23,7 +23,7 @@
   answers them, with no RNG draw: `Neglect` leans the cold by -2.0 and sickness by 1.3 over the
   valley for 4 days; `Devotion` leans the herds by 1.3 for 4 days. Because those leans reach the
   whole valley, `Neglect` fires only when no living community kept the rite, and `Devotion` only
-  while no living community is neglecting its rites. Hask and Mirre do not notice rites (D150,
+  while no living community is neglecting its rites. Hask and Mirre do not notice rites (D156,
   amending the rite scope of D98's watch and using D18's arrival calendar). Offerings (`Offered`)
   and the wider deity-domain table belong to OST-164's unopened sibling slices.
 - Guards: `tests/pacing.rs::aun_notices_a_lapsed_observance`,
