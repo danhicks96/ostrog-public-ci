@@ -4424,7 +4424,7 @@ Inner life. OST-217 to OST-253 need a before number. Tracking issue: [#386](http
 
 ### OST-251 · Grief makes people talk less to everyone alike, instead of seeking those who share the loss
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Inner life. Grief is shared: people sit with whoever else loved the dead. Today grief only makes everyone a little quieter. Tracking issue: [#388](https://github.com/danhicks96/ostrog-public-ci/issues/388).
 
