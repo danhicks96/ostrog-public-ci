@@ -45,7 +45,13 @@ speaks. `evicted_proposal_does_not_reenter_next_dawn`,
 eviction, age, burst and recorded-history rules. The existing rest-day
 tests now bring the death to a hearth, and `custom_census` reports how
 many formed customs named a proposer.
-## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+The 20-day bereaved-partner scene (`alive_scenarios::a_bereaved_partner_is_measured`) now pools
+seeds 1-6 in scoped threads, checks the scene, first-hour grief and first look in every world,
+requires a day-ten look in the pooled curves, and prints the median figures (`grief_drop_2d`
+0.281, `grief_drop_10d` 0.500, `grief_days` 1.90): the single-seed colony no longer records a
+day-ten look after this change.
+
+## 2026-12-17 - Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated
   room, holding the air at the 18 °C hearth floor, stopping cold stress and
