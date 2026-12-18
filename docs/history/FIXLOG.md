@@ -13,6 +13,49 @@ head layer and is unchanged.
 `test_slump_posture_follows_mood_band` in `tools/gd_test.gd` checks the band
 and pose gates, the head anchor, live mood changes without a rebuild, figure
 reuse, and 25-field setup previews.
+## 2026-12-18 — Exiles and travellers kept their ties at full strength, and gossip hid frozen ties (OST-829, #308)
+
+On seed 5, Galn was exiled on run-day 175, yet Ulounor still held Galn at +1.00 opinion and 1.00
+familiarity three hundred days later; hearing about Galn stamped `last_contact` as if they had met.
+OST-388 added a daily opinion fade (`social::fade_ties`), but it only faded ties to people with
+`alive == true`. `systems/society::leave_valley` sets `alive = false` and leaves `death` unset for
+exiles and voluntary leavers, so the day someone stepped off the map every tie to them froze. The
+same loop skipped people in `overworld.away`, so a caravan traveller or captive came home with every
+tie untouched (and greeting someone on return reset the clock before any fade ran). Foster parents
+were missing from the +0.3 kin floor, and the alive report's `ties_frozen` / `ties_frozen_max_days`
+read `last_contact` ("last heard of"), so gossip about an absent person made a frozen close tie look
+tended.
+
+`fade_ties` now fades ties to everyone the world holds except the dead (`death` set), whether they
+are in the valley, off the map (`overworld.away`), or gone from the valley without dying. Living
+travellers fade day for day alongside the people waiting at home. Foster kin (`Agent::foster`) share
+the +0.3 kin floor with partners, parents, children and siblings. The rates (`FADE_GRACE` three
+days, `FADE_PER_DAY` 0.985, `FADE_WARMTH` 0.005, `KIN_BASE` +0.3) are unchanged; tuning them and
+fading familiarity remain OST-389 and OST-390.
+
+In `view/alive.rs`, `ties_frozen` and `ties_frozen_max_days` now measure from `Relation::met` (falling
+back to `last_contact` only for an unstamped `met == 0` tie from an older save), so hearsay no longer
+resets the gap. A new read-only key, `ties_departed_median`, reports the median opinion of living
+colonists' ties to people who left or were exiled and have not been met for 100 or more days.
+
+No saved fields or enums changed (`FORMAT_VERSION` is untouched). World digests move only where a
+tie to an exile, leaver or away traveller passes three days without a meeting, or where a foster tie
+holds the +0.3 floor; tick-0 digests are unchanged.
+
+Guard: `tests/tie_fade.rs::an_exiled_partner_fades_below_full_strength`,
+`gossip_about_an_exile_moves_last_contact_not_met_and_does_not_pin_them`,
+`a_season_apart_lowers_keenness_while_a_parent_endures`, `a_traveller_away_fades_day_for_day`,
+`a_foster_parent_keeps_the_kin_floor`, and `the_dead_are_not_faded` (fixture now sets `death`);
+`tests/alive_report.rs::gossip_does_not_unfreeze_a_close_tie` and
+`departed_median_reads_only_the_long_gone_not_the_dead`.
+
+Probe: opening runs (`World::from_setup`, no chronicle or director) on seeds 5 to 8 across all three
+engines to day 120; ten of the twelve finished within the 40-minute window on a loaded host. Every
+finished world reads `ties_departed_median` under +0.4 (-1.00 to -0.001, median -0.30) and
+`ties_frozen` 0 on nine of ten (seed 6 Whimsical: 2, ties to the dead left unchanged). Top-five
+saturation ranges from 0.125 to 0.736 because daily in-person chats still add +0.12 uncapped; capping
+and expiring routine talk is OST-393 to OST-398. Seed 5 Steady (CLI `soak --alive`) read
+`ties_departed_median` 0.0 and `ties_saturated` 0.476 at day 60. Day-600 runs were not completed.
 
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
