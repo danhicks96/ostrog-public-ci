@@ -770,6 +770,15 @@ Guarded by `personal_morning_agrees_with_decide_and_waiting`,
 `an_early_riser_watch_has_no_gap_before_six` and
 `waiting::a_waiting_order_ages_changes_reason_and_leaves_the_list`.
 
+Three scenes were written for the shared clock and failed once `secured` read
+the personal night. `houses::an_annexed_house_keeps_a_way_through_upstairs` and
+`houses::a_wall_already_over_the_way_through_is_given_a_door` start at 07:00,
+where a late riser is still in their own night, outdoors with no known bed, so
+the storey was not judged secured and never grew. `activity_reasons::goal_arrivals_name_their_reason`
+starts its hearth gathering at 19:00, where an early sleeper is already at
+dusk. Each now clears the colonist's rhythm, as the shared-morning checks above
+do; no assertion changed.
+
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
 War and beasts could empty a settlement after its residents had already taken
