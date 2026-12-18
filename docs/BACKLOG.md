@@ -2864,7 +2864,7 @@ a related item cannot be built without this call, and it changes every path in w
 
 ### OST-845 · Check that the mood cues read on screen once mood is honest, and what they cost a frame
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Part of a related item: the cue is only worth having if a viewer can name who is unhappy without a click. Tracking issue: [#360](https://github.com/danhicks96/ostrog-public-ci/issues/360).
 
@@ -3232,7 +3232,7 @@ Story engine. A threat budget like RimWorld's needs these inputs first. See OST-
 
 ### OST-112 · The valley has no memory of how hard the last weeks were, so threats cannot ease off after losses
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Story engine. RimWorld's storytellers adapt to recent losses. Here, tension is the input that lets OST-114 and OST-122 hold back after a crisis. Tracking issue: [#29](https://github.com/danhicks96/ostrog-public-ci/issues/29).
 
@@ -4863,7 +4863,7 @@ Friendship from play should come from playing (OST-303). Tracking issue: [#480](
 
 ### OST-305 · Children watch the grown-ups work but never play at it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 RimWorld's children play at work; DF's learn by imitation. Playing at building is a picture a watcher reads at once. Tracking issue: [#481](https://github.com/danhicks96/ostrog-public-ci/issues/481).
 
