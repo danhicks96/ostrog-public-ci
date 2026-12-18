@@ -2864,7 +2864,7 @@ a related item cannot be built without this call, and it changes every path in w
 
 ### OST-845 · Check that the mood cues read on screen once mood is honest, and what they cost a frame
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
 Part of a related item: the cue is only worth having if a viewer can name who is unhappy without a click. Tracking issue: [#360](https://github.com/danhicks96/ostrog-public-ci/issues/360).
 
