@@ -319,13 +319,47 @@ impl crate::world_state::World {
     }
 }
 
-/// Why `a` chose to needle or comfort `b` (OST-832, #317). A recorded `Interacted` row is
-/// answered from its own `because` alone — never re-derived from feelings that have since
-/// faded, and an old row without one says "no recorded reason" (D9). While the talk is still
-/// under way, the live terms weighed for that partner are shown.
-pub fn social_act_reason(w: &crate::world_state::World, a: AgentId, b: AgentId) -> Option<String> {
-    use crate::mind::interactions::{choose, target_name, words};
-    let recorded = w
+/// Why `a` chose to needle or comfort `b` (OST-832, #317). While a talk with `b` is under way
+/// or being walked to, its choice-time motive (`Agent::talk_act`) is shown. Otherwise the
+/// recorded `Interacted` row is read from the unflushed tick buffer or from `chronicle` when
+/// given — always from its own recorded `because` alone, never re-derived from feelings that
+/// have since faded, and an old row without one says "no recorded reason" (D9).
+pub fn social_act_reason(
+    w: &crate::world_state::World,
+    chronicle: Option<&crate::chronicle::Chronicle>,
+    a: AgentId,
+    b: AgentId,
+) -> Option<String> {
+    use crate::mind::interactions::{choose, target_name, words, Interaction};
+
+    if let (Some(ai), Some(bi)) = (
+        w.agents.iter().position(|o| o.id == a && o.alive),
+        w.agents.iter().position(|o| o.id == b && o.alive),
+    ) {
+        let talking_with = match &w.agents[ai].activity {
+            crate::mind::Activity::Talking { with, .. } => Some(*with),
+            crate::mind::Activity::Going { then, .. } => match &**then {
+                crate::mind::Activity::Talking { with, .. } => Some(*with),
+                _ => None,
+            },
+            _ => None,
+        };
+        if talking_with == Some(b) {
+            let planned = w.agents[ai].talk_act.as_ref().filter(|act| act.with == b);
+            let (interaction, because) = match planned {
+                Some(act) => (act.interaction, act.because.clone()),
+                None => {
+                    let choice = choose(w, ai, bi);
+                    (choice.interaction, choice.because())
+                }
+            };
+            if interaction != Interaction::Chat {
+                return Some(words(interaction, &w.agents[bi].name, &because));
+            }
+        }
+    }
+
+    let recent = w
         .last_events
         .iter()
         .chain(w.events.pending.iter())
@@ -336,36 +370,19 @@ pub fn social_act_reason(w: &crate::world_state::World, a: AgentId, b: AgentId) 
                 b: y,
                 interaction,
                 because,
-            } if *x == a && *y == b => Some((interaction, because)),
+            } if *x == a && *y == b => Some((*interaction, because.clone())),
             _ => None,
         });
-    if let Some((interaction, because)) = recorded {
-        return Some(words(*interaction, target_name(w, b), because));
+    if let Some((interaction, because)) = recent {
+        return Some(words(interaction, target_name(w, b), &because));
     }
-    let (Some(ai), Some(bi)) = (
-        w.agents.iter().position(|o| o.id == a && o.alive),
-        w.agents.iter().position(|o| o.id == b && o.alive),
-    ) else {
-        return None;
-    };
-    let talking_with = match &w.agents[ai].activity {
-        crate::mind::Activity::Talking { with, .. } => Some(*with),
-        crate::mind::Activity::Going { then, .. } => match &**then {
-            crate::mind::Activity::Talking { with, .. } => Some(*with),
-            _ => None,
-        },
-        _ => None,
-    };
-    if talking_with == Some(b) {
-        let choice = choose(w, ai, bi);
-        if choice.interaction != crate::mind::interactions::Interaction::Chat {
-            return Some(words(
-                choice.interaction,
-                &w.agents[bi].name,
-                &choice.because(),
-            ));
+
+    if let Some(c) = chronicle {
+        if let Some(said) = recorded_in_chronicle(w, c, a, b) {
+            return Some(said);
         }
     }
+
     w.why
         .as_ref()
         .filter(|t| t.agent == a)
@@ -377,6 +394,58 @@ pub fn social_act_reason(w: &crate::world_state::World, a: AgentId, b: AgentId) 
                 .find(|s| s.with == b)
         })
         .map(|s| words(s.interaction, &s.who, &s.because))
+}
+
+/// The newest persisted `Interacted` row from `a` to `b` in the chronicle, rendered from its
+/// own recorded `because` alone (D9).
+fn recorded_in_chronicle(
+    w: &crate::world_state::World,
+    c: &crate::chronicle::Chronicle,
+    a: AgentId,
+    b: AgentId,
+) -> Option<String> {
+    let mut st = c
+        .conn
+        .prepare_cached(
+            "SELECT r.id, r.tick, r.detail FROM entity_ref ea \
+             JOIN entity_ref eb ON eb.history_id = ea.history_id \
+             JOIN real_history r ON r.id = ea.history_id \
+             WHERE ea.entity_kind = 'agent' AND ea.entity_id = ?1 \
+               AND eb.entity_kind = 'agent' AND eb.entity_id = ?2 \
+               AND r.kind = 'interacted' \
+             ORDER BY r.id DESC LIMIT 8",
+        )
+        .ok()?;
+    let rows = st
+        .query_map(rusqlite::params![a.0, b.0], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, u64>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })
+        .ok()?;
+    for (hid, tick, detail) in rows.flatten() {
+        let Some(e) = crate::view::history::event_from_row(hid, tick, &detail) else {
+            continue;
+        };
+        if let crate::events::EventKind::Interacted {
+            a: x,
+            b: y,
+            interaction,
+            because,
+        } = &e.kind
+        {
+            if *x == a && *y == b {
+                return Some(crate::mind::interactions::words(
+                    *interaction,
+                    crate::mind::interactions::target_name(w, b),
+                    because,
+                ));
+            }
+        }
+    }
+    None
 }
 
 #[cfg(test)]

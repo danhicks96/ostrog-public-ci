@@ -35,12 +35,26 @@ sparks a little anger) and pushes
 `EventKind::Interacted` with the top two terms as `because`.
 
 To keep the feed from flooding, `Interacted` is always `Severity::Minor` — even
-for a first-of-kind pair (D149) — and ordinary `Chat` emits no `Interacted` row
+for a first-of-kind pair (D151) — and ordinary `Chat` emits no `Interacted` row
 at all. The variant is appended at the end of `EventKind` and `because` carries
 `#[serde(default)]`, so old saves load unchanged; rows saved without `because`
 render "no recorded reason" rather than inventing a motive from faded feelings
 (D9). The Why? lens keeps the trace on the originating talk cycle, so a mid-talk
 rethink to `Loiter` never lends its reasons to the act.
+
+Repair after review (2026-12-18): `Goal::Talk` now stores the weighed
+`ChosenAct` on `Agent.talk_act` (defaulted, skipped while `None`, cleared on any
+non-talk commit or blocked walk), and `social::resolve_interaction` consumes
+that choice-time record instead of re-running `choose` after the walk; only a
+spontaneous talk or pulled-in partner with no stored choice weighs once at
+completion. `why::social_act_reason` also takes `Option<&Chronicle>` and reads
+the persisted `Interacted` row (newest first for `a` → `b`) once the tick buffer
+has moved on or the world has reloaded. The Godot bridge exposes
+`social_act_reason(a, b)` on an explicit click and a live-only `social_why`
+field in `inspect` (no SQLite read in the refresh loop). Guards:
+`old_interacted_row_is_answered_from_chronicle_after_reload` and
+`recorded_motive_matches_choice_time_trace_even_if_feelings_change_mid_talk`
+(both fail on `d66f1818`).
 
 Guard tests in `crates/hf-sim/tests/why.rs`:
 `a_chosen_interaction_has_a_reason`,

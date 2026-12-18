@@ -384,26 +384,33 @@ fn tell(w: &mut World, ai: usize, bi: usize, what: crate::mind::telling::What) {
     );
 }
 
-/// OST-832 (#317): resolve the social act `a` chose to carry into a talk with `b` that did not
-/// sour into a quarrel. Ordinary chat changes nothing here, so routine talks add no rows; a
-/// comfort eases the perceived loss and warms the bereaved to the comforter, and a needle
-/// stings a little. `Interacted` is always Minor — first-of-kind pairs included — and records
-/// the top two weight terms from the state at the act, never from whatever decision cycle the
-/// Why? lens happens to hold latest.
+/// OST-832 (#317): resolve the social act `a` carries into a talk with `b` that did not sour
+/// into a quarrel. The authoritative motive is `Agent::talk_act`, weighed when `Goal::Talk`
+/// was chosen; only a spontaneous talk, a partner pulled into someone else's talk, or a
+/// pre-field save with no stored choice falls back to weighing `choose` once here. Ordinary
+/// chat changes nothing, so routine talks add no rows; a comfort eases the perceived loss and
+/// warms the bereaved, and a needle stings a little. `Interacted` is always Minor.
 pub fn resolve_interaction(w: &mut World, i: usize, j: usize) {
     use crate::mind::feelings::FeelingKind;
     use crate::mind::interactions::Interaction;
     if i == j || !w.agents[i].alive || !w.agents[j].alive {
         return;
     }
-    let choice = crate::mind::interactions::choose(w, i, j);
-    let tick = w.meta.tick;
     let (a, b) = (w.agents[i].id, w.agents[j].id);
+    let planned = w.agents[i].talk_act.take().filter(|act| act.with == b);
+    let (interaction, dead, because) = match planned {
+        Some(act) => (act.interaction, act.dead, act.because),
+        None => {
+            let choice = crate::mind::interactions::choose(w, i, j);
+            (choice.interaction, choice.dead, choice.because())
+        }
+    };
+    let tick = w.meta.tick;
     let at = w.agents[i].pos;
-    match choice.interaction {
+    match interaction {
         Interaction::Chat => return,
         Interaction::Console => {
-            if let Some(dead) = choice.dead {
+            if let Some(dead) = dead {
                 for f in w.agents[j]
                     .feelings
                     .list
@@ -425,7 +432,6 @@ pub fn resolve_interaction(w: &mut World, i: usize, j: usize) {
                 .feel(FeelingKind::Anger, Some(a), sting, tick, None);
         }
     }
-    let because = choice.because();
     w.events.push(
         tick,
         Some(at),
@@ -433,7 +439,7 @@ pub fn resolve_interaction(w: &mut World, i: usize, j: usize) {
         EventKind::Interacted {
             a,
             b,
-            interaction: choice.interaction,
+            interaction,
             because: because.clone(),
         },
     );
@@ -445,7 +451,7 @@ pub fn resolve_interaction(w: &mut World, i: usize, j: usize) {
             .filter_map(|c| c.interaction.as_mut())
             .find(|s| s.with == b)
         {
-            s.interaction = choice.interaction;
+            s.interaction = interaction;
             s.because = because;
         }
     }

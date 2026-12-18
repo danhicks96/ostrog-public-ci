@@ -1448,9 +1448,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:586 | fur |
-| agents.rs:587 | feathers |
-| agents.rs:588 | scales |
+| agents.rs:592 | fur |
+| agents.rs:593 | feathers |
+| agents.rs:594 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2416,24 +2416,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:613 | {name} is already back with the others |
-| opening.rs:614 | what became of {name} is already known |
-| opening.rs:626 | no sign of {who} here |
-| opening.rs:637 | {who} was alive, and is coming back |
-| opening.rs:644 | something |
-| opening.rs:648 | {who} had died there, of {cause} |
-| opening.rs:829 | coming through the portal |
-| opening.rs:987 | the herb-woman |
-| opening.rs:990 | apprenticed to {master} |
-| opening.rs:999 | the carpenter |
-| opening.rs:1000 | apprenticed to {master} |
-| opening.rs:1009 | the smith |
-| opening.rs:1010 | apprenticed to {master} |
-| opening.rs:1026 | the quarry |
-| opening.rs:1027 | apprenticed to {master} |
-| opening.rs:1031 | the baker |
-| opening.rs:1032 | apprenticed to {master} |
-| opening.rs:1144 | brought through the portal |
+| opening.rs:614 | {name} is already back with the others |
+| opening.rs:615 | what became of {name} is already known |
+| opening.rs:627 | no sign of {who} here |
+| opening.rs:638 | {who} was alive, and is coming back |
+| opening.rs:645 | something |
+| opening.rs:649 | {who} had died there, of {cause} |
+| opening.rs:830 | coming through the portal |
+| opening.rs:988 | the herb-woman |
+| opening.rs:991 | apprenticed to {master} |
+| opening.rs:1000 | the carpenter |
+| opening.rs:1001 | apprenticed to {master} |
+| opening.rs:1010 | the smith |
+| opening.rs:1011 | apprenticed to {master} |
+| opening.rs:1027 | the quarry |
+| opening.rs:1028 | apprenticed to {master} |
+| opening.rs:1032 | the baker |
+| opening.rs:1033 | apprenticed to {master} |
+| opening.rs:1145 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2680,14 +2680,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:521 | scenario |
-| scenario.rs:562 | brought by the founders |
-| scenario.rs:943 | scenario |
-| scenario.rs:950 | scenario |
-| scenario.rs:958 | scenario |
-| scenario.rs:977 | scenario |
-| scenario.rs:997 | scenario |
-| scenario.rs:1167 | scenario |
+| scenario.rs:523 | scenario |
+| scenario.rs:564 | brought by the founders |
+| scenario.rs:945 | scenario |
+| scenario.rs:952 | scenario |
+| scenario.rs:960 | scenario |
+| scenario.rs:979 | scenario |
+| scenario.rs:999 | scenario |
+| scenario.rs:1169 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3277,9 +3277,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/interactions.rs:203 | angry with {name} |
 | mind/interactions.rs:209 | short-tempered |
 | mind/interactions.rs:227 | an ordinary word |
-| mind/interactions.rs:256 | chose to {} {who}: no recorded reason |
-| mind/interactions.rs:258 | chose to {} {who}: {because} |
-| mind/interactions.rs:269 | someone |
+| mind/interactions.rs:282 | chose to {} {who}: no recorded reason |
+| mind/interactions.rs:284 | chose to {} {who}: {because} |
+| mind/interactions.rs:295 | someone |
 | mind/learning.rs:104 | a scream |
 | mind/learning.rs:105 | tools at work |
 | mind/learning.rs:106 | singing |
@@ -3893,98 +3893,98 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:607 | someone dear home from the road |
 | systems/decide.rs:613 | interrupted by {by} |
 | systems/decide.rs:691 | plan or reservation unavailable |
-| systems/decide.rs:726 | ambition |
-| systems/decide.rs:727 | unfinished intention |
-| systems/decide.rs:728 | anticipated cost |
-| systems/decide.rs:729 | experience |
-| systems/decide.rs:730 | personal strategy |
-| systems/decide.rs:736 | {name} {delta:+.3} |
-| systems/decide.rs:741 | estimated {} min, risk {:.0}% |
-| systems/decide.rs:754 | wanted a change after repeated successes |
-| systems/decide.rs:756 | tried a close alternative |
-| systems/decide.rs:780 | went for {} |
-| systems/decide.rs:782 | remembering good meals of it |
-| systems/decide.rs:784 | though not fond of it |
-| systems/decide.rs:818 | went to greet {name}, back from the road |
-| systems/decide.rs:819 | glad to see them home |
-| systems/decide.rs:848 | sought out {name} |
-| systems/decide.rs:849 | a good friend |
-| systems/decide.rs:875 | went after the strangers |
-| systems/decide.rs:889 | went out to the strangers' camp |
-| systems/decide.rs:932 | someone |
-| systems/decide.rs:939 | set out to look for {name} |
-| systems/decide.rs:940 | word came they were seen that way |
-| systems/decide.rs:1077 | nobody else was doing anything |
-| systems/decide.rs:1079 | they knew how, and believe {} |
-| systems/decide.rs:1082 | they knew how |
-| systems/decide.rs:1099 | went to fight the fire by {} |
-| systems/decide.rs:1136 | went after {bname} |
-| systems/decide.rs:1137 | it has hurt {hurt} people |
-| systems/decide.rs:1296 | interrupted |
-| systems/decide.rs:1296 | needs break |
-| systems/decide.rs:1312 | starving |
-| systems/decide.rs:1314 | parched |
-| systems/decide.rs:1316 | exhausted |
-| systems/decide.rs:1318 | cold in their sleep |
-| systems/decide.rs:1320 | freezing |
-| systems/decide.rs:1322 | a pressing need |
-| systems/decide.rs:1337 | {}h {:02}m from now |
-| systems/decide.rs:1344 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1349 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1354 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1394 | set out to fish on the ice |
-| systems/decide.rs:1395 | though afraid of it, with nothing else to eat |
-| systems/decide.rs:1466 | found |
-| systems/decide.rs:1468 | wet_route_rejected |
-| systems/decide.rs:1470 | no_path |
-| systems/decide.rs:1497 | wet_route_rejected |
-| systems/decide.rs:1499 | no path |
-| systems/decide.rs:1608 | the stores are ours |
-| systems/decide.rs:1823 | failed |
-| systems/decide.rs:1823 | no wood source remains |
-| systems/decide.rs:1835 | work busy |
-| systems/decide.rs:1837 | work not planned |
-| systems/decide.rs:1839 | working |
-| systems/decide.rs:1899 | found |
-| systems/decide.rs:1899 | no_path |
-| systems/decide.rs:1904 | no path |
-| systems/decide.rs:1914 | started |
-| systems/decide.rs:2012 | ran toward {name}'s cry |
-| systems/decide.rs:2014 | their child cried out |
-| systems/decide.rs:2016 | someone dear to them cried out |
-| systems/decide.rs:2537 | no way there they know of |
-| systems/decide.rs:2539 | in the flood's way |
-| systems/decide.rs:2545 | found no way there lately |
-| systems/decide.rs:2733 | recent failed approach |
-| systems/decide.rs:2734 | the ground there is under water |
-| systems/decide.rs:2735 | someone else is already at it |
-| systems/decide.rs:2738 | off work since they broke down |
-| systems/decide.rs:2740 | weighs nothing now |
-| systems/decide.rs:2769 | target |
-| systems/decide.rs:2769 | aim |
-| systems/decide.rs:2769 | belief |
-| systems/decide.rs:2770 | duration_ticks |
-| systems/decide.rs:2770 | risk |
-| systems/decide.rs:2770 | rejected |
-| systems/decide.rs:2771 | base |
-| systems/decide.rs:2771 | emotion |
-| systems/decide.rs:2771 | gate |
-| systems/decide.rs:2771 | learned |
-| systems/decide.rs:2771 | fear |
-| systems/decide.rs:2772 | mood |
-| systems/decide.rs:2772 | temperament |
-| systems/decide.rs:2772 | vocation |
-| systems/decide.rs:2772 | terms |
-| systems/decide.rs:2772 | recall |
-| systems/decide.rs:4237 | hunger |
-| systems/decide.rs:4242 | thirst |
-| systems/decide.rs:4247 | tiredness |
-| systems/decide.rs:4252 | days of food in store |
-| systems/decide.rs:4258 | exposed to rain |
-| systems/decide.rs:4260 | night near with no bed or roof |
-| systems/decide.rs:4266 | arrival urge |
-| systems/decide.rs:4271 | leisure weight |
-| systems/decide.rs:4280 | nothing |
+| systems/decide.rs:734 | ambition |
+| systems/decide.rs:735 | unfinished intention |
+| systems/decide.rs:736 | anticipated cost |
+| systems/decide.rs:737 | experience |
+| systems/decide.rs:738 | personal strategy |
+| systems/decide.rs:744 | {name} {delta:+.3} |
+| systems/decide.rs:749 | estimated {} min, risk {:.0}% |
+| systems/decide.rs:762 | wanted a change after repeated successes |
+| systems/decide.rs:764 | tried a close alternative |
+| systems/decide.rs:788 | went for {} |
+| systems/decide.rs:790 | remembering good meals of it |
+| systems/decide.rs:792 | though not fond of it |
+| systems/decide.rs:826 | went to greet {name}, back from the road |
+| systems/decide.rs:827 | glad to see them home |
+| systems/decide.rs:856 | sought out {name} |
+| systems/decide.rs:857 | a good friend |
+| systems/decide.rs:883 | went after the strangers |
+| systems/decide.rs:897 | went out to the strangers' camp |
+| systems/decide.rs:940 | someone |
+| systems/decide.rs:947 | set out to look for {name} |
+| systems/decide.rs:948 | word came they were seen that way |
+| systems/decide.rs:1085 | nobody else was doing anything |
+| systems/decide.rs:1087 | they knew how, and believe {} |
+| systems/decide.rs:1090 | they knew how |
+| systems/decide.rs:1107 | went to fight the fire by {} |
+| systems/decide.rs:1144 | went after {bname} |
+| systems/decide.rs:1145 | it has hurt {hurt} people |
+| systems/decide.rs:1304 | interrupted |
+| systems/decide.rs:1304 | needs break |
+| systems/decide.rs:1320 | starving |
+| systems/decide.rs:1322 | parched |
+| systems/decide.rs:1324 | exhausted |
+| systems/decide.rs:1326 | cold in their sleep |
+| systems/decide.rs:1328 | freezing |
+| systems/decide.rs:1330 | a pressing need |
+| systems/decide.rs:1345 | {}h {:02}m from now |
+| systems/decide.rs:1352 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1357 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1362 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1402 | set out to fish on the ice |
+| systems/decide.rs:1403 | though afraid of it, with nothing else to eat |
+| systems/decide.rs:1474 | found |
+| systems/decide.rs:1476 | wet_route_rejected |
+| systems/decide.rs:1478 | no_path |
+| systems/decide.rs:1505 | wet_route_rejected |
+| systems/decide.rs:1507 | no path |
+| systems/decide.rs:1616 | the stores are ours |
+| systems/decide.rs:1831 | failed |
+| systems/decide.rs:1831 | no wood source remains |
+| systems/decide.rs:1843 | work busy |
+| systems/decide.rs:1845 | work not planned |
+| systems/decide.rs:1847 | working |
+| systems/decide.rs:1914 | found |
+| systems/decide.rs:1914 | no_path |
+| systems/decide.rs:1919 | no path |
+| systems/decide.rs:1930 | started |
+| systems/decide.rs:2031 | ran toward {name}'s cry |
+| systems/decide.rs:2033 | their child cried out |
+| systems/decide.rs:2035 | someone dear to them cried out |
+| systems/decide.rs:2556 | no way there they know of |
+| systems/decide.rs:2558 | in the flood's way |
+| systems/decide.rs:2564 | found no way there lately |
+| systems/decide.rs:2752 | recent failed approach |
+| systems/decide.rs:2753 | the ground there is under water |
+| systems/decide.rs:2754 | someone else is already at it |
+| systems/decide.rs:2757 | off work since they broke down |
+| systems/decide.rs:2759 | weighs nothing now |
+| systems/decide.rs:2788 | target |
+| systems/decide.rs:2788 | aim |
+| systems/decide.rs:2788 | belief |
+| systems/decide.rs:2789 | duration_ticks |
+| systems/decide.rs:2789 | risk |
+| systems/decide.rs:2789 | rejected |
+| systems/decide.rs:2790 | base |
+| systems/decide.rs:2790 | emotion |
+| systems/decide.rs:2790 | gate |
+| systems/decide.rs:2790 | learned |
+| systems/decide.rs:2790 | fear |
+| systems/decide.rs:2791 | mood |
+| systems/decide.rs:2791 | temperament |
+| systems/decide.rs:2791 | vocation |
+| systems/decide.rs:2791 | terms |
+| systems/decide.rs:2791 | recall |
+| systems/decide.rs:4256 | hunger |
+| systems/decide.rs:4261 | thirst |
+| systems/decide.rs:4266 | tiredness |
+| systems/decide.rs:4271 | days of food in store |
+| systems/decide.rs:4277 | exposed to rain |
+| systems/decide.rs:4279 | night near with no bed or roof |
+| systems/decide.rs:4285 | arrival urge |
+| systems/decide.rs:4290 | leisure weight |
+| systems/decide.rs:4299 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |

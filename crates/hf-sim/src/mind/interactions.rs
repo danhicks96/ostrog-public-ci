@@ -248,6 +248,32 @@ pub fn choose(w: &World, a: usize, b: usize) -> Choice {
     choice
 }
 
+/// The social act weighed when a talk was chosen (OST-832, #317), kept on the initiator
+/// (`Agent::talk_act`) until that talk completes or is replaced, so the recorded `because`
+/// is the motive they set out on rather than a re-derivation after the walk.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ChosenAct {
+    pub with: AgentId,
+    pub interaction: Interaction,
+    /// For a comfort, the death `a` perceived `b` mourning at choice time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dead: Option<AgentId>,
+    /// The top two weight terms at choice time.
+    pub because: String,
+}
+
+impl ChosenAct {
+    pub fn weigh(w: &World, a: usize, b: usize, with: AgentId) -> Self {
+        let choice = choose(w, a, b);
+        Self {
+            with,
+            interaction: choice.interaction,
+            dead: choice.dead,
+            because: choice.because(),
+        }
+    }
+}
+
 /// The line for a chosen social act toward `who`: "chose to comfort Rossa: …". An empty
 /// `because` (an old row saved before the field existed) says "no recorded reason" rather
 /// than inventing a motive or printing a dangling colon (D9).

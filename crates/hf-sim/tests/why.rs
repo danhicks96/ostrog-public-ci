@@ -346,7 +346,7 @@ fn a_chosen_interaction_has_a_reason() {
     );
     assert!(w.agents[b].feelings.of(F::Grief) < grief_before);
 
-    let said = hf_sim::why::social_act_reason(&w, aid, bid).unwrap();
+    let said = hf_sim::why::social_act_reason(&w, None, aid, bid).unwrap();
     assert_eq!(said, format!("chose to comfort {bname}: {because}"));
     let ev = w
         .events
@@ -359,7 +359,10 @@ fn a_chosen_interaction_has_a_reason() {
     // Hours later, with live feelings cleared, the recorded reason reads the same (D9).
     w.agents[a].feelings.list.clear();
     w.agents[b].feelings.list.clear();
-    assert_eq!(hf_sim::why::social_act_reason(&w, aid, bid).unwrap(), said);
+    assert_eq!(
+        hf_sim::why::social_act_reason(&w, None, aid, bid).unwrap(),
+        said
+    );
     assert_eq!(hf_sim::view::narrate::line(&w, ev), line_before);
 }
 
@@ -389,7 +392,7 @@ fn a_needle_names_the_grudge_and_temperament() {
     );
     assert!(because.contains("angry with"), "{because}");
     assert_eq!(
-        hf_sim::why::social_act_reason(&w, aid, bid).unwrap(),
+        hf_sim::why::social_act_reason(&w, None, aid, bid).unwrap(),
         format!("chose to needle {bname}: {because}")
     );
     assert!(w.agents[b].opinion_of(aid) < 0.0);
@@ -418,7 +421,7 @@ fn old_interacted_row_without_because_invents_no_motive() {
         kind,
     };
     w.events.pending.push(e.clone());
-    let said = hf_sim::why::social_act_reason(&w, aid, bid).unwrap();
+    let said = hf_sim::why::social_act_reason(&w, None, aid, bid).unwrap();
     assert_eq!(
         said,
         format!("chose to comfort {bname}: no recorded reason")
@@ -567,6 +570,147 @@ fn interaction_reason_comes_from_the_originating_talk_cycle() {
     let (_, by, to, interaction, because) = &rows[0];
     assert_eq!((*by, *to, *interaction), (aid, bid, Interaction::Console));
     assert!(because.contains("grieving"), "{because}");
+    assert!(because.contains("close friends"), "{because}");
+    assert!(!because.contains("ordinary"), "{because}");
+}
+
+#[test]
+fn old_interacted_row_is_answered_from_chronicle_after_reload() {
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    let (mut w, p) = camp(3177, 2);
+    let (a, b) = grieving_friend(&mut w, &p);
+    let (aid, bid) = (w.agents[a].id, w.agents[b].id);
+    let bname = w.agents[b].name.clone();
+    run_talk(&mut w, a, b);
+    let rows = interacted(&w);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let (_, _, _, interaction, because) = &rows[0];
+    assert_eq!(*interaction, Interaction::Console);
+    let expected = format!("chose to comfort {bname}: {because}");
+
+    let mut c = Chronicle::in_memory().unwrap();
+    let recorded: Vec<Event> = w.events.pending.drain(..).collect();
+    c.record(&recorded).unwrap();
+    w.last_events.clear();
+    w.meta.tick += 5;
+
+    // Reload the world from a snapshot with no live or last-tick events and no Why? trace.
+    let mut w = decode(&encode(&Snapshot::capture(&w)).unwrap())
+        .unwrap()
+        .restore();
+    w.ensure_nav();
+    assert!(w.last_events.is_empty() && w.events.pending.is_empty());
+    assert_eq!(
+        hf_sim::why::social_act_reason(&w, Some(&c), aid, bid).as_deref(),
+        Some(expected.as_str()),
+        "the persisted Interacted row in Chronicle answers after reload"
+    );
+
+    // A pre-field row in the chronicle still says "no recorded reason", never a live re-derivation.
+    let old_json = format!(
+        r#"{{"Interacted":{{"a":{},"b":{},"interaction":"Console"}}}}"#,
+        aid.0, bid.0
+    );
+    let old_kind: EventKind = serde_json::from_str(&old_json).unwrap();
+    c.record(&[Event {
+        id: EventId(951),
+        tick: w.meta.tick,
+        at: None,
+        severity: Severity::Minor,
+        kind: old_kind,
+    }])
+    .unwrap();
+    assert_eq!(
+        hf_sim::why::social_act_reason(&w, Some(&c), aid, bid).as_deref(),
+        Some(format!("chose to comfort {bname}: no recorded reason").as_str())
+    );
+}
+
+#[test]
+fn recorded_motive_matches_choice_time_trace_even_if_feelings_change_mid_talk() {
+    use hf_sim::systems::movement;
+    let (mut w, p) = camp(3178, 2);
+    let (a, b) = grieving_friend(&mut w, &p);
+    let (aid, bid) = (w.agents[a].id, w.agents[b].id);
+    let t = w.meta.tick;
+    let far = w.agents[a].pos.offset(5, 0, 0);
+    w.agents[b].pos = far;
+    w.agents[b].from = far;
+    w.agents[b].path.clear();
+    w.agents[b].move_ticks = 0;
+    w.agents[b].move_total = 0;
+    w.agents[a].path.clear();
+    w.agents[a].move_ticks = 0;
+    w.agents[a].move_total = 0;
+    w.agents[a].knowledge.note(Known::Agent(bid), far, t, 0);
+    w.ensure_nav();
+
+    // `a` weighs and chooses the comfort, then sets out on the walk.
+    w.trace_why(Some(aid));
+    decide::step(&mut w);
+    assert!(
+        matches!(&w.agents[a].activity, Activity::Going { then, .. } if matches!(**then, Activity::Talking { with, .. } if with == bid)),
+        "{:?}",
+        w.agents[a].activity
+    );
+
+    // Mid-walk, the grief and the account are gone and `a` is now cold-hearted, so weighing
+    // again at the end of the walk would choose ordinary chat (and record no Interacted row).
+    w.agents[b].feelings.list.clear();
+    w.agents[a].accounts.clear();
+    w.agents[a].dispositions.as_mut().unwrap().warmth = 0.1;
+    let live = hf_sim::why::social_act_reason(&w, None, aid, bid).unwrap();
+    assert!(live.starts_with(&format!("chose to comfort {}", w.agents[b].name)));
+    assert!(live.contains("grieving for"), "{live}");
+
+    // Walk until `Going { then: Talking }` arrives, then let `a`'s talk complete.
+    for _ in 0..200 {
+        w.meta.tick += 1;
+        act::step(&mut w);
+        movement::step(&mut w);
+        if matches!(w.agents[a].activity, Activity::Talking { .. }) {
+            break;
+        }
+    }
+    assert!(
+        matches!(w.agents[a].activity, Activity::Talking { .. }),
+        "a never arrived: {:?}",
+        w.agents[a].activity
+    );
+    let beside = w.agents[a].pos.offset(1, 0, 0);
+    w.agents[b].pos = beside;
+    w.agents[b].from = beside;
+    w.agents[b].path.clear();
+    w.agents[b].move_ticks = 0;
+    w.agents[b].move_total = 0;
+    for _ in 0..10 {
+        w.events.pending.clear();
+        w.last_events.clear();
+        w.agents[a].activity = Activity::Talking {
+            with: bid,
+            ticks_left: 1,
+        };
+        w.agents[b].activity = Activity::Idle;
+        act::step(&mut w);
+        if !interacted(&w).is_empty() {
+            break;
+        }
+        assert!(
+            w.events
+                .pending
+                .iter()
+                .any(|e| matches!(e.kind, EventKind::Quarrelled { .. })),
+            "talk ended without an interaction or a quarrel: {:?}",
+            w.events.pending
+        );
+        w.meta.tick += 1;
+    }
+
+    let rows = interacted(&w);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let (_, by, to, interaction, because) = &rows[0];
+    assert_eq!((*by, *to, *interaction), (aid, bid, Interaction::Console));
+    assert!(because.contains("grieving for"), "{because}");
     assert!(because.contains("close friends"), "{because}");
     assert!(!because.contains("ordinary"), "{because}");
 }

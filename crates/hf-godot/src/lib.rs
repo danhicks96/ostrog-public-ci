@@ -2055,6 +2055,27 @@ impl SimHost {
         }
     }
 
+    /// Why inhabitant `a` chose to needle or comfort `b` (OST-832, #317): from the live talk's
+    /// choice-time motive, or the recorded `Interacted` row in the chronicle (D9). Read on an
+    /// explicit click, like `personal_moments`.
+    #[func]
+    fn social_act_reason(&mut self, a: i32, b: i32) -> GString {
+        self.settle();
+        let said = self
+            .session
+            .as_ref()
+            .and_then(|s| {
+                hf_sim::why::social_act_reason(
+                    &s.world,
+                    Some(&s.chronicle),
+                    AgentId(a as u32),
+                    AgentId(b as u32),
+                )
+            })
+            .unwrap_or_default();
+        GString::from(said.as_str())
+    }
+
     /// Inspect an inhabitant by id.
     #[func]
     fn inspect(&mut self, id: i32) -> VarDictionary {
@@ -2405,6 +2426,19 @@ impl SimHost {
             "why",
             &GString::from(hf_sim::view::why::because(w, a).as_str()),
         );
+        // Live talk motive only here (no chronicle read in the refresh loop, #2042); the
+        // `social_act_reason` bridge method reads the persisted record on an explicit click.
+        let social_why = match &a.activity {
+            hf_sim::mind::Activity::Talking { with, .. } => Some(*with),
+            hf_sim::mind::Activity::Going { then, .. } => match &**then {
+                hf_sim::mind::Activity::Talking { with, .. } => Some(*with),
+                _ => None,
+            },
+            _ => None,
+        }
+        .and_then(|b| hf_sim::why::social_act_reason(w, None, a.id, b))
+        .unwrap_or_default();
+        d.set("social_why", &GString::from(social_why.as_str()));
         let mut thoughts = VarArray::new();
         let mut tl: Vec<&hf_sim::mind::Thought> = a
             .thoughts
