@@ -3832,7 +3832,7 @@ Inner life and living world. Taking a limb is the gravest thing one person does 
 
 ### OST-527 · A pairing ring passes from a store up to 45 tiles off straight into the partner's hand: the giver fetches it and hands it over in person
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Inner life. Pressing a ring into a partner's hand is the small personal act a related item asks for. Done in person, the ring is given where both stand and the line can say so. Tracking issue: [#410](https://github.com/danhicks96/ostrog-public-ci/issues/410).
 
