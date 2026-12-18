@@ -11,6 +11,9 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::Material;
 use hf_sim::World;
 
+#[path = "support/clothes.rs"]
+mod clothes;
+
 #[path = "../examples/possessions_census.rs"]
 mod possessions_census;
 
@@ -526,13 +529,14 @@ fn storied_clothes_are_worn_not_used_up_and_their_end_is_told() {
             origin: "from Ashford, come through the thin place".into(),
             ..Default::default()
         }));
-    // Their clothes are rags: at five in the morning they put on the set in the store.
+    // Their clothes are rags: at five they ask for the set in the store.
     w.agents[i].clothes_wear = 0.26;
     let morning = |w: &mut World, day: u64| {
         w.meta.tick = day * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
         hf_sim::systems::life::step(w);
     };
     morning(&mut w, 1);
+    clothes::dress(&mut w, i);
     let it = w
         .items
         .iter()
@@ -558,6 +562,7 @@ fn storied_clothes_are_worn_not_used_up_and_their_end_is_told() {
     w.create_item(ItemKind::Clothes, 1, ItemPlace::Ground(p), 0.5, "craft");
     w.events.pending.clear();
     morning(&mut w, 3);
+    clothes::dress(&mut w, i);
     assert!(w.items.iter().all(|it| it.id != cloak), "worn through");
     let told: Vec<String> = events(&w)
         .into_iter()
@@ -634,6 +639,7 @@ fn clothing_replacement_prefers_best_usable_set() {
     w.meta.tick = TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
 
     hf_sim::systems::life::step(&mut w);
+    clothes::dress(&mut w, i);
 
     assert_eq!(w.agents[i].clothes_wear, 1.0);
     assert!(w.items.iter().all(|it| it.id != plain));
@@ -853,9 +859,24 @@ fn an_heir_beside_the_coat_gets_it_before_someone_in_rags() {
     w.agents[other].pos = lies;
     w.agents[other].clothes_wear = 0.1;
     dawn(&mut w, 1);
+    clothes::dress(&mut w, other);
     assert_eq!(item(&w, coat).place, ItemPlace::Held(w.agents[heir].id));
     // Who was in rags takes what the heir left off.
     assert_eq!(item(&w, own).place, ItemPlace::Held(w.agents[other].id));
+}
+
+/// Start twenty tiles away on the same connected floor. An arbitrary
+/// offset on a generated map can put the heir inside a wall.
+fn away_from_coat(w: &mut World, at: hf_sim::ids::TilePos) -> hf_sim::ids::TilePos {
+    w.ensure_nav();
+    let nav = w.nav.as_ref().unwrap();
+    [20, -20]
+        .into_iter()
+        .flat_map(|x| (-20..=20).map(move |y| at.offset(x, y, 0)))
+        .find(|&p| {
+            w.grid.in_bounds(p) && w.grid.walkable(p) && !w.grid.over_head(p) && nav.reach(p, at)
+        })
+        .expect("another spot on the same floor")
 }
 
 /// OST-383: in rags and away from the coat, the heir takes any other set first, though the coat
@@ -868,22 +889,40 @@ fn a_distant_heir_takes_another_set_and_others_may_take_the_coat() {
     let (coat, lies) = dies_in_a_coat(&mut w, dead);
     let mark = Some((w.agents[dead].id, w.agents[dead].name.clone()));
     let spare = w.create_item(ItemKind::Clothes, 1, ItemPlace::Ground(lies), 0.3, "test");
-    w.agents[heir].pos = lies.offset(20, 0, 0);
+    w.agents[heir].pos = away_from_coat(&mut w, lies);
     w.agents[heir].clothes_wear = 0.1;
+    w.agents[heir].knowledge.note(
+        hf_sim::mind::Known::Item(coat),
+        lies,
+        w.meta.tick,
+        ItemKind::Clothes as u16,
+    );
+    w.agents[heir].knowledge.note(
+        hf_sim::mind::Known::Item(spare),
+        lies,
+        w.meta.tick,
+        ItemKind::Clothes as u16,
+    );
     dawn(&mut w, 1);
+    assert!(w.agents[heir].clothes_wear <= 0.1);
+    assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
+    clothes::dress(&mut w, heir);
     assert!(w.items.iter().all(|it| it.id != spare));
     assert_eq!(w.agents[heir].clothes_wear, 1.0);
     assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
     assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, mark);
 
     w.agents[other].clothes_wear = 0.1;
+    w.agents[other].pos = lies;
+    w.agents[heir].pos = away_from_coat(&mut w, lies);
     dawn(&mut w, 2);
+    clothes::dress(&mut w, other);
     assert_eq!(item(&w, coat).place, ItemPlace::Held(w.agents[other].id));
     assert_eq!(w.agents[other].clothes_wear, 0.7);
     assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, None);
 }
 
-/// OST-383: with nothing else to wear, an heir in rags takes the coat from afar rather than go
+/// OST-383: with nothing else to wear, an heir in rags walks to the coat rather than go
 /// unclothed, and it is still their keepsake.
 #[test]
 fn a_distant_heir_with_nothing_else_takes_the_coat() {
@@ -892,9 +931,18 @@ fn a_distant_heir_with_nothing_else_takes_the_coat() {
     pair(&mut w, dead, heir);
     let (coat, lies) = dies_in_a_coat(&mut w, dead);
     let mark = Some((w.agents[dead].id, w.agents[dead].name.clone()));
-    w.agents[heir].pos = lies.offset(20, 0, 0);
+    w.agents[heir].pos = away_from_coat(&mut w, lies);
     w.agents[heir].clothes_wear = 0.1;
+    w.agents[heir].knowledge.note(
+        hf_sim::mind::Known::Item(coat),
+        lies,
+        w.meta.tick,
+        ItemKind::Clothes as u16,
+    );
     dawn(&mut w, 1);
+    assert!(w.agents[heir].clothes_wear <= 0.1);
+    assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
+    clothes::dress(&mut w, heir);
     assert_eq!(item(&w, coat).place, ItemPlace::Held(w.agents[heir].id));
     assert_eq!(w.agents[heir].clothes_wear, 0.7);
     assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, mark);
@@ -1007,6 +1055,7 @@ fn a_coat_left_to_a_child_is_theirs_beside_it_and_open_to_the_partner_in_rags() 
     let (mut w, p, coat) = coat_left_to_a_child(3835);
     w.agents[p[1]].clothes_wear = 0.1;
     dawn(&mut w, 1);
+    clothes::dress(&mut w, partner);
     assert_eq!(item(&w, coat).place, ItemPlace::Held(w.agents[partner].id));
 }
 
@@ -1032,4 +1081,356 @@ fn clothes_left_to_a_parent_are_only_set_down() {
     assert_eq!(item(&w, coat).place, ItemPlace::Ground(lies));
     assert_eq!(item(&w, coat).story.as_ref().unwrap().keepsake_of, None);
     assert_eq!(item(&w, own).place, ItemPlace::Held(parent));
+}
+
+/// OST-525. The only spare outfit is 25 tiles from the wearer on the
+/// same open floor. Put its location in the wearer's memory, or leave it
+/// out entirely.
+fn distant_clothes(known: bool) -> (World, usize, hf_sim::ids::ItemId, hf_sim::ids::TilePos) {
+    distant_clothes_at(known, 25)
+}
+
+fn distant_clothes_at(
+    known: bool,
+    dist: i32,
+) -> (World, usize, hf_sim::ids::ItemId, hf_sim::ids::TilePos) {
+    use hf_sim::{
+        ids::TilePos,
+        mind::{Activity, Known},
+        time::TICKS_PER_HOUR,
+    };
+    let mut w = small(525);
+    w.flatten(2, 2, 60, 60, 1);
+    w.items.clear();
+    w.plants.clear();
+    w.agents.clear();
+    w.meta.autoplan = false;
+    w.meta.tick = 30 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR - 1;
+    let home = TilePos::new(20, 30, 2);
+    w.meta.founding_site = home;
+    w.rebuild_caches();
+    let who = w.spawn_agent(Species::Person, home);
+    let i = w.agents.iter().position(|a| a.id == who).unwrap();
+    let at = home.offset(dist, 0, 0);
+    let set = w.create_item(ItemKind::Clothes, 1, ItemPlace::Ground(at), 0.65, "test");
+    let a = &mut w.agents[i];
+    a.activity = Activity::Idle;
+    a.clothes_wear = 0.1;
+    a.needs.hunger = 0.94;
+    a.needs.thirst = 0.95;
+    a.needs.rest = 1.0;
+    a.needs.warmth = 1.0;
+    if known {
+        a.knowledge
+            .note(Known::Item(set), at, w.meta.tick, ItemKind::Clothes as u16);
+    }
+    w.ensure_nav();
+    (w, i, set, at)
+}
+
+#[test]
+fn new_clothes_are_put_on_where_the_set_lies() {
+    let (mut w, i, set, at) = distant_clothes(true);
+    let who = w.agents[i].id;
+    let home = w.agents[i].pos;
+    assert_eq!(home.dist(at), 25);
+    w.step();
+    assert_eq!(
+        w.meta.tick % TICKS_PER_DAY,
+        5 * hf_sim::time::TICKS_PER_HOUR
+    );
+    assert!(w.agents[i].clothes_wear <= 0.1);
+    assert_eq!(item(&w, set).place, ItemPlace::Ground(at));
+    assert_eq!(
+        w.designations
+            .iter()
+            .filter(|d| !d.done
+                && d.owner == Some(who)
+                && d.kind == DesignationKind::TakeUp(set)
+                && d.pos == at)
+            .count(),
+        1
+    );
+    let mut walked = false;
+    for _ in 0..3 * hf_sim::time::TICKS_PER_HOUR {
+        w.step();
+        let a = &w.agents[i];
+        let events: Vec<_> = w
+            .last_events
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::NewClothes{agent,..} if agent == who))
+            .collect();
+        if !events.is_empty() {
+            assert_eq!(a.pos, at, "the replacement was worn away from its tile");
+            assert_eq!(events.len(), 1);
+            assert_eq!(events[0].at, Some(at));
+            assert!(walked);
+            assert_eq!(a.clothes_wear, 1.0);
+            assert!(!w.items.iter().any(|it| it.id == set));
+            return;
+        }
+        assert!(a.clothes_wear <= 0.1, "replacement ahead of the event");
+        assert_eq!(item(&w, set).place, ItemPlace::Ground(at));
+        walked |= a.pos != home && a.pos != at;
+    }
+    panic!("the wearer never reached the set");
+}
+
+#[test]
+fn an_unseen_set_does_not_put_itself_on_the_wearer() {
+    let (mut w, i, set, at) = distant_clothes(false);
+    w.step();
+    assert!(w.agents[i].clothes_wear <= 0.1);
+    assert_eq!(item(&w, set).place, ItemPlace::Ground(at));
+    assert!(!w
+        .designations
+        .iter()
+        .any(|d| d.kind == DesignationKind::TakeUp(set)));
+    assert!(!w
+        .last_events
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::NewClothes { .. })));
+}
+
+/// Stop during the actual walk, with the spare and the order both leased.
+fn changing() -> (World, usize, hf_sim::ids::ItemId, hf_sim::ids::TilePos) {
+    use hf_sim::work::ResKey;
+    let (mut w, i, set, at) = distant_clothes(true);
+    let from = w.agents[i].pos;
+    for _ in 0..3 * hf_sim::time::TICKS_PER_HOUR {
+        w.step();
+        let a = &w.agents[i];
+        if a.pos != from && a.pos != at && w.reservations.holder(ResKey::Item(set)) == Some(a.id) {
+            return (w, i, set, at);
+        }
+    }
+    panic!("the wearer never went for their set");
+}
+
+#[test]
+fn the_clothes_walk_survives_a_save_and_spends_the_set_once() {
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    let (mut w, i, set, at) = changing();
+    let mut loaded = decode(&encode(&Snapshot::capture(&w)).unwrap())
+        .unwrap()
+        .restore();
+    let mut events = 0;
+    for _ in 0..hf_sim::time::TICKS_PER_HOUR {
+        w.step();
+        loaded.step();
+        assert_eq!(w.agents[i].pos, loaded.agents[i].pos);
+        assert_eq!(w.agents[i].clothes_wear, loaded.agents[i].clothes_wear);
+        for e in &w.last_events {
+            if matches!(e.kind, EventKind::NewClothes { .. }) {
+                assert_eq!(w.agents[i].pos, at);
+                events += 1;
+            }
+        }
+    }
+    assert_eq!(events, 1);
+    assert_eq!(w.ledger.by_cause.get("-worn"), Some(&1));
+    assert!(!w.items.iter().any(|it| it.id == set));
+    assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&loaded));
+}
+
+#[test]
+fn a_moved_or_released_set_does_not_cost_the_wearer_their_old_coat() {
+    use hf_sim::work::ResKey;
+    let (initial, i, set, at) = changing();
+    for moved in [true, false] {
+        let mut w = initial.clone();
+        let who = w.agents[i].id;
+        let old = worn_set(&mut w, i, 0.1, Some("Greymantle"));
+        let now = if moved {
+            let other = at.offset(2, 0, 0);
+            w.items.iter_mut().find(|it| it.id == set).unwrap().place = ItemPlace::Ground(other);
+            other
+        } else {
+            w.reservations.release(who, ResKey::Item(set));
+            at
+        };
+        let mut reached = false;
+        for _ in 0..hf_sim::time::TICKS_PER_HOUR {
+            w.step();
+            reached |= w.agents[i].pos == at;
+            assert!(!w
+                .last_events
+                .iter()
+                .any(|e| matches!(e.kind, EventKind::NewClothes { .. })));
+        }
+        assert!(reached);
+        assert_eq!(item(&w, old).place, ItemPlace::Held(who));
+        assert_eq!(item(&w, set).place, ItemPlace::Ground(now));
+        assert!(w.agents[i].clothes_wear <= 0.1);
+        assert!(w.reservations.held_by(who).is_empty());
+        assert!(!w
+            .designations
+            .iter()
+            .any(|d| !d.done && d.kind == DesignationKind::TakeUp(set)));
+    }
+}
+
+#[test]
+fn a_request_is_personal_and_does_not_lock_the_set_overnight() {
+    use hf_sim::work::{planner::plan_for, ResKey};
+    let (mut w, i, set, at) = distant_clothes(true);
+    let who = w.agents[i].id;
+    let other = w.spawn_agent(Species::Person, at);
+    for day in [31, 32] {
+        dawn(&mut w, day);
+        let mut orders = w
+            .designations
+            .iter()
+            .filter(|d| !d.done && d.kind == DesignationKind::TakeUp(set));
+        let d = orders.next().unwrap();
+        assert_eq!(d.owner, Some(who));
+        assert!(orders.next().is_none());
+        assert!(plan_for(&w, other, d).is_none());
+        assert!(w.reservations.holder(ResKey::Item(set)).is_none());
+        assert_eq!(item(&w, set).place, ItemPlace::Ground(at));
+    }
+    assert!(w
+        .reservations
+        .acquire_all(other, &[ResKey::Item(set)], u64::MAX));
+    dawn(&mut w, 33);
+    assert!(!w
+        .designations
+        .iter()
+        .any(|d| !d.done && d.kind == DesignationKind::TakeUp(set)));
+    assert_eq!(w.reservations.holder(ResKey::Item(set)), Some(other));
+}
+
+#[test]
+fn the_clothes_request_survives_sleep_but_ends_on_departure() {
+    use hf_sim::mind::Activity;
+    use hf_sim::time::TICKS_PER_HOUR;
+    let (mut w, i, set, at) = distant_clothes(true);
+    w.agents[i].activity = Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + 4 * TICKS_PER_HOUR,
+    };
+    dawn(&mut w, 30);
+    let requested = |w: &World| {
+        w.designations
+            .iter()
+            .any(|d| !d.done && d.kind == DesignationKind::TakeUp(set))
+    };
+    w.meta.tick += 2 * TICKS_PER_HOUR;
+    w.clear_stale_undertakings();
+    assert!(requested(&w));
+    assert_eq!(item(&w, set).place, ItemPlace::Ground(at));
+    assert!(w.agents[i].activity.is_asleep());
+    let mut warm = w.clone();
+    warm.agents[i].clothes_wear = 0.9;
+    warm.clear_stale_undertakings();
+    assert!(!requested(&warm));
+    w.agents[i].leaving = true;
+    w.clear_stale_undertakings();
+    assert!(!requested(&w));
+    dawn(&mut w, 31);
+    assert!(!requested(&w));
+}
+
+#[test]
+fn an_interrupted_clothes_walk_never_duplicates_take_up() {
+    use hf_sim::mind::Activity;
+    use hf_sim::time::TICKS_PER_HOUR;
+    use hf_sim::work::ResKey;
+
+    let (mut w, i, set, at) = distant_clothes_at(true, 20);
+    let who = w.agents[i].id;
+    let home = w.agents[i].pos;
+    assert_eq!(home.dist(at), 20);
+    w.step();
+    let did = w
+        .designations
+        .iter()
+        .find(|d| !d.done && d.owner == Some(who) && d.kind == DesignationKind::TakeUp(set))
+        .expect("the 05:00 sweep posts a request")
+        .id;
+    let mut started = false;
+    for _ in 0..2 * TICKS_PER_HOUR {
+        w.step();
+        if matches!(&w.agents[i].activity, Activity::Working { plan } if plan.designation == did)
+            && w.reservations.holder(ResKey::Item(set)) == Some(who)
+            && w.agents[i].pos != home
+        {
+            started = true;
+            break;
+        }
+    }
+    assert!(started, "the wearer set out for the set");
+
+    // Still on the way at the next 05:00 sweep, but sitting down to a meal, not Working.
+    let food = w.create_item(ItemKind::Meal, 1, ItemPlace::Carried(who), 0.6, "test");
+    w.meta.tick = 31 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR - 1;
+    w.agents[i].activity = Activity::Eating {
+        item: food,
+        ticks_left: hf_sim::systems::act::MEAL_TICKS,
+    };
+    w.agents[i].activity_ticks = 0;
+    w.agents[i].path.clear();
+
+    let mut new_clothes = 0;
+    for _ in 0..4 * TICKS_PER_HOUR {
+        w.step();
+        let requests = w
+            .designations
+            .iter()
+            .filter(|d| d.owner == Some(who) && matches!(d.kind, DesignationKind::TakeUp(_)))
+            .count();
+        assert_eq!(
+            requests, 1,
+            "an interrupted walk is never posted a second time"
+        );
+        let open = w
+            .designations
+            .iter()
+            .filter(|d| {
+                !d.done && d.owner == Some(who) && matches!(d.kind, DesignationKind::TakeUp(_))
+            })
+            .count();
+        assert!(open <= 1, "at most one open TakeUp");
+        let leases = w
+            .reservations
+            .held_by(who)
+            .into_iter()
+            .filter(|k| matches!(k, ResKey::Item(_)))
+            .count();
+        assert!(leases <= 1, "at most one item lease");
+        for e in &w.last_events {
+            if matches!(e.kind, EventKind::NewClothes { agent, .. } if agent == who) {
+                new_clothes += 1;
+            }
+        }
+        assert!(new_clothes <= 1, "NewClothes fires at most once");
+        if new_clothes == 1 {
+            assert_eq!(w.agents[i].pos, at);
+            assert_eq!(open, 0);
+            assert_eq!(leases, 0);
+            return;
+        }
+    }
+    panic!("the interrupted walk never completed");
+}
+
+#[test]
+fn interrupting_the_clothes_walk_returns_the_lease_and_keeps_only_one_request() {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::ResKey;
+    let (mut w, i, set, at) = changing();
+    let who = w.agents[i].id;
+    w.agents[i].activity = Activity::Idle;
+    w.meta.tick += 60 - w.meta.tick % 60;
+    hf_sim::systems::work::sweep(&mut w);
+    assert!(w.reservations.holder(ResKey::Item(set)).is_none());
+    assert_eq!(item(&w, set).place, ItemPlace::Ground(at));
+    dawn(&mut w, 31);
+    let mut requests = w
+        .designations
+        .iter()
+        .filter(|d| !d.done && d.owner == Some(who) && d.kind == DesignationKind::TakeUp(set));
+    assert_eq!(requests.next().unwrap().pos, at);
+    assert!(requests.next().is_none());
+    assert!(w.agents[i].clothes_wear <= 0.1);
 }

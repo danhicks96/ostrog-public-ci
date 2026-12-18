@@ -3134,6 +3134,11 @@ fn choose(
     // Fire: whoever sees it decides what to do by what they know and what they believe.
     // Nobody is sent; taking it up is their own undertaking (design-organic.md section 3).
     let owns_something = w.designations.iter().any(|x| {
+        // A pending change of clothes should not stand in the way of
+        // putting out a fire or helping someone.
+        if matches!(x.kind, DesignationKind::TakeUp(_)) {
+            return false;
+        }
         !x.done && x.owner == Some(a.id) && !(w.policy.projects && crate::initiative::is_project(x))
     });
     {
@@ -3931,8 +3936,42 @@ fn choose(
         && hunger_p < 0.4
         && !thirsty
         && (roofless || a.needs.warmth < 0.5 || short);
+    // Changing one's own clothes is also open to children and on rest days.
+    // The order grants neither a claim on the set nor knowledge of a new location.
+    // A lone person cannot get company. That can hold back a shift at
+    // work, but should not keep them in rags after eating and drinking.
+    if a.clothes_wear <= 0.25 && !night && !thirsty && rest_p < 0.75 && hunger_p < 0.55 {
+        for d in &w.designations {
+            let DesignationKind::TakeUp(id) = d.kind else {
+                continue;
+            };
+            if d.done
+                || d.owner != Some(a.id)
+                || d.community != a.community
+                || a.work_cooldowns.get(&d.id.0).is_some_and(|u| *u > now)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Item(id), a.id)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Designation(d.id), a.id)
+                || unsafe_ground(w, d.pos)
+            {
+                continue;
+            }
+            job.set(Some(d));
+            consider(
+                (1.0 - a.clothes_wear) * dist_discount(d.pos),
+                Goal::Work(d.id),
+            );
+            job.set(None);
+        }
+    }
     if !child && ((at_work && (ordinary_hours || extra_shift)) || (ordinary_hours && starving)) {
         for d in &w.designations {
+            if matches!(d.kind, DesignationKind::TakeUp(_)) {
+                continue;
+            }
             if !at_work && !matches!(d.kind, crate::work::DesignationKind::Fish) {
                 continue;
             }

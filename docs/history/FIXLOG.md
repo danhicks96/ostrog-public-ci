@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-17 — Keep an in-flight clothes walk across meals and sleep (OST-525)
+
+- Symptom: someone walking to a remembered set of clothes could have the walk
+  cancelled at the next 05:00 sweep and a second `TakeUp` posted for the same
+  owner and set if they happened to be eating, drinking, warming up, talking or
+  asleep at that tick.
+- Cause: `life::clothes` kept an open `TakeUp` only when its owner was in
+  `Activity::Working` for that order at the exact tick of the sweep, and the
+  posting loop below it then saw no open request and posted another.
+  `World::clear_stale_undertakings` also dropped day-old requests whose owner
+  was not `Working` at its check seven ticks later.
+- Fix: share `life::take_up_still_valid` between both sweeps so a request and
+  its leases stay open while the owner is alive, present and still in rags and
+  the set is still wearable on the ground and not leased to someone else. The
+  posting loop also skips an owner who already has an open request or who
+  finished or failed a plan at that tick. Guard test:
+  `legend::an_interrupted_clothes_walk_never_duplicates_take_up`.
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated
@@ -543,6 +560,19 @@ The load order, autosave rings and recorder boundaries are unchanged.
 `test_backup_recovery_is_disclosed` writes a native save, tries the
 ordinary start, then replaces the primary with an unreadable directory
 and checks the notice against the world restored from its backup.
+## 2026-12-15 — Walk to the replacement clothes (#240)
+
+At five in the morning, people in rags could all change at once, even
+from another floor. Now a person can make one request for a set underfoot or
+at a remembered place. They can eat, sleep or help someone first. A walk
+reserves the set. At the tile the wearer checks it again before parting
+with the old clothes. A moved set or a blocked walk leaves those clothes
+intact. The history shows the change where and when it happens.
+
+An heir beside a keepsake still has first refusal. A change of clothes
+earns no job training. Earlier orders retain their numbers. A new request
+or a different choice of work can change the course of a continued game.
+See `new_clothes_are_put_on_where_the_set_lies` in `legend.rs`.
 
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 
