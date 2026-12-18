@@ -201,7 +201,7 @@ fn slot(a: &Activity) -> usize {
         // The hand-over is one tick on arrival (OST-379); the walk there is Going.
         Activity::Giving { .. } => LOITERING,
         // Lying hurt where they fell (OST-478): counted apart from standing loitering so
-        // `standing_share` is not inflated by the injured (D149); no lying pose yet (OST-842).
+        // `standing_share` is not inflated by the injured (D150); no lying pose yet (OST-842).
         Activity::Down { .. } => DOWN,
     }
 }
@@ -1406,7 +1406,7 @@ impl AliveTally {
     ///   before any look.
     ///
     /// The activity keys (#1490; FIXLOG 2026-11-14 #1490) read the same sampled people. "Waking
-    /// hours" are all sampled person-hours except `sleeping` and `down` (lying hurt, D149).
+    /// hours" are all sampled person-hours except `sleeping` and `down` (lying hurt, D150).
     /// - `standing_share`, `unreadable_share`, `work_share`, `talk_share`: the share of waking
     ///   hours in idle + loitering; idle + loitering + going; working; talking. 0.0 when nobody
     ///   was sampled awake.

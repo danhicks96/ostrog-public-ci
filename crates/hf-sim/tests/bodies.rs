@@ -553,7 +553,7 @@ fn downed_agent_with_heavy_wounds_seeks_a_bed_not_hauling() {
 #[test]
 fn downed_nursing_respects_a_cooldown_and_wakes_to_bed_not_work() {
     // Already nursed (`tended_until` a day out) and hurt below `needs_care`: neither kin member
-    // re-nurses wounds while the patient is not parched (#198, D149).
+    // re-nurses wounds while the patient is not parched (#198, D150).
     let DownScene {
         mut world,
         patient,
@@ -655,4 +655,62 @@ fn downed_nursing_respects_a_cooldown_and_wakes_to_bed_not_work() {
         "wakes toward a bed, not work: {:?}",
         world.agents[pi].activity
     );
+}
+
+#[test]
+fn downed_in_cold_stays_down_and_kin_in_a_heated_room_come() {
+    let DownScene {
+        mut world,
+        patient,
+        partner,
+        ..
+    } = down_scene(true, 0.2, false);
+    let pi = world.agents.iter().position(|a| a.id == patient).unwrap();
+    let ki = world.agents.iter().position(|a| a.id == partner).unwrap();
+    // -8 C outdoors (as in tests/thermal.rs); a lit hearth inside a closed stone house at home.
+    world.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    world.weather.temperature_c += -8.0 - world.temp_at(TilePos::new(30, 30, 2));
+    world.build_house(17, 17, 7, 7, 1, Material::STONE_BLOCK, Material::WOOD);
+    let hearth = TilePos::new(21, 20, 2);
+    world.place_structure(StructureKind::Hearth, hearth, Material::STONE_BLOCK, true);
+    world.ensure_nav();
+
+    // A downed person out in the cold does not get up on their own when freezing interrupts.
+    world.agents[pi].needs.warmth = 0.2;
+    world.agents[pi].activity_ticks = 400;
+    world.agents[ki].activity = Activity::Idle;
+    world.agents[ki].idle_ticks = 50;
+    decide::step(&mut world);
+    assert!(
+        matches!(world.agents[pi].activity, Activity::Down { .. }),
+        "freezing does not lift the downed: {:?}",
+        world.agents[pi].activity
+    );
+
+    // Inside the heated room a downed patient gains warmth rather than losing it, and a cold
+    // kin member is not pulled to `Goal::Warm` instead of coming to tend them.
+    let inside = hearth.offset(-1, 0, 0);
+    world.agents[pi].pos = inside;
+    world.agents[pi].from = inside;
+    world.agents[pi].needs.warmth = 0.2;
+    let partner_at = hearth.offset(0, 1, 0);
+    world.agents[ki].pos = partner_at;
+    world.agents[ki].from = partner_at;
+    world.agents[ki].activity = Activity::Idle;
+    world.agents[ki].idle_ticks = 0;
+    world.agents[ki].activity_ticks = 0;
+    world.agents[ki]
+        .knowledge
+        .note(Known::Agent(patient), inside, world.meta.tick, 0);
+    hf_sim::systems::hazards::cold_step(&mut world);
+    assert!(
+        world.agents[pi].needs.warmth > 0.2,
+        "heated room keeps the downed warm: {}",
+        world.agents[pi].needs.warmth
+    );
+
+    world.agents[ki].needs.warmth = 0.3;
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_eq!(chosen_cycle(&world), "tend", "heated room is not freezing");
 }

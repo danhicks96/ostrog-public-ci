@@ -1907,7 +1907,7 @@ fn apply_effect(
                 return false;
             }
             // A downed patient already nursed within the day is visited for water and comfort
-            // only (#198, D149): no second poultice spent and no extension of `tended_until`.
+            // only (#198, D150): no second poultice spent and no extension of `tended_until`.
             let comfort_only = w
                 .agents
                 .iter()

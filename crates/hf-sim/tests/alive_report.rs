@@ -278,7 +278,7 @@ fn loitering() -> Activity {
 #[test]
 fn downed_hours_are_counted_apart_from_loitering() {
     // Two loitering, one working, one lying down hurt: counting `Down` as loitering would
-    // report standing_share 3/4 instead of 2/3 of waking hours (#198, D149).
+    // report standing_share 3/4 instead of 2/3 of waking hours (#198, D150).
     let (mut w, p) = party(4);
     w.agents[p[0]].activity = loitering();
     w.agents[p[1]].activity = loitering();

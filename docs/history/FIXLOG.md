@@ -3,7 +3,7 @@
 ## 2026-12-17 — Downed nursing respects a cooldown, wakes to a bed, and counts apart (#198)
 
 Pre-merge audit of #1506 found four defects in the `Activity::Down` tend slice
-(D149 amends D148):
+(D150 amends D149):
 
 - `Goal::Tend` accepted a `Down` patient whatever `tended_until` said, so every
   kin member and healer re-tended them on each decision, pinning `Body::pain`
@@ -12,15 +12,19 @@ Pre-merge audit of #1506 found four defects in the `Activity::Down` tend slice
   parched downed patient (`thirst < 0.35`) can still draw a visit for water and
   comfort once per four hours (`down_comfort_key` on the patient); that visit
   gives water within reach of where they lie (`water::has_drink_at`) and adds
-  comfort without spending a poultice or extending `tended_until`. D149 records
+  comfort without spending a poultice or extending `tended_until`. D150 records
   the water-handoff contract #350 must meet before enabling live `Down` entry.
 - `Down` expiry dropped still-hurt patients into `Idle`, where daytime rest
   (gated on `ill()`, not wounds) let them haul on a broken leg. When `until`
   passes with `needs_care()` and they are not starving, `decide::wake_to_rest`
-  sends them to a free known or home bed, or to lie down hurt where they are.
+  sends them to a free known or home bed, or to lie down hurt under cover.
 - `view/alive.rs` mapped `Down` to `LOITERING`, inflating `standing_share`.
   `Down` now has its own activity bucket (`day_down_*`, `drawn().activity ==
   "down"`) and is excluded from waking hours alongside `sleeping`.
+- After #1278's closed-room warmth (`Heat`), `Down` is excluded from
+  `decide::step`'s freezing interrupt so a downed person in the cold open is
+  not made to get up on their own; `wake_to_rest` treats cold like rain when
+  choosing a bed or nearby cover.
 
 Guards: `bodies::downed_nursing_respects_a_cooldown_and_wakes_to_bed_not_work`,
 `bodies::downed_agent_with_heavy_wounds_seeks_a_bed_not_hauling`, and
@@ -37,7 +41,7 @@ with a lighter hurt, or one tended earlier in the day who has gone down since,
 was left lying while their partner hauled.
 
 `Activity::Down { until }` is appended last (`mind/activity.rs`, the shape
-OST-842's pain-shock slice will drive, D148): the person lies where they fell,
+OST-842's pain-shock slice will drive, D149): the person lies where they fell,
 does not decide or answer a cry, and gets up when `until` passes. In
 `decide.rs`'s tend block, a patient in `Activity::Down` is eligible whatever
 `needs_care()` and `tended_until` say, and the goal's weight gains +1.0 (+1.5
@@ -51,6 +55,31 @@ home with a 0.2 cut (below `needs_care`) and a day's tending already on them.
 Their partner, otherwise taking a priority-9 haul order (1.09 on `main`'s
 `decide.rs`), chooses `Goal::Tend` in one decision (2.18), while a stranger of
 another community does not.
+## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+
+- Symptom: a closed room with an active fire inside still counted as a heated
+  room, holding the air at the 18 °C hearth floor, stopping cold stress and
+  drying wet clothes at hearth speed while the room burned. Separately, the
+  connected-room flood-fill had no visit budget, so a roofed yard, solid
+  overhang or cliff ceiling could walk a huge connected area in `cold_step`
+  and `decide::step`.
+- Cause: `Rooms::new` put every `w.fires` tile into the same benign heat-source
+  set as finished active hearths and camped band fires, so any fire inside a
+  closed space set `Shelter::Room { heated: true }`. `Rooms::at` flood-filled
+  every four-connected roofed, non-sight-blocking tile with no upper bound,
+  even though `building::roofed` also covers solid ceilings above walkable
+  ground and open-sided `w.roofs` yards.
+- Fix: keep uncontrolled `w.fires` in a separate set from benign room heat
+  sources. A closed room is `heated` only when it holds a benign source and no
+  active uncontrolled fire; fires outside a closed room still warm a passer-by
+  within three tiles in clear sight. Stop the flood-fill once it grows past
+  `ROOM_TILE_BUDGET` (256 tiles) and classify the space as `Shelter::Roof`,
+  caching the visited tiles for the rest of the step. Real houses cap at 64
+  floor tiles (`houses::MAX_FLOOR`) and dug rooms at 40 (`houses::MAX_ROOM`),
+  so no real home reaches the budget. D148 amends D135.
+- Guards: `tests/thermal.rs::a_burning_room_is_not_heated_comfort` and
+  `tests/thermal.rs::an_overlarge_roofed_space_stops_at_the_room_budget`, both
+  verified to fail before the fix.
 ## 2026-12-17 — Slump idle figures when mood is miserable or low (OST-484, #207)
 
 Standing figures at mood band 1 (miserable) or 2 (low) lower their head and
@@ -906,6 +935,27 @@ rethink, including during a meeting, a prayer or an observance.
 New pauses carry their reasons in saves and digests. Older saves retain
 the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
 and `both_people_catch_their_breath_after_a_fight`.
+
+## 2026-12-15 — Keep hearth heat on its side of a wall (OST-843, #353)
+
+A stone wall let a hearth warm someone outside. A single roof tile
+also stopped all warmth loss, even in a hard frost. Check the connected
+roof and walls each hour and share that enclosure with the warmth census.
+A missing wall opens the whole room. An exposed fire needs a clear line
+on the same level within three tiles. Rain cover keeps its own rule.
+
+The thermal tests compare both sides of the wall, a corner, a partition,
+a distant breach, a lone roof, exposed fires and heat in the rain.
+D135 records the temperature estimate. No room cache is saved.
+Future warmth, drying and heat exposure can change in existing valleys.
+
+A separate decision check still treated any roof as warm. With a
+single roof tile overhead a cold person could shiver in place despite
+knowing of a nearby hearth. Use the same local air for the decision
+to turn back and for warmth loss. The winter foraging test follows a
+person to the hearth and checks that they get warmer. It also checks
+the same roof with no known hearth, an enclosed heated room and a
+Tharn who gets cold in a cool house on a mild day.
 
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 

@@ -278,7 +278,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
 pub const AMENDS: f32 = 1.15;
 
 /// How thirsty a `Down` patient must be for kin or a healer to come to their side for water and
-/// comfort even while wound-nursing is still on its `tended_until` cooldown (#198, D149).
+/// comfort even while wound-nursing is still on its `tended_until` cooldown (#198, D150).
 pub const DOWN_COMFORT_THIRST: f32 = 0.35;
 
 /// How long a visit to a `Down` patient holds off another comfort/water visit. Wound-nursing
@@ -475,6 +475,7 @@ pub fn step(w: &mut World) {
     // decides in it.
     let mut stores: Option<Vec<(crate::ids::CommunityId, f32)>> = None;
     let mut sleeping_places: Option<SleepingPlaces> = None;
+    let mut heat = super::hazards::Heat::default();
     // Anyone home from the road within the hour (OST-275). Almost always nobody, so the sight
     // checks for a greeting run only when there is a homecoming to see.
     let homecoming = w.agents.iter().any(|o| {
@@ -524,9 +525,9 @@ pub fn step(w: &mut World) {
         // below their comfort, not only under 2 C, so an awake forager or stocker out in
         // it gets to re-decide before frostbite takes them, whatever they walk toward
         // (#467, FIXLOG 2026-10-29).
-        let freezing = w.temp_at(a.pos) < a.species_def().climate.comfort_c[0] - a.hardened
-            && !crate::systems::hazards::indoors(w, a.pos)
-            && a.needs.warmth < 0.4;
+        let freezing = a.needs.warmth < 0.4
+            && a.activity_ticks > RETHINK_TICKS
+            && heat.cold_by(w, a).is_some();
         // Interrupt: critical hunger or exhaustion while doing something non-essential.
         let hungry = a.needs.hunger < 0.08;
         let thirsty = a.needs.thirst < 0.15;
@@ -552,8 +553,10 @@ pub fn step(w: &mut World) {
             || (a.activity.is_asleep() && a.needs.warmth < 0.25)
             // A freezer turns back, but freezing alone must not restart a 300-tick meal at
             // the 200-tick rethink; walking to food remains interruptible (#467, FIXLOG
-            // 2026-10-31).
-            || (freezing && !a.activity.is_asleep() && !matches!(a.activity, Activity::Eating { .. }));
+            // 2026-10-31). Nor does it lift someone lying down hurt (#198, D150).
+            || (freezing
+                && !a.activity.is_asleep()
+                && !matches!(a.activity, Activity::Eating { .. } | Activity::Down { .. }));
         if let Some(cv) = a.caravan {
             // Committed to a journey: keep walking to the gathering place, and once there
             // wait for the others (eat only when really hungry, drink when thirsty: #433, one
@@ -657,6 +660,7 @@ pub fn step(w: &mut World) {
             cycle.as_mut(),
             ChoiceContext {
                 ranking: &mut ranking,
+                heat: &mut heat,
                 need_break,
                 homecoming,
             },
@@ -1232,6 +1236,7 @@ pub fn step(w: &mut World) {
 }
 
 struct ChoiceContext<'a> {
+    heat: &'a mut super::hazards::Heat,
     ranking: &'a mut deliberation::Ranking,
     need_break: Option<BreakNeeds>,
     homecoming: bool,
@@ -1921,8 +1926,8 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
 }
 
 /// Someone whose `Down` has run out while they still need care goes to a free, known or home
-/// bed (or lies down hurt where they are when no bed can be reached) rather than standing up
-/// into `Idle` and taking up work on a broken leg (#198, D149, rule 7). A starving person eats
+/// bed (or lies down hurt under cover when no bed can be reached) rather than standing up
+/// into `Idle` and taking up work on a broken leg (#198, D150, rule 7). A starving person eats
 /// first, as with daytime sick rest. True when a rest was committed.
 pub(crate) fn wake_to_rest(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;
@@ -1938,8 +1943,12 @@ pub(crate) fn wake_to_rest(w: &mut World, i: usize) -> bool {
         .and_then(|c| w.communities.iter().find(|x| x.id == c))
         .map(|c| c.home);
     let sight = crate::systems::perceive::sight_radius(w, a, tick);
-    let wants_cover =
-        crate::houses::individual_plans(w) && (w.weather.sky.wet() || damp_after_rest(a));
+    // Cold wants a roofed bed or floor for the same reason rain does (#1278, D150): a hurt
+    // person waking in a heated room is not sent out to an exposed bed or into the open.
+    let cold_out =
+        a.needs.warmth < 0.6 && w.temp_at(me) < a.species_def().climate.comfort_c[0] - a.hardened;
+    let wants_cover = crate::houses::individual_plans(w)
+        && (w.weather.sky.wet() || damp_after_rest(a) || cold_out);
     let mut best: Option<(i32, TilePos, StructureId)> = None;
     for s in w.structures.iter().filter(|s| {
         s.progress >= 1.0 && s.kind.is_sleeping_place() && !sleeping.is_taken(s.id, a.id)
@@ -1979,6 +1988,15 @@ pub(crate) fn wake_to_rest(w: &mut World, i: usize) -> bool {
                 bed: Some(id),
                 until,
             }),
+        }
+    } else if wants_cover {
+        if let Some(to) = nearby_cover(w, a) {
+            Activity::Going {
+                to,
+                then: Box::new(Activity::Sleeping { bed: None, until }),
+            }
+        } else {
+            Activity::Sleeping { bed: None, until }
         }
     } else {
         Activity::Sleeping { bed: None, until }
@@ -2264,9 +2282,13 @@ pub fn is_secured(w: &World, i: usize) -> bool {
 /// the old flat 0.4 near their comfort, opening a fifth of a warmth-bar sooner for every
 /// 12 C the cold runs below it, capped at 0.6 — in a killing cold they keep much closer
 /// to the fire.
-fn warm_gate(w: &World, a: &crate::agents::Agent) -> f32 {
-    let hard = (a.species_def().climate.comfort_c[0] - a.hardened - w.temp_at(a.pos)).max(0.0);
-    (0.4 + (hard / 12.0).min(1.0) * 0.2).min(0.6)
+fn warm_gate(w: &World, a: &crate::agents::Agent, heat: &mut super::hazards::Heat) -> Option<f32> {
+    if a.needs.warmth >= 0.6 {
+        return None;
+    }
+    let hard = heat.cold_by(w, a)?;
+    let gate = (0.4 + (hard / 12.0).min(1.0) * 0.2).min(0.6);
+    (a.needs.warmth < gate).then_some(gate)
 }
 
 /// The food plants and ground food that others are already set on (#553, FIXLOG 2026-11-01):
@@ -2512,6 +2534,7 @@ fn choose(
     sleeping_places: &mut Option<SleepingPlaces>,
     mut trace: Option<&mut crate::why::Cycle>,
     ChoiceContext {
+        heat,
         ranking,
         need_break,
         homecoming,
@@ -3148,10 +3171,7 @@ fn choose(
     // the cold they are in against their own comfort, not a flat 2 C: warmth drains in
     // the whole band below comfort, so the goal opens there too, and the harder the cold,
     // the sooner it opens (#467, FIXLOG 2026-10-29).
-    if a.needs.warmth < warm_gate(w, a)
-        && w.temp_at(me) < a.species_def().climate.comfort_c[0] - a.hardened
-        && !crate::systems::hazards::indoors(w, me)
-    {
+    if let Some(gate) = warm_gate(w, a, heat) {
         let target = w
             .structures
             .iter()
@@ -3166,8 +3186,11 @@ fn choose(
             .map(|s| s.pos.offset(0, 1, 0))
             .filter(|p| w.grid.walkable(*p))
             .or_else(|| {
-                // Else the nearest of the community's houses with a roof: a roof is warmth
-                // enough.
+                // If already under cover, do not keep walking to the roof
+                // that failed to keep this person warm.
+                if super::hazards::indoors(w, me) {
+                    return None;
+                }
                 a.community
                     .and_then(|c| w.communities.iter().find(|x| x.id == c))
                     .and_then(|c| {
@@ -3184,7 +3207,7 @@ fn choose(
             });
         if let Some(t) = target {
             consider(
-                (2.5 + (warm_gate(w, a) - a.needs.warmth).max(0.0) * 5.0) * survive,
+                (2.5 + (gate - a.needs.warmth) * 5.0) * survive,
                 Goal::Warm(t),
             );
         } else if a.needs.warmth < 0.25 {
@@ -3285,7 +3308,7 @@ fn choose(
             // Wound-nursing respects `tended_until` even while down, so kin do not chain-tend
             // a downed patient every decision and pin pain at its tended discount. A parched
             // downed patient can still be brought water and comfort between nursing visits
-            // (#198, D149).
+            // (#198, D150).
             let comfort_due = down
                 && p.needs.thirst < DOWN_COMFORT_THIRST
                 && p.work_cooldowns
