@@ -1191,17 +1191,20 @@ fn evicted_proposal_does_not_reenter_next_dawn() {
             .proposals
             .iter()
             .any(|p| p.origin == hf_sim::ids::EventId(100)));
+        assert_eq!(com.dropped_proposals.len(), 1);
     }
 
     w.meta.tick = 6 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
     hf_sim::systems::culture::step(&mut w);
     let com = w.communities.iter().find(|c| c.id == cid).unwrap();
     let origins: Vec<u32> = com.proposals.iter().map(|p| p.origin.0).collect();
+    assert_eq!(origins, (101..=108).collect::<Vec<_>>());
     assert_eq!(
-        origins,
-        (101..=108).collect::<Vec<_>>(),
-        "the evicted proposal did not re-enter and evict another"
+        com.dropped_proposals.len(),
+        1,
+        "the evicted proposal did not re-enter and churn further evictions"
     );
+    assert_eq!(com.dropped_proposals[0].0, hf_sim::ids::EventId(100));
 }
 
 /// OST-171: a nine-year-old who alone saw a death does not institute a custom; once an adult
