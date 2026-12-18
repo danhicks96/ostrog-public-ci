@@ -1900,6 +1900,7 @@ fn apply_effect(
                     "beating at a fire",
                     None,
                 );
+                crate::systems::hazards::burn_harm(w, i);
             }
         }
         DesignationKind::Tend(patient) => {

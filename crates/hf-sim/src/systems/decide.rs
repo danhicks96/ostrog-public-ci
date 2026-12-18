@@ -1060,6 +1060,13 @@ pub fn step(w: &mut World) {
                 d.community = w.agents[i].community;
                 let did = d.id;
                 w.designations.push(d);
+                // OST-474: the response is a real attempt against the fire they saw.
+                crate::systems::hazards::record_fire_response(
+                    w,
+                    i,
+                    crate::mind::ReactionKind::Other,
+                    p,
+                );
                 let because = {
                     let ag = &w.agents[i];
                     let b = ag.beliefs.get(crate::mind::beliefs::Topic::Fire);
@@ -1187,7 +1194,16 @@ pub fn step(w: &mut World) {
                     tries: 0,
                 }),
             },
-            Some(Goal::Flee(to)) => pause(to, 120, Stay::Sheltering),
+            Some(Goal::Flee(to)) => {
+                // OST-474: fleeing a fire they saw is a real attempt against it.
+                crate::systems::hazards::record_fire_response(
+                    w,
+                    i,
+                    crate::mind::ReactionKind::Flee,
+                    to,
+                );
+                pause(to, 120, Stay::Sheltering)
+            }
             // To where the cry came from, and a look about there (OST-464): seeing them hurt,
             // the next choice is to tend them.
             Some(Goal::Answer(_, to)) => pause(to, 2 * TICKS_PER_MINUTE as u32, Stay::LookingAbout),
