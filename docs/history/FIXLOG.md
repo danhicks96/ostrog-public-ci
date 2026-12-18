@@ -716,6 +716,69 @@ must agree on 26 integers per row. The change adds no saved fields.
 Guarded by `agent_row_carries_mood_band` and
 `test_agent_mood_cues_keep_neighbouring_rows_aligned`.
 
+## 2026-12-15 — Let a rested sleeper wait for their own morning (#412)
+
+Two fed people in separate beds on seed 412 both recorded sleep ending
+at 06:00 on the third day, even with one person's rhythm two hours early.
+The wake check now uses the saved offset, rounded to the nearest tick.
+The same people get up at 04:00 and 06:00. This can change later decisions
+and the replay digest from the first different wake. Daylight, when to
+lie down, sleep need, alarms and the reasons to rise early are unchanged.
+
+The original 19:00 sleeper on seed 31 now has a rhythm about 88 minutes
+early. The night sleep guards cover that person until their own morning
+and repeat the original 06:00 check without a rhythm. In a separate save
+from before rhythms, three sleepers kept the old digest and all woke at
+06:00. See D136 and `tests/night_sleep.rs`.
+
+Two time-sensitive tests now keep a separate check with the old shared
+morning. On seed 7204 all eight loads reached the new camp, but four
+meals left only one unit on the ground by the next morning. Check the
+original stack IDs and counts on arrival as well as the original stock
+minimum after one day with the old schedule. On seed 6707 the untrained
+household still makes four seats in three days with the old schedule.
+With personal mornings both attempts to learn carpentry failed and the
+household missed that deadline. Repeat the furnishing check with a
+carpenter and personal mornings. The larger seating census remains open.
+
+`culture::custom_changes_behavior` on seed 92 counted rest-day work from
+five founders who had split off into a community of their own before the
+rest day was kept. A split leaves the leavers on the old community's
+`adopted_by` roll, while `rest_day_for` binds only holders in their own
+community. Count work from holders in the custom's own unlapsed community,
+matching `rest_day_for`, and guard the split case directly; rest-day work
+is then 0 against 14,170 on seed 92 (0 against 21,578 on seed 93).
+`alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 loses its
+survivor to an in-anger wound at hour 236 (day 9), before the day-10
+sample; on `main` (`0da550fa`) the same survivor dies at hour 272 (day
+11). Seeds 1 to 8 all keep their day-10 sample with personal mornings.
+
+The wake check was only the first reader of the night. Waking at 04:00
+still left `decide` treating 04:00 to 06:00 as night: an early riser was
+sent back to bed, counted as roofless at dusk, and barred from work,
+chores, investigations and proposals until 06:00, while a late riser's
+dusk still began at 20:00. All personal sleep, dusk, work and leisure
+readers now ask `Agent::rest_time_at`, which reads the same shifted
+window as the wake check (`choose_band`, `secured`, `choose`,
+`deliberation`, `experience::investigation`, `strain`'s daze,
+`view::waiting` and `initiative`). Daylight, night lighting and the
+hearth's evening hours stay on the shared clock. A named watcher who
+lies back down or runs below the watch bar after an early dawn no
+longer holds the 02:00–06:00 shift until 06:00: `set_watch`'s 15-minute
+retry passes the post to a rested, awake member (`able_to_watch`).
+Guarded by `personal_morning_agrees_with_decide_and_waiting`,
+`an_early_riser_watch_has_no_gap_before_six` and
+`waiting::a_waiting_order_ages_changes_reason_and_leaves_the_list`.
+
+Three scenes were written for the shared clock and failed once `secured` read
+the personal night. `houses::an_annexed_house_keeps_a_way_through_upstairs` and
+`houses::a_wall_already_over_the_way_through_is_given_a_door` start at 07:00,
+where a late riser is still in their own night, outdoors with no known bed, so
+the storey was not judged secured and never grew. `activity_reasons::goal_arrivals_name_their_reason`
+starts its hearth gathering at 19:00, where an early sleeper is already at
+dusk. Each now clears the colonist's rhythm, as the shared-morning checks above
+do; no assertion changed.
+
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
 War and beasts could empty a settlement after its residents had already taken

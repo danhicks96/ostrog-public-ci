@@ -1669,7 +1669,7 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
     if me.dist(camp) > 5 {
         return Some(Goal::Wander(camp));
     }
-    if Calendar::rest_time(w.meta.tick, a.species_def().nocturnal()) || needs_rest {
+    if a.rest_time_at(w.meta.tick) || needs_rest {
         return Some(Goal::SleepHere);
     }
     if r.gen_bool(0.4) {
@@ -2149,12 +2149,11 @@ pub(crate) fn nearby_cover(w: &World, a: &crate::agents::Agent) -> Option<TilePo
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
     let now = w.meta.tick;
-    let nocturnal = a.species_def().nocturnal();
-    let night = Calendar::rest_time(now, nocturnal);
+    let night = a.rest_time_at(now);
     // A child's stores are their parents' to see to.
     let short = !a.is_child(now) && days.is_some_and(|d| d < SECURE_DAYS);
     // Night is near: from two hours before their rest time until it ends.
-    let dusk = night || Calendar::rest_time(now + 2 * TICKS_PER_HOUR, nocturnal);
+    let dusk = night || a.rest_time_at(now + 2 * TICKS_PER_HOUR);
     let knows_bed = a
         .knowledge
         .iter_kind(|k| matches!(k, Known::Structure(_)))
@@ -2461,10 +2460,10 @@ fn choose(
     let hunger_p = 1.0 - a.needs.hunger;
     let rest_p = 1.0 - a.needs.rest;
     let social_p = 1.0 - a.needs.social;
-    let night = Calendar::rest_time(w.meta.tick, a.species_def().nocturnal());
+    let night = a.rest_time_at(now);
     // Named for the night watch (OST-539): they stay up beside the stores unless worn out.
     if let Some(at) = crate::threat::watch_post(w, a, now) {
-        if a.needs.rest >= 0.15 && a.needs.thirst > 0.3 && nav.reach(me, at) {
+        if crate::threat::able_to_watch(a) && nav.reach(me, at) {
             return Some(Goal::Watch(at));
         }
     }

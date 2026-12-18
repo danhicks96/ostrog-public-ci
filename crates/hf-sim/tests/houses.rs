@@ -24,6 +24,10 @@ fn annexed_house() -> (World, TilePos) {
     w.meta.tick = 7 * TICKS_PER_HOUR;
     w.rebuild_caches();
     w.found_party(1);
+    // This scene is set at 07:00 on the shared clock. A person with a late personal morning is
+    // still in their own night then, outdoors with no known bed, so the storey would not be
+    // judged secured (OST-262). Keep the shared morning the scene was written for.
+    w.agents[0].rhythm = None;
     w.meta.autoplan = true;
     w.designations.clear();
 

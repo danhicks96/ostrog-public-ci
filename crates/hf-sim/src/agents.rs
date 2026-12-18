@@ -517,6 +517,16 @@ impl Agent {
             .unwrap_or_else(|| crate::species::get(self.people))
     }
 
+    /// Whether `tick` is inside this person's own rest window (OST-262): their species'
+    /// rest hours shifted by their saved rhythm, or the unshifted clock without one.
+    pub fn rest_time_at(&self, tick: u64) -> bool {
+        crate::time::Calendar::rest_time_for(
+            tick,
+            self.species_def().nocturnal(),
+            self.rhythm.map_or(0.0, |r| r.offset_h),
+        )
+    }
+
     /// Grown mass in kg, from the genome within the species' range; an animal's within its
     /// kind's (size.rs, #422).
     pub fn mass_kg(&self) -> f32 {
