@@ -439,8 +439,13 @@ blocking roof orders still fails `a_house_goes_up_in_stages`, and every stage, o
 and note assertion is unchanged. `tests/pacing.rs::hask_presses_plenty_and_lets_go_of_the_broken`
 now runs a pool of four seeds (3, 7, 19, 29) through `each_seed`, as
 `troubles_overlap_and_then_ease` does: one untreated flux from foul water can hold
-`plenty` off for a whole 12-day window on a single seed. Every seed in the pool must
-still be pressed in plenty within 12 days and let go of within 5 days of breaking.
+`plenty` off for a whole window on a single seed. After merging OST-210 (routine good
+thoughts wearing off in mood), the plenty window is 16 days, not 12 (as in `74c26513`):
+habituation delays when strain falls under 0.3, and on seed 29 three one-person
+look-alike poisonings (#286, counted by `deity::notice`'s `sick == 0` though
+`arcs::troubles` excludes them) reset `plenty_days` before the fed, healthy valley
+(strain ~0.21) first presses on day 15. Every seed in the pool must still be pressed
+in plenty within 16 days and let go of within 5 days of breaking.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
