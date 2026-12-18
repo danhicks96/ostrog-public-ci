@@ -402,6 +402,7 @@ impl Ranking {
                                     DesignationKind::Douse
                                         | DesignationKind::BeatOut
                                         | DesignationKind::Tend(_)
+                                        | DesignationKind::TakeLimb(_)
                                         | DesignationKind::Hunt(_)
                                 )
                         })

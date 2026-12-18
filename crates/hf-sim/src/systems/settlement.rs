@@ -3772,6 +3772,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::Snare => (times::SNARE, vec![]),
         DesignationKind::Tame(_) => (times::HUNT, vec![]),
         DesignationKind::Tend(_) => (times::TEND, vec![]),
+        DesignationKind::TakeLimb(_) => (times::TAKE_LIMB, vec![]),
         DesignationKind::Douse => (times::DOUSE, vec![]),
         DesignationKind::FetchWater => (times::POUR, vec![]),
         DesignationKind::BeatOut => (times::BEAT, vec![]),
