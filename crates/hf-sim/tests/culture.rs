@@ -572,6 +572,7 @@ fn an_old_save_loads_without_custom_proposals() {
         origin: hf_sim::ids::EventId(9),
         narrative: "n".into(),
         proposer: None,
+        agreed: 0,
     };
     let mut evv = serde_json::to_value(&ev).expect("an event serialises");
     let inner = evv
@@ -580,10 +581,15 @@ fn an_old_save_loads_without_custom_proposals() {
         .as_object_mut()
         .unwrap();
     assert!(inner.remove("proposer").is_none());
+    assert!(inner.remove("agreed").is_some());
     let back: EventKind = serde_json::from_value(evv).expect("an old event loads");
     assert!(matches!(
         back,
-        EventKind::CustomFormed { proposer: None, .. }
+        EventKind::CustomFormed {
+            proposer: None,
+            agreed: 0,
+            ..
+        }
     ));
 }
 
@@ -1145,4 +1151,195 @@ fn the_heaviest_talker_holding_the_memory_proposes() {
         .find(|c| c.kind == CustomKind::StoreFood)
         .expect("the memory holder proposed it");
     assert_eq!(custom.proposer, Some(ids[1]), "the sociable holder speaks");
+}
+
+/// OST-171: when a ninth proposal evicts the oldest past `PROPOSALS_KEPT`, the next dawn does
+/// not re-enqueue the evicted event from the thirty-day culture log.
+#[test]
+fn evicted_proposal_does_not_reenter_next_dawn() {
+    let (mut w, cid, _) = hearth_circle(4);
+    let dead = w.agents[4].id;
+    w.agents[4].community = Some(cid);
+    for day in 1..=5u64 {
+        for k in 0..2u64 {
+            let idx = (day - 1) * 2 + k;
+            if idx >= 9 {
+                break;
+            }
+            let eid = hf_sim::ids::EventId(100 + idx as u32);
+            let etick = (day - 1) * TICKS_PER_DAY + 8 * TICKS_PER_HOUR + k * TICKS_PER_HOUR;
+            w.culture_log.push((
+                eid,
+                etick,
+                EventKind::Died {
+                    agent: dead,
+                    cause: "old age".into(),
+                },
+            ));
+        }
+        w.meta.tick = day * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        hf_sim::systems::culture::step(&mut w);
+    }
+    {
+        let com = w.communities.iter().find(|c| c.id == cid).unwrap();
+        assert_eq!(
+            com.proposals.len(),
+            8,
+            "the ninth proposal evicts the first"
+        );
+        assert!(!com
+            .proposals
+            .iter()
+            .any(|p| p.origin == hf_sim::ids::EventId(100)));
+    }
+
+    w.meta.tick = 6 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+    hf_sim::systems::culture::step(&mut w);
+    let com = w.communities.iter().find(|c| c.id == cid).unwrap();
+    let origins: Vec<u32> = com.proposals.iter().map(|p| p.origin.0).collect();
+    assert_eq!(
+        origins,
+        (101..=108).collect::<Vec<_>>(),
+        "the evicted proposal did not re-enter and evict another"
+    );
+}
+
+/// OST-171: a nine-year-old who alone saw a death does not institute a custom; once an adult
+/// holds the account, the adult proposes it at the hearth.
+#[test]
+fn a_child_witness_tells_an_adult_rather_than_proposing_alone() {
+    use hf_sim::time::TICKS_PER_YEAR;
+    let (mut w, cid, h) = hearth_circle(4);
+    let ids: Vec<hf_sim::ids::AgentId> = w.agents[..4].iter().map(|a| a.id).collect();
+    w.meta.tick = TICKS_PER_DAY + 8 * TICKS_PER_HOUR;
+    w.agents[0].born = w.meta.tick as i64 - 9 * TICKS_PER_YEAR as i64;
+    let far = TilePos::new(h.x + 30, h.y + 30, h.z);
+    w.agents[1].pos = far;
+    w.agents[2].pos = far;
+    let witness_pos = w.agents[0].pos;
+    {
+        let dead = &mut w.agents[3];
+        dead.pos = witness_pos.offset(1, 0, 0);
+        dead.activity = Activity::Idle;
+    }
+    hf_sim::systems::life::die(&mut w, ids[3], "old age".into());
+    let died: Vec<_> = w
+        .events
+        .drain()
+        .into_iter()
+        .filter(|e| matches!(e.kind, EventKind::Died { .. }))
+        .map(|e| (e.id, e.tick, e.kind))
+        .collect();
+    let (died_id, _, _) = died[0].clone();
+    assert!(
+        w.agents[0].accounts.is_empty(),
+        "accounts::witnessed records grown witnesses only"
+    );
+    w.agents[0].accounts.push(hf_sim::accounts::Account {
+        death: died_id,
+        of: Some(ids[3]),
+        at: witness_pos,
+        said: hf_sim::accounts::Said::Age,
+        teller: None,
+        how: hf_sim::accounts::How::Saw,
+        heard: w.meta.tick,
+    });
+    w.culture_log.extend(died);
+    w.meta.tick = TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+    hf_sim::systems::culture::step(&mut w);
+    assert_eq!(
+        w.communities
+            .iter()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .proposals
+            .len(),
+        1
+    );
+
+    for k in 0..3 {
+        w.agents[k].pos = h.offset(1, 0, 0);
+        w.agents[k].activity = Activity::Idle;
+    }
+    w.meta.tick = TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    w.events.pending.clear();
+    hf_sim::systems::culture::step(&mut w);
+    assert!(
+        !w.events
+            .pending
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::CustomFormed { .. })),
+        "a child holding the death does not propose a custom alone"
+    );
+
+    let account = w.agents[0].accounts[0].clone();
+    w.agents[1].accounts.push(account);
+    w.meta.tick = 2 * TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    w.events.pending.clear();
+    hf_sim::systems::culture::step(&mut w);
+    assert!(
+        w.events.pending.iter().any(|e| matches!(
+            &e.kind,
+            EventKind::CustomFormed { proposer: Some(p), .. } if *p == ids[1]
+        )),
+        "the adult told of the death proposes it"
+    );
+}
+
+/// OST-171: at most one hearth-proposed custom forms in a community in one evening.
+#[test]
+fn at_most_one_hearth_custom_per_evening() {
+    use hf_sim::mind::{MemKind, Subject};
+    let (mut w, cid, h) = hearth_circle(4);
+    for k in 0..4 {
+        w.agents[k].pos = h.offset(1, 0, 0);
+        w.agents[k].activity = Activity::Idle;
+    }
+    w.agents[0].memories.long.push(hf_sim::mind::Memory {
+        kind: MemKind::Hardship,
+        subject: Subject::None,
+        valence: -0.5,
+        strength: 0.8,
+        formed: 0,
+        reinforced: 0,
+        last: 0,
+        origins: vec![hf_sim::ids::EventId(501), hf_sim::ids::EventId(502)],
+    });
+    {
+        let com = w.communities.iter_mut().find(|c| c.id == cid).unwrap();
+        com.proposals.push(hf_sim::culture::Proposal {
+            kind: CustomKind::StoreFood,
+            origin: hf_sim::ids::EventId(501),
+            origin_tick: 0,
+            narrative: "We sow and cook more than we need.".into(),
+            since: 0,
+        });
+        com.proposals.push(hf_sim::culture::Proposal {
+            kind: CustomKind::FoodTaboo(hf_sim::items::ItemKind::Berries),
+            origin: hf_sim::ids::EventId(502),
+            origin_tick: 0,
+            narrative: "We do not eat berries.".into(),
+            since: 0,
+        });
+    }
+    w.meta.tick = TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    w.events.pending.clear();
+    hf_sim::systems::culture::step(&mut w);
+    let formed = w
+        .events
+        .pending
+        .iter()
+        .filter(|e| matches!(e.kind, EventKind::CustomFormed { .. }))
+        .count();
+    assert_eq!(formed, 1, "only one custom is proposed in one evening");
+    assert_eq!(
+        w.communities
+            .iter()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .proposals
+            .len(),
+        1,
+        "the second proposal waits for another evening"
+    );
 }

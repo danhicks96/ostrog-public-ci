@@ -490,6 +490,10 @@ pub enum EventKind {
         /// Who proposed it at the hearth (OST-171); absent on customs formed without a proposer.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         proposer: Option<AgentId>,
+        /// How many took it up when proposed, recorded so later adoptions never rewrite the
+        /// historical line (D9, OST-171).
+        #[serde(default)]
+        agreed: u32,
     },
     CustomAdopted {
         agent: AgentId,

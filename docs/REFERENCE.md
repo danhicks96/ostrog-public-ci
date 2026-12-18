@@ -560,7 +560,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | RoleTaken | role | (computed at the push site) | {agent} took up {role} work. |
 | Left | left | Notable | {agent} left the region. |
 | Paired | paired | Major | {a} and {b} became partners. |
-| CustomFormed | custom_formed | Major | ; {adopted_by} agreed / By the hearth, {p} said they should {label}: "{narrative}"{agreed} / {community} now hold that we {label}: "{narrative}" |
+| CustomFormed | custom_formed | Major | By the hearth, {p} said they should {label}: "{narrative}"; {agreed} agreed / By the hearth, {p} said they should {label}: "{narrative}" / {community} now hold that we {label}: "{narrative}" |
 | CustomAdopted | custom_adopted | Trace, Notable | {agent} learned the way of {community}: "{narrative}" |
 | HearthTale | hearth_tale | Notable | {join(", ")} and {rest} others / By the hearth, {teller} told {what}. {who} listened. |
 | IdentityFormed | identity_formed | Notable | {community} have become a people who {line}. |
@@ -1111,10 +1111,10 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:879 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:903 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:922 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:967 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:911 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:935 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:954 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:999 | We do not eat {k}, because {who} fell ill of it and went hungry. |
 
 #### The Engine (`engine.rs`)
 
@@ -2732,9 +2732,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
-| society.rs:293 | close |
-| society.rs:295 | divided |
-| society.rs:297 | uneasy |
+| society.rs:297 | close |
+| society.rs:299 | divided |
+| society.rs:301 | uneasy |
 | species.rs:40 | diurnal |
 | species.rs:145 | deep |
 | species.rs:146 | dark |
@@ -3785,21 +3785,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/culture.rs:368 | how they came to hold that {} |
 | systems/culture.rs:371 | what they remember of the other side of the portal |
 | systems/culture.rs:423 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
-| systems/culture.rs:640 | hold that {} |
-| systems/culture.rs:872 | first |
-| systems/culture.rs:873 | second |
-| systems/culture.rs:874 | third |
-| systems/culture.rs:875 | fourth |
-| systems/culture.rs:876 | fifth |
-| systems/culture.rs:877 | {n}th |
-| systems/culture.rs:898 | starvation |
-| systems/culture.rs:1129 | ale |
-| systems/culture.rs:1131 | berry wine |
-| systems/culture.rs:1134 | drunk |
-| systems/culture.rs:1173 | kept the region fed |
-| systems/culture.rs:1174 | stood against strangers |
-| systems/culture.rs:1175 | saw the dead laid to rest |
-| systems/culture.rs:1176 | stood by the hurt and the lonely |
+| systems/culture.rs:641 | hold that {} |
+| systems/culture.rs:904 | first |
+| systems/culture.rs:905 | second |
+| systems/culture.rs:906 | third |
+| systems/culture.rs:907 | fourth |
+| systems/culture.rs:908 | fifth |
+| systems/culture.rs:909 | {n}th |
+| systems/culture.rs:930 | starvation |
+| systems/culture.rs:1161 | ale |
+| systems/culture.rs:1163 | berry wine |
+| systems/culture.rs:1166 | drunk |
+| systems/culture.rs:1205 | kept the region fed |
+| systems/culture.rs:1206 | stood against strangers |
+| systems/culture.rs:1207 | saw the dead laid to rest |
+| systems/culture.rs:1208 | stood by the hurt and the lonely |
 | systems/decide.rs:192 | someone |
 | systems/decide.rs:196 | search_for_the_lost |
 | systems/decide.rs:197 | look for the missing on less explored ground near {at} |
@@ -5634,29 +5634,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:2020 | It was over {}. |
-| view/narrate.rs:2026 | because they were  |
-| view/narrate.rs:2027 | the missing |
-| view/narrate.rs:2028 | They were worried about the people still missing. |
-| view/narrate.rs:2030 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2031 | They broke down {cause}. |
-| view/narrate.rs:2034 | No one could name the cause. |
-| view/narrate.rs:2066 | some {} |
-| view/narrate.rs:2067 | a torch |
-| view/narrate.rs:2068 | a sheaf of grain |
-| view/narrate.rs:2069 | a stone block |
-| view/narrate.rs:2085 | clothes |
-| view/narrate.rs:2086 | a set of clothes |
-| view/narrate.rs:2091 | aeiouAEIOU |
-| view/narrate.rs:2092 | {} {what} |
-| view/narrate.rs:2092 | an |
-| view/narrate.rs:2092 | a |
-| view/narrate.rs:2098 | first |
-| view/narrate.rs:2099 | second |
-| view/narrate.rs:2100 | third |
-| view/narrate.rs:2101 | fourth |
-| view/narrate.rs:2102 | fifth |
-| view/narrate.rs:2103 | {n}th |
+| view/narrate.rs:2019 | It was over {}. |
+| view/narrate.rs:2025 | because they were  |
+| view/narrate.rs:2026 | the missing |
+| view/narrate.rs:2027 | They were worried about the people still missing. |
+| view/narrate.rs:2029 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2030 | They broke down {cause}. |
+| view/narrate.rs:2033 | No one could name the cause. |
+| view/narrate.rs:2065 | some {} |
+| view/narrate.rs:2066 | a torch |
+| view/narrate.rs:2067 | a sheaf of grain |
+| view/narrate.rs:2068 | a stone block |
+| view/narrate.rs:2084 | clothes |
+| view/narrate.rs:2085 | a set of clothes |
+| view/narrate.rs:2090 | aeiouAEIOU |
+| view/narrate.rs:2091 | {} {what} |
+| view/narrate.rs:2091 | an |
+| view/narrate.rs:2091 | a |
+| view/narrate.rs:2097 | first |
+| view/narrate.rs:2098 | second |
+| view/narrate.rs:2099 | third |
+| view/narrate.rs:2100 | fourth |
+| view/narrate.rs:2101 | fifth |
+| view/narrate.rs:2102 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |

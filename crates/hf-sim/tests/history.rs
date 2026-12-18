@@ -498,6 +498,7 @@ fn year_record_filters_by_group() {
             origin: EventId(1),
             narrative: "n".into(),
             proposer: None,
+            agreed: 0,
         },
         EventKind::HouseStage {
             community: CommunityId(0),
@@ -622,4 +623,57 @@ fn a_years_trades_are_counted() {
         hf_sim::view::history::summary(&[("died".into(), 1), ("traded".into(), 3)]),
         "died 1, trade 3"
     );
+}
+
+/// OST-171 (D9): a proposed custom's line renders the agreed count recorded on the event, never
+/// re-derived from `w.customs` after later adoptions or if the custom leaves the world.
+#[test]
+fn custom_formed_line_keeps_its_original_agreed_count() {
+    use hf_sim::culture::{Custom, CustomId, CustomKind};
+    use hf_sim::events::{Event, EventKind};
+    use hf_sim::ids::{AgentId, EventId};
+
+    let mut w = World::opening_world(7);
+    let cid = w.communities[0].id;
+    let proposer = w.agents[0].id;
+    let custom = Custom {
+        id: CustomId(4),
+        community: cid,
+        kind: CustomKind::StoreFood,
+        origin: EventId(9),
+        origin_tick: 0,
+        narrative: "We sow and cook more than we need.".into(),
+        intensity: 0.8,
+        adopted_by: vec![proposer, AgentId(101), AgentId(102)],
+        heard_not_taken: Vec::new(),
+        formed: 0,
+        lapsed: false,
+        version: 1,
+        proposer: Some(proposer),
+    };
+    let e = Event {
+        id: EventId(10),
+        tick: w.meta.tick,
+        at: None,
+        severity: Severity::Major,
+        kind: EventKind::CustomFormed {
+            community: cid,
+            custom: 4,
+            label: custom.label(),
+            origin: custom.origin,
+            narrative: custom.narrative.clone(),
+            proposer: Some(proposer),
+            agreed: custom.adopted_by.len() as u32,
+        },
+    };
+    w.customs.push(custom);
+    let before = narrate::line(&w, &e);
+    assert!(before.ends_with("; 3 agreed"), "{before}");
+
+    w.customs[0]
+        .adopted_by
+        .extend([AgentId(103), AgentId(104), AgentId(105)]);
+    assert_eq!(narrate::line(&w, &e), before);
+    w.customs.clear();
+    assert_eq!(narrate::line(&w, &e), before);
 }

@@ -605,6 +605,7 @@ fn a_customs_narrative_is_told_once() {
             origin: EventId(0),
             narrative: "Since the night ...".into(),
             proposer: None,
+            agreed: 0,
         },
     };
     assert_eq!(hf_sim::view::narrate::detail(&e), None);

@@ -548,10 +548,11 @@ fn holds_event(a: &crate::agents::Agent, origin: EventId) -> bool {
         || a.memories.long.iter().any(|m| m.origins.contains(&origin))
 }
 
-/// Bring open proposals to the hearth (OST-171): for each, the sitter old enough to tell who
-/// holds the originating event and has the highest `talk_weight` (ties to the earlier seat)
-/// proposes it. The proposer and those sitting 8 or older who think well enough of them
-/// (`CUSTOM_TRUST`) take it up; a proposal nobody sitting holds stays open until it expires.
+/// Bring open proposals to the hearth (OST-171): at most one a community an evening, the oldest
+/// whose originating event is held by a grown sitter. Among grown sitters holding it, the one
+/// with the highest `talk_weight` (ties to the earlier seat) proposes it; the proposer and those
+/// sitting 8 or older who think well enough of them (`CUSTOM_TRUST`) take it up. A proposal no
+/// grown sitter holds stays open until it expires.
 fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
     let tick = w.meta.tick;
     let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
@@ -567,8 +568,7 @@ fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
         let mut best: Option<(f32, usize)> = None;
         for &t in sitting {
             let a = &w.agents[t];
-            if !a.old_enough_for(crate::agents::Childhood::Older, tick) || !holds_event(a, p.origin)
-            {
+            if !a.of_age(tick) || !holds_event(a, p.origin) {
                 continue;
             }
             let weight = a.talk_weight();
@@ -610,6 +610,7 @@ fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
                 proposer: Some(proposer),
             },
         );
+        break;
     }
 }
 
@@ -735,6 +736,20 @@ fn formed_from(
         .any(|c| c.community == cid && c.origin == origin && pred(&c.kind))
 }
 
+/// Whether a proposal from `origin` was already evicted past `PROPOSALS_KEPT` (OST-171).
+fn dropped_from(
+    w: &World,
+    cid: CommunityId,
+    origin: EventId,
+    pred: impl Fn(&CustomKind) -> bool,
+) -> bool {
+    w.communities.iter().find(|c| c.id == cid).is_some_and(|c| {
+        c.dropped_proposals
+            .iter()
+            .any(|(id, k)| *id == origin && pred(k))
+    })
+}
+
 /// A community still has someone to hold a custom: not dissolved, and someone of it is in the
 /// valley or on the road (the same check `moving::endings` uses to record it ended,
 /// `moving.rs:563-571`).
@@ -798,6 +813,11 @@ fn push_custom(w: &mut World, mut custom: Custom) {
     let origin = custom.origin;
     let narrative = custom.narrative.clone();
     let proposer = custom.proposer;
+    let agreed = if proposer.is_some() {
+        custom.adopted_by.len() as u32
+    } else {
+        0
+    };
     if let CustomKind::Welcome(n) = &custom.kind {
         if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
             c.welcome = *n;
@@ -816,12 +836,14 @@ fn push_custom(w: &mut World, mut custom: Custom) {
             origin,
             narrative,
             proposer,
+            agreed,
         },
     );
 }
 
 /// Note a candidate custom for the hearth (OST-171), once per event and kind, keeping at most
-/// `PROPOSALS_KEPT` (the oldest dropped).
+/// `PROPOSALS_KEPT`. An evicted proposal is remembered so the same event does not re-enter from
+/// the culture log on the next dawn.
 fn propose(w: &mut World, cid: CommunityId, p: Proposal) {
     let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
         return;
@@ -829,11 +851,15 @@ fn propose(w: &mut World, cid: CommunityId, p: Proposal) {
     if c.proposals
         .iter()
         .any(|q| q.origin == p.origin && q.kind == p.kind)
+        || c.dropped_proposals
+            .iter()
+            .any(|(id, k)| *id == p.origin && *k == p.kind)
     {
         return;
     }
     if c.proposals.len() >= PROPOSALS_KEPT {
-        c.proposals.remove(0);
+        let evicted = c.proposals.remove(0);
+        c.dropped_proposals.push((evicted.origin, evicted.kind));
     }
     c.proposals.push(p);
 }
@@ -845,6 +871,11 @@ fn form(w: &mut World) {
     for c in w.communities.iter_mut() {
         c.proposals
             .retain(|p| tick.saturating_sub(p.origin_tick) < PROPOSAL_DAYS * TICKS_PER_DAY);
+        c.dropped_proposals.retain(|(id, _)| {
+            w.culture_log.iter().any(|(eid, t, _)| {
+                *eid == *id && tick.saturating_sub(*t) < PROPOSAL_DAYS * TICKS_PER_DAY
+            })
+        });
     }
     let recent: Vec<(EventId, u64, EventKind)> = w
         .culture_log
@@ -865,6 +896,7 @@ fn form(w: &mut World) {
                 // who holds the death proposes it at the hearth (OST-171).
                 if !has_custom(w, cid, |k| matches!(k, CustomKind::RestDay { .. }))
                     && !formed_from(w, cid, eid, |k| matches!(k, CustomKind::RestDay { .. }))
+                    && !dropped_from(w, cid, eid, |k| matches!(k, CustomKind::RestDay { .. }))
                 {
                     let day = Calendar::from_tick(etick).day_of_season;
                     let who = name(w, agent);
