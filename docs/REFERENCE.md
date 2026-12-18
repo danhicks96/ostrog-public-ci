@@ -1383,7 +1383,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4484 strings (click to open)</summary>
+<details><summary>4496 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4607,9 +4607,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/away.rs:196 | ; back in {back} days |
 | view/away.rs:199 | away at {there} |
 | view/away.rs:205 | , {f} |
-| view/biography.rs:143 |  (+{count} more {} of this kind{}) |
-| view/biography.rs:144 | entry |
-| view/biography.rs:144 | entries |
+| view/biography.rs:27 | Still living. |
+| view/biography.rs:168 |  (+{count} more {} of this kind{}) |
+| view/biography.rs:169 | entry |
+| view/biography.rs:169 | entries |
+| view/biography.rs:322 | {label} · {} |
+| view/biography.rs:335 | {} · Died |
+| view/biography.rs:358 | {} · Still living |
+| view/biography.rs:393 | A trouble |
+| view/biography.rs:394 | A role |
+| view/biography.rs:395 | A loss |
+| view/biography.rs:396 | A child |
+| view/biography.rs:397 | Paired |
+| view/biography.rs:399 | Died |
+| view/biography.rs:413 | Arrived |
+| view/biography.rs:420 | Born |
 | view/block.rs:45 | Outside the region ({}, {}, z{}) |
 | view/block.rs:66 | {} · deposited {minutes} min ago |
 | view/block.rs:69 | mud tracked indoors |
@@ -9619,6 +9631,54 @@ three step out at 07:00 on day 1 of spring.
 - Pasts are chronicle rows at ticks below the epoch. They are shown in the inspect panel and
   on the cards, never in the feed or to the director.
 - Worlds without an arrival (`--fresh`, `--seed`, the CLI) have epoch 0 and are unchanged.
+
+### A life story in chapters (OST-138)
+
+`view::biography::biography(w, c, agent)` keeps the recorded `real_history` rows that make a
+life (Notable and above, plus the first taking of each role, a craft learned and a ring given,
+and a surviving partner's recorded loss), folds repeats with `view::fold`, and summarizes
+recurring kinds when a page runs past 60 lines. Every `BioLine` keeps the `real_history` id it
+is told from (D9); nothing is re-derived from live mutable state.
+
+`view::biography::chapters(&lines, w, c, agent)` (or `life_chapters(w, c, agent)` for both
+steps) groups those lines into `Chapter { year, title, lines, closing }` in life order:
+
+- **One chapter per valley year with lines.** Years count from `WorldMeta.epoch` exactly as
+  History's eras do (`0` is Year 1, `-1` the year before the portal), and reuse History's year
+  labels. A year in which nothing worth a biography line happened gets no empty chapter. A
+  folded or summarized line sits in the year of its first recorded row, keeping that row's id.
+- **Title rule.** A chapter is titled `<year label> · <heading>`, where the heading is the
+  year's biggest recorded change, heaviest first:
+  1. `Died` — the person's own `Died` row.
+  2. `Arrived` / `Born` — their own `Arrived` or `Born` row.
+  3. `Paired` — a `Paired` row naming them.
+  4. `A child` — a `Born` row naming them as mother or father, or a `Fostered` row where they
+     took in the child.
+  5. `A loss` — a partner's `Died` row (another person's death enters a biography only when a
+     recorded partnership ended in that death).
+  6. `A role` — the first `RoleTaken` of a role.
+  7. `A trouble` — a personal trouble recorded against them (wounds, illness, hunger, thirst,
+     exhaustion, suspicion, accusation, judgement, breakdown, capture, exile, collapse, and the
+     like).
+
+  A tie within one weight goes to the earliest recorded row (`tick`, then `history_id`). A year
+  whose lines hold none of these milestones keeps the plain year label (for example `Year 3`).
+- **How the last chapter ends.** For someone who died, the last chapter is titled `Died` and
+  holds their whole death year, the death line, and every line recorded after it — the rite and
+  its `RiteOutcome` — even when the rite falls after New Year, so no second chapter for the
+  death year and no posthumous chapter follows it. For someone still
+  living (no `Died` row recorded and not dead in the world), no death chapter is made; the last
+  chapter carries `closing = Some("Still living.")`, which the client renders as a closing line
+  rather than a synthetic history row. A living person with no biography lines yet gets a single
+  `<current year> · Still living` chapter with no lines.
+- **Out-of-order and missing rows.** Lines are ordered by `(tick, history_id)` regardless of
+  insertion or slice order. A line whose `real_history` row is missing or unreadable stays in
+  its tick's year under the plain year label rather than inventing a heading. If the world marks
+  someone dead but their `Died` row is absent from the record, the view neither invents a death
+  chapter nor claims `Still living.` (`closing` is `None`).
+
+Guard: `crates/hf-sim/tests/biography.rs::biography_chapters_in_life_order` and its edge-case
+tests. Wiring the chapters into the inspect panel's Life section is OST-139 (#56).
 
 ### Map and tiles
 
