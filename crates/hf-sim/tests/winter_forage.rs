@@ -170,3 +170,104 @@ fn a_freezing_settler_finishes_the_meal_in_hand() {
         going_to(&w.agents[i])
     );
 }
+
+#[test]
+fn a_cold_person_can_seek_their_known_hearth_under_an_open_roof() {
+    use hf_sim::{building::Roof, world::Material};
+    let (mut w, i, hearth, _) = cold_camp(4671);
+    let p = TilePos::new(20, 20, 2);
+    let a = &mut w.agents[i];
+    a.pos = p;
+    a.from = p;
+    a.needs.warmth = 0.34;
+    a.needs.hunger = 0.92;
+    a.needs.thirst = 0.93;
+    a.activity = Activity::Idle;
+
+    let heads_for_fire = |mut trial: World, cooling: bool| {
+        trial.ensure_nav();
+        let before = trial.agents[i].needs.warmth;
+        hf_sim::systems::hazards::cold_step(&mut trial);
+        let warmth = trial.agents[i].needs.warmth;
+        assert_eq!(warmth < before, cooling);
+        trial.meta.tick += 1;
+        hf_sim::systems::decide::step(&mut trial);
+        let next = &trial.agents[i].activity;
+        if !matches!(next,Activity::Going { to, .. } if to.dist(hearth) <= 2) {
+            return false;
+        }
+        for _ in 0..120 {
+            hf_sim::systems::act::step(&mut trial);
+            hf_sim::systems::movement::step(&mut trial);
+            trial.meta.tick += 1;
+            if !matches!(trial.agents[i].activity, Activity::Going { .. }) {
+                break;
+            }
+        }
+        assert!(trial.agents[i].pos.dist(hearth) <= 2);
+        hf_sim::systems::hazards::cold_step(&mut trial);
+        assert!(trial.agents[i].needs.warmth > warmth);
+        true
+    };
+    assert!(heads_for_fire(w.clone(), true));
+    w.roofs.insert(
+        p,
+        Roof {
+            material: Material::THATCH,
+            quality: 0.7,
+            built: w.tick(),
+            snow: 0.0,
+        },
+    );
+    assert!(heads_for_fire(w.clone(), true));
+    // Feeling cold does not reveal a hearth the person has never seen.
+    let mut unknown = w.clone();
+    unknown.agents[i].knowledge = Default::default();
+    assert!(!heads_for_fire(unknown, true));
+
+    // Close the space around both the person and the fire. Even while
+    // still below the ordinary threshold, they can now warm up here.
+    w.build_house(16, 16, 9, 11, 1, Material::STONE_BLOCK, Material::WOOD);
+    w.agents[i].needs.warmth = 0.13;
+    assert!(!heads_for_fire(w, false));
+}
+
+#[test]
+fn a_warm_climate_settler_notices_a_cool_room_on_a_mild_day() {
+    use hf_sim::{
+        species,
+        systems::{decide, hazards},
+        world::Material,
+    };
+    let (mut w, i, hearth, _) = cold_camp(4671);
+    let id = w.agents[i].id;
+    species::give(&mut w, id, species::by_key("tharn").unwrap(), None);
+    let p = TilePos::new(20, 20, 2);
+    let a = &mut w.agents[i];
+    a.pos = p;
+    a.from = p;
+    a.activity = Activity::Idle;
+    a.hardened = 0.0;
+    a.needs.warmth = 0.34;
+    a.needs.hunger = 0.92;
+    a.needs.thirst = 0.93;
+    let comfort = a.species_def().climate.comfort_c[0];
+    w.weather.temperature_c += comfort + 1.0 - w.temp_at(p);
+    // Outside the same person stays warm. The unheated room is cooler
+    // than the air outside, below this person's comfort.
+    let mut open = w.clone();
+    hazards::cold_step(&mut open);
+    assert!(open.agents[i].needs.warmth > 0.34);
+    w.build_house(17, 17, 7, 7, 1, Material::STONE_BLOCK, Material::WOOD);
+    w.ensure_nav();
+    assert!(w.temp_at(p) >= comfort);
+    hazards::cold_step(&mut w);
+    assert!(w.agents[i].needs.warmth < 0.34);
+    w.meta.tick += 1;
+    decide::step(&mut w);
+    assert!(
+        matches!(w.agents[i].activity,Activity::Going{to,..} if to.dist(hearth)<=2),
+        "{:?}",
+        w.agents[i].activity
+    );
+}
