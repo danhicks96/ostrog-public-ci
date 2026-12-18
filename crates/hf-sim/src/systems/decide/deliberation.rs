@@ -221,9 +221,8 @@ pub(super) fn evaluate(
             .min(a.needs.thirst - hours / THIRST_HOURS)
             .min(a.needs.rest - hours / REST_HOURS_AWAKE);
         let dusk = (!a.species_def().nocturnal()
-            && !Calendar::rest_time(w.meta.tick, false)
-            && Calendar::rest_time(w.meta.tick + u64::from(o.duration), false))
-            as u8;
+            && !a.rest_time_at(w.meta.tick)
+            && a.rest_time_at(w.meta.tick + u64::from(o.duration))) as u8;
         let delay = if work.is_some_and(|d| !d.materials_complete()) {
             0.05
         } else {
@@ -291,9 +290,7 @@ pub(super) fn evaluate(
         Goal::Chore(ChoreKind::Mend(_), _) => (p.repair, 0.25),
         Goal::Chore(ChoreKind::Sweep(_), _) => (p.sweeping, 0.25),
         Goal::Study(..) => (p.study, 0.25),
-        Goal::Loiter if !Calendar::rest_time(w.meta.tick, a.species_def().nocturnal()) => {
-            (p.loiter, 0.2)
-        }
+        Goal::Loiter if !a.rest_time_at(w.meta.tick) => (p.loiter, 0.2),
         Goal::Wander(_) => (p.wander, 0.35),
         Goal::Work(_) => {
             let priority = work.map_or(0., |d| d.priority as f32);

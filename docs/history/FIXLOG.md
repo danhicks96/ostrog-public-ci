@@ -714,6 +714,23 @@ survivor to an in-anger wound at hour 236 (day 9), before the day-10
 sample; on `main` (`0da550fa`) the same survivor dies at hour 272 (day
 11). Seeds 1 to 8 all keep their day-10 sample with personal mornings.
 
+The wake check was only the first reader of the night. Waking at 04:00
+still left `decide` treating 04:00 to 06:00 as night: an early riser was
+sent back to bed, counted as roofless at dusk, and barred from work,
+chores, investigations and proposals until 06:00, while a late riser's
+dusk still began at 20:00. All personal sleep, dusk, work and leisure
+readers now ask `Agent::rest_time_at`, which reads the same shifted
+window as the wake check (`choose_band`, `secured`, `choose`,
+`deliberation`, `experience::investigation`, `strain`'s daze,
+`view::waiting` and `initiative`). Daylight, night lighting and the
+hearth's evening hours stay on the shared clock. A named watcher who
+lies back down or runs below the watch bar after an early dawn no
+longer holds the 02:00–06:00 shift until 06:00: `set_watch`'s 15-minute
+retry passes the post to a rested, awake member (`able_to_watch`).
+Guarded by `personal_morning_agrees_with_decide_and_waiting`,
+`an_early_riser_watch_has_no_gap_before_six` and
+`waiting::a_waiting_order_ages_changes_reason_and_leaves_the_list`.
+
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 
 War and beasts could empty a settlement after its residents had already taken

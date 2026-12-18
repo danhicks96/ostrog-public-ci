@@ -492,11 +492,7 @@ pub fn step(w: &mut World) {
                     }
                 }
                 let a = &w.agents[i];
-                let night = crate::time::Calendar::rest_time_for(
-                    tick,
-                    a.species_def().nocturnal(),
-                    a.rhythm.map_or(0.0, |r| r.offset_h),
-                );
+                let night = a.rest_time_at(tick);
                 let rested = w.agents[i].needs.rest >= 0.99;
                 let slept = w.agents[i].activity_ticks as u64;
                 // Nobody gets up in the dark for nothing (#587, rule 7, FIXLOG 2026-11-02):

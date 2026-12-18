@@ -853,8 +853,7 @@ pub fn step(w: &mut World) {
                 // See docs/history/FIXLOG.md.
                 let jitter: i64 = r.gen_range(-600..=600);
                 let mut left = 2_400 + (stress_at_break.clamp(0.0, 1.0) * 4_800.0) as i64 + jitter;
-                let nocturnal = w.agents[i].species_def().nocturnal();
-                if crate::time::Calendar::rest_time(tick, nocturnal) {
+                if w.agents[i].rest_time_at(tick) {
                     left = left.min(TICKS_PER_HOUR as i64);
                 }
                 let left = left.max(TICKS_PER_HOUR as i64) as u32;

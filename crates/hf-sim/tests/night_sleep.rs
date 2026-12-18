@@ -516,3 +516,208 @@ fn the_personal_night_has_two_bounds_and_keeps_the_daylight_clock() {
         }
     }
 }
+
+/// OST-262 follow-up: waking by one's own rhythm must also end night for the decision and
+/// waiting readers, not only for the wake check in `act`.
+#[test]
+fn personal_morning_agrees_with_decide_and_waiting() {
+    use hf_sim::ids::TilePos;
+    use hf_sim::systems::decide;
+    use hf_sim::work::DesignationKind;
+
+    let mut p = GenParams::small();
+    p.width = 64;
+    p.height = 64;
+    let mut w = World::generate(412, p);
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = 2 * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    w.rebuild_caches();
+    let ids = w.found_party(1);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let a = &mut w.agents[i];
+    a.rhythm.as_mut().unwrap().offset_h = -2.0;
+    a.pos = w.grid.surface(30, 30);
+    a.needs.rest = 0.8;
+    a.needs.hunger = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.warmth = 1.0;
+    a.needs.social = 1.0;
+    a.activity = Activity::Idle;
+    a.idle_ticks = 0;
+
+    assert!(hf_sim::time::Calendar::is_night(w.tick()));
+    assert!(
+        !decide::secured(&w, &w.agents[i], Some(5.0)).roofless,
+        "an early riser at 04:30 is not in their dusk"
+    );
+    let pos = w.agents[i].pos;
+    let order = hf_sim::systems::settlement::make(&mut w, DesignationKind::Mine, pos, 3);
+    w.designations.push(order);
+    assert_ne!(
+        hf_sim::view::waiting::reason(&w, w.designations.last().unwrap()),
+        "it waits for morning",
+        "an able early riser is past their rest window at 04:30"
+    );
+    w.designations.clear();
+
+    decide::step(&mut w);
+    assert!(
+        !matches!(w.agents[i].activity, Activity::Sleeping { .. }),
+        "decide sent an awake early riser back to bed at 04:30: {:?}",
+        w.agents[i].activity
+    );
+
+    // A late riser (+1.5 h) keeps their night until 07:30 and their dusk until 21:30.
+    w.agents[i].rhythm.as_mut().unwrap().offset_h = 1.5;
+    w.agents[i].activity = Activity::Idle;
+    w.meta.tick = 2 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR;
+    assert!(
+        decide::secured(&w, &w.agents[i], Some(5.0)).roofless,
+        "a late riser at 05:00 is still in their night"
+    );
+    w.meta.tick = 2 * TICKS_PER_DAY + 21 * TICKS_PER_HOUR;
+    assert!(
+        !decide::secured(&w, &w.agents[i], Some(5.0)).roofless,
+        "a late riser's dusk has not begun at 21:00"
+    );
+}
+
+/// OST-262 follow-up: the 02:00–06:00 watch belongs to a watcher who can keep it. When an
+/// early-riser watcher runs down after their 04:00 dawn and lies back down, the 15-minute
+/// retry must pass the post to a rested member rather than leave it held by a sleeper.
+#[test]
+fn an_early_riser_watch_has_no_gap_before_six() {
+    use hf_sim::ids::TilePos;
+    use hf_sim::mind::Stay;
+    use hf_sim::threat::{Band, BandState};
+
+    let mut p = GenParams::small();
+    p.width = 64;
+    p.height = 64;
+    let mut w = World::generate(262, p);
+    w.flatten(2, 2, 60, 60, 1);
+    let home = TilePos::new(30, 30, 2);
+    w.meta.founding_site = home;
+    let day = 2 * TICKS_PER_DAY;
+    w.meta.tick = day + 2 * TICKS_PER_HOUR + 28;
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    let until = day + 6 * TICKS_PER_HOUR;
+    for (k, id) in ids.iter().enumerate() {
+        let a = w.agents.iter_mut().find(|a| a.id == *id).unwrap();
+        a.rhythm.as_mut().unwrap().offset_h = -2.0;
+        a.pos = home;
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.warmth = 1.0;
+        a.needs.social = 1.0;
+        a.needs.rest = if k == 0 { 0.35 } else { 0.1 };
+        a.activity = Activity::Sleeping {
+            bed: None,
+            until: day + 10 * TICKS_PER_HOUR,
+        };
+    }
+    let camp = home.offset(20, 0, 0);
+    let raider = w.spawn_agent(Species::Person, camp);
+    w.bands.push(Band {
+        id: 1,
+        site: 0,
+        site_name: "test camp".into(),
+        members: vec![raider],
+        size: 1,
+        camp,
+        state: BandState::Camped(w.meta.tick),
+        formed: w.meta.tick,
+        want: 12,
+        taken: 0,
+        lost: 0,
+        sighted: true,
+        welcomed: false,
+        pursuits: Vec::new(),
+        raiders: Vec::new(),
+        envoys: Vec::new(),
+        eaten: 0,
+        night: (w.meta.tick + 2 * TICKS_PER_HOUR) / TICKS_PER_DAY,
+        night_taken: 3,
+        remembered: false,
+        seen: Vec::new(),
+        heard: Vec::new(),
+        host: false,
+        captives: Vec::new(),
+    });
+
+    let step = |w: &mut World| {
+        w.meta.tick += 1;
+        hf_sim::threat::step(w);
+        hf_sim::systems::decide::step(w);
+        hf_sim::systems::act::step(w);
+        hf_sim::systems::movement::step(w);
+    };
+    step(&mut w);
+    let first = w.agents.iter().find(|a| a.id == ids[0]).unwrap();
+    assert!(
+        !first.activity.is_asleep(),
+        "the 02:00 call woke the watcher"
+    );
+    assert_eq!(w.communities[0].watch, Some((ids[0], until)));
+    let post = hf_sim::threat::watch_post(&w, first, w.tick()).unwrap();
+
+    // While still rested, the named early riser keeps the post past their 04:00 dawn.
+    w.meta.tick = day + 4 * TICKS_PER_HOUR + 29;
+    let first = w.agents.iter_mut().find(|a| a.id == ids[0]).unwrap();
+    first.pos = post;
+    first.activity = Activity::Staying {
+        ticks_left: 400,
+        why: Stay::KeepingWatch,
+    };
+    first.needs.rest = 0.4;
+    step(&mut w);
+    assert_eq!(
+        w.agents.iter().find(|a| a.id == ids[0]).unwrap().activity,
+        Activity::Staying {
+            ticks_left: 399,
+            why: Stay::KeepingWatch,
+        },
+        "a fit watcher keeps the post after their personal dawn"
+    );
+
+    // Worn down after dawn, the first watcher lies back down; a rested member takes over.
+    let first = w.agents.iter_mut().find(|a| a.id == ids[0]).unwrap();
+    first.needs.rest = 0.1;
+    first.activity = Activity::Sleeping {
+        bed: None,
+        until: day + 10 * TICKS_PER_HOUR,
+    };
+    let second = w.agents.iter_mut().find(|a| a.id == ids[1]).unwrap();
+    second.needs.rest = 0.8;
+    w.meta.tick = day + 4 * TICKS_PER_HOUR + 45 * hf_sim::time::TICKS_PER_MINUTE + 28;
+    step(&mut w);
+    assert_eq!(
+        w.communities[0].watch,
+        Some((ids[1], until)),
+        "the 04:45 retry passes the watch on from the sleeper"
+    );
+    for _ in 0..(20 * hf_sim::time::TICKS_PER_MINUTE) {
+        step(&mut w);
+        let watcher = w.communities[0]
+            .watch
+            .and_then(|(who, end)| (w.tick() < end).then_some(who))
+            .expect("a watcher is named before 06:00");
+        let a = w.agents.iter().find(|a| a.id == watcher).unwrap();
+        assert!(!a.activity.is_asleep(), "no sleeping watcher before 06:00");
+    }
+    let a = w.agents.iter().find(|a| a.id == ids[1]).unwrap();
+    assert_eq!(a.pos, post, "the replacement reaches the stores");
+    assert!(
+        matches!(
+            a.activity,
+            Activity::Staying {
+                why: Stay::KeepingWatch,
+                ..
+            }
+        ) || matches!(&a.activity, Activity::Going { then, .. } if matches!(**then, Activity::Staying { why: Stay::KeepingWatch, .. })),
+        "the replacement keeps watch at the stores: {:?}",
+        a.activity
+    );
+}
