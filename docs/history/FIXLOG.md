@@ -16,6 +16,13 @@
   `feelings::receding_water_replaces_fled_the_water_with_relief` stages
   `FledTheWater` then `Receded` and checks `FledTheWater` is gone, `Relieved` is
   held, and net mood rises above the flooded state.
+- Scene fixture: with the corrected mood, the bereaved survivor in the
+  single-seed 20-day colony (seed 5101) is exiled on day 9 before the day-ten
+  look, though the loss is still followed from the first hour.
+  `alive_scenarios::a_bereaved_partner_is_measured` now runs seeds 1-6 in scoped
+  threads, checks the scene, first-hour grief and first look in every world,
+  requires a day-ten look in the pooled curves, and prints the median figures
+  (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
