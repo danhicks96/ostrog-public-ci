@@ -2338,7 +2338,7 @@ Give contributors a linked, text-first architecture map from the README. Start w
 
 ### OST-1505 · Make the soak table script fail when a worker or replay check fails
 
-**Priority:** High · **Milestone:** Make the repo easier to navigate and profile · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
+**Priority:** High · **Milestone:** Make the repo easier to navigate and profile · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1531](https://github.com/danhicks96/ostrog-public-ci/pull/1531)
 
 `tools/soak/run4.sh` starts each seed's soak, and each resume comparison, in the background and waits without collecting exit statuses, so a crashed worker or a failed resume check is reported as success. A seed with fewer than two ring saves prints "skipped" and still exits 0, so a soak that produced no saves passes. An output directory reused with a different `SEEDS` list keeps stale per-seed files from the earlier run, and those enter the summary as if current. Verified on main: a failing background job followed by `wait` leaves the script's exit status 0, and a missing ring save reaches the "skipped" branch with overall exit 0.
 
