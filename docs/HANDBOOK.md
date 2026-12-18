@@ -350,6 +350,9 @@ of, foraging, sleeping, talking, wandering, warming up, fleeing a fire, fighting
 they know, tending the sick, going after a raider, welcoming strangers, studying an old record,
 gathering at the hearth in the evening, or taking up a job.
 
+Whoever flees a fire and gets four tiles clear, or puts out the fire they went to fight, learns
+safety from it; someone burned trying to beat out the flames learns harm.
+
 Jobs come from the community planner (`systems/settlement.rs`), which runs hourly and only posts
 work: a stockpile, hauling, felling, quarrying, a hearth, houses with beds, then floors, tables,
 lamps and a cellar, fields, hunting parties, cooking, workshops and craft orders. It never makes
