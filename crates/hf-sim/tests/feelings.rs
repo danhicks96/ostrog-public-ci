@@ -344,6 +344,42 @@ fn a_beast_slain_and_a_fire_out_bring_relief() {
 }
 
 #[test]
+fn receding_water_replaces_fled_the_water_with_relief() {
+    // OST-519 (#159): when the water draws back, those who fled it lose the weight of the
+    // flight and gain relief, so their mood rises instead of the two thoughts cancelling out.
+    use hf_sim::mind::ThoughtKind::{FledTheWater, Relieved};
+    let (mut w, p) = party(2);
+    let (fled, dry) = (p[0], p[1]);
+    let at = w.agents[fled].pos;
+    let t = w.meta.tick;
+    w.agents[fled].thoughts.add(FledTheWater, t, None);
+    let mood = |w: &World, i: usize| {
+        hf_sim::systems::needs::mood_terms(&w.agents[i], t)
+            .iter()
+            .sum::<f32>()
+            .clamp(-1.0, 1.0)
+    };
+    let flooded_mood = mood(&w, fled);
+    assert!(
+        flooded_mood < mood(&w, dry),
+        "fleeing the water weighs on mood"
+    );
+
+    w.events.pending.clear();
+    happen(&mut w, at, EventKind::Receded);
+
+    let a = &w.agents[fled];
+    assert!(!a.thoughts.has(FledTheWater), "the flight is over");
+    assert!(a.thoughts.has(Relieved));
+    let relieved_mood = mood(&w, fled);
+    assert!(
+        relieved_mood > flooded_mood,
+        "mood recovers once the water draws back: {relieved_mood} vs {flooded_mood}"
+    );
+    assert!(!w.agents[dry].thoughts.has(Relieved));
+}
+
+#[test]
 fn grief_for_a_friend_outweighs_a_good_meal() {
     // OST-211: a strong grief is carried as a thought heavier than a good meal, and still
     // there a day on.

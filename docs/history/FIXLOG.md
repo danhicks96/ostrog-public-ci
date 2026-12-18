@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
+
+- Symptom: when flood water drew back (`Receded`), someone who had fled the
+  rising water gained `Relieved` (+0.3) but kept `FledTheWater` (-0.3), so the
+  two equal and opposite thoughts cancelled out and mood did not recover for up
+  to three days.
+- Cause: `feel::observe`'s `Receded` arm added `Relieved` without dropping
+  `FledTheWater`, unlike the `SiegeLifted`/`HostSated` arm (which drops
+  `UnderSiege`) and `FireOut` (which drops `SawFire`). The existing flood guard
+  `getting_out_of_the_water_is_felt_remembered_and_relieved` steps only the
+  storm and never fires `Receded`.
+- Fix: drop `ThoughtKind::FledTheWater` before adding `Relieved` on `Receded`,
+  matching the siege-lift and fire-out arms. Guard test:
+  `feelings::receding_water_replaces_fled_the_water_with_relief` stages
+  `FledTheWater` then `Receded` and checks `FledTheWater` is gone, `Relieved` is
+  held, and net mood rises above the flooded state.
+
 ## 2026-12-17 — Slump idle figures when mood is miserable or low (OST-484, #207)
 
 Standing figures at mood band 1 (miserable) or 2 (low) lower their head and
