@@ -1,5 +1,44 @@
 # Fix log
 
+## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+
+- Symptom: a closed room with an active fire inside still counted as a heated
+  room, holding the air at the 18 °C hearth floor, stopping cold stress and
+  drying wet clothes at hearth speed while the room burned. Separately, the
+  connected-room flood-fill had no visit budget, so a roofed yard, solid
+  overhang or cliff ceiling could walk a huge connected area in `cold_step`
+  and `decide::step`.
+- Cause: `Rooms::new` put every `w.fires` tile into the same benign heat-source
+  set as finished active hearths and camped band fires, so any fire inside a
+  closed space set `Shelter::Room { heated: true }`. `Rooms::at` flood-filled
+  every four-connected roofed, non-sight-blocking tile with no upper bound,
+  even though `building::roofed` also covers solid ceilings above walkable
+  ground and open-sided `w.roofs` yards.
+- Fix: keep uncontrolled `w.fires` in a separate set from benign room heat
+  sources. A closed room is `heated` only when it holds a benign source and no
+  active uncontrolled fire; fires outside a closed room still warm a passer-by
+  within three tiles in clear sight. Stop the flood-fill once it grows past
+  `ROOM_TILE_BUDGET` (256 tiles) and classify the space as `Shelter::Roof`,
+  caching the visited tiles for the rest of the step. Real houses cap at 64
+  floor tiles (`houses::MAX_FLOOR`) and dug rooms at 40 (`houses::MAX_ROOM`),
+  so no real home reaches the budget. D148 amends D135.
+- Guards: `tests/thermal.rs::a_burning_room_is_not_heated_comfort` and
+  `tests/thermal.rs::an_overlarge_roofed_space_stops_at_the_room_budget`, both
+  verified to fail before the fix.
+## 2026-12-17 — Slump idle figures when mood is miserable or low (OST-484, #207)
+
+Standing figures at mood band 1 (miserable) or 2 (low) lower their head and
+shoulders by 1.6 px while their feet stay planted, on the map and in
+portraits. Other poses, content and cheerful people, and people near a
+breakdown keep their existing carriage. The hover and relationship-line head
+anchor drops by the same amount. A mood change redraws the figure even when
+the animation clock is paused. The fixed-sheet fallback path has no separate
+head layer and is unchanged.
+
+`test_slump_posture_follows_mood_band` in `tools/gd_test.gd` checks the band
+and pose gates, the head anchor, live mood changes without a rebuild, figure
+reuse, and 25-field setup previews.
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never
@@ -841,6 +880,27 @@ rethink, including during a meeting, a prayer or an observance.
 New pauses carry their reasons in saves and digests. Older saves retain
 the stored activity. See `a_dazed_person_is_not_called_to_an_observance`
 and `both_people_catch_their_breath_after_a_fight`.
+
+## 2026-12-15 — Keep hearth heat on its side of a wall (OST-843, #353)
+
+A stone wall let a hearth warm someone outside. A single roof tile
+also stopped all warmth loss, even in a hard frost. Check the connected
+roof and walls each hour and share that enclosure with the warmth census.
+A missing wall opens the whole room. An exposed fire needs a clear line
+on the same level within three tiles. Rain cover keeps its own rule.
+
+The thermal tests compare both sides of the wall, a corner, a partition,
+a distant breach, a lone roof, exposed fires and heat in the rain.
+D135 records the temperature estimate. No room cache is saved.
+Future warmth, drying and heat exposure can change in existing valleys.
+
+A separate decision check still treated any roof as warm. With a
+single roof tile overhead a cold person could shiver in place despite
+knowing of a nearby hearth. Use the same local air for the decision
+to turn back and for warmth loss. The winter foraging test follows a
+person to the hearth and checks that they get warmer. It also checks
+the same roof with no known hearth, an enclosed heated room and a
+Tharn who gets cold in a cool house on a mild day.
 
 ## 2026-12-14 — Bring the night harp forward (OST-1526)
 
