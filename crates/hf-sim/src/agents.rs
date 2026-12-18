@@ -457,6 +457,12 @@ pub struct Agent {
     /// written while empty, so an old save and a quiet world encode as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heard_cry: Option<HeardCry>,
+    /// Appended (OST-832, #317): the social act weighed when the current or intended talk
+    /// (`Goal::Talk`) was chosen, consumed when that talk completes. Cleared on any other
+    /// decision or blocked walk; not written while `None`, so an old save and a world with
+    /// no pending social act encode as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub talk_act: Option<crate::mind::interactions::ChosenAct>,
 }
 
 /// A cry heard from someone of one's own (OST-464, D117): who cried out, where it came from,

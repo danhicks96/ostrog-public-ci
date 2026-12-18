@@ -39,6 +39,56 @@ head layer and is unchanged.
 and pose gates, the head anchor, live mood changes without a rebuild, figure
 reuse, and 25-field setup previews.
 
+## 2026-12-17 — Say why someone needled or comforted another (OST-832, #317)
+
+The Why? lens explained why a person sought someone out (`talk with Galan won
+at …`), but not why a talk became a barbed word or a comfort. A watcher clicking
+someone who needled a rival or sat with a grieving friend had no recorded motive
+to read, and the social-acts stack that will add more verbs (OST-407 to OST-418)
+is still unlanded.
+
+`mind::interactions::choose` now weighs `Chat`, `Needle` and `Console` purely
+from existing state — the initiator's opinion and anger toward the other, warmth
+and irritability, and grief the initiator can actually perceive (rule 8: an
+account of the loss of a partner or kin, a loss the other told them of or is seen
+weeping over, or mourning watched at the grave) — and returns the chosen act with
+its named weight terms, strongest first. At the end of a talk that does not sour
+into a quarrel, `social::resolve_interaction` applies the small effect (a comfort
+eases the perceived grief by a quarter, eases the bereavement bond by a twentieth
+as a grave visit does, and warms the bereaved; a needle stings opinion and
+sparks a little anger) and pushes
+`EventKind::Interacted` with the top two terms as `because`.
+
+To keep the feed from flooding, `Interacted` is always `Severity::Minor` — even
+for a first-of-kind pair (D151) — and ordinary `Chat` emits no `Interacted` row
+at all. The variant is appended at the end of `EventKind` and `because` carries
+`#[serde(default)]`, so old saves load unchanged; rows saved without `because`
+render "no recorded reason" rather than inventing a motive from faded feelings
+(D9). The Why? lens keeps the trace on the originating talk cycle, so a mid-talk
+rethink to `Loiter` never lends its reasons to the act.
+
+Repair after review (2026-12-18): `Goal::Talk` now stores the weighed
+`ChosenAct` on `Agent.talk_act` (defaulted, skipped while `None`, cleared on any
+non-talk commit or blocked walk), and `social::resolve_interaction` consumes
+that choice-time record instead of re-running `choose` after the walk; only a
+spontaneous talk or pulled-in partner with no stored choice weighs once at
+completion. `why::social_act_reason` also takes `Option<&Chronicle>` and reads
+the persisted `Interacted` row (newest first for `a` → `b`) once the tick buffer
+has moved on or the world has reloaded. The Godot bridge exposes
+`social_act_reason(a, b)` on an explicit click and a live-only `social_why`
+field in `inspect` (no SQLite read in the refresh loop). Guards:
+`old_interacted_row_is_answered_from_chronicle_after_reload` and
+`recorded_motive_matches_choice_time_trace_even_if_feelings_change_mid_talk`
+(both fail on `d66f1818`).
+
+Guard tests in `crates/hf-sim/tests/why.rs`:
+`a_chosen_interaction_has_a_reason`,
+`a_needle_names_the_grudge_and_temperament`,
+`old_interacted_row_without_because_invents_no_motive`,
+`routine_first_of_kind_interaction_stays_minor`,
+`comfort_reason_uses_only_perceived_grief`, and
+`interaction_reason_comes_from_the_originating_talk_cycle`.
+
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
 Only a stranded party ate. On an ordinary out-and-back `travel_day` never

@@ -698,6 +698,7 @@ pub fn step(w: &mut World) {
                     w.agents[j].relate(ai, v * 0.12, 0.08, tick);
                     w.agents[i].met(aj, tick);
                     w.agents[j].met(ai, tick);
+                    crate::social::resolve_interaction(w, i, j);
                     if w.policy.cooperation {
                         crate::cooperation::on_talk(w, i, j);
                     }

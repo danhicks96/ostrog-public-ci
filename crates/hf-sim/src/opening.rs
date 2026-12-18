@@ -577,6 +577,7 @@ impl Identity {
             home_from_road: 0,
             fears: Default::default(),
             heard_cry: None,
+            talk_act: None,
             conscience: Default::default(),
         }
     }

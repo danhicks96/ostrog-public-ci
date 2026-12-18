@@ -584,6 +584,15 @@ pub fn line(w: &World, e: &Event) -> String {
             format!("{} and {} talked {}.", named_as(w, e.tick, *a), named_as(w, e.tick, *b), how)
         }
         Quarrelled { a, b } => format!("{} and {} quarrelled.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
+        Interacted {
+            a,
+            b,
+            interaction,
+            because,
+        } => {
+            let said = crate::mind::interactions::words(*interaction, &named_as(w, e.tick, *b), because);
+            format!("{} {said}.", named_as(w, e.tick, *a))
+        }
         PlanFailed {
             agent,
             goal,
