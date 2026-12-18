@@ -5,7 +5,7 @@ use hf_sim::aims::{Aim, AimKind, AimState};
 use hf_sim::ids::{ItemId, TilePos};
 use hf_sim::mind::Activity;
 use hf_sim::time::TICKS_PER_HOUR;
-use hf_sim::view::alive::{day_spread, AliveTally};
+use hf_sim::view::alive::{day_spread, AliveTally, READABLE};
 use hf_sim::work::designation::DesignationId;
 use hf_sim::work::Plan;
 use hf_sim::world::gen::GenParams;
@@ -140,6 +140,7 @@ fn day_spread_counts_hours_by_activity() {
         "talking",
         "wandering",
         "drinking",
+        "down",
     ] {
         for x in ["mean", "min", "max", "spread"] {
             close(&format!("day_{act}_{x}"), 0.0);
@@ -154,15 +155,15 @@ fn day_spread_counts_hours_by_activity() {
     // spend 0, 1, ..., 10 of 10 hours loitering and the rest asleep, and one sampled 5 hours
     // (below the 10 asked for), loitering throughout. Ranks floor(0.1 * 10) = 1 and
     // floor(0.9 * 10) = 9 hold 10 and 90 points.
-    let mut people: Vec<[u32; 10]> = (0..=10)
+    let mut people: Vec<[u32; READABLE.len()]> = (0..=10)
         .map(|i| {
-            let mut h = [0; 10];
+            let mut h = [0; READABLE.len()];
             h[6] = i;
             h[4] = 10 - i;
             h
         })
         .collect();
-    let mut short = [0; 10];
+    let mut short = [0; READABLE.len()];
     short[6] = 5;
     people.push(short);
     let (n, d) = day_spread(&people, 10);

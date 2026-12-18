@@ -1,5 +1,60 @@
 # Fix log
 
+## 2026-12-17 — Downed nursing respects a cooldown, wakes to a bed, and counts apart (#198)
+
+Pre-merge audit of #1506 found four defects in the `Activity::Down` tend slice
+(D150 amends D149):
+
+- `Goal::Tend` accepted a `Down` patient whatever `tended_until` said, so every
+  kin member and healer re-tended them on each decision, pinning `Body::pain`
+  at its ×0.7 tended discount and pulling kin off survival work. Wound-nursing
+  now respects the existing `tended_until` day window even while down. A
+  parched downed patient (`thirst < 0.35`) can still draw a visit for water and
+  comfort once per four hours (`down_comfort_key` on the patient); that visit
+  gives water within reach of where they lie (`water::has_drink_at`) and adds
+  comfort without spending a poultice or extending `tended_until`. D150 records
+  the water-handoff contract #350 must meet before enabling live `Down` entry.
+- `Down` expiry dropped still-hurt patients into `Idle`, where daytime rest
+  (gated on `ill()`, not wounds) let them haul on a broken leg. When `until`
+  passes with `needs_care()` and they are not starving, `decide::wake_to_rest`
+  sends them to a free known or home bed, or to lie down hurt under cover.
+- `view/alive.rs` mapped `Down` to `LOITERING`, inflating `standing_share`.
+  `Down` now has its own activity bucket (`day_down_*`, `drawn().activity ==
+  "down"`) and is excluded from waking hours alongside `sleeping`.
+- After #1278's closed-room warmth (`Heat`), `Down` is excluded from
+  `decide::step`'s freezing interrupt so a downed person in the cold open is
+  not made to get up on their own; `wake_to_rest` treats cold like rain when
+  choosing a bed or nearby cover.
+
+Guards: `bodies::downed_nursing_respects_a_cooldown_and_wakes_to_bed_not_work`,
+`bodies::downed_agent_with_heavy_wounds_seeks_a_bed_not_hauling`, and
+`alive_report::downed_hours_are_counted_apart_from_loitering` (all fail on
+`8221dc1f`); `bodies::kin_come_to_one_who_is_down` now stages an unnursed
+patient so it tests the `needs_care` bypass alone.
+
+## 2026-12-17 — Kin and healers go to whoever is lying down hurt (#198)
+
+Someone lying hurt in the open was only offered `Goal::Tend` when they passed
+`Body::needs_care()` (a wound of 0.35 or worse, illness of 0.4 or worse, or an
+infected wound) and had not been tended that day. A person down from pain shock
+with a lighter hurt, or one tended earlier in the day who has gone down since,
+was left lying while their partner hauled.
+
+`Activity::Down { until }` is appended last (`mind/activity.rs`, the shape
+OST-842's pain-shock slice will drive, D149): the person lies where they fell,
+does not decide or answer a cry, and gets up when `until` passes. In
+`decide.rs`'s tend block, a patient in `Activity::Down` is eligible whatever
+`needs_care()` and `tended_until` say, and the goal's weight gains +1.0 (+1.5
+for kin) before the distance discount, above ordinary work and below fleeing a
+fire. Kin without a poultice still nurse them where they lie; no carrying is
+added, and knowing where they lie still follows `located` (seen now or a recent
+sighting in the same place).
+
+Guard: `bodies::kin_come_to_one_who_is_down` puts a person `Down` 15 tiles from
+home with a 0.2 cut (below `needs_care`) and a day's tending already on them.
+Their partner, otherwise taking a priority-9 haul order (1.09 on `main`'s
+`decide.rs`), chooses `Goal::Tend` in one decision (2.18), while a stranger of
+another community does not.
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated

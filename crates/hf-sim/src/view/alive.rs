@@ -127,9 +127,9 @@ const MOOD_LOW: f32 = -0.3;
 
 /// How many `Activity` names there are, and the order a person's hour counts are kept in. The
 /// order is `Activity::name()`'s: idle, going, eating, foraging, sleeping, talking, loitering,
-/// wandering, working, drinking. `slot` is an exhaustive match, so a new `Activity` variant
-/// stops this file compiling until it is given a place here.
-const ACTIVITIES: usize = 10;
+/// wandering, working, drinking, down. `slot` is an exhaustive match, so a new `Activity`
+/// variant stops this file compiling until it is given a place here.
+const ACTIVITIES: usize = 11;
 const IDLE: usize = 0;
 const GOING: usize = 1;
 const EATING: usize = 2;
@@ -137,6 +137,7 @@ const SLEEPING: usize = 4;
 const TALKING: usize = 5;
 const LOITERING: usize = 6;
 const WORKING: usize = 8;
+const DOWN: usize = 10;
 
 /// The eight dispositions in the order of `mind::Dispositions`' fields (OST-554).
 const DISPOSITIONS: usize = 8;
@@ -199,6 +200,9 @@ fn slot(a: &Activity) -> usize {
         Activity::Smashing { .. } => LOITERING,
         // The hand-over is one tick on arrival (OST-379); the walk there is Going.
         Activity::Giving { .. } => LOITERING,
+        // Lying hurt where they fell (OST-478): counted apart from standing loitering so
+        // `standing_share` is not inflated by the injured (D150); no lying pose yet (OST-842).
+        Activity::Down { .. } => DOWN,
     }
 }
 
@@ -274,6 +278,12 @@ pub const READABLE: [Drawn; ACTIVITIES] = [
     Drawn {
         activity: "drinking",
         still: "drinking cycle",
+        moving: "walk",
+        plain_standing: false,
+    },
+    Drawn {
+        activity: "down",
+        still: "standing loop until OST-842 adds a lying pose (not standing at ease)",
         moving: "walk",
         plain_standing: false,
     },
@@ -408,6 +418,12 @@ const DAY_KEYS: [[&str; 4]; ACTIVITIES] = [
         "day_drinking_min",
         "day_drinking_max",
         "day_drinking_spread",
+    ],
+    [
+        "day_down_mean",
+        "day_down_min",
+        "day_down_max",
+        "day_down_spread",
     ],
 ];
 
@@ -836,6 +852,7 @@ impl AliveTally {
             }
             if k != SLEEPING
                 && k != EATING
+                && k != DOWN
                 && a.aims.wants.iter().any(|x| x.state == AimState::Active)
             {
                 let e = self.want_hours.entry(a.id).or_default();
@@ -1389,7 +1406,7 @@ impl AliveTally {
     ///   before any look.
     ///
     /// The activity keys (#1490; FIXLOG 2026-11-14 #1490) read the same sampled people. "Waking
-    /// hours" are all sampled person-hours except `sleeping`.
+    /// hours" are all sampled person-hours except `sleeping` and `down` (lying hurt, D150).
     /// - `standing_share`, `unreadable_share`, `work_share`, `talk_share`: the share of waking
     ///   hours in idle + loitering; idle + loitering + going; working; talking. 0.0 when nobody
     ///   was sampled awake.
@@ -1407,7 +1424,7 @@ impl AliveTally {
     ///   hours that fall in the one family they worked most; `work_top_family_n`: how many people
     ///   that is. Both 0.0 when none.
     /// - `day_distance`: over people sampled at least `min_hours` hours, each person's share
-    ///   vector is their hours in each of the ten activities (sleeping included) over their own
+    ///   vector is their hours in each of the eleven activities (sleeping included) over their own
     ///   sampled hours; the colony's mean day is the mean of those vectors (each person counts
     ///   once); a person's distance is half the L1 distance from it, in points (0 to 100); the key
     ///   is the median of the distances (the mean of the two middle ones for an even count).
@@ -1840,7 +1857,7 @@ pub fn day_spread(hours: &[[u32; ACTIVITIES]], min_hours: u32) -> (usize, [DaySp
 }
 
 fn waking_hours(total: &[u64; ACTIVITIES]) -> u64 {
-    total.iter().sum::<u64>() - total[SLEEPING]
+    total.iter().sum::<u64>() - total[SLEEPING] - total[DOWN]
 }
 
 /// (standing, unreadable, work, talk) as shares of the waking hours (all but sleeping) in

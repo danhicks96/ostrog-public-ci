@@ -241,6 +241,10 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "day_drinking_min",
             "day_drinking_max",
             "day_drinking_spread",
+            "day_down_mean",
+            "day_down_min",
+            "day_down_max",
+            "day_down_spread",
             "want_hours",
             "want_lift_share"
         ],
@@ -269,6 +273,36 @@ fn working() -> Activity {
 
 fn loitering() -> Activity {
     Activity::Loitering { ticks_left: 600 }
+}
+
+#[test]
+fn downed_hours_are_counted_apart_from_loitering() {
+    // Two loitering, one working, one lying down hurt: counting `Down` as loitering would
+    // report standing_share 3/4 instead of 2/3 of waking hours (#198, D150).
+    let (mut w, p) = party(4);
+    w.agents[p[0]].activity = loitering();
+    w.agents[p[1]].activity = loitering();
+    w.agents[p[2]].activity = working();
+    w.agents[p[3]].activity = Activity::Down { until: 600 };
+    let mut tally = AliveTally::with_min_hours(1);
+    tally.observe_hour(&w);
+    let r = tally.report();
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("standing_share") - 2.0 / 3.0).abs() < TOL, "{r:?}");
+    assert!((get("unreadable_share") - 2.0 / 3.0).abs() < TOL, "{r:?}");
+    assert!((get("work_share") - 1.0 / 3.0).abs() < TOL, "{r:?}");
+    assert!((get("day_down_mean") - 25.0).abs() < TOL, "{r:?}");
+    let downed_id = w.agents[p[3]].id;
+    let (_, hours) = tally
+        .person_hours()
+        .into_iter()
+        .find(|(id, _)| *id == downed_id)
+        .unwrap();
+    assert_eq!(hours.iter().sum::<u32>(), 1);
+    assert_eq!(hours[6], 0, "no loitering hours");
+    let drawn = hf_sim::view::alive::drawn(&Activity::Down { until: 0 });
+    assert_eq!(drawn.activity, "down");
+    assert!(!drawn.plain_standing);
 }
 
 fn sleeping() -> Activity {

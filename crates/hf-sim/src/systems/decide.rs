@@ -277,6 +277,19 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
 /// though neither healer nor kin (#568).
 pub const AMENDS: f32 = 1.15;
 
+/// How thirsty a `Down` patient must be for kin or a healer to come to their side for water and
+/// comfort even while wound-nursing is still on its `tended_until` cooldown (#198, D150).
+pub const DOWN_COMFORT_THIRST: f32 = 0.35;
+
+/// How long a visit to a `Down` patient holds off another comfort/water visit. Wound-nursing
+/// itself keeps the full `tended_until` window, so kin cannot chain-tend pain to a standstill.
+pub const DOWN_COMFORT_TICKS: u64 = 4 * TICKS_PER_HOUR;
+
+/// The `work_cooldowns` key on a patient for the last nursing or comfort visit while down (#198).
+pub(crate) fn down_comfort_key(patient: AgentId) -> u32 {
+    0x4E00_0000 | (patient.0 & 0x00FF_FFFF)
+}
+
 /// At most this many people rethink in one tick. When a whole settlement wakes at once,
 /// everyone deciding in the same tick made it the slowest of the day (85 ms at 500 people,
 /// about half a millisecond each);
@@ -540,8 +553,10 @@ pub fn step(w: &mut World) {
             || (a.activity.is_asleep() && a.needs.warmth < 0.25)
             // A freezer turns back, but freezing alone must not restart a 300-tick meal at
             // the 200-tick rethink; walking to food remains interruptible (#467, FIXLOG
-            // 2026-10-31).
-            || (freezing && !a.activity.is_asleep() && !matches!(a.activity, Activity::Eating { .. }));
+            // 2026-10-31). Nor does it lift someone lying down hurt (#198, D150).
+            || (freezing
+                && !a.activity.is_asleep()
+                && !matches!(a.activity, Activity::Eating { .. } | Activity::Down { .. }));
         if let Some(cv) = a.caravan {
             // Committed to a journey: keep walking to the gathering place, and once there
             // wait for the others (eat only when really hungry, drink when thirsty: #433, one
@@ -1910,6 +1925,86 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
     a.switches += 1;
 }
 
+/// Someone whose `Down` has run out while they still need care goes to a free, known or home
+/// bed (or lies down hurt under cover when no bed can be reached) rather than standing up
+/// into `Idle` and taking up work on a broken leg (#198, D150, rule 7). A starving person eats
+/// first, as with daytime sick rest. True when a rest was committed.
+pub(crate) fn wake_to_rest(w: &mut World, i: usize) -> bool {
+    let tick = w.meta.tick;
+    let a = &w.agents[i];
+    if 1.0 - a.needs.hunger >= 0.5 {
+        return false;
+    }
+    let me = a.pos;
+    let until = tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64;
+    let sleeping = SleepingPlaces::build(w);
+    let home = a
+        .community
+        .and_then(|c| w.communities.iter().find(|x| x.id == c))
+        .map(|c| c.home);
+    let sight = crate::systems::perceive::sight_radius(w, a, tick);
+    // Cold wants a roofed bed or floor for the same reason rain does (#1278, D150): a hurt
+    // person waking in a heated room is not sent out to an exposed bed or into the open.
+    let cold_out =
+        a.needs.warmth < 0.6 && w.temp_at(me) < a.species_def().climate.comfort_c[0] - a.hardened;
+    let wants_cover = crate::houses::individual_plans(w)
+        && (w.weather.sky.wet() || damp_after_rest(a) || cold_out);
+    let mut best: Option<(i32, TilePos, StructureId)> = None;
+    for s in w.structures.iter().filter(|s| {
+        s.progress >= 1.0 && s.kind.is_sleeping_place() && !sleeping.is_taken(s.id, a.id)
+    }) {
+        let reachable = w.nav.as_ref().is_some_and(|n| n.reach(me, s.pos));
+        if !reachable
+            || crate::systems::hazards::in_floods_way(w, s.pos)
+            || unsafe_ground(w, s.pos)
+            || (wants_cover && !rain_cover(w, s.pos) && safe_cover(w, me))
+        {
+            continue;
+        }
+        // Beds of home and beds they have seen are known to them; any other bed must be in
+        // plain view beside them (the same knowledge rule as `choose`).
+        let known = a.knowledge.get(Known::Structure(s.id)).is_some()
+            || home.is_some_and(|h| s.pos.dist(h) <= 40)
+            || (s.pos.z == me.z
+                && me.dist(s.pos) <= sight
+                && crate::mind::perception::line_of_sight(&w.grid, me, s.pos));
+        if !known {
+            continue;
+        }
+        let d = me.dist(s.pos)
+            - if sleeping.owners.get(&s.id) == Some(&a.id) {
+                4
+            } else {
+                0
+            };
+        if best.is_none_or(|(bd, _, _)| d < bd) {
+            best = Some((d, s.pos, s.id));
+        }
+    }
+    let next = if let Some((_, at, id)) = best {
+        Activity::Going {
+            to: at,
+            then: Box::new(Activity::Sleeping {
+                bed: Some(id),
+                until,
+            }),
+        }
+    } else if wants_cover {
+        if let Some(to) = nearby_cover(w, a) {
+            Activity::Going {
+                to,
+                then: Box::new(Activity::Sleeping { bed: None, until }),
+            }
+        } else {
+            Activity::Sleeping { bed: None, until }
+        }
+    } else {
+        Activity::Sleeping { bed: None, until }
+    };
+    commit(w, i, next);
+    true
+}
+
 /// What bringing the news of a death to its kin weighs before the walk (OST-228, D123): above
 /// an ordinary talk and a greeting.
 const NEWS_BASE: f32 = 1.8;
@@ -1945,7 +2040,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
         return false;
     };
     match &a.activity {
-        Activity::Sleeping { .. } => false,
+        Activity::Sleeping { .. } | Activity::Down { .. } => false,
         Activity::Going { to, .. } => to.dist(c.at) > 1,
         Activity::Working { plan } => {
             !crate::systems::moods::is_fey_work(w, plan.designation)
@@ -3209,6 +3304,16 @@ fn choose(
     };
     if !owns_something && !a.body.needs_care() && !a.is_child(now) {
         let patients = w.agents.iter().filter(|p| {
+            let down = matches!(p.activity, Activity::Down { .. });
+            // Wound-nursing respects `tended_until` even while down, so kin do not chain-tend
+            // a downed patient every decision and pin pain at its tended discount. A parched
+            // downed patient can still be brought water and comfort between nursing visits
+            // (#198, D150).
+            let comfort_due = down
+                && p.needs.thirst < DOWN_COMFORT_THIRST
+                && p.work_cooldowns
+                    .get(&down_comfort_key(p.id))
+                    .is_none_or(|t| *t <= now);
             p.alive
                     && p.id != a.id
                     // One who regrets a quarrel with them goes to make amends (#568).
@@ -3217,8 +3322,7 @@ fn choose(
                         || a.conscience.help_toward(p.id, now) > AMENDS)
                     && p.community.is_some()
                     && p.community == a.community
-                    && p.body.needs_care()
-                    && p.tended_until < now
+                    && (((p.body.needs_care() || down) && p.tended_until < now) || comfort_due)
                     // Up or down a stair as well as across, where a way leads (#439: the sick
                     // below were never looked for from the ground, and a tending was chosen for
                     // the sick no way led to, 825 times on seed 4).
@@ -3239,7 +3343,13 @@ fn choose(
             } else {
                 0.0
             };
-            (1.1 + 0.5 * skill + family + urgent) * dist_discount(p.pos)
+            // Beats ordinary work but not fleeing (#198): +1.0, or +1.5 for kin.
+            let down = match (matches!(p.activity, Activity::Down { .. }), kin(p)) {
+                (true, true) => 1.5,
+                (true, false) => 1.0,
+                (false, _) => 0.0,
+            };
+            (1.1 + 0.5 * skill + family + urgent + down) * dist_discount(p.pos)
         };
         if w.policy.multiple_targets {
             let mut options = Shortlist::new(true);

@@ -42,6 +42,15 @@ pub fn step(w: &mut World) {
         let act = w.agents[i].activity.clone();
         match act {
             Activity::Idle => {}
+            Activity::Down { until } => {
+                if tick >= until {
+                    // Still badly hurt: lie down in a bed (or where they are) rather than
+                    // standing up into `Idle` and hauling on a broken leg (#198, rule 7).
+                    if !w.agents[i].body.needs_care() || !super::decide::wake_to_rest(w, i) {
+                        finish(w, i, 0);
+                    }
+                }
+            }
             Activity::Working { .. } => {
                 crate::systems::work::run(w, i);
             }
