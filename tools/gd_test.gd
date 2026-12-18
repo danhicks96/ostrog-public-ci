@@ -412,6 +412,65 @@ func test_mood_pip_colour_by_band() -> void:
 	v.free()
 	sim.free()
 
+func test_slump_posture_follows_mood_band() -> void:
+	var sim := SimHost.new()
+	sim.stage_demo(1)
+	var v := WorldView.new()
+	root.add_child(v)
+	v.setup(sim, preload("res://scripts/assets.gd").new())
+	var rows := sim.agents()
+	for i in range(0, rows.size(), v.AGENT_STRIDE):
+		if rows[i + 4] == 0:
+			v.agents = rows.slice(i, i + v.AGENT_STRIDE)
+			break
+	check(v.agents.size() == v.AGENT_STRIDE, "one staged person")
+	v.view_z = v.agents[3]
+	v.agents[15] = 0
+	var layer = v.entities
+	layer.illustrated = true
+	var all := Rect2i(0, 0, v.w, v.h)
+	v.agents[25] = 0
+	layer.rebuild(all, false)
+	var fig = layer._pool["figure"][0].get_node("figure")
+	check(fig.row.size() == 27, "the figure keeps the mood and thought fields")
+	check(not fig.slumped() and fig.slump_drop() == 0.0, "band 0 stands straight")
+	var upright_anchor: Vector2 = layer.person_heads[0]
+	for band in [1, 2]:
+		v.agents[25] = band
+		layer.rebuild(all, false)
+		check(fig.slumped() and fig.slump_drop() > 0.0, "band %d slumps while idle" % band)
+		var drop_world: float = layer.person_heads[0].y - upright_anchor.y
+		check(absf(drop_world - fig.slump_drop() * fig.scale.y) < 0.001, "the head anchor drops with the head")
+	for band in [3, 4, 5]:
+		v.agents[25] = band
+		layer.rebuild(all, false)
+		check(not fig.slumped(), "band %d does not slump" % band)
+	v.agents[25] = 3
+	layer.animate()
+	v.agents[25] = 1
+	layer.animate()
+	check(fig.slumped(), "a mood change at a frozen animation time still slumps")
+	v.agents[25] = 4
+	layer.animate()
+	check(not fig.slumped(), "recovery clears the slump without a rebuild")
+	v.agents[25] = 1
+	for pose in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]:
+		v.agents[15] = pose
+		layer.rebuild(all, false)
+		check(not fig.slumped(), "pose %d keeps its own carriage" % pose)
+	v.agents[15] = 0
+	layer.rebuild(all, false)
+	check(fig.slumped(), "idle misery slumps again")
+	v.agents[25] = 3
+	layer.rebuild(all, false)
+	check(not fig.slumped(), "a reused figure clears the previous person's slump")
+	var preview = preload("res://scripts/render/illustrated_person.gd").new()
+	preview.dress(v.agents.slice(0, 25), 0, {"plan": "biped", "body": "human"}, v.assets.swaps, {})
+	check(preview.row.size() == 25 and not preview.slumped(), "a 25-field preview row has no mood to slump from")
+	preview.free()
+	v.free()
+	sim.free()
+
 func test_agent_mood_cues_keep_neighbouring_rows_aligned() -> void:
 	var sim := SimHost.new()
 	sim.stage_demo(1)
