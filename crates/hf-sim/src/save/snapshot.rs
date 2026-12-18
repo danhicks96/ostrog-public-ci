@@ -348,6 +348,7 @@ impl<'a> Snapshot<'a> {
         w.searches = self.searches.into_owned();
         w.rites_due = self.rites_due.into_owned();
         w.faith = self.faith.into_owned();
+        crate::deity::seed_rites_on_load(&mut w);
         w.left_sites = self.left_sites.into_owned();
         w.graves = self.graves.into_owned();
         w.societies = self.societies.into_owned();

@@ -136,7 +136,7 @@ pub struct Watch {
     /// (OST-167). Mirre leans the one the valley has felt least lately.
     #[serde(default, skip_serializing_if = "never_leaned")]
     pub mirre_last: [u64; 6],
-    /// Each community's observances as the deity has seen them (OST-169).
+    /// Each living community's observances as the deity has seen them (OST-169).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rites: Vec<(crate::ids::CommunityId, RiteWatch)>,
     /// The tick of the last daily observance check, and of the last kept one noticed (OST-169).
@@ -144,9 +144,10 @@ pub struct Watch {
     pub rites_checked: u64,
     #[serde(default)]
     pub devotion_seen: u64,
-    /// The tick a shrine last fell untended (OST-169).
+    /// True in play; false when read from a save from before rites were watched, so restore
+    /// seeds `rites` and `devotion_seen` from `Faith::kept` (OST-169).
     #[serde(default)]
-    pub untended_shrine: u64,
+    pub rites_init: bool,
 }
 
 /// One community's observances as the deity has seen them (OST-169).
@@ -159,6 +160,12 @@ pub struct RiteWatch {
     /// The tick of the last `ObservanceLapsed` row seen, so the next morning's check of the
     /// season's observance does not count the same lapse twice.
     pub lapsed: u64,
+    /// The tick this community's shrine last fell untended.
+    pub untended: u64,
+    /// The lapse count and untended-shrine tick already answered with `Neglect`, so a streak
+    /// is answered once rather than again whenever the cooldown ends.
+    pub neglect_answered: u32,
+    pub untended_answered: u64,
 }
 
 fn never_leaned(last: &[u64; 6]) -> bool {
@@ -174,6 +181,41 @@ fn rite_watch(wt: &mut Watch, cid: crate::ids::CommunityId) -> &mut RiteWatch {
         }
     };
     &mut wt.rites[i].1
+}
+
+/// Whether `cid` had anyone at the season's noon who could be called to keep its observance
+/// (observances.rs `gather` and `leader`; #415 rule 7): a grown member here in the valley,
+/// within reach of the shrine or home, with food, drink, stores and wet-weather cover secured.
+/// A camp whose grown members are away on a caravan or band, or short of food or drink, is not
+/// called, so letting the rite pass is no neglect.
+fn rite_called(w: &World, cid: crate::ids::CommunityId) -> bool {
+    let Some(c) = w.communities.iter().find(|c| c.id == cid && !c.dissolved) else {
+        return false;
+    };
+    let at = crate::shrines::of(w, cid).unwrap_or_else(|| w.grid.surface(c.home.x, c.home.y));
+    let days = crate::systems::settlement::food_days(w, cid);
+    w.agents.iter().any(|a| {
+        if !(a.alive
+            && a.species == crate::agents::Species::Person
+            && a.community == Some(cid)
+            && a.of_age(w.meta.tick)
+            && !crate::heresy::apart(w, cid, a.id)
+            && a.band.is_none()
+            && a.caravan.is_none()
+            && !a.leaving
+            && a.pos.z == at.z
+            && a.pos.dist(at) <= 45)
+        {
+            return false;
+        }
+        // At 04:00 `secured` counts night shelter for anyone without a known bed; the noon
+        // call (observances.rs `gather`, at 11:00) asks food, drink, stores and cover from rain.
+        let s = crate::systems::decide::secured(w, a, Some(days));
+        !s.thirsty
+            && !s.hungry
+            && !s.short
+            && (!w.weather.sky.wet() || crate::systems::decide::rain_cover(w, a.pos))
+    })
 }
 
 pub struct Deity {
@@ -236,6 +278,22 @@ pub fn lean(w: &World, lever: Lever, scope: Scope) -> f32 {
 }
 
 /// Every tick: notice what happened (cheap). At 04:00: decide.
+/// Seed the rite watch from `Faith::kept` when restoring a save from before rites were watched
+/// (OST-169), so a rite already kept before the save — including an `Observance` row in
+/// `Snapshot::last_events` from the save's own tick — is not answered again after the load.
+pub fn seed_rites_on_load(w: &mut World) {
+    if w.deity_watch.rites_init {
+        return;
+    }
+    let mut wt = std::mem::take(&mut w.deity_watch);
+    for &(cid, t) in &w.faith.kept {
+        rite_watch(&mut wt, cid).kept = t;
+    }
+    wt.devotion_seen = w.faith.kept.iter().map(|&(_, t)| t).max().unwrap_or(0);
+    wt.rites_init = true;
+    w.deity_watch = wt;
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     for e in &w.last_events {
@@ -261,14 +319,16 @@ pub fn step(w: &mut World) {
                 let rw = rite_watch(&mut w.deity_watch, *community);
                 rw.kept = rw.kept.max(e.tick);
                 rw.lapses = 0;
+                rw.neglect_answered = 0;
             }
             EventKind::ObservanceLapsed { community, .. } => {
                 let rw = rite_watch(&mut w.deity_watch, *community);
                 rw.lapsed = rw.lapsed.max(e.tick);
                 rw.lapses += 1;
             }
-            EventKind::ShrineLost { why, .. } if why.contains("untended") => {
-                w.deity_watch.untended_shrine = w.deity_watch.untended_shrine.max(e.tick);
+            EventKind::ShrineLost { community, why } if why.contains("untended") => {
+                let rw = rite_watch(&mut w.deity_watch, *community);
+                rw.untended = rw.untended.max(e.tick);
             }
             _ => {}
         }
@@ -319,19 +379,23 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
         // is past. A kept one cleared its lapses when its row was seen; one called and not kept
         // lapses again, whether or not observances.rs told the lapse a second time.
         let rites_due = w.since_arrival() >= 2 * TICKS_PER_DAY && w.calendar().day_of_season == 2;
-        let called: Vec<crate::ids::CommunityId> = if rites_due {
-            w.communities
-                .iter()
-                .filter(|c| !c.dissolved)
-                .filter(|c| {
-                    w.agents.iter().any(|a| {
+        let live: Vec<crate::ids::CommunityId> = w
+            .communities
+            .iter()
+            .filter(|c| {
+                !c.dissolved
+                    && w.agents.iter().any(|a| {
                         a.alive
                             && a.species == crate::agents::Species::Person
                             && a.community == Some(c.id)
-                            && !crate::heresy::apart(w, c.id, a.id)
                     })
-                })
-                .map(|c| c.id)
+            })
+            .map(|c| c.id)
+            .collect();
+        let called: Vec<crate::ids::CommunityId> = if rites_due {
+            live.iter()
+                .copied()
+                .filter(|&cid| rite_called(w, cid))
                 .collect()
         } else {
             Vec::new()
@@ -357,8 +421,11 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
         {
             out.push((Trigger::LongQuiet, Scope::Valley));
         }
+        // A community that has dissolved or died out is forgotten, so its lapses or fallen
+        // shrine never answer over the living valley.
+        wt.rites.retain(|(cid, _)| live.contains(cid));
+        let checked = wt.rites_checked;
         if rites_due {
-            let checked = wt.rites_checked;
             wt.rites_checked = tick;
             for cid in called {
                 let rw = rite_watch(wt, cid);
@@ -367,14 +434,33 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
                 }
             }
         }
-        if wt.rites.iter().any(|(_, rw)| rw.lapses >= 2)
-            || (wt.untended_shrine > 0 && tick.saturating_sub(wt.untended_shrine) <= TICKS_PER_YEAR)
-        {
+        let mut kept_today = false;
+        let mut neglect_due = false;
+        let mut neglect_state = false;
+        let mut last_kept = wt.devotion_seen;
+        for &cid in &live {
+            let Some((_, rw)) = wt.rites.iter().find(|(c, _)| *c == cid) else {
+                continue;
+            };
+            kept_today |= rw.kept > checked;
+            last_kept = last_kept.max(rw.kept);
+            if rw.lapses >= 2 {
+                neglect_state = true;
+                neglect_due |= rw.neglect_answered < rw.lapses;
+            }
+            neglect_due |= rw.untended > 0
+                && tick.saturating_sub(rw.untended) <= TICKS_PER_YEAR
+                && rw.untended_answered < rw.untended;
+        }
+        // The leans reach the whole valley, so they answer only when the living communities
+        // do not split: no valley-wide neglect while a community kept the rite, and no
+        // valley-wide devotion while a community is letting its rites lapse.
+        if neglect_due && !kept_today {
             out.push((Trigger::Neglect, Scope::Valley));
         }
-        let last_kept = wt.rites.iter().map(|(_, rw)| rw.kept).max().unwrap_or(0);
-        if last_kept > wt.devotion_seen {
-            wt.devotion_seen = last_kept;
+        let devotion = last_kept > wt.devotion_seen;
+        wt.devotion_seen = last_kept;
+        if devotion && !neglect_state && !neglect_due {
             out.push((Trigger::Devotion, Scope::Valley));
         }
     }
@@ -436,9 +522,16 @@ fn answer(
         (Motive::Balance, Trigger::SiteFat) => acts.push((Lever::Harvest, scope, 0.8, 8)),
         (Motive::Balance, Trigger::Killing) => acts.push((Lever::Cold, Scope::Valley, -3.0, 5)),
         // Aun notices the valley's rites too (OST-169): two called observances let lapse, or an
-        // untended shrine fallen within the year, bring a colder, sicker stretch; a kept
-        // observance brings kinder herds. Hask and Mirre do not notice rites here.
+        // untended shrine fallen within the year, bring a colder, sicker stretch once per
+        // streak; a kept observance brings kinder herds. Hask and Mirre do not notice rites here.
         (Motive::Balance, Trigger::Neglect) => {
+            let tick = w.meta.tick;
+            for (_, rw) in w.deity_watch.rites.iter_mut() {
+                rw.neglect_answered = rw.neglect_answered.max(rw.lapses);
+                if rw.untended > 0 && tick.saturating_sub(rw.untended) <= TICKS_PER_YEAR {
+                    rw.untended_answered = rw.untended;
+                }
+            }
             acts.push((Lever::Cold, Scope::Valley, -2.0, 4));
             acts.push((Lever::Sickness, Scope::Valley, 1.3, 4));
         }
