@@ -763,6 +763,8 @@ Tests: `tests/crafts.rs` (10).
     bars, then iron).
   - The piece: a figure of the one they lost, or a blade. It is made at quality 1.0, gets a name,
     and its story says why ("a figure of Ada, made in a fey mood, remembering Ada, their child").
+    A figure stays with its maker: held, cherished and owned, and if it is of kin who died in
+    the valley it carries them as `keepsake_of`. A blade is left where it was made.
   - The feed says "X is taken by a fey mood, remembering ..." (`EventKind::Possessed`, which keeps
     the cause's record id).
   - If the work is not done in ten days, the mood passes and leaves them low.
