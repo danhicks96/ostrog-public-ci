@@ -1,5 +1,31 @@
 # Fix log
 
+## 2026-12-18 — Remember how hard the last days were in storyteller tension (OST-112, #29)
+
+The storyteller read the colony's wealth, grown people and days each morning,
+but kept no memory of recent losses, so later slices had no way to ease threats
+off after a crisis.
+
+At the 04:30 read, `Storyteller.tension` now updates as
+`clamp(tension * 0.9 + 0.08 * hardships + 0.15 * untimely_deaths + 0.1 * max_fate, 0, 1)`:
+- `hardships` counts new `Community.hardships` entries recorded since the
+  previous read (the last 24 hours).
+- `untimely_deaths` counts `Died` events not of old age among community people,
+  tallied by a new `storyteller::observe` stage right after `moving::observe`
+  and saved in `Storyteller.deaths_today` (`#[serde(default)]`, skipped while
+  zero) until the next read consumes them.
+- `max_fate` is the worst community's fate stage (0 to 3, `fate.rs`).
+
+Three grown members killed on one day raise tension to 0.69 at the next read;
+after twenty quiet days in a thriving valley it decays to 0.084. Nothing reads
+`tension` yet — OST-114 and OST-122 add the consumers. D151 records the weights
+and persistence rule.
+
+Guards: `tests/storyteller.rs::tension_rises_with_losses_and_decays` and
+`tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
+(both fail before the fix), plus a unit check that an OST-111 storyteller
+record without `deaths_today` decodes with none pending.
+
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated

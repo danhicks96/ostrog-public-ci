@@ -1383,7 +1383,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4484 strings (click to open)</summary>
+<details><summary>4485 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2948,6 +2948,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | spells.rs:39 | A haze closed over the sun and the days went dim. |
 | spells.rs:40 | A sour wind came across the region, and people began to cough. |
 | spells.rs:41 | Everything that grew seemed to grow faster. |
+| storyteller.rs:147 | old age |
 | structures.rs:58 | bed |
 | structures.rs:59 | table |
 | structures.rs:60 | chair |
@@ -9739,7 +9740,7 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | # | stage | function | what it does |
 |---|---|---|---|
 | 1 | deity | `crate::deity::step` | what the deity notices, and how it leans (never an event of its own) |
-| 2 | storyteller | `crate::storyteller::step` | the colony's wealth and grown people, read daily (OST-111) |
+| 2 | storyteller | `crate::storyteller::step` | the colony's wealth, grown people and tension, read daily (OST-111, OST-112) |
 | 3 | spells | `crate::spells::step` | a heat wave, a drought, an ill wind... (#278) |
 | 4 | weather | `weather::step` | seasonal temperature and sky |
 | 5 | plants | `plants::step` | growth by season |
@@ -9822,16 +9823,17 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 82 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
 | 83 | learn_observe | `learn::observe` | watching a technique work teaches it |
 | 84 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 85 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 86 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 87 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 88 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 89 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 90 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 91 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 92 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 93 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 94 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 85 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
+| 86 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 87 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 88 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 89 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 90 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 91 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 92 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 93 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 94 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 95 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 
