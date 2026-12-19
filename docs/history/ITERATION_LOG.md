@@ -1,5 +1,38 @@
 # Iteration log
 
+## 2026-12-19 — Resting out of the heat (OST-540, #531)
+
+Someone who has felt hot can choose shade when the air is more than
+4°C above their upper comfort limit. They use their community's roofed
+house sites and mature trees they can see within 12 tiles. They must be
+able to reach the resting place. They finish an ordinary eight-minute
+harvest and reconsider at the next choice. Other needs can win.
+
+The walk ends in a named CoolingOff pause. The existing standing measure
+counts this alongside loitering. Keeping the reason on the activity lets
+the person leave early when the air falls below their upper comfort limit,
+even on a policy that keeps no active intention. Otherwise it lasts up
+to 90 minutes. CoolingOff follows TakingCover in Stay. All earlier IDs
+are retained. No Purpose variant or new save field is needed.
+
+Starting with World::opening_world on 82438f00 and the change at
+34b39227, step one simulated year (480 hours) per seed, calling
+AliveTally::observe_hour after each hour. Read work_share and
+standing_share from the final report as percentages of waking hours.
+
+|Seed|Work before|Work after|Standing before|Standing after|
+|---|---:|---:|---:|---:|
+|1|14.658%|14.533%|41.928%|45.733%|
+|2|13.591%|13.159%|41.002%|41.294%|
+|3|16.667%|16.667%|37.456%|37.456%|
+|4|12.548%|12.548%|42.092%|42.092%|
+
+The largest work loss was 0.433 percentage points. Standing rose 3.805
+points on seed 1. The whole year's difference includes later decisions,
+so it cannot all be assigned to time spent cooling. Seeds 3 and 4 had
+identical final digests, with no sampled residents both holding Hot and
+over the threshold. Seeds 1 and 2 diverged. No goldens changed.
+
 ## 2026-12-15 — Timed stops after a walk (#465, #459)
 
 The goal still selects the same tile and duration. New walks carry a
