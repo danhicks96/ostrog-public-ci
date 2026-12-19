@@ -690,6 +690,7 @@ pub fn step(w: &mut World) {
             &mut sleeping_places,
             cycle.as_mut(),
             ChoiceContext {
+                census: None,
                 ranking: &mut ranking,
                 heat: &mut heat,
                 need_break,
@@ -1295,6 +1296,7 @@ pub fn step(w: &mut World) {
 }
 
 struct ChoiceContext<'a> {
+    census: Option<&'a mut Vec<crate::work::DesignationId>>,
     heat: &'a mut super::hazards::Heat,
     ranking: &'a mut deliberation::Ranking,
     need_break: Option<BreakNeeds>,
@@ -2508,6 +2510,50 @@ pub(super) fn spoken_for(
     (plants, items)
 }
 
+/// If asked to choose now, which orders could this person start? Observe
+/// every accepted work option before ranking, including runners-up. As in
+/// start_work, the plan must exist and all its leases must be available.
+/// This snapshot ignores the round-robin budget and never commits a choice.
+pub fn takeable(w: &World, i: usize) -> Vec<crate::work::DesignationId> {
+    let a = &w.agents[i];
+    let mut ids = Vec::new();
+    if !a.alive
+        || a.species != crate::agents::Species::Person
+        || a.band.is_some()
+        || w.creatures.shifted.iter().any(|x| x.0 == a.id)
+    {
+        return ids;
+    }
+    let tick = w.meta.tick;
+    let mut r = stream(w.meta.seed, &[purpose::AGENT_DECISION, a.id.0 as u64, tick]);
+    let stores: Vec<_> = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .map(|c| (c.id, crate::systems::settlement::food_days(w, c.id)))
+        .collect();
+    choose(
+        w,
+        i,
+        &mut r,
+        &stores,
+        &mut None,
+        None,
+        ChoiceContext {
+            census: Some(&mut ids),
+            heat: &mut super::hazards::Heat::default(),
+            ranking: &mut deliberation::Ranking::default(),
+            need_break: None,
+            homecoming: w.agents.iter().any(|o| {
+                o.alive
+                    && o.home_from_road > 0
+                    && tick.saturating_sub(o.home_from_road) < GREET_WINDOW
+            }),
+        },
+    );
+    ids
+}
+
 fn choose(
     w: &World,
     i: usize,
@@ -2516,6 +2562,7 @@ fn choose(
     sleeping_places: &mut Option<SleepingPlaces>,
     mut trace: Option<&mut crate::why::Cycle>,
     ChoiceContext {
+        mut census,
         heat,
         ranking,
         need_break,
@@ -2752,7 +2799,7 @@ fn choose(
         }
     };
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
-    let mut log = crate::debuglog::enabled().then(Vec::new);
+    let mut log = (census.is_none() && crate::debuglog::enabled()).then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
         if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
             return;
@@ -2848,6 +2895,15 @@ fn choose(
                 serde_json::Value::Null
             };
             t.push((format!("{g:?}"), score, rejected.is_none(), detail));
+        }
+        if let Some(ids) = census.as_deref_mut() {
+            if let Some(d) = job.get().filter(|_| rejected.is_none()) {
+                if crate::work::planner::plan_for(w, a.id, d)
+                    .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)))
+                {
+                    ids.push(d.id);
+                }
+            }
         }
         ranking.consider(offer, g, rejected.is_none(), w.autonomy_metrics.enabled);
     };
