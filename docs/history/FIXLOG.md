@@ -23,6 +23,58 @@
   threads, checks the scene, first-hour grief and first look in every world,
   requires a day-ten look in the pooled curves, and prints the median figures
   (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+
+## 2026-12-19 — OST-268 · Work an idle adult could start (#432)
+
+Across the first 30 elapsed days on seeds 5–8, there were **5.79 takeable
+orders per idle adult per daylight hour** (12,390 / 2,140). The mean open
+count was 13.48. Hauling (4,281), sowing (1,948) and cooking (1,895)
+accounted for most of the startable observations. Loitering was sampled
+separately and had 3.93 (20,582 / 5,235). An order can appear for several
+people and at several hours. These counts measure individual opportunities,
+not simultaneous assignments, unique jobs or completed work.
+
+|Seed|Idle hours|Open|Takeable|Reserved|Cooldown|No plan|Other filter|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|5|529|10314|4921|278|7|1256|3852|
+|6|546|6621|2401|400|14|2081|1725|
+|7|526|7342|2990|312|12|2515|1513|
+|8|539|4573|2078|250|7|1149|1089|
+|All|2140|28850|12390|1240|40|7001|8179|
+
+Beds had the oldest open order at an idle observation (93 hours), followed
+by thatch and harvesting (88 each). Only 24 of 958 bed observations were
+startable. An order’s age includes time when nobody could take it.
+
+Over 60 elapsed days the same seeds averaged **4.94 takeable orders per
+idle adult per daylight hour** (27,222 of 60,406 open observations over
+5,512 hours). The longest waits observed were leather clothing (268 hours,
+only 4 of 316 observations startable), hauling (143) and beds (93).
+
+[Days 51–60](https://github.com/danhicks96/ostrog-public-ci/issues/429#issuecomment-7865794002)
+averaged **4.20** (5,687 / 1,354). Of 12,365 open observations, 623 were
+reserved, 11 on cooldown, 3,330 had no usable plan and 2,714 failed other
+filters. Seed 8 accounted for 2,522 no-plan observations and seed 5 for 48.
+To reproduce, subtract the day-50 counts from day 60 before dividing.
+Read maximum ages directly from the cumulative run.
+
+At 06:00 through 21:00, count living adult people in a community in Idle,
+including hours with zero orders. Open work includes unfinished orders
+for that community and unassigned communities. Ask what the chooser would
+admit if the person reconsidered now. Require a real plan and every lease.
+Follow remembered locations even when they may be stale. A later pickup
+can still fail. Exclusions are mutually exclusive snapshot checks in order
+of designation lease, personal cooldown, no plan, other busy keys (counted
+under reserved), then other chooser filters. No plan includes unreachable
+sites, absent or unknown inputs and missing targets. The planner may itself
+exclude a leased input. These counts cannot isolate score losses or explain
+the original post-day-50 sample.
+
+Based on `82438f00`. Run
+`cargo run --release -p hf-sim --example day_shape -- 30 5 orders`
+for each seed. The measurement uses the same chooser with a local decision
+stream and never starts work. The companion talk observer ran alongside it.
+
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
