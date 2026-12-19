@@ -1,6 +1,6 @@
 # Fix log
 
-## 2026-12-19 — Pain weighs by its band (OST-477, #197)
+## 2026-12-19 — Pain weighs by its band (OST-477, #197, D166)
 
 - Symptom: a shattered leg and a 0.3 cut gave the same half-day thought, so a
   terrible wound weighed like a bruise, and treatment and tending never
