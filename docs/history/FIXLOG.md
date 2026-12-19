@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-19 — Carry a real seed to the field (OST-872, part of #433)
+
+A sowing trip starts with a known available harvest item for that crop. The
+worker carries one unit and spends it only when planting. Losing it or finding
+new growth on arrival prevents planting. The seed_supply yard compares six
+sheaves against six roots on grain ground.
+
 ## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
 
 A smelter lights only when someone works a supplied batch at the station. Two
