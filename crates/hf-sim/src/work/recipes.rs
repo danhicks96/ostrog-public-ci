@@ -85,6 +85,8 @@ pub const CHEST: u8 = 37;
 pub const THATCH: u8 = 38;
 // #286: clothes dyed at the loom with a dye plant; they take the dye's colour.
 pub const DYED_CLOTHES: u8 = 39;
+/// D142. Append-only, as saved orders name this index.
+pub const SPLIT_FIREWOOD: u8 = 40;
 
 pub const RECIPES: &[Recipe] = &[
     Recipe {
@@ -531,6 +533,17 @@ pub const RECIPES: &[Recipe] = &[
         makes: Makes::FromInput(M::AIR),
         skill: Skill::Crafting,
         minutes: 50,
+    },
+    Recipe {
+        id: SPLIT_FIREWOOD,
+        label: "firewood",
+        station: StructureKind::Workbench,
+        inputs: &[(ItemKind::Log, 1)],
+        wants: &[],
+        output: (ItemKind::Firewood, 4),
+        makes: Makes::FromInput(M::WOOD),
+        skill: Skill::Crafting,
+        minutes: 15,
     },
 ];
 
