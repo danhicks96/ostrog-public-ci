@@ -199,6 +199,8 @@ fn slot(a: &Activity) -> usize {
         Activity::Smashing { .. } => LOITERING,
         // The hand-over is one tick on arrival (OST-379); the walk there is Going.
         Activity::Giving { .. } => LOITERING,
+        // Taken up in one tick on arrival (OST-387); the walk there is Going.
+        Activity::Fetching { .. } => LOITERING,
     }
 }
 

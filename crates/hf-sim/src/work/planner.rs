@@ -223,7 +223,9 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
             && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, d.pos))
             && w.items
                 .iter()
-                .find(|it| it.place == ItemPlace::Ground(d.pos))
+                .find(|it| {
+                    it.place == ItemPlace::Ground(d.pos) && !crate::legend::kept_treasure(w, it)
+                })
                 .is_some_and(|it| w.reservations.is_free_for(ResKey::Item(it.id), a.id));
     }
     // Owners can discover a shortage by trying their own projects. Those
@@ -288,10 +290,10 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     match d.kind {
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
-            let mut stacks = w
-                .items
-                .iter()
-                .filter(|it| it.place == ItemPlace::Ground(d.pos));
+            // Not a living keeper's treasure lying among the stacks (OST-387).
+            let mut stacks = w.items.iter().filter(|it| {
+                it.place == ItemPlace::Ground(d.pos) && !crate::legend::kept_treasure(w, it)
+            });
             let (it, target) = if w.policy.version >= 4 {
                 stacks.find_map(|it| {
                     if !w.reservations.is_free_for(ResKey::Item(it.id), who) {
