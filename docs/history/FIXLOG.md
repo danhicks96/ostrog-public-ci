@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
+
+A field, first shelter or sleeping place offered to volunteers can become
+ordinary unassigned work after six hours under D137. The camp must still need
+it and the planner must still find the job valid there. Someone must choose
+the order, find the supplies and finish the job. A Minor entry records the
+first such order each day in that camp. It names no volunteer.
+
+Older suggestions describe orders already posted. They keep their original
+meaning and never start a second countdown. The planner still posts directly
+until each kind of work moves to voluntary adoption. The seed 5 regression
+stages the offers, leaves a single roof gap and lets the worker decide.
+
 ## 2026-12-18 - A keeper goes back for a treasure left lying (OST-387, #286)
 
 - Symptom: a cherished tool or a keepsake set down (a lone traveller drops what they carry,
@@ -193,7 +206,6 @@ with the fix, as do the three regression guards above.
 - Guard: `crates/hf-sim/tests/biography.rs::biography_chapters_in_life_order`, plus edge cases
   for early death before pairing, a living colonist, a rite after New Year, and out-of-order or
   missing chronicle rows.
-
 ## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
 
 - Symptom: when flood water drew back (`Receded`), someone who had fled the
