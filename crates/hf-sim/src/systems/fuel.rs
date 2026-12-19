@@ -14,14 +14,14 @@ pub fn step(w: &mut World) {
     burn_lamps(w);
     // Older saves have no fuel receipt. Honour an already burning fire up
     // to the next hourly boundary, without issuing it any more fuel.
-    if !now.is_multiple_of(TICKS_PER_HOUR) && !w.hearth_until.values().any(|&end| end <= now) {
+    if !now.is_multiple_of(TICKS_PER_HOUR) && !w.heat_until.values().any(|&end| end <= now) {
         return;
     }
     let mut changed_below = false;
     for s in &mut w.structures {
-        if s.kind == StructureKind::Hearth
+        if matches!(s.kind, StructureKind::Hearth | StructureKind::Smelter)
             && s.active
-            && w.hearth_until
+            && w.heat_until
                 .get(&s.id)
                 .map_or(now.is_multiple_of(TICKS_PER_HOUR), |&end| end <= now)
         {
@@ -32,7 +32,7 @@ pub fn step(w: &mut World) {
     if changed_below {
         crate::underground::rebuild_lights(w);
     }
-    w.hearth_until.retain(|_, end| *end > now);
+    w.heat_until.retain(|_, end| *end > now);
 }
 
 fn usable(w: &World, s: &Structure) -> bool {
@@ -123,7 +123,7 @@ pub(super) fn feed(w: &mut World, id: StructureId, at: TilePos, ix: usize) -> bo
     {
         return false;
     }
-    w.hearth_until
+    w.heat_until
         .insert(id, w.meta.tick + hours * TICKS_PER_HOUR);
     w.structures.iter_mut().find(|s| s.id == id).unwrap().active = true;
     if crate::underground::below(w, at) {
@@ -209,4 +209,25 @@ fn burn_lamps(w: &mut World) {
     if changed {
         crate::underground::rebuild_lights(w);
     }
+}
+
+/// Extend the heat only on a tick of actual smelting at the leased station.
+pub(super) fn smelt(w: &mut World, id: StructureId, at: TilePos) -> bool {
+    let Some(s) = w.structures.iter_mut().find(|s| {
+        s.id == id
+            && s.pos == at
+            && s.kind == StructureKind::Smelter
+            && s.progress >= 1.
+            && s.condition > 0.
+            && !w.grid.over_head(at)
+    }) else {
+        return false;
+    };
+    let was_lit = s.active;
+    s.active = true;
+    w.heat_until.insert(id, w.meta.tick + 2 * TICKS_PER_HOUR);
+    if !was_lit && crate::underground::below(w, at) {
+        crate::underground::rebuild_lights(w);
+    }
+    true
 }

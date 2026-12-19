@@ -17,6 +17,12 @@ the loss. Other things in someone's hands are not heard of.
 New test: a band comes for a named figure held by its maker, takes it from
 them and the maker feels the loss. The kin figure test now checks the origin
 names whose figure it is and that no keepsake mark is written.
+## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
+
+A smelter lights only when someone works a supplied batch at the station. Two
+hours after the last progress it goes dark, even across a save. The existing
+hearth expiry entries keep their serialized name. The smelter_light checks
+cover idle, failed and completed work.
 
 ## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
 
