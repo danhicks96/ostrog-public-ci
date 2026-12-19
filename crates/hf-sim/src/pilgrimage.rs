@@ -38,7 +38,8 @@ pub struct Pilgrim {
     pub event: EventId,
 }
 
-/// Warnings a person remembers having gone to pray over (OST-505): oldest out.
+/// Warnings and losses a person remembers having gone to pray over (OST-505, OST-501): oldest
+/// out first, save any warning or loss still open, so an active one is never prayed over twice.
 pub const PRAYED_KEPT: usize = 8;
 
 /// Whether agent `k` may leave the day's work to pray or gather apart: everything secured
@@ -49,10 +50,13 @@ pub fn free_to_go(w: &World, k: usize) -> bool {
     crate::systems::decide::is_secured(w, k) && !a.injured(w.meta.tick) && !a.body.needs_care()
 }
 
-/// What makes the times hard for agent `k`, if they are, and for a warning the sign they have
-/// not yet prayed over (OST-505): a warning they have already gone to pray over is no hard time.
+/// What makes the times hard for agent `k`, if they are, and for a warning or a loss the event
+/// they have not yet prayed over (OST-505, OST-501): a warning or a lost shrine or relic they
+/// have already gone to pray over is no hard time. A loss thought with no recorded event has
+/// no shrine or relic loss to pray over.
 fn hard_times(w: &World, k: usize, cid: CommunityId) -> Option<(&'static str, Option<EventId>)> {
     let a = &w.agents[k];
+    let tick = w.meta.tick;
     if a.feelings
         .list
         .iter()
@@ -68,10 +72,65 @@ fn hard_times(w: &World, k: usize, cid: CommunityId) -> Option<(&'static str, Op
     {
         return Some(("afraid of the warning read to them", Some(sign.event)));
     }
-    if a.thoughts.has(ThoughtKind::ShrineLost) || a.thoughts.has(ThoughtKind::RelicLost) {
-        return Some(("troubled by what was lost", None));
+    if let Some(ev) = a.thoughts.list.iter().find_map(|t| {
+        if matches!(t.kind, ThoughtKind::ShrineLost | ThoughtKind::RelicLost) && t.live(tick) {
+            t.source.filter(|ev| !a.prayed_over.contains(ev))
+        } else {
+            None
+        }
+    }) {
+        return Some(("troubled by what was lost", Some(ev)));
     }
     None
+}
+
+/// Whether `ev` is a warning still open to `k`'s community or a loss thought `k` still holds
+/// (OST-501): such an entry of `prayed_over` is kept past `PRAYED_KEPT` rather than re-armed.
+fn still_open(w: &World, k: usize, ev: EventId, tick: u64) -> bool {
+    let a = &w.agents[k];
+    a.thoughts.list.iter().any(|t| {
+        matches!(t.kind, ThoughtKind::ShrineLost | ThoughtKind::RelicLost)
+            && t.live(tick)
+            && t.source == Some(ev)
+    }) || w
+        .faith
+        .signs
+        .iter()
+        .any(|s| Some(s.community) == a.community && !s.good && s.event == ev && s.until > tick)
+}
+
+/// Record that `k` set out to pray over `cause`, dropping the oldest entries that are no
+/// longer open or held once past `PRAYED_KEPT` (OST-501). When every entry is still active,
+/// all are kept until one closes rather than sending anyone back over an active loss.
+fn remember_prayed(w: &mut World, k: usize, cause: EventId) {
+    let tick = w.meta.tick;
+    w.agents[k].prayed_over.push(cause);
+    while w.agents[k].prayed_over.len() > PRAYED_KEPT {
+        let Some(i) = w.agents[k]
+            .prayed_over
+            .iter()
+            .position(|&ev| !still_open(w, k, ev, tick))
+        else {
+            break;
+        };
+        w.agents[k].prayed_over.remove(i);
+    }
+}
+
+/// Whether `p` still holds a place on the road (OST-501): within a day of setting out, alive
+/// and on the map (not dead, taken, or away), still of their community, and able to walk.
+fn on_the_way(w: &World, p: &Pilgrim, tick: u64) -> bool {
+    tick.saturating_sub(p.since) < TICKS_PER_DAY
+        && w.agents.iter().any(|a| {
+            a.id == p.agent
+                && a.alive
+                && a.community == Some(p.community)
+                && a.band.is_none()
+                && a.caravan.is_none()
+                && !a.leaving
+                && !a.injured(tick)
+                && !a.body.needs_care()
+        })
 }
 
 /// Where a community's pilgrims go: its shrine, else where its relic lies.
@@ -107,7 +166,7 @@ pub fn step(w: &mut World) {
         {
             continue;
         }
-        let Some((why, sign)) = hard_times(w, k, cid) else {
+        let Some((why, cause)) = hard_times(w, k, cid) else {
             continue;
         };
         if !free_to_go(w, k) {
@@ -145,12 +204,8 @@ pub fn step(w: &mut World) {
             continue;
         }
         let id = w.agents[k].id;
-        if let Some(sign) = sign {
-            let a = &mut w.agents[k];
-            a.prayed_over.push(sign);
-            if a.prayed_over.len() > PRAYED_KEPT {
-                a.prayed_over.remove(0);
-            }
+        if let Some(cause) = cause {
+            remember_prayed(w, k, cause);
         }
         w.agents[k].activity = Activity::Going {
             to: spot,
@@ -187,13 +242,14 @@ fn arrive(w: &mut World) {
     let all = std::mem::take(&mut w.faith.pilgrims);
     let mut still = Vec::new();
     for p in all {
-        let Some(k) = w.agents.iter().position(|a| a.id == p.agent && a.alive) else {
+        if !on_the_way(w, &p, tick) {
+            continue;
+        }
+        let Some(k) = w.agents.iter().position(|a| a.id == p.agent) else {
             continue;
         };
         if w.agents[k].pos.dist(p.to) > 3 {
-            if tick.saturating_sub(p.since) < TICKS_PER_DAY {
-                still.push(p);
-            }
+            still.push(p);
             continue;
         }
         let a = &mut w.agents[k];

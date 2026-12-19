@@ -167,6 +167,7 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "ties_frozen",
             "ties_frozen_max_days",
             "ties_to_dead_share",
+            "ties_departed_median",
             "grief_drop_2d",
             "grief_drop_10d",
             "grief_days",
@@ -741,6 +742,7 @@ fn ties_of_people_outside_the_colony_are_not_counted_and_the_dead_are_a_share() 
     tie(&mut w, p[6], p[0], 1.0, NOW - 300 * d);
     tie(&mut w, beast, p[3], 1.0, NOW - 350 * d);
     w.agents[p[3]].alive = false;
+    w.agents[p[3]].death = Some("in a test".into());
     w.agents[p[6]].community = None;
     // p7 leaves on a journey and p8 is taken captive: both come off the map whole and alive, as
     // journeys.rs and siege.rs do it. Removed after every index above was used.
@@ -779,6 +781,61 @@ fn ties_of_people_outside_the_colony_are_not_counted_and_the_dead_are_a_share() 
     );
     assert_eq!(key(&r, "ties_frozen"), 1.0);
     assert_eq!(key(&r, "ties_frozen_max_days"), 150.0);
+    assert_eq!(
+        key(&r, "ties_departed_median"),
+        0.0,
+        "the dead are not departed"
+    );
+}
+
+#[test]
+fn gossip_does_not_unfreeze_a_close_tie() {
+    let (mut w, p) = bare_party(2);
+    let t = 10 * TICKS_PER_DAY;
+    w.meta.tick = t;
+    tie(&mut w, p[0], p[1], 1.0, t);
+    let other = w.agents[p[1]].id;
+    w.agents[p[0]].met(other, t);
+    // 120 days without meeting, but spoken of yesterday.
+    w.meta.tick = t + 120 * TICKS_PER_DAY;
+    w.agents[p[0]].relate(other, 0.0, 0.0, w.meta.tick - TICKS_PER_DAY);
+    let r = tie_report(&w);
+    assert_eq!(key(&r, "ties_frozen"), 1.0);
+    assert_eq!(key(&r, "ties_frozen_max_days"), 120.0);
+}
+
+#[test]
+fn departed_median_reads_only_the_long_gone_not_the_dead() {
+    let (mut w, p) = bare_party(5);
+    const NOW: u64 = 500 * TICKS_PER_DAY;
+    w.meta.tick = NOW;
+    let d = TICKS_PER_DAY;
+
+    let ids: Vec<_> = p.iter().map(|&i| w.agents[i].id).collect();
+
+    // Dead at +1.0, 200 days since meeting: not departed.
+    tie(&mut w, p[0], p[1], 1.0, NOW - 200 * d);
+    w.agents[p[0]].met(ids[1], NOW - 200 * d);
+    w.agents[p[1]].alive = false;
+    w.agents[p[1]].death = Some("in a test".into());
+
+    // Left ten days ago at +1.0: departed, but not yet 100 days since meeting.
+    tie(&mut w, p[0], p[2], 1.0, NOW - 10 * d);
+    w.agents[p[0]].met(ids[2], NOW - 10 * d);
+    w.agents[p[2]].alive = false;
+
+    // Two long-gone departures, at +0.2 and +0.4, 150 days since meeting.
+    tie(&mut w, p[0], p[3], 0.2, NOW - 150 * d);
+    w.agents[p[0]].met(ids[3], NOW - 150 * d);
+    w.agents[p[3]].alive = false;
+    w.agents[p[3]].exiled = true;
+
+    tie(&mut w, p[0], p[4], 0.4, NOW - 150 * d);
+    w.agents[p[0]].met(ids[4], NOW - 150 * d);
+    w.agents[p[4]].alive = false;
+
+    let r = tie_report(&w);
+    assert!((key(&r, "ties_departed_median") - 0.3).abs() < 1e-6);
 }
 
 #[test]
@@ -992,6 +1049,7 @@ fn a_colony_with_no_ties_gives_zero_tie_keys() {
         "ties_frozen",
         "ties_frozen_max_days",
         "ties_to_dead_share",
+        "ties_departed_median",
     ] {
         assert_eq!(key(&r, k), 0.0, "{k} with no ties");
     }
@@ -2722,6 +2780,7 @@ fn every_kind_of_order_has_a_family() {
         (K::ClearRoof, F::Build),
         (K::Chop, F::Build),
         (K::Mend(hf_sim::ids::StructureId(1)), F::Build),
+        (K::MendTool(ItemId(1)), F::Build),
         (K::Sow, F::Farm),
         (K::Harvest, F::Farm),
         (K::Uproot, F::Farm),

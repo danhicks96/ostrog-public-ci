@@ -79,6 +79,11 @@ pub enum Activity {
         ticks_left: u32,
         why: Stay,
     },
+    /// Appended (OST-387): come back for one's own treasure (decide.rs `Goal::Fetch`), taken up
+    /// on arrival if it still lies there (`legend::fetch`, systems/act.rs).
+    Fetching {
+        item: ItemId,
+    },
 }
 
 /// Why a person stays put. Saves use the order, so append new reasons.
@@ -177,6 +182,7 @@ impl Activity {
             Activity::Smashing { .. } => "smash",
             Activity::Giving { .. } => "giving",
             Activity::Staying { why, .. } => why.words().0,
+            Activity::Fetching { .. } => "fetching",
         }
     }
     /// An observance or meeting may call someone away from a conversation.
@@ -193,7 +199,8 @@ impl Activity {
             | Self::Drinking { .. }
             | Self::Mourning { .. }
             | Self::Smashing { .. }
-            | Self::Giving { .. } => false,
+            | Self::Giving { .. }
+            | Self::Fetching { .. } => false,
         }
     }
 
@@ -217,7 +224,8 @@ impl Activity {
             | Self::Drinking { .. }
             | Self::Mourning { .. }
             | Self::Smashing { .. }
-            | Self::Giving { .. } => false,
+            | Self::Giving { .. }
+            | Self::Fetching { .. } => false,
         }
     }
 
@@ -236,7 +244,8 @@ impl Activity {
             | Self::Drinking { .. }
             | Self::Mourning { .. }
             | Self::Smashing { .. }
-            | Self::Giving { .. } => false,
+            | Self::Giving { .. }
+            | Self::Fetching { .. } => false,
         }
     }
 
@@ -269,6 +278,7 @@ impl Activity {
             Activity::Smashing { .. } => "breaking things".into(),
             Activity::Giving { .. } => "taking food to someone".into(),
             Activity::Staying { why, .. } => why.words().1.into(),
+            Activity::Fetching { .. } => "fetching back something of theirs".into(),
         }
     }
 }
