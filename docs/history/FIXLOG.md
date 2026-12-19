@@ -52,6 +52,23 @@ requires a day-ten look in the pooled curves, and prints the median figures (`gr
 day-ten look after this change.
 
 ## 2026-12-17 - Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
+
+- Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
+  on PRs that do not touch the ice or fear: #1386 (evening hearings, seed 1 at 14 fearless
+  mornings) and #1295 (personal wake times, seed 1 at 10), with the pooled share ratio at
+  0.266 and about 0.29, well under the 0.40 bar. Over a month of failed CI runs it failed on
+  10 branches, more than any other test.
+- Cause: D147 pooled the share across seeds 1 to 6 but kept the sample-size floor
+  (`fearless >= 15`) on every pond. One pond's count follows that world's path, and seed 1's
+  moved from 20 on `main` to 14 and 10 with unrelated changes.
+- Fix: the floor is on the six ponds together, at least 90 fearless mornings (15 a pond).
+  Seeds, window, the 0.40 pooled bar, the per-seed check that both groups fished and the
+  per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
+  fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
+  weight check ("the ice order weighs x0.615"). D159 amends D147.
+
+## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated
   room, holding the air at the 18 °C hearth floor, stopping cold stress and
@@ -108,6 +125,64 @@ each able adult. The hunger a traveller comes home with is still a flat cost.
 one day out and three days out and counts what is left.
 `a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
 packed with plenty, a little and nothing to spare.
+
+## 2026-12-17 — Keep hungry stocking and personal orders out of the long-trip discount (OST-475, #1415)
+
+- Symptom: with the community stores under `SECURE_DAYS` and the stocker in
+  the hungry band (`needs.hunger < 0.5`), a limping forager (`moving = 0.4`)
+  still had `Goal::Stock` scaled by `trip_effort` (`0.4` at 25 tiles, base
+  `0.1772` vs `0.4431`), so nearby bench work (`0.3281`) beat laying in food
+  for the empty pot (`0.1540`). Self-owned orders (`Designation.owner ==
+  Some(a.id)`) more than 12 tiles out were likewise discounted even though
+  only their owner can take them.
+- Cause: `Goal::Forage` and hungry `Hunt`/`Fish`/`Snare`/`Harvest` work
+  already skipped `trip_effort` when `hungry`, but `Goal::Stock` applied it
+  unconditionally, and `Goal::Work`'s `travel` match had no arm for personal
+  undertakings (such as the self-owned clothes-fetch orders in #1358).
+- Fix: in `systems/decide.rs`, scale `Goal::Stock` by
+  `if hungry { 1.0 } else { trip_effort(*p) }`, matching `Goal::Forage`, and
+  give `Goal::Work` `travel = 1.0` when `d.owner == Some(a.id)`. Routine
+  provisioning while not hungry and community orders keep the mobility
+  discount.
+- Guard: `bodies::a_limping_stocker_still_stocks_when_stores_run_short` and
+  `bodies::a_limping_colonist_keeps_their_own_far_order` failed before the fix
+  (chose the nearby bench over the 25-tile store trip and the self-owned
+  felling order) and pass after.
+  `bodies::a_lame_forager_takes_bench_work_instead` now checks both food trips
+  against the same hungry full-base factor. `cargo test -p hf-sim --test
+  bodies --test crafts -- --test-threads=4` (12 + 12 passed); `cargo check -p
+  hf-sim --all-targets`, `cargo clippy -p hf-sim --all-targets -- -D warnings`,
+  and `cargo fmt --all -- --check` clean.
+
+## 2026-12-17 — Keep the bench-versus-store mobility test independent of recipe skills
+
+- Symptom: after merging `main` (`0da550fa`) into #1415 (`4afbbb5f`),
+  `bodies::a_lame_forager_takes_bench_work_instead` failed on the healthy row
+  (`injured=false, hunger=0.7, distance=30` chose `"work"` instead of
+  `"stock_the_store"`).
+- Cause: #1191 (OST-1512) changed `Cook | Craft(_)` bench fit in
+  `systems/decide.rs` from `0.6 + Construction/20` to
+  `0.6 + skill_for(kind)/20`, matching the skill used to do the work. The
+  seed-195 `arrive_party` agent rolled `Crafting = 4.25` against
+  `Construction = 0.72` (`techniques.learn(Carpentry)` does not change
+  `skills`), raising plank bench fit from `0.636` to `0.813`. For a healthy
+  agent `trip_effort` is `1.0`, so the mobility discount was not active and
+  bench work (`0.4916`) beat stocking the store (`0.4499`) regardless of
+  mobility.
+- Fix: reset the fixture agent's skills (`a.skills = Default::default()`) so
+  bench fit and forage skill are pinned to zero and do not depend on arrival
+  rolls or on which skill a recipe declares. Expectations are unchanged:
+  healthy agents take the 30-tile store trip (`stock_the_store` base `0.4114`
+  vs `work` `0.3629`), half-mobile agents take the bench (`0.3629` vs
+  discounted `0.1646`), meals at hunger 0.3 keep full base (`1.2096`), and a
+  2-tile trip wins for both. No simulation behaviour changes.
+- Guard: `cargo test -p hf-sim --test bodies -- --test-threads=4` (10 passed)
+  and `cargo test -p hf-sim --test crafts -- --test-threads=4` (12 passed);
+  `cargo check -p hf-sim --all-targets` and `cargo clippy -p hf-sim
+  --all-targets -- -D warnings` clean. Mutation check: disabling the discount
+  for impaired walkers (`moving > 0.0` in `trip_effort`) fails the test at
+  `injured=true, hunger=0.7, distance=30` (`"stock_the_store"` vs `"work"`).
+
 ## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
 
 `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran
@@ -486,6 +561,42 @@ recovered.
 `a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure` puts
 a later event into the chronicle ahead of time, so the tick that records it
 fails. The host and client wiring needs Godot and has no test of its own.
+## 2026-12-16 — Deliver the lot a bench ordered (OST-1547)
+
+A carrier could reach a bench holding a different load than the one the plan
+picked up. A pickup that split a ground stack left the plan naming the old stack,
+so a later drop — even across a save and reload — could deliver whichever stack
+of the kind sat first in the pack. The plan now names the lot it picked up,
+including a split, so the drop delivers that lot and nothing else. A plan with no
+recorded pickup step, from an old save, uses its carried load only when that load
+is unambiguous: one stack of the kind, and for a site one the order will take. It
+never guesses between same-kind stacks.
+
+When the bench takes none of the load, the failure completes as usual but records
+no haul, consumes nothing, and awards no progress or credit. The rejected lot is
+set down where it can be reused or put away, and unrelated cargo stays in the
+carrier's hands. The regressions in `qa_1021.rs` cover the picked stack across
+splits and save/reload, zero accepted units with a later valid action, legacy
+plans without a pickup, a lost picked load, and unrelated cargo still carried
+after rejection.
+
+Test follow-up after rebasing onto main: `tests/building.rs::a_house_goes_up_in_stages`
+and `a_fallen_roof_is_mended` now give the first roof 12 days, not 8, as in `463749b1`.
+Delivering the picked-up lot changes what a hauler already carrying foraged food puts
+into the store (the hauled lot, not the snack in hand), which shifts seed 7's course:
+its first house roofs at day 8.08, just past the old cutoff (seeds 3 and 11 roof at
+days 5.3 and 3.3). No drop misfired and the remaining roof orders stayed plannable;
+blocking roof orders still fails `a_house_goes_up_in_stages`, and every stage, open-sky
+and note assertion is unchanged. `tests/pacing.rs::hask_presses_plenty_and_lets_go_of_the_broken`
+now runs a pool of four seeds (3, 7, 19, 29) through `each_seed`, as
+`troubles_overlap_and_then_ease` does: one untreated flux from foul water can hold
+`plenty` off for a whole window on a single seed. After merging OST-210 (routine good
+thoughts wearing off in mood), the plenty window is 16 days, not 12 (as in `74c26513`):
+habituation delays when strain falls under 0.3, and on seed 29 three one-person
+look-alike poisonings (#286, counted by `deity::notice`'s `sick == 0` though
+`arcs::troubles` excludes them) reset `plenty_days` before the fed, healthy valley
+(strain ~0.21) first presses on day 15. Every seed in the pool must still be pressed
+in plenty within 16 days and let go of within 5 days of breaking.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
@@ -720,6 +831,26 @@ burning tile, refreshed at that location when the observer moves.
 A wall can hide one fire while leaving another visible. Opening the
 problem gives no credit for a rescue or lesson. The later response
 belongs to #192. Keep the physical burn independent of sight.
+
+## 2026-12-15 — Weigh a long walk against work nearby (OST-475, #195)
+
+Staged seed 195 at `8142cd84`, day 30 at 10 in the morning. A resident
+with half their usual mobility considered a ripe berry bush 30 tiles
+away and a carpenter's bench beside them with a log on hand. Both they
+and the healthy control chose to stock the store. The base weight for
+the trip was the same for both.
+
+Use current movement capacity and tile distance to estimate extra
+effort for gathering, hunting and distant work. Leave local work,
+crafting, tending and firefighting alone. A hungry person's meal keeps
+its full weight. This estimates the effort of the trip from known
+positions. It does not predict path length or guarantee a particular job.
+
+In `bodies::a_lame_forager_takes_bench_work_instead` the long routine
+trip at half mobility gets 40% of its previous base and the bench wins.
+Move the bush to two tiles and both choose it. At hunger 0.3 both
+go for the distant food. The test checks the actual plan or destination
+and compares traced and untraced decisions.
 
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
