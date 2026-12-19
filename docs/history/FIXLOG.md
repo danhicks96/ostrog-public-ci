@@ -47,14 +47,6 @@ gathering and one brittle single-seed grief fixture:
 | 5 | 0.063 | -0.010 | 0.00 |
 | 6 | 1.041 | 0.509 | 8.79 |
 
-- **Plenty seed pool (`hask_presses_plenty_and_lets_go_of_the_broken`).** Seed 29
-  first presses plenty on day 16 of the test's sixteen on `main` (`82438f00`), with
-  no room left; with the evening hearing it stays unpressed through day 24 (two
-  people sick, and plenty needs none sick). Seed 3 presses on day 11 on `main` but,
-  with the hearing, is never pressed in the sixteen days (one person sick on seven
-  of them). The pool is now 2, 7, 8 and 19, which first press on days 7, 10, 8 and 8
-  both on `main` and here. The sixteen-day window, the gate and every assertion are
-  unchanged.
 ## 2026-12-19 — Carry spoiled food away from drinking water (OST-541, #532)
 
 An orderly adult who is free to consider chores can carry a known, visible
