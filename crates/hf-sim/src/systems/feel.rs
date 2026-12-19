@@ -236,6 +236,7 @@ pub fn observe(w: &mut World) {
                 let tick = w.meta.tick;
                 for i in 0..w.agents.len() {
                     if w.agents[i].alive && w.agents[i].thoughts.has(ThoughtKind::FledTheWater) {
+                        w.agents[i].thoughts.drop_kind(ThoughtKind::FledTheWater);
                         w.agents[i]
                             .thoughts
                             .add(ThoughtKind::Relieved, tick, Some(e.id));
