@@ -167,6 +167,24 @@ Guards: `tests/storyteller.rs::tension_rises_with_losses_and_decays` and
 `tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
 (both fail before the fix), plus a unit check that an OST-111 storyteller
 record without `deaths_today` decodes with none pending.
+## 2026-12-17 — A life story reads in valley-year chapters (OST-138, #55)
+
+- Symptom: `view::biography::biography` returned a flat list of lines, so a life's arrival,
+  pairing, children, troubles and death had no shape; a reader had to reconstruct the arc by
+  hand instead of reading it as DF's figure pages or RimWorld's art tales do.
+- Cause: confirmed: the read model stopped at folding and paging rows; nothing grouped them by
+  valley year or named each year's biggest change.
+- Fix: `view::biography::chapters` (and `life_chapters`) groups `BioLine`s by valley year from
+  `WorldMeta.epoch` with History's era labels, and titles each chapter by its heaviest recorded
+  milestone (`Died`, `Arrived`/`Born`, `Paired`, `A child`, `A loss`, `A role`, `A trouble`, or
+  the plain year label when none). Lines from the person's own `Died` row onward close the final
+  chapter, so a rite after New Year still closes it; a living person's last chapter closes with
+  `Still living.` without inventing a history row. Read-only view over recorded rows (D9); no
+  simulation state, save or digest change. The inspect-panel wiring is OST-139 (#56), and the
+  title rule is documented in `docs/REFERENCE.md`.
+- Guard: `crates/hf-sim/tests/biography.rs::biography_chapters_in_life_order`, plus edge cases
+  for early death before pairing, a living colonist, a rite after New Year, and out-of-order or
+  missing chronicle rows.
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 

@@ -42,5 +42,8 @@ new simulation effect.
 
 [Biographies](src/view/biography.rs) keep births, pairings and deaths on individually linked lines.
 Long pages also summarize recurring kinds of recorded events, with the original history IDs of
-the summarized entries. This is a read-only projection; no chronicle rows are removed. The
-[biography guards](tests/biography.rs) cover both the shorter page and retention of milestones.
+the summarized entries. `chapters` (and `life_chapters`) group the lines into valley-year
+chapters headed by each year's biggest recorded change; the title rule and closing rules are in
+[REFERENCE.md](../../docs/REFERENCE.md#a-life-story-in-chapters-ost-138). This is a read-only
+projection; no chronicle rows are removed. The [biography guards](tests/biography.rs) cover the
+shorter page, retention of milestones, and chapter order and titles.
