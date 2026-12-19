@@ -4901,7 +4901,7 @@ This is the first self-chosen chore: the clearest way industry can show (OST-307
 
 ### OST-309 · Tools wear down and snap in someone's hand; nobody ever mends one
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1566](https://github.com/danhicks96/ostrog-public-ci/pull/1566)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1566](https://github.com/danhicks96/ostrog-public-ci/pull/1566)
 
 A worn tool mended before it snaps is a small act of care that leaves history (D57). In DF and RimWorld, worn gear is something someone sees to. Tracking issue: [#484](https://github.com/danhicks96/ostrog-public-ci/issues/484).
 
