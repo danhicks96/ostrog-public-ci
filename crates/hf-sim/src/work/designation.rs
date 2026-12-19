@@ -80,6 +80,8 @@ pub enum DesignationKind {
     Sweep(TilePos),
     /// OST-309. The keeper repairs this particular tool.
     MendTool(crate::ids::ItemId),
+    /// Appended (#407, OST-526): walk to the patient and take their rotten limb at their side.
+    TakeLimb(crate::ids::AgentId),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -260,6 +262,7 @@ impl Designation {
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Sweep(_) => "sweeping".into(),
+            DesignationKind::TakeLimb(_) => "taking a limb".into(),
         }
     }
 }
@@ -299,6 +302,8 @@ pub mod times {
     pub const MEND: u32 = 20 * TICKS_PER_MINUTE as u32;
     /// Sweeping a house's floor (OST-820).
     pub const SWEEP: u32 = 30 * TICKS_PER_MINUTE as u32;
+    /// Taking a limb gone bad at the patient's side (#407).
+    pub const TAKE_LIMB: u32 = 120 * TICKS_PER_MINUTE as u32;
     pub const BEAT: u32 = TICKS_PER_MINUTE as u32;
     pub fn structure(kind: crate::structures::StructureKind) -> u32 {
         use crate::structures::StructureKind as K;

@@ -373,7 +373,7 @@ fn a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming() {
     let (mut w, p) = meadow(4051, 4);
     parent_of(&mut w, p[1], p[3]);
     let ids: Vec<AgentId> = p.iter().map(|&i| w.agents[i].id).collect();
-    w.meta.tick = 2 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR + 600;
+    w.meta.tick = 2 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR + 600;
     struck_in_a_fight(&mut w, p[0], ids[1], hf_sim::body::Part::ARM_L, 0.0, true);
     w.agents[p[0]].body.illness = Some(hf_sim::body::Illness {
         severity: 0.7,
@@ -387,7 +387,26 @@ fn a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming() {
         0.8,
         0,
     );
+    // #407: the healer walks to the patient and makes the cut at their side.
+    w.agents[p[0]].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: u64::MAX / 2,
+    };
     hf_sim::systems::health::limbs(&mut w);
+    for _ in 0..4 * TICKS_PER_HOUR {
+        w.meta.tick += 1;
+        if !matches!(
+            w.agents[p[2]].activity,
+            hf_sim::mind::Activity::Working { .. }
+        ) {
+            hf_sim::systems::decide::step(&mut w);
+        }
+        hf_sim::systems::act::step(&mut w);
+        hf_sim::systems::movement::step(&mut w);
+        if count(&w, |k| matches!(k, EventKind::LimbTaken { .. })) > 0 {
+            break;
+        }
+    }
     assert_eq!(count(&w, |k| matches!(k, EventKind::LimbTaken { .. })), 1);
     assert_eq!(
         count(
