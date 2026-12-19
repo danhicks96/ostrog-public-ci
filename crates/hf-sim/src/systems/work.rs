@@ -522,10 +522,9 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 if here.z != dpos.z
                     || w.designations[dix].owner != Some(who)
                     || !crate::legend::can_mend(w, a, id)
-                    || station.is_none()
                     || crate::work::planner::repair_bench(w, a, dpos) != station
-                    || !station
-                        .is_some_and(|sid| w.reservations.holder(ResKey::Station(sid)) == Some(who))
+                    || station
+                        .is_none_or(|sid| w.reservations.holder(ResKey::Station(sid)) != Some(who))
                     || w.reservations.holder(ResKey::Item(id)) != Some(who)
                 {
                     w.designations[dix].done = true;
