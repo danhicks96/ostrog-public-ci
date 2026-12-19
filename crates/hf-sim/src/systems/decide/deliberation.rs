@@ -47,6 +47,7 @@ impl Goal {
             Self::Stock(p) => (P::Stock, p, None),
             Self::Loiter => (P::Rest, here, None),
             Self::Work(id) => (P::Work, work.map_or(here, |d| d.pos), Some(id.0)),
+            Self::Shade(p) => (P::Rest, p, None),
             Self::Warm(p) => (P::Warm, p, None),
             Self::Respond(p, _) => (P::Respond, p, None),
             Self::Flee(p) => (P::Flee, p, None),
@@ -78,6 +79,7 @@ pub(super) fn protective(g: &Goal) -> bool {
         g,
         Goal::Flee(_)
             | Goal::Respond(..)
+            | Goal::Shade(_)
             | Goal::Warm(_)
             | Goal::EatItem(..)
             | Goal::Drink(..)

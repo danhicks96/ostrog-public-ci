@@ -925,6 +925,7 @@ For `Staying`, the reason supplies the name and text.
 | HigherGround | on high ground | waiting for the water to fall |
 | Waiting | waiting | waiting |
 | KeepingWatch | on watch | keeping watch |
+| CoolingOff | cooling off | resting out of the heat |
 | TakingCover | under cover | taking shelter under a roof |
 
 #### Work plan labels (`work/planner.rs`)
@@ -1383,7 +1384,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4488 strings (click to open)</summary>
+<details><summary>4490 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3663,30 +3664,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:73 | the shelter was no longer usable |
 | systems/act.rs:88 | did not arrive |
 | systems/act.rs:170 | selected water is unavailable |
-| systems/act.rs:225 | food gone |
-| systems/act.rs:253 | food moved |
-| systems/act.rs:269 | eat |
-| systems/act.rs:343 | nothing to gather |
-| systems/act.rs:352 | recognized a poisonous plant |
-| systems/act.rs:393 | forage |
-| systems/act.rs:405 | forage |
-| systems/act.rs:487 | {oname} was in the bed |
-| systems/act.rs:489 | the bed was taken |
-| systems/act.rs:546 | they left |
-| systems/act.rs:817 | a poisoning from {} |
-| systems/act.rs:876 | bed |
-| systems/act.rs:876 | hard ground |
-| systems/act.rs:975 | food gone |
-| systems/act.rs:983 | food already claimed |
-| systems/act.rs:989 | they were gone |
-| systems/act.rs:993 | lost sight of the recipient |
-| systems/act.rs:1018 | food already claimed |
-| systems/act.rs:1029 | food moved |
-| systems/act.rs:1050 | they had gone on |
-| systems/act.rs:1055 | food gone |
-| systems/act.rs:1286 | recognized a poisonous plant |
-| systems/act.rs:1287 | conversation declined |
-| systems/act.rs:1288 | conversation interrupted |
+| systems/act.rs:233 | food gone |
+| systems/act.rs:261 | food moved |
+| systems/act.rs:277 | eat |
+| systems/act.rs:351 | nothing to gather |
+| systems/act.rs:360 | recognized a poisonous plant |
+| systems/act.rs:401 | forage |
+| systems/act.rs:413 | forage |
+| systems/act.rs:495 | {oname} was in the bed |
+| systems/act.rs:497 | the bed was taken |
+| systems/act.rs:554 | they left |
+| systems/act.rs:825 | a poisoning from {} |
+| systems/act.rs:884 | bed |
+| systems/act.rs:884 | hard ground |
+| systems/act.rs:983 | food gone |
+| systems/act.rs:991 | food already claimed |
+| systems/act.rs:997 | they were gone |
+| systems/act.rs:1001 | lost sight of the recipient |
+| systems/act.rs:1026 | food already claimed |
+| systems/act.rs:1037 | food moved |
+| systems/act.rs:1058 | they had gone on |
+| systems/act.rs:1063 | food gone |
+| systems/act.rs:1294 | recognized a poisonous plant |
+| systems/act.rs:1295 | conversation declined |
+| systems/act.rs:1296 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
@@ -3800,174 +3801,176 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/culture.rs:1064 | stood against strangers |
 | systems/culture.rs:1065 | saw the dead laid to rest |
 | systems/culture.rs:1066 | stood by the hurt and the lonely |
-| systems/decide.rs:192 | someone |
-| systems/decide.rs:196 | search_for_the_lost |
-| systems/decide.rs:197 | look for the missing on less explored ground near {at} |
-| systems/decide.rs:200 | search_for_the_lost |
-| systems/decide.rs:201 | go looking for one of the lost near {at} |
-| systems/decide.rs:209 | food |
-| systems/decide.rs:210 | go_for_meals |
-| systems/decide.rs:210 | eat the {kind} at {at} |
+| systems/decide.rs:194 | someone |
+| systems/decide.rs:198 | search_for_the_lost |
+| systems/decide.rs:199 | look for the missing on less explored ground near {at} |
+| systems/decide.rs:202 | search_for_the_lost |
+| systems/decide.rs:203 | go looking for one of the lost near {at} |
+| systems/decide.rs:211 | food |
 | systems/decide.rs:212 | go_for_meals |
-| systems/decide.rs:212 | gather food at {at} |
-| systems/decide.rs:213 | sleep |
-| systems/decide.rs:213 | sleep in the bed at {at} |
-| systems/decide.rs:214 | sleep |
-| systems/decide.rs:214 | sleep under cover at {at} |
+| systems/decide.rs:212 | eat the {kind} at {at} |
+| systems/decide.rs:214 | go_for_meals |
+| systems/decide.rs:214 | gather food at {at} |
 | systems/decide.rs:215 | sleep |
-| systems/decide.rs:215 | sleep where they are |
-| systems/decide.rs:216 | keep_watch |
-| systems/decide.rs:216 | keep the night watch at {at} |
-| systems/decide.rs:217 | talk |
-| systems/decide.rs:217 | talk with {} |
-| systems/decide.rs:218 | bring_news |
-| systems/decide.rs:218 | find {} and tell them |
-| systems/decide.rs:219 | wander |
-| systems/decide.rs:219 | wander toward {at} |
-| systems/decide.rs:220 | visit_home |
-| systems/decide.rs:220 | revisit the old camp at {at} |
-| systems/decide.rs:221 | investigate |
-| systems/decide.rs:221 | {} at {at} |
-| systems/decide.rs:222 | keep_together |
-| systems/decide.rs:222 | walk with a purpose to {at} |
-| systems/decide.rs:224 | stock_the_store |
-| systems/decide.rs:225 | gather a promised portion at {at} |
-| systems/decide.rs:227 | stock_the_store |
-| systems/decide.rs:227 | gather for the store at {at} |
-| systems/decide.rs:228 | rest_a_moment |
-| systems/decide.rs:228 | rest a moment |
-| systems/decide.rs:235 | work |
-| systems/decide.rs:236 | work |
-| systems/decide.rs:236 | work: {what} |
-| systems/decide.rs:238 | keep_warm |
-| systems/decide.rs:238 | get warm or under a roof at {at} |
-| systems/decide.rs:240 | fight_fire |
-| systems/decide.rs:241 | fight the fire at {at} by {} |
-| systems/decide.rs:243 | flee_fire |
-| systems/decide.rs:243 | get away from the fire to {at} |
-| systems/decide.rs:244 | tend |
-| systems/decide.rs:244 | tend {} |
-| systems/decide.rs:245 | confront |
-| systems/decide.rs:245 | go after {} |
-| systems/decide.rs:246 | welcome |
-| systems/decide.rs:246 | go out to the strangers' camp at {at} |
-| systems/decide.rs:247 | study |
-| systems/decide.rs:247 | study the old thing at {at} |
-| systems/decide.rs:254 | thing |
-| systems/decide.rs:255 | chore |
-| systems/decide.rs:255 | mend the worn {what} at {at} |
+| systems/decide.rs:215 | sleep in the bed at {at} |
+| systems/decide.rs:216 | sleep |
+| systems/decide.rs:216 | sleep under cover at {at} |
+| systems/decide.rs:217 | sleep |
+| systems/decide.rs:217 | sleep where they are |
+| systems/decide.rs:218 | keep_watch |
+| systems/decide.rs:218 | keep the night watch at {at} |
+| systems/decide.rs:219 | talk |
+| systems/decide.rs:219 | talk with {} |
+| systems/decide.rs:220 | bring_news |
+| systems/decide.rs:220 | find {} and tell them |
+| systems/decide.rs:221 | wander |
+| systems/decide.rs:221 | wander toward {at} |
+| systems/decide.rs:222 | visit_home |
+| systems/decide.rs:222 | revisit the old camp at {at} |
+| systems/decide.rs:223 | investigate |
+| systems/decide.rs:223 | {} at {at} |
+| systems/decide.rs:224 | keep_together |
+| systems/decide.rs:224 | walk with a purpose to {at} |
+| systems/decide.rs:226 | stock_the_store |
+| systems/decide.rs:227 | gather a promised portion at {at} |
+| systems/decide.rs:229 | stock_the_store |
+| systems/decide.rs:229 | gather for the store at {at} |
+| systems/decide.rs:230 | rest_a_moment |
+| systems/decide.rs:230 | rest a moment |
+| systems/decide.rs:237 | work |
+| systems/decide.rs:238 | work |
+| systems/decide.rs:238 | work: {what} |
+| systems/decide.rs:240 | cool_off |
+| systems/decide.rs:240 | rest out of the heat at {at} |
+| systems/decide.rs:241 | keep_warm |
+| systems/decide.rs:241 | get warm or under a roof at {at} |
+| systems/decide.rs:243 | fight_fire |
+| systems/decide.rs:244 | fight the fire at {at} by {} |
+| systems/decide.rs:246 | flee_fire |
+| systems/decide.rs:246 | get away from the fire to {at} |
+| systems/decide.rs:247 | tend |
+| systems/decide.rs:247 | tend {} |
+| systems/decide.rs:248 | confront |
+| systems/decide.rs:248 | go after {} |
+| systems/decide.rs:249 | welcome |
+| systems/decide.rs:249 | go out to the strangers' camp at {at} |
+| systems/decide.rs:250 | study |
+| systems/decide.rs:250 | study the old thing at {at} |
+| systems/decide.rs:257 | thing |
 | systems/decide.rs:258 | chore |
-| systems/decide.rs:258 | sweep the floor of the house at {at} |
-| systems/decide.rs:260 | avenge |
-| systems/decide.rs:260 | go after {} |
-| systems/decide.rs:261 | answer_a_cry |
-| systems/decide.rs:261 | go toward {}'s cry |
-| systems/decide.rs:262 | hearth |
-| systems/decide.rs:262 | sit at the hearth at {at} |
-| systems/decide.rs:264 | study_the_stone |
-| systems/decide.rs:265 | sit by the portal stone at {at} |
-| systems/decide.rs:267 | drink |
-| systems/decide.rs:267 | drink at {at} |
-| systems/decide.rs:269 | visit_grave |
-| systems/decide.rs:270 | stand at {}'s grave at {at} |
-| systems/decide.rs:272 | give_food |
-| systems/decide.rs:272 | take food to {} |
-| systems/decide.rs:606 | a cry from one of their own |
-| systems/decide.rs:608 | someone dear home from the road |
-| systems/decide.rs:614 | interrupted by {by} |
-| systems/decide.rs:692 | plan or reservation unavailable |
-| systems/decide.rs:716 | ambition |
-| systems/decide.rs:717 | unfinished intention |
-| systems/decide.rs:718 | anticipated cost |
-| systems/decide.rs:719 | experience |
-| systems/decide.rs:720 | personal strategy |
-| systems/decide.rs:726 | {name} {delta:+.3} |
-| systems/decide.rs:731 | estimated {} min, risk {:.0}% |
-| systems/decide.rs:744 | wanted a change after repeated successes |
-| systems/decide.rs:746 | tried a close alternative |
-| systems/decide.rs:770 | went for {} |
-| systems/decide.rs:772 | remembering good meals of it |
-| systems/decide.rs:774 | though not fond of it |
-| systems/decide.rs:808 | went to greet {name}, back from the road |
-| systems/decide.rs:809 | glad to see them home |
-| systems/decide.rs:838 | sought out {name} |
-| systems/decide.rs:839 | a good friend |
-| systems/decide.rs:865 | went after the strangers |
-| systems/decide.rs:879 | went out to the strangers' camp |
-| systems/decide.rs:922 | someone |
-| systems/decide.rs:929 | set out to look for {name} |
-| systems/decide.rs:930 | word came they were seen that way |
-| systems/decide.rs:1067 | nobody else was doing anything |
-| systems/decide.rs:1069 | they knew how, and believe {} |
-| systems/decide.rs:1072 | they knew how |
-| systems/decide.rs:1089 | went to fight the fire by {} |
-| systems/decide.rs:1126 | went after {bname} |
-| systems/decide.rs:1127 | it has hurt {hurt} people |
-| systems/decide.rs:1287 | interrupted |
-| systems/decide.rs:1287 | needs break |
-| systems/decide.rs:1303 | starving |
-| systems/decide.rs:1305 | parched |
-| systems/decide.rs:1307 | exhausted |
-| systems/decide.rs:1309 | cold in their sleep |
-| systems/decide.rs:1311 | freezing |
-| systems/decide.rs:1313 | a pressing need |
-| systems/decide.rs:1328 | {}h {:02}m from now |
-| systems/decide.rs:1335 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1340 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1345 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1385 | set out to fish on the ice |
-| systems/decide.rs:1386 | though afraid of it, with nothing else to eat |
-| systems/decide.rs:1457 | found |
-| systems/decide.rs:1459 | wet_route_rejected |
-| systems/decide.rs:1461 | no_path |
-| systems/decide.rs:1488 | wet_route_rejected |
-| systems/decide.rs:1490 | no path |
-| systems/decide.rs:1599 | the stores are ours |
-| systems/decide.rs:1814 | failed |
-| systems/decide.rs:1814 | no wood source remains |
-| systems/decide.rs:1826 | work busy |
-| systems/decide.rs:1828 | work not planned |
-| systems/decide.rs:1830 | working |
-| systems/decide.rs:1890 | found |
-| systems/decide.rs:1890 | no_path |
-| systems/decide.rs:1895 | no path |
-| systems/decide.rs:1905 | started |
-| systems/decide.rs:2003 | ran toward {name}'s cry |
-| systems/decide.rs:2005 | their child cried out |
-| systems/decide.rs:2007 | someone dear to them cried out |
-| systems/decide.rs:2533 | no way there they know of |
-| systems/decide.rs:2535 | in the flood's way |
-| systems/decide.rs:2541 | found no way there lately |
-| systems/decide.rs:2729 | recent failed approach |
-| systems/decide.rs:2730 | the ground there is under water |
-| systems/decide.rs:2731 | someone else is already at it |
-| systems/decide.rs:2734 | off work since they broke down |
-| systems/decide.rs:2736 | weighs nothing now |
-| systems/decide.rs:2765 | target |
-| systems/decide.rs:2765 | aim |
-| systems/decide.rs:2765 | belief |
-| systems/decide.rs:2766 | duration_ticks |
-| systems/decide.rs:2766 | risk |
-| systems/decide.rs:2766 | rejected |
-| systems/decide.rs:2767 | base |
-| systems/decide.rs:2767 | emotion |
-| systems/decide.rs:2767 | gate |
-| systems/decide.rs:2767 | learned |
-| systems/decide.rs:2767 | fear |
-| systems/decide.rs:2768 | mood |
-| systems/decide.rs:2768 | temperament |
-| systems/decide.rs:2768 | vocation |
-| systems/decide.rs:2768 | terms |
-| systems/decide.rs:2768 | recall |
-| systems/decide.rs:4258 | hunger |
-| systems/decide.rs:4263 | thirst |
-| systems/decide.rs:4268 | tiredness |
-| systems/decide.rs:4273 | days of food in store |
-| systems/decide.rs:4279 | exposed to rain |
-| systems/decide.rs:4281 | night near with no bed or roof |
-| systems/decide.rs:4287 | arrival urge |
-| systems/decide.rs:4292 | leisure weight |
-| systems/decide.rs:4301 | nothing |
+| systems/decide.rs:258 | mend the worn {what} at {at} |
+| systems/decide.rs:261 | chore |
+| systems/decide.rs:261 | sweep the floor of the house at {at} |
+| systems/decide.rs:263 | avenge |
+| systems/decide.rs:263 | go after {} |
+| systems/decide.rs:264 | answer_a_cry |
+| systems/decide.rs:264 | go toward {}'s cry |
+| systems/decide.rs:265 | hearth |
+| systems/decide.rs:265 | sit at the hearth at {at} |
+| systems/decide.rs:267 | study_the_stone |
+| systems/decide.rs:268 | sit by the portal stone at {at} |
+| systems/decide.rs:270 | drink |
+| systems/decide.rs:270 | drink at {at} |
+| systems/decide.rs:272 | visit_grave |
+| systems/decide.rs:273 | stand at {}'s grave at {at} |
+| systems/decide.rs:275 | give_food |
+| systems/decide.rs:275 | take food to {} |
+| systems/decide.rs:609 | a cry from one of their own |
+| systems/decide.rs:611 | someone dear home from the road |
+| systems/decide.rs:617 | interrupted by {by} |
+| systems/decide.rs:695 | plan or reservation unavailable |
+| systems/decide.rs:719 | ambition |
+| systems/decide.rs:720 | unfinished intention |
+| systems/decide.rs:721 | anticipated cost |
+| systems/decide.rs:722 | experience |
+| systems/decide.rs:723 | personal strategy |
+| systems/decide.rs:729 | {name} {delta:+.3} |
+| systems/decide.rs:734 | estimated {} min, risk {:.0}% |
+| systems/decide.rs:747 | wanted a change after repeated successes |
+| systems/decide.rs:749 | tried a close alternative |
+| systems/decide.rs:773 | went for {} |
+| systems/decide.rs:775 | remembering good meals of it |
+| systems/decide.rs:777 | though not fond of it |
+| systems/decide.rs:811 | went to greet {name}, back from the road |
+| systems/decide.rs:812 | glad to see them home |
+| systems/decide.rs:841 | sought out {name} |
+| systems/decide.rs:842 | a good friend |
+| systems/decide.rs:868 | went after the strangers |
+| systems/decide.rs:882 | went out to the strangers' camp |
+| systems/decide.rs:925 | someone |
+| systems/decide.rs:932 | set out to look for {name} |
+| systems/decide.rs:933 | word came they were seen that way |
+| systems/decide.rs:1071 | nobody else was doing anything |
+| systems/decide.rs:1073 | they knew how, and believe {} |
+| systems/decide.rs:1076 | they knew how |
+| systems/decide.rs:1093 | went to fight the fire by {} |
+| systems/decide.rs:1130 | went after {bname} |
+| systems/decide.rs:1131 | it has hurt {hurt} people |
+| systems/decide.rs:1291 | interrupted |
+| systems/decide.rs:1291 | needs break |
+| systems/decide.rs:1307 | starving |
+| systems/decide.rs:1309 | parched |
+| systems/decide.rs:1311 | exhausted |
+| systems/decide.rs:1313 | cold in their sleep |
+| systems/decide.rs:1315 | freezing |
+| systems/decide.rs:1317 | a pressing need |
+| systems/decide.rs:1332 | {}h {:02}m from now |
+| systems/decide.rs:1339 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1344 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1349 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1389 | set out to fish on the ice |
+| systems/decide.rs:1390 | though afraid of it, with nothing else to eat |
+| systems/decide.rs:1461 | found |
+| systems/decide.rs:1463 | wet_route_rejected |
+| systems/decide.rs:1465 | no_path |
+| systems/decide.rs:1492 | wet_route_rejected |
+| systems/decide.rs:1494 | no path |
+| systems/decide.rs:1603 | the stores are ours |
+| systems/decide.rs:1818 | failed |
+| systems/decide.rs:1818 | no wood source remains |
+| systems/decide.rs:1830 | work busy |
+| systems/decide.rs:1832 | work not planned |
+| systems/decide.rs:1834 | working |
+| systems/decide.rs:1894 | found |
+| systems/decide.rs:1894 | no_path |
+| systems/decide.rs:1899 | no path |
+| systems/decide.rs:1909 | started |
+| systems/decide.rs:2007 | ran toward {name}'s cry |
+| systems/decide.rs:2009 | their child cried out |
+| systems/decide.rs:2011 | someone dear to them cried out |
+| systems/decide.rs:2577 | no way there they know of |
+| systems/decide.rs:2579 | in the flood's way |
+| systems/decide.rs:2585 | found no way there lately |
+| systems/decide.rs:2774 | recent failed approach |
+| systems/decide.rs:2775 | the ground there is under water |
+| systems/decide.rs:2776 | someone else is already at it |
+| systems/decide.rs:2779 | off work since they broke down |
+| systems/decide.rs:2781 | weighs nothing now |
+| systems/decide.rs:2810 | target |
+| systems/decide.rs:2810 | aim |
+| systems/decide.rs:2810 | belief |
+| systems/decide.rs:2811 | duration_ticks |
+| systems/decide.rs:2811 | risk |
+| systems/decide.rs:2811 | rejected |
+| systems/decide.rs:2812 | base |
+| systems/decide.rs:2812 | emotion |
+| systems/decide.rs:2812 | gate |
+| systems/decide.rs:2812 | learned |
+| systems/decide.rs:2812 | fear |
+| systems/decide.rs:2813 | mood |
+| systems/decide.rs:2813 | temperament |
+| systems/decide.rs:2813 | vocation |
+| systems/decide.rs:2813 | terms |
+| systems/decide.rs:2813 | recall |
+| systems/decide.rs:4314 | hunger |
+| systems/decide.rs:4319 | thirst |
+| systems/decide.rs:4324 | tiredness |
+| systems/decide.rs:4329 | days of food in store |
+| systems/decide.rs:4335 | exposed to rain |
+| systems/decide.rs:4337 | night near with no bed or roof |
+| systems/decide.rs:4343 | arrival urge |
+| systems/decide.rs:4348 | leisure weight |
+| systems/decide.rs:4357 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
