@@ -209,7 +209,7 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
                     .and_then(|p| stand_tile(w, a.pos, p))
                     .is_some()
             }
-            DesignationKind::Cook | DesignationKind::Haul => {
+            DesignationKind::Cook | DesignationKind::Haul | DesignationKind::FuelHearth(_) => {
                 return plan_for(w, a.id, d)
                     .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)))
             }
@@ -295,6 +295,32 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     let mut steps = Vec::new();
     let estimate: u32;
     match d.kind {
+        DesignationKind::FuelHearth(id) => {
+            use crate::items::ItemKind;
+            if !crate::systems::fuel::needed(w, id, d.pos) {
+                return None;
+            }
+            let (kind, (item, p, _)) = [ItemKind::Firewood, ItemKind::Log]
+                .into_iter()
+                .find_map(|k| find_known_item(w, who, from, k, None, true).map(|v| (k, v)))?;
+            let stand = stand_tile(w, p, d.pos)?;
+            keys.push(ResKey::Item(item));
+            steps.push(Step::GoTo {
+                to: p,
+                adjacent: false,
+            });
+            steps.push(Step::PickUp { item, count: 1 });
+            steps.push(Step::GoTo {
+                to: stand,
+                adjacent: false,
+            });
+            steps.push(Step::DropAt {
+                to: d.pos,
+                kind,
+                for_site: Some(d.id),
+            });
+            estimate = (from.dist(p) + p.dist(stand)) as u32 * 6 + 200;
+        }
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
             let mut stacks = w
@@ -675,6 +701,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         steps.iter().any(|s| matches!(s, Step::PickUp { .. })),
         steps.iter().any(|s| matches!(s, Step::Work { .. })),
     ) {
+        (DesignationKind::FuelHearth(_), _, _) => d.label(),
         (DesignationKind::Haul, _, _) => "hauling to the stockpile".to_string(),
         (DesignationKind::Cook, _, _) => "cooking".to_string(),
         (_, true, false) => format!("fetching materials for the {}", d.label()),

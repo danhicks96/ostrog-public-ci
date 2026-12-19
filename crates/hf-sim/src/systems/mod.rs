@@ -16,6 +16,7 @@ pub mod decide;
 pub mod expedition; // caravans form, leave, travel in day-steps, return (hourly) //   idle agents score goals from needs × traits × knowledge and commit
 pub mod feel; //    what is felt at what is seen, and its fading (design-feelings.md)
 pub mod flush; //    drain events into last_events (chronicle writer pulls from there)
+pub mod fuel;
 pub mod hazards; //  fire, flood, cold
 pub mod health; //   wounds, bleeding, infection, illness, ailments (hourly/daily)
 pub mod learn; //    watching a technique work teaches it
@@ -43,6 +44,7 @@ pub type Stage = (&'static str, fn(&mut World));
 
 /// The pipeline as data, so the plain and the timed runners cannot drift apart.
 pub const PIPELINE: &[Stage] = &[
+    ("fuel", fuel::step),
     ("deity", crate::deity::step), // what the deity notices, and how it leans (never an event of its own)
     ("storyteller", crate::storyteller::step), // the colony's wealth and grown people, read daily (OST-111)
     ("spells", crate::spells::step),           // a heat wave, a drought, an ill wind... (#278)

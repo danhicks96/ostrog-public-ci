@@ -78,6 +78,7 @@ pub enum DesignationKind {
     /// Appended (OST-820, #279): sweep the floor of the house whose heart (`houses::heart`) is
     /// this tile: a chore someone takes up of their own, not a posted order.
     Sweep(TilePos),
+    FuelHearth(crate::ids::StructureId),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -244,6 +245,7 @@ impl Designation {
             DesignationKind::DigChannel => "channel".into(),
             DesignationKind::Engrave => "carving".into(),
             DesignationKind::Haul => "hauling".into(),
+            DesignationKind::FuelHearth(_) => "feeding the hearth".into(),
             DesignationKind::Cook => "cooking".into(),
             DesignationKind::Hunt(_) => "hunting".into(),
             DesignationKind::Fish => "fishing".into(),

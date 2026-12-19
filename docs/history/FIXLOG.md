@@ -1,11 +1,15 @@
 # Fix log
 
-## 2026-12-19 — Split a log at the workbench (OST-872, part of #433)
+## 2026-12-19 — Split wood and carry fuel to a hearth (OST-872, part of #433)
 
 A posted firewood batch needs one log delivered to a completed, dry
 workbench and 15 minutes of work. The four pieces keep the wood species.
 If the bench disappears the delivered log can be recovered on cancellation.
-Settlement demand and hearth consumption remain separate work under D142.
+Even a small camp can ask for a batch when out of split wood. Someone must
+carry a piece to a cold hearth for three hours of heat, or a whole log for
+eight when they cannot find available split wood. Newly built hearths start
+cold. Existing fires in older saves burn until the next hourly check.
+An underground fire changes the light as it catches and as it goes out.
 
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 

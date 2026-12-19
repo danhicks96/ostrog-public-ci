@@ -368,6 +368,23 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         w.items[ix].place = ItemPlace::Ground(here);
                         return abort(w, i, "site gone");
                     };
+                    if let DesignationKind::FuelHearth(id) = w.designations[dx].kind {
+                        if dx != dix
+                            || here.z != to.z
+                            || w.designations[dx].pos != to
+                            || picked != Some(w.items[ix].id)
+                            || w.reservations
+                                .holder(crate::work::ResKey::Designation(site))
+                                != Some(who)
+                            || !super::fuel::feed(w, id, to, ix)
+                        {
+                            w.items[ix].place = ItemPlace::Ground(here);
+                            return finish_failure(w, i, "the hearth cannot take this fuel");
+                        }
+                        w.designations[dx].done = true;
+                        crate::intent::complete(w, i);
+                        return finish(w, i);
+                    }
                     if w.designations[dx].kind
                         == DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD)
                         && (here.z != to.z
@@ -998,7 +1015,9 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
         }
-        DesignationKind::Haul | DesignationKind::Sweep(_) => Skill::Hauling,
+        DesignationKind::Haul | DesignationKind::FuelHearth(_) | DesignationKind::Sweep(_) => {
+            Skill::Hauling
+        }
         _ => Skill::Construction,
     }
 }
@@ -1357,7 +1376,7 @@ fn apply_effect(
                 pos,
                 material,
                 progress: 1.0,
-                active: kind.emits_light(),
+                active: kind.emits_light() && kind != StructureKind::Hearth,
                 condition: 1.0,
                 owner,
                 quality: d
@@ -2382,7 +2401,7 @@ fn apply_effect(
                 }
             }
         }
-        DesignationKind::Haul => {}
+        DesignationKind::Haul | DesignationKind::FuelHearth(_) => {}
     }
     if uses_tool(d.kind) && w.agents[i].tool.is_some() {
         crate::legend::used(w, i, d.kind);
