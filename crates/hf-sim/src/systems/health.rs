@@ -5,7 +5,7 @@
 use rand::Rng;
 
 use crate::agents::Species;
-use crate::body::{Ailment, Illness, Part, Wound, WoundKind};
+use crate::body::{Ailment, Illness, Part, PartState, Wound, WoundKind};
 use crate::events::{EventKind, Severity};
 use crate::mind::Activity;
 use crate::rng::{purpose, stream};
@@ -662,13 +662,95 @@ pub fn killed_by(a: &crate::agents::Agent, cause: &str) -> Option<crate::ids::Ag
     wd.and_then(|wd| wd.by)
 }
 
+/// A limb whose wound has gone bad, with the rot deep in its owner, wants taking to save them
+/// (#284): the part, and who struck the wound in a fight if anyone (#404).
+pub(crate) fn rotten_limb(a: &crate::agents::Agent) -> Option<(Part, Option<crate::ids::AgentId>)> {
+    let limbs = [Part::ARM_L, Part::ARM_R, Part::LEG_L, Part::LEG_R];
+    if a.body.ill() < 0.6 {
+        return None;
+    }
+    a.body
+        .wounds
+        .iter()
+        .find(|wd| wd.infected && limbs.contains(&wd.part) && wd.severity >= 0.4)
+        .map(|wd| (wd.part, wd.by.filter(|_| wd.in_anger)))
+}
+
+/// The cut itself, made by `healer` at the patient's side (#407, OST-526).
+pub(crate) fn take_limb(
+    w: &mut World,
+    i: usize,
+    healer: usize,
+    part: Part,
+    struck_by: Option<crate::ids::AgentId>,
+) {
+    let tick = w.meta.tick;
+    let at = w.agents[i].pos;
+    let who = w.agents[i].id;
+    let by = w.agents[healer].id;
+    let b = &mut w.agents[i].body;
+    b.wounds.retain(|wd| wd.part != part);
+    b.parts.insert(part, PartState::Lost);
+    b.blood = (b.blood - 0.15).max(0.35);
+    if let Some(ill) = b.illness.as_mut() {
+        ill.severity = (ill.severity - 0.45).max(0.02);
+    }
+    let ev = w.events.push(
+        tick,
+        Some(at),
+        Severity::Major,
+        EventKind::LimbTaken {
+            agent: who,
+            by,
+            part: part.label().into(),
+        },
+    );
+    part_story(
+        &mut w.agents[i],
+        part,
+        tick,
+        crate::partlog::Change::Lost,
+        ev,
+        "taken to save them",
+    );
+    // #404 (2026-10-27 fix-404-feuds-in-play): lost to a wound struck in a fight. The blame
+    // stays on the one who struck the wound, never on the healer who took the limb.
+    if let Some(s) = struck_by {
+        crate::justice::struck_down(w, s, who, Some(part.label()));
+    }
+}
+
 /// #284: a limb whose wound has gone bad, with the rot deep in them, is taken by one who knows
 /// healing to save them; a limb lost is in time replaced by a made one, by one who knows
 /// carpentry and is awake, from a plank or a log of the community's own (#1453).
+///
+/// Taking a limb is a walk to the patient's side and a two-hour cut there (#407, OST-526), so
+/// the morning pass posts a `TakeLimb` order for the nearest awake healer who can reach them.
 pub fn limbs(w: &mut World) {
     use crate::body::{Part, PartState};
+    use crate::work::DesignationKind;
     let tick = w.meta.tick;
     let limbs = [Part::ARM_L, Part::ARM_R, Part::LEG_L, Part::LEG_R];
+    // An order whose patient died, was carried off or was treated since, or whose healer is
+    // gone, is closed rather than left to block a fresh one.
+    for d in &mut w.designations {
+        let DesignationKind::TakeLimb(patient) = d.kind else {
+            continue;
+        };
+        if d.done {
+            continue;
+        }
+        let patient_here = w
+            .agents
+            .iter()
+            .any(|p| p.id == patient && p.alive && rotten_limb(p).is_some());
+        let healer_here = d
+            .owner
+            .is_none_or(|h| w.agents.iter().any(|a| a.id == h && a.alive));
+        if !patient_here || !healer_here {
+            d.done = true;
+        }
+    }
     for i in 0..w.agents.len() {
         let a = &w.agents[i];
         if !a.alive || a.species != Species::Person {
@@ -677,61 +759,39 @@ pub fn limbs(w: &mut World) {
         let Some(cid) = a.community else { continue };
         let at = a.pos;
         let who = a.id;
-        // A healer of their community who is awake comes to them, wherever they are (#405:
-        // only one within twelve tiles on the same level would do, and of eight mornings in
-        // four 200-day openings when a limb had rotted that far, one had such a healer to hand).
-        let healer = |w: &World| {
-            (0..w.agents.len()).find(|&k| {
-                let h = &w.agents[k];
-                k != i
-                    && h.alive
-                    && h.community == Some(cid)
-                    && !h.activity.is_asleep()
-                    && (h.techniques.knows(crate::mind::Technique::HerbLore)
-                        || h.skills.level(crate::mind::Skill::Cooking) >= 4.0)
-            })
-        };
         // Taking a limb.
-        let rotten = a
-            .body
-            .wounds
-            .iter()
-            .find(|wd| wd.infected && limbs.contains(&wd.part) && wd.severity >= 0.4)
-            .map(|wd| (wd.part, wd.by.filter(|_| wd.in_anger)));
-        if let (Some((part, struck_by)), true) = (rotten, a.body.ill() >= 0.6) {
-            if let Some(h) = healer(w) {
-                let by = w.agents[h].id;
-                let b = &mut w.agents[i].body;
-                b.wounds.retain(|wd| wd.part != part);
-                b.parts.insert(part, PartState::Lost);
-                b.blood = (b.blood - 0.15).max(0.35);
-                if let Some(ill) = b.illness.as_mut() {
-                    ill.severity = (ill.severity - 0.45).max(0.02);
-                }
-                let ev = w.events.push(
-                    tick,
-                    Some(at),
-                    Severity::Major,
-                    EventKind::LimbTaken {
-                        agent: who,
-                        by,
-                        part: part.label().into(),
-                    },
-                );
-                part_story(
-                    &mut w.agents[i],
-                    part,
-                    tick,
-                    crate::partlog::Change::Lost,
-                    ev,
-                    "taken to save them",
-                );
-                // #404 (2026-10-27 fix-404-feuds-in-play): lost to a wound struck in a fight.
-                if let Some(s) = struck_by {
-                    crate::justice::struck_down(w, s, who, Some(part.label()));
-                }
+        if rotten_limb(a).is_some() {
+            // Yesterday's order is still being walked or worked: never post a second cut.
+            if w.designations
+                .iter()
+                .any(|d| !d.done && d.kind == DesignationKind::TakeLimb(who))
+            {
                 continue;
             }
+            w.ensure_nav();
+            // A healer of their community who is awake comes to them, wherever they are (#405:
+            // only one within twelve tiles on the same level would do, and of eight mornings in
+            // four 200-day openings when a limb had rotted that far, one had such a healer to hand).
+            let healer = (0..w.agents.len())
+                .filter(|&k| {
+                    let h = &w.agents[k];
+                    k != i
+                        && h.alive
+                        && h.community == Some(cid)
+                        && !h.activity.is_asleep()
+                        && (h.techniques.knows(crate::mind::Technique::HerbLore)
+                            || h.skills.level(crate::mind::Skill::Cooking) >= 4.0)
+                        && w.nav.as_ref().is_some_and(|nav| nav.reach(h.pos, at))
+                })
+                .min_by_key(|&k| (w.agents[k].pos.dist(at), k));
+            if let Some(h) = healer {
+                let mut d =
+                    crate::systems::settlement::make(w, DesignationKind::TakeLimb(who), at, 9);
+                d.owner = Some(w.agents[h].id);
+                d.community = Some(cid);
+                w.designations.push(d);
+            }
+            continue;
         }
         // Replacing one (#1453): by a carpenter of their community who is awake, who comes to
         // them as the healer does, wherever they are (#405: a reach of tiles starved it); from

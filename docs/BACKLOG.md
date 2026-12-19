@@ -3408,7 +3408,7 @@ Part of OST-135. A storyteller compresses: "suspected by nine neighbours of cryi
 
 ### OST-138 · A life story with no shape: arrival, pairing, children, troubles and death need chapters
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI · **Public PR:** [#1516](https://github.com/danhicks96/ostrog-public-ci/pull/1516)
 
 Part of OST-135. DF's figure pages and RimWorld's art tales read as a life; an earlier run had to write Ulounor's by hand. Tracking issue: [#55](https://github.com/danhicks96/ostrog-public-ci/issues/55).
 
@@ -3902,7 +3902,7 @@ Inner life and living world. In any hot country work stops at midday and people 
 
 ### OST-541 · Rotten berries lie where they went off and foul the pond beside them for days: let an orderly person carry rotting food to a midden away from water
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1564](https://github.com/danhicks96/ostrog-public-ci/pull/1564)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1564](https://github.com/danhicks96/ostrog-public-ci/pull/1564)
 
 Living world and inner life. People notice rotting food by smell and throw it out; a camp that lets its spoiled food foul its own water reads as a machine. The orderly are the natural ones to do it, and the midden becomes a place on the map. Tracking issue: [#532](https://github.com/danhicks96/ostrog-public-ci/issues/532).
 
