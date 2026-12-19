@@ -1,5 +1,27 @@
 # Fix log
 
+## 2026-12-19 — Pain weighs by its band (OST-477, #197)
+
+- Symptom: a shattered leg and a 0.3 cut gave the same half-day thought, so a
+  terrible wound weighed like a bruise, and treatment and tending never
+  eased what was felt.
+- Cause: `strain::step` added `Hurt` (-0.3 for half a day) when
+  `worst_wound() >= 0.3`: nothing under 0.3 was felt, nothing over it was felt
+  more, and a dressed, tended wound hurt as much as a raw one.
+- Fix: the hourly pass reads the body's one agreed pain, `Body::pain` with
+  treatment and tending (#1344), in three bands: `Hurt` (-0.3) from 0.15,
+  `InPain` (-0.5, "in great pain") from 0.4, `Agony` (-0.8, "in agony") from 0.7,
+  each lasting half a day. `InPain` and `Agony` are appended to `ThoughtKind`
+  (save order kept; `tools/enum_order.py` passes). The `Hurt` that fights and
+  strikes add directly is untouched. Guard test:
+  `strain::agony_weighs_more_than_a_graze` (a 0.8 bone break carries `Agony`, a
+  0.3 muscle cut `Hurt`, a 0.55 cut `InPain`, a dressed and tended 0.3 cut
+  nothing; agony weighs below -0.7).
+- This moves mood, and with it strain and breaks, for every wounded person, so
+  worlds with fights and injuries run differently from here. A wound of 0.3 on
+  skin (pain 0.18) is still felt; a 0.3 cut once dressed and tended is not.
+  The bands and weights are the ones the issue proposed.
+
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 
 A field, first shelter or sleeping place offered to volunteers can become

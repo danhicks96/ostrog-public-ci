@@ -1,6 +1,7 @@
 //! Phase 16 gates: stacked bad thoughts break a mind; grief lowers mood for a week;
 //! witnesses remember a break.
 
+use hf_sim::body::{Part, Tissue, Treatment, Wound, WoundKind};
 use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
 use hf_sim::mind::ThoughtKind;
@@ -207,5 +208,81 @@ fn break_is_remembered_by_witnesses() {
     assert!(
         witnesses >= 2,
         "people nearby saw it and remember who: {witnesses}"
+    );
+}
+
+fn wounded(part: Part, kind: WoundKind, tissue: Tissue, severity: f32) -> Wound {
+    Wound {
+        part,
+        kind,
+        severity,
+        bleeding: 0.0,
+        infected: false,
+        since: 0,
+        by: None,
+        tissue,
+        treated: None,
+        in_anger: false,
+    }
+}
+
+/// OST-477 (#197): pain weighs by its band, so a bad injury drags a person down and a graze
+/// does not. Pain below 0.15 is not felt, from 0.15 it is `Hurt`, from 0.4 `InPain`, from 0.7
+/// `Agony`, read from the body's one agreed pain after treatment and tending.
+#[test]
+fn agony_weighs_more_than_a_graze() {
+    let mut w = meadow(477);
+    let ids = w.found_party(4);
+    w.meta.tick = TICKS_PER_HOUR * 8 + 900;
+    let now = w.meta.tick;
+    let at: Vec<usize> = ids
+        .iter()
+        .map(|id| w.agents.iter().position(|a| a.id == *id).unwrap())
+        .collect();
+    for (k, wound) in [
+        wounded(Part::LEG_L, WoundKind::Break, Tissue::Bone, 0.8),
+        wounded(Part::ARM_L, WoundKind::Cut, Tissue::Muscle, 0.3),
+        wounded(Part::ARM_L, WoundKind::Cut, Tissue::Muscle, 0.3),
+        wounded(Part::ARM_L, WoundKind::Cut, Tissue::Muscle, 0.55),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let a = &mut w.agents[at[k]];
+        a.thoughts.list.clear();
+        a.body.wounds = vec![wound];
+        a.body.illness = None;
+    }
+    // The third has been dressed and tended: 0.3 x 0.6 x 0.7 is 0.13, under the 0.15 floor.
+    let i = at[2];
+    w.agents[i].body.wounds[0].treated = Some(Treatment::Dressed);
+    w.agents[i].tended_until = now + TICKS_PER_DAY;
+
+    hf_sim::systems::strain::step(&mut w);
+
+    let carries = |k: usize, t: ThoughtKind| w.agents[at[k]].thoughts.has(t);
+    assert!(carries(0, ThoughtKind::Agony), "a 0.8 bone break is agony");
+    assert!(!carries(0, ThoughtKind::Hurt) && !carries(0, ThoughtKind::InPain));
+    assert!(carries(1, ThoughtKind::Hurt), "a 0.3 muscle cut hurts");
+    assert!(!carries(1, ThoughtKind::Agony) && !carries(1, ThoughtKind::InPain));
+    for t in [ThoughtKind::Hurt, ThoughtKind::InPain, ThoughtKind::Agony] {
+        assert!(
+            !carries(2, t),
+            "a dressed, tended 0.3 cut is not felt: {t:?}"
+        );
+    }
+    assert!(
+        carries(3, ThoughtKind::InPain),
+        "a 0.55 muscle cut is in the middle band"
+    );
+    assert!(!carries(3, ThoughtKind::Hurt) && !carries(3, ThoughtKind::Agony));
+
+    let (agony, _) = ThoughtKind::Agony.shape();
+    let (in_pain, _) = ThoughtKind::InPain.shape();
+    let (hurt, _) = ThoughtKind::Hurt.shape();
+    assert!(agony < -0.7, "agony weighs {agony}");
+    assert!(
+        agony < in_pain && in_pain < hurt,
+        "the bands weigh more as they go up"
     );
 }

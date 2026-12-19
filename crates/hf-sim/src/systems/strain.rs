@@ -549,7 +549,15 @@ pub fn step(w: &mut World) {
         if a.needs.social < 0.2 && !a.activity.is_asleep() {
             a.thoughts.add(ThoughtKind::Lonely, tick, None);
         }
-        if a.body.worst_wound() >= 0.3 {
+        // OST-477: the body's one agreed pain (#1344), in bands, so a bad injury weighs more than
+        // a graze: from 0.15 `Hurt`, from 0.4 `InPain`, from 0.7 `Agony`. Treatment and tending
+        // ease it, so a dressed and tended small cut is not felt at all.
+        let pain = a.body.pain(tick, a.tended_until);
+        if pain >= 0.7 {
+            a.thoughts.add(ThoughtKind::Agony, tick, None);
+        } else if pain >= 0.4 {
+            a.thoughts.add(ThoughtKind::InPain, tick, None);
+        } else if pain >= 0.15 {
             a.thoughts.add(ThoughtKind::Hurt, tick, None);
         }
         if a.body.ill() >= 0.3 {

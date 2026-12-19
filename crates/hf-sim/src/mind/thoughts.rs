@@ -137,6 +137,11 @@ pub enum ThoughtKind {
     /// Appended (OST-534): a person's reaction on entering a ford.
     WadedCold,
     SplashedThrough,
+    /// Appended (OST-477): pain from 0.4 to 0.7, the middle band of the body's one agreed pain
+    /// (`strain::step`). `Hurt` is the lowest band and `Agony` the highest.
+    InPain,
+    /// Appended (OST-477): pain of 0.7 or more.
+    Agony,
 }
 
 impl ThoughtKind {
@@ -215,6 +220,8 @@ impl ThoughtKind {
             ThoughtKind::Stench => (-0.1, 0.25),
             ThoughtKind::WadedCold => (-0.1, 0.25),
             ThoughtKind::SplashedThrough => (0.1, 0.25),
+            ThoughtKind::InPain => (-0.5, 0.5),
+            ThoughtKind::Agony => (-0.8, 0.5),
         }
     }
     /// The everyday good things, which count for less the longer they go on (OST-210).
@@ -319,6 +326,8 @@ impl ThoughtKind {
             ThoughtKind::Stench => "a stench",
             ThoughtKind::WadedCold => "waded through cold water",
             ThoughtKind::SplashedThrough => "splashed through the ford",
+            ThoughtKind::InPain => "in great pain",
+            ThoughtKind::Agony => "in agony",
         }
     }
     /// The label with who the thought is about (OST-213): "quarrelled with Huflio", "grieving
