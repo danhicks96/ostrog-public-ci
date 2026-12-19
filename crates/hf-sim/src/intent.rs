@@ -40,6 +40,7 @@ pub enum Purpose {
     Observe,
     AnswerCry,
     GiveFood,
+    MendTool,
     /// Appended (OST-387): back for one's own treasure.
     Fetch,
 }
@@ -59,7 +60,8 @@ impl Target {
     pub fn personal(self) -> bool {
         matches!(
             self.purpose,
-            Purpose::Mend
+            Purpose::MendTool
+                | Purpose::Mend
                 | Purpose::Sweep
                 | Purpose::Study
                 | Purpose::Tend
@@ -77,6 +79,7 @@ impl Target {
             self.purpose,
             Purpose::Work
                 | Purpose::Study
+                | Purpose::MendTool
                 | Purpose::Mend
                 | Purpose::Sweep
                 | Purpose::Tend
@@ -449,7 +452,7 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
     let same = match current {
         A::Working { plan } => match target.purpose {
             P::Work => Some(plan.designation.0) == target.id,
-            P::Tend | P::Mend | P::Sweep | P::Study | P::Avenge | P::Respond => true,
+            P::Tend | P::MendTool | P::Mend | P::Sweep | P::Study | P::Avenge | P::Respond => true,
             _ => false,
         },
         A::Foraging { plant, .. } => {

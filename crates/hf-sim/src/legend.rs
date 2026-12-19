@@ -58,6 +58,9 @@ pub struct Story {
     /// Game a weapon brought down (C33).
     #[serde(default)]
     pub hunts: u32,
+    /// Repairs belong to the object across owners. They do not earn legendary deeds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub repairs: Vec<(u64, AgentId, String)>,
 }
 
 /// Kinds that get a story.
@@ -548,6 +551,34 @@ pub fn used(w: &mut World, i: usize, kind: crate::work::DesignationKind) {
     }
 }
 
+/// Check the held item itself. A cached wear value cannot identify the object.
+pub(crate) fn can_mend(w: &World, a: &crate::agents::Agent, id: ItemId) -> bool {
+    a.tool == Some(id)
+        && w.items.iter().any(|it| {
+            it.id == id
+                && it.kind == ItemKind::Tool
+                && it.place == ItemPlace::Held(a.id)
+                && it
+                    .story
+                    .as_ref()
+                    .is_some_and(|s| s.wear > 0. && s.wear < 0.35 && s.repairs.len() < 3)
+        })
+}
+pub(crate) fn mend(w: &mut World, i: usize, id: ItemId) {
+    let a = &mut w.agents[i];
+    let Some(s) = w
+        .items
+        .iter_mut()
+        .find(|it| it.id == id)
+        .and_then(|it| it.story.as_mut())
+    else {
+        return;
+    };
+    s.wear = (s.wear + 0.4).min(0.9);
+    s.repairs.push((w.meta.tick, a.id, a.name.clone()));
+    a.tool_wear = s.wear;
+}
+
 /// The tool in agent `i`'s hand wears by `by`; returns false if it broke.
 pub fn wear(w: &mut World, i: usize, by: f32) -> bool {
     let Some(id) = w.agents[i].tool else {
@@ -618,7 +649,13 @@ fn history(w: &World, _k: &ItemKind, s: &Story) -> String {
         Some(_) => format!("{} made it in {}", s.maker_name, when(w, s.made)),
         None => String::new(),
     };
-    let deeds: Vec<&str> = s.deeds.iter().map(|d| d.1.as_str()).collect();
+    let mut deeds: Vec<&str> = s.deeds.iter().map(|d| d.1.as_str()).collect();
+    let repairs: Vec<_> = s
+        .repairs
+        .iter()
+        .map(|(tick, _, name)| format!("was mended by {name} in {}", when(w, *tick)))
+        .collect();
+    deeds.extend(repairs.iter().map(String::as_str));
     let did = match deeds.len() {
         0 => String::new(),
         1 => format!("it {}", deeds[0]),

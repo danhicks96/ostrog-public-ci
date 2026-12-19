@@ -8,7 +8,7 @@ use crate::items::{ItemKind, ItemPlace};
 use crate::mind::{Activity, MemKind, Skill, Subject};
 use crate::plants::{Plant, PlantKind};
 use crate::structures::{Structure, StructureKind};
-use crate::work::{DesignationId, DesignationKind, Step};
+use crate::work::{DesignationId, DesignationKind, ResKey, Step};
 use crate::world::{Material, Shape, Tile, TileFlags};
 use crate::world_state::World;
 
@@ -591,6 +591,20 @@ pub fn run(w: &mut World, i: usize) -> bool {
             ) && !near3(here, dpos)
             {
                 return abort(w, i, "not at the site");
+            }
+            if let DesignationKind::MendTool(id) = w.designations[dix].kind {
+                let a = &w.agents[i];
+                if here.z != dpos.z
+                    || w.designations[dix].owner != Some(who)
+                    || !crate::legend::can_mend(w, a, id)
+                    || crate::work::planner::repair_bench(w, a, dpos) != station
+                    || station
+                        .is_none_or(|sid| w.reservations.holder(ResKey::Station(sid)) != Some(who))
+                    || w.reservations.holder(ResKey::Item(id)) != Some(who)
+                {
+                    w.designations[dix].done = true;
+                    return finish_failure(w, i, "the tool or workbench is unavailable");
+                }
             }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
@@ -1500,6 +1514,7 @@ fn apply_effect(
                 achieved = novel.is_some_and(|t| w.agents[i].techniques.knows(t));
             }
         }
+        DesignationKind::MendTool(id) => crate::legend::mend(w, i, id),
         DesignationKind::Mend(sid) => {
             // The plank is worked in and the thing is sound again (OST-308).
             if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
