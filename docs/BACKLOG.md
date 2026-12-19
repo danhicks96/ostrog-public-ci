@@ -3482,7 +3482,7 @@ Part of OST-141. Tracking issue: [#61](https://github.com/danhicks96/ostrog-publ
 
 ### OST-145 · A colonist who lived thirty years in the valley has no page in Legends
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-141. DF's historical figure page is a life, its kin and its deeds, all linked. Tracking issue: [#62](https://github.com/danhicks96/ostrog-public-ci/issues/62).
 
