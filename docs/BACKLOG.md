@@ -5861,11 +5861,13 @@ Inner life: a related item will claim "grief lasts"; they need the same scene an
 
 ### OST-1502 · Let players choose the simulation worker count
 
-**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Priority:** High · **Milestone:** Performance release · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Add a machine-local Performance setting for simulation workers. Keep Auto at the existing policy until repeatable results support a change. Offer a validated manual override, show the active count and any change pending a full game restart, and keep this setting out of world saves.
 
 **Acceptance:** Verify the setting in a real client across restart, including invalid and older preferences, and preserve the existing headless workflow. Compare fixed-tick runs across worker counts on small and busy colonies; equal ticks must produce equal world digests. Report single-world speed, separately from throughput across independent worlds.
+
+**Released 19 December.** Needs a real game client on a machine with several cores to check the setting across restarts and with older preferences. The headless half (fixed-tick runs at several worker counts with equal world digests, and single-world speed reported apart from throughput across independent worlds) needs no client and can be taken as its own slice.
 
 ### OST-1503 · Keep the colony watchable when the window loses focus
 
