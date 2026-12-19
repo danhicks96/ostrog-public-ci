@@ -62,7 +62,10 @@ pub fn step(w: &mut World) {
     }
     let mut ds = std::mem::take(&mut w.designations);
     let gone = crate::work::split_off(&mut ds, |d| {
-        let stale_haul = d.kind == DesignationKind::Haul && !ground.contains(&d.pos);
+        // The source vanishes on pickup. A midden trip still owns the lot in hand.
+        let stale_haul = d.kind == DesignationKind::Haul
+            && !ground.contains(&d.pos)
+            && !super::midden::carrying(w, d);
         let stale_animal = matches!(
             d.kind,
             DesignationKind::Hunt(id) | DesignationKind::Tame(id) if !living.contains(&id)
@@ -349,6 +352,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .filter_map(|it| match it.place {
                 ItemPlace::Ground(p)
                     if local(p)
+                        && !super::midden::discarded(w, it, p)
                         && !stock_tiles.contains(&p)
                         && !site_tile(w, p)
                         && !out_of_reach(w, p)

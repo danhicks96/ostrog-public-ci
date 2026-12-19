@@ -1,5 +1,29 @@
 # Fix log
 
+## 2026-12-19 — Carry spoiled food away from drinking water (OST-541, #532)
+
+An orderly adult who is free to consider chores can carry a known, visible
+lot at rot 0.6 or above away from water or out of a known stockpile. The
+ordinary sweeping coefficient competes with the other activities. The
+resident leases the lot and drop tile, walks both legs and sets down the
+actual portion picked up. The community remembers a midden only after a
+successful delivery. A changed waterline or lost load can still stop it.
+
+The midden search stays on the home surface level within 24 tiles of home.
+A site must be reachable, outside, at least six tiles from home and hearths,
+and at least eight from nearby water. Spoilage continues. Ordinary hauls
+leave the spoiled lot there. Cleanup does not clear a water tile directly.
+The new plan step and intention are appended. Older communities begin with
+no midden.
+
+On ca0f2763 the staged pond in chores::rotten_food_is_carried_away_from_the_pond
+was foul for 24 hours on each of two days for each seed 1–4. With cleanup,
+the first day still had 24 foul hours on every seed. The second had 0, 2,
+0 and 2 hours respectively. The original five berries arrived after 36,
+2484, 36 and 36 ticks. Each pond was clear 24 hours after delivery.
+These are hourly samples of one initially fouled tile per staged map with
+automatic work posting off, not estimates for ordinary colonies.
+
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 
 A field, first shelter or sleeping place offered to volunteers can become

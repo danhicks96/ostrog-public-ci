@@ -121,7 +121,7 @@ fn find_known_item(
 
 // Physical admission is the same as movement's. Never use it to
 // discover a stack or redirect the traveller to its live position.
-fn pickup_possible(w: &World, a: &crate::agents::Agent, pos: TilePos) -> bool {
+pub(crate) fn pickup_possible(w: &World, a: &crate::agents::Agent, pos: TilePos) -> bool {
     w.policy.version < 3
         || !w.policy.learning
         || (!crate::experience::avoiding(w, a, pos)
@@ -280,10 +280,10 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     match d.kind {
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
-            let mut stacks = w
-                .items
-                .iter()
-                .filter(|it| it.place == ItemPlace::Ground(d.pos));
+            let mut stacks = w.items.iter().filter(|it| {
+                it.place == ItemPlace::Ground(d.pos)
+                    && !crate::systems::midden::discarded(w, it, d.pos)
+            });
             let (it, target) = if w.policy.version >= 4 {
                 stacks.find_map(|it| {
                     if !w.reservations.is_free_for(ResKey::Item(it.id), who) {

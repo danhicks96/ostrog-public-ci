@@ -20,6 +20,7 @@ pub mod hazards; //  fire, flood, cold
 pub mod health; //   wounds, bleeding, infection, illness, ailments (hourly/daily)
 pub mod learn; //    watching a technique work teaches it
 pub mod life; //     pairing, births, aging, death
+pub(crate) mod midden;
 pub mod moods; //    fey moods: an artisan taken by a work, for a recorded cause
 pub mod movement; // agents follow their paths, one tile per step cost
 pub mod moving; // moving camp, and the end of a community (C60)
