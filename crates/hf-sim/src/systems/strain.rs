@@ -152,6 +152,34 @@ pub fn observe(w: &mut World) {
                     }
                 }
             }
+            // OST-502: a partner, parent or child carried off is grieved as a person, whether
+            // or not the kin saw it; no memory is laid on a camp they never saw (rule 8).
+            // `step` keeps the thought while they are held.
+            EventKind::Captured { agent, .. } => {
+                for k in captive_kin(w, *agent) {
+                    if let Some(a) = w.agents.iter_mut().find(|a| a.id == k && a.alive) {
+                        keep_taken(a, *agent, tick, src);
+                    }
+                }
+            }
+            // OST-502: the captive is let go and walks home; each returned captive clears only
+            // their own `Taken`, and kin with no one else still held are relieved.
+            EventKind::Returned { agent, .. } => {
+                let still_held = w
+                    .overworld
+                    .sites
+                    .iter()
+                    .any(|s| s.captives.iter().any(|(id, _)| id != agent));
+                for a in w.agents.iter_mut().filter(|a| a.alive) {
+                    if !a.thoughts.has_about(ThoughtKind::Taken, Some(*agent), tick) {
+                        continue;
+                    }
+                    a.thoughts.drop_about(ThoughtKind::Taken, Some(*agent));
+                    if !still_held || !a.thoughts.has(ThoughtKind::Taken) {
+                        a.thoughts.add(ThoughtKind::Relieved, tick, src);
+                    }
+                }
+            }
             EventKind::Died { agent, .. } => {
                 // Kin grieve; those who saw it carry it a while.
                 let dead = w.agents.iter().find(|a| a.id == *agent).cloned();
@@ -333,6 +361,39 @@ pub(crate) fn loved_by(w: &World, who: AgentId) -> Vec<(AgentId, f32, bool)> {
     out
 }
 
+/// OST-502: the living partner, parents and children of `who` on the map, looked up whether
+/// `who` is still here or already carried off into `overworld.away`.
+fn captive_kin(w: &World, who: AgentId) -> Vec<AgentId> {
+    let Some(c) = w
+        .agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .find(|a| a.id == who)
+    else {
+        return Vec::new();
+    };
+    let mut kin: Vec<AgentId> = Vec::new();
+    kin.extend(c.partner);
+    kin.extend(c.mother);
+    kin.extend(c.father);
+    kin.extend(c.children.iter().copied());
+    kin.sort();
+    kin.dedup();
+    kin.retain(|k| *k != who && w.agents.iter().any(|a| a.id == *k && a.alive));
+    kin
+}
+
+/// OST-502: `a` holds `Taken` about `captive`, refreshed without moving its onset `since`.
+fn keep_taken(a: &mut Agent, captive: AgentId, tick: u64, src: Option<EventId>) {
+    if !a
+        .thoughts
+        .refresh_about(ThoughtKind::Taken, Some(captive), tick, src)
+    {
+        a.thoughts
+            .add_about(ThoughtKind::Taken, Some(captive), tick, src);
+    }
+}
+
 /// How far from a community's home its table can stand and still count as theirs (OST-313).
 pub const TABLE_REACH: i32 = 40;
 
@@ -510,6 +571,24 @@ pub fn step(w: &mut World) {
         return;
     }
     let seed = w.meta.seed;
+    // OST-502: a captive's kin hold `Taken` while they are away. Held thoughts are kept fresh
+    // hourly; once a day, kin back from a journey, or a valley loaded from a save from before
+    // `Taken`, take it up for anyone still held.
+    let captives: std::collections::BTreeSet<AgentId> = w
+        .overworld
+        .sites
+        .iter()
+        .flat_map(|s| s.captives.iter().map(|(id, _)| *id))
+        .collect();
+    let new_taken: Vec<(AgentId, Vec<AgentId>)> =
+        if !captives.is_empty() && tick % TICKS_PER_DAY == 6 * TICKS_PER_HOUR + 900 {
+            captives
+                .iter()
+                .map(|&id| (id, captive_kin(w, id)))
+                .collect()
+        } else {
+            Vec::new()
+        };
     let n = w.agents.len();
     let mut breaks: Vec<usize> = Vec::new();
     for i in 0..n {
@@ -536,6 +615,28 @@ pub fn step(w: &mut World) {
                 })
         };
         let a = &mut w.agents[i];
+        if a.thoughts.has(ThoughtKind::Taken) {
+            let grieving: Vec<AgentId> = a
+                .thoughts
+                .list
+                .iter()
+                .filter(|t| t.kind == ThoughtKind::Taken && t.live(tick))
+                .filter_map(|t| t.about)
+                .collect();
+            for c in grieving {
+                if captives.contains(&c) {
+                    a.thoughts
+                        .refresh_about(ThoughtKind::Taken, Some(c), tick, None);
+                } else {
+                    a.thoughts.drop_about(ThoughtKind::Taken, Some(c));
+                }
+            }
+        }
+        for (c, kin) in &new_taken {
+            if kin.contains(&a.id) {
+                keep_taken(a, *c, tick, None);
+            }
+        }
         a.thoughts.prune(tick);
         if a.needs.hunger < 0.2 {
             a.thoughts.add(ThoughtKind::Hungry, tick, None);
