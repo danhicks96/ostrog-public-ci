@@ -1383,7 +1383,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4489 strings (click to open)</summary>
+<details><summary>4501 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4612,9 +4612,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/away.rs:196 | ; back in {back} days |
 | view/away.rs:199 | away at {there} |
 | view/away.rs:205 | , {f} |
-| view/biography.rs:143 |  (+{count} more {} of this kind{}) |
-| view/biography.rs:144 | entry |
-| view/biography.rs:144 | entries |
+| view/biography.rs:27 | Still living. |
+| view/biography.rs:168 |  (+{count} more {} of this kind{}) |
+| view/biography.rs:169 | entry |
+| view/biography.rs:169 | entries |
+| view/biography.rs:322 | {label} · {} |
+| view/biography.rs:335 | {} · Died |
+| view/biography.rs:358 | {} · Still living |
+| view/biography.rs:393 | A trouble |
+| view/biography.rs:394 | A role |
+| view/biography.rs:395 | A loss |
+| view/biography.rs:396 | A child |
+| view/biography.rs:397 | Paired |
+| view/biography.rs:399 | Died |
+| view/biography.rs:413 | Arrived |
+| view/biography.rs:420 | Born |
 | view/block.rs:45 | Outside the region ({}, {}, z{}) |
 | view/block.rs:66 | {} · deposited {minutes} min ago |
 | view/block.rs:69 | mud tracked indoors |

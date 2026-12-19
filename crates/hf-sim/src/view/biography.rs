@@ -3,19 +3,28 @@
 //! keeps the rows that make a life: everything Notable or above, plus the few minor kinds
 //! that mark one (the first of each role taken, a craft learned, a ring given). Every line is
 //! narrated from a recorded `real_history` row, never invented (D9).
+//!
+//! OST-138: `chapters` groups those lines by valley year (`history::Era::year`), each headed by
+//! the year's biggest recorded change; the last chapter ends with the death and its rite's
+//! outcome, or "Still living." while no death is recorded. See `docs/REFERENCE.md` ("A life
+//! story in chapters").
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
+use rusqlite::OptionalExtension;
 
 use crate::agents::Parted;
 use crate::chronicle::Chronicle;
 use crate::events::{Event, EventKind, Severity};
 use crate::ids::AgentId;
+use crate::time::TICKS_PER_YEAR;
 use crate::view::fold;
 use crate::world_state::World;
 
 const PAGE_LINES: usize = 60;
+const STILL_LIVING: &str = "Still living.";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct BioLine {
@@ -26,6 +35,22 @@ pub struct BioLine {
     /// Other representative rows summarized here in a long life. Their full
     /// entries remain in History.
     pub related_history_ids: Vec<i64>,
+}
+
+/// One valley year of a life story (OST-138), headed by the year's biggest recorded change.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Chapter {
+    /// Valley year, as `history::Era::year` counts it: 0 is Year 1, -1 the year before the portal.
+    pub year: i64,
+    /// "<year label> · <heading>" (for example "Year 2 · Paired"), or just "<year label>" when
+    /// the year's lines hold no milestone.
+    pub title: String,
+    /// This chapter's lines, oldest first. A dead person's last chapter holds their whole death
+    /// year and every line recorded after it (the rite and its outcome), even across New Year.
+    pub lines: Vec<BioLine>,
+    /// `Some("Still living.")` on the last chapter while neither the record nor the world holds
+    /// a death for the person; `None` once a death is recorded (or if the death row is missing).
+    pub closing: Option<&'static str>,
 }
 
 /// The story of `agent`, oldest first: rows of Notable severity or above, plus the first
@@ -225,4 +250,258 @@ fn partner_deaths(
         }
     }
     Ok(lost)
+}
+
+/// `biography` grouped into titled chapters in life order (OST-138).
+pub fn life_chapters(w: &World, c: &Chronicle, agent: AgentId) -> Result<Vec<Chapter>> {
+    let lines = biography(w, c, agent)?;
+    chapters(&lines, w, c, agent)
+}
+
+/// Candidate chapter heading order: heaviest rank first (`Reverse`), then earliest `(tick, id)`.
+type TitleKey = (Reverse<u8>, u64, i64);
+
+/// Group biography `lines` by valley year, oldest year first, each headed by its biggest
+/// recorded change (OST-138).
+///
+/// Title rule, heaviest first: their own death ("Died"), their arrival or birth ("Arrived" /
+/// "Born"), a pairing ("Paired"), a child born to or fostered by them ("A child"), a partner's
+/// recorded death ("A loss"), their first taking up a role ("A role"), a personal trouble
+/// ("A trouble"). A tie goes to the earliest row; a year with lines but no milestone keeps the
+/// plain year label ("Year 3"). Their whole death year and every line after it close the final
+/// chapter, so earlier events in the year of death and a rite held after New Year still close
+/// the death chapter. Missing or unreadable rows never invent a heading.
+pub fn chapters(
+    lines: &[BioLine],
+    w: &World,
+    c: &Chronicle,
+    agent: AgentId,
+) -> Result<Vec<Chapter>> {
+    let mut st = c
+        .conn
+        .prepare_cached("SELECT detail FROM real_history WHERE id = ?1")?;
+    let mut ordered: Vec<(&BioLine, i64, Option<Heading>)> = Vec::with_capacity(lines.len());
+    for line in lines {
+        let heading = st
+            .query_row([line.history_id], |r| r.get::<_, String>(0))
+            .optional()?
+            .and_then(|detail| {
+                crate::view::history::event_from_row(line.history_id, line.tick, &detail)
+            })
+            .and_then(|e| heading_of(&e.kind, agent));
+        ordered.push((line, valley_year(w.meta.epoch, line.tick), heading));
+    }
+    ordered.sort_unstable_by_key(|(line, _, _)| (line.tick, line.history_id));
+
+    let death_year = ordered
+        .iter()
+        .find(|(_, _, h)| *h == Some(Heading::Died))
+        .map(|(_, year, _)| *year);
+    let mut out: Vec<Chapter> = Vec::new();
+    let mut i = 0;
+    while i < ordered.len() {
+        let year = ordered[i].1;
+        if Some(year) == death_year {
+            break;
+        }
+        let mut best: Option<(TitleKey, Heading)> = None;
+        let mut chapter_lines = Vec::new();
+        while i < ordered.len() && ordered[i].1 == year {
+            let (line, _, heading) = ordered[i];
+            if let Some(h) = heading {
+                let key = (Reverse(h.rank()), line.tick, line.history_id);
+                if best.as_ref().is_none_or(|(k, _)| key < *k) {
+                    best = Some((key, h));
+                }
+            }
+            chapter_lines.push(line.clone());
+            i += 1;
+        }
+        let label = crate::view::history::era_label(year);
+        let title = match best {
+            Some((_, h)) => format!("{label} · {}", h.label()),
+            None => label,
+        };
+        out.push(Chapter {
+            year,
+            title,
+            lines: chapter_lines,
+            closing: None,
+        });
+    }
+    if let Some(year) = death_year {
+        out.push(Chapter {
+            year,
+            title: format!("{} · Died", crate::view::history::era_label(year)),
+            lines: ordered[i..]
+                .iter()
+                .map(|(line, _, _)| (*line).clone())
+                .collect(),
+            closing: None,
+        });
+        return Ok(out);
+    }
+
+    let known_dead = w
+        .agents
+        .iter()
+        .chain(&w.overworld.away)
+        .find(|a| a.id == agent)
+        .is_some_and(|a| !a.alive);
+    if !known_dead {
+        if let Some(last) = out.last_mut() {
+            last.closing = Some(STILL_LIVING);
+        } else {
+            let year = (w.since_arrival() / TICKS_PER_YEAR) as i64;
+            out.push(Chapter {
+                year,
+                title: format!("{} · Still living", crate::view::history::era_label(year)),
+                lines: Vec::new(),
+                closing: Some(STILL_LIVING),
+            });
+        }
+    }
+    Ok(out)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Heading {
+    Trouble,
+    Role,
+    Loss,
+    Child,
+    Paired,
+    Origin(&'static str),
+    Died,
+}
+
+impl Heading {
+    fn rank(self) -> u8 {
+        match self {
+            Heading::Trouble => 1,
+            Heading::Role => 2,
+            Heading::Loss => 3,
+            Heading::Child => 4,
+            Heading::Paired => 5,
+            Heading::Origin(_) => 6,
+            Heading::Died => 7,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Heading::Trouble => "A trouble",
+            Heading::Role => "A role",
+            Heading::Loss => "A loss",
+            Heading::Child => "A child",
+            Heading::Paired => "Paired",
+            Heading::Origin(word) => word,
+            Heading::Died => "Died",
+        }
+    }
+}
+
+fn heading_of(kind: &EventKind, agent: AgentId) -> Option<Heading> {
+    use EventKind as K;
+    match kind {
+        K::Died { agent: who, .. } => Some(if *who == agent {
+            Heading::Died
+        } else {
+            // `biography` admits another person's death only for a partner who died with them.
+            Heading::Loss
+        }),
+        K::Arrived { agent: who, .. } if *who == agent => Some(Heading::Origin("Arrived")),
+        K::Born {
+            agent: who,
+            mother,
+            father,
+        } => {
+            if *who == agent {
+                Some(Heading::Origin("Born"))
+            } else if *mother == agent || *father == Some(agent) {
+                Some(Heading::Child)
+            } else {
+                None
+            }
+        }
+        K::Fostered { child, by, .. } if *by == agent && *child != agent => Some(Heading::Child),
+        K::Paired { a, b } if *a == agent || *b == agent => Some(Heading::Paired),
+        K::RoleTaken { agent: who, .. } if *who == agent => Some(Heading::Role),
+        k if is_trouble(k, agent) => Some(Heading::Trouble),
+        _ => None,
+    }
+}
+
+fn is_trouble(kind: &EventKind, agent: AgentId) -> bool {
+    use EventKind as K;
+    match kind {
+        K::Starving { agent: who }
+        | K::Parched { agent: who }
+        | K::Exhausted { agent: who }
+        | K::Wounded { agent: who, .. }
+        | K::FellIll { agent: who, .. }
+        | K::Ailing { agent: who, .. }
+        | K::Broke { agent: who, .. }
+        | K::PlanFailed { agent: who, .. }
+        | K::Captured { agent: who, .. }
+        | K::Held { agent: who }
+        | K::Exiled { agent: who, .. }
+        | K::Left { agent: who }
+        | K::TurnedAway { agent: who, .. }
+        | K::WouldNotStay { agent: who, .. }
+        | K::Cursed { agent: who, .. }
+        | K::Missing { agent: who }
+        | K::TurnedToStone { agent: who, .. }
+        | K::Possessed { agent: who, .. }
+        | K::ToolBroke { agent: who, .. }
+        | K::LimbTaken { agent: who, .. }
+        | K::CaveIn { agent: who, .. }
+        | K::VerminBite { agent: who, .. }
+        | K::Festered { agent: who, .. }
+        | K::Weakened { agent: who, .. }
+        | K::SickenedWeak { agent: who, .. }
+        | K::WoundFestered { agent: who, .. }
+        | K::TakenBelow { agent: who, .. }
+        | K::Maiming { agent: who, .. }
+        | K::WentThroughIce { agent: who, .. }
+        | K::CameToFear { agent: who, .. }
+        | K::Torn { agent: who, .. }
+        | K::Restless { agent: who }
+        | K::LeftUnrested { agent: who, .. }
+        | K::CraftTried {
+            agent: who,
+            success: false,
+            ..
+        } => *who == agent,
+        K::Attacked { agent: who, .. }
+        | K::Suspected { of: who, .. }
+        | K::WidelySuspected { of: who, .. }
+        | K::Accused { of: who, .. }
+        | K::Judged { of: who, .. }
+        | K::Bitten { of: who, .. }
+        | K::GhostSeen { of: who, .. }
+        | K::Killing { agent: who, .. }
+        | K::SocietyFormed { against: who, .. }
+        | K::DeepPact { against: who, .. }
+        | K::LetIn { against: who, .. }
+        | K::SocietyExposed { against: who, .. }
+        | K::MeetingSeen { against: who, .. } => *who == agent,
+        K::Quarrelled { a, b } | K::Fought { a, b } | K::Feud { a, b } => {
+            *a == agent || *b == agent
+        }
+        K::Collapse { by, hurt, .. } => *by == agent || hurt.contains(&agent),
+        K::RoofFell { hurt, .. } | K::UpperFloorFell { hurt, .. } => hurt.contains(&agent),
+        _ => false,
+    }
+}
+
+/// The valley year of `tick`, matching `history::eras`: 0 is Year 1; below the epoch,
+/// -1 - n is n whole years before the portal.
+fn valley_year(epoch: u64, tick: u64) -> i64 {
+    if tick < epoch {
+        let back = (epoch - tick) / TICKS_PER_YEAR;
+        -1 - back.min((i64::MAX - 1) as u64) as i64
+    } else {
+        ((tick - epoch) / TICKS_PER_YEAR).min(i64::MAX as u64) as i64
+    }
 }
