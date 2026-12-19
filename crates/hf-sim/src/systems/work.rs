@@ -295,14 +295,14 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     flood_ticks: w.items[ix].flood_ticks,
                     kept_by: None,
                 });
-                // The lease stays on the source. The completed pickup records the actual
-                // piece in hand, even if the remaining stack disappears before cooking.
-                if w.designations[dix].kind == DesignationKind::Cook {
-                    if let Activity::Working { plan } = &mut w.agents[i].activity {
-                        plan.steps[plan.cursor] = Step::PickUp {
-                            item: nid,
-                            count: take,
-                        };
+                // The lease covered the source stack; the carried split is ours by possession.
+                // OST-1547: the plan's PickUp step now names the carried split (same fields,
+                // no save-schema change), so a later DropAt — even after a reload — drops
+                // this lot and not another stack of the kind.
+                if let Activity::Working { plan } = &mut w.agents[i].activity {
+                    let cur = plan.cursor;
+                    if let Some(Step::PickUp { item, .. }) = plan.steps.get_mut(cur) {
+                        *item = nid;
                     }
                 }
             }
@@ -314,12 +314,50 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if !near3(here, to) {
                 return abort(w, i, "not at the drop point");
             }
-            let Some(ix) = w
-                .items
-                .iter()
-                .position(|it| it.place == ItemPlace::Carried(who) && it.kind == kind)
-            else {
-                return abort(w, i, "nothing carried");
+            // OST-1547: drop the lot this plan picked up, not whichever stack of the kind
+            // happens to sit first in the inventory. A plan with no pickup step recorded (an
+            // old save or a hand-built plan) may use its carried load only when that load is
+            // unambiguous: one stack of the kind, and for a site one the order will take.
+            let picked = match &w.agents[i].activity {
+                Activity::Working { plan } => plan.steps[..plan.cursor.min(plan.steps.len())]
+                    .iter()
+                    .rev()
+                    .find_map(|s| match s {
+                        Step::PickUp { item, .. } => Some(*item),
+                        _ => None,
+                    }),
+                _ => None,
+            };
+            let carried: Vec<usize> = (0..w.items.len())
+                .filter(|&ix| {
+                    w.items[ix].place == ItemPlace::Carried(who) && w.items[ix].kind == kind
+                })
+                .collect();
+            let ix = if let Some(id) = picked {
+                // The plan names its lot (a whole stack or a split); if it is gone or has
+                // left the hand, never substitute unrelated cargo of the same kind.
+                match carried.iter().copied().find(|&ix| w.items[ix].id == id) {
+                    Some(ix) => ix,
+                    None => return abort(w, i, "the picked-up load is gone"),
+                }
+            } else {
+                let mut choices = carried.clone();
+                if let Some(site) = for_site {
+                    if let Some(d) = w.designations.iter().find(|d| d.id == site && !d.done) {
+                        choices.retain(|&ix| {
+                            let m = w.items[ix].material;
+                            d.requirements
+                                .iter()
+                                .any(|r| r.kind == kind && r.accepts(m) && r.delivered < r.needed)
+                        });
+                    }
+                }
+                match choices.as_slice() {
+                    [one] => *one,
+                    [] if carried.is_empty() => return abort(w, i, "nothing carried"),
+                    [] => return abort(w, i, "no carried load will do"),
+                    _ => return abort(w, i, "cannot tell which carried load to drop"),
+                }
             };
             match for_site {
                 Some(site) => {
@@ -346,17 +384,24 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         delivered = n.min(r.needed - r.delivered);
                         r.deliver(material, delivered, quality);
                     }
-                    if delivered > 0 {
-                        crate::vocation::credit(w, i, crate::vocation::Trade::Porter);
+                    if delivered == 0 {
+                        // OST-1547: the site took none of this lot: no delivery progress, no
+                        // haul-success record, no porter credit. Set the rejected lot down so it
+                        // can be reused or put away later; unrelated cargo stays in hand. The
+                        // failure itself completes as usual (intent, work log, designation
+                        // setback, reservation release) via `finish_failure`.
+                        w.items[ix].place = ItemPlace::Ground(here);
+                        return finish_failure(w, i, "the site takes none of this load");
                     }
-                    if delivered > 0 && w.policy.intentions {
+                    crate::vocation::credit(w, i, crate::vocation::Trade::Porter);
+                    if w.policy.intentions {
                         if let Some(t) = &mut w.agents[i].intent.active {
                             t.last_progress = tick;
                             t.failures = 0;
                             t.obstacle = None;
                         }
                     }
-                    if first_stone && delivered > 0 {
+                    if first_stone {
                         crate::tiers::worked(w, dx, material);
                     }
                     // Delivered units are consumed into the site (the build will create the structure).
@@ -978,6 +1023,21 @@ fn finish(w: &mut World, i: usize) -> bool {
 }
 
 fn abort(w: &mut World, i: usize, reason: &str) -> bool {
+    // Put down anything carried so nothing vanishes.
+    let here = w.agents[i].pos;
+    let who = w.agents[i].id;
+    for it in w.items.iter_mut() {
+        if it.place == ItemPlace::Carried(who) && !it.kind.is_food() {
+            it.place = ItemPlace::Ground(here);
+        }
+    }
+    finish_failure(w, i, reason)
+}
+
+/// Everything `abort` does once carried cargo is handled. OST-1547: a bench
+/// that takes none of the load has set the rejected lot down itself before
+/// calling this, so unrelated cargo stays in hand instead of going down too.
+fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
     use crate::intent::Outcome;
     let outcome = match reason {
         "cannot reach" | "cannot reach the prey" | "path blocked" => {
@@ -993,17 +1053,11 @@ fn abort(w: &mut World, i: usize, reason: &str) -> bool {
     };
     crate::intent::failed(w, i, outcome);
     let who = w.agents[i].id;
+    let here = w.agents[i].pos;
     let (label, did) = match &w.agents[i].activity {
         Activity::Working { plan } => (plan.label.clone(), Some(plan.designation)),
         _ => (String::new(), None),
     };
-    // Put down anything carried so nothing vanishes.
-    let here = w.agents[i].pos;
-    for it in w.items.iter_mut() {
-        if it.place == ItemPlace::Carried(who) && !it.kind.is_food() {
-            it.place = ItemPlace::Ground(here);
-        }
-    }
     if let Some(did) = did {
         crate::debuglog::work(w, i, did, "failed", reason);
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {

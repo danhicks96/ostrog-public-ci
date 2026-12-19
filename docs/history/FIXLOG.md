@@ -451,6 +451,42 @@ recovered.
 `a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure` puts
 a later event into the chronicle ahead of time, so the tick that records it
 fails. The host and client wiring needs Godot and has no test of its own.
+## 2026-12-16 — Deliver the lot a bench ordered (OST-1547)
+
+A carrier could reach a bench holding a different load than the one the plan
+picked up. A pickup that split a ground stack left the plan naming the old stack,
+so a later drop — even across a save and reload — could deliver whichever stack
+of the kind sat first in the pack. The plan now names the lot it picked up,
+including a split, so the drop delivers that lot and nothing else. A plan with no
+recorded pickup step, from an old save, uses its carried load only when that load
+is unambiguous: one stack of the kind, and for a site one the order will take. It
+never guesses between same-kind stacks.
+
+When the bench takes none of the load, the failure completes as usual but records
+no haul, consumes nothing, and awards no progress or credit. The rejected lot is
+set down where it can be reused or put away, and unrelated cargo stays in the
+carrier's hands. The regressions in `qa_1021.rs` cover the picked stack across
+splits and save/reload, zero accepted units with a later valid action, legacy
+plans without a pickup, a lost picked load, and unrelated cargo still carried
+after rejection.
+
+Test follow-up after rebasing onto main: `tests/building.rs::a_house_goes_up_in_stages`
+and `a_fallen_roof_is_mended` now give the first roof 12 days, not 8, as in `463749b1`.
+Delivering the picked-up lot changes what a hauler already carrying foraged food puts
+into the store (the hauled lot, not the snack in hand), which shifts seed 7's course:
+its first house roofs at day 8.08, just past the old cutoff (seeds 3 and 11 roof at
+days 5.3 and 3.3). No drop misfired and the remaining roof orders stayed plannable;
+blocking roof orders still fails `a_house_goes_up_in_stages`, and every stage, open-sky
+and note assertion is unchanged. `tests/pacing.rs::hask_presses_plenty_and_lets_go_of_the_broken`
+now runs a pool of four seeds (3, 7, 19, 29) through `each_seed`, as
+`troubles_overlap_and_then_ease` does: one untreated flux from foul water can hold
+`plenty` off for a whole window on a single seed. After merging OST-210 (routine good
+thoughts wearing off in mood), the plenty window is 16 days, not 12 (as in `74c26513`):
+habituation delays when strain falls under 0.3, and on seed 29 three one-person
+look-alike poisonings (#286, counted by `deity::notice`'s `sick == 0` though
+`arcs::troubles` excludes them) reset `plenty_days` before the fed, healthy valley
+(strain ~0.21) first presses on day 15. Every seed in the pool must still be pressed
+in plenty within 16 days and let go of within 5 days of breaking.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
