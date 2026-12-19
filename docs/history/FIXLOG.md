@@ -392,6 +392,23 @@ for the arms system to take up.
 Guards: `tests/masterworks.rs::a_fey_figure_of_a_lost_child_stays_with_its_maker`
 and `tests/masterworks.rs::a_figure_of_kin_who_died_here_keeps_their_name`,
 both verified to fail before the change.
+## 2026-12-18 — Getting clear of a fire, or being burned by it, teaches a lesson (OST-474, #192)
+
+A personal Fire problem never resolved: `reaction_step` worked out safety for
+flooding and dangerous water only, so fleeing a fire or fighting it left no
+attempt or outcome to learn from. Choosing `Goal::Flee` or `Goal::Respond` for
+a fire now records a reaction attempt (`ReactionKind::Flee` or `Other`) against
+the open Fire problem the person holds, naming their destination or the fire
+tile. Fleeing resolves as `Safety` once no fire is within three tiles (four
+tiles clear); responding resolves as `Safety` once the fire they went to is
+out, stays pending while its `BeatOut` or `Douse` order is worked, and is
+abandoned as `NoChange` if the order is dropped. A burn while beating flames
+or standing in fire completes the attempt as `Harm`. `finish_reaction` then
+writes the Fire/`Safety` or Fire/`Harm` lesson at the fire's tile as it does
+for water.
+
+Guard: `tests/hazards.rs::getting_clear_of_a_fire_teaches_safety`, verified to
+fail with the Fire safety and burn harm unwired.
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
