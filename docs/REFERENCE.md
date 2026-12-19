@@ -3994,20 +3994,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs:718 | robbed |
 | systems/expedition.rs:718 | hurt |
 | systems/expedition.rs:749 | the road to {site_name} |
-| systems/feel.rs:287 | born |
-| systems/feel.rs:287 | joined |
-| systems/feel.rs:287 | recovered |
-| systems/feel.rs:287 | returned |
-| systems/feel.rs:287 | came_back |
-| systems/feel.rs:287 | paired |
-| systems/feel.rs:290 | raided |
-| systems/feel.rs:290 | strangers_sighted |
-| systems/feel.rs:290 | besieged |
-| systems/feel.rs:290 | captured |
-| systems/feel.rs:290 | rose |
-| systems/feel.rs:293 | breached |
-| systems/feel.rs:293 | cavern_found |
-| systems/feel.rs:293 | shifted |
+| systems/feel.rs:288 | born |
+| systems/feel.rs:288 | joined |
+| systems/feel.rs:288 | recovered |
+| systems/feel.rs:288 | returned |
+| systems/feel.rs:288 | came_back |
+| systems/feel.rs:288 | paired |
+| systems/feel.rs:291 | raided |
+| systems/feel.rs:291 | strangers_sighted |
+| systems/feel.rs:291 | besieged |
+| systems/feel.rs:291 | captured |
+| systems/feel.rs:291 | rose |
+| systems/feel.rs:294 | breached |
+| systems/feel.rs:294 | cavern_found |
+| systems/feel.rs:294 | shifted |
 | systems/hazards.rs:246 | spread |
 | systems/hazards.rs:269 | spreading to the houses |
 | systems/hazards.rs:392 | roof |

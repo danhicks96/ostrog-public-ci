@@ -1,5 +1,28 @@
 # Fix log
 
+## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
+
+- Symptom: when flood water drew back (`Receded`), someone who had fled the
+  rising water gained `Relieved` (+0.3) but kept `FledTheWater` (-0.3), so the
+  two equal and opposite thoughts cancelled out and mood did not recover for up
+  to three days.
+- Cause: `feel::observe`'s `Receded` arm added `Relieved` without dropping
+  `FledTheWater`, unlike the `SiegeLifted`/`HostSated` arm (which drops
+  `UnderSiege`) and `FireOut` (which drops `SawFire`). The existing flood guard
+  `getting_out_of_the_water_is_felt_remembered_and_relieved` steps only the
+  storm and never fires `Receded`.
+- Fix: drop `ThoughtKind::FledTheWater` before adding `Relieved` on `Receded`,
+  matching the siege-lift and fire-out arms. Guard test:
+  `feelings::receding_water_replaces_fled_the_water_with_relief` stages
+  `FledTheWater` then `Receded` and checks `FledTheWater` is gone, `Relieved` is
+  held, and net mood rises above the flooded state.
+- Scene fixture: with the corrected mood, the bereaved survivor in the
+  single-seed 20-day colony (seed 5101) is exiled on day 9 before the day-ten
+  look, though the loss is still followed from the first hour.
+  `alive_scenarios::a_bereaved_partner_is_measured` now runs seeds 1-6 in scoped
+  threads, checks the scene, first-hour grief and first look in every world,
+  requires a day-ten look in the pooled curves, and prints the median figures
+  (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
