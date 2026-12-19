@@ -32,7 +32,10 @@ fn a_house_goes_up_in_stages() {
         let mut stages: Vec<(u64, String)> = Vec::new();
         let mut open_sky_seen = false;
         let mut notes = std::collections::BTreeSet::new();
-        for _ in 0..8 * TICKS_PER_DAY {
+        // Twelve days, not eight (as `roofs_are_laid_from_the_walls` below): which loads a
+        // hauler stores vs keeps in hand shifts when the thatch arrives (OST-1547: seed 7's
+        // first house roofs on day 8.1). Every stage and note below is still required.
+        for _ in 0..12 * TICKS_PER_DAY {
             w.step();
             if w.meta.tick.is_multiple_of(TICKS_PER_HOUR) {
                 if let Some(o) = w.communities[0].house_sites.first() {
@@ -232,9 +235,9 @@ fn fire_takes_a_thatch_roof() {
 fn a_fallen_roof_is_mended() {
     let mut w = World::opening_world(7);
     w.meta.autoplan = true;
-    // Until the first house has its roof.
+    // Until the first house has its roof (12 days, as in `a_house_goes_up_in_stages`).
     let mut roofed_at = None;
-    for _ in 0..8 * TICKS_PER_DAY {
+    for _ in 0..12 * TICKS_PER_DAY {
         w.step();
         if w.last_events
             .iter()
