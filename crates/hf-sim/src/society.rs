@@ -226,6 +226,14 @@ pub struct Community {
     /// First successful disposal establishes this shared site.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub midden: Option<TilePos>,
+    /// Customs drawn from recent events, waiting for one who holds the event to propose them
+    /// at the hearth (OST-171): oldest out past eight, dropped thirty days after the event.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub proposals: Vec<crate::culture::Proposal>,
+    /// Proposals evicted past eight, so the same event is not proposed again while it remains
+    /// in the culture log (OST-171).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dropped_proposals: Vec<(crate::ids::EventId, crate::culture::CustomKind)>,
 }
 
 /// The need behind a suggestion. Saved variants are append-only.
@@ -363,6 +371,8 @@ impl Community {
             record: Vec::new(),
             absences: Vec::new(),
             missing_food: Vec::new(),
+            proposals: Vec::new(),
+            dropped_proposals: Vec::new(),
         }
     }
 }

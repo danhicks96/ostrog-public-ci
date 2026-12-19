@@ -320,6 +320,7 @@ fn every_held_view_reads_grammatically() {
             formed: 0,
             lapsed: false,
             version: 1,
+            proposer: None,
         }
         .label(),
         "eat no berries"
