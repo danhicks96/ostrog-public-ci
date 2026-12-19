@@ -304,7 +304,7 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         K::Sow | K::Harvest => ("stoop", "tool"),
         K::BeatOut => ("stoop", "bucket"),
         K::Douse => ("stoop", "bucket"),
-        K::Tend(_) => ("tend cycle", "poultice"),
+        K::Tend(_) | K::TakeLimb(_) => ("tend cycle", "poultice"),
         K::Hunt(_) => ("stoop", "weapon"),
         K::Study(_) => ("stoop", "record"),
         K::ClearRoof
@@ -435,7 +435,7 @@ pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
         K::Haul | K::FetchWater | K::Douse | K::BeatOut | K::Sweep(_) => F::Haul,
         K::Hunt(_) | K::Fish | K::Snare | K::Tame(_) => F::HuntFish,
         K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => F::Mine,
-        K::Tend(_) => F::Tend,
+        K::Tend(_) | K::TakeLimb(_) => F::Tend,
     }
 }
 

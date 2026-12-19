@@ -190,6 +190,38 @@ finished world reads `ties_departed_median` under +0.4 (-1.00 to -0.001, median 
 saturation ranges from 0.125 to 0.736 because daily in-person chats still add +0.12 uncapped; capping
 and expiring routine talk is OST-393 to OST-398. Seed 5 Steady (CLI `soak --alive`) read
 `ties_departed_median` 0.0 and `ties_saturated` 0.476 at day 60. Day-600 runs were not completed.
+## 2026-12-18 — Walk to the patient and take the limb at their side (OST-526, #407)
+
+At 10:30 each morning `health::limbs` took a rotten limb in the same tick,
+wherever in the valley the healer stood: no walk, no bedside, no witnesses
+and no time spent. It now posts one `TakeLimb(patient)` order owned by the
+nearest awake healer of the community who can reach them (herb lore or
+Cooking 4 or more), skipping a patient who already has an open order and
+closing orders whose patient died, was carried off or was treated since, or
+whose healer died.
+
+The healer walks to a tile beside the patient and works two hours at Cooking
+speed (`DesignationKind::TakeLimb`, appended so old saves load). Work ticks
+only while the healer stands within one tile in line of sight and the patient
+is still — asleep or not walking (lying hurt, `Activity::Down`, joins this
+when #198 lands). A patient who keeps getting up to walk between bed and
+table is waited for at the bed rather than chased, the order is not dropped
+after an hour of pursuit as `Tend` does, and partial progress is kept across
+naps and meals. `LimbTaken` fires at the patient's tile, awake community
+witnesses within ten tiles in sight credit the healer (`justice::witnessed`,
+D161), and a limb lost to a wound struck in a fight still feuds and accuses
+the original striker, never the healer.
+
+`the_healer_walks_to_the_patient_before_the_cut` in `tests/limbs.rs` stages a
+patient and a healer thirty tiles off and checks the leg is `Lost` only with
+the healer beside them and `LimbTaken` at the patient's tile.
+`take_limb_waits_for_stationary_patient_instead_of_chasing`,
+`daily_pass_does_not_duplicate_an_open_take_limb`,
+`patient_death_or_capture_and_healer_down_cancel_take_limb` and
+`bedside_amputation_is_witnessed_at_patient_tile_and_blames_original_striker`
+guard the edge cases; `a_healer_comes_from_across_the_valley_in_the_morning`
+and `tests/feuds.rs::a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming`
+now walk the cut rather than asserting it in the posting tick.
 
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
