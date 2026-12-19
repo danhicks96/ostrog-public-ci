@@ -1599,14 +1599,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:324 | {} of its {} left |
 | body.rs:326 | {}% of its mass |
 | body.rs:328 | {} of {} segments |
-| body.rs:519 | , infected |
-| body.rs:531 | blood {}% |
-| body.rs:538 | {} set crooked |
-| body.rs:539 | {} lost |
-| body.rs:541 | {} replaced by {what} |
-| body.rs:550 | {} scar{} |
-| body.rs:552 | s |
-| body.rs:560 | sound |
+| body.rs:528 | , infected |
+| body.rs:540 | blood {}% |
+| body.rs:547 | {} set crooked |
+| body.rs:548 | {} lost |
+| body.rs:550 | {} replaced by {what} |
+| body.rs:559 | {} scar{} |
+| body.rs:561 | s |
+| body.rs:569 | sound |
 | building.rs:228 | lean-to struck |
 | building.rs:260 | with nothing left to hold it |
 | building.rs:262 | under the weight of the snow |

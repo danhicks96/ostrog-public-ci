@@ -1,5 +1,25 @@
 # Fix log
 
+## 2026-12-19 — The irritable trait follows the body's pain, not its worst wound (OST-476, #196)
+
+- Symptom: a person with four small cuts showed no more irritability than one
+  with a single graze, because the surface traits read `worst_wound().max(ill())`.
+- Cause: `Agent::surface_traits` fed `irritability` the worst single wound, so
+  the number of wounds, their kind and depth (#1344's agreed pain) never showed.
+- Fix: `surface_traits` reads a new `Body::pain_untended()`, which is `pain`
+  with the same sum before tending takes its 30% off (`pain` itself is
+  bit-identical; the sum moved to a private helper). Tending is left out because
+  the read has no clock to compare `tended_until` with. `current_dispositions`,
+  which weighs choices and talk, still reads the worst wound: changing it would
+  move behaviour and every digest, so it is a separate step. Guard test:
+  `dispositions::many_small_wounds_irritate_like_one_big_one` (four 0.2 muscle
+  cuts and one 0.6 bone break both show "irritable" at rest 1.0 and stress 0;
+  one 0.2 skin cut does not). It fails on the old read at the four-cut check.
+- What shows changes only for what a reader sees: a lone skin-deep wound and a
+  sickness now weigh as `pain` weighs them (a 0.8 skin cut is 0.48, an illness
+  counts half), so each reaches "irritable" later than under the worst-wound
+  read. No simulation state or digest changes.
+
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 
 A field, first shelter or sleeping place offered to volunteers can become

@@ -160,7 +160,10 @@ impl crate::agents::Agent {
     }
 
     pub fn surface_traits(&self) -> Vec<SurfaceTrait> {
-        let pain = self.body.worst_wound().max(self.body.ill());
+        // OST-476. What shows is the body's one agreed pain (#1344), so a body covered in small
+        // wounds is as irritable as one with a single bad break. Tending is not read: this has no
+        // clock. (`current_dispositions`, which weighs choices, still reads the worst wound.)
+        let pain = self.body.pain_untended();
         match self.dispositions {
             Some(d) => {
                 // No personal shift in the daytime rest of nocturnal people.
