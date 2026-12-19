@@ -2708,7 +2708,7 @@ A shadow list lets each later slice switch one kind from posting to adoption, wi
 
 ### OST-826 · If nobody takes up the field or first shelter, people could starve or freeze: add a survival fallback
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1550](https://github.com/danhicks96/ostrog-public-ci/pull/1550)
 
 Before any survival kind moves to adoption (a related item, OST-105), rule 7 must hold even if nobody wants the work. Tracking issue: [#298](https://github.com/danhicks96/ostrog-public-ci/issues/298).
 
@@ -3902,7 +3902,7 @@ Inner life and living world. In any hot country work stops at midday and people 
 
 ### OST-541 · Rotten berries lie where they went off and foul the pond beside them for days: let an orderly person carry rotting food to a midden away from water
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Living world and inner life. People notice rotting food by smell and throw it out; a camp that lets its spoiled food foul its own water reads as a machine. The orderly are the natural ones to do it, and the midden becomes a place on the map. Tracking issue: [#532](https://github.com/danhicks96/ostrog-public-ci/issues/532).
 
@@ -4901,7 +4901,7 @@ This is the first self-chosen chore: the clearest way industry can show (OST-307
 
 ### OST-309 · Tools wear down and snap in someone's hand; nobody ever mends one
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 A worn tool mended before it snaps is a small act of care that leaves history (D57). In DF and RimWorld, worn gear is something someone sees to. Tracking issue: [#484](https://github.com/danhicks96/ostrog-public-ci/issues/484).
 
