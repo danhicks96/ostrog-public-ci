@@ -4538,7 +4538,7 @@ A future agent must not undo the rhythms as a regression of a related item. Trac
 
 ### OST-268 · Find out whether there is any work to take: open and takeable orders per idle adult per daylight hour
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1555](https://github.com/danhicks96/ostrog-public-ci/pull/1555)
 
 Inner life. If there is no work to take, the fix is in the planner and in people wanting their own projects (a related group of items). If there is work going untaken, the fix is in `decide.rs`. Tracking issue: [#432](https://github.com/danhicks96/ostrog-public-ci/issues/432).
 
