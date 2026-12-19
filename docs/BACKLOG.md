@@ -3984,7 +3984,7 @@ A grudge should show as coolness. The violence that may follow is D48's to judge
 
 ### OST-559 · Two who bear a grudge talk as amiably as anyone: an active GetEven adds to the ill will that decides whether a talk sours into a quarrel
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** danhicks96 · **Public PR:** [#1543](https://github.com/danhicks96/ostrog-public-ci/pull/1543)
 
 A grudge should show as quarrels when the two meet. Tracking issue: [#568](https://github.com/danhicks96/ostrog-public-ci/issues/568).
 
