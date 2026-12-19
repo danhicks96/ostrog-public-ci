@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
+
+- Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
+  on PRs that do not touch the ice or fear: #1386 (evening hearings, seed 1 at 14 fearless
+  mornings) and #1295 (personal wake times, seed 1 at 10), with the pooled share ratio at
+  0.266 and about 0.29, well under the 0.40 bar. Over a month of failed CI runs it failed on
+  10 branches, more than any other test.
+- Cause: D147 pooled the share across seeds 1 to 6 but kept the sample-size floor
+  (`fearless >= 15`) on every pond. One pond's count follows that world's path, and seed 1's
+  moved from 20 on `main` to 14 and 10 with unrelated changes.
+- Fix: the floor is on the six ponds together, at least 90 fearless mornings (15 a pond).
+  Seeds, window, the 0.40 pooled bar, the per-seed check that both groups fished and the
+  per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
+  fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
+  weight check ("the ice order weighs x0.615"). D159 amends D147.
+
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated
