@@ -368,6 +368,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         w.items[ix].place = ItemPlace::Ground(here);
                         return abort(w, i, "site gone");
                     };
+                    if w.designations[dx].kind
+                        == DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD)
+                        && (here.z != to.z
+                            || w.designations[dx].pos != to
+                            || crate::work::planner::splitting_bench(w, to).is_none())
+                    {
+                        w.items[ix].place = ItemPlace::Ground(here);
+                        return finish_failure(w, i, "no workbench for splitting wood");
+                    }
                     let mut delivered = 0;
                     let material = w.items[ix].material;
                     let quality = w.items[ix].quality;
@@ -516,6 +525,16 @@ pub fn run(w: &mut World, i: usize) -> bool {
             ) && !near3(here, dpos)
             {
                 return abort(w, i, "not at the site");
+            }
+            if w.designations[dix].kind
+                == DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD)
+                && (here.z != dpos.z
+                    || station != crate::work::planner::splitting_bench(w, dpos)
+                    || station.is_none_or(|id| {
+                        w.reservations.holder(crate::work::ResKey::Station(id)) != Some(who)
+                    }))
+            {
+                return finish_failure(w, i, "no workbench for splitting wood");
             }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.

@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-19 — Split a log at the workbench (OST-872, part of #433)
+
+A posted firewood batch needs one log delivered to a completed, dry
+workbench and 15 minutes of work. The four pieces keep the wood species.
+If the bench disappears the delivered log can be recovered on cancellation.
+Settlement demand and hearth consumption remain separate work under D142.
+
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 
 A field, first shelter or sleeping place offered to volunteers can become

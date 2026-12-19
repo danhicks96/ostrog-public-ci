@@ -174,10 +174,27 @@ fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
     let DesignationKind::Craft(recipe) = d.kind else {
         return None;
     };
+    if recipe == crate::work::recipes::SPLIT_FIREWOOD {
+        return splitting_bench(w, d.pos);
+    }
     let kind = crate::work::recipes::recipe(recipe).station;
     w.structures
         .iter()
         .find(|s| s.pos == d.pos && s.kind == kind && s.progress >= 1.)
+        .map(|s| s.id)
+}
+
+/// A batch belongs to the workbench where it was started.
+pub(crate) fn splitting_bench(w: &World, at: TilePos) -> Option<crate::ids::StructureId> {
+    w.structures
+        .iter()
+        .find(|s| {
+            s.pos == at
+                && s.kind == StructureKind::Workbench
+                && s.progress >= 1.
+                && s.condition > 0.
+                && !w.grid.get(at).is_water()
+        })
         .map(|s| s.id)
 }
 
@@ -582,16 +599,8 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         | DesignationKind::BuildStructure(..)
         | DesignationKind::Mend(_)
         | DesignationKind::Craft(_) => {
-            if let DesignationKind::Craft(r) = d.kind {
-                // The workshop must stand, finished, on the order's tile.
-                let st = crate::work::recipes::recipe(r).station;
-                if !w
-                    .structures
-                    .iter()
-                    .any(|s| s.pos == d.pos && s.kind == st && s.progress >= 1.0)
-                {
-                    return None;
-                }
+            if matches!(d.kind, DesignationKind::Craft(_)) {
+                workshop(w, d)?;
             }
             if let Some((kind, need, want)) = d.missing_wants().next() {
                 // Deliver materials first: one trip per stack.
@@ -637,7 +646,9 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 if !nav.reach(from, stand) {
                     return None;
                 }
-                let station = if w.policy.version >= 4 {
+                let station = if w.policy.version >= 4
+                    || d.kind == DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD)
+                {
                     workshop(w, d)
                 } else if let DesignationKind::Craft(_) = d.kind {
                     w.structures.iter().find(|s| s.pos == d.pos).map(|s| s.id)

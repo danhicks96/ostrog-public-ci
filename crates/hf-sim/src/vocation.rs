@@ -129,7 +129,7 @@ pub fn trade(kind: K) -> Trade {
         K::Mend(_) => Repair,
         K::Sweep(_) => Steward,
         K::Craft(r) => match r {
-            R::PLANK => Saw,
+            R::PLANK | R::SPLIT_FIREWOOD => Saw,
             R::COPPER_BAR | R::IRON_BAR | R::TIN_BAR | R::SILVER_BAR | R::GOLD_BAR => Smelter,
             R::CLOTH => Weaver,
             R::CLOTHES => Tailor,
