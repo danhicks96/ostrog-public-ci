@@ -447,6 +447,30 @@ for the arms system to take up.
 Guards: `tests/masterworks.rs::a_fey_figure_of_a_lost_child_stays_with_its_maker`
 and `tests/masterworks.rs::a_figure_of_kin_who_died_here_keeps_their_name`,
 both verified to fail before the change.
+## 2026-12-18 — A grudge held against the one being talked to never soured the talk (OST-559, #568)
+
+- Symptom: two who bore each other ill will, or one holding `GetEven` against the other, talked
+  as amiably as anyone. The quarrel roll read only the two opinions and their moods, so a grudge
+  changed nothing at the talk's end unless the talk had already soured on its own.
+- Cause: `systems/act.rs` computed `ill_will` from the two opinions alone before drawing the
+  quarrel chance (`0.02 + 0.35 × ill will + 0.2 × foul`, capped at 0.8).
+- Fix: each side holding an active `GetEven` against the one being talked to adds `0.3` to
+  `ill_will` before the chance is computed. The cap and the rng stream are unchanged, so a talk
+  between people with no grudge rolls exactly as before.
+- Guard: `tests/aims_pursuit.rs::getting_even_makes_a_quarrel_likelier_when_they_talk` (200
+  seeded talks between the same pair at opinion 0 and mood 0; the `Quarrelled` count with
+  `GetEven` at full strength is at least twice the count without it, and the without-count is at
+  least 1 so the comparison is not vacuous). Verified to fail with the grudge term stubbed to
+  zero.
+- Measured: new read-only example `crates/hf-sim/examples/get_even_census.rs` counts finished
+  talks (`Talked` + `Quarrelled`) and the share that sour, for all pairs and for pairs where one
+  side holds an active `GetEven`, plus how many `GetEven` wants formed. On seeds 1-4 at 300
+  days: 41,005 finished talks (11,479 / 8,831 / 12,178 / 8,517 per seed) at a 0.105-0.164 sour
+  rate, and not one `GetEven` want formed across the four seeds, so no talk ended while either
+  side held a grudge. A grudge needs a long hardship memory of a person, opinion at most -0.3
+  and warmth below 0.5, which the opening valley did not produce over these runs; the 2× target
+  is guarded by the planted test, and the example reports the GetEven rate wherever grudges do
+  form.
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
