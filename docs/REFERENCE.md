@@ -1393,7 +1393,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4525 strings (click to open)</summary>
+<details><summary>4526 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3668,9 +3668,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:320 | %{b:02X} |
 | save/mod.rs:323 | ?mode=ro&immutable=1 |
 | save/mod.rs:330 | {}.{i}.hfsave |
-| save/snapshot.rs:75 | crate::policy::DecisionPolicy::is_baseline |
-| save/snapshot.rs:76 | crate::policy::deserialize |
-| save/snapshot.rs:84 | crate::storyteller::Storyteller::is_unread |
+| save/snapshot.rs:77 | crate::policy::DecisionPolicy::is_baseline |
+| save/snapshot.rs:78 | crate::policy::deserialize |
+| save/snapshot.rs:86 | crate::storyteller::Storyteller::is_unread |
 | systems/act.rs:79 | path blocked |
 | systems/act.rs:87 | the shelter was no longer usable |
 | systems/act.rs:102 | did not arrive |
@@ -4347,62 +4347,63 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:777 | from a slipped axe |
 | systems/work.rs:782 | from falling stone |
 | systems/work.rs:787 | at the building site |
-| systems/work.rs:851 | the site or need has changed |
-| systems/work.rs:854 | completed |
-| systems/work.rs:854 | effect applied |
-| systems/work.rs:862 | failed |
-| systems/work.rs:862 | effect rejected |
-| systems/work.rs:876 | building |
-| systems/work.rs:876 | digging |
-| systems/work.rs:970 | the old region |
-| systems/work.rs:996 | studying the {what} left at {site} |
-| systems/work.rs:1201 | cannot reach |
-| systems/work.rs:1201 | cannot reach the prey |
-| systems/work.rs:1201 | path blocked |
-| systems/work.rs:1209 | the site or need has changed |
-| systems/work.rs:1220 | failed |
-| systems/work.rs:1259 | from a boar's tusk |
-| systems/work.rs:1260 | from a wolf's bite |
-| systems/work.rs:1261 | from a bear |
-| systems/work.rs:1270 | boar |
-| systems/work.rs:1270 | wolf |
-| systems/work.rs:1270 | bear |
-| systems/work.rs:1292 | tend cycle |
-| systems/work.rs:1292 | poultice |
-| systems/work.rs:1644 | chop |
-| systems/work.rs:1728 | mine |
-| systems/work.rs:1730 | iron ore |
-| systems/work.rs:1739 | mine |
-| systems/work.rs:1741 | copper ore |
-| systems/work.rs:1744 | mine |
-| systems/work.rs:1754 | mine |
-| systems/work.rs:1756 | coal |
-| systems/work.rs:1776 | mine |
-| systems/work.rs:1784 | mine |
-| systems/work.rs:1786 | rough gems |
-| systems/work.rs:1797 | mine |
-| systems/work.rs:1826 | {f} here |
-| systems/work.rs:1845 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1847 |  around a still pool |
-| systems/work.rs:1850 | a cave |
-| systems/work.rs:1925 | dig |
-| systems/work.rs:1941 | a way down |
-| systems/work.rs:1977 | dig |
-| systems/work.rs:2034 | harvest |
-| systems/work.rs:2138 | beating at a fire |
-| systems/work.rs:2154 | poultice |
-| systems/work.rs:2272 | {n} {} |
-| systems/work.rs:2274 |  and  |
-| systems/work.rs:2352 | craft |
-| systems/work.rs:2361 | craft |
-| systems/work.rs:2388 | set with a {gem_name} |
-| systems/work.rs:2421 | cook |
-| systems/work.rs:2434 | cook |
-| systems/work.rs:2504 | hunted |
-| systems/work.rs:2528 | hunt |
-| systems/work.rs:2536 | hunt |
-| systems/work.rs:2684 | set about putting a lamp where they work below |
-| systems/work.rs:2685 | because it is too dark down there to see the rock |
+| systems/work.rs:815 | no smelter for this batch |
+| systems/work.rs:863 | the site or need has changed |
+| systems/work.rs:866 | completed |
+| systems/work.rs:866 | effect applied |
+| systems/work.rs:874 | failed |
+| systems/work.rs:874 | effect rejected |
+| systems/work.rs:888 | building |
+| systems/work.rs:888 | digging |
+| systems/work.rs:982 | the old region |
+| systems/work.rs:1008 | studying the {what} left at {site} |
+| systems/work.rs:1213 | cannot reach |
+| systems/work.rs:1213 | cannot reach the prey |
+| systems/work.rs:1213 | path blocked |
+| systems/work.rs:1221 | the site or need has changed |
+| systems/work.rs:1232 | failed |
+| systems/work.rs:1271 | from a boar's tusk |
+| systems/work.rs:1272 | from a wolf's bite |
+| systems/work.rs:1273 | from a bear |
+| systems/work.rs:1282 | boar |
+| systems/work.rs:1282 | wolf |
+| systems/work.rs:1282 | bear |
+| systems/work.rs:1304 | tend cycle |
+| systems/work.rs:1304 | poultice |
+| systems/work.rs:1656 | chop |
+| systems/work.rs:1740 | mine |
+| systems/work.rs:1742 | iron ore |
+| systems/work.rs:1751 | mine |
+| systems/work.rs:1753 | copper ore |
+| systems/work.rs:1756 | mine |
+| systems/work.rs:1766 | mine |
+| systems/work.rs:1768 | coal |
+| systems/work.rs:1788 | mine |
+| systems/work.rs:1796 | mine |
+| systems/work.rs:1798 | rough gems |
+| systems/work.rs:1809 | mine |
+| systems/work.rs:1838 | {f} here |
+| systems/work.rs:1857 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1859 |  around a still pool |
+| systems/work.rs:1862 | a cave |
+| systems/work.rs:1937 | dig |
+| systems/work.rs:1953 | a way down |
+| systems/work.rs:1989 | dig |
+| systems/work.rs:2046 | harvest |
+| systems/work.rs:2150 | beating at a fire |
+| systems/work.rs:2166 | poultice |
+| systems/work.rs:2284 | {n} {} |
+| systems/work.rs:2286 |  and  |
+| systems/work.rs:2364 | craft |
+| systems/work.rs:2373 | craft |
+| systems/work.rs:2400 | set with a {gem_name} |
+| systems/work.rs:2433 | cook |
+| systems/work.rs:2446 | cook |
+| systems/work.rs:2516 | hunted |
+| systems/work.rs:2540 | hunt |
+| systems/work.rs:2548 | hunt |
+| systems/work.rs:2696 | set about putting a lamp where they work below |
+| systems/work.rs:2697 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |

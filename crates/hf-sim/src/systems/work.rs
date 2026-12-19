@@ -803,6 +803,18 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     );
                 }
             }
+            if let DesignationKind::Craft(r) = w.designations[dix].kind {
+                if crate::work::recipes::recipe(r).station == StructureKind::Smelter
+                    && (here.z != dpos.z
+                        || !w.designations[dix].materials_complete()
+                        || station.is_none_or(|id| {
+                            w.reservations.holder(crate::work::ResKey::Station(id)) != Some(who)
+                                || !super::fuel::smelt(w, id, dpos)
+                        }))
+                {
+                    return finish_failure(w, i, "no smelter for this batch");
+                }
+            }
             // Heat slows everyone, in the heat where they work (#268: the heights run hotter).
             let heat = if w.temp_at(w.agents[i].pos) > 30.0 {
                 0.8
@@ -1520,8 +1532,8 @@ fn apply_effect(
                 pos,
                 material,
                 progress: 1.0,
-                active: kind.emits_light()
-                    && !matches!(kind, StructureKind::Hearth | StructureKind::Lamp),
+                // A light source needs fuel or a worked batch first.
+                active: false,
                 condition: 1.0,
                 owner,
                 quality: d
