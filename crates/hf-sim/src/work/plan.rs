@@ -25,6 +25,8 @@ pub enum Step {
         designation: DesignationId,
         station: Option<StructureId>,
     },
+    /// Deposit the exact portion from the preceding pickup away from water.
+    Discard { to: TilePos },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]

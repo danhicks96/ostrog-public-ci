@@ -505,54 +505,54 @@ pub const FADE_GRACE: u64 = 3 * TICKS_PER_DAY;
 /// 70 days); a guess until OST-390 measures it.
 pub const FADE_PER_DAY: f32 = 0.985;
 pub const FADE_WARMTH: f32 = 0.005;
-/// What a tie to kin (partner, parents, children, siblings) fades toward; others fade to 0.
+/// What a tie to kin (partner, parents, children, foster kin, siblings) fades toward; others fade to 0.
 pub const KIN_BASE: f32 = 0.3;
 
-/// OST-388: opinion of someone not met for three days or more fades toward a baseline, once a
-/// day: kin toward +0.3, everyone else toward 0 (a grudge cools the same way). Ties to the dead
-/// and to ids the world no longer holds are left alone. No rng.
+/// OST-388, OST-829: opinion of someone not met for three days or more fades toward a baseline,
+/// once a day: kin (partner, parents, children, foster kin and siblings) toward +0.3, everyone
+/// else toward 0 (a grudge cools the same way). People who left or were exiled (`!alive` with no
+/// `death`) fade like anyone else; only the dead and ids the world no longer holds are left alone.
+/// Living people away (`overworld.away`, D15) fade day for day too, so coming home after weeks
+/// away does not find every tie untouched. No rng.
 fn fade_ties(w: &mut World) {
     let tick = w.meta.tick;
-    let alive: std::collections::BTreeSet<AgentId> = w
-        .agents
+    let all: Vec<&crate::agents::Agent> = w.agents.iter().chain(w.overworld.away.iter()).collect();
+    let fading: std::collections::BTreeSet<AgentId> = all
         .iter()
-        .chain(w.overworld.away.iter())
-        .filter(|a| a.alive)
+        .filter(|a| a.alive || a.death.is_none())
         .map(|a| a.id)
         .collect();
     let sib = |a: &crate::agents::Agent, o: &crate::agents::Agent| {
         (a.mother.is_some() && a.mother == o.mother) || (a.father.is_some() && a.father == o.father)
     };
-    let kin_of: Vec<Vec<AgentId>> = w
-        .agents
+    let kin_of: std::collections::BTreeMap<AgentId, Vec<AgentId>> = all
         .iter()
         .map(|a| {
             let mut k: Vec<AgentId> = a.children.clone();
             k.extend(a.partner);
             k.extend(a.mother);
             k.extend(a.father);
+            k.extend(a.foster);
             k.extend(
-                w.agents
-                    .iter()
-                    .filter(|o| o.id != a.id && sib(a, o))
+                all.iter()
+                    .filter(|o| o.id != a.id && (sib(a, o) || o.foster == Some(a.id)))
                     .map(|o| o.id),
             );
-            k
+            (a.id, k)
         })
         .collect();
-    for (i, a) in w.agents.iter_mut().enumerate() {
+    for a in w.agents.iter_mut().chain(w.overworld.away.iter_mut()) {
         if !a.alive {
             continue;
         }
+        let Some(kin) = kin_of.get(&a.id) else {
+            continue;
+        };
         for (other, r) in a.relationships.iter_mut() {
-            if !alive.contains(other) || r.met == 0 || tick.saturating_sub(r.met) <= FADE_GRACE {
+            if !fading.contains(other) || r.met == 0 || tick.saturating_sub(r.met) <= FADE_GRACE {
                 continue;
             }
-            let base = if kin_of[i].contains(other) {
-                KIN_BASE
-            } else {
-                0.0
-            };
+            let base = if kin.contains(other) { KIN_BASE } else { 0.0 };
             let k = FADE_PER_DAY + FADE_WARMTH * r.familiarity.clamp(0.0, 1.0);
             r.opinion = base + (r.opinion - base) * k;
         }
