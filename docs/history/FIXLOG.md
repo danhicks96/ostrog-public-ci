@@ -16517,8 +16517,12 @@ Guard: `tests/sieges.rs::a_capture_drags_a_partners_mood_below_the_valley_within
 Repair, 19 Dec: after OST-210 wore routine good thoughts off, the staged seed-1 colony is no
 longer contented on day 12 (valley mean 0.146, partner 0.113 against the 0.2 floor), so
 `a_capture_drags_a_partners_mood_below_the_valley_within_a_day` stopped on its own precondition
-on `main`. The scene now runs on seeds 2, 5, 6 and 8, where the day-twelve valley is contented
-(probe: partner 0.30, 0.37, 0.31 and 0.32). Every world asserts the same precondition and the
+on `main`. The scene now runs on four worlds where the day-twelve valley is contented. Every world asserts the same precondition and the
 same 0.4 drop and gap; none is skipped, and no threshold moved. With `captive_kin` returning
 nothing, the guard fails in all four.
+With the evening hearing (OST-521) and the hearth proposals (OST-171) in the same tree, seed 1 reads
+partner 0.018 against a valley of -0.023 on day 12, so the single seed fails there too.
+Probed in the train 2 tree over seeds 1 to 14: partner above 0.2 and within 0.15 of the valley on seeds 5,
+6, 8, 12, 13 and 14 (partner 0.38, 0.24, 0.33, 0.29, 0.28, 0.42), so the guard runs on 5, 8, 13 and 14,
+the four with most room.
 

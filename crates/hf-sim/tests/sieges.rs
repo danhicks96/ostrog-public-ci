@@ -1485,7 +1485,7 @@ fn a_beaten_town_sets_its_grudge_aside() {
 #[test]
 fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
     std::thread::scope(|sc| {
-        let runs: Vec<_> = [2u64, 5, 6, 8]
+        let runs: Vec<_> = [5u64, 8, 13, 14]
             .into_iter()
             .map(|seed| sc.spawn(move || a_capture_drags_a_partner_down_in_world(seed)))
             .collect();
