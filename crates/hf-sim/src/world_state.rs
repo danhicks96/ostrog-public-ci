@@ -391,7 +391,10 @@ impl World {
             decide_cursor: 0,
             policy: Default::default(),
             autonomy_metrics: Default::default(),
-            deity_watch: Default::default(),
+            deity_watch: crate::deity::Watch {
+                rites_init: true,
+                ..Default::default()
+            },
             storyteller: Default::default(),
             faith: Default::default(),
             realm: Default::default(),

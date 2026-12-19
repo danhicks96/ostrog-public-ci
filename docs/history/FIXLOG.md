@@ -109,6 +109,39 @@ day-ten look after this change.
   per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
   fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
   weight check ("the ice order weighs x0.615"). D159 amends D147.
+## 2026-12-18 — Aun notices observances kept and let lapse (OST-169, #84)
+
+- Symptom: a community could keep every seasonal observance or let them all lapse, and lose its
+  shrine to ruin untended, without the deity noticing. Seed 5 let 45 observances lapse and lost
+  4 shrines; seed 2 kept 139 with no lapse, and every `DeityAnswered` row in both named only
+  food, a hard stretch or killings.
+- Cause: `deity::notice` read food, hunger, sickness, tension, killings, the last Major event
+  and the sites beyond, and nothing of what people did for the deity.
+- Fix: appended `Trigger::Devotion` ("devotion") and `Trigger::Neglect` ("neglect"). `deity::step`
+  records `Observance`, `ObservanceLapsed` and untended `ShrineLost` rows per community in
+  serde-defaulted `Watch` fields (`rites`, `rites_checked`, `devotion_seen`, `rites_init`), and
+  on first load seeds them from `Faith::kept` so a pre-OST-169 save's replayed save-tick rite is
+  not answered again. At the daily 04:00 look, `notice` forgets dissolved or emptied communities
+  and checks each called seasonal observance (the morning after day 1 of a season, once the
+  arrival's first day is past) for each living community with a grown member present, within
+  reach, and secured in food, drink, stores and rain cover (`rite_called`, rule 7): kept clears
+  its lapses; not kept adds a lapse unless that noon's `ObservanceLapsed` row was already
+  counted, because `observances.rs` tells a lapse only once after a kept rite. Two lapses in a
+  row, or an untended shrine lost within a 20-day year, notices `Neglect` once per streak or
+  shrine loss (not again every week while the streak stands). Only Aun (`Motive::Balance`)
+  answers them, with no RNG draw: `Neglect` leans the cold by -2.0 and sickness by 1.3 over the
+  valley for 4 days; `Devotion` leans the herds by 1.3 for 4 days. Because those leans reach the
+  whole valley, `Neglect` fires only when no living community kept the rite, and `Devotion` only
+  while no living community is neglecting its rites. Hask and Mirre do not notice rites (D156,
+  amending the rite scope of D98's watch and using D18's arrival calendar). Offerings (`Offered`)
+  and the wider deity-domain table belong to OST-164's unopened sibling slices.
+- Guards: `tests/pacing.rs::aun_notices_a_lapsed_observance`,
+  `a_deity_outside_its_domain_does_not_answer`,
+  `pre_ost169_save_does_not_grant_free_devotion_on_first_rite`,
+  `one_communitys_rites_do_not_answer_for_another` (split and dissolved communities),
+  `neglect_does_not_refire_every_week_without_a_new_lapse`,
+  `unsecured_or_caravan_away_community_is_not_punished_for_lapse`, and
+  `faction_observance_does_not_count_as_community_devotion`.
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
