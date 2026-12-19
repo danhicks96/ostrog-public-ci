@@ -242,9 +242,35 @@ fn through_the_night(w: &mut World) -> u64 {
     day
 }
 
-fn judged(w: &mut World, day: u64) {
-    w.meta.tick = day * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + 300;
-    hf_sim::justice::step(w);
+#[path = "support/hearing.rs"]
+mod hearing;
+
+// The gallery in this fixture has no stairs back up. Keep the accused
+// below, give the case two actual evenings and check the absence.
+fn judged_below(w: &mut World, day: u64, accused: AgentId) {
+    for d in [day, day + 1] {
+        hearing::evening(w, d);
+        while w.meta.tick < d * TICKS_PER_DAY + 21 * TICKS_PER_HOUR {
+            w.meta.tick += 1;
+            hf_sim::systems::act::step(w);
+            hf_sim::systems::movement::step(w);
+            hf_sim::justice::step(w);
+        }
+        if d == day {
+            assert!(!w
+                .events
+                .pending
+                .iter()
+                .any(|e| matches!(e.kind,EventKind::Judged{of,..} if of==accused)));
+        }
+    }
+    assert!(w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(&e.kind,EventKind::Hearing{of,judge,present,..}
+        if *of==accused && present.contains(judge) && !present.contains(of))));
+    assert!(w.agents.iter().any(|a| a.id == accused && a.exiled));
 }
 
 #[test]
@@ -259,10 +285,10 @@ fn the_keeper_who_opened_it_is_named_exiled_and_the_society_comes_out() {
     )));
     let members = w.societies[0].members.clone();
     w.events.pending.clear();
-    judged(&mut w, day);
+    judged_below(&mut w, day, keeper);
     assert!(w.events.pending.iter().any(|e| matches!(
         &e.kind,
-        EventKind::Judged { of, verdict, wrongly: false, .. } if *of == keeper && verdict == "exiled"
+        EventKind::Judged { of, verdict, wrongly: false, .. } if *of == keeper && verdict == "exiled (did not come)"
     )));
     assert!(w
         .events
@@ -296,7 +322,7 @@ fn when_another_opened_it_the_keeper_is_blamed_and_exiled_wrongly() {
         EventKind::Accused { by, of, .. } if *by == target && *of == keeper
     )));
     w.events.pending.clear();
-    judged(&mut w, day);
+    hearing::evening(&mut w, day);
     assert!(w.events.pending.iter().any(|e| matches!(
         &e.kind,
         EventKind::Judged { of, verdict, wrongly: true, .. } if *of == keeper && verdict == "exiled"
@@ -615,7 +641,8 @@ fn talk_of_who_opened_the_way_goes_round_and_another_accuses_them() {
         })
         .map(|a| a.id)
         .collect();
-    let (g, h) = (free[0], free[1]);
+    // Leave the eldest above to judge. The younger adult sees the gallery.
+    let (g, h) = (free[1], free[0]);
     // The gallery runs on past the wall; G is awake at its far end that night, twelve tiles
     // off: near enough to glimpse someone out by the way, not to be sure who.
     for n in 6..14 {
@@ -637,7 +664,7 @@ fn talk_of_who_opened_the_way_goes_round_and_another_accuses_them() {
         "G glimpsed the opener out by the way"
     );
     // The mother lays it on the keeper, wrongly, and the keeper is exiled that evening.
-    judged(&mut w, day);
+    hearing::evening(&mut w, day);
     assert!(w.events.pending.iter().any(|e| matches!(
         &e.kind,
         EventKind::Judged { of, wrongly: true, .. } if *of == keeper
@@ -674,10 +701,10 @@ fn talk_of_who_opened_the_way_goes_round_and_another_accuses_them() {
         &e.kind,
         EventKind::Accused { by, of, .. } if *of == opener && *by != target
     )));
-    judged(&mut w, day + 1);
+    judged_below(&mut w, day + 1, opener);
     assert!(w.events.pending.iter().any(|e| matches!(
         &e.kind,
-        EventKind::Judged { of, wrongly: false, verdict, .. } if *of == opener && verdict == "exiled"
+        EventKind::Judged { of, wrongly: false, verdict, .. } if *of == opener && verdict == "exiled (did not come)"
     )));
     assert!(w
         .events

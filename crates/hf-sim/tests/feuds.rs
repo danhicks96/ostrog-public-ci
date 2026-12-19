@@ -1,6 +1,9 @@
 //! #404: feuds between families, passed to children, and ended (docs/PLAN-FINISH.md M5, "a feud
 //! across two generations").
 
+#[path = "support/hearing.rs"]
+mod hearing;
+
 use hf_sim::events::EventKind;
 use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::justice;
@@ -40,8 +43,7 @@ fn fight(w: &mut World, d: u64, x: usize, v: AgentId) {
     w.meta.tick = d * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
     let at = w.agents[x].pos;
     justice::offence(w, x, Some(v), "starting a fight", at);
-    w.meta.tick = d * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + 300;
-    justice::step(w);
+    hearing::evening(w, d);
 }
 
 fn count(w: &World, f: impl Fn(&EventKind) -> bool) -> usize {
@@ -113,8 +115,7 @@ fn exile_on_anothers_word_sets_the_exiles_family_against_the_accusers() {
     w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
     let cid = w.agents[p[0]].community.unwrap();
     justice::accuse(&mut w, cid, b, a, a, justice::DEEP_GATE, at);
-    w.meta.tick = TICKS_PER_DAY + 18 * TICKS_PER_HOUR + 300;
-    justice::step(&mut w);
+    hearing::evening(&mut w, 1);
     assert_eq!(count(&w, |k| matches!(k, EventKind::Exiled { .. })), 1);
     assert_eq!(w.feuds.len(), 1, "one exile is enough");
     let f = w.feuds[0].clone();
@@ -347,8 +348,7 @@ fn a_killing_in_a_fight_is_a_feud_at_once_and_exile_and_the_children_take_it_up(
         (ids[2], ids[1], justice::KILLING),
         "her son brings it to judgement"
     );
-    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + 300;
-    justice::step(&mut w);
+    hearing::evening(&mut w, 2);
     assert_eq!(
         count(
             &w,
