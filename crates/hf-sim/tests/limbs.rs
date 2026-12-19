@@ -1,13 +1,58 @@
 //! #284: a limb gone bad is taken to save its owner, and a made one fitted in its place.
 
-use hf_sim::body::{Part, PartState, WoundKind};
+use hf_sim::body::{Illness, IllnessKind, Part, PartState, WoundKind};
 use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
 use hf_sim::mind::techniques::Learned;
-use hf_sim::mind::Technique;
-use hf_sim::time::TICKS_PER_HOUR;
+use hf_sim::mind::{Activity, Technique};
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::work::DesignationKind;
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
+
+/// A limb wound gone bad with the rot deep in `p` (#284); `by` is who struck it in a fight.
+fn rot_limb(w: &mut World, p: usize, part: Part, by: Option<hf_sim::ids::AgentId>) {
+    hf_sim::systems::health::wound(w, p, part, WoundKind::Cut, 0.6, 0.0, "a test", by);
+    let wd = w.agents[p].body.wounds.last_mut().unwrap();
+    wd.infected = true;
+    wd.in_anger = by.is_some();
+    w.agents[p].body.illness = Some(Illness {
+        severity: 0.7,
+        since: 0,
+        kind: IllnessKind::WoundRot,
+        treated: None,
+    });
+}
+
+/// Step the healer's walk and cut (deciding only while they are not yet at the work, so a
+/// staged patient or bystander holds still), returning the tick and tile of `LimbTaken`.
+fn run_until_taken(w: &mut World, healer: usize, max_ticks: u64) -> Option<(u64, TilePos)> {
+    for _ in 0..max_ticks {
+        w.meta.tick += 1;
+        if !matches!(w.agents[healer].activity, Activity::Working { .. }) {
+            hf_sim::systems::decide::step(w);
+        }
+        hf_sim::systems::act::step(w);
+        hf_sim::systems::movement::step(w);
+        hf_sim::systems::flush::step(w);
+        hf_sim::justice::observe(w);
+        if let Some(e) = w
+            .last_events
+            .iter()
+            .find(|e| matches!(e.kind, EventKind::LimbTaken { .. }))
+        {
+            return e.at.map(|at| (e.tick, at));
+        }
+    }
+    None
+}
+
+fn open_take_limb(w: &World, patient: hf_sim::ids::AgentId) -> usize {
+    w.designations
+        .iter()
+        .filter(|d| !d.done && d.kind == DesignationKind::TakeLimb(patient))
+        .count()
+}
 
 #[test]
 fn a_rotten_leg_is_taken_and_a_wooden_one_made() {
@@ -33,33 +78,21 @@ fn a_rotten_leg_is_taken_and_a_wooden_one_made() {
     w.agents[carpenter]
         .techniques
         .learn(Technique::Carpentry, Learned::Past, 0.6, 0);
-    hf_sim::systems::health::wound(
-        &mut w,
-        p,
-        Part::LEG_L,
-        WoundKind::Cut,
-        0.6,
-        0.0,
-        "a test",
-        None,
-    );
-    w.agents[p].body.wounds.last_mut().unwrap().infected = true;
-    w.agents[p].body.illness = Some(hf_sim::body::Illness {
-        severity: 0.7,
-        since: 0,
-        kind: hf_sim::body::IllnessKind::WoundRot,
-        treated: None,
-    });
+    rot_limb(&mut w, p, Part::LEG_L, None);
     let before = w.agents[p].body.work_factor();
+    // #407: the morning pass posts the order; the cut comes at the patient's side two hours on.
+    w.agents[p].activity = asleep();
     hf_sim::systems::health::limbs(&mut w);
+    assert_eq!(w.agents[p].body.parts.get(&Part::LEG_L), None);
+    assert_eq!(open_take_limb(&w, w.agents[p].id), 1);
+    run_until_taken(&mut w, healer, 4 * TICKS_PER_HOUR).expect("the leg is taken at the bedside");
     assert_eq!(
         w.agents[p].body.parts.get(&Part::LEG_L),
         Some(&PartState::Lost)
     );
     assert!(w.agents[p].body.ill() < 0.4, "the rot eased");
     assert!(w
-        .events
-        .pending
+        .last_events
         .iter()
         .any(|e| matches!(e.kind, EventKind::LimbTaken { .. })));
     // Wood to hand: the carpenter makes a leg.
@@ -74,8 +107,9 @@ fn a_rotten_leg_is_taken_and_a_wooden_one_made() {
     let _ = before;
 }
 
-/// #405: the limb is taken in the morning, when the valley is up, by a healer of the community
-/// who comes from wherever they are working; not at half past five, when the healers slept.
+/// #405, #407: the limb is taken in the morning, when the valley is up, by a healer of the
+/// community who walks from wherever they are working to the patient's side; not at half past
+/// five, when the healers slept, and not from across the valley in the same tick.
 #[test]
 fn a_healer_comes_from_across_the_valley_in_the_morning() {
     let mut w = World::generate(2841, GenParams::small());
@@ -97,38 +131,30 @@ fn a_healer_comes_from_across_the_valley_in_the_morning() {
     w.agents[healer]
         .techniques
         .learn(Technique::HerbLore, Learned::Past, 0.6, 0);
-    hf_sim::systems::health::wound(
-        &mut w,
-        p,
-        Part::ARM_R,
-        WoundKind::Cut,
-        0.6,
-        0.0,
-        "a test",
-        None,
-    );
-    w.agents[p].body.wounds.last_mut().unwrap().infected = true;
-    w.agents[p].body.illness = Some(hf_sim::body::Illness {
-        severity: 0.7,
-        since: 0,
-        kind: hf_sim::body::IllnessKind::WoundRot,
-        treated: None,
-    });
+    rot_limb(&mut w, p, Part::ARM_R, None);
     let day = hf_sim::time::TICKS_PER_DAY;
     // Half past five: the daily pass, and no limb taken.
     w.meta.tick = day + 5 * TICKS_PER_HOUR + 600;
     hf_sim::systems::health::step(&mut w);
     assert_eq!(w.agents[p].body.parts.get(&Part::ARM_R), None);
-    // Ten in the morning: forty tiles off, the healer comes.
+    assert_eq!(open_take_limb(&w, w.agents[p].id), 0);
+    // Ten in the morning: forty tiles off, the healer sets out on foot.
+    w.agents[p].activity = asleep();
     w.meta.tick = day + 10 * TICKS_PER_HOUR + 600;
     hf_sim::systems::health::step(&mut w);
+    assert_eq!(w.agents[p].body.parts.get(&Part::ARM_R), None);
+    assert_eq!(open_take_limb(&w, w.agents[p].id), 1);
+    assert_eq!(w.agents[healer].pos, w.grid.surface(50, 30));
+    let (_, at) = run_until_taken(&mut w, healer, 6 * TICKS_PER_HOUR)
+        .expect("the healer walks across the valley and takes the arm");
+    assert!(w.agents[healer].pos.dist(w.agents[p].pos) <= 1);
+    assert_eq!(at, w.agents[p].pos);
     assert_eq!(
         w.agents[p].body.parts.get(&Part::ARM_R),
         Some(&PartState::Lost)
     );
     assert!(w
-        .events
-        .pending
+        .last_events
         .iter()
         .any(|e| matches!(e.kind, EventKind::LimbTaken { by, .. } if by == w.agents[healer].id)));
 }
@@ -157,24 +183,10 @@ fn a_taken_arm_leaves_its_hands_history_linked_to_the_event() {
     w.agents[healer]
         .techniques
         .learn(Technique::HerbLore, Learned::Past, 0.6, 0);
-    hf_sim::systems::health::wound(
-        &mut w,
-        p,
-        Part::ARM_L,
-        WoundKind::Cut,
-        0.6,
-        0.0,
-        "a test",
-        None,
-    );
-    w.agents[p].body.wounds.last_mut().unwrap().infected = true;
-    w.agents[p].body.illness = Some(hf_sim::body::Illness {
-        severity: 0.7,
-        since: 0,
-        kind: hf_sim::body::IllnessKind::WoundRot,
-        treated: None,
-    });
+    rot_limb(&mut w, p, Part::ARM_L, None);
+    w.agents[p].activity = asleep();
     hf_sim::systems::health::limbs(&mut w);
+    run_until_taken(&mut w, healer, 4 * TICKS_PER_HOUR).expect("the arm is taken at the bedside");
     let left = PartKey::new(Side::Left, Region::Hand, Spot::Whole);
     let right = PartKey::new(Side::Right, Region::Hand, Spot::Whole);
     let h = w.agents[p].part_log.history(left, false);
@@ -182,8 +194,7 @@ fn a_taken_arm_leaves_its_hands_history_linked_to_the_event() {
     assert_eq!(h[0].change, Change::Lost);
     let ev = h[0].event.expect("linked to an event");
     assert!(w
-        .events
-        .pending
+        .last_events
         .iter()
         .any(|e| e.id == ev && matches!(e.kind, EventKind::LimbTaken { .. })));
     assert!(w.agents[p].part_log.history(right, false).is_empty());
@@ -195,8 +206,6 @@ fn a_taken_arm_leaves_its_hands_history_linked_to_the_event() {
 use hf_sim::events::EventKind as Ev;
 use hf_sim::ids::ItemId;
 use hf_sim::items::{ItemKind, ItemPlace, Keeper};
-use hf_sim::mind::Activity;
-use hf_sim::time::TICKS_PER_DAY;
 use hf_sim::work::ResKey;
 
 /// A founded community of two standing about at home, awake: `patient` has lost `part` (and
@@ -270,7 +279,7 @@ fn present(w: &World, id: ItemId) -> bool {
 fn asleep() -> Activity {
     Activity::Sleeping {
         bed: None,
-        until: u64::MAX,
+        until: u64::MAX / 2,
     }
 }
 
@@ -536,4 +545,337 @@ fn a_patient_who_cannot_be_fitted_waits_and_is_fitted_when_it_can_be() {
     hf_sim::systems::health::step(&mut w);
     assert_eq!(made(&w), 1);
     assert!(present(&w, far));
+}
+
+// ---- Taking a limb at the bedside (#407, OST-526) ----
+
+/// A community of four at 10:30: `patient` (0) asleep in a finished bed at (15, 30, 2) with
+/// `part` gone bad, `healer` (1) thirty tiles off at (45, 30, 2) with herb lore, and two others
+/// (2 and 3) asleep out of the way at (50, 50, 2) until a test gives them a part.
+fn bedside_scene(seed: u64, part: Part) -> (World, usize, usize) {
+    let mut w = World::generate(seed, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = TICKS_PER_DAY + 10 * TICKS_PER_HOUR + 600;
+    w.rebuild_caches();
+    let ids = w.found_party(4);
+    w.meta.autoplan = false;
+    let idx: Vec<usize> = ids
+        .iter()
+        .map(|id| w.agents.iter().position(|a| a.id == *id).unwrap())
+        .collect();
+    let (p, healer) = (idx[0], idx[1]);
+    w.agents[p].pos = w.grid.surface(15, 30);
+    w.agents[healer].pos = w.grid.surface(45, 30);
+    for &k in &idx {
+        w.agents[k].activity = asleep();
+    }
+    w.agents[healer].activity = Activity::Idle;
+    w.agents[healer]
+        .techniques
+        .learn(Technique::HerbLore, Learned::Past, 0.6, 0);
+    for k in idx.iter().copied().filter(|&k| k != healer) {
+        w.agents[k].skills.states[hf_sim::mind::Skill::Cooking as usize].level = 0.0;
+    }
+    let bed_id = w.alloc_structure_id();
+    w.structures.push(hf_sim::structures::Structure {
+        id: bed_id,
+        kind: hf_sim::structures::StructureKind::Bed,
+        pos: w.agents[p].pos,
+        material: hf_sim::world::Material::WOOD,
+        progress: 1.0,
+        active: false,
+        condition: 1.0,
+        owner: Some(w.agents[p].id),
+        quality: 0.5,
+    });
+    w.agents[p].last_bed = Some(bed_id);
+    rot_limb(&mut w, p, part, None);
+    (w, p, healer)
+}
+
+/// OST-526 (#407): a healer thirty tiles off does not take a limb in the tick the morning pass
+/// runs. At 10:30 the leg is still there and a `TakeLimb` order exists; the leg is `Lost` only
+/// on a tick when the healer stands within 1 tile of the patient, and `LimbTaken` is at the
+/// patient's tile.
+#[test]
+fn the_healer_walks_to_the_patient_before_the_cut() {
+    let (mut w, p, healer) = bedside_scene(4071, Part::LEG_L);
+    let patient = w.agents[p].id;
+    let start = w.agents[healer].pos;
+    assert_eq!(start.dist(w.agents[p].pos), 30);
+    let posted = w.meta.tick;
+    hf_sim::systems::health::step(&mut w);
+    assert_eq!(w.agents[p].body.parts.get(&Part::LEG_L), None);
+    assert_eq!(open_take_limb(&w, patient), 1);
+    assert_eq!(w.agents[healer].pos, start, "nobody has moved at 10:30");
+
+    let mut taken = None;
+    for _ in 0..6 * TICKS_PER_HOUR {
+        w.step();
+        if w.agents[p].body.parts.get(&Part::LEG_L) == Some(&PartState::Lost) {
+            taken = w
+                .last_events
+                .iter()
+                .find(|e| matches!(e.kind, EventKind::LimbTaken { .. }))
+                .map(|e| (e.tick, e.at, w.agents[healer].pos, w.agents[p].pos));
+            break;
+        }
+    }
+    let (tick, at, healer_at, patient_at) = taken.unwrap_or_else(|| {
+        panic!(
+            "the healer walks over and takes the leg: patient {:?} at {:?} parts {:?} wounds {:?} ill {:?} tended {}, healer {:?} at {:?}, orders {:?}",
+            w.agents[p].activity,
+            w.agents[p].pos,
+            w.agents[p].body.parts,
+            w.agents[p].body.wounds,
+            w.agents[p].body.illness,
+            w.agents[p].tended_until,
+            w.agents[healer].activity,
+            w.agents[healer].pos,
+            w.designations
+                .iter()
+                .map(|d| (d.kind, d.done, d.work_left, d.failures))
+                .collect::<Vec<_>>()
+        )
+    });
+    assert!(tick > posted);
+    assert_ne!(healer_at, start, "the healer walked from across the valley");
+    assert!(
+        healer_at.dist(patient_at) <= 1,
+        "healer {healer_at:?} stands beside the patient {patient_at:?}"
+    );
+    assert_eq!(at, Some(patient_at));
+}
+
+/// #407: a patient who keeps getting up and walking between bed and table is not chased around
+/// the valley, nor is the order dropped after an hour of failed pursuit as `Tend` does. The
+/// healer waits by the bed; once the patient lies down asleep, the two-hour cut completes.
+#[test]
+fn take_limb_waits_for_stationary_patient_instead_of_chasing() {
+    let (mut w, p, healer) = bedside_scene(4072, Part::LEG_R);
+    let patient = w.agents[p].id;
+    let bed = w.agents[p].pos;
+    let table = bed.offset(6, 0, 0);
+    hf_sim::systems::health::step(&mut w);
+    assert_eq!(open_take_limb(&w, patient), 1);
+
+    // Three hours of pacing bed <-> table: longer than `Tend`'s one-hour pursuit limit.
+    let mut toward_table = true;
+    let mut healer_at_bedside = false;
+    for _ in 0..3 * TICKS_PER_HOUR {
+        w.meta.tick += 1;
+        if !matches!(w.agents[healer].activity, Activity::Working { .. }) {
+            hf_sim::systems::decide::step(&mut w);
+        }
+        hf_sim::systems::act::step(&mut w);
+        hf_sim::systems::movement::step(&mut w);
+        if w.agents[p].path.is_empty() && !w.agents[p].is_moving() {
+            let to = if toward_table { table } else { bed };
+            toward_table = !toward_table;
+            w.agents[p].activity = Activity::Going {
+                to,
+                then: Box::new(Activity::Idle),
+            };
+            assert!(w.path_agent_to(p, to));
+        }
+        assert_eq!(w.agents[p].body.parts.get(&Part::LEG_R), None);
+        assert!(!w
+            .events
+            .pending
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::LimbTaken { .. })));
+        healer_at_bedside |= w.agents[healer].pos.dist(bed) <= 2;
+        if healer_at_bedside && w.agents[p].pos == table {
+            assert!(
+                w.agents[healer].pos.dist(bed) <= 2,
+                "the healer waits at the bedside rather than chasing to the table: {:?}",
+                w.agents[healer].pos
+            );
+        }
+    }
+    assert_eq!(
+        open_take_limb(&w, patient),
+        1,
+        "still open after three hours"
+    );
+
+    // Back to bed and asleep: the healer steps to their side and finishes the cut.
+    w.agents[p].pos = bed;
+    w.agents[p].path.clear();
+    w.agents[p].activity = asleep();
+    let (_, at) = run_until_taken(&mut w, healer, 4 * TICKS_PER_HOUR)
+        .expect("the cut completes once the patient lies still");
+    assert_eq!(at, bed);
+    assert_eq!(
+        w.agents[p].body.parts.get(&Part::LEG_R),
+        Some(&PartState::Lost)
+    );
+}
+
+/// #407: the 10:30 pass runs every day. While yesterday's order is still open (a long walk, or
+/// a patient not yet still enough to cut), the next morning's pass posts no second `TakeLimb`.
+#[test]
+fn daily_pass_does_not_duplicate_an_open_take_limb() {
+    let (mut w, p, healer) = bedside_scene(4073, Part::LEG_L);
+    let patient = w.agents[p].id;
+    let healer_id = w.agents[healer].id;
+    hf_sim::systems::health::step(&mut w);
+    assert_eq!(open_take_limb(&w, patient), 1);
+    for _ in 0..40 {
+        w.step();
+    }
+    assert!(matches!(
+        w.agents[healer].activity,
+        Activity::Working { .. }
+    ));
+    assert!(!w.reservations.held_by(healer_id).is_empty());
+
+    // The next morning at 10:30, yesterday's order is still open: no duplicate is posted.
+    w.meta.tick += TICKS_PER_DAY;
+    w.agents[p].activity = asleep();
+    w.agents[healer].activity = Activity::Idle;
+    hf_sim::systems::health::step(&mut w);
+    assert_eq!(open_take_limb(&w, patient), 1);
+    assert_eq!(
+        w.designations
+            .iter()
+            .filter(|d| matches!(d.kind, DesignationKind::TakeLimb(id) if id == patient))
+            .count(),
+        1
+    );
+    assert_eq!(w.designations[0].owner, Some(healer_id));
+}
+
+/// #407: a patient who dies or is carried off mid-walk — or a healer taken out of the work —
+/// leaves no open order, no held leases and no `LimbTaken` row.
+#[test]
+fn patient_death_or_capture_and_healer_down_cancel_take_limb() {
+    for case in [
+        "patient dies",
+        "patient captured",
+        "healer down",
+        "healer dies",
+    ] {
+        let (mut w, p, healer) = bedside_scene(4074, Part::ARM_L);
+        let patient = w.agents[p].id;
+        let healer_id = w.agents[healer].id;
+        hf_sim::systems::health::step(&mut w);
+        for _ in 0..60 {
+            w.step();
+        }
+        assert!(
+            matches!(w.agents[healer].activity, Activity::Working { .. }),
+            "{case}"
+        );
+        assert!(!w.reservations.held_by(healer_id).is_empty(), "{case}");
+
+        match case {
+            "patient dies" => hf_sim::systems::life::die(&mut w, patient, "fever".into()),
+            "patient captured" => {
+                // As `siege::carry_off`: off the map into `overworld.away`, leases let go.
+                w.reservations.release_all(patient);
+                let mut captive = w.agents.remove(p);
+                captive.activity = Activity::Idle;
+                captive.path.clear();
+                w.overworld.away.push(captive);
+            }
+            // #198's `Activity::Down` (PR #1506) takes the healer out of `Working` the same way;
+            // `work::sweep` revokes the leases of anyone no longer at work within a minute.
+            "healer down" => {
+                w.agents[healer].activity = Activity::Staying {
+                    ticks_left: 600,
+                    why: hf_sim::mind::Stay::Dazed,
+                };
+                hf_sim::systems::life::die(&mut w, patient, "fever".into());
+            }
+            "healer dies" => hf_sim::systems::life::die(&mut w, healer_id, "bled out".into()),
+            _ => unreachable!(),
+        }
+        for _ in 0..120 {
+            w.step();
+        }
+        if case == "healer down" || case == "healer dies" {
+            w.meta.tick =
+                (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + 10 * TICKS_PER_HOUR + 600;
+            hf_sim::systems::health::step(&mut w);
+        }
+        let h = w.agents.iter().position(|a| a.id == healer_id).unwrap();
+        assert_eq!(open_take_limb(&w, patient), 0, "{case}");
+        assert!(w.reservations.held_by(healer_id).is_empty(), "{case}");
+        assert!(
+            !matches!(w.agents[h].activity, Activity::Working { .. }),
+            "{case}"
+        );
+        assert!(
+            !w.last_events
+                .iter()
+                .chain(w.events.pending.iter())
+                .any(|e| matches!(e.kind, EventKind::LimbTaken { .. })),
+            "{case}"
+        );
+    }
+}
+
+/// #407: done at the bedside, the cut is seen by those standing by (who credit the healer for
+/// saving the patient), while the maiming feud and accusation stay on the one who struck the
+/// wound in the fight, never on the healer.
+#[test]
+fn bedside_amputation_is_witnessed_at_patient_tile_and_blames_original_striker() {
+    use hf_sim::justice::Domain;
+    let (mut w, p, healer) = bedside_scene(4075, Part::ARM_R);
+    let (striker, bystander) = (2, 3);
+    let (patient, healer_id, striker_id) =
+        (w.agents[p].id, w.agents[healer].id, w.agents[striker].id);
+    assert!(!hf_sim::feuds::kin(&w, patient).contains(&striker_id));
+    w.agents[striker].pos = w.grid.surface(40, 30);
+    w.agents[striker].activity = Activity::Idle;
+    w.agents[bystander].pos = w.grid.surface(17, 30);
+    w.agents[bystander].activity = Activity::Staying {
+        ticks_left: 8 * TICKS_PER_HOUR as u32,
+        why: hf_sim::mind::Stay::KeepingWatch,
+    };
+    let wd = w.agents[p].body.wounds.last_mut().unwrap();
+    wd.by = Some(striker_id);
+    wd.in_anger = true;
+
+    let bed = w.agents[p].pos;
+    hf_sim::systems::health::step(&mut w);
+    let (_, at) = run_until_taken(&mut w, healer, 6 * TICKS_PER_HOUR)
+        .expect("the healer takes the arm at the bedside");
+    assert_eq!(at, bed);
+
+    // The watcher by the bed saw the healer save them; the attacker twenty-five tiles off did not.
+    let social = Domain::Social as usize;
+    assert!(w.agents[bystander]
+        .repute
+        .iter()
+        .any(|r| r.0 == healer_id && r.1 == social as u8 && r.2 > 0.0));
+    assert!(w.agents[bystander]
+        .defers
+        .iter()
+        .any(|d| d.0 == healer_id && d.1[social] > 0.0));
+    assert!(!w.agents[striker].defers.iter().any(|d| d.0 == healer_id));
+
+    // Maiming blame stays on the original striker.
+    assert!(w.last_events.iter().any(|e| {
+        matches!(&e.kind, EventKind::Maiming { agent, by, .. }
+            if *agent == patient && *by == striker_id)
+            && e.at == Some(bed)
+    }));
+    assert!(w
+        .feuds
+        .iter()
+        .any(|f| f.between(patient, striker_id).is_some()));
+    assert!(!w
+        .feuds
+        .iter()
+        .any(|f| f.between(patient, healer_id).is_some()
+            || f.between(striker_id, healer_id).is_some()));
+    let accused = &w.communities[0].accused;
+    assert!(accused
+        .iter()
+        .any(|a| a.by == patient && a.of == striker_id && a.what == hf_sim::justice::MAIMING));
+    assert!(!accused.iter().any(|a| a.of == healer_id));
 }

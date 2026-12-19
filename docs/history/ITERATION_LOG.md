@@ -938,3 +938,26 @@ not written while empty). A save from before loads with both absent. `tools/ci_d
 | seed 3 day 3 | `06b3a9df348ca2092f63f2c9229692410de3451f62c1ac41c254eac4be78dd26` | `5c890cfaa92970dc77249faed97a8bd406b026ce039f66d4eaf92aa097ed304b` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `d14d31dc25d16989f2307511267a528e22a4206c24632c277ba44499e8210332` |
+
+## 2026-12-18 — Storyteller tension remembers untimely losses (OST-112, #29)
+
+`Storyteller.tension` now updates at the 04:30 read from the last day's new
+hardships, untimely deaths of community people and worst fate stage, and
+`Storyteller.deaths_today` keeps deaths that happen between a read and a save
+(`#[serde(default)]`, not written while zero). Nothing reads `tension` yet, so
+no decision changes and no random draws are added.
+
+A world with no untimely deaths, no new hardships and thriving communities
+encodes as before: `tools/ci_digests.py` on `main` (`3bc967b5`) and on this
+branch match at every checkpoint, because seeds 3 and 7 have no losses or
+hardships in their first three days. Once a community suffers untimely deaths,
+`tension` rises above zero (0.69 at the next read after three deaths) and is
+saved from then on; `tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
+covers a save taken between a death and the next read.
+
+| run | main `3bc967b5` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `92609f60d28f16b060ea75c29fe3cd96b718ab4c87922c89ed38d74544f9bd8b` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `0661baee630bc3a8ff6ff979073f74a4d83bdafb2160de12d41492e2ec1c8580` | unchanged |

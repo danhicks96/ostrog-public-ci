@@ -77,7 +77,7 @@ pub fn eras(w: &World, c: &Chronicle) -> Result<Vec<Era>> {
     Ok(out)
 }
 
-fn era_label(year: i64) -> String {
+pub(super) fn era_label(year: i64) -> String {
     if year >= 0 {
         return format!("Year {}", year.saturating_add(1));
     }

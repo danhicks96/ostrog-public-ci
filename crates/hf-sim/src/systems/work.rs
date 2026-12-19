@@ -92,6 +92,21 @@ fn beside_patient(w: &World, i: usize, patient: AgentId) -> Option<crate::ids::T
         .then_some(other.pos)
 }
 
+/// Still enough for a limb to be taken at their side (#407): asleep, or standing or sitting
+/// still rather than walking. Lying hurt (`Activity::Down`, #198) joins this once that lands.
+fn patient_still(p: &crate::agents::Agent) -> bool {
+    p.activity.is_asleep() || (!p.is_moving() && p.path.is_empty())
+}
+
+/// Where a walking patient lies down: their own bed, if it still stands finished.
+fn bedside(w: &World, patient: usize) -> Option<crate::ids::TilePos> {
+    let bed = w.agents[patient].last_bed?;
+    w.structures
+        .iter()
+        .find(|s| s.id == bed && s.kind.is_sleeping_place() && s.progress >= 1.0)
+        .map(|s| s.pos)
+}
+
 /// Run one tick of the plan for agent `i`. Returns true if the activity ended.
 pub fn run(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;
@@ -170,6 +185,23 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     if !w.path_agent_to(i, p) {
                         return abort(w, i, "cannot reach the prey");
                     }
+                    return false;
+                }
+            }
+            if let DesignationKind::TakeLimb(patient) = w.designations[dix].kind {
+                let Some(p) = w.agents.iter().find(|o| o.id == patient && o.alive) else {
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the site or need has changed");
+                };
+                if crate::systems::health::rotten_limb(p).is_none() {
+                    w.designations[dix].done = true;
+                    return finish(w, i);
+                }
+                let ppos = p.pos;
+                if near3(w.agents[i].pos, ppos) {
+                    w.agents[i].path.clear();
+                    w.designations[dix].pos = ppos;
+                    advance(w, i);
                     return false;
                 }
             }
@@ -493,6 +525,49 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     // from responding to the next sighting.
                     w.designations[dix].done = true;
                     return abort(w, i, "the site or need has changed");
+                }
+            }
+            if let DesignationKind::TakeLimb(patient) = w.designations[dix].kind {
+                // Never cut a corpse or someone carried off (#407): close the order and let
+                // `abort` hand back every lease.
+                let Some(pidx) = w.agents.iter().position(|o| o.id == patient && o.alive) else {
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the site or need has changed");
+                };
+                if crate::systems::health::rotten_limb(&w.agents[pidx]).is_none() {
+                    w.designations[dix].done = true;
+                    return finish(w, i);
+                }
+                if beside_patient(w, i, patient).is_some() && patient_still(&w.agents[pidx]) {
+                    let at = w.agents[pidx].pos;
+                    w.agents[i].path.clear();
+                    w.designations[dix].pos = at;
+                } else {
+                    // Keep the Work cursor and partial progress. Wait at the bedside for a
+                    // walking patient rather than chasing them, and never drop the cut after
+                    // an hour: a long walk or a patient who wakes to eat still gets the cut.
+                    let target = if patient_still(&w.agents[pidx]) {
+                        Some(w.agents[pidx].pos)
+                    } else {
+                        bedside(w, pidx).or(Some(w.designations[dix].pos))
+                    };
+                    if let Some(at) = target {
+                        if here.dist(at) > 1
+                            && w.agents[i].path.is_empty()
+                            && !w.agents[i].path_blocked
+                        {
+                            if let Some(stand) = crate::work::planner::stand_tile(w, here, at) {
+                                w.designations[dix].pos = w.agents[pidx].pos;
+                                if w.path_agent_to(i, stand) {
+                                    return false;
+                                }
+                            }
+                            w.designations[dix].done = true;
+                            return abort(w, i, "cannot reach");
+                        }
+                    }
+                    w.agents[i].path.clear();
+                    return false;
                 }
             }
             if let DesignationKind::Hunt(prey) | DesignationKind::Tame(prey) =
@@ -997,7 +1072,7 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Sow | DesignationKind::Harvest => Skill::Farming,
         DesignationKind::Cook => Skill::Cooking,
         DesignationKind::Craft(id) => crate::work::recipes::recipe(id).skill,
-        DesignationKind::Tend(_) => Skill::Cooking,
+        DesignationKind::Tend(_) | DesignationKind::TakeLimb(_) => Skill::Cooking,
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
         }
@@ -1136,6 +1211,30 @@ fn an_injury_names_the_animal_that_caused_it() {
         assert!(encounter_risk(species).unwrap().1.contains(name));
     }
     assert!(encounter_risk(Deer).is_none());
+}
+
+#[test]
+fn take_limb_uses_healing_skill_and_label() {
+    use crate::time::TICKS_PER_MINUTE;
+    let kind = DesignationKind::TakeLimb(AgentId(7));
+    assert_eq!(skill_for(kind), Skill::Cooking);
+    assert_eq!(crate::vocation::trade(kind), crate::vocation::Trade::Medic);
+    assert_eq!(
+        crate::duties::fit(&[crate::society::Role::Healer], kind),
+        1.5
+    );
+    assert_eq!(
+        crate::view::alive::work_family(&kind),
+        crate::view::alive::WorkFamily::Tend
+    );
+    assert_eq!(
+        crate::view::alive::work_drawn(&kind),
+        ("tend cycle", "poultice")
+    );
+    let mut w = crate::World::generate(407, crate::world::gen::GenParams::small());
+    let d = crate::systems::settlement::make(&mut w, kind, crate::ids::TilePos::new(30, 30, 2), 9);
+    assert_eq!(d.label(), "taking a limb");
+    assert_eq!(d.work_total, 120 * TICKS_PER_MINUTE as u32);
 }
 
 fn apply_effect(
@@ -2080,6 +2179,20 @@ fn apply_effect(
                 );
             }
             let _ = station;
+        }
+        DesignationKind::TakeLimb(patient) => {
+            let Some(j) = w.agents.iter().position(|o| o.id == patient && o.alive) else {
+                w.designations[dix].done = true;
+                return false;
+            };
+            if beside_patient(w, i, patient).is_none() || !patient_still(&w.agents[j]) {
+                return false;
+            }
+            let Some((part, struck_by)) = crate::systems::health::rotten_limb(&w.agents[j]) else {
+                w.designations[dix].done = true;
+                return false;
+            };
+            crate::systems::health::take_limb(w, j, i, part, struck_by);
         }
         DesignationKind::Craft(r) => {
             // Inputs were consumed as they were delivered; make the output by the station.

@@ -239,6 +239,11 @@ pub fn observe(w: &mut World) {
             EventKind::Tended { healer, patient } => {
                 witnessed(w, healer, Domain::Social, 0.2, Some(patient))
             }
+            // #407: the cut is made at the patient's side, so those by the bed see the healer
+            // save them from the rot.
+            EventKind::LimbTaken { agent, by, .. } => {
+                witnessed(w, by, Domain::Social, 0.3, Some(agent))
+            }
             EventKind::Taught { teacher, pupil, .. } => {
                 witnessed(w, teacher, Domain::Social, 0.2, Some(pupil))
             }
