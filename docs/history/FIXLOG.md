@@ -75,6 +75,25 @@ requires a day-ten look in the pooled curves, and prints the median figures (`gr
 day-ten look after this change.
 
 ## 2026-12-17 - Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+## 2026-12-18 - A keeper goes back for a treasure left lying (OST-387, #286)
+
+- Symptom: a cherished tool or a keepsake set down (a lone traveller drops what they carry,
+  an heir is given the dead's pieces beside them) was never fetched back by its keeper, and
+  the next haul carried it to the store for anyone to take up.
+- Cause: nothing in `decide.rs` offered a walk back to one's own thing, and the settlement
+  planner and the haul plan treated a treasure on the ground like any loose stack.
+- Fix: `legend::treasure_of` names the keeper of a cherished thing or keepsake.
+  `decide.rs` offers the appended `Goal::Fetch` by day for the nearest of one's own treasures
+  known on the ground within `FETCH_RANGE` (30) and reachable, at `FETCH_WEIGHT` (0.5), not
+  gated as leisure: a tool only into an empty hand, or a jewel. On arrival the appended
+  `Activity::Fetching` takes it up (`legend::fetch`, as from the store for a tool) or, if it
+  has gone, doubts the sighting. While the keeper is alive and of the valley,
+  `settlement.rs` posts no haul for it (and counts a haul for it alone as stale) and
+  `work/planner.rs` never plans to carry it; a dead keeper's treasure goes to the store.
+  D158 records the choices.
+- Guards: `tests/legend.rs::a_cherished_tool_set_down_is_fetched_back_by_its_keeper` and
+  `tests/legend.rs::haulers_leave_a_living_keepers_treasure_alone`, both verified to fail
+  without the fix.
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed

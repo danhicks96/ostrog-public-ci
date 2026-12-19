@@ -40,6 +40,8 @@ pub enum Purpose {
     Observe,
     AnswerCry,
     GiveFood,
+    /// Appended (OST-387): back for one's own treasure.
+    Fetch,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Target {
@@ -65,6 +67,7 @@ impl Target {
                 | Purpose::Investigate
                 | Purpose::AnswerCry
                 | Purpose::GiveFood
+                | Purpose::Fetch
                 | Purpose::Observe
                 | Purpose::Tell
         )
@@ -453,6 +456,7 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
             matches!(target.purpose, P::Forage | P::Stock) && *plant == target.at
         }
         A::Giving { to, .. } => target.purpose == P::GiveFood && Some(to.0) == target.id,
+        A::Fetching { item } => target.purpose == P::Fetch && Some(item.0) == target.id,
         A::Eating { item, .. } => target.purpose == P::Eat && Some(item.0) == target.id,
         A::Drinking { .. } => target.purpose == P::Drink,
         A::Talking { with, .. } => {
