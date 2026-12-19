@@ -23,6 +23,58 @@
   threads, checks the scene, first-hour grief and first look in every world,
   requires a day-ten look in the pooled curves, and prints the median figures
   (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+## 2026-12-18 — A rest day is proposed at the hearth by one who holds the death (OST-171, #86, D157)
+
+At dawn `systems::culture::form` turned the first death of a community
+without a rest day straight into a `RestDay` custom and gave it to every
+living member. A death off the map that nobody saw, such as a traveller
+lost on the road, still became a rest day at the next dawn with no speaker.
+
+A death now only notes a `Proposal` on the community (at most eight,
+oldest out; an evicted proposal is remembered in `dropped_proposals` so
+the same event does not re-enter from the log on the next dawn). After
+the tales at a hearth evening, at most one open proposal is brought up by
+a grown sitter who holds the death and has the highest `talk_weight`.
+Holding the death means holding an `Account` of it — seen, laid to rest,
+or told — or a short- or long-term memory with the death among its
+origins: an ordinary witness holds an account without a memory of it,
+because `accounts::keep` records a memory only for a dark telling. The
+proposer and the sitters eight or older whose opinion of the proposer is
+at least `CUSTOM_TRUST` (0.2) take the custom up. A proposal no grown
+sitter holds expires thirty days after the death (`origin_tick`), the
+same window `form` reads, so an expired proposal is not re-queued by the
+same event. `Custom` and `EventKind::CustomFormed` carry an optional
+`proposer`, and `CustomFormed` records how many agreed at that moment, so
+later adoptions never rewrite the historical line (D9). A proposed custom
+reads "By the hearth, ... said they should rest on day N of each season:
+...; K agreed". Food stores, food taboos, the welcome norm and building
+ways still form without a proposer; giving splits and taboos holders of
+their own is left to a later slice.
+
+`a_custom_starts_with_the_one_who_saw_it` stages a death seen by one
+member and checks that dawn forms no custom, then that the next hearth
+evening forms one `CustomFormed` naming that member, taken up by the two
+who think well of them and not by the one who does not.
+`a_death_nobody_saw_makes_no_custom` runs thirty days of dawns and hearth
+evenings after an off-map death nobody holds and finds no custom, with
+the proposal expired. `a_proposal_nobody_brings_to_the_hearth_expires`
+keeps the only witness from the fire for thirty days, and
+`the_heaviest_talker_holding_the_memory_proposes` checks that a holder
+with only a memory origin may propose and that the higher `talk_weight`
+speaks. `evicted_proposal_does_not_reenter_next_dawn`,
+`a_child_witness_tells_an_adult_rather_than_proposing_alone`,
+`at_most_one_hearth_custom_per_evening`, and
+`history::custom_formed_line_keeps_its_original_agreed_count` guard the
+eviction, age, burst and recorded-history rules. The existing rest-day
+tests now bring the death to a hearth, and `custom_census` reports how
+many formed customs named a proposer.
+The 20-day bereaved-partner scene (`alive_scenarios::a_bereaved_partner_is_measured`) now pools
+seeds 1-6 in scoped threads, checks the scene, first-hour grief and first look in every world,
+requires a day-ten look in the pooled curves, and prints the median figures (`grief_drop_2d`
+0.281, `grief_drop_10d` 0.500, `grief_days` 1.90): the single-seed colony no longer records a
+day-ten look after this change.
+
+## 2026-12-17 - Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed

@@ -49,10 +49,10 @@ fn a_party_is_sampled_every_hour() {
 ///
 /// The twenty-day curve pools seeds 1 to 6: one live colony is a thin sample for the day-ten
 /// point, because the survivor grieves at the -1.0 floor and can start fights, so colony shifts
-/// move when a verdict exiles them (dropping `FledTheWater` on receded water moves seed 5101's
-/// survivor exile from day 11 to day 9). Every world checks the scene, its first-hour grief and
-/// its first look; the pooled curves must include a day-ten look, and the figures printed are the
-/// median across the six worlds.
+/// can take them out of the community before day ten (dropping `FledTheWater` on receded water
+/// moves seed 5101's survivor exile from day 11 to day 9). Every world checks the scene, its
+/// first-hour grief and its first look; the pooled curves must include a day-ten look, and the
+/// figures printed are the median across the six worlds.
 #[test]
 fn a_bereaved_partner_is_measured() {
     let runs = std::thread::scope(|sc| {
