@@ -2187,6 +2187,45 @@ pub fn is_secured(w: &World, i: usize) -> bool {
     secured(w, a, days).all()
 }
 
+/// A community roof is familiar. A canopy must be in sight, and the
+/// ground under it must be somewhere this person can actually stand.
+fn nearby_shade(w: &World, a: &crate::agents::Agent) -> Option<TilePos> {
+    let me = a.pos;
+    let nav = w.nav.as_ref()?;
+    let viable = |p: TilePos| {
+        w.grid.walkable(p)
+            && nav.reach(me, p)
+            && !unsafe_ground(w, p)
+            && a.work_cooldowns
+                .get(&no_way_key(p))
+                .is_none_or(|t| *t <= w.tick())
+    };
+    let roofs = w
+        .communities
+        .iter()
+        .filter(|c| Some(c.id) == a.community && !c.dissolved)
+        .flat_map(|c| &c.house_sites)
+        .filter_map(|o| crate::houses::heart(&crate::houses::plan(w, *o).floor))
+        .filter(|p| super::hazards::indoors(w, *p) && viable(*p));
+    let sight = super::perceive::sight_radius(w, a, w.tick()).min(12);
+    let canopy = w
+        .plants
+        .iter()
+        .filter(|tree| {
+            tree.alive
+                && tree.kind.is_tree()
+                && tree.mature()
+                && tree.pos.z == me.z
+                && me.dist(tree.pos) <= sight
+                && crate::mind::perception::can_see(&w.grid, me, tree.pos)
+        })
+        .flat_map(|tree| {
+            (-1..=1).flat_map(move |dx| (-1..=1).map(move |dy| tree.pos.offset(dx, dy, 0)))
+        })
+        .filter(|p| viable(*p) && p.z == w.grid.ground_z(p.x, p.y) + 1);
+    roofs.chain(canopy).min_by_key(|p| me.dist(*p))
+}
+
 /// How low warmth may fall before the Warm goal opens, in the cold they are in (#467):
 /// the old flat 0.4 near their comfort, opening a fifth of a warmth-bar sooner for every
 /// 12 C the cold runs below it, capped at 0.6 — in a killing cold they keep much closer
@@ -2433,45 +2472,6 @@ pub(super) fn spoken_for(
         }
     }
     (plants, items)
-}
-
-/// A community roof is familiar. A canopy must be in sight, and the
-/// ground under it must be somewhere this person can actually stand.
-fn nearby_shade(w: &World, a: &crate::agents::Agent) -> Option<TilePos> {
-    let me = a.pos;
-    let nav = w.nav.as_ref()?;
-    let viable = |p: TilePos| {
-        w.grid.walkable(p)
-            && nav.reach(me, p)
-            && !unsafe_ground(w, p)
-            && a.work_cooldowns
-                .get(&no_way_key(p))
-                .is_none_or(|t| *t <= w.tick())
-    };
-    let roofs = w
-        .communities
-        .iter()
-        .filter(|c| Some(c.id) == a.community && !c.dissolved)
-        .flat_map(|c| &c.house_sites)
-        .filter_map(|o| crate::houses::heart(&crate::houses::plan(w, *o).floor))
-        .filter(|p| super::hazards::indoors(w, *p) && viable(*p));
-    let sight = super::perceive::sight_radius(w, a, w.tick()).min(12);
-    let canopy = w
-        .plants
-        .iter()
-        .filter(|tree| {
-            tree.alive
-                && tree.kind.is_tree()
-                && tree.mature()
-                && tree.pos.z == me.z
-                && me.dist(tree.pos) <= sight
-                && crate::mind::perception::can_see(&w.grid, me, tree.pos)
-        })
-        .flat_map(|tree| {
-            (-1..=1).flat_map(move |dx| (-1..=1).map(move |dy| tree.pos.offset(dx, dy, 0)))
-        })
-        .filter(|p| viable(*p) && p.z == w.grid.ground_z(p.x, p.y) + 1);
-    roofs.chain(canopy).min_by_key(|p| me.dist(*p))
 }
 
 fn choose(
