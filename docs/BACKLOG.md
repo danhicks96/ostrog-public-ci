@@ -82,7 +82,7 @@ Tracking issue: [#1182](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1512 · Apply the recipe skill throughout production
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1191](https://github.com/danhicks96/ostrog-public-ci/pull/1191)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1191](https://github.com/danhicks96/ostrog-public-ci/pull/1191)
 
 Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/1139).
 
@@ -3070,7 +3070,7 @@ Story engine and the labour rule (things are carried, made and done by someone).
 
 ### OST-872 · Things come from nothing: lamps burn on no fuel, firewood is never made or burned, fields are sown with no seed, and snares make meat from game three tiles away
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1569](https://github.com/danhicks96/ostrog-public-ci/pull/1569)
 
 Living world, and the maintainer's rule that labour is real (docs/design-rules.md rule 2, D36). Dwarf Fortress and RimWorld both make fuel, seed and bait things that have to exist and be carried; that is where a winter's woodpile, a hungry spring that eats the seed corn, and a trapline come from. Here a watcher sees lamps glowing in an empty camp at noon, fields that never needed a harvest kept back, and meat appearing beside a snare no animal touched. Tracking issue: [#433](https://github.com/danhicks96/ostrog-public-ci/issues/433).
 
@@ -3330,7 +3330,7 @@ Story engine. In RimWorld, points set the size of a raid, not only its timing. A
 
 ### OST-123 · The sim never notes when a crisis is over, so nothing can give the valley a breather after one
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Story engine. This is the anchor for every recovery rule in OST-122. Tracking issue: [#40](https://github.com/danhicks96/ostrog-public-ci/issues/40).
 
@@ -3574,7 +3574,7 @@ Story engine. Mirre is "amused": what amuses is what is new. Chosen from the val
 
 ### OST-168 · Mirre answers a starving neighbour on a 3-in-10 roll with a harvest strength drawn from 0.4 to 1.6: let it answer a neighbour it has left alone lately, turning the other way from its last answer there
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Story engine. A neighbour that Mirre fattens one year and starves the next is a pattern its people, and the valley's traders, can come to notice and talk about (design-organic.md section 8). A die drawn each time leaves nothing to notice. Tracking issue: [#83](https://github.com/danhicks96/ostrog-public-ci/issues/83).
 
@@ -3976,7 +3976,7 @@ Inner life and watcher. Every slice in related items has a target in these share
 
 ### OST-558 · A grudge holder tends and chats with the one they mean to get even with: GetEven(x) lowers Tend(x) and Talk(x) to 0.8
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** danhicks96 · **Public PR:** None
 
 A grudge should show as coolness. The violence that may follow is D48's to judge. Tracking issue: [#567](https://github.com/danhicks96/ostrog-public-ci/issues/567).
 
@@ -3984,7 +3984,7 @@ A grudge should show as coolness. The violence that may follow is D48's to judge
 
 ### OST-559 · Two who bear a grudge talk as amiably as anyone: an active GetEven adds to the ill will that decides whether a talk sours into a quarrel
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** danhicks96 · **Public PR:** [#1543](https://github.com/danhicks96/ostrog-public-ci/pull/1543)
 
 A grudge should show as quarrels when the two meet. Tracking issue: [#568](https://github.com/danhicks96/ostrog-public-ci/issues/568).
 
@@ -4424,7 +4424,7 @@ Inner life. OST-217 to OST-253 need a before number. Tracking issue: [#386](http
 
 ### OST-251 · Grief makes people talk less to everyone alike, instead of seeking those who share the loss
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Inner life. Grief is shared: people sit with whoever else loved the dead. Today grief only makes everyone a little quieter. Tracking issue: [#388](https://github.com/danhicks96/ostrog-public-ci/issues/388).
 
@@ -5331,7 +5331,7 @@ Meaning, not wear, makes a thing dear. Tracking issue: [#278](https://github.com
 
 ### OST-385 · A figure carved in a fey mood of a lost child goes into the store like any stock: the maker keeps it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** danhicks96 · **Public PR:** [#1533](https://github.com/danhicks96/ostrog-public-ci/pull/1533)
 
 The maker of a figure of their dead child keeping it by them is the most legible grief a watcher can see. Tracking issue: [#281](https://github.com/danhicks96/ostrog-public-ci/issues/281).
 
@@ -5645,7 +5645,7 @@ Fire is the second most common hazard after water. Making it a personal problem 
 
 ### OST-474 · Escaping a fire or being burned by it teaches nothing, while escaping water does
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** danhicks96 · **Public PR:** [#1536](https://github.com/danhicks96/ostrog-public-ci/pull/1536)
 
 This closes the second hazard loop. Someone who fled a fire, or was burned beating it out, carries a lesson that later choices (OST-449's pattern) and tellings (OST-453) can use. Tracking issue: [#192](https://github.com/danhicks96/ostrog-public-ci/issues/192).
 
@@ -5655,7 +5655,7 @@ This closes the second hazard loop. Someone who fled a fire, or was burned beati
 
 ### OST-475 · A person who can barely walk still sets off on the long forage: let the lame choose work near home
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1415](https://github.com/danhicks96/ostrog-public-ci/pull/1415)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1415](https://github.com/danhicks96/ostrog-public-ci/pull/1415)
 
 What would a normal person do here? Someone on a broken leg does not walk a long way for berries; they take the work that comes to them, or rest. Without this, a related item only makes the lame slow at the same choices. Tracking issue: [#195](https://github.com/danhicks96/ostrog-public-ci/issues/195).
 
@@ -5663,7 +5663,7 @@ What would a normal person do here? Someone on a broken leg does not walk a long
 
 ### OST-476 · A body covered in wounds is no more irritable than one with a single cut: read `pain()` in dispositions
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 The "irritable" surface trait (`dispositions.rs:92-99`) is one of the few ways pain shows today; it should follow real pain. Tracking issue: [#196](https://github.com/danhicks96/ostrog-public-ci/issues/196).
 
@@ -5671,7 +5671,7 @@ The "irritable" surface trait (`dispositions.rs:92-99`) is one of the few ways p
 
 ### OST-477 · A shattered leg and a 0.3 cut give the same half-day thought: make pain thoughts come in bands
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 RimWorld's pain thought comes in bands (minor, serious, intense, mind-shattering) so that a bad injury visibly drags a pawn down; here a terrible wound weighs like a bruise, and the mood work of other clusters (a related item) gets no signal from the body. Tracking issue: [#197](https://github.com/danhicks96/ostrog-public-ci/issues/197).
 

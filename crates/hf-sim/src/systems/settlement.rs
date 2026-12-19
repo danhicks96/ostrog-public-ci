@@ -68,6 +68,22 @@ pub fn step(w: &mut World) {
             }
         }
         let stale_haul = d.kind == DesignationKind::Haul && !ground.contains(&d.pos);
+        // An interrupted repair cannot be inherited by the next keeper.
+        if let DesignationKind::MendTool(id) = d.kind {
+            if !w
+                .agents
+                .iter()
+                .any(|a| Some(a.id) == d.owner && a.alive && crate::legend::can_mend(w, a, id))
+                || !w.structures.iter().any(|s| {
+                    s.kind == StructureKind::Workbench
+                        && s.pos == d.pos
+                        && s.condition > 0.
+                        && s.progress >= 1.
+                })
+            {
+                return false;
+            }
+        }
         let stale_animal = matches!(
             d.kind,
             DesignationKind::Hunt(id) | DesignationKind::Tame(id) if !living.contains(&id)
@@ -3784,6 +3800,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::ClearRoof => (times::CLEAR_ROOF, vec![]),
         DesignationKind::Uproot => (times::UPROOT, vec![]),
         DesignationKind::Study(_) => (times::STUDY, vec![]),
+        DesignationKind::MendTool(_) => (times::MEND, vec![]),
         DesignationKind::Mend(_) => (times::MEND, vec![(ItemKind::Plank, 1)]),
         DesignationKind::Sweep(_) => (times::SWEEP, vec![]),
         // #274: harder rock takes longer to cut (`MaterialDef::hardness`, 1.0 the base).

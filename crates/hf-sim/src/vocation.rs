@@ -126,7 +126,7 @@ pub fn trade(kind: K) -> Trade {
         K::BuildStairs(_) => Stairwright,
         K::DigChannel => Canal,
         K::Uproot => Weeder,
-        K::Mend(_) => Repair,
+        K::Mend(_) | K::MendTool(_) => Repair,
         K::Sweep(_) => Steward,
         K::Craft(r) => match r {
             R::PLANK | R::SPLIT_FIREWOOD => Saw,

@@ -78,6 +78,8 @@ pub enum DesignationKind {
     /// Appended (OST-820, #279): sweep the floor of the house whose heart (`houses::heart`) is
     /// this tile: a chore someone takes up of their own, not a posted order.
     Sweep(TilePos),
+    /// OST-309. The keeper repairs this particular tool.
+    MendTool(crate::ids::ItemId),
     FuelHearth(crate::ids::StructureId),
 }
 
@@ -258,6 +260,7 @@ impl Designation {
             DesignationKind::FetchWater => "fetching water".into(),
             DesignationKind::Uproot => "pulling weeds".into(),
             DesignationKind::Mend(_) => "mending".into(),
+            DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Sweep(_) => "sweeping".into(),
         }
     }
