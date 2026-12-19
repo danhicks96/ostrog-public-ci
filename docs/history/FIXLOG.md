@@ -38,6 +38,16 @@ seeds 1 to 4, fixed in advance, in parallel. Every world asserts the same precon
 threshold moved. All 27 `sieges` tests pass; with `captive_kin` returning nothing the guard fails
 in all four worlds.
 
+## 2026-12-19 — Split wood and carry fuel to a hearth (OST-872, part of #433)
+
+A posted firewood batch needs one log delivered to a completed, dry
+workbench and 15 minutes of work. The four pieces keep the wood species.
+If the bench disappears the delivered log can be recovered on cancellation.
+Even a small camp can ask for a batch when out of split wood. Someone must
+carry a piece to a cold hearth for three hours of heat, or a whole log for
+eight when they cannot find available split wood. Newly built hearths start
+cold. Existing fires in older saves burn until the next hourly check.
+An underground fire changes the light as it catches and as it goes out.
 ## 2026-12-19 — Carry spoiled food away from drinking water (OST-541, #532)
 
 An orderly adult who is free to consider chores can carry a known, visible
@@ -359,6 +369,7 @@ day-ten look after this change.
   threads, checks the scene, first-hour grief and first look in every world,
   requires a day-ten look in the pooled curves, and prints the median figures
   (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+
 ## 2026-12-18 — A resumed session steps on the saved tick when it ended in trace events
 
 - Symptom: a game saved after a tick whose only events were trace came back one tick
@@ -377,6 +388,7 @@ day-ten look after this change.
   `chronicle_retry::a_session_resumed_after_a_trace_only_tick_keeps_pace_with_the_original`
   steps a world to a tick that ended in trace events alone, saves it, resumes it, steps both
   ten ticks and compares the tick, the digest and the recorded ids.
+
 ## 2026-12-18 — The soak table script reports the failures it ran into (OST-1505)
 
 - Symptom: `tools/soak/run4.sh` exited 0 when one seed's soak crashed (while another seed
