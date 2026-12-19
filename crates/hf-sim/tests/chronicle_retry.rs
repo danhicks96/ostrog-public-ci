@@ -2,6 +2,7 @@
 //! events of the tick that was being recorded. Compare with a clean control world.
 
 use hf_sim::chronicle::Chronicle;
+use hf_sim::events::Severity;
 use hf_sim::world::gen::GenParams;
 use hf_sim::{Session, World};
 
@@ -137,5 +138,80 @@ fn one_failed_write_then_recovery_keeps_every_event() {
         hf_sim::digest::digest(&loaded),
         hf_sim::digest::digest(&control.world),
         "save round trip changed the world"
+    );
+}
+
+/// A small world with a party, past the arrival: enough going on for ticks whose only events
+/// are trace.
+fn settled(seed: u64) -> Session {
+    let mut world = World::generate(seed, GenParams::small());
+    world.found_party(3);
+    let mut s = Session::new(world, Chronicle::in_memory().expect("in-memory chronicle"));
+    s.write_pending().expect("write the arrival events");
+    s
+}
+
+/// Whether the tick just stepped ended in trace events alone, which never enter the chronicle:
+/// its newest event id is then above every stored row.
+fn ended_in_trace_only(s: &Session) -> bool {
+    let events = &s.world.last_events;
+    let newest_stored = s.chronicle.max_event_id().expect("newest stored id");
+    !events.is_empty()
+        && events.iter().all(|e| e.severity == Severity::Trace)
+        && events
+            .last()
+            .is_some_and(|e| newest_stored.is_none_or(|stored| e.id.0 > stored))
+}
+
+/// Step a settled world until a tick ends in trace events alone.
+fn at_a_trace_only_tick() -> Session {
+    for seed in 1..=12 {
+        let mut s = settled(seed);
+        while s.world.tick() < TICKS {
+            s.step().expect("step");
+            if ended_in_trace_only(&s) {
+                return s;
+            }
+        }
+    }
+    panic!("no seed ended a tick in trace events alone within {TICKS} ticks");
+}
+
+/// A save taken after a tick whose events were all trace must resume on the same tick as the
+/// run it came from. The chronicle holds no trace rows, so the resumed session used to read
+/// the newest trace event as unwritten and spend its first step on the write instead of
+/// advancing the world, one tick behind for good.
+#[test]
+fn a_session_resumed_after_a_trace_only_tick_keeps_pace_with_the_original() {
+    let mut original = at_a_trace_only_tick();
+    eprintln!("saved at tick {}", original.world.tick());
+
+    let work = tempfile::Builder::new()
+        .prefix("hf-resume-trace-")
+        .tempdir()
+        .expect("scratch save dir");
+    let path = work.path().join("save.hfsave");
+    hf_sim::save::write(&original.world, &mut original.chronicle, &path).expect("write save");
+    let (world, chronicle) = hf_sim::save::read(&path).expect("read save");
+    let mut resumed = Session::new(world, chronicle);
+
+    for _ in 0..10 {
+        original.step().expect("original step");
+        resumed.step().expect("resumed step");
+    }
+    assert_eq!(
+        resumed.world.tick(),
+        original.world.tick(),
+        "the resumed session lost a step"
+    );
+    assert_eq!(
+        hf_sim::digest::digest(&resumed.world),
+        hf_sim::digest::digest(&original.world),
+        "resuming changed the run"
+    );
+    assert_eq!(
+        ids(&resumed.chronicle),
+        ids(&original.chronicle),
+        "resuming changed the recorded history"
     );
 }
