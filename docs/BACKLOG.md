@@ -4683,7 +4683,7 @@ Inner life (The Sims bar) and watcher. - In RimWorld, recreation is a need that 
 
 ### OST-287 · There is no activity for doing something for its own sake
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 A pastime of 1-2 game-hours is the unit the watcher sees. It is also what slows the flicker (OST-286). Tracking issue: [#460](https://github.com/danhicks96/ostrog-public-ci/issues/460).
 
