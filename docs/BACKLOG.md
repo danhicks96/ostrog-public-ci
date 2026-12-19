@@ -3430,7 +3430,7 @@ Part of OST-135. DF's figure pages and RimWorld's art tales read as a life; an e
 
 ### OST-139 · Clicking a person shows their life before the portal but nothing of their life in the valley
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-135: the life so far, living or dead, one click away. Tracking issue: [#56](https://github.com/danhicks96/ostrog-public-ci/issues/56).
 
