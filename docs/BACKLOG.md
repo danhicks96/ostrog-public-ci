@@ -338,23 +338,27 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Dec
 
 ### OST-1544 · Classify every goal for the leisure rule
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** danhicks96 · **Public PR:** [#1480](https://github.com/danhicks96/ostrog-public-ci/pull/1480)
 
-Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496), first slice of OST-320. The current list in `choose` gives any new goal full weight unless someone remembers to add it.
+Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496), first slice of OST-320. The exhaustive match in `choose` now requires a classification for each new goal.
 
 **Acceptance:** Use an exhaustive `Goal::is_leisure` with no wildcard in place of the list. Preserve the current scores, including chores and grave visits. Exercise secured and unsecured choices and compare replay digests. Keep the separate activity census, the guard for every pastime and chore and the combined measurements on OST-320.
 
+**Verification:** #1480 merged at `6d4d6355`. All 16 normal_person tests passed on both the parent and the merge, including the short-store and secure-community controls. Small worlds with parties of 24 on seeds 7 and 42 matched at ticks 600, 1200, 1800 and 2400. The activity census and combined safety checks remain on OST-320.
+
 ### OST-1545 · Track the need for recreation during waking hours
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1435](https://github.com/danhicks96/ostrog-public-ci/pull/1435)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1435](https://github.com/danhicks96/ostrog-public-ci/pull/1435)
 
-Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), first slice of OST-286. D93 brings the leisure framework forward. The Stroll definition is available under OST-817. People have no recreation need for a completed pastime to satisfy.
+Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), first slice of OST-286. D93 brings the leisure framework forward. The Stroll definition is available under OST-817. A completed pastime can now restore a measurable need.
 
 **Acceptance:** Append the need and its identifier. A full need lasts 30 waking hours on the needs schedule. Check the intermediate level, the lower bound, a sleeping control, old saves defaulting to full and a reload with a partly depleted need. No new goal or mood term in this slice. Account for the added field in replay comparisons. The choice, activity, thoughts and long comparisons stay on OST-286.
 
+**Verification:** #1435 merged at `c01f0ee5`. On `ca0f2763`, the seed 466 test again reached half after 15 waking hours, kept that value through reload and eight hours asleep, and reached zero after 30 waking hours. Old needs loaded full. #1435 records the nine replay comparisons across one, two and six threads, including the new field and the original reader. Per-kind tolerance and its dawn schedule remain separate under OST-1546.
+
 ### OST-1546 · Remember which kinds of pastime someone has taken up
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), personal tolerance in OST-286. Use the six existing kinds and the catalogue from OST-817.
 
@@ -362,11 +366,13 @@ Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466
 
 ### OST-1540 · Retire a taming order when its animal is gone
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1409](https://github.com/danhicks96/ostrog-public-ci/pull/1409)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1409](https://github.com/danhicks96/ostrog-public-ci/pull/1409)
 
-Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A taming order for a dead animal stays on the board and blocks another animal from being considered. This is one planning failure in OST-1530.
+Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A stale taming order used to prevent another animal from being considered. This is one planning failure in OST-1530.
 
 **Acceptance:** On the next hourly planning pass remove the order if its animal died or left the world. Keep the same order for a live animal that walked away, even when nobody can see it. With a second suitable goat available check that a new order can be planned. Retain hunt and haul cleanup, check a saved order across the hour and keep work scores unchanged. The two 120-day comparisons and their outcome requirements remain on OST-1530.
+
+**Verification:** #1409 merged at `f3381e2a`. On `ca0f2763`, the dead, missing and unseen goat regression passed alongside the survival suggestion tests. The mixed control retained the live hunt and dropped the dead hunt and empty haul. #1409 records the reload across the hourly pass and 40 checkpoints at one, two and six threads. A replacement order still needs someone to carry it out. OST-1530 remains open.
 
 ### OST-1541 · Measure the time a stack spends under flood water
 
@@ -2338,7 +2344,7 @@ Give contributors a linked, text-first architecture map from the README. Start w
 
 ### OST-1505 · Make the soak table script fail when a worker or replay check fails
 
-**Priority:** High · **Milestone:** Make the repo easier to navigate and profile · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
+**Priority:** High · **Milestone:** Make the repo easier to navigate and profile · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1531](https://github.com/danhicks96/ostrog-public-ci/pull/1531)
 
 `tools/soak/run4.sh` starts each seed's soak, and each resume comparison, in the background and waits without collecting exit statuses, so a crashed worker or a failed resume check is reported as success. A seed with fewer than two ring saves prints "skipped" and still exits 0, so a soak that produced no saves passes. An output directory reused with a different `SEEDS` list keeps stale per-seed files from the earlier run, and those enter the summary as if current. Verified on main: a failing background job followed by `wait` leaves the script's exit status 0, and a missing ring save reaches the "skipped" branch with overall exit 0.
 
@@ -2708,13 +2714,15 @@ A shadow list lets each later slice switch one kind from posting to adoption, wi
 
 ### OST-826 · If nobody takes up the field or first shelter, people could starve or freeze: add a survival fallback
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1550](https://github.com/danhicks96/ostrog-public-ci/pull/1550)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1550](https://github.com/danhicks96/ostrog-public-ci/pull/1550)
 
 Before any survival kind moves to adoption (a related item, OST-105), rule 7 must hold even if nobody wants the work. Tracking issue: [#298](https://github.com/danhicks96/ostrog-public-ci/issues/298).
 
 **Depends on:** OST-825
 
 **Acceptance:** Test `crates/hf-sim/tests/suggestions.rs::the_first_shelter_is_built_before_the_first_night_even_unadopted`. Test `suggestions.rs::a_short_store_gets_its_field_within_six_hours`. Done when: both pass.
+
+**Verification:** #1550 merged at `335c23ac`. All ten suggestion tests passed again on the identical source tree. With a pending offer the short store received 22 unowned sowing orders at six hours and the first shelter was completed before night when the resident knew of a reachable plank. Without the plank the roof stayed unfinished. Repeated passes, reload and the next date preserved order identity and the daily notice limit. The ordinary planner still posts directly until adoption is enabled.
 
 ### OST-827 · A watcher cannot see whose house or bed anything is: show owners on the person and structure panels
 
@@ -4683,7 +4691,7 @@ Inner life (The Sims bar) and watcher. - In RimWorld, recreation is a need that 
 
 ### OST-287 · There is no activity for doing something for its own sake
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 A pastime of 1-2 game-hours is the unit the watcher sees. It is also what slows the flicker (OST-286). Tracking issue: [#460](https://github.com/danhicks96/ostrog-public-ci/issues/460).
 

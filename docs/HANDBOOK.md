@@ -350,6 +350,9 @@ of, foraging, sleeping, talking, wandering, warming up, fleeing a fire, fighting
 they know, tending the sick, going after a raider, welcoming strangers, studying an old record,
 gathering at the hearth in the evening, or taking up a job.
 
+Whoever flees a fire and gets four tiles clear, or puts out the fire they went to fight, learns
+safety from it; someone burned trying to beat out the flames learns harm.
+
 Jobs come from the community planner (`systems/settlement.rs`), which runs hourly and only posts
 work: a stockpile, hauling, felling, quarrying, a hearth, houses with beds, then floors, tables,
 lamps and a cellar, fields, hunting parties, cooking, workshops and craft orders. It never makes
@@ -763,6 +766,8 @@ Tests: `tests/crafts.rs` (10).
     bars, then iron).
   - The piece: a figure of the one they lost, or a blade. It is made at quality 1.0, gets a name,
     and its story says why ("a figure of Ada, made in a fey mood, remembering Ada, their child").
+    A figure stays with its maker: held, cherished and owned, and if it is of kin who died in
+    the valley it carries them as `keepsake_of`. A blade is left where it was made.
   - The feed says "X is taken by a fey mood, remembering ..." (`EventKind::Possessed`, which keeps
     the cause's record id).
   - If the work is not done in ten days, the mood passes and leaves them low.

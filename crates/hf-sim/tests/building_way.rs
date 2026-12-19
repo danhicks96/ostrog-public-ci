@@ -119,6 +119,7 @@ fn a_later_wall_is_of_their_wood_when_it_is_to_hand() {
         formed: 0,
         lapsed: false,
         version: 1,
+        proposer: None,
     });
     let id = w.spawn_agent(Species::Person, TilePos::new(30, 30, 2));
     let i = w.agents.iter().position(|a| a.id == id).unwrap();
