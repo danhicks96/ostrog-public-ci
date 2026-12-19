@@ -4151,7 +4151,7 @@ impl SimHost {
                     K::BuildStairs(_) => 25,
                     K::DigChannel => 26,
                     K::Uproot => 27,
-                    K::Mend(_) => 28,
+                    K::Mend(_) | K::MendTool(_) => 28,
                     K::Sweep(_) => 29,
                 };
                 let progress = d

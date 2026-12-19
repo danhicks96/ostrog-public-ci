@@ -223,6 +223,9 @@ pub struct Community {
     /// Calendar day of the last public call for unclaimed survival work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_survival_order_day: Option<u64>,
+    /// First successful disposal establishes this shared site.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub midden: Option<TilePos>,
 }
 
 /// The need behind a suggestion. Saved variants are append-only.
@@ -338,6 +341,7 @@ impl Community {
             told_dead: Vec::new(),
             suggestions: Vec::new(),
             last_survival_order_day: None,
+            midden: None,
             hardships: Vec::new(),
             last_move_proposal: 0,
             no_site: Vec::new(),

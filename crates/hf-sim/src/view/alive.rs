@@ -298,7 +298,8 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         | K::BuildFloor(_)
         | K::BuildRoof(_)
         | K::BuildStructure(..)
-        | K::Mend(_) => ("tap", "hammer"),
+        | K::Mend(_)
+        | K::MendTool(_) => ("tap", "hammer"),
         K::Craft(_) => ("tap", "saw"),
         K::Cook => ("tap", "vessel"),
         K::Sow | K::Harvest => ("stoop", "tool"),
@@ -428,7 +429,8 @@ pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
         | K::BuildStructure(..)
         | K::ClearRoof
         | K::Chop
-        | K::Mend(_) => F::Build,
+        | K::Mend(_)
+        | K::MendTool(_) => F::Build,
         K::Sow | K::Harvest | K::Uproot => F::Farm,
         K::Cook => F::Cook,
         K::Craft(_) | K::Engrave | K::Study(_) => F::Craft,
