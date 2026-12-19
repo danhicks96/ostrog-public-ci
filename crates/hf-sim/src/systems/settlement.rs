@@ -4626,6 +4626,7 @@ fn note_building_way(
         formed: 0,
         lapsed: false,
         version: 1,
+        proposer: None,
     }
     .label();
     let narrative = format!("We {label}, as our first house was built.");
