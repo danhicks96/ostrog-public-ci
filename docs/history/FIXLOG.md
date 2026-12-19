@@ -1,5 +1,43 @@
 # Fix log
 
+## 2026-12-17 OST-502: a partner carried off left their kin at +1.00
+Symptom: when a host carried someone off, their partner's mood stayed at or near +1.00 for the
+whole captivity (seed 1, days 170-180: Eiskoo carried off to Gloogli, partner Nial at +1.00 with
+no thought or feeling about them; Stianae's partner Iastpei likewise).
+Cause: `siege::carry_off` removed the captive from `w.agents` into `overworld.away` before
+pushing `Captured`, so `feel::observe` found nobody to grieve and gave only nearby witnesses a
+generic `Fear` (0.3, about nobody), under the 0.5 threshold for a thought; `strain::observe` had
+no `Captured` arm, and `social::longing` treated a captive like a trader away on business.
+Fix: a new `ThoughtKind::Taken` (-0.6 for 1.5 days, appended, naming the captive in `about`,
+counted person by person at one copy per captive and up to four) for the living partner,
+parents and children on the map (`strain::observe`, `captive_kin`). No camp memory is laid on
+kin who never saw the host's camp (rule 8). `strain::step` keeps `Taken` fresh hourly via
+`Thoughts::refresh_about` while the captive is in `overworld.sites[].captives`, preserving the
+onset `since`, and once a day at 06:15 gives it to kin who were away or whose save predates
+`Taken`. On `Returned`, only the returned captive's copy is dropped, and kin left with no
+captive kin gain `Relieved` (+0.3 for 2 days). `Taken` is not a routine good thought, so
+OST-210's `routine`/`lapsed` wear-off leaves it at full weight. D168.
+Measured: in the staged seed-1 colony (12 days settled on `a1b23afb`, partner contented and near
+the valley mean), the partner's mood drops by at least 0.4 below both their pre-capture mood and
+the valley mean within 24 hours of the capture on `Taken` alone (no camp memory granted), and
+`Taken` is still held a day on. Pre-merge audit guards `unseen_kin_grieve_the_captive_without_a_camp_memory`,
+`taken_upkeep_preserves_onset_across_hours_and_reload` and
+`two_captives_keep_both_distresses_until_each_returns` all fail on `4c792bac` (an unseen camp
+memory laid; `since` moved at hour 1; only the second captive's `Taken` held) and pass with the
+repair.
+Guard: `tests/sieges.rs::a_capture_drags_a_partners_mood_below_the_valley_within_a_day`,
+`a_returned_captive_relieves_their_kin`,
+`an_old_save_mid_captivity_loads_and_kin_take_up_the_loss`, plus the three audit guards above.
+Repair, 19 Dec: after OST-210 wore routine good thoughts off, and with the evening hearing and the
+hearth proposals in the same tree, the staged valley is no longer contented on day twelve (in a tree with
+both, seed 1 read a partner at 0.018 against a valley mean of -0.023, with the floor at 0.2), so the
+guard stopped on its own precondition. The scene now stages the contentment: everyone in the community is given one glad
+day (`Wedding`), an hour passes for moods to settle, and the partner is picked as before. It runs on
+seeds 1 to 4, fixed in advance, in parallel. Every world asserts the same precondition (partner above
+0.2 and within 0.15 of the valley mean) and the same 0.4 drop and gap; none is skipped and no
+threshold moved. All 27 `sieges` tests pass; with `captive_kin` returning nothing the guard fails
+in all four worlds.
+
 ## 2026-12-19 — Split wood and carry fuel to a hearth (OST-872, part of #433)
 
 A posted firewood batch needs one log delivered to a completed, dry
