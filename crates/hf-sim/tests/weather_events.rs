@@ -95,6 +95,8 @@ fn rain_wets_those_out_in_it_and_a_roof_dries_them() {
         owner: None,
         quality: 0.5,
     });
+    // Start the drying interval with a lit fire and one split stick of fuel.
+    w.hearth_until.insert(id, w.meta.tick + 3 * TICKS_PER_HOUR);
     w.rebuild_caches();
     for _ in 0..TICKS_PER_HOUR * 2 {
         hold(&mut w, &[(i_fire, near)]);
