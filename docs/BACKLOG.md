@@ -2872,11 +2872,13 @@ a related item cannot be built without this call, and it changes every path in w
 
 ### OST-845 · Check that the mood cues read on screen once mood is honest, and what they cost a frame
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of a related item: the cue is only worth having if a viewer can name who is unhappy without a click. Tracking issue: [#360](https://github.com/danhicks96/ostrog-public-ci/issues/360).
 
 **Acceptance:** Measured: at the crisis hours at least a quarter of people on screen show low or miserable pips; on calm days most show content; added frame cost under 0.3 ms. Done when the review README records both numbers.
+
+**Released 19 December.** Needs a screen to read the mood cues on and a frame-time measurement on real hardware.
 
 ### OST-846 · You cannot tell who is who without clicking: sprites are unnamed and no bar of the colonists stays on screen
 
