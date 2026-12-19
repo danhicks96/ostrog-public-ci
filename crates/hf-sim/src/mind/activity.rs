@@ -159,7 +159,62 @@ impl Stay {
     }
 }
 
+/// Categories for the rule 7 census. No extra state is stored on a person.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LeisureClass {
+    Wander,
+    Rest,
+    Talk,
+    Idle,
+    Pastime,
+    Chore,
+    Hearth,
+}
+
 impl Activity {
+    /// Classify the present activity. As in the original census, the walk
+    /// to a conversation is included. A walk to a hearth is still travel.
+    pub fn leisure_class(&self) -> Option<LeisureClass> {
+        use LeisureClass as L;
+        match self {
+            Self::Idle => Some(L::Idle),
+            Self::Wandering { .. } => Some(L::Wander),
+            Self::Loitering { .. } => Some(L::Rest),
+            Self::Talking { .. } => Some(L::Talk),
+            Self::Going { then, .. } => matches!(**then, Self::Talking { .. }).then_some(L::Talk),
+            Self::Staying { why, .. } => match why {
+                Stay::AtHearth => Some(L::Hearth),
+                Stay::StudyingThin => Some(L::Pastime),
+                Stay::Warming
+                | Stay::KeepingWatch
+                | Stay::TakingCover
+                | Stay::Searching
+                | Stay::LookingAbout
+                | Stay::Sheltering
+                | Stay::Confronting
+                | Stay::Parleying
+                | Stay::NoWayThrough
+                | Stay::Dazed
+                | Stay::Withdrawn
+                | Stay::Sulking
+                | Stay::CatchingBreath
+                | Stay::AtObservance
+                | Stay::Praying
+                | Stay::AtMeeting
+                | Stay::HigherGround
+                | Stay::Waiting => None,
+            },
+            Self::Eating { .. }
+            | Self::Foraging { .. }
+            | Self::Sleeping { .. }
+            | Self::Working { .. }
+            | Self::Drinking { .. }
+            | Self::Mourning { .. }
+            | Self::Smashing { .. }
+            | Self::Giving { .. } => None,
+        }
+    }
+
     pub fn name(&self) -> &'static str {
         match self {
             Activity::Idle => "idle",

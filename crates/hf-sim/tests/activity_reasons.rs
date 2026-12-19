@@ -6,8 +6,7 @@ use hf_sim::{
     work::{DesignationId, Plan},
 };
 
-#[test]
-fn free_lists_match_the_old_hand_lists() {
+fn old_activities() -> impl Iterator<Item = (Activity, [bool; 4])> {
     use Activity::*;
     let at = TilePos::new(2, 3, 1);
     let other = AgentId(2);
@@ -32,7 +31,7 @@ fn free_lists_match_the_old_hand_lists() {
         ticks_left: 1,
     };
     let stroll = Wandering { to: at };
-    for (activity, expected) in [
+    [
         (Idle, resting),
         (going(Idle), busy),
         (going(pause.clone()), [false, true, false, true]),
@@ -82,7 +81,56 @@ fn free_lists_match_the_old_hand_lists() {
             },
             busy,
         ),
+    ]
+    .into_iter()
+}
+
+#[test]
+fn leisure_class_matches_the_old_census_for_old_variants() {
+    use hf_sim::mind::{LeisureClass as L, Stay};
+    for (activity, _) in old_activities() {
+        let old = match &activity {
+            Activity::Wandering { .. } => Some(L::Wander),
+            Activity::Loitering { .. } => Some(L::Rest),
+            Activity::Talking { .. } => Some(L::Talk),
+            Activity::Going { then, .. } if matches!(**then, Activity::Talking { .. }) => {
+                Some(L::Talk)
+            }
+            Activity::Idle => Some(L::Idle),
+            _ => None,
+        };
+        assert_eq!(activity.leisure_class(), old, "{activity:?}");
+    }
+    let pause = |why| Activity::Staying { ticks_left: 1, why };
+    assert_eq!(pause(Stay::AtHearth).leisure_class(), Some(L::Hearth));
+    assert_eq!(pause(Stay::StudyingThin).leisure_class(), Some(L::Pastime));
+    for why in [
+        Stay::Warming,
+        Stay::KeepingWatch,
+        Stay::TakingCover,
+        Stay::LookingAbout,
+        Stay::Searching,
+        Stay::Sheltering,
+        Stay::NoWayThrough,
+        Stay::HigherGround,
+        Stay::Dazed,
+        Stay::Withdrawn,
+        Stay::Sulking,
+        Stay::CatchingBreath,
+        Stay::Confronting,
+        Stay::Parleying,
+        Stay::Waiting,
+        Stay::AtObservance,
+        Stay::AtMeeting,
+        Stay::Praying,
     ] {
+        assert_eq!(pause(why).leisure_class(), None, "{why:?}");
+    }
+}
+
+#[test]
+fn free_lists_match_the_old_hand_lists() {
+    for (activity, expected) in old_activities() {
         assert_eq!(
             [
                 activity.is_free(),
