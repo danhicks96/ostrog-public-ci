@@ -13,10 +13,30 @@ use hf_sim::ids::AgentId;
 use hf_sim::view::day_shape::DayShape;
 use hf_sim::World;
 
+#[path = "day_shape/talks.rs"]
+mod talks;
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let days: u64 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(200);
     let seed: u64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
+
+    // Append talks after days and seed to follow approaches tick by tick.
+    // Sample the partner at tick end when a conversation fails.
+    if args.get(3).is_some_and(|mode| mode == "talks") {
+        let mut w = World::opening_world(seed);
+        let mut census = talks::Census::default();
+        for _ in 0..days * hf_sim::time::TICKS_PER_DAY {
+            w.step();
+            census.observe(&w);
+        }
+        print!("{}", census.report());
+        println!(
+            "seed {seed} days {days} digest {}",
+            hf_sim::digest::digest(&w)
+        );
+        return;
+    }
 
     let mut w = World::opening_world(seed);
     let log_path = std::env::temp_dir().join(format!("day_shape_{seed}.jsonl"));
