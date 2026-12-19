@@ -3330,7 +3330,7 @@ Story engine. In RimWorld, points set the size of a raid, not only its timing. A
 
 ### OST-123 · The sim never notes when a crisis is over, so nothing can give the valley a breather after one
 
-**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Story engine. This is the anchor for every recovery rule in OST-122. Tracking issue: [#40](https://github.com/danhicks96/ostrog-public-ci/issues/40).
 
