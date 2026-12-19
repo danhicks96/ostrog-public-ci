@@ -23,6 +23,7 @@
   threads, checks the scene, first-hour grief and first look in every world,
   requires a day-ten look in the pooled curves, and prints the median figures
   (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+
 ## 2026-12-19 — OST-268 · Work an idle adult could start (#432)
 
 Across the first 30 elapsed days on seeds 5–8, there were **5.79 takeable
@@ -44,6 +45,18 @@ not simultaneous assignments, unique jobs or completed work.
 Beds had the oldest open order at an idle observation (93 hours), followed
 by thatch and harvesting (88 each). Only 24 of 958 bed observations were
 startable. An order’s age includes time when nobody could take it.
+
+Over 60 elapsed days the same seeds averaged **4.94 takeable orders per
+idle adult per daylight hour** (27,222 of 60,406 open observations over
+5,512 hours). The longest waits observed were leather clothing (268 hours,
+only 4 of 316 observations startable), hauling (143) and beds (93).
+
+[Days 51–60](https://github.com/danhicks96/ostrog-public-ci/issues/429#issuecomment-7865794002)
+averaged **4.20** (5,687 / 1,354). Of 12,365 open observations, 623 were
+reserved, 11 on cooldown, 3,330 had no usable plan and 2,714 failed other
+filters. Seed 8 accounted for 2,522 no-plan observations and seed 5 for 48.
+To reproduce, subtract the day-50 counts from day 60 before dividing.
+Read maximum ages directly from the cumulative run.
 
 At 06:00 through 21:00, count living adult people in a community in Idle,
 including hours with zero orders. Open work includes unfinished orders
