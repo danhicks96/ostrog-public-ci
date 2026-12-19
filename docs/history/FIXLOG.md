@@ -1,5 +1,25 @@
 # Fix log
 
+## 2026-12-19 — Keep a keeper's treasure out of other hands only while they can fetch it (OST-387, part of #286)
+
+A treasure on the ground was held off the store for as long as its keeper
+lived, so an heir's old tool, laid down beside them when they take up the
+one they are left, stayed in the grass, and another worker taking a tool
+from the ground could still carry off a tool its keeper was going back for.
+
+The haul ban now holds only while the keeper can take the thing back: it
+is theirs, their hand is free for a tool, they know where it lies within a
+short walk and can reach it, and fewer than three days have passed since
+it was set down. After that it goes to the store like any stock. Clothes,
+and a tool for a keeper with a full hand, are never held. Figures are held
+and fetched as jewels are. Taking a tool from the ground skips another
+living keeper's treasure that is held; the keeper may take their own. D169.
+
+New tests: a full-handed heir's old tool, a keeper's clothes, a treasure too
+far or never seen, the three-day hold and a figure, and the pickup by
+another worker. Older saves have no set-down day and count from the day the
+keeper took the thing up.
+
 ## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
 
 A lamp requests a visit in darkness. A charged lamp needs no new split wood.
