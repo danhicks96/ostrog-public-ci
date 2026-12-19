@@ -2708,13 +2708,15 @@ A shadow list lets each later slice switch one kind from posting to adoption, wi
 
 ### OST-826 · If nobody takes up the field or first shelter, people could starve or freeze: add a survival fallback
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1550](https://github.com/danhicks96/ostrog-public-ci/pull/1550)
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1550](https://github.com/danhicks96/ostrog-public-ci/pull/1550)
 
 Before any survival kind moves to adoption (a related item, OST-105), rule 7 must hold even if nobody wants the work. Tracking issue: [#298](https://github.com/danhicks96/ostrog-public-ci/issues/298).
 
 **Depends on:** OST-825
 
 **Acceptance:** Test `crates/hf-sim/tests/suggestions.rs::the_first_shelter_is_built_before_the_first_night_even_unadopted`. Test `suggestions.rs::a_short_store_gets_its_field_within_six_hours`. Done when: both pass.
+
+**Verification:** #1550 merged at `335c23ac`. All ten suggestion tests passed again on the identical source tree. With a pending offer the short store received 22 unowned sowing orders at six hours and the first shelter was completed before night when the resident knew of a reachable plank. Without the plank the roof stayed unfinished. Repeated passes, reload and the next date preserved order identity and the daily notice limit. The ordinary planner still posts directly until adoption is enabled.
 
 ### OST-827 · A watcher cannot see whose house or bed anything is: show owners on the person and structure panels
 
