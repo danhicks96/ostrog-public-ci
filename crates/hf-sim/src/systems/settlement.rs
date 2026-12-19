@@ -89,6 +89,11 @@ pub fn step(w: &mut World) {
                 return false;
             }
         }
+        if let DesignationKind::FuelLamp(id) = d.kind {
+            if !super::fuel::lamp_needs_attention(w, id, d.pos) {
+                return false;
+            }
+        }
         let stale_animal = matches!(
             d.kind,
             DesignationKind::Hunt(id) | DesignationKind::Tame(id) if !living.contains(&id)
@@ -3828,7 +3833,9 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::DigEarth => (times::DIG_EARTH, vec![]),
         DesignationKind::DigChannel => (times::DIG_CHANNEL, vec![]),
         DesignationKind::Engrave => (times::ENGRAVE, vec![]),
-        DesignationKind::Haul | DesignationKind::FuelHearth(_) => (0, vec![]),
+        DesignationKind::Haul | DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_) => {
+            (0, vec![])
+        }
         DesignationKind::Cook => (times::COOK, vec![]),
     };
     Designation {
