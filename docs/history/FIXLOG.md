@@ -1,5 +1,35 @@
 # Fix log
 
+## 2026-12-19 — OST-271 · What changed when a conversation failed (#438)
+
+On simulation revision `27867121`, seeds 1–4 for 200 days each produced
+12,954 failed talks marked “they left”. Between approach and failure, the
+partner began work in 250 cases (1.93%), fell asleep in 20 (0.15%) and
+moved beyond two tiles in 12,652 (97.67%). Another 29 had other changes
+and three lacked an observation. The first matching category wins in that
+order. These are observations at tick boundaries. A partner seen working
+at failure may already have been working at approach.
+
+|Sociability quartile|Residents|Resident ticks|Starts|Reciprocal joins|Failures|Starts per resident day|Time talking|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|Lowest|49|127118269|4005|2639|1930|0.907|0.654%|
+|Second|47|141265026|5555|5087|2663|1.133|0.924%|
+|Third|49|174781382|8842|6997|4097|1.457|1.116%|
+|Highest|46|148999391|9284|7383|4159|1.795|1.369%|
+
+The most sociable quarter started 1.98 times as many completed talks per
+resident day and spent 2.09 times the share of time talking. Quartiles
+are ranked inside each seed. Six of 27,861 exchanges had ambiguous starts.
+Only a listener who also talked counts as a join. The quartiles cover
+residents, while the failure breakdown covers all “they left” events.
+
+A separate 20-day check on `82438f00` with seeds 5–8 found 337 moves,
+27 work starts, no sleep starts and one other change in 365 failures.
+The corresponding ratios were 1.84 and 1.72. The samples differ in
+duration and seeds, so this does not measure change between versions.
+Run `cargo run --release -p hf-sim --example day_shape -- 200 1 talks`
+and repeat for the other seeds. No social weights changed.
+
 ## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
 
 - Symptom: when flood water drew back (`Receded`), someone who had fled the
