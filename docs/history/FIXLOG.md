@@ -376,6 +376,22 @@ day-ten look after this change.
   per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
   fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
   weight check ("the ice order weighs x0.615"). D159 amends D147.
+## 2026-12-18 — A figure made in a fey mood of a lost child stays with its maker (OST-385, #281)
+
+A piece finished in a fey mood was left on the ground where the craft set it,
+so the figure of a remembered person went to the store like any stock or was
+hauled away. A figure (a `Figurine`, or any mood piece whose `of` names
+someone) is now placed in its maker's hands (`ItemPlace::Held`), cherished
+with a `Cherished` event in the feed, and added as its holder. When the one it
+remembers was valley kin who died here, its story also keeps their id and name
+as `keepsake_of`; a kin lost before the portal leaves only a name, so no
+`keepsake_of` is set. `Fey` gains `of_agent`, defaulted, so older saves load.
+Fey recipes make figures and blades only; a blade is left where it was made
+for the arms system to take up.
+
+Guards: `tests/masterworks.rs::a_fey_figure_of_a_lost_child_stays_with_its_maker`
+and `tests/masterworks.rs::a_figure_of_kin_who_died_here_keeps_their_name`,
+both verified to fail before the change.
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
