@@ -197,6 +197,7 @@ impl World {
             home_from_road: 0,
             fears: Default::default(),
             heard_cry: None,
+            talk_act: None,
             conscience: Default::default(),
         });
         if human {
@@ -383,6 +384,7 @@ impl World {
             home_from_road: 0,
             fears: Default::default(),
             heard_cry: None,
+            talk_act: None,
             conscience: Default::default(),
         });
         if let Some(c) = community {

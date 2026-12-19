@@ -329,19 +329,21 @@ impl RecordGroup {
             | "bear_woke" | "ducks_left" | "ducks_returned" | "beast_slain" | "ruin_wondered"
             | "old_founded" | "old_trouble" | "old_answered" | "setup_chosen" | "old_died"
             | "old_ended" | "welcomed" | "band_left" | "ate" | "slept" | "foraged"
-            | "harvested" | "hauled" | "mined" | "cooked" | "talked" | "discovered"
-            | "true_dream" | "drenched" | "weather" | "season_changed" | "dreamt" | "answered"
-            | "traded" | "hunted" | "bats_stirred" | "unbound" | "valley_fallow" | "gave_food"
-            | "from_below" | "beast_stirred" | "thin_stirred" | "shared_dream"
-            | "thing_from_home" | "echo_seen" | "wrong_weather" | "thin_studied"
-            | "thin_quieted" | "news_heard" | "burrowed_in" | "caravan_formed" | "caravan_left"
-            | "caravan_returned" | "drank_together" | "tree_felled" | "broke_the_news"
-            | "shifted" | "rose" | "new_stone" | "omen" | "pond_left" | "ran_again"
-            | "host_sated" | "cavern_found" | "gate_opened" | "deep_pact" | "meeting_seen"
-            | "gate_found_open" | "grown_below" | "spell_began" | "spell_lifted" | "faring"
-            | "fished" | "tamed" | "snare_set" | "snared" | "drawn" | "frosted"
-            | "reached_deep" | "deep_chosen" | "stir_below" | "would_not_cut" | "account_told"
-            | "grave_read" | "thinned" | "crept" | "struck_water" => RecordGroup::World,
+            | "harvested" | "hauled" | "mined" | "cooked" | "talked" | "interacted"
+            | "discovered" | "true_dream" | "drenched" | "weather" | "season_changed"
+            | "dreamt" | "answered" | "traded" | "hunted" | "bats_stirred" | "unbound"
+            | "valley_fallow" | "gave_food" | "from_below" | "beast_stirred" | "thin_stirred"
+            | "shared_dream" | "thing_from_home" | "echo_seen" | "wrong_weather"
+            | "thin_studied" | "thin_quieted" | "news_heard" | "burrowed_in" | "caravan_formed"
+            | "caravan_left" | "caravan_returned" | "drank_together" | "tree_felled"
+            | "broke_the_news" | "shifted" | "rose" | "new_stone" | "omen" | "pond_left"
+            | "ran_again" | "host_sated" | "cavern_found" | "gate_opened" | "deep_pact"
+            | "meeting_seen" | "gate_found_open" | "grown_below" | "spell_began"
+            | "spell_lifted" | "faring" | "fished" | "tamed" | "snare_set" | "snared" | "drawn"
+            | "frosted" | "reached_deep" | "deep_chosen" | "stir_below" | "would_not_cut"
+            | "account_told" | "grave_read" | "thinned" | "crept" | "struck_water" => {
+                RecordGroup::World
+            }
             _ => RecordGroup::World,
         }
     }

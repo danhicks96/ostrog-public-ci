@@ -1647,6 +1647,17 @@ pub enum EventKind {
         by: AgentId,
         to: AgentId,
     },
+    /// Appended (OST-832, #317): `a` chose to needle or comfort `b` in a talk. Always Minor:
+    /// routine social acts never flood the Notable feed, Catch Up or biographies. `because`
+    /// holds the top two weight terms recorded at choice time; empty in rows saved before the
+    /// field existed.
+    Interacted {
+        a: AgentId,
+        b: AgentId,
+        interaction: crate::mind::interactions::Interaction,
+        #[serde(default)]
+        because: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1868,7 +1879,10 @@ impl Event {
                 }
                 v
             }
-            Talked { a, b, .. } | Quarrelled { a, b } | Paired { a, b } => vec![*a, *b],
+            Talked { a, b, .. }
+            | Quarrelled { a, b }
+            | Paired { a, b }
+            | Interacted { a, b, .. } => vec![*a, *b],
             Split { leader, .. } | Answered { leader, .. } => vec![*leader],
             MovedCamp { leader, .. } | LeftTheValley { leader, .. } => vec![*leader],
             CommunityEnded { .. } => vec![],
@@ -1993,6 +2007,7 @@ impl Event {
             Cooked { .. } => "cooked",
             Talked { .. } => "talked",
             Quarrelled { .. } => "quarrelled",
+            Interacted { .. } => "interacted",
             PlanFailed { .. } => "plan_failed",
             Discovered { .. } => "discovered",
             Starving { .. } => "starving",

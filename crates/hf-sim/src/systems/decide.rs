@@ -669,6 +669,7 @@ pub fn step(w: &mut World) {
                 chosen: String::new(),
                 because: Vec::new(),
                 put_off: Vec::new(),
+                interaction: None,
             }
         });
         let need_break = work_break.then_some(BreakNeeds { hungry, thirsty });
@@ -745,7 +746,26 @@ pub fn step(w: &mut World) {
         if let Some(g) = &goal {
             observe_knowing(w, i, g);
         }
+        // Weigh a chosen talk's social act once at choice time (OST-832): kept on the agent
+        // until that talk completes so hours of walking cannot rewrite why they set out.
+        let talk_act = match &goal {
+            Some(Goal::Talk(who, _)) => w
+                .agents
+                .iter()
+                .position(|o| o.id == *who && o.alive)
+                .map(|j| crate::mind::interactions::ChosenAct::weigh(w, i, j, *who)),
+            _ => None,
+        };
+        w.agents[i].talk_act = talk_act.clone();
         if let Some(mut c) = cycle {
+            if let Some(act) = &talk_act {
+                c.interaction = Some(crate::why::InteractionTrace {
+                    with: act.with,
+                    who: crate::mind::interactions::target_name(w, act.with).to_string(),
+                    interaction: act.interaction,
+                    because: act.because.clone(),
+                });
+            }
             crate::why::explain(&mut c);
             if let Some(r) = selection {
                 let o = r.offer;
@@ -1919,6 +1939,13 @@ fn blocked_walk() -> Activity {
 
 /// Plan a route for Going or Wandering. If there is none, wait for a way through.
 pub fn commit(w: &mut World, i: usize, next: Activity) {
+    fn leads_to_talk(act: &Activity) -> bool {
+        match act {
+            Activity::Talking { .. } => true,
+            Activity::Going { then, .. } => leads_to_talk(then),
+            _ => false,
+        }
+    }
     let target = match &next {
         Activity::Going { to, .. } => Some(*to),
         Activity::Wandering { to } => Some(*to),
@@ -1940,6 +1967,7 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
             a.activity = blocked_walk();
             a.activity_ticks = 0;
             a.switches += 1;
+            a.talk_act = None;
             return;
         }
     }
@@ -1947,6 +1975,9 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
         crate::debuglog::work(w, i, plan.designation, "started", &plan.label);
     }
     let a = &mut w.agents[i];
+    if !leads_to_talk(&next) {
+        a.talk_act = None;
+    }
     a.activity = next;
     a.activity_ticks = 0;
     a.switches += 1;
