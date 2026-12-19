@@ -186,6 +186,57 @@ record without `deaths_today` decodes with none pending.
   for early death before pairing, a living colonist, a rite after New Year, and out-of-order or
   missing chronicle rows.
 
+## 2026-12-17 — Pray over a lost shrine or relic once (OST-501, #96)
+
+Re-verifying #96 on `2aa9e213` found four of its loops already fixed and
+passing their guards: warning pilgrimages (OST-505, #668), grave readings
+after the account is forgotten (OST-165), realm stories most sitters know
+(OST-506, #669) and lived-belief tellings within a year (OST-507, #739), as
+well as beds in a flood's way (OST-1202, #613). One prayer loop remained in
+`pilgrimage::hard_times`: a lost shrine or relic.
+
+`ShrineLost` and `RelicLost` thoughts last five days and praying does not
+ease them, so a believer whose food was secured set out again every few
+daylight hours over the same loss, each going a Notable `Pilgrimage` row.
+OST-505 had left loss unchanged because `hard_times` returned no event for
+it and `prayed_over` only held warning signs.
+
+`hard_times` now finds a live `ShrineLost` or `RelicLost` thought whose
+recorded source event is not yet in `prayed_over` and returns that event, so
+setting out records it in the same list (cap 8). One loss sends each believer
+once; a later, distinct loss has a new event id and sends them once more. A
+loss thought with no source event (`add_shaped` or a legacy row) has no
+shrine or relic loss to pray over and is not dispatched. Grief is unchanged:
+each prayer already cuts grief by 40%, so it falls below the 0.3 threshold
+after a few goings. No saved field is added; old saves load with `prayed_over`
+as before.
+
+Pre-merge audit (§27.2) found three holes in the first cut, repaired here:
+
+- A `None`-source loss thought returned `None` as its cause, so nothing was
+  recorded and the believer set out again every hour (`16 pilgrimages over
+  one source-less loss` in
+  `a_loss_without_a_source_event_does_not_loop_pilgrimages`). Only live loss
+  thoughts naming a `Some(event)` source now dispatch.
+- Plain FIFO eviction at 8 dropped a loss's event id while its five-day
+  thought was still live, re-arming the loop after eight other pilgrimages
+  (`AgentId(3) was sent back to the loss after nine pilgrimages in five days`
+  in `nine_pilgrimages_inside_five_days_do_not_rearm_an_active_loss`).
+  `remember_prayed` now evicts the oldest entry no longer referenced by an
+  open warning or a live loss thought, and keeps all of them if every entry
+  is still active.
+- `arrive` kept hurt pilgrims in `w.faith.pilgrims` for a day, holding an
+  `AT_ONCE` place (`the hurt pilgrim still holds a place: left: 3, right: 2`
+  in `an_incapacitated_or_lost_pilgrim_releases_their_slot`). `on_the_way`
+  now drops pilgrims who died, were carried off (`overworld.away`, band,
+  caravan, leaving, community change), or became hurt or in need of care
+  before the hourly `AT_ONCE` count.
+
+The pilgrimage guards in `tests/relics.rs` now walk and act between daylight
+hours (`movement`, `act`, `pilgrimage`) instead of clearing `pilgrims` and
+forcing `Idle` each hour. `one_loss_sends_each_person_to_pray_once` still
+fails on the pre-fix code (`AgentId(2) went 3 times over one loss`) and passes
+with the fix, as do the three regression guards above.
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated

@@ -1447,9 +1447,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:586 | fur |
-| agents.rs:587 | feathers |
-| agents.rs:588 | scales |
+| agents.rs:588 | fur |
+| agents.rs:589 | feathers |
+| agents.rs:590 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2497,10 +2497,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | past.rs:602 | the hungry winter |
 | past.rs:603 | the raiders |
 | past.rs:613 | the fire |
-| pilgrimage.rs:61 | in grief |
-| pilgrimage.rs:69 | afraid of the warning read to them |
-| pilgrimage.rs:72 | troubled by what was lost |
-| pilgrimage.rs:80 | the shrine |
+| pilgrimage.rs:65 | in grief |
+| pilgrimage.rs:73 | afraid of the warning read to them |
+| pilgrimage.rs:82 | troubled by what was lost |
+| pilgrimage.rs:139 | the shrine |
 | plan.rs:69 | body |
 | plan.rs:94 | a part id or an old part name |
 | plan.rs:99 | part id out of range |
