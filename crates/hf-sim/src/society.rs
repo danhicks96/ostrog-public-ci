@@ -214,9 +214,15 @@ pub struct Community {
     #[serde(default)]
     pub told_dead: Vec<(AgentId, AgentId, u64)>,
     /// The planner's recent building suggestions, oldest first (OST-825).
-    /// These follow orders for now. Nobody acts on them yet.
+    /// Pending offers and the records of work already posted share the limit.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub suggestions: Vec<Suggestion>,
+    /// Calendar day of the last public call for unclaimed survival work.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_survival_order_day: Option<u64>,
+    /// First successful disposal establishes this shared site.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub midden: Option<TilePos>,
 }
 
 /// The need behind a suggestion. Saved variants are append-only.
@@ -237,6 +243,10 @@ pub struct Suggestion {
     pub pos: TilePos,
     pub need: SuggestNeed,
     pub since: u64,
+    /// Only a proposal offered before posting can wait for a volunteer.
+    /// Old suggestions described work that had already been posted.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub awaiting_adoption: bool,
 }
 
 /// A wall round a community's houses and stores (C73), grown round what stood when it was
@@ -327,6 +337,8 @@ impl Community {
             watched: Vec::new(),
             told_dead: Vec::new(),
             suggestions: Vec::new(),
+            last_survival_order_day: None,
+            midden: None,
             hardships: Vec::new(),
             last_move_proposal: 0,
             no_site: Vec::new(),

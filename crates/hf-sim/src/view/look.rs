@@ -79,13 +79,16 @@ pub struct Look {
     pub equipment: i8,
 }
 
-/// Working a Tend order (#485): both hands are on the patient, so no spear is drawn.
+/// Working a Tend or TakeLimb order (#485, #407): both hands are on the patient, so no spear is drawn.
 fn tending(w: &World, a: &Agent) -> bool {
     match &a.activity {
-        crate::mind::Activity::Working { plan } => w
-            .designations
-            .iter()
-            .any(|d| d.id == plan.designation && matches!(d.kind, DesignationKind::Tend(_))),
+        crate::mind::Activity::Working { plan } => w.designations.iter().any(|d| {
+            d.id == plan.designation
+                && matches!(
+                    d.kind,
+                    DesignationKind::Tend(_) | DesignationKind::TakeLimb(_)
+                )
+        }),
         _ => false,
     }
 }
@@ -158,7 +161,7 @@ pub fn look(w: &World, a: &Agent) -> Look {
                 Some(DesignationKind::Haul) => -1, // the carried stack is drawn instead
                 // Hands on the patient (#485): nothing is carried that the tending does not use;
                 // before this a healer was drawn with the builder's bundle of materials.
-                Some(DesignationKind::Tend(_)) => -1,
+                Some(DesignationKind::Tend(_) | DesignationKind::TakeLimb(_)) => -1,
                 Some(_) => 4, // building: a bundle of materials
                 None => -1,
             }

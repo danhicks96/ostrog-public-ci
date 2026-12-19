@@ -20,6 +20,7 @@ pub mod hazards; //  fire, flood, cold
 pub mod health; //   wounds, bleeding, infection, illness, ailments (hourly/daily)
 pub mod learn; //    watching a technique work teaches it
 pub mod life; //     pairing, births, aging, death
+pub(crate) mod midden;
 pub mod moods; //    fey moods: an artisan taken by a work, for a recorded cause
 pub mod movement; // agents follow their paths, one tile per step cost
 pub mod moving; // moving camp, and the end of a community (C60)
@@ -44,7 +45,7 @@ pub type Stage = (&'static str, fn(&mut World));
 /// The pipeline as data, so the plain and the timed runners cannot drift apart.
 pub const PIPELINE: &[Stage] = &[
     ("deity", crate::deity::step), // what the deity notices, and how it leans (never an event of its own)
-    ("storyteller", crate::storyteller::step), // the colony's wealth and grown people, read daily (OST-111)
+    ("storyteller", crate::storyteller::step), // the colony's wealth, grown people and tension, read daily (OST-111, OST-112)
     ("spells", crate::spells::step),           // a heat wave, a drought, an ill wind... (#278)
     ("weather", weather::step),
     ("plants", plants::step),
@@ -127,8 +128,9 @@ pub const PIPELINE: &[Stage] = &[
     ("beliefs_observe", beliefs::observe),
     ("learn_observe", learn::observe),
     ("hardship_observe", moving::observe),
-    ("tiers_observe", crate::tiers::observe), // a harder stone first cut (#274)
-    ("omens_observe", crate::omens::observe), // great events read as signs (#297)
+    ("storyteller_observe", crate::storyteller::observe), // untimely deaths feed the next day's tension (OST-112)
+    ("tiers_observe", crate::tiers::observe),             // a harder stone first cut (#274)
+    ("omens_observe", crate::omens::observe),             // great events read as signs (#297)
     ("faith_observe", crate::faith::observe), // the deity read aloud, heeded or scoffed at (#297)
     ("fate_observe", crate::fate::observe),   // the dead tallied by cause (#353)
     ("social_observe", crate::social::observe), // gossip, favours, making up (#295)

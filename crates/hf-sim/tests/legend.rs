@@ -1434,3 +1434,149 @@ fn interrupting_the_clothes_walk_returns_the_lease_and_keeps_only_one_request() 
     assert!(requests.next().is_none());
     assert!(w.agents[i].clothes_wear <= 0.1);
 }
+
+/// A valley of `n` founders on flat ground at 08:00, for OST-387's scenes; the community's home.
+fn founded(seed: u64, n: usize) -> (World, Vec<usize>, hf_sim::ids::TilePos) {
+    use hf_sim::ids::TilePos;
+    let mut w = World::generate(seed, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(20, 20, 2);
+    w.meta.tick = 8 * hf_sim::time::TICKS_PER_HOUR;
+    w.rebuild_caches();
+    let ids = w.found_party(n);
+    w.items.clear();
+    let idx: Vec<usize> = ids
+        .iter()
+        .map(|id| w.agents.iter().position(|a| a.id == *id).unwrap())
+        .collect();
+    let cid = w.agents[idx[0]].community.unwrap();
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    w.ensure_nav();
+    (w, idx, home)
+}
+
+/// Agent `i`'s own cherished tool, set down at `at` and their hand left empty.
+fn treasure_set_down(w: &mut World, i: usize, at: hf_sim::ids::TilePos) -> hf_sim::ids::ItemId {
+    let id = held_tool(w, i, i, 0.5);
+    let it = w.items.iter_mut().find(|it| it.id == id).unwrap();
+    it.story.as_mut().unwrap().cherished = true;
+    it.place = ItemPlace::Ground(at);
+    w.agents[i].tool = None;
+    w.agents[i].tool_quality = 0.0;
+    id
+}
+
+/// OST-387 (#286): a keeper who knows their cherished tool lies twelve tiles off, hand empty,
+/// goes back for it and takes it up within the morning. A tool nobody cherishes, set down the
+/// same way by another, is left for the store.
+#[test]
+fn a_cherished_tool_set_down_is_fetched_back_by_its_keeper() {
+    use hf_sim::mind::Known;
+    let (mut w, p, home) = founded(387, 2);
+    w.meta.autoplan = false;
+    let (keeper, other) = (p[0], p[1]);
+    let (kid, oid) = (w.agents[keeper].id, w.agents[other].id);
+    let at = home.offset(12, 0, 0);
+    let dear = treasure_set_down(&mut w, keeper, at);
+    let plain_at = home.offset(-12, 0, 0);
+    let plain = treasure_set_down(&mut w, other, plain_at);
+    w.items
+        .iter_mut()
+        .find(|it| it.id == plain)
+        .unwrap()
+        .story
+        .as_mut()
+        .unwrap()
+        .cherished = false;
+    let now = w.meta.tick;
+    for (i, id, pos) in [(keeper, dear, at), (other, plain, plain_at)] {
+        w.agents[i]
+            .knowledge
+            .note(Known::Item(id), pos, now, ItemKind::Tool as u16);
+        w.agents[i].needs = hf_sim::mind::Needs::default();
+    }
+    let mut back = None;
+    for _ in 0..6 * hf_sim::time::TICKS_PER_HOUR {
+        w.step();
+        let it = w.items.iter().find(|it| it.id == dear).unwrap();
+        if it.place == ItemPlace::Held(kid) {
+            back = Some(w.meta.tick - now);
+            break;
+        }
+    }
+    assert!(
+        back.is_some(),
+        "the keeper never went back for it: it lies at {:?}, they are {}",
+        w.items.iter().find(|it| it.id == dear).unwrap().place,
+        w.agents[keeper].activity.describe()
+    );
+    assert_eq!(
+        w.agents[keeper].tool,
+        Some(dear),
+        "in their hand to work with"
+    );
+    let plain_place = w.items.iter().find(|it| it.id == plain).unwrap().place;
+    assert_ne!(
+        plain_place,
+        ItemPlace::Held(oid),
+        "an ordinary tool is not fetched back"
+    );
+}
+
+/// OST-387 (#286): the planner leaves a living keeper's cherished tool where it lies (no haul is
+/// posted for it, though an ordinary tool beside it is ordered to the store), and once the keeper
+/// is dead it goes to the store like anything else.
+#[test]
+fn haulers_leave_a_living_keepers_treasure_alone() {
+    use hf_sim::structures::StructureKind;
+    let (mut w, p, home) = founded(388, 3);
+    w.meta.autoplan = true;
+    let keeper = p[0];
+    let stock = home.offset(8, 0, 0);
+    w.place_structure(StructureKind::Stockpile, stock, Material::SOIL, true);
+    let at = home.offset(3, 0, 0);
+    let dear = treasure_set_down(&mut w, keeper, at);
+    let plain_at = home.offset(3, 3, 0);
+    w.drop_item(ItemKind::Tool, 1, plain_at);
+    w.rebuild_caches();
+    w.ensure_nav();
+    let hauled = |w: &World, pos| {
+        w.designations
+            .iter()
+            .any(|d| d.kind == DesignationKind::Haul && d.pos == pos)
+    };
+    let hours = |w: &mut World, n: u64| {
+        for _ in 0..n {
+            w.meta.tick =
+                (w.meta.tick / hf_sim::time::TICKS_PER_HOUR + 1) * hf_sim::time::TICKS_PER_HOUR;
+            hf_sim::systems::settlement::step(w);
+        }
+    };
+    hours(&mut w, 24);
+    assert!(
+        hauled(&w, plain_at),
+        "an ordinary tool is ordered to the store"
+    );
+    assert!(!hauled(&w, at), "no haul for a living keeper's treasure");
+    assert_eq!(
+        w.items.iter().find(|it| it.id == dear).unwrap().place,
+        ItemPlace::Ground(at)
+    );
+    // A haul posted for that tile before (or for another stack there) never takes it.
+    let d = post_haul(&mut w, at);
+    let carrier = w.agents[p[1]].id;
+    let order = w.designations.iter().find(|x| x.id == d).unwrap().clone();
+    assert!(
+        hf_sim::work::planner::plan_for(&w, carrier, &order).is_none(),
+        "a hauler plans no carry of the treasure"
+    );
+    w.designations.retain(|x| x.id != d);
+    // The keeper dies: what was theirs goes to the store.
+    w.agents[keeper].alive = false;
+    hours(&mut w, 2);
+    assert!(
+        hauled(&w, at),
+        "a dead keeper's tool is ordered to the store"
+    );
+}
