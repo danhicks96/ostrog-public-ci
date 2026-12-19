@@ -73,6 +73,64 @@ each able adult. The hunger a traveller comes home with is still a flat cost.
 one day out and three days out and counts what is left.
 `a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
 packed with plenty, a little and nothing to spare.
+
+## 2026-12-17 — Keep hungry stocking and personal orders out of the long-trip discount (OST-475, #1415)
+
+- Symptom: with the community stores under `SECURE_DAYS` and the stocker in
+  the hungry band (`needs.hunger < 0.5`), a limping forager (`moving = 0.4`)
+  still had `Goal::Stock` scaled by `trip_effort` (`0.4` at 25 tiles, base
+  `0.1772` vs `0.4431`), so nearby bench work (`0.3281`) beat laying in food
+  for the empty pot (`0.1540`). Self-owned orders (`Designation.owner ==
+  Some(a.id)`) more than 12 tiles out were likewise discounted even though
+  only their owner can take them.
+- Cause: `Goal::Forage` and hungry `Hunt`/`Fish`/`Snare`/`Harvest` work
+  already skipped `trip_effort` when `hungry`, but `Goal::Stock` applied it
+  unconditionally, and `Goal::Work`'s `travel` match had no arm for personal
+  undertakings (such as the self-owned clothes-fetch orders in #1358).
+- Fix: in `systems/decide.rs`, scale `Goal::Stock` by
+  `if hungry { 1.0 } else { trip_effort(*p) }`, matching `Goal::Forage`, and
+  give `Goal::Work` `travel = 1.0` when `d.owner == Some(a.id)`. Routine
+  provisioning while not hungry and community orders keep the mobility
+  discount.
+- Guard: `bodies::a_limping_stocker_still_stocks_when_stores_run_short` and
+  `bodies::a_limping_colonist_keeps_their_own_far_order` failed before the fix
+  (chose the nearby bench over the 25-tile store trip and the self-owned
+  felling order) and pass after.
+  `bodies::a_lame_forager_takes_bench_work_instead` now checks both food trips
+  against the same hungry full-base factor. `cargo test -p hf-sim --test
+  bodies --test crafts -- --test-threads=4` (12 + 12 passed); `cargo check -p
+  hf-sim --all-targets`, `cargo clippy -p hf-sim --all-targets -- -D warnings`,
+  and `cargo fmt --all -- --check` clean.
+
+## 2026-12-17 — Keep the bench-versus-store mobility test independent of recipe skills
+
+- Symptom: after merging `main` (`0da550fa`) into #1415 (`4afbbb5f`),
+  `bodies::a_lame_forager_takes_bench_work_instead` failed on the healthy row
+  (`injured=false, hunger=0.7, distance=30` chose `"work"` instead of
+  `"stock_the_store"`).
+- Cause: #1191 (OST-1512) changed `Cook | Craft(_)` bench fit in
+  `systems/decide.rs` from `0.6 + Construction/20` to
+  `0.6 + skill_for(kind)/20`, matching the skill used to do the work. The
+  seed-195 `arrive_party` agent rolled `Crafting = 4.25` against
+  `Construction = 0.72` (`techniques.learn(Carpentry)` does not change
+  `skills`), raising plank bench fit from `0.636` to `0.813`. For a healthy
+  agent `trip_effort` is `1.0`, so the mobility discount was not active and
+  bench work (`0.4916`) beat stocking the store (`0.4499`) regardless of
+  mobility.
+- Fix: reset the fixture agent's skills (`a.skills = Default::default()`) so
+  bench fit and forage skill are pinned to zero and do not depend on arrival
+  rolls or on which skill a recipe declares. Expectations are unchanged:
+  healthy agents take the 30-tile store trip (`stock_the_store` base `0.4114`
+  vs `work` `0.3629`), half-mobile agents take the bench (`0.3629` vs
+  discounted `0.1646`), meals at hunger 0.3 keep full base (`1.2096`), and a
+  2-tile trip wins for both. No simulation behaviour changes.
+- Guard: `cargo test -p hf-sim --test bodies -- --test-threads=4` (10 passed)
+  and `cargo test -p hf-sim --test crafts -- --test-threads=4` (12 passed);
+  `cargo check -p hf-sim --all-targets` and `cargo clippy -p hf-sim
+  --all-targets -- -D warnings` clean. Mutation check: disabling the discount
+  for impaired walkers (`moving > 0.0` in `trip_effort`) fails the test at
+  `injured=true, hunger=0.7, distance=30` (`"stock_the_store"` vs `"work"`).
+
 ## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
 
 `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran
@@ -721,6 +779,26 @@ burning tile, refreshed at that location when the observer moves.
 A wall can hide one fire while leaving another visible. Opening the
 problem gives no credit for a rescue or lesson. The later response
 belongs to #192. Keep the physical burn independent of sight.
+
+## 2026-12-15 — Weigh a long walk against work nearby (OST-475, #195)
+
+Staged seed 195 at `8142cd84`, day 30 at 10 in the morning. A resident
+with half their usual mobility considered a ripe berry bush 30 tiles
+away and a carpenter's bench beside them with a log on hand. Both they
+and the healthy control chose to stock the store. The base weight for
+the trip was the same for both.
+
+Use current movement capacity and tile distance to estimate extra
+effort for gathering, hunting and distant work. Leave local work,
+crafting, tending and firefighting alone. A hungry person's meal keeps
+its full weight. This estimates the effort of the trip from known
+positions. It does not predict path length or guarantee a particular job.
+
+In `bodies::a_lame_forager_takes_bench_work_instead` the long routine
+trip at half mobility gets 40% of its previous base and the bench wins.
+Move the bush to two tiles and both choose it. At hunger 0.3 both
+go for the distant food. The test checks the actual plan or destination
+and compares traced and untraced decisions.
 
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
