@@ -341,6 +341,14 @@ pub fn run(w: &mut World, i: usize) -> bool {
             w.agents[i].skills.practise(Skill::Hauling, 0.02);
             advance(w, i);
         }
+        Step::Discard { to } => {
+            if !super::midden::deliver(w, i, to) {
+                return abort(w, i, "cannot use the midden");
+            }
+            w.designations[dix].done = true;
+            crate::intent::complete(w, i);
+            return finish(w, i);
+        }
         Step::DropAt { to, kind, for_site } => {
             let here = w.agents[i].pos;
             if !near3(here, to) {
@@ -1112,6 +1120,7 @@ fn finish(w: &mut World, i: usize) -> bool {
 }
 
 fn abort(w: &mut World, i: usize, reason: &str) -> bool {
+    super::midden::interrupt(w, i);
     // Put down anything carried so nothing vanishes.
     let here = w.agents[i].pos;
     let who = w.agents[i].id;
