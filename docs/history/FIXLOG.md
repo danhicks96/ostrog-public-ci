@@ -46,6 +46,15 @@ gathering and one brittle single-seed grief fixture:
 | 4 | 0.580 | -0.020 | 2.00 |
 | 5 | 0.063 | -0.010 | 0.00 |
 | 6 | 1.041 | 0.509 | 8.79 |
+
+- **Plenty seed pool (`hask_presses_plenty_and_lets_go_of_the_broken`).** Seed 29
+  first presses plenty on day 16 of the test's sixteen on `main` (`82438f00`), with
+  no room left; with the evening hearing it stays unpressed through day 24 (two
+  people sick, and plenty needs none sick). The pool is now 3, 7, 8 and 19: seed 8
+  first presses on day 8 both on `main` and here (seed 3 on day 11 and 12, seed 7
+  on day 10, seed 19 on day 8). The sixteen-day window, the gate and every
+  assertion are unchanged.
+
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
