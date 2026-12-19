@@ -339,6 +339,28 @@ day-ten look after this change.
   `chronicle_retry::a_session_resumed_after_a_trace_only_tick_keeps_pace_with_the_original`
   steps a world to a tick that ended in trace events alone, saves it, resumes it, steps both
   ten ticks and compares the tick, the digest and the recorded ids.
+## 2026-12-18 — The soak table script reports the failures it ran into (OST-1505)
+
+- Symptom: `tools/soak/run4.sh` exited 0 when one seed's soak crashed (while another seed
+  still printed a `SOAK` line), when a resume comparison could not run, when the digests
+  differed, and when a seed ended with fewer than two ring saves ("skipped"). An output
+  directory reused with a shorter `SEEDS` list kept the earlier run's per-seed files, and
+  those seeds entered the summary as if they were current.
+- Cause: each seed's soak and each resume comparison ran in the background and was awaited
+  with a bare `wait`, which returns 0 whatever the jobs did. The "skipped" branch ended in
+  `exit 0`, a differing digest only printed a line, and nothing cleared the files an
+  earlier run left behind.
+- Fix: the script keeps each job's pid and waits on it. A failed soak, a resume that cannot
+  run, a differing digest and a seed with fewer than two saves each mark the run failed and
+  say so on that seed's line; every seed still finishes and prints, then the script exits 1.
+  A seed whose soak failed is reported "not checked, its soak failed". The files the script
+  writes (`s<N>.txt`, `s<N>.csv`, `ring_s<N>.*.hfsave`, `alive.txt`) are removed from the
+  output directory before the run. The four-seed happy path prints the same `SOAK` and
+  `RESUME` lines as before.
+- Guard: `crates/hf-cli/tests/soak_script.rs` runs the script against a stand-in `cargo` and
+  `ostrog`. All of its tests but the clean run fail on the old script. Checked by hand with
+  the real binary: an 11-day seed-1 soak exits 0 with the usual `SOAK` and `RESUME` lines,
+  and a 3-day one (one ring save) exits 1.
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
