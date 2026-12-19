@@ -133,7 +133,22 @@ pub struct Session {
 
 impl Session {
     pub fn new(world: World, chronicle: chronicle::Chronicle) -> Self {
-        let written = chronicle.max_event_id().ok().flatten();
+        let stored = chronicle.max_event_id().ok().flatten();
+        // Trace events never enter the chronicle, so a restored one cannot show them as
+        // written. When everything the world's last tick holds beyond the stored rows is
+        // trace, nothing is waiting to be written, and the first step must advance the world
+        // like the run this one was saved from, not spend itself on a write.
+        let beyond: Vec<_> = world
+            .last_events
+            .iter()
+            .filter(|e| stored.is_none_or(|w| e.id.0 > w))
+            .collect();
+        let written =
+            if !beyond.is_empty() && beyond.iter().all(|e| e.severity == events::Severity::Trace) {
+                beyond.iter().map(|e| e.id.0).max()
+            } else {
+                stored
+            };
         Session {
             world,
             chronicle,

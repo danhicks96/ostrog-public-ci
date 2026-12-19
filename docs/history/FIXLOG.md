@@ -321,6 +321,24 @@ day-ten look after this change.
   threads, checks the scene, first-hour grief and first look in every world,
   requires a day-ten look in the pooled curves, and prints the median figures
   (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+## 2026-12-18 — A resumed session steps on the saved tick when it ended in trace events
+
+- Symptom: a game saved after a tick whose only events were trace came back one tick
+  behind the run it was saved from. `portal_compatibility::day_three_portal_resumes_like_the_uninterrupted_run`
+  failed on a branch whose behaviour change ended the day-three tick in a trace event:
+  one step after the resume the original stood on tick 3169246801 and the resumed run on
+  3169246800, and the two world digests differed from then on.
+- Cause: the chronicle keeps no trace rows, so a restored chronicle's newest stored event
+  id sits below the newest trace id in the world's `last_events`. `Session::new` took that
+  stored id as `written`, and `Session::step` (since "A chronicle write that failed is
+  finished before the next step") then read the trace events as an interrupted write and
+  spent the first step finishing it, without advancing the world.
+- Fix: `Session::new` counts trace events as written when everything the last tick holds
+  beyond the stored rows is trace. A tail with an ordinary event still waits to be
+  written, so the interrupted-write retry is unchanged. Guard test:
+  `chronicle_retry::a_session_resumed_after_a_trace_only_tick_keeps_pace_with_the_original`
+  steps a world to a tick that ended in trace events alone, saves it, resumes it, steps both
+  ten ticks and compares the tick, the digest and the recorded ids.
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
