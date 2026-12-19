@@ -5671,7 +5671,7 @@ The "irritable" surface trait (`dispositions.rs:92-99`) is one of the few ways p
 
 ### OST-477 · A shattered leg and a 0.3 cut give the same half-day thought: make pain thoughts come in bands
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 RimWorld's pain thought comes in bands (minor, serious, intense, mind-shattering) so that a bad injury visibly drags a pawn down; here a terrible wound weighs like a bruise, and the mood work of other clusters (a related item) gets no signal from the body. Tracking issue: [#197](https://github.com/danhicks96/ostrog-public-ci/issues/197).
 
