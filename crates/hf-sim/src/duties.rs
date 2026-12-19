@@ -77,7 +77,7 @@ pub fn kind_of(k: DesignationKind) -> Option<Role> {
         K::Sow | K::Harvest => Role::Farmer,
         K::Cook => Role::Cook,
         K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => Role::Miner,
-        K::Haul | K::FuelHearth(_) | K::FetchWater => Role::Hauler,
+        K::Haul | K::FuelHearth(_) | K::FuelLamp(_) | K::FetchWater => Role::Hauler,
         K::Tend(_) | K::TakeLimb(_) => Role::Healer,
         _ => return None,
     })

@@ -28,6 +28,8 @@ pub struct Snapshot<'a> {
     pub agents: Cow<'a, Vec<Agent>>,
     pub structures: Cow<'a, Vec<Structure>>,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub lamp_ticks: Cow<'a, std::collections::BTreeMap<crate::ids::StructureId, u64>>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub hearth_until: Cow<'a, std::collections::BTreeMap<crate::ids::StructureId, u64>>,
     pub items: Cow<'a, Vec<Item>>,
     pub designations: Cow<'a, Vec<crate::work::Designation>>,
@@ -200,6 +202,7 @@ impl<'a> Snapshot<'a> {
             plants: Cow::Borrowed(&w.plants),
             agents: Cow::Borrowed(&w.agents),
             structures: Cow::Borrowed(&w.structures),
+            lamp_ticks: Cow::Borrowed(&w.lamp_ticks),
             hearth_until: Cow::Borrowed(&w.hearth_until),
             items: Cow::Borrowed(&w.items),
             designations: Cow::Borrowed(&w.designations),
@@ -284,6 +287,7 @@ impl<'a> Snapshot<'a> {
         );
         w.grid.materials.refresh();
         w.structures = self.structures.into_owned();
+        w.lamp_ticks = self.lamp_ticks.into_owned();
         w.hearth_until = self.hearth_until.into_owned();
         w.items = self.items.into_owned();
         w.designations = self.designations.into_owned();

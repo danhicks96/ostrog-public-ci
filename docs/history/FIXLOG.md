@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
+
+A lamp requests a visit in darkness. A charged lamp needs no new split wood.
+A worker can carry one split piece to a lamp. It gives six hours of light.
+A surface lamp goes out at dawn and keeps the unused time. Underground
+lamps can be lit in the dark by day. A loaded lamp waits for a visit.
+Old lights without a recorded charge expire at the next hourly check.
+
 ## 2026-12-19 — Split wood and carry fuel to a hearth (OST-872, part of #433)
 
 A posted firewood batch needs one log delivered to a completed, dry
