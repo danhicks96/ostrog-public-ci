@@ -977,3 +977,720 @@ fn mixed_workbench_deliveries_survive_cancellation_and_reload() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// OST-1547: wrong bench delivery.
+//
+// A DropAt step must deliver the lot the plan picked up (including a split lot),
+// keep unrelated cargo in hand, and do nothing at all when the site accepts none
+// of it. Plans saved with only a DropAt left (no recorded pickup) still work when
+// the carried load is unambiguous, and never guess between same-kind stacks.
+// ---------------------------------------------------------------------------
+
+const OAK: hf_sim::world::Material = hf_sim::world::Material::OAK;
+const PINE: hf_sim::world::Material = hf_sim::world::Material::PINE;
+fn bench_order(w: &mut World, at: TilePos) -> hf_sim::work::DesignationId {
+    use hf_sim::structures::StructureKind;
+    use hf_sim::systems::settlement;
+    use hf_sim::work::DesignationKind;
+    let kind =
+        DesignationKind::BuildStructure(StructureKind::Workbench, hf_sim::world::Material::WOOD);
+    let order = settlement::make(w, kind, at, 5);
+    let id = order.id;
+    assert_eq!(order.requirements[0].kind, ItemKind::Log);
+    assert_eq!(order.requirements[0].needed, 4);
+    w.designations.push(order);
+    id
+}
+
+fn haul_order(w: &mut World, at: TilePos) -> hf_sim::work::DesignationId {
+    use hf_sim::systems::settlement;
+    use hf_sim::work::DesignationKind;
+    let order = settlement::make(w, DesignationKind::Haul, at, 5);
+    let id = order.id;
+    w.designations.push(order);
+    id
+}
+fn start_plan(w: &mut World, steps: Vec<hf_sim::work::Step>, site: hf_sim::work::DesignationId) {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::Plan;
+    w.agents[0].activity = Activity::Working {
+        plan: Plan {
+            designation: site,
+            steps,
+            cursor: 0,
+            label: "test delivery".into(),
+        },
+    };
+}
+
+/// One tick of `work::run`; true when the activity ended.
+fn step_plan(w: &mut World) -> bool {
+    w.meta.tick += 1;
+    hf_sim::systems::work::run(w, 0)
+}
+
+fn finish_plan(w: &mut World) {
+    for _ in 0..(2 * TICKS_PER_DAY) {
+        if step_plan(w) {
+            return;
+        }
+    }
+    panic!("plan did not finish: {:?}", w.agents[0].activity);
+}
+
+fn run_plan(w: &mut World, steps: Vec<hf_sim::work::Step>, site: hf_sim::work::DesignationId) {
+    start_plan(w, steps, site);
+    finish_plan(w);
+}
+
+fn hauled_events(w: &World) -> Vec<(hf_sim::ids::AgentId, hf_sim::ids::ItemId, TilePos)> {
+    w.events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            hf_sim::events::EventKind::Hauled { agent, item, to } => Some((*agent, *item, *to)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn req(w: &World, site: hf_sim::work::DesignationId) -> &hf_sim::work::Requirement {
+    &w.designations
+        .iter()
+        .find(|d| d.id == site)
+        .unwrap()
+        .requirements[0]
+}
+
+fn carried_of(w: &World, who: hf_sim::ids::AgentId, material: hf_sim::world::Material) -> u32 {
+    w.items
+        .iter()
+        .filter(|it| {
+            it.place == ItemPlace::Carried(who)
+                && it.kind == ItemKind::Log
+                && it.material == material
+        })
+        .map(|it| it.count)
+        .sum()
+}
+
+#[test]
+fn bench_delivery_takes_the_picked_lot_and_leaves_unrelated_cargo() {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::Step;
+
+    let at = TilePos::new(42, 42, 2);
+    // Whole stack and split lot; both inventory orders; with and without a save/reload
+    // between pickup and delivery.
+    for split in [false, true] {
+        for oak_first in [false, true] {
+            for reload in [false, true] {
+                let label = format!("split={split} oak_first={oak_first} reload={reload}");
+                let mut w = meadow(1547, 1);
+                w.meta.lives = Some(Default::default());
+                let who = w.agents[0].id;
+                w.agents[0].pos = at;
+                let site = bench_order(&mut w, at);
+
+                let make_oak = |w: &mut World| {
+                    w.create_item_of(
+                        ItemKind::Log,
+                        OAK,
+                        if split { 2 } else { 1 },
+                        ItemPlace::Ground(at),
+                        0.8,
+                        "test",
+                    )
+                };
+                let oak = if oak_first {
+                    let oak = make_oak(&mut w);
+                    w.create_item_of(ItemKind::Log, PINE, 1, ItemPlace::Carried(who), 0.2, "test");
+                    oak
+                } else {
+                    let pine = w.create_item_of(
+                        ItemKind::Log,
+                        PINE,
+                        1,
+                        ItemPlace::Carried(who),
+                        0.2,
+                        "test",
+                    );
+                    let oak = make_oak(&mut w);
+                    assert!(pine.0 < oak.0);
+                    oak
+                };
+                let pine = w
+                    .items
+                    .iter()
+                    .find(|it| it.material == PINE && it.place == ItemPlace::Carried(who))
+                    .unwrap()
+                    .id;
+                w.events.pending.clear();
+
+                start_plan(
+                    &mut w,
+                    vec![
+                        Step::PickUp {
+                            item: oak,
+                            count: 1,
+                        },
+                        Step::DropAt {
+                            to: at,
+                            kind: ItemKind::Log,
+                            for_site: Some(site),
+                        },
+                    ],
+                    site,
+                );
+                assert!(!step_plan(&mut w), "{label}: pickup ends its own step");
+                let picked = w
+                    .items
+                    .iter()
+                    .find(|it| {
+                        it.place == ItemPlace::Carried(who)
+                            && it.kind == ItemKind::Log
+                            && it.material == OAK
+                    })
+                    .unwrap_or_else(|| panic!("{label}: no oak in hand after pickup"))
+                    .id;
+                if split {
+                    assert_ne!(picked, oak, "{label}: a split lot is a new stack");
+                } else {
+                    assert_eq!(picked, oak, "{label}: a whole stack keeps its id");
+                }
+                if reload {
+                    let dir = tempfile::tempdir().unwrap();
+                    let slot = dir.path().join("bench.hfsave");
+                    let mut chronicle = hf_sim::chronicle::Chronicle::working().unwrap();
+                    hf_sim::save::write(&w, &mut chronicle, &slot).unwrap();
+                    w = hf_sim::save::read(&slot).unwrap().0;
+                }
+                finish_plan(&mut w);
+
+                let r = req(&w, site);
+                assert_eq!(r.delivered, 1, "{label}");
+                assert_eq!(r.material, OAK, "{label}: the picked oak reaches the bench");
+                assert_eq!(r.lots.len(), 0, "{label}: one material, no mixed lots");
+                let p = w
+                    .items
+                    .iter()
+                    .find(|it| it.id == pine)
+                    .unwrap_or_else(|| panic!("{label}: unrelated pine vanished"));
+                assert_eq!(
+                    p.place,
+                    ItemPlace::Carried(who),
+                    "{label}: pine stays in hand"
+                );
+                assert_eq!(p.count, 1, "{label}");
+                assert_eq!(p.material, PINE, "{label}");
+                assert_eq!(carried_of(&w, who, OAK), 0, "{label}: oak delivered");
+                let oak_ground: u32 = w
+                    .items
+                    .iter()
+                    .filter(|it| {
+                        it.place == ItemPlace::Ground(at)
+                            && it.kind == ItemKind::Log
+                            && it.material == OAK
+                    })
+                    .map(|it| it.count)
+                    .sum();
+                assert_eq!(oak_ground, if split { 1 } else { 0 }, "{label}: remainder");
+                let hauled = hauled_events(&w);
+                assert_eq!(hauled.len(), 1, "{label}: one haul record");
+                assert_eq!(hauled[0].0, who, "{label}");
+                assert_eq!(hauled[0].1, picked, "{label}: record names the picked lot");
+                assert_eq!(hauled[0].2, at, "{label}");
+                assert_eq!(
+                    w.ledger.by_cause.get("-delivered").copied().unwrap_or(0),
+                    1,
+                    "{label}"
+                );
+                assert!(
+                    w.meta.lives.as_ref().unwrap().careers.contains_key(&who),
+                    "{label}: a real delivery earns porter credit"
+                );
+                assert!(matches!(w.agents[0].activity, Activity::Idle));
+            }
+        }
+    }
+}
+
+#[test]
+fn zero_accepted_bench_delivery_records_nothing_and_the_lot_can_be_reused() {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::Step;
+
+    let at = TilePos::new(42, 42, 2);
+    let store = at.offset(1, 0, 0);
+    // Wrong material for the site, or a site whose requirement is already full.
+    for (case, full) in [("want_oak_pick_pine", false), ("full_site", true)] {
+        for later in ["reuse", "put_down"] {
+            let label = format!("{case}/{later}");
+            let mut w = meadow(1547, 1);
+            w.meta.lives = Some(Default::default());
+            let who = w.agents[0].id;
+            w.agents[0].pos = at;
+            let site = bench_order(&mut w, at);
+            {
+                let r = &mut w
+                    .designations
+                    .iter_mut()
+                    .find(|d| d.id == site)
+                    .unwrap()
+                    .requirements[0];
+                if full {
+                    r.delivered = r.needed;
+                    r.material = OAK;
+                    r.quality = 0.5;
+                } else {
+                    r.want = Some(OAK);
+                }
+            }
+            let material = if full { OAK } else { PINE };
+            let lot = w.create_item_of(
+                ItemKind::Log,
+                material,
+                1,
+                ItemPlace::Ground(at),
+                0.3,
+                "test",
+            );
+            w.events.pending.clear();
+
+            run_plan(
+                &mut w,
+                vec![
+                    Step::PickUp {
+                        item: lot,
+                        count: 1,
+                    },
+                    Step::DropAt {
+                        to: at,
+                        kind: ItemKind::Log,
+                        for_site: Some(site),
+                    },
+                ],
+                site,
+            );
+
+            let r = req(&w, site);
+            if full {
+                assert_eq!(r.delivered, r.needed, "{label}: no progress past full");
+            } else {
+                assert_eq!(r.delivered, 0, "{label}: no progress");
+                assert_eq!(
+                    r.material,
+                    hf_sim::world::Material::AIR,
+                    "{label}: no material claimed"
+                );
+            }
+            assert!(r.lots.is_empty(), "{label}: no delivery lots");
+            assert!(
+                hauled_events(&w).is_empty(),
+                "{label}: no haul-success record"
+            );
+            assert_eq!(
+                w.ledger.by_cause.get("-delivered").copied().unwrap_or(0),
+                0,
+                "{label}: nothing consumed"
+            );
+            assert!(
+                !w.meta.lives.as_ref().unwrap().careers.contains_key(&who),
+                "{label}: no porter career credit"
+            );
+            assert!(matches!(w.agents[0].activity, Activity::Idle), "{label}");
+            let rejected = w
+                .items
+                .iter()
+                .find(|it| it.id == lot)
+                .unwrap_or_else(|| panic!("{label}: rejected lot vanished"));
+            assert_eq!(
+                (rejected.count, rejected.material),
+                (1, material),
+                "{label}"
+            );
+
+            // One later valid action reuses the rejected lot (another site) or puts it down.
+            match later {
+                "reuse" => {
+                    let other = bench_order(&mut w, at);
+                    w.designations
+                        .iter_mut()
+                        .find(|d| d.id == other)
+                        .unwrap()
+                        .requirements[0]
+                        .want = Some(material);
+                    w.events.pending.clear();
+                    run_plan(
+                        &mut w,
+                        vec![
+                            Step::PickUp {
+                                item: lot,
+                                count: 1,
+                            },
+                            Step::DropAt {
+                                to: at,
+                                kind: ItemKind::Log,
+                                for_site: Some(other),
+                            },
+                        ],
+                        other,
+                    );
+                    let r2 = req(&w, other);
+                    assert_eq!((r2.delivered, r2.material), (1, material), "{label}");
+                    assert_eq!(hauled_events(&w).len(), 1, "{label}");
+                    assert!(w.items.iter().all(|it| it.id != lot), "{label}: used up");
+                }
+                _ => {
+                    run_plan(
+                        &mut w,
+                        vec![
+                            Step::PickUp {
+                                item: lot,
+                                count: 1,
+                            },
+                            Step::DropAt {
+                                to: store,
+                                kind: ItemKind::Log,
+                                for_site: None,
+                            },
+                        ],
+                        site,
+                    );
+                    let put = w
+                        .items
+                        .iter()
+                        .find(|it| it.id == lot)
+                        .unwrap_or_else(|| panic!("{label}: put-down lot vanished"));
+                    assert_eq!(put.place, ItemPlace::Ground(store), "{label}");
+                    assert_eq!((put.count, put.material), (1, material), "{label}");
+                    assert_eq!(hauled_events(&w).len(), 1, "{label}");
+                }
+            }
+        }
+    }
+}
+
+/// OST-1547: a bench that accepts none of the load finishes the failure normally
+/// (no haul record, no progress, no credit) yet leaves unrelated cargo in the
+/// worker's hands and the rejected lot recoverable on the ground. This is the
+/// focused regression: unrelated cargo must still be carried after rejection.
+#[test]
+fn zero_accepted_bench_delivery_keeps_unrelated_cargo_in_hand() {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::Step;
+
+    let at = TilePos::new(42, 42, 2);
+    let mut w = meadow(1547, 1);
+    w.meta.lives = Some(Default::default());
+    let who = w.agents[0].id;
+    w.agents[0].pos = at;
+    let site = bench_order(&mut w, at);
+    // The bench wants oak; the plan picks up pine, which it will refuse.
+    w.designations
+        .iter_mut()
+        .find(|d| d.id == site)
+        .unwrap()
+        .requirements[0]
+        .want = Some(OAK);
+    let rejected = w.create_item_of(ItemKind::Log, PINE, 1, ItemPlace::Ground(at), 0.3, "test");
+    // Unrelated cargo already in hand: a stone block, nothing to do with the order.
+    let unrelated = w.create_item_of(
+        ItemKind::StoneBlock,
+        hf_sim::world::Material::GRANITE,
+        1,
+        ItemPlace::Carried(who),
+        0.5,
+        "test",
+    );
+    w.events.pending.clear();
+
+    run_plan(
+        &mut w,
+        vec![
+            Step::PickUp {
+                item: rejected,
+                count: 1,
+            },
+            Step::DropAt {
+                to: at,
+                kind: ItemKind::Log,
+                for_site: Some(site),
+            },
+        ],
+        site,
+    );
+
+    // The bench took none of the rejected lot.
+    let r = req(&w, site);
+    assert_eq!(r.delivered, 0, "no delivery progress");
+    assert!(r.lots.is_empty(), "no delivery lots");
+    assert!(hauled_events(&w).is_empty(), "no haul-success record");
+    assert_eq!(
+        w.ledger.by_cause.get("-delivered").copied().unwrap_or(0),
+        0,
+        "nothing consumed"
+    );
+    assert!(
+        !w.meta.lives.as_ref().unwrap().careers.contains_key(&who),
+        "no porter career credit"
+    );
+    assert!(
+        matches!(w.agents[0].activity, Activity::Idle),
+        "the plan finished as a failure"
+    );
+
+    // Unrelated cargo stays in the worker's hands (this is the focused regression).
+    let stone = w
+        .items
+        .iter()
+        .find(|it| it.id == unrelated)
+        .unwrap_or_else(|| panic!("unrelated cargo vanished"));
+    assert_eq!(
+        stone.place,
+        ItemPlace::Carried(who),
+        "unrelated cargo stays carried after rejection"
+    );
+    assert_eq!(stone.kind, ItemKind::StoneBlock);
+
+    // The rejected lot is recoverable on the ground, not consumed.
+    let lot = w
+        .items
+        .iter()
+        .find(|it| it.id == rejected)
+        .unwrap_or_else(|| panic!("rejected lot vanished"));
+    assert_eq!(
+        lot.place,
+        ItemPlace::Ground(at),
+        "rejected lot is recoverable on the ground"
+    );
+    assert_eq!((lot.count, lot.material), (1, PINE), "rejected lot intact");
+}
+
+#[test]
+fn plans_without_a_pickup_step_keep_unambiguous_legacy_loads_and_never_guess() {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::Step;
+
+    let at = TilePos::new(42, 42, 2);
+    let store = at.offset(1, 0, 0);
+
+    // Legacy site plan with one carried stack of the kind: still delivers.
+    {
+        let mut w = meadow(1547, 1);
+        w.meta.lives = Some(Default::default());
+        let who = w.agents[0].id;
+        w.agents[0].pos = at;
+        let site = bench_order(&mut w, at);
+        let oak = w.create_item_of(ItemKind::Log, OAK, 1, ItemPlace::Carried(who), 0.8, "test");
+        w.events.pending.clear();
+        run_plan(
+            &mut w,
+            vec![Step::DropAt {
+                to: at,
+                kind: ItemKind::Log,
+                for_site: Some(site),
+            }],
+            site,
+        );
+        let r = req(&w, site);
+        assert_eq!(
+            (r.delivered, r.material),
+            (1, OAK),
+            "legacy single load delivers"
+        );
+        let hauled = hauled_events(&w);
+        assert_eq!(hauled.len(), 1);
+        assert_eq!(hauled[0].1, oak);
+        assert!(w.meta.lives.as_ref().unwrap().careers.contains_key(&who));
+        assert!(matches!(w.agents[0].activity, Activity::Idle));
+    }
+
+    // Legacy site plan, two same-kind stacks, site wants oak: deliver oak, never the
+    // pine that comes first in the inventory. Unrelated pine stays in hand.
+    {
+        let mut w = meadow(1547, 1);
+        w.meta.lives = Some(Default::default());
+        let who = w.agents[0].id;
+        w.agents[0].pos = at;
+        let site = bench_order(&mut w, at);
+        w.designations
+            .iter_mut()
+            .find(|d| d.id == site)
+            .unwrap()
+            .requirements[0]
+            .want = Some(OAK);
+        let pine = w.create_item_of(ItemKind::Log, PINE, 1, ItemPlace::Carried(who), 0.2, "test");
+        let oak = w.create_item_of(ItemKind::Log, OAK, 1, ItemPlace::Carried(who), 0.8, "test");
+        w.events.pending.clear();
+        run_plan(
+            &mut w,
+            vec![Step::DropAt {
+                to: at,
+                kind: ItemKind::Log,
+                for_site: Some(site),
+            }],
+            site,
+        );
+        let r = req(&w, site);
+        assert_eq!(
+            (r.delivered, r.material),
+            (1, OAK),
+            "the only acceptable load"
+        );
+        let p = w.items.iter().find(|it| it.id == pine).expect("pine kept");
+        assert_eq!(
+            p.place,
+            ItemPlace::Carried(who),
+            "unrelated pine stays in hand"
+        );
+        let hauled = hauled_events(&w);
+        assert_eq!(hauled.len(), 1);
+        assert_eq!(hauled[0].1, oak);
+    }
+
+    // Legacy site plan, two acceptable same-kind stacks: ambiguous. Do not guess.
+    {
+        let mut w = meadow(1547, 1);
+        w.meta.lives = Some(Default::default());
+        let who = w.agents[0].id;
+        w.agents[0].pos = at;
+        let site = bench_order(&mut w, at);
+        let pine = w.create_item_of(ItemKind::Log, PINE, 1, ItemPlace::Carried(who), 0.2, "test");
+        let oak = w.create_item_of(ItemKind::Log, OAK, 1, ItemPlace::Carried(who), 0.8, "test");
+        w.events.pending.clear();
+        run_plan(
+            &mut w,
+            vec![Step::DropAt {
+                to: at,
+                kind: ItemKind::Log,
+                for_site: Some(site),
+            }],
+            site,
+        );
+        let r = req(&w, site);
+        assert_eq!(r.delivered, 0, "ambiguous legacy plan delivers nothing");
+        assert!(hauled_events(&w).is_empty(), "and records no haul");
+        assert!(!w.meta.lives.as_ref().unwrap().careers.contains_key(&who));
+        // Both stacks survive (put down by the aborted plan).
+        for id in [pine, oak] {
+            assert!(w.items.iter().any(|it| it.id == id), "cargo kept: {id:?}");
+        }
+        assert!(matches!(w.agents[0].activity, Activity::Idle));
+    }
+
+    // Legacy stockpile plan with one carried stack: still puts it down and credits.
+    {
+        let mut w = meadow(1547, 1);
+        w.meta.lives = Some(Default::default());
+        let who = w.agents[0].id;
+        w.agents[0].pos = at;
+        let oak = w.create_item_of(ItemKind::Log, OAK, 1, ItemPlace::Carried(who), 0.8, "test");
+        let haul = haul_order(&mut w, at);
+        w.events.pending.clear();
+        run_plan(
+            &mut w,
+            vec![Step::DropAt {
+                to: store,
+                kind: ItemKind::Log,
+                for_site: None,
+            }],
+            haul,
+        );
+        let it = w
+            .items
+            .iter()
+            .find(|it| it.id == oak)
+            .expect("oak put down");
+        assert_eq!(
+            it.place,
+            ItemPlace::Ground(store),
+            "legacy stockpile put-down"
+        );
+        assert_eq!(it.count, 1);
+        assert_eq!(hauled_events(&w).len(), 1);
+        assert!(w.meta.lives.as_ref().unwrap().careers.contains_key(&who));
+    }
+
+    // Legacy stockpile plan, two same-kind stacks: ambiguous. Do not guess which to drop.
+    {
+        let mut w = meadow(1547, 1);
+        w.meta.lives = Some(Default::default());
+        let who = w.agents[0].id;
+        w.agents[0].pos = at;
+        let pine = w.create_item_of(ItemKind::Log, PINE, 1, ItemPlace::Carried(who), 0.2, "test");
+        let oak = w.create_item_of(ItemKind::Log, OAK, 1, ItemPlace::Carried(who), 0.8, "test");
+        let haul = haul_order(&mut w, at);
+        w.events.pending.clear();
+        run_plan(
+            &mut w,
+            vec![Step::DropAt {
+                to: store,
+                kind: ItemKind::Log,
+                for_site: None,
+            }],
+            haul,
+        );
+        assert!(
+            hauled_events(&w).is_empty(),
+            "no haul record for a guessed drop"
+        );
+        assert!(!w.meta.lives.as_ref().unwrap().careers.contains_key(&who));
+        for id in [pine, oak] {
+            let it = w.items.iter().find(|it| it.id == id).expect("cargo kept");
+            assert_ne!(
+                it.place,
+                ItemPlace::Ground(store),
+                "nothing guessed into the store"
+            );
+        }
+    }
+}
+
+#[test]
+fn lost_picked_load_does_not_deliver_unrelated_cargo() {
+    use hf_sim::mind::Activity;
+    use hf_sim::work::Step;
+
+    let at = TilePos::new(42, 42, 2);
+    let mut w = meadow(1547, 1);
+    w.meta.lives = Some(Default::default());
+    let who = w.agents[0].id;
+    w.agents[0].pos = at;
+    let site = bench_order(&mut w, at);
+    let pine = w.create_item_of(ItemKind::Log, PINE, 1, ItemPlace::Carried(who), 0.2, "test");
+    let oak = w.create_item_of(ItemKind::Log, OAK, 1, ItemPlace::Ground(at), 0.8, "test");
+    w.events.pending.clear();
+    start_plan(
+        &mut w,
+        vec![
+            Step::PickUp {
+                item: oak,
+                count: 1,
+            },
+            Step::DropAt {
+                to: at,
+                kind: ItemKind::Log,
+                for_site: Some(site),
+            },
+        ],
+        site,
+    );
+    assert!(!step_plan(&mut w));
+    // The picked oak is lost (moved out of hand) before the drop.
+    let ix = w.items.iter().position(|it| it.id == oak).unwrap();
+    w.items[ix].place = ItemPlace::Ground(at);
+    finish_plan(&mut w);
+    let r = req(&w, site);
+    assert_eq!(r.delivered, 0, "lost load delivers nothing");
+    assert!(hauled_events(&w).is_empty(), "no haul-success record");
+    assert!(!w.meta.lives.as_ref().unwrap().careers.contains_key(&who));
+    assert!(w.items.iter().any(|it| it.id == pine), "pine kept");
+    assert_eq!(
+        carried_of(&w, who, PINE),
+        0,
+        "aborted plan sets cargo down, not delivered"
+    );
+    assert!(matches!(w.agents[0].activity, Activity::Idle));
+}
