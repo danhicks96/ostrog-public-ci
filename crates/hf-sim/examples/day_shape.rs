@@ -4,6 +4,13 @@
 //! loitering or idle, and the share of all loitering due to failures.
 //!
 //! Run: cargo run --release -p hf-sim --example day_shape [days] [seed]
+//!
+//! Append `orders` to sample work supply without the per-tick decision log.
+//! Divide each count by adult_hours for orders per idle adult per daylight
+//! hour (06:00 through 21:00). A zero denominator means no observations.
+
+#[path = "day_shape/orders.rs"]
+mod orders;
 
 use std::fs;
 use std::io::{BufRead, Seek, SeekFrom};
@@ -19,6 +26,20 @@ fn main() {
     let seed: u64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
 
     let mut w = World::opening_world(seed);
+    if args.get(3).is_some_and(|mode| mode == "orders") {
+        let mut orders = orders::Census::default();
+        for _ in 0..days * hf_sim::time::TICKS_PER_DAY {
+            w.step();
+            orders.observe(&w);
+        }
+        orders.print();
+        println!(
+            "seed {seed} days {days} digest {}",
+            hf_sim::digest::digest(&w)
+        );
+        return;
+    }
+
     let log_path = std::env::temp_dir().join(format!("day_shape_{seed}.jsonl"));
     debuglog::configure(log_path.clone(), vec![], "day_shape".into());
 
