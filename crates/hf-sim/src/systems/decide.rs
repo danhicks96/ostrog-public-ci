@@ -1308,6 +1308,7 @@ fn pausable_work(w: &World, a: &crate::agents::Agent) -> bool {
                     DesignationKind::Douse
                         | DesignationKind::BeatOut
                         | DesignationKind::Tend(_)
+                        | DesignationKind::TakeLimb(_)
                         | DesignationKind::Hunt(_)
                 )
         })
@@ -1997,6 +1998,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
                             DesignationKind::Douse
                                 | DesignationKind::BeatOut
                                 | DesignationKind::Tend(_)
+                                | DesignationKind::TakeLimb(_)
                                 | DesignationKind::Hunt(_)
                         )
                 })
