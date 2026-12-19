@@ -68,7 +68,7 @@ fn camps(w: &World, discovery: bool) -> BTreeMap<CommunityId, Camp<'_>> {
                 Activity::Mourning { .. } => "mourning",
                 Activity::Smashing { .. } => "breaking things",
                 Activity::Sleeping { .. } => "asleep",
-                Activity::Idle | Activity::Loitering { .. } => "idle",
+                Activity::Idle | Activity::Loitering { .. } | Activity::Fetching { .. } => "idle",
                 Activity::Staying { .. } => a.activity.name(),
             };
             *row.activity.entry(doing).or_default() += 1;

@@ -384,6 +384,79 @@ fn tell(w: &mut World, ai: usize, bi: usize, what: crate::mind::telling::What) {
     );
 }
 
+/// OST-832 (#317): resolve the social act `a` carries into a talk with `b` that did not sour
+/// into a quarrel. The authoritative motive is `Agent::talk_act`, weighed when `Goal::Talk`
+/// was chosen; only a spontaneous talk, a partner pulled into someone else's talk, or a
+/// pre-field save with no stored choice falls back to weighing `choose` once here. Ordinary
+/// chat changes nothing, so routine talks add no rows; a comfort eases the perceived loss and
+/// warms the bereaved, and a needle stings a little. `Interacted` is always Minor.
+pub fn resolve_interaction(w: &mut World, i: usize, j: usize) {
+    use crate::mind::feelings::FeelingKind;
+    use crate::mind::interactions::Interaction;
+    if i == j || !w.agents[i].alive || !w.agents[j].alive {
+        return;
+    }
+    let (a, b) = (w.agents[i].id, w.agents[j].id);
+    let planned = w.agents[i].talk_act.take().filter(|act| act.with == b);
+    let (interaction, dead, because) = match planned {
+        Some(act) => (act.interaction, act.dead, act.because),
+        None => {
+            let choice = crate::mind::interactions::choose(w, i, j);
+            (choice.interaction, choice.dead, choice.because())
+        }
+    };
+    let tick = w.meta.tick;
+    let at = w.agents[i].pos;
+    match interaction {
+        Interaction::Chat => return,
+        Interaction::Console => {
+            if let Some(dead) = dead {
+                for f in w.agents[j]
+                    .feelings
+                    .list
+                    .iter_mut()
+                    .filter(|f| f.kind == FeelingKind::Grief && f.about == Some(dead))
+                {
+                    f.strength *= 0.75;
+                }
+                w.agents[j].feelings.list.retain(|f| f.strength >= 0.05);
+                crate::mind::bereavement::eased_by_visit(&mut w.agents[j].bereaved, dead);
+            }
+            w.agents[j].relate(a, 0.05, 0.02, tick);
+        }
+        Interaction::Needle => {
+            w.agents[j].relate(a, -0.04, 0.01, tick);
+            let sting = 0.15 * crate::mind::feelings::gain(&w.agents[j], FeelingKind::Anger);
+            w.agents[j]
+                .feelings
+                .feel(FeelingKind::Anger, Some(a), sting, tick, None);
+        }
+    }
+    w.events.push(
+        tick,
+        Some(at),
+        Severity::Minor,
+        EventKind::Interacted {
+            a,
+            b,
+            interaction,
+            because: because.clone(),
+        },
+    );
+    if let Some(t) = w.why.as_mut().filter(|t| t.agent == a) {
+        if let Some(s) = t
+            .cycles
+            .iter_mut()
+            .rev()
+            .filter_map(|c| c.interaction.as_mut())
+            .find(|s| s.with == b)
+        {
+            s.interaction = interaction;
+            s.because = because;
+        }
+    }
+}
+
 fn make_up(w: &mut World, a: AgentId, b: AgentId, warmth: f32) {
     let tick = w.meta.tick;
     let (Some(ai), Some(bi)) = (idx(w, a), idx(w, b)) else {
@@ -505,54 +578,54 @@ pub const FADE_GRACE: u64 = 3 * TICKS_PER_DAY;
 /// 70 days); a guess until OST-390 measures it.
 pub const FADE_PER_DAY: f32 = 0.985;
 pub const FADE_WARMTH: f32 = 0.005;
-/// What a tie to kin (partner, parents, children, siblings) fades toward; others fade to 0.
+/// What a tie to kin (partner, parents, children, foster kin, siblings) fades toward; others fade to 0.
 pub const KIN_BASE: f32 = 0.3;
 
-/// OST-388: opinion of someone not met for three days or more fades toward a baseline, once a
-/// day: kin toward +0.3, everyone else toward 0 (a grudge cools the same way). Ties to the dead
-/// and to ids the world no longer holds are left alone. No rng.
+/// OST-388, OST-829: opinion of someone not met for three days or more fades toward a baseline,
+/// once a day: kin (partner, parents, children, foster kin and siblings) toward +0.3, everyone
+/// else toward 0 (a grudge cools the same way). People who left or were exiled (`!alive` with no
+/// `death`) fade like anyone else; only the dead and ids the world no longer holds are left alone.
+/// Living people away (`overworld.away`, D15) fade day for day too, so coming home after weeks
+/// away does not find every tie untouched. No rng.
 fn fade_ties(w: &mut World) {
     let tick = w.meta.tick;
-    let alive: std::collections::BTreeSet<AgentId> = w
-        .agents
+    let all: Vec<&crate::agents::Agent> = w.agents.iter().chain(w.overworld.away.iter()).collect();
+    let fading: std::collections::BTreeSet<AgentId> = all
         .iter()
-        .chain(w.overworld.away.iter())
-        .filter(|a| a.alive)
+        .filter(|a| a.alive || a.death.is_none())
         .map(|a| a.id)
         .collect();
     let sib = |a: &crate::agents::Agent, o: &crate::agents::Agent| {
         (a.mother.is_some() && a.mother == o.mother) || (a.father.is_some() && a.father == o.father)
     };
-    let kin_of: Vec<Vec<AgentId>> = w
-        .agents
+    let kin_of: std::collections::BTreeMap<AgentId, Vec<AgentId>> = all
         .iter()
         .map(|a| {
             let mut k: Vec<AgentId> = a.children.clone();
             k.extend(a.partner);
             k.extend(a.mother);
             k.extend(a.father);
+            k.extend(a.foster);
             k.extend(
-                w.agents
-                    .iter()
-                    .filter(|o| o.id != a.id && sib(a, o))
+                all.iter()
+                    .filter(|o| o.id != a.id && (sib(a, o) || o.foster == Some(a.id)))
                     .map(|o| o.id),
             );
-            k
+            (a.id, k)
         })
         .collect();
-    for (i, a) in w.agents.iter_mut().enumerate() {
+    for a in w.agents.iter_mut().chain(w.overworld.away.iter_mut()) {
         if !a.alive {
             continue;
         }
+        let Some(kin) = kin_of.get(&a.id) else {
+            continue;
+        };
         for (other, r) in a.relationships.iter_mut() {
-            if !alive.contains(other) || r.met == 0 || tick.saturating_sub(r.met) <= FADE_GRACE {
+            if !fading.contains(other) || r.met == 0 || tick.saturating_sub(r.met) <= FADE_GRACE {
                 continue;
             }
-            let base = if kin_of[i].contains(other) {
-                KIN_BASE
-            } else {
-                0.0
-            };
+            let base = if kin.contains(other) { KIN_BASE } else { 0.0 };
             let k = FADE_PER_DAY + FADE_WARMTH * r.familiarity.clamp(0.0, 1.0);
             r.opinion = base + (r.opinion - base) * k;
         }

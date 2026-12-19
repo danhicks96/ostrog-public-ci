@@ -294,7 +294,7 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
                             K::Craft(_) => (5, I::Saw as i32 + 1),
                             K::Cook => (6, I::Vessel as i32 + 1),
                             K::Douse => (7, I::Bucket as i32 + 1),
-                            K::Tend(_) => (WORK_TEND, I::Poultice as i32 + 1),
+                            K::Tend(_) | K::TakeLimb(_) => (WORK_TEND, I::Poultice as i32 + 1),
                             K::BeatOut => (4, I::Bucket as i32 + 1),
                             K::Hunt(_) => (0, I::Weapon as i32 + 1),
                             K::Study(_) => (0, I::Record as i32 + 1),
@@ -2055,6 +2055,27 @@ impl SimHost {
         }
     }
 
+    /// Why inhabitant `a` chose to needle or comfort `b` (OST-832, #317): from the live talk's
+    /// choice-time motive, or the recorded `Interacted` row in the chronicle (D9). Read on an
+    /// explicit click, like `personal_moments`.
+    #[func]
+    fn social_act_reason(&mut self, a: i32, b: i32) -> GString {
+        self.settle();
+        let said = self
+            .session
+            .as_ref()
+            .and_then(|s| {
+                hf_sim::why::social_act_reason(
+                    &s.world,
+                    Some(&s.chronicle),
+                    AgentId(a as u32),
+                    AgentId(b as u32),
+                )
+            })
+            .unwrap_or_default();
+        GString::from(said.as_str())
+    }
+
     /// Inspect an inhabitant by id.
     #[func]
     fn inspect(&mut self, id: i32) -> VarDictionary {
@@ -2405,6 +2426,19 @@ impl SimHost {
             "why",
             &GString::from(hf_sim::view::why::because(w, a).as_str()),
         );
+        // Live talk motive only here (no chronicle read in the refresh loop, #2042); the
+        // `social_act_reason` bridge method reads the persisted record on an explicit click.
+        let social_why = match &a.activity {
+            hf_sim::mind::Activity::Talking { with, .. } => Some(*with),
+            hf_sim::mind::Activity::Going { then, .. } => match &**then {
+                hf_sim::mind::Activity::Talking { with, .. } => Some(*with),
+                _ => None,
+            },
+            _ => None,
+        }
+        .and_then(|b| hf_sim::why::social_act_reason(w, None, a.id, b))
+        .unwrap_or_default();
+        d.set("social_why", &GString::from(social_why.as_str()));
         let mut thoughts = VarArray::new();
         let mut tl: Vec<&hf_sim::mind::Thought> = a
             .thoughts
@@ -4112,7 +4146,7 @@ impl SimHost {
     /// 7 harvest, 8 haul, 9 cook, 10 dug stairs, 11 hunt, 12 craft, 13 tend, 14 douse,
     /// 15 beat out, 16 roof, 17 clear roof, 18 study, 19 dig clay or sand, 20 carve a wall,
     /// 21 fish, 22 snare, 23 tame, 24 fetch water, 25 built stairs, 26 dig a channel, 27 uproot a weed,
-    /// 28 mend a worn structure, 29 sweep a house's floor.
+    /// 28 mend a worn structure, 29 sweep a house's floor, 30 take a limb.
     #[func]
     fn designations(&self) -> PackedInt32Array {
         use hf_sim::work::DesignationKind as K;
@@ -4153,6 +4187,7 @@ impl SimHost {
                     K::Uproot => 27,
                     K::Mend(_) => 28,
                     K::Sweep(_) => 29,
+                    K::TakeLimb(_) => 30,
                 };
                 let progress = d
                     .work_total

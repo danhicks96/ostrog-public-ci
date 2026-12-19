@@ -23,6 +23,77 @@
   threads, checks the scene, first-hour grief and first look in every world,
   requires a day-ten look in the pooled curves, and prints the median figures
   (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+## 2026-12-18 — A rest day is proposed at the hearth by one who holds the death (OST-171, #86, D157)
+
+At dawn `systems::culture::form` turned the first death of a community
+without a rest day straight into a `RestDay` custom and gave it to every
+living member. A death off the map that nobody saw, such as a traveller
+lost on the road, still became a rest day at the next dawn with no speaker.
+
+A death now only notes a `Proposal` on the community (at most eight,
+oldest out; an evicted proposal is remembered in `dropped_proposals` so
+the same event does not re-enter from the log on the next dawn). After
+the tales at a hearth evening, at most one open proposal is brought up by
+a grown sitter who holds the death and has the highest `talk_weight`.
+Holding the death means holding an `Account` of it — seen, laid to rest,
+or told — or a short- or long-term memory with the death among its
+origins: an ordinary witness holds an account without a memory of it,
+because `accounts::keep` records a memory only for a dark telling. The
+proposer and the sitters eight or older whose opinion of the proposer is
+at least `CUSTOM_TRUST` (0.2) take the custom up. A proposal no grown
+sitter holds expires thirty days after the death (`origin_tick`), the
+same window `form` reads, so an expired proposal is not re-queued by the
+same event. `Custom` and `EventKind::CustomFormed` carry an optional
+`proposer`, and `CustomFormed` records how many agreed at that moment, so
+later adoptions never rewrite the historical line (D9). A proposed custom
+reads "By the hearth, ... said they should rest on day N of each season:
+...; K agreed". Food stores, food taboos, the welcome norm and building
+ways still form without a proposer; giving splits and taboos holders of
+their own is left to a later slice.
+
+`a_custom_starts_with_the_one_who_saw_it` stages a death seen by one
+member and checks that dawn forms no custom, then that the next hearth
+evening forms one `CustomFormed` naming that member, taken up by the two
+who think well of them and not by the one who does not.
+`a_death_nobody_saw_makes_no_custom` runs thirty days of dawns and hearth
+evenings after an off-map death nobody holds and finds no custom, with
+the proposal expired. `a_proposal_nobody_brings_to_the_hearth_expires`
+keeps the only witness from the fire for thirty days, and
+`the_heaviest_talker_holding_the_memory_proposes` checks that a holder
+with only a memory origin may propose and that the higher `talk_weight`
+speaks. `evicted_proposal_does_not_reenter_next_dawn`,
+`a_child_witness_tells_an_adult_rather_than_proposing_alone`,
+`at_most_one_hearth_custom_per_evening`, and
+`history::custom_formed_line_keeps_its_original_agreed_count` guard the
+eviction, age, burst and recorded-history rules. The existing rest-day
+tests now bring the death to a hearth, and `custom_census` reports how
+many formed customs named a proposer.
+The 20-day bereaved-partner scene (`alive_scenarios::a_bereaved_partner_is_measured`) now pools
+seeds 1-6 in scoped threads, checks the scene, first-hour grief and first look in every world,
+requires a day-ten look in the pooled curves, and prints the median figures (`grief_drop_2d`
+0.281, `grief_drop_10d` 0.500, `grief_days` 1.90): the single-seed colony no longer records a
+day-ten look after this change.
+
+## 2026-12-17 - Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+## 2026-12-18 - A keeper goes back for a treasure left lying (OST-387, #286)
+
+- Symptom: a cherished tool or a keepsake set down (a lone traveller drops what they carry,
+  an heir is given the dead's pieces beside them) was never fetched back by its keeper, and
+  the next haul carried it to the store for anyone to take up.
+- Cause: nothing in `decide.rs` offered a walk back to one's own thing, and the settlement
+  planner and the haul plan treated a treasure on the ground like any loose stack.
+- Fix: `legend::treasure_of` names the keeper of a cherished thing or keepsake.
+  `decide.rs` offers the appended `Goal::Fetch` by day for the nearest of one's own treasures
+  known on the ground within `FETCH_RANGE` (30) and reachable, at `FETCH_WEIGHT` (0.5), not
+  gated as leisure: a tool only into an empty hand, or a jewel. On arrival the appended
+  `Activity::Fetching` takes it up (`legend::fetch`, as from the store for a tool) or, if it
+  has gone, doubts the sighting. While the keeper is alive and of the valley,
+  `settlement.rs` posts no haul for it (and counts a haul for it alone as stale) and
+  `work/planner.rs` never plans to carry it; a dead keeper's treasure goes to the store.
+  D158 records the choices.
+- Guards: `tests/legend.rs::a_cherished_tool_set_down_is_fetched_back_by_its_keeper` and
+  `tests/legend.rs::haulers_leave_a_living_keepers_treasure_alone`, both verified to fail
+  without the fix.
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
@@ -38,7 +109,134 @@
   per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
   fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
   weight check ("the ice order weighs x0.615"). D159 amends D147.
+## 2026-12-18 — Aun notices observances kept and let lapse (OST-169, #84)
 
+- Symptom: a community could keep every seasonal observance or let them all lapse, and lose its
+  shrine to ruin untended, without the deity noticing. Seed 5 let 45 observances lapse and lost
+  4 shrines; seed 2 kept 139 with no lapse, and every `DeityAnswered` row in both named only
+  food, a hard stretch or killings.
+- Cause: `deity::notice` read food, hunger, sickness, tension, killings, the last Major event
+  and the sites beyond, and nothing of what people did for the deity.
+- Fix: appended `Trigger::Devotion` ("devotion") and `Trigger::Neglect` ("neglect"). `deity::step`
+  records `Observance`, `ObservanceLapsed` and untended `ShrineLost` rows per community in
+  serde-defaulted `Watch` fields (`rites`, `rites_checked`, `devotion_seen`, `rites_init`), and
+  on first load seeds them from `Faith::kept` so a pre-OST-169 save's replayed save-tick rite is
+  not answered again. At the daily 04:00 look, `notice` forgets dissolved or emptied communities
+  and checks each called seasonal observance (the morning after day 1 of a season, once the
+  arrival's first day is past) for each living community with a grown member present, within
+  reach, and secured in food, drink, stores and rain cover (`rite_called`, rule 7): kept clears
+  its lapses; not kept adds a lapse unless that noon's `ObservanceLapsed` row was already
+  counted, because `observances.rs` tells a lapse only once after a kept rite. Two lapses in a
+  row, or an untended shrine lost within a 20-day year, notices `Neglect` once per streak or
+  shrine loss (not again every week while the streak stands). Only Aun (`Motive::Balance`)
+  answers them, with no RNG draw: `Neglect` leans the cold by -2.0 and sickness by 1.3 over the
+  valley for 4 days; `Devotion` leans the herds by 1.3 for 4 days. Because those leans reach the
+  whole valley, `Neglect` fires only when no living community kept the rite, and `Devotion` only
+  while no living community is neglecting its rites. Hask and Mirre do not notice rites (D156,
+  amending the rite scope of D98's watch and using D18's arrival calendar). Offerings (`Offered`)
+  and the wider deity-domain table belong to OST-164's unopened sibling slices.
+- Guards: `tests/pacing.rs::aun_notices_a_lapsed_observance`,
+  `a_deity_outside_its_domain_does_not_answer`,
+  `pre_ost169_save_does_not_grant_free_devotion_on_first_rite`,
+  `one_communitys_rites_do_not_answer_for_another` (split and dissolved communities),
+  `neglect_does_not_refire_every_week_without_a_new_lapse`,
+  `unsecured_or_caravan_away_community_is_not_punished_for_lapse`, and
+  `faction_observance_does_not_count_as_community_devotion`.
+## 2026-12-18 — Remember how hard the last days were in storyteller tension (OST-112, #29)
+
+The storyteller read the colony's wealth, grown people and days each morning,
+but kept no memory of recent losses, so later slices had no way to ease threats
+off after a crisis.
+
+At the 04:30 read, `Storyteller.tension` now updates as
+`clamp(tension * 0.9 + 0.08 * hardships + 0.15 * untimely_deaths + 0.1 * max_fate, 0, 1)`:
+- `hardships` counts new `Community.hardships` entries recorded since the
+  previous read (the last 24 hours).
+- `untimely_deaths` counts `Died` events not of old age among community people,
+  tallied by a new `storyteller::observe` stage right after `moving::observe`
+  and saved in `Storyteller.deaths_today` (`#[serde(default)]`, skipped while
+  zero) until the next read consumes them.
+- `max_fate` is the worst community's fate stage (0 to 3, `fate.rs`).
+
+Three grown members killed on one day raise tension to 0.69 at the next read;
+after twenty quiet days in a thriving valley it decays to 0.084. Nothing reads
+`tension` yet — OST-114 and OST-122 add the consumers. D151 records the weights
+and persistence rule.
+
+Guards: `tests/storyteller.rs::tension_rises_with_losses_and_decays` and
+`tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
+(both fail before the fix), plus a unit check that an OST-111 storyteller
+record without `deaths_today` decodes with none pending.
+## 2026-12-17 — A life story reads in valley-year chapters (OST-138, #55)
+
+- Symptom: `view::biography::biography` returned a flat list of lines, so a life's arrival,
+  pairing, children, troubles and death had no shape; a reader had to reconstruct the arc by
+  hand instead of reading it as DF's figure pages or RimWorld's art tales do.
+- Cause: confirmed: the read model stopped at folding and paging rows; nothing grouped them by
+  valley year or named each year's biggest change.
+- Fix: `view::biography::chapters` (and `life_chapters`) groups `BioLine`s by valley year from
+  `WorldMeta.epoch` with History's era labels, and titles each chapter by its heaviest recorded
+  milestone (`Died`, `Arrived`/`Born`, `Paired`, `A child`, `A loss`, `A role`, `A trouble`, or
+  the plain year label when none). Lines from the person's own `Died` row onward close the final
+  chapter, so a rite after New Year still closes it; a living person's last chapter closes with
+  `Still living.` without inventing a history row. Read-only view over recorded rows (D9); no
+  simulation state, save or digest change. The inspect-panel wiring is OST-139 (#56), and the
+  title rule is documented in `docs/REFERENCE.md`.
+- Guard: `crates/hf-sim/tests/biography.rs::biography_chapters_in_life_order`, plus edge cases
+  for early death before pairing, a living colonist, a rite after New Year, and out-of-order or
+  missing chronicle rows.
+
+## 2026-12-17 — Pray over a lost shrine or relic once (OST-501, #96)
+
+Re-verifying #96 on `2aa9e213` found four of its loops already fixed and
+passing their guards: warning pilgrimages (OST-505, #668), grave readings
+after the account is forgotten (OST-165), realm stories most sitters know
+(OST-506, #669) and lived-belief tellings within a year (OST-507, #739), as
+well as beds in a flood's way (OST-1202, #613). One prayer loop remained in
+`pilgrimage::hard_times`: a lost shrine or relic.
+
+`ShrineLost` and `RelicLost` thoughts last five days and praying does not
+ease them, so a believer whose food was secured set out again every few
+daylight hours over the same loss, each going a Notable `Pilgrimage` row.
+OST-505 had left loss unchanged because `hard_times` returned no event for
+it and `prayed_over` only held warning signs.
+
+`hard_times` now finds a live `ShrineLost` or `RelicLost` thought whose
+recorded source event is not yet in `prayed_over` and returns that event, so
+setting out records it in the same list (cap 8). One loss sends each believer
+once; a later, distinct loss has a new event id and sends them once more. A
+loss thought with no source event (`add_shaped` or a legacy row) has no
+shrine or relic loss to pray over and is not dispatched. Grief is unchanged:
+each prayer already cuts grief by 40%, so it falls below the 0.3 threshold
+after a few goings. No saved field is added; old saves load with `prayed_over`
+as before.
+
+Pre-merge audit (§27.2) found three holes in the first cut, repaired here:
+
+- A `None`-source loss thought returned `None` as its cause, so nothing was
+  recorded and the believer set out again every hour (`16 pilgrimages over
+  one source-less loss` in
+  `a_loss_without_a_source_event_does_not_loop_pilgrimages`). Only live loss
+  thoughts naming a `Some(event)` source now dispatch.
+- Plain FIFO eviction at 8 dropped a loss's event id while its five-day
+  thought was still live, re-arming the loop after eight other pilgrimages
+  (`AgentId(3) was sent back to the loss after nine pilgrimages in five days`
+  in `nine_pilgrimages_inside_five_days_do_not_rearm_an_active_loss`).
+  `remember_prayed` now evicts the oldest entry no longer referenced by an
+  open warning or a live loss thought, and keeps all of them if every entry
+  is still active.
+- `arrive` kept hurt pilgrims in `w.faith.pilgrims` for a day, holding an
+  `AT_ONCE` place (`the hurt pilgrim still holds a place: left: 3, right: 2`
+  in `an_incapacitated_or_lost_pilgrim_releases_their_slot`). `on_the_way`
+  now drops pilgrims who died, were carried off (`overworld.away`, band,
+  caravan, leaving, community change), or became hurt or in need of care
+  before the hourly `AT_ONCE` count.
+
+The pilgrimage guards in `tests/relics.rs` now walk and act between daylight
+hours (`movement`, `act`, `pilgrimage`) instead of clearing `pilgrims` and
+forcing `Idle` each hour. `one_loss_sends_each_person_to_pray_once` still
+fails on the pre-fix code (`AgentId(2) went 3 times over one loss`) and passes
+with the fix, as do the three regression guards above.
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated
@@ -77,6 +275,131 @@ head layer and is unchanged.
 `test_slump_posture_follows_mood_band` in `tools/gd_test.gd` checks the band
 and pose gates, the head anchor, live mood changes without a rebuild, figure
 reuse, and 25-field setup previews.
+## 2026-12-18 — Walk to the patient and take the limb at their side (OST-526, #407)
+
+At 10:30 each morning `health::limbs` took a rotten limb in the same tick,
+wherever in the valley the healer stood: no walk, no bedside, no witnesses
+and no time spent. It now posts one `TakeLimb(patient)` order owned by the
+nearest awake healer of the community who can reach them (herb lore or
+Cooking 4 or more), skipping a patient who already has an open order and
+closing orders whose patient died, was carried off or was treated since, or
+whose healer died.
+
+The healer walks to a tile beside the patient and works two hours at Cooking
+speed (`DesignationKind::TakeLimb`, appended so old saves load). Work ticks
+only while the healer stands within one tile in line of sight and the patient
+is still — asleep or not walking (lying hurt, `Activity::Down`, joins this
+when #198 lands). A patient who keeps getting up to walk between bed and
+table is waited for at the bed rather than chased, the order is not dropped
+after an hour of pursuit as `Tend` does, and partial progress is kept across
+naps and meals. `LimbTaken` fires at the patient's tile, awake community
+witnesses within ten tiles in sight credit the healer (`justice::witnessed`,
+D149), and a limb lost to a wound struck in a fight still feuds and accuses
+the original striker, never the healer.
+
+`the_healer_walks_to_the_patient_before_the_cut` in `tests/limbs.rs` stages a
+patient and a healer thirty tiles off and checks the leg is `Lost` only with
+the healer beside them and `LimbTaken` at the patient's tile.
+`take_limb_waits_for_stationary_patient_instead_of_chasing`,
+`daily_pass_does_not_duplicate_an_open_take_limb`,
+`patient_death_or_capture_and_healer_down_cancel_take_limb` and
+`bedside_amputation_is_witnessed_at_patient_tile_and_blames_original_striker`
+guard the edge cases; `a_healer_comes_from_across_the_valley_in_the_morning`
+and `tests/feuds.rs::a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming`
+now walk the cut rather than asserting it in the posting tick.
+## 2026-12-18 — Exiles and travellers kept their ties at full strength, and gossip hid frozen ties (OST-829, #308)
+
+On seed 5, Galn was exiled on run-day 175, yet Ulounor still held Galn at +1.00 opinion and 1.00
+familiarity three hundred days later; hearing about Galn stamped `last_contact` as if they had met.
+OST-388 added a daily opinion fade (`social::fade_ties`), but it only faded ties to people with
+`alive == true`. `systems/society::leave_valley` sets `alive = false` and leaves `death` unset for
+exiles and voluntary leavers, so the day someone stepped off the map every tie to them froze. The
+same loop skipped people in `overworld.away`, so a caravan traveller or captive came home with every
+tie untouched (and greeting someone on return reset the clock before any fade ran). Foster parents
+were missing from the +0.3 kin floor, and the alive report's `ties_frozen` / `ties_frozen_max_days`
+read `last_contact` ("last heard of"), so gossip about an absent person made a frozen close tie look
+tended.
+
+`fade_ties` now fades ties to everyone the world holds except the dead (`death` set), whether they
+are in the valley, off the map (`overworld.away`), or gone from the valley without dying. Living
+travellers fade day for day alongside the people waiting at home. Foster kin (`Agent::foster`) share
+the +0.3 kin floor with partners, parents, children and siblings. The rates (`FADE_GRACE` three
+days, `FADE_PER_DAY` 0.985, `FADE_WARMTH` 0.005, `KIN_BASE` +0.3) are unchanged; tuning them and
+fading familiarity remain OST-389 and OST-390.
+
+In `view/alive.rs`, `ties_frozen` and `ties_frozen_max_days` now measure from `Relation::met` (falling
+back to `last_contact` only for an unstamped `met == 0` tie from an older save), so hearsay no longer
+resets the gap. A new read-only key, `ties_departed_median`, reports the median opinion of living
+colonists' ties to people who left or were exiled and have not been met for 100 or more days.
+
+No saved fields or enums changed (`FORMAT_VERSION` is untouched). World digests move only where a
+tie to an exile, leaver or away traveller passes three days without a meeting, or where a foster tie
+holds the +0.3 floor; tick-0 digests are unchanged.
+
+Guard: `tests/tie_fade.rs::an_exiled_partner_fades_below_full_strength`,
+`gossip_about_an_exile_moves_last_contact_not_met_and_does_not_pin_them`,
+`a_season_apart_lowers_keenness_while_a_parent_endures`, `a_traveller_away_fades_day_for_day`,
+`a_foster_parent_keeps_the_kin_floor`, and `the_dead_are_not_faded` (fixture now sets `death`);
+`tests/alive_report.rs::gossip_does_not_unfreeze_a_close_tie` and
+`departed_median_reads_only_the_long_gone_not_the_dead`.
+
+Probe: opening runs (`World::from_setup`, no chronicle or director) on seeds 5 to 8 across all three
+engines to day 120; ten of the twelve finished within the 40-minute window on a loaded host. Every
+finished world reads `ties_departed_median` under +0.4 (-1.00 to -0.001, median -0.30) and
+`ties_frozen` 0 on nine of ten (seed 6 Whimsical: 2, ties to the dead left unchanged). Top-five
+saturation ranges from 0.125 to 0.736 because daily in-person chats still add +0.12 uncapped; capping
+and expiring routine talk is OST-393 to OST-398. Seed 5 Steady (CLI `soak --alive`) read
+`ties_departed_median` 0.0 and `ties_saturated` 0.476 at day 60. Day-600 runs were not completed.
+
+## 2026-12-17 — Say why someone needled or comforted another (OST-832, #317)
+
+The Why? lens explained why a person sought someone out (`talk with Galan won
+at …`), but not why a talk became a barbed word or a comfort. A watcher clicking
+someone who needled a rival or sat with a grieving friend had no recorded motive
+to read, and the social-acts stack that will add more verbs (OST-407 to OST-418)
+is still unlanded.
+
+`mind::interactions::choose` now weighs `Chat`, `Needle` and `Console` purely
+from existing state — the initiator's opinion and anger toward the other, warmth
+and irritability, and grief the initiator can actually perceive (rule 8: an
+account of the loss of a partner or kin, a loss the other told them of or is seen
+weeping over, or mourning watched at the grave) — and returns the chosen act with
+its named weight terms, strongest first. At the end of a talk that does not sour
+into a quarrel, `social::resolve_interaction` applies the small effect (a comfort
+eases the perceived grief by a quarter, eases the bereavement bond by a twentieth
+as a grave visit does, and warms the bereaved; a needle stings opinion and
+sparks a little anger) and pushes
+`EventKind::Interacted` with the top two terms as `because`.
+
+To keep the feed from flooding, `Interacted` is always `Severity::Minor` — even
+for a first-of-kind pair (D160) — and ordinary `Chat` emits no `Interacted` row
+at all. The variant is appended at the end of `EventKind` and `because` carries
+`#[serde(default)]`, so old saves load unchanged; rows saved without `because`
+render "no recorded reason" rather than inventing a motive from faded feelings
+(D9). The Why? lens keeps the trace on the originating talk cycle, so a mid-talk
+rethink to `Loiter` never lends its reasons to the act.
+
+Repair after review (2026-12-18): `Goal::Talk` now stores the weighed
+`ChosenAct` on `Agent.talk_act` (defaulted, skipped while `None`, cleared on any
+non-talk commit or blocked walk), and `social::resolve_interaction` consumes
+that choice-time record instead of re-running `choose` after the walk; only a
+spontaneous talk or pulled-in partner with no stored choice weighs once at
+completion. `why::social_act_reason` also takes `Option<&Chronicle>` and reads
+the persisted `Interacted` row (newest first for `a` → `b`) once the tick buffer
+has moved on or the world has reloaded. The Godot bridge exposes
+`social_act_reason(a, b)` on an explicit click and a live-only `social_why`
+field in `inspect` (no SQLite read in the refresh loop). Guards:
+`old_interacted_row_is_answered_from_chronicle_after_reload` and
+`recorded_motive_matches_choice_time_trace_even_if_feelings_change_mid_talk`
+(both fail on `d66f1818`).
+
+Guard tests in `crates/hf-sim/tests/why.rs`:
+`a_chosen_interaction_has_a_reason`,
+`a_needle_names_the_grudge_and_temperament`,
+`old_interacted_row_without_because_invents_no_motive`,
+`routine_first_of_kind_interaction_stays_minor`,
+`comfort_reason_uses_only_perceived_grief`, and
+`interaction_reason_comes_from_the_originating_talk_cycle`.
 
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 

@@ -584,6 +584,15 @@ pub fn line(w: &World, e: &Event) -> String {
             format!("{} and {} talked {}.", named_as(w, e.tick, *a), named_as(w, e.tick, *b), how)
         }
         Quarrelled { a, b } => format!("{} and {} quarrelled.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
+        Interacted {
+            a,
+            b,
+            interaction,
+            because,
+        } => {
+            let said = crate::mind::interactions::words(*interaction, &named_as(w, e.tick, *b), because);
+            format!("{} {said}.", named_as(w, e.tick, *a))
+        }
         PlanFailed {
             agent,
             goal,
@@ -767,13 +776,30 @@ pub fn line(w: &World, e: &Event) -> String {
             community,
             label,
             narrative,
+            proposer,
+            agreed,
             ..
-        } => format!(
-            "{} now hold that we {}: \"{}\"",
-            cname(w, *community),
-            label,
-            narrative
-        ),
+        } => match proposer {
+            Some(p) if *agreed > 0 => format!(
+                "By the hearth, {} said they should {}: \"{}\"; {} agreed",
+                named_as(w, e.tick, *p),
+                label,
+                narrative,
+                agreed
+            ),
+            Some(p) => format!(
+                "By the hearth, {} said they should {}: \"{}\"",
+                named_as(w, e.tick, *p),
+                label,
+                narrative
+            ),
+            None => format!(
+                "{} now hold that we {}: \"{}\"",
+                cname(w, *community),
+                label,
+                narrative
+            ),
+        },
         CustomAdopted {
             agent,
             community,

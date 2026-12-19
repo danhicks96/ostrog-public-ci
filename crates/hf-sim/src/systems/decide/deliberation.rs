@@ -9,7 +9,7 @@ impl Goal {
     /// from the target's actual position or from another person's knowledge.
     pub(super) fn evidence(&self, w: &World, i: usize) -> Option<serde_json::Value> {
         let key = match *self {
-            Self::EatItem(id, _) | Self::Study(id, _) => Known::Item(id),
+            Self::EatItem(id, _) | Self::Study(id, _) | Self::Fetch(id, _) => Known::Item(id),
             Self::Forage(p) | Self::Stock(p) => Known::FoodPlant(p),
             Self::Drink(_, crate::water::DrinkSource::OpenWater(p)) => Known::Water(p),
             Self::SleepBed(id, _) | Self::Chore(ChoreKind::Mend(id), _) => Known::Structure(id),
@@ -65,6 +65,7 @@ impl Goal {
             Self::Answer(id, p) => (P::AnswerCry, p, Some(id.0)),
             Self::GiveFood(id, _, p) => (P::GiveFood, p, Some(id.0)),
             Self::Tell(id, p) => (P::Tell, p, Some(id.0)),
+            Self::Fetch(id, p) => (P::Fetch, p, Some(id.0)),
         };
         Target { purpose, at, id }
     }
@@ -402,6 +403,7 @@ impl Ranking {
                                     DesignationKind::Douse
                                         | DesignationKind::BeatOut
                                         | DesignationKind::Tend(_)
+                                        | DesignationKind::TakeLimb(_)
                                         | DesignationKind::Hunt(_)
                                 )
                         })

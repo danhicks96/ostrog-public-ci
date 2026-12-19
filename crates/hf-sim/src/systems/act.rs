@@ -194,6 +194,7 @@ pub fn step(w: &mut World) {
                 crate::systems::strain::smash(w, i, Some((at, over)));
             }
             Activity::Giving { to, item, tries } => give(w, i, to, item, tries),
+            Activity::Fetching { item } => fetch(w, i, item),
             Activity::Loitering { ticks_left } | Activity::Staying { ticks_left, .. } => {
                 let watching = matches!(
                     w.agents[i].activity,
@@ -698,6 +699,7 @@ pub fn step(w: &mut World) {
                     w.agents[j].relate(ai, v * 0.12, 0.08, tick);
                     w.agents[i].met(aj, tick);
                     w.agents[j].met(ai, tick);
+                    crate::social::resolve_interaction(w, i, j);
                     if w.policy.cooperation {
                         crate::cooperation::on_talk(w, i, j);
                     }
@@ -961,6 +963,18 @@ fn one_of(w: &mut World, ix: usize, place: ItemPlace) -> crate::ids::ItemId {
         kept_by: None,
     });
     id
+}
+
+/// OST-387: one come back for their treasure (decide.rs `Goal::Fetch`) takes it up if it still
+/// lies beside them (`legend::fetch`); if it has gone, they no longer trust where they saw it.
+fn fetch(w: &mut World, i: usize, item: crate::ids::ItemId) {
+    if crate::legend::fetch(w, i, item) {
+        w.agents[i].knowledge.forget(Known::Item(item));
+        finish(w, i, 10);
+    } else {
+        w.agents[i].knowledge.doubt(Known::Item(item));
+        fail(w, i, "it was not there");
+    }
 }
 
 /// OST-379: one taking food to `to` (decide.rs `Goal::GiveFood`) is where they were going.

@@ -287,8 +287,10 @@ pub struct Agent {
     /// (systems/strain.rs, OST-357).
     #[serde(default)]
     pub rough_nights: u8,
-    /// The warning signs they have set out to pray over, newest last, at most
-    /// `pilgrimage::PRAYED_KEPT`: one warning sends a person to the shrine once (OST-505).
+    /// The warning signs and shrine or relic losses they have set out to pray over, newest
+    /// last: one warning or loss sends a person to the shrine once. Past
+    /// `pilgrimage::PRAYED_KEPT`, entries no longer open or held are dropped first (OST-505,
+    /// OST-501).
     #[serde(default)]
     pub prayed_over: Vec<crate::ids::EventId>,
     /// The deaths whose graves they have read, newest last, at most `accounts::GRAVES_KEPT`:
@@ -457,6 +459,12 @@ pub struct Agent {
     /// written while empty, so an old save and a quiet world encode as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heard_cry: Option<HeardCry>,
+    /// Appended (OST-832, #317): the social act weighed when the current or intended talk
+    /// (`Goal::Talk`) was chosen, consumed when that talk completes. Cleared on any other
+    /// decision or blocked walk; not written while `None`, so an old save and a world with
+    /// no pending social act encode as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub talk_act: Option<crate::mind::interactions::ChosenAct>,
 }
 
 /// A cry heard from someone of one's own (OST-464, D117): who cried out, where it came from,

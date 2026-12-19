@@ -111,6 +111,9 @@ enum Goal {
     /// Appended (OST-379): take food to kin or a friend going hungry. The walk is first to the
     /// `TilePos`: the food, when it lies on the ground, else the one it is for (`give_food`).
     GiveFood(AgentId, crate::ids::ItemId, TilePos),
+    /// Appended (OST-387): go back for one's own treasure, a cherished tool or a jewel, known to
+    /// lie on the ground (`legend::fetchable`), and take it up.
+    Fetch(crate::ids::ItemId, TilePos),
 }
 
 impl Goal {
@@ -150,7 +153,8 @@ impl Goal {
             | Goal::Watch(_)
             | Goal::Tell(..)
             | Goal::Answer(..)
-            | Goal::GiveFood(..) => false,
+            | Goal::GiveFood(..)
+            | Goal::Fetch(..) => false,
         }
     }
 }
@@ -270,7 +274,40 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             format!("stand at {}'s grave at {at}", who(*dead)),
         ),
         Goal::GiveFood(to, _, _) => ("give_food", format!("take food to {}", who(*to))),
+        Goal::Fetch(_, at) => (
+            "fetch_treasure",
+            format!("fetch back their treasure at {at}"),
+        ),
     }
+}
+
+/// How far one goes back for their own treasure (OST-387): a short walk, not a journey.
+pub const FETCH_RANGE: i32 = 30;
+/// What going back for it weighs (OST-387): one's own property, not leisure, under any pressing
+/// need and most work.
+pub const FETCH_WEIGHT: f32 = 0.5;
+
+/// OST-387: the nearest of `i`'s own treasures (`legend::fetchable`: a cherished tool when their
+/// hand is empty, or a jewel) that they know of on the ground within `FETCH_RANGE` and can walk
+/// to, with nobody else set on it. Where they last saw it, not where it is: one moved since is
+/// found gone on arrival.
+fn fetch_treasure(w: &World, i: usize) -> Option<(f32, Goal)> {
+    let a = &w.agents[i];
+    let nav = w.nav.as_ref()?;
+    let me = a.pos;
+    w.items
+        .iter()
+        .filter(|it| crate::legend::fetchable(a, it))
+        .filter(|it| {
+            w.reservations
+                .is_free_for(crate::work::ResKey::Item(it.id), a.id)
+        })
+        .filter_map(|it| {
+            let at = a.knowledge.get(Known::Item(it.id))?.pos;
+            (me.dist(at) <= FETCH_RANGE && nav.reach(me, at)).then_some((me.dist(at), it.id, at))
+        })
+        .min_by_key(|&(d, id, _)| (d, id))
+        .map(|(_, id, at)| (FETCH_WEIGHT, Goal::Fetch(id, at)))
 }
 
 /// How far a regretted quarrel must lean someone toward helping before they go to tend the other
@@ -632,6 +669,7 @@ pub fn step(w: &mut World) {
                 chosen: String::new(),
                 because: Vec::new(),
                 put_off: Vec::new(),
+                interaction: None,
             }
         });
         let need_break = work_break.then_some(BreakNeeds { hungry, thirsty });
@@ -708,7 +746,26 @@ pub fn step(w: &mut World) {
         if let Some(g) = &goal {
             observe_knowing(w, i, g);
         }
+        // Weigh a chosen talk's social act once at choice time (OST-832): kept on the agent
+        // until that talk completes so hours of walking cannot rewrite why they set out.
+        let talk_act = match &goal {
+            Some(Goal::Talk(who, _)) => w
+                .agents
+                .iter()
+                .position(|o| o.id == *who && o.alive)
+                .map(|j| crate::mind::interactions::ChosenAct::weigh(w, i, j, *who)),
+            _ => None,
+        };
+        w.agents[i].talk_act = talk_act.clone();
         if let Some(mut c) = cycle {
+            if let Some(act) = &talk_act {
+                c.interaction = Some(crate::why::InteractionTrace {
+                    with: act.with,
+                    who: crate::mind::interactions::target_name(w, act.with).to_string(),
+                    interaction: act.interaction,
+                    because: act.because.clone(),
+                });
+            }
             crate::why::explain(&mut c);
             if let Some(r) = selection {
                 let o = r.offer;
@@ -1187,6 +1244,10 @@ pub fn step(w: &mut World) {
                     tries: 0,
                 }),
             },
+            Some(Goal::Fetch(item, at)) => Activity::Going {
+                to: at,
+                then: Box::new(Activity::Fetching { item }),
+            },
             Some(Goal::Flee(to)) => pause(to, 120, Stay::Sheltering),
             // To where the cry came from, and a look about there (OST-464): seeing them hurt,
             // the next choice is to tend them.
@@ -1267,6 +1328,7 @@ fn pausable_work(w: &World, a: &crate::agents::Agent) -> bool {
                     DesignationKind::Douse
                         | DesignationKind::BeatOut
                         | DesignationKind::Tend(_)
+                        | DesignationKind::TakeLimb(_)
                         | DesignationKind::Hunt(_)
                 )
         })
@@ -1877,6 +1939,13 @@ fn blocked_walk() -> Activity {
 
 /// Plan a route for Going or Wandering. If there is none, wait for a way through.
 pub fn commit(w: &mut World, i: usize, next: Activity) {
+    fn leads_to_talk(act: &Activity) -> bool {
+        match act {
+            Activity::Talking { .. } => true,
+            Activity::Going { then, .. } => leads_to_talk(then),
+            _ => false,
+        }
+    }
     let target = match &next {
         Activity::Going { to, .. } => Some(*to),
         Activity::Wandering { to } => Some(*to),
@@ -1898,6 +1967,7 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
             a.activity = blocked_walk();
             a.activity_ticks = 0;
             a.switches += 1;
+            a.talk_act = None;
             return;
         }
     }
@@ -1905,6 +1975,9 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
         crate::debuglog::work(w, i, plan.designation, "started", &plan.label);
     }
     let a = &mut w.agents[i];
+    if !leads_to_talk(&next) {
+        a.talk_act = None;
+    }
     a.activity = next;
     a.activity_ticks = 0;
     a.switches += 1;
@@ -1956,6 +2029,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
                             DesignationKind::Douse
                                 | DesignationKind::BeatOut
                                 | DesignationKind::Tend(_)
+                                | DesignationKind::TakeLimb(_)
                                 | DesignationKind::Hunt(_)
                         )
                 })
@@ -3282,6 +3356,13 @@ fn choose(
             consider(weight, g);
         }
     }
+    // OST-387: one whose treasure lies where they set it down goes back for it, by day. It is
+    // their own, so it is not gated as leisure.
+    if !night {
+        if let Some((weight, g)) = fetch_treasure(w, i) {
+            consider(weight, g);
+        }
+    }
     // Sleep: at night or when tired; prefer a known free bed.
     // Daytime sleep only when genuinely tired (about ten hours awake); at night, readily.
     // The sick lie down by day as well (#418): they spent a tenth of a fever in bed. Not
@@ -4456,6 +4537,7 @@ mod tests {
             Goal::Tell(AgentId(1), at),
             Goal::Answer(AgentId(1), at),
             Goal::GiveFood(AgentId(1), crate::ids::ItemId(1), at),
+            Goal::Fetch(crate::ids::ItemId(1), at),
         ];
         for g in leisure {
             assert!(g.is_leisure(), "{g:?} counts as leisure");
