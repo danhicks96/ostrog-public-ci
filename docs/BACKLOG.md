@@ -338,11 +338,13 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Dec
 
 ### OST-1544 · Classify every goal for the leisure rule
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** danhicks96 · **Public PR:** [#1480](https://github.com/danhicks96/ostrog-public-ci/pull/1480)
 
-Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496), first slice of OST-320. The current list in `choose` gives any new goal full weight unless someone remembers to add it.
+Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496), first slice of OST-320. The exhaustive match in `choose` now requires a classification for each new goal.
 
 **Acceptance:** Use an exhaustive `Goal::is_leisure` with no wildcard in place of the list. Preserve the current scores, including chores and grave visits. Exercise secured and unsecured choices and compare replay digests. Keep the separate activity census, the guard for every pastime and chore and the combined measurements on OST-320.
+
+**Verification:** #1480 merged at `6d4d6355`. All 16 normal_person tests passed on both the parent and the merge, including the short-store and secure-community controls. Small worlds with parties of 24 on seeds 7 and 42 matched at ticks 600, 1200, 1800 and 2400. The activity census and combined safety checks remain on OST-320.
 
 ### OST-1545 · Track the need for recreation during waking hours
 
