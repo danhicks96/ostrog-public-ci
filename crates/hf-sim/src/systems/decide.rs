@@ -164,6 +164,7 @@ pub enum ChoreKind {
     /// its heart (`houses::heart`).
     Sweep(TilePos),
     Discard(crate::ids::ItemId, TilePos),
+    MendTool(crate::ids::ItemId, StructureId),
 }
 
 /// Below this a structure is worn enough that someone may take it upon themselves to mend it.
@@ -259,6 +260,9 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             "chore",
             format!("carry spoiled food from {at} to the midden at {to}"),
         ),
+        Goal::Chore(ChoreKind::MendTool(..), at) => {
+            ("chore", format!("mend the worn tool at {at}"))
+        }
         Goal::Chore(ChoreKind::Sweep(_), at) => {
             ("chore", format!("sweep the floor of the house at {at}"))
         }
@@ -1155,6 +1159,9 @@ pub fn step(w: &mut World) {
                         ChoreKind::Discard(..) => unreachable!(),
                         ChoreKind::Mend(sid) => {
                             (crate::work::DesignationKind::Mend(sid), mend_key(sid))
+                        }
+                        ChoreKind::MendTool(id, bench) => {
+                            (DesignationKind::MendTool(id), mend_key(bench))
                         }
                         ChoreKind::Sweep(heart) => (
                             crate::work::DesignationKind::Sweep(heart),
@@ -3889,6 +3896,33 @@ fn choose(
             first = None;
         }
         let keen = w.policy.repair * a.chore_weight();
+        if let Some(id) = a.tool.filter(|&id| crate::legend::can_mend(w, a, id)) {
+            let already = w.designations.iter().any(|d| {
+                !d.done && d.kind == DesignationKind::MendTool(id) && d.owner == Some(a.id)
+            });
+            if !already
+                && w.reservations
+                    .is_free_for(crate::work::ResKey::Item(id), a.id)
+            {
+                for s in w
+                    .structures
+                    .iter()
+                    .filter(|s| s.kind == StructureKind::Workbench && me.dist(s.pos) <= 30)
+                {
+                    if a.work_cooldowns
+                        .get(&mend_key(s.id))
+                        .is_none_or(|t| *t <= now)
+                        && crate::work::planner::repair_bench(w, a, s.pos) == Some(s.id)
+                        && crate::work::planner::stand_tile(w, me, s.pos).is_some()
+                    {
+                        consider(
+                            keen * dist_discount(s.pos),
+                            Goal::Chore(ChoreKind::MendTool(id, s.id), s.pos),
+                        );
+                    }
+                }
+            }
+        }
         while let Some(s) = first {
             if !w
                 .designations

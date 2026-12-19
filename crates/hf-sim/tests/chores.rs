@@ -491,3 +491,210 @@ fn a_partial_load_from_a_store_does_not_return_on_the_next_haul() {
     let order = settlement::make(&mut w, DesignationKind::Haul, to, 4);
     assert!(planner::plan_for(&w, who, &order).is_none());
 }
+
+fn worn_tool() -> (World, usize, hf_sim::ids::ItemId) {
+    let (mut w, i, sid) = camp(1., 0.95, true);
+    w.structures
+        .iter_mut()
+        .find(|s| s.id == sid)
+        .unwrap()
+        .condition = 1.;
+    let p = TilePos::new(22, 20, 2);
+    w.place_structure(StructureKind::Workbench, p, Material::WOOD, false);
+    let bench = w.structures.last().unwrap().id;
+    let who = w.agents[i].id;
+    w.agents[i].knowledge.note(
+        Known::Structure(bench),
+        p,
+        w.meta.tick,
+        StructureKind::Workbench as u16,
+    );
+    let id = w.create_lone_item(
+        ItemKind::Tool,
+        1,
+        hf_sim::items::ItemPlace::Held(who),
+        0.8,
+        "test",
+    );
+    hf_sim::legend::take_up(&mut w, i, id);
+    w.agents[i].tool = Some(id);
+    w.agents[i].tool_quality = 0.8;
+    assert!(hf_sim::legend::wear(&mut w, i, 0.7));
+    w.rebuild_caches();
+    w.ensure_nav();
+    (w, i, id)
+}
+#[test]
+fn a_worn_tool_is_mended_before_it_breaks() {
+    let (mut w, i, id) = worn_tool();
+    assert!((w.agents[i].tool_wear - 0.3).abs() < 0.0001);
+    for _ in 0..TICKS_PER_DAY {
+        w.step();
+        if w.agents[i].tool_wear > 0.6 {
+            break;
+        }
+    }
+    let it = w.items.iter().find(|it| it.id == id).unwrap();
+    let wear = it.story.as_ref().unwrap().wear;
+    assert!((wear - 0.7).abs() < 0.0001, "remaining wear {wear}");
+    assert_eq!(wear, w.agents[i].tool_wear);
+    assert!(hf_sim::legend::history_of(&w, it).contains("mended"));
+}
+
+#[test]
+fn tool_repairs_need_the_same_keeper_tool_and_bench_at_completion() {
+    use hf_sim::{
+        systems::{decide, movement, work},
+        work::Step,
+    };
+    let (mut w, i, id) = worn_tool();
+    let who = w.agents[i].id;
+    decide::step(&mut w);
+    for _ in 0..200 {
+        if matches!(&w.agents[i].activity,Activity::Working{plan} if matches!(plan.current(),Some(Step::Work{..})))
+        {
+            break;
+        }
+        work::run(&mut w, i);
+        movement::step(&mut w);
+        w.meta.tick += 1;
+    }
+    let Activity::Working { plan } = &w.agents[i].activity else {
+        panic!("no work at the bench")
+    };
+    let did = plan.designation;
+    let d = w.designations.iter_mut().find(|d| d.id == did).unwrap();
+    assert_eq!(d.kind, DesignationKind::MendTool(id));
+    d.work_left = 1;
+    let at = d.pos;
+    for mode in [
+        "absent",
+        "other keeper",
+        "unbuilt",
+        "flooded",
+        "different floor",
+        "lost lease",
+        "replaced",
+    ] {
+        let mut v = w.clone();
+        match mode {
+            "absent" => v.agents[i].tool = None,
+            "other keeper" => {
+                v.items.iter_mut().find(|it| it.id == id).unwrap().place =
+                    hf_sim::items::ItemPlace::Held(hf_sim::ids::AgentId(888))
+            }
+            "unbuilt" => {
+                v.structures
+                    .iter_mut()
+                    .find(|s| s.pos == at)
+                    .unwrap()
+                    .progress = 0.5
+            }
+            "flooded" => {
+                let mut t = v.grid.get(at);
+                t.flags = t.flags.with(hf_sim::world::TileFlags::WATER);
+                v.grid.set(at, t);
+            }
+            "different floor" => v.agents[i].pos.z -= 1,
+            "lost lease" => v.reservations.release_all(who),
+            "replaced" => {
+                v.structures.retain(|s| s.pos != at);
+                v.place_structure(StructureKind::Workbench, at, Material::WOOD, false);
+                let bench = v.structures.last().unwrap().id;
+                v.agents[i].knowledge.note(
+                    Known::Structure(bench),
+                    at,
+                    v.meta.tick,
+                    StructureKind::Workbench as u16,
+                );
+            }
+            _ => unreachable!(),
+        }
+        assert!(work::run(&mut v, i), "{mode}");
+        let story = v
+            .items
+            .iter()
+            .find(|it| it.id == id)
+            .unwrap()
+            .story
+            .as_ref()
+            .unwrap();
+        assert!(
+            story.repairs.is_empty() && (story.wear - 0.3).abs() < 0.0001,
+            "{mode}"
+        );
+        assert!(v.reservations.held_by(who).is_empty());
+    }
+    let bytes = hf_sim::save::encode(&hf_sim::save::snapshot::Snapshot::capture(&w)).unwrap();
+    let mut twin = hf_sim::save::decode(&bytes).unwrap().restore();
+    for v in [&mut w, &mut twin] {
+        for _ in 0..100 {
+            if work::run(v, i) {
+                break;
+            }
+            v.meta.tick += 1;
+        }
+        let story = v
+            .items
+            .iter()
+            .find(|it| it.id == id)
+            .unwrap()
+            .story
+            .as_ref()
+            .unwrap();
+        assert_eq!(story.repairs.len(), 1);
+        assert_eq!(story.repairs[0].1, who);
+        assert!(story.deeds.is_empty());
+        assert!(v.reservations.held_by(who).is_empty());
+    }
+    assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&twin));
+}
+
+#[test]
+fn no_bench_guess_or_fourth_repair() {
+    use hf_sim::work::ResKey;
+    let (base, i, id) = worn_tool();
+    let bench = base
+        .structures
+        .iter()
+        .find(|s| s.kind == StructureKind::Workbench)
+        .unwrap()
+        .id;
+    for mode in ["unseen", "busy", "reserved", "three", "sound", "hungry"] {
+        let mut w = base.clone();
+        let s = w
+            .items
+            .iter_mut()
+            .find(|it| it.id == id)
+            .unwrap()
+            .story
+            .as_mut()
+            .unwrap();
+        match mode {
+            "unseen" => w.agents[i].knowledge.forget(Known::Structure(bench)),
+            "busy" | "reserved" => {
+                let key = if mode == "busy" {
+                    ResKey::Station(bench)
+                } else {
+                    ResKey::Item(id)
+                };
+                assert!(w.reservations.acquire_all(
+                    hf_sim::ids::AgentId(888),
+                    &[key],
+                    w.meta.tick + 500
+                ));
+            }
+            "three" => s.repairs = vec![(1, w.agents[i].id, "prior keeper".into()); 3],
+            "sound" => s.wear = 0.35,
+            "hungry" => w.agents[i].needs.hunger = 0.05,
+            _ => unreachable!(),
+        }
+        hf_sim::systems::decide::step(&mut w);
+        assert!(
+            !w.designations
+                .iter()
+                .any(|d| d.kind == DesignationKind::MendTool(id)),
+            "{mode}"
+        );
+    }
+}

@@ -23,6 +23,22 @@ the first day still had 24 foul hours on every seed. The second had 0, 2,
 2484, 36 and 36 ticks. Each pond was clear 24 hours after delivery.
 These are hourly samples of one initially fouled tile per staged map with
 automatic work posting off, not estimates for ordinary colonies.
+## 2026-12-19 — Repair a tool at a known workbench (OST-309, #484)
+
+An adult considering voluntary chores can take a worn tool to a known
+workbench in the community. The existing repair preference, distance and
+industry still compete with other activities. The keeper must be holding
+that particular tool. Losing it or losing the reserved bench stops the
+repair before credit, including on the last work tick.
+
+Positive wear below 0.35 qualifies. A completed repair restores 0.4 up to
+0.9, on the item and the keeper's display. Up to three dated repairs travel
+with a tool across owners. They appear in its history without counting as
+legendary achievements. A tool without repair records starts with none.
+
+The staged chores test follows a tool from 0.3 to 0.7. Other cases change
+the keeper, bench, elevation, water and leases at the final tick, reload
+there, and check that a fourth repair is unavailable.
 
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 

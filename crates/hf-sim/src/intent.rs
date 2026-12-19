@@ -40,6 +40,7 @@ pub enum Purpose {
     Observe,
     AnswerCry,
     GiveFood,
+    MendTool,
     DiscardFood,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,7 +59,8 @@ impl Target {
     pub fn personal(self) -> bool {
         matches!(
             self.purpose,
-            Purpose::Mend
+            Purpose::MendTool
+                | Purpose::Mend
                 | Purpose::Sweep
                 | Purpose::DiscardFood
                 | Purpose::Study
@@ -76,6 +78,7 @@ impl Target {
             self.purpose,
             Purpose::Work
                 | Purpose::Study
+                | Purpose::MendTool
                 | Purpose::Mend
                 | Purpose::Sweep
                 | Purpose::DiscardFood
@@ -449,9 +452,14 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
     let same = match current {
         A::Working { plan } => match target.purpose {
             P::Work => Some(plan.designation.0) == target.id,
-            P::Tend | P::Mend | P::Sweep | P::DiscardFood | P::Study | P::Avenge | P::Respond => {
-                true
-            }
+            P::Tend
+            | P::MendTool
+            | P::Mend
+            | P::Sweep
+            | P::DiscardFood
+            | P::Study
+            | P::Avenge
+            | P::Respond => true,
             _ => false,
         },
         A::Foraging { plant, .. } => {
