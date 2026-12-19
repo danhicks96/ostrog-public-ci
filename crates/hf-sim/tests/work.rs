@@ -119,6 +119,8 @@ fn prereq_chain_cook_from_harvest() {
         Material::STONE_BLOCK,
         true,
     );
+    // Supply fuel for the harvest. The hearth must still be tended.
+    w.drop_item(ItemKind::Log, 8, TilePos::new(30, 28, 2));
     w.communities[0].field_site = Some(TilePos::new(38, 28, 2));
     for y in 0..4 {
         for x in 0..6 {
