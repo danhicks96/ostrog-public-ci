@@ -5331,7 +5331,7 @@ Meaning, not wear, makes a thing dear. Tracking issue: [#278](https://github.com
 
 ### OST-385 · A figure carved in a fey mood of a lost child goes into the store like any stock: the maker keeps it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** danhicks96 · **Public PR:** [#1533](https://github.com/danhicks96/ostrog-public-ci/pull/1533)
 
 The maker of a figure of their dead child keeping it by them is the most legible grief a watcher can see. Tracking issue: [#281](https://github.com/danhicks96/ostrog-public-ci/issues/281).
 
