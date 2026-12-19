@@ -5663,7 +5663,7 @@ What would a normal person do here? Someone on a broken leg does not walk a long
 
 ### OST-476 · A body covered in wounds is no more irritable than one with a single cut: read `pain()` in dispositions
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 The "irritable" surface trait (`dispositions.rs:92-99`) is one of the few ways pain shows today; it should follow real pain. Tracking issue: [#196](https://github.com/danhicks96/ostrog-public-ci/issues/196).
 
