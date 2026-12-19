@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
+
+A figure made in a fey mood and kept in its maker's hands was marked a
+keepsake of the person it shows. That mark is for what a dead keeper left
+to someone, so the figure would have been told as that person's heirloom,
+and its loss weighed as a keepsake's. The mark is no longer written; whose
+figure it is stays in its origin line.
+
+Held, the figure is still one of the valley's renowned things (D34): word of
+it reaches a band as it does of anything named, the telling puts it where its
+maker stands, and the raiders look for it on them, wherever they have gone,
+rather than for a spot on the ground. Taken from their hands, its maker feels
+the loss. Other things in someone's hands are not heard of.
+
+New test: a band comes for a named figure held by its maker, takes it from
+them and the maker feels the loss. The kin figure test now checks the origin
+names whose figure it is and that no keepsake mark is written.
+
 ## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
 
 A lamp requests a visit in darkness. A charged lamp needs no new split wood.
