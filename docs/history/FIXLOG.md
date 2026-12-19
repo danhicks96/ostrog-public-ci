@@ -1,28 +1,5 @@
 # Fix log
 
-## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
-
-- Symptom: when flood water drew back (`Receded`), someone who had fled the
-  rising water gained `Relieved` (+0.3) but kept `FledTheWater` (-0.3), so the
-  two equal and opposite thoughts cancelled out and mood did not recover for up
-  to three days.
-- Cause: `feel::observe`'s `Receded` arm added `Relieved` without dropping
-  `FledTheWater`, unlike the `SiegeLifted`/`HostSated` arm (which drops
-  `UnderSiege`) and `FireOut` (which drops `SawFire`). The existing flood guard
-  `getting_out_of_the_water_is_felt_remembered_and_relieved` steps only the
-  storm and never fires `Receded`.
-- Fix: drop `ThoughtKind::FledTheWater` before adding `Relieved` on `Receded`,
-  matching the siege-lift and fire-out arms. Guard test:
-  `feelings::receding_water_replaces_fled_the_water_with_relief` stages
-  `FledTheWater` then `Receded` and checks `FledTheWater` is gone, `Relieved` is
-  held, and net mood rises above the flooded state.
-- Scene fixture: with the corrected mood, the bereaved survivor in the
-  single-seed 20-day colony (seed 5101) is exiled on day 9 before the day-ten
-  look, though the loss is still followed from the first hour.
-  `alive_scenarios::a_bereaved_partner_is_measured` now runs seeds 1-6 in scoped
-  threads, checks the scene, first-hour grief and first look in every world,
-  requires a day-ten look in the pooled curves, and prints the median figures
-  (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
 ## 2026-12-18 - A keeper goes back for a treasure left lying (OST-387, #286)
 
 - Symptom: a cherished tool or a keepsake set down (a lone traveller drops what they carry,
@@ -42,21 +19,109 @@
 - Guards: `tests/legend.rs::a_cherished_tool_set_down_is_fetched_back_by_its_keeper` and
   `tests/legend.rs::haulers_leave_a_living_keepers_treasure_alone`, both verified to fail
   without the fix.
-## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
-- Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
-  on PRs that do not touch the ice or fear: #1386 (evening hearings, seed 1 at 14 fearless
-  mornings) and #1295 (personal wake times, seed 1 at 10), with the pooled share ratio at
-  0.266 and about 0.29, well under the 0.40 bar. Over a month of failed CI runs it failed on
-  10 branches, more than any other test.
-- Cause: D147 pooled the share across seeds 1 to 6 but kept the sample-size floor
-  (`fearless >= 15`) on every pond. One pond's count follows that world's path, and seed 1's
-  moved from 20 on `main` to 14 and 10 with unrelated changes.
-- Fix: the floor is on the six ponds together, at least 90 fearless mornings (15 a pond).
-  Seeds, window, the 0.40 pooled bar, the per-seed check that both groups fished and the
-  per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
-  fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
-  weight check ("the ice order weighs x0.615"). D159 amends D147.
+## 2026-12-18 — Remember how hard the last days were in storyteller tension (OST-112, #29)
+
+The storyteller read the colony's wealth, grown people and days each morning,
+but kept no memory of recent losses, so later slices had no way to ease threats
+off after a crisis.
+
+At the 04:30 read, `Storyteller.tension` now updates as
+`clamp(tension * 0.9 + 0.08 * hardships + 0.15 * untimely_deaths + 0.1 * max_fate, 0, 1)`:
+- `hardships` counts new `Community.hardships` entries recorded since the
+  previous read (the last 24 hours).
+- `untimely_deaths` counts `Died` events not of old age among community people,
+  tallied by a new `storyteller::observe` stage right after `moving::observe`
+  and saved in `Storyteller.deaths_today` (`#[serde(default)]`, skipped while
+  zero) until the next read consumes them.
+- `max_fate` is the worst community's fate stage (0 to 3, `fate.rs`).
+
+Three grown members killed on one day raise tension to 0.69 at the next read;
+after twenty quiet days in a thriving valley it decays to 0.084. Nothing reads
+`tension` yet — OST-114 and OST-122 add the consumers. D162 records the weights
+and persistence rule.
+
+Guards: `tests/storyteller.rs::tension_rises_with_losses_and_decays` and
+`tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
+(both fail before the fix), plus a unit check that an OST-111 storyteller
+record without `deaths_today` decodes with none pending.
+
+## 2026-12-18 — Exiles and travellers kept their ties at full strength, and gossip hid frozen ties (OST-829, #308)
+
+On seed 5, Galn was exiled on run-day 175, yet Ulounor still held Galn at +1.00 opinion and 1.00
+familiarity three hundred days later; hearing about Galn stamped `last_contact` as if they had met.
+OST-388 added a daily opinion fade (`social::fade_ties`), but it only faded ties to people with
+`alive == true`. `systems/society::leave_valley` sets `alive = false` and leaves `death` unset for
+exiles and voluntary leavers, so the day someone stepped off the map every tie to them froze. The
+same loop skipped people in `overworld.away`, so a caravan traveller or captive came home with every
+tie untouched (and greeting someone on return reset the clock before any fade ran). Foster parents
+were missing from the +0.3 kin floor, and the alive report's `ties_frozen` / `ties_frozen_max_days`
+read `last_contact` ("last heard of"), so gossip about an absent person made a frozen close tie look
+tended.
+
+`fade_ties` now fades ties to everyone the world holds except the dead (`death` set), whether they
+are in the valley, off the map (`overworld.away`), or gone from the valley without dying. Living
+travellers fade day for day alongside the people waiting at home. Foster kin (`Agent::foster`) share
+the +0.3 kin floor with partners, parents, children and siblings. The rates (`FADE_GRACE` three
+days, `FADE_PER_DAY` 0.985, `FADE_WARMTH` 0.005, `KIN_BASE` +0.3) are unchanged; tuning them and
+fading familiarity remain OST-389 and OST-390.
+
+In `view/alive.rs`, `ties_frozen` and `ties_frozen_max_days` now measure from `Relation::met` (falling
+back to `last_contact` only for an unstamped `met == 0` tie from an older save), so hearsay no longer
+resets the gap. A new read-only key, `ties_departed_median`, reports the median opinion of living
+colonists' ties to people who left or were exiled and have not been met for 100 or more days.
+
+No saved fields or enums changed (`FORMAT_VERSION` is untouched). World digests move only where a
+tie to an exile, leaver or away traveller passes three days without a meeting, or where a foster tie
+holds the +0.3 floor; tick-0 digests are unchanged.
+
+Guard: `tests/tie_fade.rs::an_exiled_partner_fades_below_full_strength`,
+`gossip_about_an_exile_moves_last_contact_not_met_and_does_not_pin_them`,
+`a_season_apart_lowers_keenness_while_a_parent_endures`, `a_traveller_away_fades_day_for_day`,
+`a_foster_parent_keeps_the_kin_floor`, and `the_dead_are_not_faded` (fixture now sets `death`);
+`tests/alive_report.rs::gossip_does_not_unfreeze_a_close_tie` and
+`departed_median_reads_only_the_long_gone_not_the_dead`.
+
+Probe: opening runs (`World::from_setup`, no chronicle or director) on seeds 5 to 8 across all three
+engines to day 120; ten of the twelve finished within the 40-minute window on a loaded host. Every
+finished world reads `ties_departed_median` under +0.4 (-1.00 to -0.001, median -0.30) and
+`ties_frozen` 0 on nine of ten (seed 6 Whimsical: 2, ties to the dead left unchanged). Top-five
+saturation ranges from 0.125 to 0.736 because daily in-person chats still add +0.12 uncapped; capping
+and expiring routine talk is OST-393 to OST-398. Seed 5 Steady (CLI `soak --alive`) read
+`ties_departed_median` 0.0 and `ties_saturated` 0.476 at day 60. Day-600 runs were not completed.
+
+## 2026-12-18 — Walk to the patient and take the limb at their side (OST-526, #407)
+
+At 10:30 each morning `health::limbs` took a rotten limb in the same tick,
+wherever in the valley the healer stood: no walk, no bedside, no witnesses
+and no time spent. It now posts one `TakeLimb(patient)` order owned by the
+nearest awake healer of the community who can reach them (herb lore or
+Cooking 4 or more), skipping a patient who already has an open order and
+closing orders whose patient died, was carried off or was treated since, or
+whose healer died.
+
+The healer walks to a tile beside the patient and works two hours at Cooking
+speed (`DesignationKind::TakeLimb`, appended so old saves load). Work ticks
+only while the healer stands within one tile in line of sight and the patient
+is still — asleep or not walking (lying hurt, `Activity::Down`, joins this
+when #198 lands). A patient who keeps getting up to walk between bed and
+table is waited for at the bed rather than chased, the order is not dropped
+after an hour of pursuit as `Tend` does, and partial progress is kept across
+naps and meals. `LimbTaken` fires at the patient's tile, awake community
+witnesses within ten tiles in sight credit the healer (`justice::witnessed`,
+D161), and a limb lost to a wound struck in a fight still feuds and accuses
+the original striker, never the healer.
+
+`the_healer_walks_to_the_patient_before_the_cut` in `tests/limbs.rs` stages a
+patient and a healer thirty tiles off and checks the leg is `Lost` only with
+the healer beside them and `LimbTaken` at the patient's tile.
+`take_limb_waits_for_stationary_patient_instead_of_chasing`,
+`daily_pass_does_not_duplicate_an_open_take_limb`,
+`patient_death_or_capture_and_healer_down_cancel_take_limb` and
+`bedside_amputation_is_witnessed_at_patient_tile_and_blames_original_striker`
+guard the edge cases; `a_healer_comes_from_across_the_valley_in_the_morning`
+and `tests/feuds.rs::a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming`
+now walk the cut rather than asserting it in the posting tick.
 
 ## 2026-12-17 — Pray over a lost shrine or relic once (OST-501, #96)
 
@@ -109,6 +174,7 @@ hours (`movement`, `act`, `pilgrimage`) instead of clearing `pilgrims` and
 forcing `Idle` each hour. `one_loss_sends_each_person_to_pray_once` still
 fails on the pre-fix code (`AgentId(2) went 3 times over one loss`) and passes
 with the fix, as do the three regression guards above.
+
 ## 2026-12-17 — A life story reads in valley-year chapters (OST-138, #55)
 
 - Symptom: `view::biography::biography` returned a flat list of lines, so a life's arrival,
@@ -127,31 +193,45 @@ with the fix, as do the three regression guards above.
 - Guard: `crates/hf-sim/tests/biography.rs::biography_chapters_in_life_order`, plus edge cases
   for early death before pairing, a living colonist, a rite after New Year, and out-of-order or
   missing chronicle rows.
-## 2026-12-18 — Remember how hard the last days were in storyteller tension (OST-112, #29)
 
-The storyteller read the colony's wealth, grown people and days each morning,
-but kept no memory of recent losses, so later slices had no way to ease threats
-off after a crisis.
+## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
 
-At the 04:30 read, `Storyteller.tension` now updates as
-`clamp(tension * 0.9 + 0.08 * hardships + 0.15 * untimely_deaths + 0.1 * max_fate, 0, 1)`:
-- `hardships` counts new `Community.hardships` entries recorded since the
-  previous read (the last 24 hours).
-- `untimely_deaths` counts `Died` events not of old age among community people,
-  tallied by a new `storyteller::observe` stage right after `moving::observe`
-  and saved in `Storyteller.deaths_today` (`#[serde(default)]`, skipped while
-  zero) until the next read consumes them.
-- `max_fate` is the worst community's fate stage (0 to 3, `fate.rs`).
+- Symptom: when flood water drew back (`Receded`), someone who had fled the
+  rising water gained `Relieved` (+0.3) but kept `FledTheWater` (-0.3), so the
+  two equal and opposite thoughts cancelled out and mood did not recover for up
+  to three days.
+- Cause: `feel::observe`'s `Receded` arm added `Relieved` without dropping
+  `FledTheWater`, unlike the `SiegeLifted`/`HostSated` arm (which drops
+  `UnderSiege`) and `FireOut` (which drops `SawFire`). The existing flood guard
+  `getting_out_of_the_water_is_felt_remembered_and_relieved` steps only the
+  storm and never fires `Receded`.
+- Fix: drop `ThoughtKind::FledTheWater` before adding `Relieved` on `Receded`,
+  matching the siege-lift and fire-out arms. Guard test:
+  `feelings::receding_water_replaces_fled_the_water_with_relief` stages
+  `FledTheWater` then `Receded` and checks `FledTheWater` is gone, `Relieved` is
+  held, and net mood rises above the flooded state.
+- Scene fixture: with the corrected mood, the bereaved survivor in the
+  single-seed 20-day colony (seed 5101) is exiled on day 9 before the day-ten
+  look, though the loss is still followed from the first hour.
+  `alive_scenarios::a_bereaved_partner_is_measured` now runs seeds 1-6 in scoped
+  threads, checks the scene, first-hour grief and first look in every world,
+  requires a day-ten look in the pooled curves, and prints the median figures
+  (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
-Three grown members killed on one day raise tension to 0.69 at the next read;
-after twenty quiet days in a thriving valley it decays to 0.084. Nothing reads
-`tension` yet — OST-114 and OST-122 add the consumers. D162 records the weights
-and persistence rule.
-
-Guards: `tests/storyteller.rs::tension_rises_with_losses_and_decays` and
-`tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
-(both fail before the fix), plus a unit check that an OST-111 storyteller
-record without `deaths_today` decodes with none pending.
+- Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
+  on PRs that do not touch the ice or fear: #1386 (evening hearings, seed 1 at 14 fearless
+  mornings) and #1295 (personal wake times, seed 1 at 10), with the pooled share ratio at
+  0.266 and about 0.29, well under the 0.40 bar. Over a month of failed CI runs it failed on
+  10 branches, more than any other test.
+- Cause: D147 pooled the share across seeds 1 to 6 but kept the sample-size floor
+  (`fearless >= 15`) on every pond. One pond's count follows that world's path, and seed 1's
+  moved from 20 on `main` to 14 and 10 with unrelated changes.
+- Fix: the floor is on the six ponds together, at least 90 fearless mornings (15 a pond).
+  Seeds, window, the 0.40 pooled bar, the per-seed check that both groups fished and the
+  per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
+  fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
+  weight check ("the ice order weighs x0.615"). D159 amends D147.
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
@@ -191,81 +271,6 @@ head layer and is unchanged.
 `test_slump_posture_follows_mood_band` in `tools/gd_test.gd` checks the band
 and pose gates, the head anchor, live mood changes without a rebuild, figure
 reuse, and 25-field setup previews.
-## 2026-12-18 — Exiles and travellers kept their ties at full strength, and gossip hid frozen ties (OST-829, #308)
-
-On seed 5, Galn was exiled on run-day 175, yet Ulounor still held Galn at +1.00 opinion and 1.00
-familiarity three hundred days later; hearing about Galn stamped `last_contact` as if they had met.
-OST-388 added a daily opinion fade (`social::fade_ties`), but it only faded ties to people with
-`alive == true`. `systems/society::leave_valley` sets `alive = false` and leaves `death` unset for
-exiles and voluntary leavers, so the day someone stepped off the map every tie to them froze. The
-same loop skipped people in `overworld.away`, so a caravan traveller or captive came home with every
-tie untouched (and greeting someone on return reset the clock before any fade ran). Foster parents
-were missing from the +0.3 kin floor, and the alive report's `ties_frozen` / `ties_frozen_max_days`
-read `last_contact` ("last heard of"), so gossip about an absent person made a frozen close tie look
-tended.
-
-`fade_ties` now fades ties to everyone the world holds except the dead (`death` set), whether they
-are in the valley, off the map (`overworld.away`), or gone from the valley without dying. Living
-travellers fade day for day alongside the people waiting at home. Foster kin (`Agent::foster`) share
-the +0.3 kin floor with partners, parents, children and siblings. The rates (`FADE_GRACE` three
-days, `FADE_PER_DAY` 0.985, `FADE_WARMTH` 0.005, `KIN_BASE` +0.3) are unchanged; tuning them and
-fading familiarity remain OST-389 and OST-390.
-
-In `view/alive.rs`, `ties_frozen` and `ties_frozen_max_days` now measure from `Relation::met` (falling
-back to `last_contact` only for an unstamped `met == 0` tie from an older save), so hearsay no longer
-resets the gap. A new read-only key, `ties_departed_median`, reports the median opinion of living
-colonists' ties to people who left or were exiled and have not been met for 100 or more days.
-
-No saved fields or enums changed (`FORMAT_VERSION` is untouched). World digests move only where a
-tie to an exile, leaver or away traveller passes three days without a meeting, or where a foster tie
-holds the +0.3 floor; tick-0 digests are unchanged.
-
-Guard: `tests/tie_fade.rs::an_exiled_partner_fades_below_full_strength`,
-`gossip_about_an_exile_moves_last_contact_not_met_and_does_not_pin_them`,
-`a_season_apart_lowers_keenness_while_a_parent_endures`, `a_traveller_away_fades_day_for_day`,
-`a_foster_parent_keeps_the_kin_floor`, and `the_dead_are_not_faded` (fixture now sets `death`);
-`tests/alive_report.rs::gossip_does_not_unfreeze_a_close_tie` and
-`departed_median_reads_only_the_long_gone_not_the_dead`.
-
-Probe: opening runs (`World::from_setup`, no chronicle or director) on seeds 5 to 8 across all three
-engines to day 120; ten of the twelve finished within the 40-minute window on a loaded host. Every
-finished world reads `ties_departed_median` under +0.4 (-1.00 to -0.001, median -0.30) and
-`ties_frozen` 0 on nine of ten (seed 6 Whimsical: 2, ties to the dead left unchanged). Top-five
-saturation ranges from 0.125 to 0.736 because daily in-person chats still add +0.12 uncapped; capping
-and expiring routine talk is OST-393 to OST-398. Seed 5 Steady (CLI `soak --alive`) read
-`ties_departed_median` 0.0 and `ties_saturated` 0.476 at day 60. Day-600 runs were not completed.
-## 2026-12-18 — Walk to the patient and take the limb at their side (OST-526, #407)
-
-At 10:30 each morning `health::limbs` took a rotten limb in the same tick,
-wherever in the valley the healer stood: no walk, no bedside, no witnesses
-and no time spent. It now posts one `TakeLimb(patient)` order owned by the
-nearest awake healer of the community who can reach them (herb lore or
-Cooking 4 or more), skipping a patient who already has an open order and
-closing orders whose patient died, was carried off or was treated since, or
-whose healer died.
-
-The healer walks to a tile beside the patient and works two hours at Cooking
-speed (`DesignationKind::TakeLimb`, appended so old saves load). Work ticks
-only while the healer stands within one tile in line of sight and the patient
-is still — asleep or not walking (lying hurt, `Activity::Down`, joins this
-when #198 lands). A patient who keeps getting up to walk between bed and
-table is waited for at the bed rather than chased, the order is not dropped
-after an hour of pursuit as `Tend` does, and partial progress is kept across
-naps and meals. `LimbTaken` fires at the patient's tile, awake community
-witnesses within ten tiles in sight credit the healer (`justice::witnessed`,
-D161), and a limb lost to a wound struck in a fight still feuds and accuses
-the original striker, never the healer.
-
-`the_healer_walks_to_the_patient_before_the_cut` in `tests/limbs.rs` stages a
-patient and a healer thirty tiles off and checks the leg is `Lost` only with
-the healer beside them and `LimbTaken` at the patient's tile.
-`take_limb_waits_for_stationary_patient_instead_of_chasing`,
-`daily_pass_does_not_duplicate_an_open_take_limb`,
-`patient_death_or_capture_and_healer_down_cancel_take_limb` and
-`bedside_amputation_is_witnessed_at_patient_tile_and_blames_original_striker`
-guard the edge cases; `a_healer_comes_from_across_the_valley_in_the_morning`
-and `tests/feuds.rs::a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming`
-now walk the cut rather than asserting it in the posting tick.
 
 ## 2026-12-16 — A party eats its rations on the road (#1451)
 
