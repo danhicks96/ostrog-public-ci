@@ -37,7 +37,9 @@ pub fn step(w: &mut World) {
         .items
         .iter()
         .filter_map(|it| match it.place {
-            ItemPlace::Ground(p) => Some(p),
+            // A living keeper's treasure is not for hauling (OST-387): a haul for it alone is
+            // stale.
+            ItemPlace::Ground(p) if !crate::legend::kept_treasure(w, it) => Some(p),
             _ => None,
         })
         .collect();
@@ -62,7 +64,10 @@ pub fn step(w: &mut World) {
     }
     let mut ds = std::mem::take(&mut w.designations);
     let gone = crate::work::split_off(&mut ds, |d| {
-        let stale_haul = d.kind == DesignationKind::Haul && !ground.contains(&d.pos);
+        // The source vanishes on pickup. A midden trip still owns the lot in hand.
+        let stale_haul = d.kind == DesignationKind::Haul
+            && !ground.contains(&d.pos)
+            && !super::midden::carrying(w, d);
         // An interrupted repair cannot be inherited by the next keeper.
         if let DesignationKind::MendTool(id) = d.kind {
             if !w
@@ -365,10 +370,13 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .filter_map(|it| match it.place {
                 ItemPlace::Ground(p)
                     if local(p)
+                        && !super::midden::discarded(w, it, p)
                         && !stock_tiles.contains(&p)
                         && !site_tile(w, p)
                         && !out_of_reach(w, p)
-                        && (it.kind != ItemKind::Tool || !on_finished_shelf(w, p)) =>
+                        && (it.kind != ItemKind::Tool || !on_finished_shelf(w, p))
+                        // A living keeper's treasure is theirs to fetch back (OST-387).
+                        && !crate::legend::kept_treasure(w, it) =>
                 {
                     Some((it.id, p))
                 }
@@ -3805,6 +3813,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::Snare => (times::SNARE, vec![]),
         DesignationKind::Tame(_) => (times::HUNT, vec![]),
         DesignationKind::Tend(_) => (times::TEND, vec![]),
+        DesignationKind::TakeLimb(_) => (times::TAKE_LIMB, vec![]),
         DesignationKind::Douse => (times::DOUSE, vec![]),
         DesignationKind::FetchWater => (times::POUR, vec![]),
         DesignationKind::BeatOut => (times::BEAT, vec![]),

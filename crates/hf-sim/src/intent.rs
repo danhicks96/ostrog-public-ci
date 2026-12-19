@@ -41,6 +41,9 @@ pub enum Purpose {
     AnswerCry,
     GiveFood,
     MendTool,
+    DiscardFood,
+    /// Appended (OST-387): back for one's own treasure.
+    Fetch,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Target {
@@ -61,12 +64,14 @@ impl Target {
             Purpose::MendTool
                 | Purpose::Mend
                 | Purpose::Sweep
+                | Purpose::DiscardFood
                 | Purpose::Study
                 | Purpose::Tend
                 | Purpose::Stock
                 | Purpose::Investigate
                 | Purpose::AnswerCry
                 | Purpose::GiveFood
+                | Purpose::Fetch
                 | Purpose::Observe
                 | Purpose::Tell
         )
@@ -79,6 +84,7 @@ impl Target {
                 | Purpose::MendTool
                 | Purpose::Mend
                 | Purpose::Sweep
+                | Purpose::DiscardFood
                 | Purpose::Tend
                 | Purpose::Talk
                 | Purpose::Stock
@@ -449,13 +455,21 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
     let same = match current {
         A::Working { plan } => match target.purpose {
             P::Work => Some(plan.designation.0) == target.id,
-            P::Tend | P::MendTool | P::Mend | P::Sweep | P::Study | P::Avenge | P::Respond => true,
+            P::Tend
+            | P::MendTool
+            | P::Mend
+            | P::Sweep
+            | P::DiscardFood
+            | P::Study
+            | P::Avenge
+            | P::Respond => true,
             _ => false,
         },
         A::Foraging { plant, .. } => {
             matches!(target.purpose, P::Forage | P::Stock) && *plant == target.at
         }
         A::Giving { to, .. } => target.purpose == P::GiveFood && Some(to.0) == target.id,
+        A::Fetching { item } => target.purpose == P::Fetch && Some(item.0) == target.id,
         A::Eating { item, .. } => target.purpose == P::Eat && Some(item.0) == target.id,
         A::Drinking { .. } => target.purpose == P::Drink,
         A::Talking { with, .. } => {

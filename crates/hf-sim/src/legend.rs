@@ -309,6 +309,69 @@ pub fn take_up(w: &mut World, i: usize, id: ItemId) {
     w.agents[i].tool = Some(id);
 }
 
+/// OST-387: whose treasure a thing is: its last keeper, when it is dear to them (cherished by
+/// their own use, or a keepsake of someone before them). None for anything else.
+pub fn treasure_of(it: &crate::items::Item) -> Option<AgentId> {
+    let s = it.story.as_ref()?;
+    if !(s.cherished || s.keepsake_of.is_some()) {
+        return None;
+    }
+    s.owners.last().map(|o| o.0)
+}
+
+/// OST-387: a treasure whose keeper is alive and still of the valley (here, or off on a trip and
+/// coming back) is theirs to fetch: haulers leave it where it lies. The treasure of the dead, an
+/// exile or one who has left goes to the store like anything else.
+pub fn kept_treasure(w: &World, it: &crate::items::Item) -> bool {
+    let Some(k) = treasure_of(it) else {
+        return false;
+    };
+    w.agents
+        .iter()
+        .any(|a| a.id == k && a.alive && !a.leaving && a.community.is_some())
+        || w.overworld
+            .away
+            .iter()
+            .any(|a| a.id == k && a.alive && a.community.is_some())
+}
+
+/// OST-387: what a keeper fetches back of their own treasure lying on the ground: a tool, when
+/// their hand is empty (taken up as from the store), or a jewel (held). Clothes left to someone
+/// are put on from where they lie (OST-383, life.rs), so they are not fetched.
+pub fn fetchable(a: &crate::agents::Agent, it: &crate::items::Item) -> bool {
+    matches!(it.place, ItemPlace::Ground(_))
+        && treasure_of(it) == Some(a.id)
+        && match it.kind {
+            ItemKind::Tool => a.tool.is_none(),
+            ItemKind::Jewel => true,
+            _ => false,
+        }
+}
+
+/// OST-387: agent `i` takes back their treasure `id` lying beside them (`fetchable`). True when
+/// it is in their hand.
+pub fn fetch(w: &mut World, i: usize, id: ItemId) -> bool {
+    let here = w.agents[i].pos;
+    let Some(it) = w.items.iter().find(|it| it.id == id) else {
+        return false;
+    };
+    let beside = matches!(it.place, ItemPlace::Ground(p) if p.dist(here) <= 1);
+    if !beside || !fetchable(&w.agents[i], it) {
+        return false;
+    }
+    let (kind, quality) = (it.kind, it.quality);
+    let wear = it.story.as_ref().map_or(1.0, |s| s.wear);
+    let who = w.agents[i].id;
+    if kind == ItemKind::Tool {
+        take_up(w, i, id);
+        w.agents[i].tool_quality = quality.max(0.05);
+        w.agents[i].tool_wear = wear;
+    } else if let Some(it) = w.items.iter_mut().find(|it| it.id == id) {
+        it.place = ItemPlace::Held(who);
+    }
+    true
+}
+
 /// OST-386: losing something dear weighs by whose it was. A keepsake of someone passed on
 /// weighs most (and wakes grief for them if they are dead), then a gift, then one's own
 /// fine work, then any other cherished thing.
