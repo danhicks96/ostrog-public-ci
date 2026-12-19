@@ -16370,7 +16370,7 @@ kin who never saw the host's camp (rule 8). `strain::step` keeps `Taken` fresh h
 onset `since`, and once a day at 06:15 gives it to kin who were away or whose save predates
 `Taken`. On `Returned`, only the returned captive's copy is dropped, and kin left with no
 captive kin gain `Relieved` (+0.3 for 2 days). `Taken` is not a routine good thought, so
-OST-210's `routine`/`lapsed` wear-off leaves it at full weight. D150.
+OST-210's `routine`/`lapsed` wear-off leaves it at full weight. D164.
 Measured: in the staged seed-1 colony (12 days settled on `a1b23afb`, partner contented and near
 the valley mean), the partner's mood drops by at least 0.4 below both their pre-capture mood and
 the valley mean within 24 hours of the capture on `Taken` alone (no camp memory granted), and
