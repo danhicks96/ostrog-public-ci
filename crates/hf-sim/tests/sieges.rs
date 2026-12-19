@@ -1478,17 +1478,47 @@ fn a_beaten_town_sets_its_grudge_aside() {
 /// OST-502: in a settled, contented valley, a staged capture of a partner leaves the survivor
 /// with `Taken` about them and pulls the survivor's mood at least 0.4 below both their own
 /// pre-capture mood and the rest of the valley within a day.
+///
+/// Whether the valley is contented at day twelve depends on how the twelve days went, so the
+/// scene stages it: everyone in the community is given one glad day (`Wedding`) before the
+/// partner is picked. It runs on seeds 1 to 4, fixed in advance. Each world asserts the
+/// precondition (a partner above 0.2 and within 0.15 of the valley mean) and the 0.4 drag
+/// unchanged; none is skipped.
 #[test]
 fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
+    std::thread::scope(|sc| {
+        let runs: Vec<_> = [1u64, 2, 3, 4]
+            .into_iter()
+            .map(|seed| sc.spawn(move || a_capture_drags_a_partner_down_in_world(seed)))
+            .collect();
+        for run in runs {
+            run.join().unwrap();
+        }
+    });
+}
+
+fn a_capture_drags_a_partner_down_in_world(seed: u64) {
     use hf_sim::items::ItemKind;
     use hf_sim::mind::ThoughtKind;
     use hf_sim::time::TICKS_PER_HOUR;
 
-    let mut w = World::opening_world(1);
+    let mut w = World::opening_world(seed);
     w.meta.autoplan = true;
     let home = w.communities[0].home;
     w.drop_item(ItemKind::Meal, 500, home);
     w.run(12 * TICKS_PER_DAY);
+    // A contented valley, staged: everyone in the community has one glad day behind them, and
+    // an hour passes for the moods to settle. The valley's own twelve days no longer decide
+    // whether the scene starts contented.
+    let now = w.meta.tick;
+    for a in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.alive && a.community.is_some())
+    {
+        a.thoughts.add(ThoughtKind::Wedding, now, None);
+    }
+    w.run(TICKS_PER_HOUR);
     let noon = w.meta.tick - w.meta.tick % TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
     w.meta.tick = noon;
     let valley_mean = |w: &World, victim, partner| {
@@ -1589,7 +1619,7 @@ fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
     let mean_before = valley_mean(&w, victim, partner);
     assert!(
         partner_before > 0.2 && (partner_before - mean_before).abs() < 0.15,
-        "the partner starts contented and typical of the valley: {partner_before} (valley {mean_before})"
+        "seed {seed}: the partner starts contented and typical of the valley: {partner_before} (valley {mean_before})"
     );
     for n in 0..24u64 {
         w.meta.tick = noon + n * 17;
@@ -1600,7 +1630,7 @@ fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
     }
     assert!(
         w.overworld.away.iter().any(|a| a.id == victim),
-        "carried off"
+        "seed {seed}: carried off"
     );
     let e = w
         .events
@@ -1633,14 +1663,14 @@ fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
     let mean_after = valley_mean(&w, victim, partner);
     assert!(
         worst_gap >= 0.4 && worst_drop >= 0.4,
-        "partner mood {partner_before} -> {mood_after} vs valley mean {mean_before} -> {mean_after} \
+        "seed {seed}: partner mood {partner_before} -> {mood_after} vs valley mean {mean_before} -> {mean_after} \
          a day on (worst gap {worst_gap}, worst drop {worst_drop})"
     );
     assert!(
         w.agents[pi]
             .thoughts
             .has_about(ThoughtKind::Taken, Some(victim), w.meta.tick),
-        "still grieved a day on"
+        "seed {seed}: still grieved a day on"
     );
 }
 

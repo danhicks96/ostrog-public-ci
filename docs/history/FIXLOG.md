@@ -16308,3 +16308,13 @@ repair.
 Guard: `tests/sieges.rs::a_capture_drags_a_partners_mood_below_the_valley_within_a_day`,
 `a_returned_captive_relieves_their_kin`,
 `an_old_save_mid_captivity_loads_and_kin_take_up_the_loss`, plus the three audit guards above.
+Repair, 19 Dec: after OST-210 wore routine good thoughts off, and with the evening hearing and the
+hearth proposals in the same tree, the staged valley is no longer contented on day twelve (in a tree with
+both, seed 1 read a partner at 0.018 against a valley mean of -0.023, with the floor at 0.2), so the
+guard stopped on its own precondition. The scene now stages the contentment: everyone in the community is given one glad
+day (`Wedding`), an hour passes for moods to settle, and the partner is picked as before. It runs on
+seeds 1 to 4, fixed in advance, in parallel. Every world asserts the same precondition (partner above
+0.2 and within 0.15 of the valley mean) and the same 0.4 drop and gap; none is skipped and no
+threshold moved. All 27 `sieges` tests pass; with `captive_kin` returning nothing the guard fails
+in all four worlds.
+
