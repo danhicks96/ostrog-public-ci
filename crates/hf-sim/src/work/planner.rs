@@ -17,7 +17,7 @@ pub struct Planned {
     pub estimate: u32,
 }
 
-fn stand_tile(w: &World, from: TilePos, target: TilePos) -> Option<TilePos> {
+pub(crate) fn stand_tile(w: &World, from: TilePos, target: TilePos) -> Option<TilePos> {
     let g = &w.grid;
     let nav = w.nav.as_ref()?;
     // The target itself only if a way leads there (#553, FIXLOG 2026-11-01): a walkable site
@@ -121,7 +121,7 @@ fn find_known_item(
 
 // Physical admission is the same as movement's. Never use it to
 // discover a stack or redirect the traveller to its live position.
-fn pickup_possible(w: &World, a: &crate::agents::Agent, pos: TilePos) -> bool {
+pub(crate) fn pickup_possible(w: &World, a: &crate::agents::Agent, pos: TilePos) -> bool {
     w.policy.version < 3
         || !w.policy.learning
         || (!crate::experience::avoiding(w, a, pos)
@@ -181,6 +181,34 @@ fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
         .map(|s| s.id)
 }
 
+pub(crate) fn repair_bench(
+    w: &World,
+    a: &crate::agents::Agent,
+    at: TilePos,
+) -> Option<crate::ids::StructureId> {
+    let c = w
+        .communities
+        .iter()
+        .find(|c| Some(c.id) == a.community && !c.dissolved)?;
+    if !crate::systems::settlement::Here::of(w, c.id, c.home).holds(at) || w.grid.get(at).is_water()
+    {
+        return None;
+    }
+    w.structures
+        .iter()
+        .find(|s| {
+            s.kind == StructureKind::Workbench
+                && s.pos == at
+                && s.progress >= 1.
+                && s.condition > 0.
+                && a.knowledge
+                    .get(Known::Structure(s.id))
+                    .is_some_and(|b| b.pos == at && b.confidence > 0.)
+                && w.reservations.is_free_for(ResKey::Station(s.id), a.id)
+        })
+        .map(|s| s.id)
+}
+
 pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> bool {
     if !supported(w, d) {
         return false;
@@ -191,6 +219,14 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
                 return sighting(w, a, id)
                     .and_then(|p| stand_tile(w, a.pos, p))
                     .is_some()
+            }
+            DesignationKind::TakeLimb(id) => {
+                return w
+                    .agents
+                    .iter()
+                    .find(|o| o.id == id && o.alive)
+                    .and_then(|p| stand_tile(w, a.pos, p.pos))
+                    .is_some();
             }
             DesignationKind::Cook | DesignationKind::Haul => {
                 return plan_for(w, a.id, d)
@@ -210,12 +246,21 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
             _ => {}
         }
     }
+    if let DesignationKind::MendTool(id) = d.kind {
+        return d.owner == Some(a.id)
+            && w.reservations.is_free_for(ResKey::Item(id), a.id)
+            && crate::legend::can_mend(w, a, id)
+            && repair_bench(w, a, d.pos).is_some()
+            && stand_tile(w, a.pos, d.pos).is_some();
+    }
     if d.kind == DesignationKind::Haul {
         return pickup_possible(w, a, d.pos)
             && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, d.pos))
             && w.items
                 .iter()
-                .find(|it| it.place == ItemPlace::Ground(d.pos))
+                .find(|it| {
+                    it.place == ItemPlace::Ground(d.pos) && !crate::legend::kept_treasure(w, it)
+                })
                 .is_some_and(|it| w.reservations.is_free_for(ResKey::Item(it.id), a.id));
     }
     // Owners can discover a shortage by trying their own projects. Those
@@ -278,12 +323,35 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     let mut steps = Vec::new();
     let estimate: u32;
     match d.kind {
+        DesignationKind::MendTool(id) => {
+            if d.owner != Some(who)
+                || !w.reservations.is_free_for(ResKey::Item(id), who)
+                || !crate::legend::can_mend(w, a, id)
+            {
+                return None;
+            }
+            let bench = repair_bench(w, a, d.pos)?;
+            let stand = stand_tile(w, from, d.pos)?;
+            keys.extend([ResKey::Station(bench), ResKey::Item(id)]);
+            steps.push(Step::GoTo {
+                to: stand,
+                adjacent: false,
+            });
+            steps.push(Step::Work {
+                designation: d.id,
+                station: Some(bench),
+            });
+            estimate = from.dist(stand) as u32 * 6 + d.work_left * 2 + 200;
+        }
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
-            let mut stacks = w
-                .items
-                .iter()
-                .filter(|it| it.place == ItemPlace::Ground(d.pos));
+            // Not a living keeper's treasure lying among the stacks (OST-387), and not rubbish
+            // someone carried to the midden (OST-541).
+            let mut stacks = w.items.iter().filter(|it| {
+                it.place == ItemPlace::Ground(d.pos)
+                    && !crate::legend::kept_treasure(w, it)
+                    && !crate::systems::midden::discarded(w, it, d.pos)
+            });
             let (it, target) = if w.policy.version >= 4 {
                 stacks.find_map(|it| {
                     if !w.reservations.is_free_for(ResKey::Item(it.id), who) {
@@ -427,6 +495,22 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 station: None,
             });
             estimate = (from.dist(via) + via.dist(stand)) as u32 * 6 + d.work_left * 2 + 200;
+        }
+        DesignationKind::TakeLimb(patient) => {
+            let p = w.agents.iter().find(|o| o.id == patient && o.alive)?;
+            let stand = stand_tile(w, from, p.pos)?;
+            if !nav.reach(from, stand) {
+                return None;
+            }
+            steps.push(Step::GoTo {
+                to: stand,
+                adjacent: false,
+            });
+            steps.push(Step::Work {
+                designation: d.id,
+                station: None,
+            });
+            estimate = from.dist(stand) as u32 * 6 + d.work_left * 2 + 200;
         }
         DesignationKind::Hunt(prey) => {
             let pos = if w.policy.version >= 4 {
@@ -672,6 +756,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::ClearRoof => "clearing snow off the roof".into(),
             DesignationKind::Uproot => "pulling a weed".into(),
             DesignationKind::Study(_) => "studying something from the old region".into(),
+            DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::Sweep(_) => "sweeping the floor".into(),
             DesignationKind::Mine => "quarrying stone".into(),
@@ -687,6 +772,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Engrave => "carving the wall".into(),
             DesignationKind::Craft(_) => format!("making {}", d.label()),
             DesignationKind::Tend(_) => "tending the sick".into(),
+            DesignationKind::TakeLimb(_) => "taking a limb".into(),
             DesignationKind::BeatOut => d.label(),
             DesignationKind::BuildStructure(kind, _) => format!("building the {}", kind.noun()),
             DesignationKind::Douse => "fighting the fire".into(),

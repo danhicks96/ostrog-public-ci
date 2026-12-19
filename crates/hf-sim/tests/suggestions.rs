@@ -81,6 +81,7 @@ fn the_planner_writes_a_suggestion_for_each_furniture_post() {
             pos: d.pos,
             need,
             since: d.created,
+            awaiting_adoption: false,
         };
         assert_eq!(c.suggestions.iter().filter(|s| **s == expected).count(), 1);
     }
@@ -162,6 +163,7 @@ fn old_communities_start_empty_and_only_the_newest_sixty_four_posts_survive() {
         .any(|w| w == b"suggestions"));
     let old: hf_sim::society::Community = rmp_serde::from_slice(&old).unwrap();
     assert!(old.suggestions.is_empty());
+    assert_eq!(old.last_survival_order_day, None);
     let site = c.home;
     let cid = c.id;
     for n in 0..65 {
@@ -174,6 +176,7 @@ fn old_communities_start_empty_and_only_the_newest_sixty_four_posts_survive() {
             kind: d.kind,
             since: d.created,
             need: SuggestNeed::Other,
+            awaiting_adoption: false,
         });
         w.designations.push(d);
     }
@@ -202,4 +205,389 @@ fn the_first_roof_still_matters_after_the_walls_are_up() {
         .find(|s| matches!(s.kind, D::BuildRoof(_)))
         .unwrap();
     assert_eq!(roof.need, SuggestNeed::FirstShelter);
+}
+
+// Start with a site the normal planner would choose. Model the next step of
+// adoption by offering that task first, before anyone places the order.
+fn offered(w: &mut World, need: SuggestNeed) -> Suggestion {
+    let cid = w.communities[0].id;
+    let mut direct = w.clone();
+    settlement::step(&mut direct);
+    let d = direct
+        .designations
+        .iter()
+        .find(|d| {
+            d.community == Some(cid)
+                && match need {
+                    SuggestNeed::Food => d.kind == D::Sow,
+                    SuggestNeed::FirstShelter => matches!(d.kind, D::BuildRoof(_)),
+                    SuggestNeed::Sleep => matches!(d.kind, D::BuildStructure(K::Bed, _)),
+                    SuggestNeed::Furnish => matches!(d.kind, D::BuildStructure(K::Table, _)),
+                    _ => false,
+                }
+        })
+        .unwrap();
+    let s = Suggestion {
+        kind: d.kind,
+        pos: d.pos,
+        need,
+        since: w.meta.tick,
+        awaiting_adoption: true,
+    };
+    if need == SuggestNeed::Food {
+        w.communities[0].field_tiles = direct.communities[0].field_tiles.clone();
+    }
+    w.communities[0].suggestions.push(s);
+    s
+}
+
+fn until_due(w: &mut World, s: Suggestion) -> hf_sim::work::DesignationId {
+    let cid = w.communities[0].id;
+    let orders = |w: &World| {
+        w.designations
+            .iter()
+            .filter(|d| d.community == Some(cid) && d.pos == s.pos && d.kind == s.kind)
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    for hour in 0..6 {
+        w.meta.tick = s.since + hour * TICKS_PER_HOUR;
+        settlement::step(w);
+        assert!(orders(w).is_empty(), "already ordered after {hour} hours");
+        assert!(w.communities[0].suggestions.contains(&s));
+    }
+    w.meta.tick = s.since + 6 * TICKS_PER_HOUR - 1;
+    settlement::step(w);
+    assert!(orders(w).is_empty());
+    w.meta.tick += 1;
+    settlement::step(w);
+    settlement::step(w); // Repeating the same planning hour must be harmless.
+    let posted = orders(w);
+    assert_eq!(posted.len(), 1, "missing or duplicate fallback for {s:?}");
+    assert_eq!(posted[0].created, w.meta.tick);
+    assert_eq!(posted[0].owner, None);
+    assert!(!w.communities[0].suggestions.contains(&s));
+    posted[0].id
+}
+
+#[test]
+fn a_short_store_gets_its_field_within_six_hours() {
+    let mut w = house();
+    let cid = w.communities[0].id;
+    assert_eq!(settlement::food_days(&w, cid), 0.0);
+    // Hold every sowing job offered at this site. A single deferred
+    // tile should not let the other plots mask an immediate direct order.
+    let mut direct = w.clone();
+    settlement::step(&mut direct);
+    let field: Vec<_> = direct
+        .designations
+        .iter()
+        .filter(|d| d.kind == D::Sow && d.community == Some(cid))
+        .map(|d| Suggestion {
+            kind: d.kind,
+            pos: d.pos,
+            need: SuggestNeed::Food,
+            since: w.meta.tick,
+            awaiting_adoption: true,
+        })
+        .collect();
+    assert!(field.len() > 1);
+    w.communities[0].field_tiles = direct.communities[0].field_tiles.clone();
+    w.communities[0].suggestions.extend_from_slice(&field);
+    let ordered = |w: &World| {
+        w.designations
+            .iter()
+            .filter(|d| d.kind == D::Sow && d.community == Some(cid))
+            .map(|d| (d.id, d.pos, d.owner, d.created))
+            .collect::<Vec<_>>()
+    };
+    for hour in 0..6 {
+        settlement::step(&mut w);
+        let jobs = ordered(&w);
+        assert_eq!(
+            w.communities[0]
+                .suggestions
+                .iter()
+                .filter(|s| s.awaiting_adoption)
+                .count(),
+            field.len()
+        );
+        assert!(jobs.is_empty(), "already posted after {hour} hours");
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    settlement::step(&mut w);
+    let jobs = ordered(&w);
+    assert_eq!(jobs.len(), field.len());
+    for s in field {
+        assert!(jobs.iter().any(|(_, pos, owner, created)| *pos == s.pos
+            && owner.is_none()
+            && *created == w.meta.tick));
+    }
+    w.meta.tick += TICKS_PER_HOUR;
+    settlement::step(&mut w);
+    assert_eq!(ordered(&w), jobs);
+}
+
+#[test]
+fn the_first_shelter_is_built_before_the_first_night_even_unadopted() {
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::perceive;
+    use hf_sim::time::{Calendar, TICKS_PER_DAY};
+    use hf_sim::{chronicle::Chronicle, Session};
+
+    let mut w = house();
+    // One supported tile left to cover. At 20:00 there are two hours to night.
+    w.meta.tick = w.meta.tick / TICKS_PER_DAY * TICKS_PER_DAY + 14 * TICKS_PER_HOUR;
+    let site = w.communities[0].house_sites[0];
+    let floor = houses::plan(&w, site).floor;
+    let last = houses::heart(&floor).unwrap();
+    w.roofs.remove(&last);
+    w.communities[0].house_stage[0] = 2;
+    w.structures.retain(|s| !s.kind.is_sleeping_place());
+    let who = w.communities[0].members[0];
+    let i = w.agents.iter().position(|a| a.id == who).unwrap();
+    w.agents[i].pos = last;
+    w.agents[i].from = last;
+    w.agents[i].knowledge = Default::default();
+    w.agents[i].activity = Activity::Idle;
+    w.rebuild_caches();
+    let s = offered(&mut w, SuggestNeed::FirstShelter);
+    assert_eq!(s.pos, last);
+    let id = until_due(&mut w, s);
+    assert!(!w.roofs.contains_key(&last), "an order is not a roof");
+
+    // Give the worker a real look at the nearby plank before they decide.
+    // Leave competing jobs, the reservation and the choice to the simulation.
+    let supply = *floor
+        .iter()
+        .find(|&&p| p != last && p.dist(last) == 1 && !w.designations.iter().any(|d| d.pos == p))
+        .unwrap();
+    let order = w.designations.iter().find(|d| d.id == id).unwrap().clone();
+    let mut without = w.clone();
+    without.ensure_nav();
+    perceive::step(&mut without);
+    let mut control = Session::new(without, Chronicle::in_memory().unwrap());
+    for req in &order.requirements {
+        w.drop_item(req.kind, req.needed, supply);
+    }
+    w.ensure_nav();
+    perceive::step(&mut w);
+    let deadline = w.meta.tick + 2 * TICKS_PER_HOUR;
+    let mut sim = Session::new(w, Chronicle::in_memory().unwrap());
+    let mut took_job = false;
+    while sim.world.meta.tick < deadline && !sim.world.roofs.contains_key(&last) {
+        sim.step().unwrap();
+        control.step().unwrap();
+        took_job |= matches!(&sim.world.agents[i].activity,
+            Activity::Working { plan } if plan.designation == id);
+    }
+    let w = &sim.world;
+    assert!(took_job);
+    assert!(!control.world.roofs.contains_key(&last));
+    assert!(control
+        .world
+        .designations
+        .iter()
+        .any(|d| d.id == id && !d.done));
+    assert!(w.designations.iter().any(|d| d.id == id && d.done));
+    assert!(floor.iter().all(|p| w.roofs.contains_key(p)));
+    assert!(!Calendar::is_night(w.meta.tick));
+}
+
+#[test]
+fn the_call_for_help_records_an_order_once_a_day_even_after_reload() {
+    use hf_sim::events::{EventKind, Severity};
+    use hf_sim::view::narrate;
+    use hf_sim::{digest::digest, save};
+    let mut w = house();
+    // Start at noon, so the first two releases share a date (18 and
+    // 19) while the third crosses midnight (01 the next day).
+    let day = hf_sim::time::TICKS_PER_DAY;
+    w.meta.tick = w.meta.tick / day * day + 12 * TICKS_PER_HOUR;
+    let s = offered(&mut w, SuggestNeed::Food);
+    let mut planner = w.clone();
+    planner.communities[0].suggestions.clear();
+    settlement::step(&mut planner);
+    let more: Vec<_> = planner
+        .designations
+        .iter()
+        .filter(|d| d.kind == D::Sow && d.pos != s.pos)
+        .take(2)
+        .map(|d| Suggestion {
+            pos: d.pos,
+            since: s.since + TICKS_PER_HOUR,
+            ..s
+        })
+        .collect();
+    assert_eq!(more.len(), 2);
+    w.communities[0].suggestions.push(more[0]);
+    let id = until_due(&mut w, s);
+    let calls = |w: &World| {
+        w.events
+            .pending
+            .iter()
+            .filter(|e| e.kind_name() == "survival_order")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let first = calls(&w);
+    assert_eq!(first.len(), 1);
+    let e = &first[0];
+    assert!(
+        matches!(e.kind, EventKind::SurvivalOrder { community, order, since, .. }
+        if community == w.communities[0].id && order == id && since == s.since)
+    );
+    assert_eq!(
+        (e.tick, e.at, e.severity),
+        (w.meta.tick, Some(s.pos), Severity::Minor)
+    );
+    assert!(e.participants().is_empty());
+    assert!(narrate::line(&w, e).contains("order for sowing"));
+
+    let mut record = hf_sim::chronicle::Chronicle::in_memory().unwrap();
+    record.record(&first).unwrap();
+    assert_eq!(
+        record.counts_between(e.tick, e.tick + 1).unwrap(),
+        vec![("survival_order".into(), 1)]
+    );
+    let (_, tick, detail) = record.row(e.id).unwrap().unwrap();
+    let recalled = hf_sim::view::history::event_from_row(e.id.0 as i64, tick, &detail).unwrap();
+    assert_eq!(recalled.kind, e.kind);
+    assert_eq!(narrate::line(&w, &recalled), narrate::line(&w, e));
+    w.events.drain();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("orders.hfsave");
+    save::write(&w, &mut record, &path).unwrap();
+    let (mut resumed, mut record) = save::read(&path).unwrap();
+    assert_eq!(digest(&resumed), digest(&w));
+    assert_eq!(record.row(e.id).unwrap().unwrap().2, detail);
+    resumed.meta.tick += TICKS_PER_HOUR;
+    settlement::step(&mut resumed);
+    w.meta.tick += TICKS_PER_HOUR;
+    settlement::step(&mut w);
+    assert!(w
+        .designations
+        .iter()
+        .any(|d| d.pos == more[0].pos && d.kind == D::Sow));
+    assert_eq!(digest(&resumed), digest(&w));
+    let mut w = resumed;
+    assert!(calls(&w).is_empty());
+    let initial_ids = |w: &World| {
+        w.designations
+            .iter()
+            .filter(|d| d.pos == s.pos && d.kind == s.kind)
+            .map(|d| d.id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(initial_ids(&w), vec![id]);
+
+    // A newly offered plot after today's call can get tomorrow's first call.
+    w.designations.retain(|d| d.pos != more[1].pos);
+    w.communities[0].suggestions.push(Suggestion {
+        since: w.meta.tick,
+        ..more[1]
+    });
+    w.meta.tick += 6 * TICKS_PER_HOUR;
+    settlement::step(&mut w);
+    settlement::step(&mut w);
+    assert_eq!(initial_ids(&w), vec![id]);
+    assert_eq!(w.meta.tick / day, e.tick / day + 1);
+    assert_eq!(calls(&w).len(), 1);
+    assert_eq!(calls(&w)[0].at, Some(more[1].pos));
+    record.record(&calls(&w)).unwrap();
+    assert_eq!(
+        record.counts_between(e.tick, w.meta.tick + 1).unwrap(),
+        vec![("survival_order".into(), 2)]
+    );
+}
+
+#[test]
+fn full_stores_or_an_adopter_prevent_a_fallback() {
+    use hf_sim::items::ItemKind;
+    use hf_sim::plants::{Plant, PlantKind};
+    let mut w = house();
+    let s = offered(&mut w, SuggestNeed::Food);
+    let cid = w.communities[0].id;
+    w.meta.tick += 6 * TICKS_PER_HOUR;
+    let mut adopted = w.clone();
+    let mut order = settlement::make(&mut adopted, D::Sow, s.pos, 3);
+    order.community = Some(cid);
+    order.owner = Some(adopted.communities[0].members[0]);
+    adopted.designations.push(order.clone());
+    settlement::step(&mut adopted);
+    assert!(!adopted.communities[0].suggestions.contains(&s));
+    assert_eq!(
+        adopted
+            .designations
+            .iter()
+            .filter(|d| d.pos == s.pos)
+            .count(),
+        1
+    );
+    assert!(adopted
+        .designations
+        .iter()
+        .any(|d| d.id == order.id && d.owner == order.owner));
+    assert_eq!(adopted.communities[0].last_survival_order_day, None);
+
+    // Exactly two days. Withholding an order must also leave the site alone.
+    w.plants.retain(|p| p.pos != s.pos);
+    w.plants.push(Plant::new(s.pos, PlantKind::Shrub, 0.5, 0));
+    let meals = 6 * w.communities[0].members.len() as u32;
+    w.drop_item(ItemKind::Meal, meals, w.communities[0].home);
+    assert_eq!(settlement::food_days(&w, cid), 2.0);
+    settlement::step(&mut w);
+    assert!(!w
+        .designations
+        .iter()
+        .any(|d| d.kind == D::Sow && d.pos == s.pos));
+    assert!(w.plants.iter().any(|p| p.pos == s.pos));
+    assert_eq!(w.communities[0].last_survival_order_day, None);
+    w.items.clear();
+    w.meta.tick += TICKS_PER_HOUR;
+    settlement::step(&mut w);
+    assert!(w
+        .designations
+        .iter()
+        .any(|d| d.kind == D::Sow && d.pos == s.pos));
+    assert!(!w.plants.iter().any(|p| p.pos == s.pos));
+}
+
+#[test]
+fn a_bed_can_wait_until_dusk_and_a_table_never_becomes_an_emergency() {
+    use hf_sim::time::TICKS_PER_DAY;
+    let mut w = house();
+    w.meta.tick = w.meta.tick / TICKS_PER_DAY * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    let table = offered(&mut w, SuggestNeed::Furnish);
+    let mut furnished = w.clone();
+    furnished.meta.tick += 8 * TICKS_PER_HOUR;
+    settlement::step(&mut furnished);
+    assert!(furnished.communities[0].suggestions.contains(&table));
+    assert!(!furnished
+        .designations
+        .iter()
+        .any(|d| d.pos == table.pos && d.kind == table.kind));
+    assert_eq!(furnished.communities[0].last_survival_order_day, None);
+
+    w.structures.retain(|s| !s.kind.is_sleeping_place());
+    let who = w.communities[0].members[0];
+    let outside = w.communities[0].home.offset(-7, 0, 0);
+    let a = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+    a.pos = outside;
+    a.knowledge = Default::default();
+    w.rebuild_caches();
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    let s = offered(&mut w, SuggestNeed::Sleep);
+    for hour in [18, 19, 20] {
+        w.meta.tick = s.since + (hour - 12) * TICKS_PER_HOUR;
+        settlement::step(&mut w);
+        let bed = w
+            .designations
+            .iter()
+            .find(|d| d.kind == s.kind && d.pos == s.pos);
+        assert_eq!(bed.is_some(), hour == 20, "at hour {hour}");
+        if let Some(d) = bed {
+            assert_eq!(d.owner, None);
+        }
+    }
 }

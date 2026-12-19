@@ -77,7 +77,7 @@ pub fn eras(w: &World, c: &Chronicle) -> Result<Vec<Era>> {
     Ok(out)
 }
 
-fn era_label(year: i64) -> String {
+pub(super) fn era_label(year: i64) -> String {
     if year >= 0 {
         return format!("Year {}", year.saturating_add(1));
     }
@@ -320,10 +320,9 @@ impl RecordGroup {
             | "keeper_named"
             | "keeper_challenged"
             | "relic_made" => RecordGroup::Customs,
-            "built" | "house_stage" | "walled" | "moved_camp" | "propped" | "mine_sunk"
-            | "sealed" | "barred" | "engraved" | "crafted" | "item_named" | "craft_tried" => {
-                RecordGroup::Building
-            }
+            "built" | "house_stage" | "survival_order" | "walled" | "moved_camp" | "propped"
+            | "mine_sunk" | "sealed" | "barred" | "engraved" | "crafted" | "item_named"
+            | "craft_tried" => RecordGroup::Building,
             "world_created" | "lived" | "deity_answered" | "arc_turn" | "arc_eased"
             | "sapling_trampled" | "crows_gathered" | "hart_sighted" | "bear_denned"
             | "bear_woke" | "ducks_left" | "ducks_returned" | "beast_slain" | "ruin_wondered"

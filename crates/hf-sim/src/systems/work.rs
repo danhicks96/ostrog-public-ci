@@ -8,7 +8,7 @@ use crate::items::{ItemKind, ItemPlace};
 use crate::mind::{Activity, MemKind, Skill, Subject};
 use crate::plants::{Plant, PlantKind};
 use crate::structures::{Structure, StructureKind};
-use crate::work::{DesignationId, DesignationKind, Step};
+use crate::work::{DesignationId, DesignationKind, ResKey, Step};
 use crate::world::{Material, Shape, Tile, TileFlags};
 use crate::world_state::World;
 
@@ -92,6 +92,21 @@ fn beside_patient(w: &World, i: usize, patient: AgentId) -> Option<crate::ids::T
         .then_some(other.pos)
 }
 
+/// Still enough for a limb to be taken at their side (#407): asleep, or standing or sitting
+/// still rather than walking. Lying hurt (`Activity::Down`, #198) joins this once that lands.
+fn patient_still(p: &crate::agents::Agent) -> bool {
+    p.activity.is_asleep() || (!p.is_moving() && p.path.is_empty())
+}
+
+/// Where a walking patient lies down: their own bed, if it still stands finished.
+fn bedside(w: &World, patient: usize) -> Option<crate::ids::TilePos> {
+    let bed = w.agents[patient].last_bed?;
+    w.structures
+        .iter()
+        .find(|s| s.id == bed && s.kind.is_sleeping_place() && s.progress >= 1.0)
+        .map(|s| s.pos)
+}
+
 /// Run one tick of the plan for agent `i`. Returns true if the activity ended.
 pub fn run(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;
@@ -170,6 +185,23 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     if !w.path_agent_to(i, p) {
                         return abort(w, i, "cannot reach the prey");
                     }
+                    return false;
+                }
+            }
+            if let DesignationKind::TakeLimb(patient) = w.designations[dix].kind {
+                let Some(p) = w.agents.iter().find(|o| o.id == patient && o.alive) else {
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the site or need has changed");
+                };
+                if crate::systems::health::rotten_limb(p).is_none() {
+                    w.designations[dix].done = true;
+                    return finish(w, i);
+                }
+                let ppos = p.pos;
+                if near3(w.agents[i].pos, ppos) {
+                    w.agents[i].path.clear();
+                    w.designations[dix].pos = ppos;
+                    advance(w, i);
                     return false;
                 }
             }
@@ -295,31 +327,77 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     flood_ticks: w.items[ix].flood_ticks,
                     kept_by: None,
                 });
-                // The lease stays on the source. The completed pickup records the actual
-                // piece in hand, even if the remaining stack disappears before cooking.
-                if w.designations[dix].kind == DesignationKind::Cook {
-                    if let Activity::Working { plan } = &mut w.agents[i].activity {
-                        plan.steps[plan.cursor] = Step::PickUp {
-                            item: nid,
-                            count: take,
-                        };
+                // The lease covered the source stack; the carried split is ours by possession.
+                // OST-1547: the plan's PickUp step now names the carried split (same fields,
+                // no save-schema change), so a later DropAt — even after a reload — drops
+                // this lot and not another stack of the kind.
+                if let Activity::Working { plan } = &mut w.agents[i].activity {
+                    let cur = plan.cursor;
+                    if let Some(Step::PickUp { item, .. }) = plan.steps.get_mut(cur) {
+                        *item = nid;
                     }
                 }
             }
             w.agents[i].skills.practise(Skill::Hauling, 0.02);
             advance(w, i);
         }
+        Step::Discard { to } => {
+            if !super::midden::deliver(w, i, to) {
+                return abort(w, i, "cannot use the midden");
+            }
+            w.designations[dix].done = true;
+            crate::intent::complete(w, i);
+            return finish(w, i);
+        }
         Step::DropAt { to, kind, for_site } => {
             let here = w.agents[i].pos;
             if !near3(here, to) {
                 return abort(w, i, "not at the drop point");
             }
-            let Some(ix) = w
-                .items
-                .iter()
-                .position(|it| it.place == ItemPlace::Carried(who) && it.kind == kind)
-            else {
-                return abort(w, i, "nothing carried");
+            // OST-1547: drop the lot this plan picked up, not whichever stack of the kind
+            // happens to sit first in the inventory. A plan with no pickup step recorded (an
+            // old save or a hand-built plan) may use its carried load only when that load is
+            // unambiguous: one stack of the kind, and for a site one the order will take.
+            let picked = match &w.agents[i].activity {
+                Activity::Working { plan } => plan.steps[..plan.cursor.min(plan.steps.len())]
+                    .iter()
+                    .rev()
+                    .find_map(|s| match s {
+                        Step::PickUp { item, .. } => Some(*item),
+                        _ => None,
+                    }),
+                _ => None,
+            };
+            let carried: Vec<usize> = (0..w.items.len())
+                .filter(|&ix| {
+                    w.items[ix].place == ItemPlace::Carried(who) && w.items[ix].kind == kind
+                })
+                .collect();
+            let ix = if let Some(id) = picked {
+                // The plan names its lot (a whole stack or a split); if it is gone or has
+                // left the hand, never substitute unrelated cargo of the same kind.
+                match carried.iter().copied().find(|&ix| w.items[ix].id == id) {
+                    Some(ix) => ix,
+                    None => return abort(w, i, "the picked-up load is gone"),
+                }
+            } else {
+                let mut choices = carried.clone();
+                if let Some(site) = for_site {
+                    if let Some(d) = w.designations.iter().find(|d| d.id == site && !d.done) {
+                        choices.retain(|&ix| {
+                            let m = w.items[ix].material;
+                            d.requirements
+                                .iter()
+                                .any(|r| r.kind == kind && r.accepts(m) && r.delivered < r.needed)
+                        });
+                    }
+                }
+                match choices.as_slice() {
+                    [one] => *one,
+                    [] if carried.is_empty() => return abort(w, i, "nothing carried"),
+                    [] => return abort(w, i, "no carried load will do"),
+                    _ => return abort(w, i, "cannot tell which carried load to drop"),
+                }
             };
             match for_site {
                 Some(site) => {
@@ -346,17 +424,24 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         delivered = n.min(r.needed - r.delivered);
                         r.deliver(material, delivered, quality);
                     }
-                    if delivered > 0 {
-                        crate::vocation::credit(w, i, crate::vocation::Trade::Porter);
+                    if delivered == 0 {
+                        // OST-1547: the site took none of this lot: no delivery progress, no
+                        // haul-success record, no porter credit. Set the rejected lot down so it
+                        // can be reused or put away later; unrelated cargo stays in hand. The
+                        // failure itself completes as usual (intent, work log, designation
+                        // setback, reservation release) via `finish_failure`.
+                        w.items[ix].place = ItemPlace::Ground(here);
+                        return finish_failure(w, i, "the site takes none of this load");
                     }
-                    if delivered > 0 && w.policy.intentions {
+                    crate::vocation::credit(w, i, crate::vocation::Trade::Porter);
+                    if w.policy.intentions {
                         if let Some(t) = &mut w.agents[i].intent.active {
                             t.last_progress = tick;
                             t.failures = 0;
                             t.obstacle = None;
                         }
                     }
-                    if first_stone && delivered > 0 {
+                    if first_stone {
                         crate::tiers::worked(w, dx, material);
                     }
                     // Delivered units are consumed into the site (the build will create the structure).
@@ -442,6 +527,49 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return abort(w, i, "the site or need has changed");
                 }
             }
+            if let DesignationKind::TakeLimb(patient) = w.designations[dix].kind {
+                // Never cut a corpse or someone carried off (#407): close the order and let
+                // `abort` hand back every lease.
+                let Some(pidx) = w.agents.iter().position(|o| o.id == patient && o.alive) else {
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the site or need has changed");
+                };
+                if crate::systems::health::rotten_limb(&w.agents[pidx]).is_none() {
+                    w.designations[dix].done = true;
+                    return finish(w, i);
+                }
+                if beside_patient(w, i, patient).is_some() && patient_still(&w.agents[pidx]) {
+                    let at = w.agents[pidx].pos;
+                    w.agents[i].path.clear();
+                    w.designations[dix].pos = at;
+                } else {
+                    // Keep the Work cursor and partial progress. Wait at the bedside for a
+                    // walking patient rather than chasing them, and never drop the cut after
+                    // an hour: a long walk or a patient who wakes to eat still gets the cut.
+                    let target = if patient_still(&w.agents[pidx]) {
+                        Some(w.agents[pidx].pos)
+                    } else {
+                        bedside(w, pidx).or(Some(w.designations[dix].pos))
+                    };
+                    if let Some(at) = target {
+                        if here.dist(at) > 1
+                            && w.agents[i].path.is_empty()
+                            && !w.agents[i].path_blocked
+                        {
+                            if let Some(stand) = crate::work::planner::stand_tile(w, here, at) {
+                                w.designations[dix].pos = w.agents[pidx].pos;
+                                if w.path_agent_to(i, stand) {
+                                    return false;
+                                }
+                            }
+                            w.designations[dix].done = true;
+                            return abort(w, i, "cannot reach");
+                        }
+                    }
+                    w.agents[i].path.clear();
+                    return false;
+                }
+            }
             if let DesignationKind::Hunt(prey) | DesignationKind::Tame(prey) =
                 w.designations[dix].kind
             {
@@ -471,6 +599,20 @@ pub fn run(w: &mut World, i: usize) -> bool {
             ) && !near3(here, dpos)
             {
                 return abort(w, i, "not at the site");
+            }
+            if let DesignationKind::MendTool(id) = w.designations[dix].kind {
+                let a = &w.agents[i];
+                if here.z != dpos.z
+                    || w.designations[dix].owner != Some(who)
+                    || !crate::legend::can_mend(w, a, id)
+                    || crate::work::planner::repair_bench(w, a, dpos) != station
+                    || station
+                        .is_none_or(|sid| w.reservations.holder(ResKey::Station(sid)) != Some(who))
+                    || w.reservations.holder(ResKey::Item(id)) != Some(who)
+                {
+                    w.designations[dix].done = true;
+                    return finish_failure(w, i, "the tool or workbench is unavailable");
+                }
             }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
@@ -930,7 +1072,7 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Sow | DesignationKind::Harvest => Skill::Farming,
         DesignationKind::Cook => Skill::Cooking,
         DesignationKind::Craft(id) => crate::work::recipes::recipe(id).skill,
-        DesignationKind::Tend(_) => Skill::Cooking,
+        DesignationKind::Tend(_) | DesignationKind::TakeLimb(_) => Skill::Cooking,
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
         }
@@ -978,6 +1120,22 @@ fn finish(w: &mut World, i: usize) -> bool {
 }
 
 fn abort(w: &mut World, i: usize, reason: &str) -> bool {
+    super::midden::interrupt(w, i);
+    // Put down anything carried so nothing vanishes.
+    let here = w.agents[i].pos;
+    let who = w.agents[i].id;
+    for it in w.items.iter_mut() {
+        if it.place == ItemPlace::Carried(who) && !it.kind.is_food() {
+            it.place = ItemPlace::Ground(here);
+        }
+    }
+    finish_failure(w, i, reason)
+}
+
+/// Everything `abort` does once carried cargo is handled. OST-1547: a bench
+/// that takes none of the load has set the rejected lot down itself before
+/// calling this, so unrelated cargo stays in hand instead of going down too.
+fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
     use crate::intent::Outcome;
     let outcome = match reason {
         "cannot reach" | "cannot reach the prey" | "path blocked" => {
@@ -993,17 +1151,11 @@ fn abort(w: &mut World, i: usize, reason: &str) -> bool {
     };
     crate::intent::failed(w, i, outcome);
     let who = w.agents[i].id;
+    let here = w.agents[i].pos;
     let (label, did) = match &w.agents[i].activity {
         Activity::Working { plan } => (plan.label.clone(), Some(plan.designation)),
         _ => (String::new(), None),
     };
-    // Put down anything carried so nothing vanishes.
-    let here = w.agents[i].pos;
-    for it in w.items.iter_mut() {
-        if it.place == ItemPlace::Carried(who) && !it.kind.is_food() {
-            it.place = ItemPlace::Ground(here);
-        }
-    }
     if let Some(did) = did {
         crate::debuglog::work(w, i, did, "failed", reason);
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
@@ -1059,6 +1211,30 @@ fn an_injury_names_the_animal_that_caused_it() {
         assert!(encounter_risk(species).unwrap().1.contains(name));
     }
     assert!(encounter_risk(Deer).is_none());
+}
+
+#[test]
+fn take_limb_uses_healing_skill_and_label() {
+    use crate::time::TICKS_PER_MINUTE;
+    let kind = DesignationKind::TakeLimb(AgentId(7));
+    assert_eq!(skill_for(kind), Skill::Cooking);
+    assert_eq!(crate::vocation::trade(kind), crate::vocation::Trade::Medic);
+    assert_eq!(
+        crate::duties::fit(&[crate::society::Role::Healer], kind),
+        1.5
+    );
+    assert_eq!(
+        crate::view::alive::work_family(&kind),
+        crate::view::alive::WorkFamily::Tend
+    );
+    assert_eq!(
+        crate::view::alive::work_drawn(&kind),
+        ("tend cycle", "poultice")
+    );
+    let mut w = crate::World::generate(407, crate::world::gen::GenParams::small());
+    let d = crate::systems::settlement::make(&mut w, kind, crate::ids::TilePos::new(30, 30, 2), 9);
+    assert_eq!(d.label(), "taking a limb");
+    assert_eq!(d.work_total, 120 * TICKS_PER_MINUTE as u32);
 }
 
 fn apply_effect(
@@ -1347,6 +1523,7 @@ fn apply_effect(
                 achieved = novel.is_some_and(|t| w.agents[i].techniques.knows(t));
             }
         }
+        DesignationKind::MendTool(id) => crate::legend::mend(w, i, id),
         DesignationKind::Mend(sid) => {
             // The plank is worked in and the thing is sound again (OST-308).
             if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
@@ -2002,6 +2179,20 @@ fn apply_effect(
                 );
             }
             let _ = station;
+        }
+        DesignationKind::TakeLimb(patient) => {
+            let Some(j) = w.agents.iter().position(|o| o.id == patient && o.alive) else {
+                w.designations[dix].done = true;
+                return false;
+            };
+            if beside_patient(w, i, patient).is_none() || !patient_still(&w.agents[j]) {
+                return false;
+            }
+            let Some((part, struck_by)) = crate::systems::health::rotten_limb(&w.agents[j]) else {
+                w.designations[dix].done = true;
+                return false;
+            };
+            crate::systems::health::take_limb(w, j, i, part, struck_by);
         }
         DesignationKind::Craft(r) => {
             // Inputs were consumed as they were delivered; make the output by the station.
