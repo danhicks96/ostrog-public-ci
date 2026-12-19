@@ -5363,7 +5363,7 @@ Grief is renewed when the last thing of the dead is lost, and the watcher should
 
 ### OST-387 · A treasured thing dropped or left lying is never fetched back by its keeper
 
-**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1541](https://github.com/danhicks96/ostrog-public-ci/pull/1541)
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Going back for something dear is a small act that says the thing is theirs. Tracking issue: [#286](https://github.com/danhicks96/ostrog-public-ci/issues/286).
 
