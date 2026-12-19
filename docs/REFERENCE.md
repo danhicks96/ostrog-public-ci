@@ -3939,36 +3939,36 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:2533 | no way there they know of |
 | systems/decide.rs:2535 | in the flood's way |
 | systems/decide.rs:2541 | found no way there lately |
-| systems/decide.rs:2729 | recent failed approach |
-| systems/decide.rs:2730 | the ground there is under water |
-| systems/decide.rs:2731 | someone else is already at it |
-| systems/decide.rs:2734 | off work since they broke down |
-| systems/decide.rs:2736 | weighs nothing now |
-| systems/decide.rs:2765 | target |
-| systems/decide.rs:2765 | aim |
-| systems/decide.rs:2765 | belief |
-| systems/decide.rs:2766 | duration_ticks |
-| systems/decide.rs:2766 | risk |
-| systems/decide.rs:2766 | rejected |
-| systems/decide.rs:2767 | base |
-| systems/decide.rs:2767 | emotion |
-| systems/decide.rs:2767 | gate |
-| systems/decide.rs:2767 | learned |
-| systems/decide.rs:2767 | fear |
-| systems/decide.rs:2768 | mood |
-| systems/decide.rs:2768 | temperament |
-| systems/decide.rs:2768 | vocation |
-| systems/decide.rs:2768 | terms |
-| systems/decide.rs:2768 | recall |
-| systems/decide.rs:4258 | hunger |
-| systems/decide.rs:4263 | thirst |
-| systems/decide.rs:4268 | tiredness |
-| systems/decide.rs:4273 | days of food in store |
-| systems/decide.rs:4279 | exposed to rain |
-| systems/decide.rs:4281 | night near with no bed or roof |
-| systems/decide.rs:4287 | arrival urge |
-| systems/decide.rs:4292 | leisure weight |
-| systems/decide.rs:4301 | nothing |
+| systems/decide.rs:2746 | recent failed approach |
+| systems/decide.rs:2747 | the ground there is under water |
+| systems/decide.rs:2748 | someone else is already at it |
+| systems/decide.rs:2751 | off work since they broke down |
+| systems/decide.rs:2753 | weighs nothing now |
+| systems/decide.rs:2782 | target |
+| systems/decide.rs:2782 | aim |
+| systems/decide.rs:2782 | belief |
+| systems/decide.rs:2783 | duration_ticks |
+| systems/decide.rs:2783 | risk |
+| systems/decide.rs:2783 | rejected |
+| systems/decide.rs:2784 | base |
+| systems/decide.rs:2784 | emotion |
+| systems/decide.rs:2784 | gate |
+| systems/decide.rs:2784 | learned |
+| systems/decide.rs:2784 | fear |
+| systems/decide.rs:2785 | mood |
+| systems/decide.rs:2785 | temperament |
+| systems/decide.rs:2785 | vocation |
+| systems/decide.rs:2785 | terms |
+| systems/decide.rs:2785 | recall |
+| systems/decide.rs:4275 | hunger |
+| systems/decide.rs:4280 | thirst |
+| systems/decide.rs:4285 | tiredness |
+| systems/decide.rs:4290 | days of food in store |
+| systems/decide.rs:4296 | exposed to rain |
+| systems/decide.rs:4298 | night near with no bed or roof |
+| systems/decide.rs:4304 | arrival urge |
+| systems/decide.rs:4309 | leisure weight |
+| systems/decide.rs:4318 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |

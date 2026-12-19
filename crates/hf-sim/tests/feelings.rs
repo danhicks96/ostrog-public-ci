@@ -811,3 +811,104 @@ fn relief_follows_the_beast_that_was_slain_not_its_namesake() {
     assert!(w.agents[feared_old].feelings.of(F::Fear) > 0.0);
     assert!(!w.agents[feared_old].thoughts.has(Relieved));
 }
+/// Whom a mourner sets out to talk with, hour by hour for twelve hours: two neighbours they like
+/// the same stand the same distance off on either side, and one of them also grieves the dead.
+/// A tie goes to whoever they met first, so `kin_first` says whether that is the fellow griever.
+/// Each hour starts afresh (everyone back in place and idle, no memory of last hour's talk) so
+/// that what is counted is the choice and not what the last conversation left behind, and only
+/// hours when the mourner weighed both neighbours count. Returns those hours: the ones they chose
+/// the fellow griever and the ones they chose the other.
+fn mourner_chooses(kin_first: bool) -> (u32, u32) {
+    use hf_sim::mind::Activity as A;
+    let (mut w, p) = party(4);
+    let (m, lost) = (p[0], p[3]);
+    let (kin, other) = if kin_first {
+        (p[1], p[2])
+    } else {
+        (p[2], p[1])
+    };
+    let t = w.meta.tick;
+    let dead = w.agents[lost].id;
+    let (kin_id, other_id, m_id) = (w.agents[kin].id, w.agents[other].id, w.agents[m].id);
+    let places = [(m, 30), (kin, 24), (other, 36)];
+    w.agents[lost].alive = false;
+    for (me, who) in [(m, kin_id), (m, other_id), (kin, m_id), (other, m_id)] {
+        w.agents[me].relate(who, 0.3, 0.5, t);
+    }
+    w.agents[m]
+        .feelings
+        .feel(F::Grief, Some(dead), 0.8, t, None);
+    w.agents[kin]
+        .feelings
+        .feel(F::Grief, Some(dead), 0.8, t, None);
+    w.trace_why(Some(m_id));
+    let (mut chose_kin, mut chose_other) = (0, 0);
+    for _ in 0..12 {
+        let settle = |w: &mut World| {
+            for &(i, x) in &places {
+                let a = &mut w.agents[i];
+                a.pos = w.grid.surface(x, 30);
+                a.activity = A::Idle;
+                a.cooperation = Default::default();
+                a.needs.hunger = 1.0;
+                a.needs.thirst = 1.0;
+                a.needs.rest = 1.0;
+                a.needs.social = 1.0;
+            }
+        };
+        settle(&mut w);
+        // A minute for each to take in who is where, with nobody wanting company yet.
+        for _ in 0..60 {
+            w.step();
+        }
+        settle(&mut w);
+        // Only the mourner is short of company, so only they set out to talk.
+        w.agents[m].needs.social = 0.1;
+        for _ in 0..TICKS_PER_HOUR / 2 {
+            w.step();
+            let chosen = match &w.agents[m].activity {
+                A::Going { then, .. } => match &**then {
+                    A::Talking { with, .. } => Some(*with),
+                    _ => None,
+                },
+                A::Talking { with, .. } => Some(*with),
+                _ => None,
+            };
+            let Some(who) = chosen else { continue };
+            let weighed = w.why.as_ref().and_then(|y| y.latest()).map_or(0, |c| {
+                c.options
+                    .iter()
+                    .filter(|o| o.what.starts_with("talk with"))
+                    .count()
+            });
+            if weighed >= 2 {
+                chose_kin += (who == kin_id) as u32;
+                chose_other += (who == other_id) as u32;
+            }
+            break;
+        }
+    }
+    (chose_kin, chose_other)
+}
+
+/// OST-251 (#388): grief is shared. A mourner with two neighbours they like the same sets out to
+/// talk with the one who also grieves the dead at least twice as often over twelve hours, whichever
+/// of the two they met first.
+#[test]
+fn griever_seeks_one_who_also_grieves() {
+    // Once with the fellow griever the first they met of the two and once the second, so a tie
+    // between them cannot pass for a preference.
+    let (a1, b1) = mourner_chooses(true);
+    let (a2, b2) = mourner_chooses(false);
+    eprintln!("fellow griever met first: {a1} / {b1}; met second: {a2} / {b2}");
+    let (kin, other) = (a1 + a2, b1 + b2);
+    assert!(
+        kin + other >= 12,
+        "the mourner weighed both neighbours in only {} of 24 hours",
+        kin + other
+    );
+    assert!(
+        kin >= 2 * other,
+        "{kin} times to the fellow griever against {other}"
+    );
+}
