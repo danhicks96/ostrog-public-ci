@@ -366,11 +366,13 @@ Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466
 
 ### OST-1540 · Retire a taming order when its animal is gone
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1409](https://github.com/danhicks96/ostrog-public-ci/pull/1409)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1409](https://github.com/danhicks96/ostrog-public-ci/pull/1409)
 
-Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A taming order for a dead animal stays on the board and blocks another animal from being considered. This is one planning failure in OST-1530.
+Tracking issue: [#997](https://github.com/danhicks96/ostrog-public-ci/issues/997). A stale taming order used to prevent another animal from being considered. This is one planning failure in OST-1530.
 
 **Acceptance:** On the next hourly planning pass remove the order if its animal died or left the world. Keep the same order for a live animal that walked away, even when nobody can see it. With a second suitable goat available check that a new order can be planned. Retain hunt and haul cleanup, check a saved order across the hour and keep work scores unchanged. The two 120-day comparisons and their outcome requirements remain on OST-1530.
+
+**Verification:** #1409 merged at `f3381e2a`. On `ca0f2763`, the dead, missing and unseen goat regression passed alongside the survival suggestion tests. The mixed control retained the live hunt and dropped the dead hunt and empty haul. #1409 records the reload across the hourly pass and 40 checkpoints at one, two and six threads. A replacement order still needs someone to carry it out. OST-1530 remains open.
 
 ### OST-1541 · Measure the time a stack spends under flood water
 
