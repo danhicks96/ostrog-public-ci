@@ -3902,7 +3902,7 @@ Inner life. People's sleep moves with their lives: the one who sat up three nigh
 
 ### OST-540 · People forage on through the midday heat until their comfort is gone: let the hot go to a roof or a tree's shade and rest out the worst of it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1556](https://github.com/danhicks96/ostrog-public-ci/pull/1556)
 
 Inner life and living world. In any hot country work stops at midday and people sit in the shade; a watcher sees the camp empty out from the fields at noon and come back in the cool of the evening. It also makes the heat cost something a person can avoid by choice. Tracking issue: [#531](https://github.com/danhicks96/ostrog-public-ci/issues/531).
 

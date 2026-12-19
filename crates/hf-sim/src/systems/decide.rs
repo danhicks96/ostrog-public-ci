@@ -114,6 +114,7 @@ enum Goal {
     /// Appended (OST-387): go back for one's own treasure, a cherished tool or a jewel, known to
     /// lie on the ground (`legend::fetchable`), and take it up.
     Fetch(crate::ids::ItemId, TilePos),
+    Shade(TilePos),
 }
 
 impl Goal {
@@ -142,6 +143,7 @@ impl Goal {
             | Goal::Revisit(_)
             | Goal::Stock(_)
             | Goal::Work(_)
+            | Goal::Shade(_)
             | Goal::Warm(_)
             | Goal::Respond(..)
             | Goal::Flee(_)
@@ -241,6 +243,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
                 .unwrap_or_else(|| "work".to_string());
             ("work", format!("work: {what}"))
         }
+        Goal::Shade(at) => ("cool_off", format!("rest out of the heat at {at}")),
         Goal::Warm(at) => ("keep_warm", format!("get warm or under a roof at {at}")),
         Goal::Respond(at, t) => (
             "fight_fire",
@@ -983,7 +986,7 @@ pub fn step(w: &mut World) {
             goal,
             Some(Goal::Seek(_) | Goal::Revisit(_) | Goal::Investigate(..))
                 | Some(Goal::Stock(_))
-                | Some(Goal::Warm(_))
+                | Some(Goal::Shade(_) | Goal::Warm(_))
         );
         let pause = |to, ticks_left, why| Activity::Going {
             to,
@@ -1068,6 +1071,7 @@ pub fn step(w: &mut World) {
                 }),
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
+            Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
                 // Only a known hearth at the end of this walk warrants the fire label.
@@ -2262,6 +2266,45 @@ pub fn is_secured(w: &World, i: usize) -> bool {
     secured(w, a, days).all()
 }
 
+/// A community roof is familiar. A canopy must be in sight, and the
+/// ground under it must be somewhere this person can actually stand.
+fn nearby_shade(w: &World, a: &crate::agents::Agent) -> Option<TilePos> {
+    let me = a.pos;
+    let nav = w.nav.as_ref()?;
+    let viable = |p: TilePos| {
+        w.grid.walkable(p)
+            && nav.reach(me, p)
+            && !unsafe_ground(w, p)
+            && a.work_cooldowns
+                .get(&no_way_key(p))
+                .is_none_or(|t| *t <= w.tick())
+    };
+    let roofs = w
+        .communities
+        .iter()
+        .filter(|c| Some(c.id) == a.community && !c.dissolved)
+        .flat_map(|c| &c.house_sites)
+        .filter_map(|o| crate::houses::heart(&crate::houses::plan(w, *o).floor))
+        .filter(|p| super::hazards::indoors(w, *p) && viable(*p));
+    let sight = super::perceive::sight_radius(w, a, w.tick()).min(12);
+    let canopy = w
+        .plants
+        .iter()
+        .filter(|tree| {
+            tree.alive
+                && tree.kind.is_tree()
+                && tree.mature()
+                && tree.pos.z == me.z
+                && me.dist(tree.pos) <= sight
+                && crate::mind::perception::can_see(&w.grid, me, tree.pos)
+        })
+        .flat_map(|tree| {
+            (-1..=1).flat_map(move |dx| (-1..=1).map(move |dy| tree.pos.offset(dx, dy, 0)))
+        })
+        .filter(|p| viable(*p) && p.z == w.grid.ground_z(p.x, p.y) + 1);
+    roofs.chain(canopy).min_by_key(|p| me.dist(*p))
+}
+
 /// How low warmth may fall before the Warm goal opens, in the cold they are in (#467):
 /// the old flat 0.4 near their comfort, opening a fifth of a warmth-bar sooner for every
 /// 12 C the cold runs below it, capped at 0.6 — in a killing cold they keep much closer
@@ -2641,6 +2684,7 @@ fn choose(
             | Goal::Revisit(t)
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
+            | Goal::Shade(t)
             | Goal::Warm(t)
             | Goal::Flee(t)
             | Goal::Confront(_, t)
@@ -2829,6 +2873,7 @@ fn choose(
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
             | Goal::SleepUnder(t)
+            | Goal::Shade(t)
             | Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
@@ -3274,6 +3319,17 @@ fn choose(
                     1.8 * survive,
                     Goal::Seek(edge_of_camp(w, home, me, GROUP_RANGE / 2)),
                 );
+            }
+        }
+    }
+    if a.thoughts.has(crate::mind::ThoughtKind::Hot)
+        && !a.activity.is_asleep()
+        && !super::hazards::indoors(w, me)
+    {
+        let over = w.temp_at(me) - a.species_def().climate.comfort_c[1];
+        if over > 4.0 {
+            if let Some(to) = nearby_shade(w, a) {
+                consider((1.0 + over / 8.0) * survive, Goal::Shade(to));
             }
         }
     }
@@ -4620,6 +4676,7 @@ mod tests {
             Goal::Stock(at),
             Goal::Work(crate::work::DesignationId(1)),
             Goal::Warm(at),
+            Goal::Shade(at),
             Goal::Respond(at, crate::mind::Technique::BeatFlames),
             Goal::Flee(at),
             Goal::Tend(AgentId(1), at),

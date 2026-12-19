@@ -78,6 +78,14 @@ The corresponding ratios were 1.84 and 1.72. The samples differ in
 duration and seeds, so this does not measure change between versions.
 Run `cargo run --release -p hf-sim --example day_shape -- 200 1 talks`
 and repeat for the other seeds. No social weights changed.
+## 2026-12-19 — A place to cool off (OST-540, #531)
+
+On seed 531 a forager noticed 40°C heat but spent the end of the hour
+outside beside the bush. Heat affected comfort without offering a place
+to rest. The next choice can now include a reachable community roof or
+visible canopy. The test `the_hot_go_to_the_shade` checks the 25°C
+control, a tree hidden behind a wall, early cooling and a saved pause.
+See the iteration log for the matched annual work and standing shares.
 
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 
