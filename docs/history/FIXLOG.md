@@ -16514,3 +16514,11 @@ repair.
 Guard: `tests/sieges.rs::a_capture_drags_a_partners_mood_below_the_valley_within_a_day`,
 `a_returned_captive_relieves_their_kin`,
 `an_old_save_mid_captivity_loads_and_kin_take_up_the_loss`, plus the three audit guards above.
+Repair, 19 Dec: after OST-210 wore routine good thoughts off, the staged seed-1 colony is no
+longer contented on day 12 (valley mean 0.146, partner 0.113 against the 0.2 floor), so
+`a_capture_drags_a_partners_mood_below_the_valley_within_a_day` stopped on its own precondition
+on `main`. The scene now runs on seeds 2, 5, 6 and 8, where the day-twelve valley is contented
+(probe: partner 0.30, 0.37, 0.31 and 0.32). Every world asserts the same precondition and the
+same 0.4 drop and gap; none is skipped, and no threshold moved. With `captive_kin` returning
+nothing, the guard fails in all four.
+
