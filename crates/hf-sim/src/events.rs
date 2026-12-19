@@ -1640,6 +1640,13 @@ pub enum EventKind {
         by: AgentId,
         to: AgentId,
     },
+    /// OST-521. Who actually stood at the hearing when the case was decided.
+    Hearing {
+        judge: AgentId,
+        of: AgentId,
+        by: AgentId,
+        present: Vec<AgentId>,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1743,6 +1750,7 @@ impl Event {
             | Returned { agent, .. } => vec![*agent],
             Followed { agent, .. } | Exiled { agent, .. } => vec![*agent],
             Accused { by, of, .. } => vec![*of, *by],
+            Hearing { present, .. } => present.clone(),
             Judged { judge, of, .. } => vec![*of, *judge],
             Feud { a, b } => vec![*a, *b],
             CavernFound { .. } | Sealed { .. } | Barred { .. } => vec![],
@@ -2115,6 +2123,7 @@ impl Event {
             Returned { .. } => "returned",
             Followed { .. } => "followed",
             Accused { .. } => "accused",
+            Hearing { .. } => "hearing",
             Judged { .. } => "judged",
             Exiled { .. } => "exiled",
             Feud { .. } => "feud",

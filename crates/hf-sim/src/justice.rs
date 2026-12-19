@@ -61,6 +61,15 @@ pub struct Accusation {
     pub truly: AgentId,
     pub what: String,
     pub at: u64,
+    /// Only those already identified when the offence was reported.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub witnesses: Vec<AgentId>,
+    /// Day of the first sitting the judge attended without the accused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_sitting: Option<u64>,
+    /// Last evening the accused came, even if the judge was away.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attended: Option<u64>,
 }
 
 /// Food found short in a household's chest with nobody watching (#1796): what the chest's
@@ -299,7 +308,20 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
         lay_blame(w, finder, truly, what, at);
         return;
     };
-    accuse(w, cid, by, of, truly, what, at);
+    if accuse(w, cid, by, of, truly, what, at).is_some() {
+        if let Some(case) = w
+            .communities
+            .iter_mut()
+            .find(|c| c.id == cid)
+            .and_then(|c| c.accused.last_mut())
+        {
+            case.witnesses = seen
+                .into_iter()
+                .map(|i| w.agents[i].id)
+                .filter(|id| *id != by)
+                .collect();
+        }
+    }
 }
 
 /// D48: with no witness, the one who finds a wrong (`finder`, standing at `at`) lays it on
@@ -533,6 +555,9 @@ pub fn accuse(
             truly,
             what: what.to_string(),
             at: tick,
+            witnesses: Vec::new(),
+            first_sitting: None,
+            attended: None,
         });
     }
     Some(w.events.push(
@@ -547,15 +572,14 @@ pub fn accuse(
     ))
 }
 
-/// Once a day: deference fades and the followed are worked out; at six in the evening the
-/// day's accusations are judged.
+/// Deference fades daily. Hear pending cases at the evening gathering (D140).
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY == 17 * TICKS_PER_HOUR + 300 {
         follow(w);
     }
-    if tick % TICKS_PER_DAY == 18 * TICKS_PER_HOUR + 300 {
-        judge_all(w);
+    if tick.is_multiple_of(QUARTER) && (GATHER..=CLOSE).contains(&(tick % TICKS_PER_DAY)) {
+        hearings(w);
     }
     if tick.is_multiple_of(TICKS_PER_DAY) {
         fade_repute(w);
@@ -651,38 +675,194 @@ fn judge_of(w: &World, cid: CommunityId, not: AgentId) -> Option<usize> {
         })
 }
 
-fn judge_all(w: &mut World) {
+const GATHER: u64 = 18 * TICKS_PER_HOUR;
+const FIRST_VERDICT: u64 = GATHER + TICKS_PER_HOUR / 2;
+const CLOSE: u64 = 21 * TICKS_PER_HOUR;
+const QUARTER: u64 = TICKS_PER_HOUR / 4;
+const PRIOR_WINDOW: u64 = 40 * TICKS_PER_DAY;
+
+/// Awake and able to take part in a sitting. Someone asleep, needing urgent care, walking out
+/// of the valley, or in a breakdown cannot preside or stand as an attendee even beside the
+/// hearth. (PR #1506's `Activity::Down` joins this check when it lands.)
+fn at_hearing(a: &crate::agents::Agent, at: TilePos, radius: i32) -> bool {
+    use crate::mind::{Activity, Stay};
+    crate::families::present(a)
+        && !a.leaving
+        && !a.body.needs_care()
+        && a.pos.z == at.z
+        && a.pos.dist(at) <= radius
+        && !matches!(
+            a.activity,
+            Activity::Sleeping { .. }
+                | Activity::Smashing { .. }
+                | Activity::Staying {
+                    why: Stay::Dazed | Stay::Withdrawn,
+                    ..
+                }
+        )
+}
+
+/// Each invitation lasts one sitting. Try again next quarter for someone
+/// who finishes work late. Only the two principals may come when stores
+/// are short. Nobody is called out of work, sleep, the night watch or
+/// urgent personal care.
+fn hearing_gather(w: &mut World, cid: CommunityId, at: TilePos, cases: &[Accusation]) {
+    use crate::mind::{Activity, Stay};
+    let mut invited = std::collections::BTreeMap::new();
+    for acc in cases {
+        let Some(oi) = idx(w, acc.of).filter(|&i| w.agents[i].community == Some(cid)) else {
+            continue;
+        };
+        let Some(ji) = judge_of(w, cid, acc.of) else {
+            continue;
+        };
+        invited.insert(ji, true);
+        invited.insert(oi, true);
+        for &who in std::iter::once(&acc.by).chain(&acc.witnesses) {
+            if let Some(i) = idx(w, who) {
+                invited.entry(i).or_insert(false);
+            }
+        }
+    }
+    let days = crate::systems::settlement::food_days(w, cid);
+    let ring = [
+        (0, 2),
+        (2, 0),
+        (0, -2),
+        (-2, 0),
+        (2, 2),
+        (-2, -2),
+        (-2, 2),
+        (2, -2),
+    ];
+    for (n, (i, principal)) in invited.into_iter().enumerate() {
+        let a = &w.agents[i];
+        if a.community != Some(cid)
+            || !crate::families::present(a)
+            || a.band.is_some()
+            || a.leaving
+            || a.body.needs_care()
+            || !a.activity.is_free()
+            || matches!(
+                a.activity,
+                Activity::Staying {
+                    why: Stay::KeepingWatch,
+                    ..
+                }
+            )
+            || a.is_moving()
+        {
+            continue;
+        }
+        let needs = crate::systems::decide::secured(w, a, Some(days));
+        if needs.hungry || needs.thirsty || (!principal && !needs.all()) {
+            continue;
+        }
+        let wait = Activity::Staying {
+            why: Stay::AtMeeting,
+            ticks_left: (2 * QUARTER) as u32,
+        };
+        if at_hearing(a, at, 4) {
+            w.agents[i].set_activity(wait);
+            continue;
+        }
+        // Use the actual level of a hearth or home. A surface tile can
+        // be directly above an underground hearth.
+        for offset in 0..ring.len() {
+            let (dx, dy) = ring[(n + offset) % ring.len()];
+            let to = at.offset(dx, dy, 0);
+            if w.grid.in_bounds(to) && w.grid.walkable(to) && w.path_agent_to(i, to) {
+                w.agents[i].set_activity(Activity::Going {
+                    to,
+                    then: Box::new(wait),
+                });
+                break;
+            }
+        }
+    }
+}
+
+fn hearings(w: &mut World) {
     let tick = w.meta.tick;
-    let cids: Vec<CommunityId> = w.communities.iter().map(|c| c.id).collect();
-    for cid in cids {
-        let pending = std::mem::take(
-            &mut w
-                .communities
-                .iter_mut()
-                .find(|c| c.id == cid)
-                .unwrap()
-                .accused,
-        );
-        for acc in pending {
+    let time = tick % TICKS_PER_DAY;
+    let day = tick / TICKS_PER_DAY;
+    for ci in 0..w.communities.len() {
+        let c = &w.communities[ci];
+        if c.dissolved || c.accused.is_empty() {
+            continue;
+        }
+        let cid = c.id;
+        let at = crate::systems::culture::hearth_of(w, cid).unwrap_or(c.home);
+        let pending = std::mem::take(&mut w.communities[ci].accused);
+        if time < CLOSE {
+            hearing_gather(w, cid, at, &pending);
+        }
+        for mut acc in pending {
             let Some(oi) = idx(w, acc.of) else { continue };
             if w.agents[oi].community != Some(cid) {
                 continue;
             }
-            let Some(ji) = judge_of(w, cid, acc.of) else {
+            // Never blame the accused for a missing judge. Count actual
+            // evenings, not elapsed days since a charge filed after dark.
+            let here = at_hearing(&w.agents[oi], at, 4);
+            if at_hearing(&w.agents[oi], at, 6) {
+                acc.attended = Some(day);
+            }
+            let seated = judge_of(w, cid, acc.of);
+            let presiding =
+                seated.filter(|&i| time >= FIRST_VERDICT && at_hearing(&w.agents[i], at, 4));
+            if !here && time < CLOSE && acc.attended != Some(day) && presiding.is_some() {
+                acc.first_sitting.get_or_insert(day);
+            }
+            // A sitting opened on an earlier evening closes at 21:00 even when an
+            // early-rising judge has gone to sleep: another awake adult at the hearth
+            // closes it, or the seated judge's court records the second-evening no-show.
+            let closes_absent = time == CLOSE
+                && !here
+                && acc.attended != Some(day)
+                && acc.first_sitting.is_some_and(|d| d < day);
+            let ji = match presiding {
+                Some(i) => Some(i),
+                None if closes_absent => (0..w.agents.len())
+                    .filter(|&k| {
+                        let a = &w.agents[k];
+                        a.community == Some(cid)
+                            && a.id != acc.of
+                            && !a.is_child(tick)
+                            && at_hearing(a, at, 6)
+                    })
+                    .max_by_key(|&k| {
+                        (
+                            Some(k) == seated,
+                            w.agents[k].age_years(tick),
+                            std::cmp::Reverse(w.agents[k].id),
+                        )
+                    })
+                    .or(seated),
+                None => None,
+            };
+            let Some(ji) = ji else {
+                w.communities[ci].accused.push(acc);
                 continue;
             };
+            if !here
+                && (time != CLOSE
+                    || acc.attended == Some(day)
+                    || acc.first_sitting.is_none_or(|d| d >= day))
+            {
+                w.communities[ci].accused.push(acc);
+                continue;
+            }
             let judge = w.agents[ji].id;
-            let prior = w
-                .communities
+            let c = &mut w.communities[ci];
+            c.absences
+                .retain(|&(_, t)| tick.saturating_sub(t) < PRIOR_WINDOW);
+            let prior = c
+                .record
                 .iter()
-                .find(|c| c.id == cid)
-                .map(|c| {
-                    c.record
-                        .iter()
-                        .filter(|r| r.0 == acc.of && tick.saturating_sub(r.2) < 40 * TICKS_PER_DAY)
-                        .count()
-                })
-                .unwrap_or(0);
+                .filter(|r| r.0 == acc.of && tick.saturating_sub(r.2) < PRIOR_WINDOW)
+                .count()
+                + c.absences.iter().filter(|&&(id, _)| id == acc.of).count();
             let liked = w.agents[ji].opinion_of(acc.of) >= 0.0;
             // Exile is for one who keeps starting fights and whom the judge does not like (C77
             // soaks: 17 to 28 exiles a run when any third offence was enough).
@@ -698,7 +878,23 @@ fn judge_all(w: &mut World) {
                 "to make amends"
             };
             let wrongly = acc.of != acc.truly;
-            let at = w.agents[oi].pos;
+            let present = w
+                .agents
+                .iter()
+                .filter(|a| at_hearing(a, at, 6))
+                .map(|a| a.id)
+                .collect();
+            w.events.push(
+                tick,
+                Some(at),
+                Severity::Notable,
+                EventKind::Hearing {
+                    judge,
+                    of: acc.of,
+                    by: acc.by,
+                    present,
+                },
+            );
             w.events.push(
                 tick,
                 Some(at),
@@ -707,12 +903,19 @@ fn judge_all(w: &mut World) {
                     judge,
                     of: acc.of,
                     what: acc.what.clone(),
-                    verdict: verdict.to_string(),
+                    verdict: if here {
+                        verdict.to_string()
+                    } else {
+                        format!("{verdict} (did not come)")
+                    },
                     wrongly,
                 },
             );
-            if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
-                c.record.push((acc.of, acc.by, tick));
+            c.record.push((acc.of, acc.by, tick));
+            // One missed hearing per person per evening. A missed sitting
+            // is a prior offence, not a second grievance between families.
+            if !here && !c.absences.contains(&(acc.of, tick)) {
+                c.absences.push((acc.of, tick));
             }
             match verdict {
                 "to make amends" => {

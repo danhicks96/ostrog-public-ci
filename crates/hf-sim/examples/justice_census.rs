@@ -6,6 +6,7 @@
 //! Run: cargo run --release -p hf-sim --example justice_census [days [from to]]
 
 use hf_sim::events::EventKind;
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use std::collections::BTreeMap;
 
 /// Per person: breaks, calm, and the bad thoughts' weight at each break by kind.
@@ -25,15 +26,18 @@ fn main() {
         let mut w = hf_sim::World::from_setup(&hf_sim::setup::WorldSetup::new(seed));
         let mut rows: BTreeMap<String, u32> = Default::default();
         let mut verdicts: BTreeMap<String, u32> = Default::default();
+        let mut times: BTreeMap<String, u32> = Default::default();
         let mut broke: BTreeMap<u32, Broke> = Default::default();
         let mut calms: BTreeMap<u32, f32> = Default::default();
         for _ in 0..days * hf_sim::time::TICKS_PER_DAY {
             w.step();
+            let mut hearing = None;
             for e in &w.last_events {
                 let k = e.kind_name();
                 if matches!(
                     k,
                     "accused"
+                        | "hearing"
                         | "judged"
                         | "feud"
                         | "feud_inherited"
@@ -50,7 +54,68 @@ fn main() {
                     *rows.entry(k.to_string()).or_default() += 1;
                 }
                 match &e.kind {
-                    EventKind::Judged { verdict, what, .. } => {
+                    EventKind::Hearing {
+                        judge, of, present, ..
+                    } => {
+                        // Pair records in event order. Two cases can involve
+                        // the same people at one sitting.
+                        let previous = hearing.replace((e.tick, e.at, judge, of, present));
+                        if previous.is_some() {
+                            *rows.entry("unpaired hearing".into()).or_default() += 1;
+                        }
+                    }
+                    EventKind::Judged {
+                        judge,
+                        of,
+                        verdict,
+                        what,
+                        ..
+                    } => {
+                        let t = e.tick % TICKS_PER_DAY;
+                        let when = format!(
+                            "{:02}:{:02}",
+                            t / TICKS_PER_HOUR,
+                            t % TICKS_PER_HOUR * 60 / TICKS_PER_HOUR
+                        );
+                        *times.entry(when).or_default() += 1;
+                        let absent = verdict.ends_with(" (did not come)");
+                        // Movement runs before justice. Check the pair's
+                        // positions separately from the recorded audience.
+                        let near = |id: &hf_sim::ids::AgentId| {
+                            e.at.is_some_and(|at| {
+                                w.agents.iter().any(|a| {
+                                    a.id == *id
+                                        && hf_sim::families::present(a)
+                                        && !a.activity.is_asleep()
+                                        && a.pos.z == at.z
+                                        && a.pos.dist(at) <= 4
+                                })
+                            })
+                        };
+                        if !near(judge) || near(of) == absent {
+                            *rows
+                                .entry("check positions after verdict".into())
+                                .or_default() += 1;
+                        }
+                        let attendance = match hearing.take() {
+                            Some((tick, at, j, a, people))
+                                if tick == e.tick
+                                    && at.is_some()
+                                    && at == e.at
+                                    && j == judge
+                                    && a == of
+                                    && people.contains(judge)
+                                    && people.contains(of) != absent =>
+                            {
+                                if absent {
+                                    "judged in absence"
+                                } else {
+                                    "judged together"
+                                }
+                            }
+                            _ => "unverified verdict",
+                        };
+                        *rows.entry(attendance.into()).or_default() += 1;
                         *verdicts.entry(format!("{verdict} for {what}")).or_default() += 1;
                     }
                     EventKind::Quarrelled { a, b } => {
@@ -88,7 +153,10 @@ fn main() {
                     _ => {}
                 }
             }
-            if w.meta.tick.is_multiple_of(hf_sim::time::TICKS_PER_DAY) {
+            if hearing.is_some() {
+                *rows.entry("unpaired hearing".into()).or_default() += 1;
+            }
+            if w.meta.tick.is_multiple_of(TICKS_PER_DAY) {
                 for a in w.agents.iter().filter(|a| {
                     a.alive && a.species == hf_sim::agents::Species::Person && a.community.is_some()
                 }) {
@@ -97,6 +165,8 @@ fn main() {
             }
         }
         println!("seed {seed}, {days} days: {rows:?}");
+        let pending: usize = w.communities.iter().map(|c| c.accused.len()).sum();
+        println!("  verdict times {times:?}, pending {pending}");
         for (v, n) in &verdicts {
             println!("  judged {n:4} {v}");
         }

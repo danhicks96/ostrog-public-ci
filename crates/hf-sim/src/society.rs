@@ -170,6 +170,9 @@ pub struct Community {
     /// C77: offences judged against each person, and when (for repeat offenders and feuds).
     #[serde(default)]
     pub record: Vec<(AgentId, AgentId, u64)>,
+    /// D140. Missed hearings count as priors but do not involve a second family.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub absences: Vec<(AgentId, u64)>,
     /// #1796: food found short in a household's chest, nobody watching, not yet found by a
     /// keeper who could lay blame for it. Capped at 4; a shortage older than ten days is
     /// dropped unfound (`justice::find_missing_food`).
@@ -346,6 +349,7 @@ impl Community {
             leaders: [None; 4],
             accused: Vec::new(),
             record: Vec::new(),
+            absences: Vec::new(),
             missing_food: Vec::new(),
         }
     }
