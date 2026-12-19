@@ -348,11 +348,13 @@ Tracking issue: [#496](https://github.com/danhicks96/ostrog-public-ci/issues/496
 
 ### OST-1545 · Track the need for recreation during waking hours
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1435](https://github.com/danhicks96/ostrog-public-ci/pull/1435)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1435](https://github.com/danhicks96/ostrog-public-ci/pull/1435)
 
-Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), first slice of OST-286. D93 brings the leisure framework forward. The Stroll definition is available under OST-817. People have no recreation need for a completed pastime to satisfy.
+Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), first slice of OST-286. D93 brings the leisure framework forward. The Stroll definition is available under OST-817. A completed pastime can now restore a measurable need.
 
 **Acceptance:** Append the need and its identifier. A full need lasts 30 waking hours on the needs schedule. Check the intermediate level, the lower bound, a sleeping control, old saves defaulting to full and a reload with a partly depleted need. No new goal or mood term in this slice. Account for the added field in replay comparisons. The choice, activity, thoughts and long comparisons stay on OST-286.
+
+**Verification:** #1435 merged at `c01f0ee5`. On `ca0f2763`, the seed 466 test again reached half after 15 waking hours, kept that value through reload and eight hours asleep, and reached zero after 30 waking hours. Old needs loaded full. #1435 records the nine replay comparisons across one, two and six threads, including the new field and the original reader. Per-kind tolerance and its dawn schedule remain separate under OST-1546.
 
 ### OST-1546 · Remember which kinds of pastime someone has taken up
 
