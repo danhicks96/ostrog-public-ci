@@ -82,7 +82,7 @@ Tracking issue: [#1182](https://github.com/danhicks96/ostrog-public-ci/issues/11
 
 ### OST-1512 · Apply the recipe skill throughout production
 
-**Milestone:** Integrated acceptance · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1191](https://github.com/danhicks96/ostrog-public-ci/pull/1191)
+**Milestone:** Integrated acceptance · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1191](https://github.com/danhicks96/ostrog-public-ci/pull/1191)
 
 Tracking issue: [#1139](https://github.com/danhicks96/ostrog-public-ci/issues/1139).
 
