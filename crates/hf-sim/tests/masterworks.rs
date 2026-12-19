@@ -327,3 +327,139 @@ fn a_carving_goes_with_its_wall() {
     hf_sim::systems::nav::step(&mut w);
     assert!(!w.engravings.contains_key(&wall), "gone with its wall");
 }
+
+/// Someone the daily mood can take: grown, skilled, in a community (`moods::step`'s own test).
+fn mood_candidate(w: &World, i: usize) -> bool {
+    let a = &w.agents[i];
+    a.community.is_some()
+        && a.of_age(w.meta.tick)
+        && a.skills
+            .level(hf_sim::mind::Skill::Crafting)
+            .max(a.skills.level(hf_sim::mind::Skill::Construction))
+            >= 3.0
+}
+
+/// A party and an artisan whose past holds a lost child, with the pick that makes a figure.
+fn a_party_with_a_lost_child() -> (World, usize, usize) {
+    for seed in 3508..3560 {
+        let w = party_with_marble(seed);
+        for i in 0..w.agents.len() {
+            if !mood_candidate(&w, i) {
+                continue;
+            }
+            for pick in 0..12 {
+                let mut probe = w.clone();
+                if !hf_sim::systems::moods::take(&mut probe, i, pick) {
+                    continue;
+                }
+                if let Some(f) = probe.agents[i].fey.as_ref() {
+                    if f.about.contains("their child") {
+                        return (w, i, pick);
+                    }
+                }
+            }
+        }
+    }
+    panic!("no party in seeds 3508..3560 has an artisan who lost a child");
+}
+
+/// OST-385: a figure carved in a fey mood for a lost child stays with its maker, cherished,
+/// rather than lying where the craft put it for the store.
+#[test]
+fn a_fey_figure_of_a_lost_child_stays_with_its_maker() {
+    let (mut w, i, pick) = a_party_with_a_lost_child();
+    assert!(hf_sim::systems::moods::take(&mut w, i, pick));
+    let who = w.agents[i].id;
+    let mut piece = None;
+    let mut cherished = false;
+    for _ in 0..TICKS_PER_DAY * 3 {
+        w.step();
+        cherished |= w
+            .last_events
+            .iter()
+            .any(|e| matches!(&e.kind, EventKind::Cherished { agent, .. } if *agent == who));
+        piece = w
+            .items
+            .iter()
+            .find(|it| {
+                it.kind == K::Figurine && it.story.as_ref().is_some_and(|s| s.maker == Some(who))
+            })
+            .cloned();
+        if piece.is_some() {
+            break;
+        }
+    }
+    let piece = piece.expect("the figure was made");
+    assert_eq!(
+        piece.place,
+        ItemPlace::Held(who),
+        "the maker keeps the figure"
+    );
+    let s = piece.story.unwrap();
+    assert!(s.cherished, "the figure is cherished");
+    assert_eq!(
+        s.owners.last().map(|o| o.0),
+        Some(who),
+        "the maker holds it"
+    );
+    assert!(s.origin.contains("fey mood"), "{}", s.origin);
+    assert!(
+        s.keepsake_of.is_none(),
+        "a child lost before the valley has no id here"
+    );
+    assert!(cherished, "the feed notes the figure is cherished");
+}
+
+/// OST-385: a figure of valley kin who died here remembers who they were: keepsake_of holds
+/// their id and name.
+#[test]
+fn a_figure_of_kin_who_died_here_keeps_their_name() {
+    let mut w = party_with_marble(3509);
+    let i = (0..w.agents.len())
+        .find(|&i| mood_candidate(&w, i))
+        .expect("an artisan of the party");
+    let k = (0..w.agents.len())
+        .find(|&k| k != i && w.agents[k].community.is_some())
+        .expect("another person of the party");
+    let kid = w.agents[k].id;
+    let kname = w.agents[k].name.clone();
+    w.agents[i].children.push(kid);
+    happen(
+        &mut w,
+        EventKind::Died {
+            agent: kid,
+            cause: "fever".into(),
+        },
+    );
+    let pick = (0..16)
+        .find(|&pick| {
+            let mut probe = w.clone();
+            hf_sim::systems::moods::take(&mut probe, i, pick)
+                && probe.agents[i]
+                    .fey
+                    .as_ref()
+                    .is_some_and(|f| f.of_agent == Some(kid))
+        })
+        .expect("the death of their child is a cause");
+    assert!(hf_sim::systems::moods::take(&mut w, i, pick));
+    let who = w.agents[i].id;
+    let mut piece = None;
+    for _ in 0..TICKS_PER_DAY * 10 {
+        w.step();
+        piece = w
+            .items
+            .iter()
+            .find(|it| {
+                it.kind == K::Figurine && it.story.as_ref().is_some_and(|s| s.maker == Some(who))
+            })
+            .cloned();
+        if piece.is_some() {
+            break;
+        }
+    }
+    let piece = piece.expect("the figure was made");
+    assert_eq!(piece.place, ItemPlace::Held(who));
+    let s = piece.story.unwrap();
+    assert!(s.cherished);
+    assert_eq!(s.keepsake_of, Some((kid, kname)));
+}
