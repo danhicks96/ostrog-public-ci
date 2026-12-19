@@ -1640,6 +1640,14 @@ pub enum EventKind {
         by: AgentId,
         to: AgentId,
     },
+    /// OST-826. The first unclaimed survival job released to this camp
+    /// today. It has no worker yet. The event records an order, not a build.
+    SurvivalOrder {
+        community: CommunityId,
+        order: crate::work::DesignationId,
+        what: String,
+        since: u64,
+    },
     /// OST-521. Who actually stood at the hearing when the case was decided.
     Hearing {
         judge: AgentId,
@@ -1813,7 +1821,7 @@ impl Event {
             RoleLeft { agent, .. } => vec![*agent],
             Thinned { agent, .. } => vec![*agent],
             CameOver { agent } => vec![*agent],
-            StoresFailed { .. } | RainSpoiled { .. } => vec![],
+            StoresFailed { .. } | RainSpoiled { .. } | SurvivalOrder { .. } => vec![],
             HealerLost { healer, .. } => vec![*healer],
             Weakened { agent, .. } | SickenedWeak { agent, .. } | WoundFestered { agent, .. } => {
                 vec![*agent]
@@ -2193,6 +2201,7 @@ impl Event {
             Thinned { .. } => "thinned",
             CameOver { .. } => "came_over",
             StoresFailed { .. } => "stores_failed",
+            SurvivalOrder { .. } => "survival_order",
             Weakened { .. } => "weakened",
             SickenedWeak { .. } => "sickened_weak",
             RainSpoiled { .. } => "rain_spoiled",
