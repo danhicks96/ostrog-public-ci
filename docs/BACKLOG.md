@@ -356,7 +356,7 @@ Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466
 
 ### OST-1546 · Remember which kinds of pastime someone has taken up
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Tracking issue: [#466](https://github.com/danhicks96/ostrog-public-ci/issues/466), personal tolerance in OST-286. Use the six existing kinds and the catalogue from OST-817.
 
