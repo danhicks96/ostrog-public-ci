@@ -372,7 +372,7 @@ sparks a little anger) and pushes
 `EventKind::Interacted` with the top two terms as `because`.
 
 To keep the feed from flooding, `Interacted` is always `Severity::Minor` — even
-for a first-of-kind pair (D151) — and ordinary `Chat` emits no `Interacted` row
+for a first-of-kind pair (D160) — and ordinary `Chat` emits no `Interacted` row
 at all. The variant is appended at the end of `EventKind` and `because` carries
 `#[serde(default)]`, so old saves load unchanged; rows saved without `because`
 render "no recorded reason" rather than inventing a motive from faded feelings
