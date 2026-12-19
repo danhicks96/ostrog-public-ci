@@ -57,6 +57,22 @@ pub struct Custom {
     pub lapsed: bool,
     /// How many times it was taught onward (versions in the taught history).
     pub version: u32,
+    /// Who brought it to the hearth and said "we should", when a person proposed it (OST-171).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proposer: Option<AgentId>,
+}
+
+/// A custom drawn from a recorded event, waiting for one who holds the event to bring it to
+/// the hearth (OST-171). Dropped thirty days after the event if nobody who holds it proposes it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Proposal {
+    pub kind: CustomKind,
+    /// The recorded event this custom would grow from.
+    pub origin: EventId,
+    pub origin_tick: u64,
+    pub narrative: String,
+    /// When the event was noted as a proposal.
+    pub since: u64,
 }
 
 impl Custom {
