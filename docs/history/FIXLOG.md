@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
+
+A lamp requests a visit in darkness. A charged lamp needs no new split wood.
+A worker can carry one split piece to a lamp. It gives six hours of light.
+A surface lamp goes out at dawn and keeps the unused time. Underground
+lamps can be lit in the dark by day. A loaded lamp waits for a visit.
+Old lights without a recorded charge expire at the next hourly check.
+
+## 2026-12-19 — Split wood and carry fuel to a hearth (OST-872, part of #433)
+
+A posted firewood batch needs one log delivered to a completed, dry
+workbench and 15 minutes of work. The four pieces keep the wood species.
+If the bench disappears the delivered log can be recovered on cancellation.
+Even a small camp can ask for a batch when out of split wood. Someone must
+carry a piece to a cold hearth for three hours of heat, or a whole log for
+eight when they cannot find available split wood. Newly built hearths start
+cold. Existing fires in older saves burn until the next hourly check.
+An underground fire changes the light as it catches and as it goes out.
 ## 2026-12-19 — Carry spoiled food away from drinking water (OST-541, #532)
 
 An orderly adult who is free to consider chores can carry a known, visible
@@ -246,6 +264,58 @@ with the fix, as do the three regression guards above.
 - Guard: `crates/hf-sim/tests/biography.rs::biography_chapters_in_life_order`, plus edge cases
   for early death before pairing, a living colonist, a rite after New Year, and out-of-order or
   missing chronicle rows.
+## 2026-12-18 — A rest day is proposed at the hearth by one who holds the death (OST-171, #86, D164)
+
+At dawn `systems::culture::form` turned the first death of a community
+without a rest day straight into a `RestDay` custom and gave it to every
+living member. A death off the map that nobody saw, such as a traveller
+lost on the road, still became a rest day at the next dawn with no speaker.
+
+A death now only notes a `Proposal` on the community (at most eight,
+oldest out; an evicted proposal is remembered in `dropped_proposals` so
+the same event does not re-enter from the log on the next dawn). After
+the tales at a hearth evening, at most one open proposal is brought up by
+a grown sitter who holds the death and has the highest `talk_weight`.
+Holding the death means holding an `Account` of it — seen, laid to rest,
+or told — or a short- or long-term memory with the death among its
+origins: an ordinary witness holds an account without a memory of it,
+because `accounts::keep` records a memory only for a dark telling. The
+proposer and the sitters eight or older whose opinion of the proposer is
+at least `CUSTOM_TRUST` (0.2) take the custom up. A proposal no grown
+sitter holds expires thirty days after the death (`origin_tick`), the
+same window `form` reads, so an expired proposal is not re-queued by the
+same event. `Custom` and `EventKind::CustomFormed` carry an optional
+`proposer`, and `CustomFormed` records how many agreed at that moment, so
+later adoptions never rewrite the historical line (D9). A proposed custom
+reads "By the hearth, ... said they should rest on day N of each season:
+...; K agreed". Food stores, food taboos, the welcome norm and building
+ways still form without a proposer; giving splits and taboos holders of
+their own is left to a later slice.
+
+`a_custom_starts_with_the_one_who_saw_it` stages a death seen by one
+member and checks that dawn forms no custom, then that the next hearth
+evening forms one `CustomFormed` naming that member, taken up by the two
+who think well of them and not by the one who does not.
+`a_death_nobody_saw_makes_no_custom` runs thirty days of dawns and hearth
+evenings after an off-map death nobody holds and finds no custom, with
+the proposal expired. `a_proposal_nobody_brings_to_the_hearth_expires`
+keeps the only witness from the fire for thirty days, and
+`the_heaviest_talker_holding_the_memory_proposes` checks that a holder
+with only a memory origin may propose and that the higher `talk_weight`
+speaks. `evicted_proposal_does_not_reenter_next_dawn`,
+`a_child_witness_tells_an_adult_rather_than_proposing_alone`,
+`at_most_one_hearth_custom_per_evening`, and
+`history::custom_formed_line_keeps_its_original_agreed_count` guard the
+eviction, age, burst and recorded-history rules. The existing rest-day
+tests now bring the death to a hearth, and `custom_census` reports how
+many formed customs named a proposer.
+The 20-day bereaved-partner scene (`alive_scenarios::a_bereaved_partner_is_measured`) now pools
+seeds 1-6 in scoped threads, checks the scene, first-hour grief and first look in every world,
+requires a day-ten look in the pooled curves, and prints the median figures (`grief_drop_2d`
+0.281, `grief_drop_10d` 0.500, `grief_days` 1.90): the single-seed colony no longer records a
+day-ten look after this change.
+
+## 2026-12-17 - Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 ## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
 
 - Symptom: when flood water drew back (`Receded`), someone who had fled the
@@ -269,6 +339,48 @@ with the fix, as do the three regression guards above.
   threads, checks the scene, first-hour grief and first look in every world,
   requires a day-ten look in the pooled curves, and prints the median figures
   (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+
+## 2026-12-18 — A resumed session steps on the saved tick when it ended in trace events
+
+- Symptom: a game saved after a tick whose only events were trace came back one tick
+  behind the run it was saved from. `portal_compatibility::day_three_portal_resumes_like_the_uninterrupted_run`
+  failed on a branch whose behaviour change ended the day-three tick in a trace event:
+  one step after the resume the original stood on tick 3169246801 and the resumed run on
+  3169246800, and the two world digests differed from then on.
+- Cause: the chronicle keeps no trace rows, so a restored chronicle's newest stored event
+  id sits below the newest trace id in the world's `last_events`. `Session::new` took that
+  stored id as `written`, and `Session::step` (since "A chronicle write that failed is
+  finished before the next step") then read the trace events as an interrupted write and
+  spent the first step finishing it, without advancing the world.
+- Fix: `Session::new` counts trace events as written when everything the last tick holds
+  beyond the stored rows is trace. A tail with an ordinary event still waits to be
+  written, so the interrupted-write retry is unchanged. Guard test:
+  `chronicle_retry::a_session_resumed_after_a_trace_only_tick_keeps_pace_with_the_original`
+  steps a world to a tick that ended in trace events alone, saves it, resumes it, steps both
+  ten ticks and compares the tick, the digest and the recorded ids.
+
+## 2026-12-18 — The soak table script reports the failures it ran into (OST-1505)
+
+- Symptom: `tools/soak/run4.sh` exited 0 when one seed's soak crashed (while another seed
+  still printed a `SOAK` line), when a resume comparison could not run, when the digests
+  differed, and when a seed ended with fewer than two ring saves ("skipped"). An output
+  directory reused with a shorter `SEEDS` list kept the earlier run's per-seed files, and
+  those seeds entered the summary as if they were current.
+- Cause: each seed's soak and each resume comparison ran in the background and was awaited
+  with a bare `wait`, which returns 0 whatever the jobs did. The "skipped" branch ended in
+  `exit 0`, a differing digest only printed a line, and nothing cleared the files an
+  earlier run left behind.
+- Fix: the script keeps each job's pid and waits on it. A failed soak, a resume that cannot
+  run, a differing digest and a seed with fewer than two saves each mark the run failed and
+  say so on that seed's line; every seed still finishes and prints, then the script exits 1.
+  A seed whose soak failed is reported "not checked, its soak failed". The files the script
+  writes (`s<N>.txt`, `s<N>.csv`, `ring_s<N>.*.hfsave`, `alive.txt`) are removed from the
+  output directory before the run. The four-seed happy path prints the same `SOAK` and
+  `RESUME` lines as before.
+- Guard: `crates/hf-cli/tests/soak_script.rs` runs the script against a stand-in `cargo` and
+  `ostrog`. All of its tests but the clean run fail on the old script. Checked by hand with
+  the real binary: an 11-day seed-1 soak exits 0 with the usual `SOAK` and `RESUME` lines,
+  and a 3-day one (one ring save) exits 1.
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
@@ -284,6 +396,63 @@ with the fix, as do the three regression guards above.
   per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
   fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
   weight check ("the ice order weighs x0.615"). D159 amends D147.
+## 2026-12-18 — A figure made in a fey mood of a lost child stays with its maker (OST-385, #281)
+
+A piece finished in a fey mood was left on the ground where the craft set it,
+so the figure of a remembered person went to the store like any stock or was
+hauled away. A figure (a `Figurine`, or any mood piece whose `of` names
+someone) is now placed in its maker's hands (`ItemPlace::Held`), cherished
+with a `Cherished` event in the feed, and added as its holder. When the one it
+remembers was valley kin who died here, its story also keeps their id and name
+as `keepsake_of`; a kin lost before the portal leaves only a name, so no
+`keepsake_of` is set. `Fey` gains `of_agent`, defaulted, so older saves load.
+Fey recipes make figures and blades only; a blade is left where it was made
+for the arms system to take up.
+
+Guards: `tests/masterworks.rs::a_fey_figure_of_a_lost_child_stays_with_its_maker`
+and `tests/masterworks.rs::a_figure_of_kin_who_died_here_keeps_their_name`,
+both verified to fail before the change.
+## 2026-12-18 — Getting clear of a fire, or being burned by it, teaches a lesson (OST-474, #192)
+
+A personal Fire problem never resolved: `reaction_step` worked out safety for
+flooding and dangerous water only, so fleeing a fire or fighting it left no
+attempt or outcome to learn from. Choosing `Goal::Flee` or `Goal::Respond` for
+a fire now records a reaction attempt (`ReactionKind::Flee` or `Other`) against
+the open Fire problem the person holds, naming their destination or the fire
+tile. Fleeing resolves as `Safety` once no fire is within three tiles (four
+tiles clear); responding resolves as `Safety` once the fire they went to is
+out, stays pending while its `BeatOut` or `Douse` order is worked, and is
+abandoned as `NoChange` if the order is dropped. A burn while beating flames
+or standing in fire completes the attempt as `Harm`. `finish_reaction` then
+writes the Fire/`Safety` or Fire/`Harm` lesson at the fire's tile as it does
+for water.
+
+Guard: `tests/hazards.rs::getting_clear_of_a_fire_teaches_safety`, verified to
+fail with the Fire safety and burn harm unwired.
+## 2026-12-18 — A grudge held against the one being talked to never soured the talk (OST-559, #568)
+
+- Symptom: two who bore each other ill will, or one holding `GetEven` against the other, talked
+  as amiably as anyone. The quarrel roll read only the two opinions and their moods, so a grudge
+  changed nothing at the talk's end unless the talk had already soured on its own.
+- Cause: `systems/act.rs` computed `ill_will` from the two opinions alone before drawing the
+  quarrel chance (`0.02 + 0.35 × ill will + 0.2 × foul`, capped at 0.8).
+- Fix: each side holding an active `GetEven` against the one being talked to adds `0.3` to
+  `ill_will` before the chance is computed. The cap and the rng stream are unchanged, so a talk
+  between people with no grudge rolls exactly as before.
+- Guard: `tests/aims_pursuit.rs::getting_even_makes_a_quarrel_likelier_when_they_talk` (200
+  seeded talks between the same pair at opinion 0 and mood 0; the `Quarrelled` count with
+  `GetEven` at full strength is at least twice the count without it, and the without-count is at
+  least 1 so the comparison is not vacuous). Verified to fail with the grudge term stubbed to
+  zero.
+- Measured: new read-only example `crates/hf-sim/examples/get_even_census.rs` counts finished
+  talks (`Talked` + `Quarrelled`) and the share that sour, for all pairs and for pairs where one
+  side holds an active `GetEven`, plus how many `GetEven` wants formed. On seeds 1-4 at 300
+  days: 41,005 finished talks (11,479 / 8,831 / 12,178 / 8,517 per seed) at a 0.105-0.164 sour
+  rate, and not one `GetEven` want formed across the four seeds, so no talk ended while either
+  side held a grudge. A grudge needs a long hardship memory of a person, opinion at most -0.3
+  and warmth below 0.5, which the opening valley did not produce over these runs; the 2× target
+  is guarded by the planted test, and the example reports the GetEven rate wherever grudges do
+  form.
 
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 

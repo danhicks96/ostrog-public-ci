@@ -861,3 +861,207 @@ fn a_bucket_and_the_order_sweep_agree_on_which_flames_are_in_reach() {
         }
     }
 }
+
+#[test]
+fn getting_clear_of_a_fire_teaches_safety() {
+    use hf_sim::agents::Species;
+    use hf_sim::mind::{
+        techniques::Learned, Activity, ObservationKind, OutcomeKind, ProblemKind, ProblemStatus,
+        ReactionKind, Technique,
+    };
+    use hf_sim::policy::DecisionPolicy;
+    use hf_sim::systems::{hazards, work};
+    use hf_sim::work::{DesignationKind, Plan, Step};
+
+    // Someone 3 tiles from a fire they have seen flees; once 4 tiles clear, the attempt
+    // is a safety lesson about the fire.
+    let mut w = meadow(474);
+    w.meta.autoplan = false;
+    w.policy = DecisionPolicy::enhanced();
+    w.policy.exploration = false;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    let fire = TilePos::new(30, 30, 2);
+    let near = fire.offset(-3, 0, 0);
+    let id = w.spawn_agent(Species::Person, near);
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    {
+        let a = &mut w.agents[i];
+        // Nobody who knows how to fight it: they run.
+        a.techniques = Default::default();
+        a.beliefs = Default::default();
+        a.needs.hunger = 0.95;
+        a.needs.thirst = 0.95;
+        a.needs.rest = 0.95;
+        a.needs.warmth = 0.95;
+        a.needs.social = 0.95;
+        a.needs.comfort = 0.95;
+        a.activity = Activity::Idle;
+        a.idle_ticks = 0;
+    }
+    w.fires.push(hazards::Fire {
+        pos: fire,
+        left: 5000,
+        since: w.meta.tick,
+    });
+    w.rebuild_caches();
+    w.ensure_nav();
+    // Let the fire step fall on this tick, as it does before decide in the pipeline, so the
+    // fire is observed and held as a personal problem before they choose.
+    w.meta.tick -= 1;
+    let mut learned = false;
+    for _ in 0..600 {
+        w.step();
+        if w.agents[i]
+            .learning
+            .lesson(ObservationKind::Fire, OutcomeKind::Safety, Some(fire))
+            .is_some()
+        {
+            learned = true;
+            break;
+        }
+    }
+    assert!(learned, "fleeing a fire 4 tiles clear teaches safety");
+    assert!(
+        w.agents[i].pos.dist(fire) >= 4,
+        "the safety lesson comes once they are clear: {}",
+        w.agents[i].pos.dist(fire)
+    );
+    let safety = w.agents[i]
+        .learning
+        .lesson(ObservationKind::Fire, OutcomeKind::Safety, Some(fire))
+        .unwrap();
+    assert_eq!((safety.confirmations, safety.contradictions), (1, 0));
+    let problem = w.agents[i]
+        .problems
+        .records
+        .iter()
+        .find(|p| p.kind == ProblemKind::Fire && p.pos == fire)
+        .expect("the fire problem they answered");
+    let attempt = problem
+        .attempts
+        .iter()
+        .find(|a| a.reaction == ReactionKind::Flee)
+        .expect("flight recorded as the attempt");
+    assert_eq!(attempt.actual, Some(OutcomeKind::Safety));
+    assert!(attempt.success);
+    assert!(attempt.target.is_some_and(|to| to.dist(fire) >= 4));
+
+    // Someone burned beating the flames learns harm from that attempt.
+    let mut w = meadow(474);
+    w.meta.autoplan = false;
+    w.policy = DecisionPolicy::enhanced();
+    w.policy.exploration = false;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    let fire = TilePos::new(30, 30, 2);
+    w.grid.set(
+        fire,
+        Tile {
+            material: Material::WOOD,
+            shape: Shape::Floor,
+            flags: TileFlags::NONE,
+        },
+    );
+    assert!(w.ignite(fire, "test"));
+    let start = fire.offset(-3, 0, 0);
+    let id = w.spawn_agent(Species::Person, start);
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    {
+        let a = &mut w.agents[i];
+        a.techniques = Default::default();
+        a.techniques
+            .learn(Technique::BeatFlames, Learned::Taught, 0.0, w.meta.tick);
+        a.beliefs = Default::default();
+        a.needs.hunger = 0.95;
+        a.needs.thirst = 0.95;
+        a.needs.rest = 0.95;
+        a.needs.warmth = 0.95;
+        a.needs.social = 0.95;
+        a.needs.comfort = 0.95;
+        a.activity = Activity::Idle;
+        a.idle_ticks = 0;
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    w.meta.tick -= 1;
+    w.step();
+    let did = match &w.agents[i].activity {
+        Activity::Working { plan } => plan.designation,
+        other => panic!("expected the fire response started, got {other:?}"),
+    };
+    let d = w
+        .designations
+        .iter()
+        .find(|d| d.id == did)
+        .expect("a response order");
+    assert_eq!(d.kind, DesignationKind::BeatOut);
+    assert_eq!(d.pos, fire);
+    let before = w.agents[i]
+        .problems
+        .records
+        .iter()
+        .find(|p| p.kind == ProblemKind::Fire && p.pos == fire)
+        .expect("the fire problem they saw");
+    assert!(before.attempts.iter().any(|a| {
+        a.reaction == ReactionKind::Other && a.target == Some(fire) && a.actual.is_none()
+    }));
+
+    // Stage the blow at the fire, and pick a seed whose roll misses and burns.
+    w.agents[i].pos = fire.offset(-1, 0, 0);
+    w.agents[i].from = w.agents[i].pos;
+    w.designations
+        .iter_mut()
+        .find(|d| d.id == did)
+        .unwrap()
+        .work_left = 1;
+    w.agents[i].activity = Activity::Working {
+        plan: Plan {
+            designation: did,
+            cursor: 0,
+            label: "beating out the fire".into(),
+            steps: vec![Step::Work {
+                designation: did,
+                station: None,
+            }],
+        },
+    };
+    let tick = w.meta.tick;
+    let mut burned = None;
+    for seed in 0..256 {
+        let mut trial = w.clone();
+        trial.meta.seed = seed;
+        trial.meta.tick = tick;
+        work::run(&mut trial, i);
+        if trial.agents[i]
+            .learning
+            .lesson(ObservationKind::Fire, OutcomeKind::Harm, Some(fire))
+            .is_some()
+        {
+            burned = Some(trial);
+            break;
+        }
+    }
+    let w = burned.expect("some roll misses and burns the responder");
+    assert!(w.fires.iter().any(|f| f.pos == fire), "the fire survived");
+    assert!(w.agents[i]
+        .body
+        .wounds
+        .iter()
+        .any(|wd| wd.kind == WoundKind::Burn));
+    let harm = w.agents[i]
+        .learning
+        .lesson(ObservationKind::Fire, OutcomeKind::Harm, Some(fire))
+        .unwrap();
+    assert_eq!((harm.confirmations, harm.contradictions), (0, 1));
+    let problem = w.agents[i]
+        .problems
+        .records
+        .iter()
+        .find(|p| p.kind == ProblemKind::Fire && p.pos == fire)
+        .unwrap();
+    let attempt = problem.attempts.last().expect("the attempt");
+    assert_eq!(attempt.reaction, ReactionKind::Other);
+    assert_eq!(attempt.target, Some(fire));
+    assert_eq!(attempt.actual, Some(OutcomeKind::Harm));
+    assert!(!attempt.success);
+    assert_eq!(problem.status, ProblemStatus::Failed);
+}

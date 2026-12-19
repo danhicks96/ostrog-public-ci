@@ -174,10 +174,27 @@ fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
     let DesignationKind::Craft(recipe) = d.kind else {
         return None;
     };
+    if recipe == crate::work::recipes::SPLIT_FIREWOOD {
+        return splitting_bench(w, d.pos);
+    }
     let kind = crate::work::recipes::recipe(recipe).station;
     w.structures
         .iter()
         .find(|s| s.pos == d.pos && s.kind == kind && s.progress >= 1.)
+        .map(|s| s.id)
+}
+
+/// A batch belongs to the workbench where it was started.
+pub(crate) fn splitting_bench(w: &World, at: TilePos) -> Option<crate::ids::StructureId> {
+    w.structures
+        .iter()
+        .find(|s| {
+            s.pos == at
+                && s.kind == StructureKind::Workbench
+                && s.progress >= 1.
+                && s.condition > 0.
+                && !w.grid.get(at).is_water()
+        })
         .map(|s| s.id)
 }
 
@@ -228,7 +245,10 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
                     .and_then(|p| stand_tile(w, a.pos, p.pos))
                     .is_some();
             }
-            DesignationKind::Cook | DesignationKind::Haul => {
+            DesignationKind::Cook
+            | DesignationKind::Haul
+            | DesignationKind::FuelHearth(_)
+            | DesignationKind::FuelLamp(_) => {
                 return plan_for(w, a.id, d)
                     .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)))
             }
@@ -342,6 +362,52 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 station: Some(bench),
             });
             estimate = from.dist(stand) as u32 * 6 + d.work_left * 2 + 200;
+        }
+        DesignationKind::FuelLamp(id) if w.lamp_ticks.contains_key(&id) => {
+            if !crate::systems::fuel::lamp_needs_attention(w, id, d.pos) {
+                return None;
+            }
+            let stand = stand_tile(w, from, d.pos)?;
+            steps.push(Step::GoTo {
+                to: stand,
+                adjacent: false,
+            });
+            estimate = from.dist(stand) as u32 * 6 + 200;
+        }
+        DesignationKind::FuelHearth(id) | DesignationKind::FuelLamp(id) => {
+            use crate::items::ItemKind;
+            let fuels: &[ItemKind] = match d.kind {
+                DesignationKind::FuelLamp(_)
+                    if crate::systems::fuel::lamp_needs_attention(w, id, d.pos) =>
+                {
+                    &[ItemKind::Firewood]
+                }
+                DesignationKind::FuelHearth(_) if crate::systems::fuel::needed(w, id, d.pos) => {
+                    &[ItemKind::Firewood, ItemKind::Log]
+                }
+                _ => return None,
+            };
+            let (kind, (item, p, _)) = fuels
+                .iter()
+                .copied()
+                .find_map(|k| find_known_item(w, who, from, k, None, true).map(|v| (k, v)))?;
+            let stand = stand_tile(w, p, d.pos)?;
+            keys.push(ResKey::Item(item));
+            steps.push(Step::GoTo {
+                to: p,
+                adjacent: false,
+            });
+            steps.push(Step::PickUp { item, count: 1 });
+            steps.push(Step::GoTo {
+                to: stand,
+                adjacent: false,
+            });
+            steps.push(Step::DropAt {
+                to: d.pos,
+                kind,
+                for_site: Some(d.id),
+            });
+            estimate = (from.dist(p) + p.dist(stand)) as u32 * 6 + 200;
         }
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
@@ -666,16 +732,8 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         | DesignationKind::BuildStructure(..)
         | DesignationKind::Mend(_)
         | DesignationKind::Craft(_) => {
-            if let DesignationKind::Craft(r) = d.kind {
-                // The workshop must stand, finished, on the order's tile.
-                let st = crate::work::recipes::recipe(r).station;
-                if !w
-                    .structures
-                    .iter()
-                    .any(|s| s.pos == d.pos && s.kind == st && s.progress >= 1.0)
-                {
-                    return None;
-                }
+            if matches!(d.kind, DesignationKind::Craft(_)) {
+                workshop(w, d)?;
             }
             if let Some((kind, need, want)) = d.missing_wants().next() {
                 // Deliver materials first: one trip per stack.
@@ -721,7 +779,9 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 if !nav.reach(from, stand) {
                     return None;
                 }
-                let station = if w.policy.version >= 4 {
+                let station = if w.policy.version >= 4
+                    || d.kind == DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD)
+                {
                     workshop(w, d)
                 } else if let DesignationKind::Craft(_) = d.kind {
                     w.structures.iter().find(|s| s.pos == d.pos).map(|s| s.id)
@@ -748,6 +808,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         steps.iter().any(|s| matches!(s, Step::PickUp { .. })),
         steps.iter().any(|s| matches!(s, Step::Work { .. })),
     ) {
+        (DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_), _, _) => d.label(),
         (DesignationKind::Haul, _, _) => "hauling to the stockpile".to_string(),
         (DesignationKind::Cook, _, _) => "cooking".to_string(),
         (_, true, false) => format!("fetching materials for the {}", d.label()),

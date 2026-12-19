@@ -64,6 +64,11 @@ pub fn step(w: &mut World) {
     }
     let mut ds = std::mem::take(&mut w.designations);
     let gone = crate::work::split_off(&mut ds, |d| {
+        if let DesignationKind::FuelHearth(id) = d.kind {
+            if !super::fuel::needed(w, id, d.pos) {
+                return false;
+            }
+        }
         // The source vanishes on pickup. A midden trip still owns the lot in hand.
         let stale_haul = d.kind == DesignationKind::Haul
             && !ground.contains(&d.pos)
@@ -81,6 +86,11 @@ pub fn step(w: &mut World) {
                         && s.progress >= 1.
                 })
             {
+                return false;
+            }
+        }
+        if let DesignationKind::FuelLamp(id) = d.kind {
+            if !super::fuel::lamp_needs_attention(w, id, d.pos) {
                 return false;
             }
         }
@@ -233,6 +243,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let field = c.field_site;
     let members: Vec<crate::ids::AgentId> = c.members.clone();
     let _ = &members;
+    super::fuel::request(w, cid, &here);
     // 1. A stockpile zone next to the founding site.
     // A store under water is no store (#405, FIXLOG 2026-10-27): what lies there is hauled out
     // to dry ground, and the store grows elsewhere.
@@ -3822,7 +3833,9 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::DigEarth => (times::DIG_EARTH, vec![]),
         DesignationKind::DigChannel => (times::DIG_CHANNEL, vec![]),
         DesignationKind::Engrave => (times::ENGRAVE, vec![]),
-        DesignationKind::Haul => (0, vec![]),
+        DesignationKind::Haul | DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_) => {
+            (0, vec![])
+        }
         DesignationKind::Cook => (times::COOK, vec![]),
     };
     Designation {
@@ -4626,6 +4639,7 @@ fn note_building_way(
         formed: 0,
         lapsed: false,
         version: 1,
+        proposer: None,
     }
     .label();
     let narrative = format!("We {label}, as our first house was built.");
