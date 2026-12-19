@@ -5881,7 +5881,7 @@ Balanced keeps the selected simulation rate as its target and reduces presentati
 
 ### OST-1504 · Release excess scratch and cache memory after heavy work
 
-**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Priority:** High · **Milestone:** Performance release · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Bound and measure optional memory separately from the live world and retained history. Reuse modest allocations, release excessive scratch and evictable cache data after a burst or world replacement, and make optional memory the first candidate to trim under pressure. Do not discard save data or introduce repeated rebuild stalls.
 
@@ -5898,3 +5898,6 @@ No entries yet. Use this section only when work must wait for a named capability
 ## Stretch goals
 
 No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
+
+**Released 19 December.** Needs a real game client on a machine where memory pressure can be applied and measured (live and private memory, paging) over comparable workloads.
+
