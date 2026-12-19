@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-19 — A place to cool off (OST-540, #531)
+
+On seed 531 a forager noticed 40°C heat but spent the end of the hour
+outside beside the bush. Heat affected comfort without offering a place
+to rest. The next choice can now include a reachable community roof or
+visible canopy. The test `the_hot_go_to_the_shade` checks the 25°C
+control, a tree hidden behind a wall, early cooling and a saved pause.
+See the iteration log for the matched annual work and standing shares.
+
 ## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
 
 - Symptom: when flood water drew back (`Receded`), someone who had fled the
