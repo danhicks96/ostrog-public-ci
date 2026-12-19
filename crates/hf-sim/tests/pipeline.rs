@@ -85,3 +85,116 @@ fn day_shape_attributes_a_hearth_hour() {
         "the 24 rows sum to the hours observed: {total}"
     );
 }
+
+#[path = "../examples/fear_census.rs"]
+mod fear_census;
+
+#[test]
+fn fear_census_runs() {
+    use hf_sim::time::TICKS_PER_DAY;
+    let mut w = hf_sim::World::from_setup(&hf_sim::setup::WorldSetup::new(1));
+    let start = w.tick();
+    let days = fear_census::run(&mut w, 2);
+    assert_eq!(days.len(), 2);
+    let first = (start + 1).div_ceil(TICKS_PER_DAY);
+    assert_eq!(w.tick() + 1, (first + 2) * TICKS_PER_DAY);
+    for day in days {
+        assert!(day.hours.awake > 0);
+        assert!(day.hours.awake <= day.hours.present);
+        assert!(day.hours.alone <= day.hours.awake);
+        assert!(day.hours.wandering <= day.hours.awake);
+    }
+}
+
+#[test]
+fn fear_census_counts_an_hour_against_each_persons_own_home() {
+    use hf_sim::ids::TilePos;
+    use hf_sim::mind::Activity;
+    use hf_sim::world::gen::GenParams;
+    let mut w = hf_sim::World::generate(398, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.rebuild_caches();
+    let home = TilePos::new(12, 20, 2);
+    let first = w.found_community(home);
+    let second = w.found_community(home.offset(20, 0, 0));
+    let ids = w.arrive_party(3, home, Some(first));
+    w.join_community(ids[2], second);
+    let place = |w: &mut hf_sim::World, i: usize, x, activity| {
+        let a = w.agents.iter_mut().find(|a| a.id == ids[i]).unwrap();
+        a.pos = home.offset(x, 0, 0);
+        a.activity = activity;
+    };
+    place(&mut w, 0, 2, Activity::Wandering { to: home });
+    place(
+        &mut w,
+        1,
+        8,
+        Activity::Sleeping {
+            bed: None,
+            until: u64::MAX,
+        },
+    );
+    place(&mut w, 2, 15, Activity::Idle);
+    let mut h = fear_census::Hours::default();
+    h.sample(&w);
+    assert_eq!((h.present, h.awake, h.wandering), (3, 2, 1));
+    assert_eq!(h.distance, 2 + 5);
+    // A sleeper at six tiles is company. At seven they are out of range.
+    assert_eq!(h.alone, 1);
+    w.agents.iter_mut().find(|a| a.id == ids[1]).unwrap().alive = false;
+    h.sample(&w);
+    assert_eq!((h.present, h.awake, h.alone), (5, 4, 3));
+}
+
+#[test]
+fn fear_census_separates_raids_from_other_threats() {
+    use hf_sim::events::EventKind;
+    use hf_sim::ids::{AgentId, TilePos};
+    for (event, raid) in [
+        (
+            EventKind::FireStarted {
+                at: TilePos::new(5, 5, 1),
+                cause: "lightning".into(),
+            },
+            false,
+        ),
+        (
+            EventKind::Attacked {
+                animal: AgentId(3),
+                agent: AgentId(4),
+                driven_off: true,
+            },
+            false,
+        ),
+        (
+            EventKind::Raided {
+                band: 1,
+                what: "food".into(),
+                count: 1,
+                open: false,
+            },
+            true,
+        ),
+        (
+            EventKind::Besieged {
+                site: "East".into(),
+                size: 4,
+            },
+            true,
+        ),
+    ] {
+        let mut day = fear_census::Day::default();
+        day.note(&EventKind::FireOut {
+            at: TilePos::new(5, 5, 1),
+            burned: 1,
+        });
+        assert!(!day.threat);
+        day.note(&event);
+        day.note(&EventKind::FireOut {
+            at: TilePos::new(5, 5, 1),
+            burned: 1,
+        });
+        assert!(day.threat);
+        assert_eq!(day.raid_or_siege, raid);
+    }
+}
