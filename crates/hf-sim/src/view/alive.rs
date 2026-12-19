@@ -88,8 +88,8 @@ fn cues_for(cause: &str) -> &'static [ObservationKind] {
         .map_or(&[], |(_, cues)| cues)
 }
 
-/// A tie with no contact for this long is frozen: 100 game days = 2,880,000 ticks (28,800 a
-/// day, docs/TIME.md), which is five game years of 20 days. The audit used the same cut.
+/// A tie with no in-person meeting for this long is frozen: 100 game days = 2,880,000 ticks
+/// (28,800 a day, docs/TIME.md), which is five game years of 20 days. The audit used the same cut.
 const TIE_FROZEN_TICKS: u64 = 100 * TICKS_PER_DAY;
 /// How many of a person's strongest ties `ties_saturated` and `ties_hostile` read: the audit's
 /// "top-5 ties", the few people someone is closest to or most set against.
@@ -199,6 +199,8 @@ fn slot(a: &Activity) -> usize {
         Activity::Smashing { .. } => LOITERING,
         // The hand-over is one tick on arrival (OST-379); the walk there is Going.
         Activity::Giving { .. } => LOITERING,
+        // Taken up in one tick on arrival (OST-387); the walk there is Going.
+        Activity::Fetching { .. } => LOITERING,
     }
 }
 
@@ -304,7 +306,7 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         K::Sow | K::Harvest => ("stoop", "tool"),
         K::BeatOut => ("stoop", "bucket"),
         K::Douse => ("stoop", "bucket"),
-        K::Tend(_) => ("tend cycle", "poultice"),
+        K::Tend(_) | K::TakeLimb(_) => ("tend cycle", "poultice"),
         K::Hunt(_) => ("stoop", "weapon"),
         K::Study(_) => ("stoop", "record"),
         K::ClearRoof
@@ -435,7 +437,7 @@ pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
         K::Haul | K::FetchWater | K::Douse | K::BeatOut | K::Sweep(_) => F::Haul,
         K::Hunt(_) | K::Fish | K::Snare | K::Tame(_) => F::HuntFish,
         K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => F::Mine,
-        K::Tend(_) => F::Tend,
+        K::Tend(_) | K::TakeLimb(_) => F::Tend,
     }
 }
 
@@ -641,8 +643,9 @@ impl Default for AliveTally {
 /// The counts of the latest `observe_ties`: `top` ties in everyone's top five, `saturated` of
 /// them; `all` ties to someone the world holds (alive or dead, in the valley or away); the
 /// `frozen` ties and the longest gap of any close tie in whole days; `to_dead` of the `all`
-/// ties that are to someone found dead.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// ties that are to someone no longer alive; and the opinions held toward people who left or
+/// were exiled and have not been met for 100 or more days (`departed_opinions`).
+#[derive(Clone, Debug, Default, PartialEq)]
 struct TieCounts {
     top: u32,
     saturated: u32,
@@ -650,6 +653,7 @@ struct TieCounts {
     frozen: u32,
     close_max_days: u64,
     to_dead: u32,
+    departed_opinions: Vec<f32>,
 }
 
 impl TieCounts {
@@ -898,16 +902,24 @@ impl AliveTally {
     /// pool holds at most one look per tick, the latest; a look at an earlier tick than the last
     /// one (not expected) is added like any other.
     pub fn observe_ties(&mut self, w: &World) {
-        // Who the world holds, and whether they live: everyone in the valley and everyone off the
-        // map (a journey, a captive, a taken child; `w.overworld.away` keeps them whole and alive,
-        // and someone who dies away is put back in `w.agents` first, systems/expedition.rs). A
-        // tie to an id found in neither is to no one the world can say is dead, so it is read as
-        // neither dead nor living (FIXLOG 2026-11-14 #1491 fix). No one is in both lists, so the
-        // order of the chain below decides nothing; were someone in both, `w.agents` (inserted
-        // last) would win.
-        let mut alive_of: BTreeMap<AgentId, bool> = BTreeMap::new();
+        // Who the world holds, and how: `Some(true)` living, `Some(false)` dead (`death` set),
+        // `None` gone from the valley without dying (left or exiled, `systems/society.rs`
+        // `leave_valley`). Everyone in the valley and everyone off the map (a journey, a captive,
+        // a taken child; `w.overworld.away` keeps them whole and alive, and someone who dies away
+        // is put back in `w.agents` first, systems/expedition.rs). A tie to an id found in
+        // neither is to no one the world can say is dead, so it is read as neither dead nor
+        // living (FIXLOG 2026-11-14 #1491 fix). No one is in both lists, so the order of the
+        // chain below decides nothing; were someone in both, `w.agents` (inserted last) would win.
+        let mut state_of: BTreeMap<AgentId, Option<bool>> = BTreeMap::new();
         for a in w.overworld.away.iter().chain(w.agents.iter()) {
-            alive_of.insert(a.id, a.alive);
+            let state = if a.alive {
+                Some(true)
+            } else if a.death.is_some() {
+                Some(false)
+            } else {
+                None
+            };
+            state_of.insert(a.id, state);
         }
         let now = w.meta.tick;
         let mut c = TieCounts::default();
@@ -926,11 +938,18 @@ impl AliveTally {
             let mut opinions = Vec::new();
             for (other, r) in &a.relationships {
                 opinions.push(r.opinion);
-                if let Some(alive) = alive_of.get(other) {
+                if let Some(state) = state_of.get(other) {
                     c.all += 1;
-                    c.to_dead += u32::from(!alive);
+                    c.to_dead += u32::from(*state != Some(true));
+                    if state.is_none() && now.saturating_sub(r.met) >= TIE_FROZEN_TICKS {
+                        c.departed_opinions.push(r.opinion);
+                    }
                 }
-                let gap = now.saturating_sub(r.last_contact);
+                // OST-829: only meeting someone tends a close tie. Hearsay moves `last_contact`
+                // without stamping `met`; an unstamped tie (an older save) still reads
+                // `last_contact`.
+                let seen = if r.met > 0 { r.met } else { r.last_contact };
+                let gap = now.saturating_sub(seen);
                 if r.opinion >= TIE_CLOSE {
                     c.close_max_days = c.close_max_days.max(gap / TICKS_PER_DAY);
                     c.frozen += u32::from(gap >= TIE_FROZEN_TICKS);
@@ -1436,12 +1455,17 @@ impl AliveTally {
     /// - `ties_hostile`: the share of top-five ties below 0, pooled over the `observe_ties`
     ///   calls, one look per tick (the rubric's key counts every sample it takes; a second look
     ///   at the same tick replaces the first in the pool).
-    /// - `ties_frozen`: the count of all ties at opinion >= 0.95 whose last contact is 100 or
-    ///   more days (2,880,000 ticks) before the tick; `ties_frozen_max_days`: the longest gap
-    ///   since contact of any tie at opinion >= 0.95, frozen or not, in whole days (floor).
+    /// - `ties_frozen`: the count of all ties at opinion >= 0.95 whose last in-person meeting
+    ///   (`Relation::met`; `last_contact` when `met` is 0 in an older save) is 100 or more days
+    ///   (2,880,000 ticks) before the tick; `ties_frozen_max_days`: the longest gap since that
+    ///   meeting of any tie at opinion >= 0.95, frozen or not, in whole days (floor). Hearsay
+    ///   does not reset the gap.
     /// - `ties_to_dead_share`: of all ties to someone the world holds (in `w.agents`, or away in
-    ///   `w.overworld.away`), the share to someone found with `alive == false`. A tie to an id
-    ///   found nowhere is neither dead nor counted.
+    ///   `w.overworld.away`), the share to someone found with `alive == false` (dead, left or
+    ///   exiled). A tie to an id found nowhere is neither dead nor counted.
+    /// - `ties_departed_median` (OST-829): the median opinion of sampled living colonists' ties
+    ///   to someone who left or was exiled (`alive == false`, `death` unset) and has not been met
+    ///   for 100 or more days; 0.0 when there are none.
     ///
     /// The grief keys (#1492; FIXLOG 2026-11-15 #1492) come from the bereavements `observe_events`
     /// opened (who counts as bereaved: see there) and are all 0.0 before any is. A bereavement's
@@ -1532,6 +1556,8 @@ impl AliveTally {
             f64::from(self.glance_eventful_n) / f64::from(self.glance_samples_n)
         };
         let (ice_deaths, ice_witnesses, ice_return, ice_before) = self.ice_keys();
+        let mut departed = self.ties.departed_opinions.clone();
+        departed.sort_by(f32::total_cmp);
         let mut rows = vec![
             ("mood_median", median(&sorted)),
             ("mood_p10", percentile10(&sorted)),
@@ -1575,6 +1601,7 @@ impl AliveTally {
                 "ties_to_dead_share",
                 self.ties.share(self.ties.to_dead, self.ties.all),
             ),
+            ("ties_departed_median", median(&departed)),
             ("grief_drop_2d", grief_2d),
             ("grief_drop_10d", grief_10d),
             ("grief_days", grief_days),
