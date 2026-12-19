@@ -5871,11 +5871,13 @@ Add a machine-local Performance setting for simulation workers. Keep Auto at the
 
 ### OST-1503 · Keep the colony watchable when the window loses focus
 
-**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Priority:** High · **Milestone:** Performance release · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Balanced keeps the selected simulation rate as its target and reduces presentation work when visible but unfocused, then reduces it further when minimized. Full speed is an explicit opt-out from focus-based throttles. Reconcile the view against real current state on return without advancing overdue simulation ticks or moving the camera unexpectedly. Keep Catch Up backed by actual history; coordinate any new personal recap work with its current owner.
 
 **Acceptance:** Test a foreground workload with the game live on a second screen, rapid refocus, and an external display input switch while the game stays on a laptop panel. Measure foreground responsiveness, graphics costs, and ticks per real second. At equal ticks the world digest must match, with autosaves and Catch Up intact. A followed person must remain recognizable through task, travel, and rest transitions without relying on labels.
+
+**Released 19 December.** Needs a real game client with a second screen, an external display input switch while the game stays on a laptop panel, and a foreground workload on the same machine to measure.
 
 ### OST-1504 · Release excess scratch and cache memory after heavy work
 
