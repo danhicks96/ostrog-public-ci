@@ -50,10 +50,11 @@ gathering and one brittle single-seed grief fixture:
 - **Plenty seed pool (`hask_presses_plenty_and_lets_go_of_the_broken`).** Seed 29
   first presses plenty on day 16 of the test's sixteen on `main` (`82438f00`), with
   no room left; with the evening hearing it stays unpressed through day 24 (two
-  people sick, and plenty needs none sick). The pool is now 3, 7, 8 and 19: seed 8
-  first presses on day 8 both on `main` and here (seed 3 on day 11 and 12, seed 7
-  on day 10, seed 19 on day 8). The sixteen-day window, the gate and every
-  assertion are unchanged.
+  people sick, and plenty needs none sick). Seed 3 presses on day 11 on `main` but,
+  with the hearing, is never pressed in the sixteen days (one person sick on seven
+  of them). The pool is now 2, 7, 8 and 19, which first press on days 7, 10, 8 and 8
+  both on `main` and here. The sixteen-day window, the gate and every assertion are
+  unchanged.
 
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 
