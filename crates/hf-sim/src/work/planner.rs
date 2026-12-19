@@ -246,7 +246,10 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
                     .and_then(|p| stand_tile(w, a.pos, p.pos))
                     .is_some();
             }
-            DesignationKind::Cook | DesignationKind::Haul | DesignationKind::FuelHearth(_) => {
+            DesignationKind::Cook
+            | DesignationKind::Haul
+            | DesignationKind::FuelHearth(_)
+            | DesignationKind::FuelLamp(_) => {
                 return plan_for(w, a.id, d)
                     .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)))
             }
@@ -361,13 +364,33 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             });
             estimate = from.dist(stand) as u32 * 6 + d.work_left * 2 + 200;
         }
-        DesignationKind::FuelHearth(id) => {
-            use crate::items::ItemKind;
-            if !crate::systems::fuel::needed(w, id, d.pos) {
+        DesignationKind::FuelLamp(id) if w.lamp_ticks.contains_key(&id) => {
+            if !crate::systems::fuel::lamp_needs_attention(w, id, d.pos) {
                 return None;
             }
-            let (kind, (item, p, _)) = [ItemKind::Firewood, ItemKind::Log]
-                .into_iter()
+            let stand = stand_tile(w, from, d.pos)?;
+            steps.push(Step::GoTo {
+                to: stand,
+                adjacent: false,
+            });
+            estimate = from.dist(stand) as u32 * 6 + 200;
+        }
+        DesignationKind::FuelHearth(id) | DesignationKind::FuelLamp(id) => {
+            use crate::items::ItemKind;
+            let fuels: &[ItemKind] = match d.kind {
+                DesignationKind::FuelLamp(_)
+                    if crate::systems::fuel::lamp_needs_attention(w, id, d.pos) =>
+                {
+                    &[ItemKind::Firewood]
+                }
+                DesignationKind::FuelHearth(_) if crate::systems::fuel::needed(w, id, d.pos) => {
+                    &[ItemKind::Firewood, ItemKind::Log]
+                }
+                _ => return None,
+            };
+            let (kind, (item, p, _)) = fuels
+                .iter()
+                .copied()
                 .find_map(|k| find_known_item(w, who, from, k, None, true).map(|v| (k, v)))?;
             let stand = stand_tile(w, p, d.pos)?;
             keys.push(ResKey::Item(item));
@@ -805,7 +828,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         steps.iter().any(|s| matches!(s, Step::PickUp { .. })),
         steps.iter().any(|s| matches!(s, Step::Work { .. })),
     ) {
-        (DesignationKind::FuelHearth(_), _, _) => d.label(),
+        (DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_), _, _) => d.label(),
         (DesignationKind::Haul, _, _) => "hauling to the stockpile".to_string(),
         (DesignationKind::Cook, _, _) => "cooking".to_string(),
         (_, true, false) => format!("fetching materials for the {}", d.label()),
