@@ -116,7 +116,7 @@ pub fn trade(kind: K) -> Trade {
         K::Haul => Porter,
         K::Cook => Cook,
         K::Hunt(_) | K::Snare => Hunter,
-        K::Tend(_) => Medic,
+        K::Tend(_) | K::TakeLimb(_) => Medic,
         K::Douse | K::BeatOut => Brigade,
         K::DigEarth => Excavator,
         K::Engrave => Engraver,
@@ -126,7 +126,7 @@ pub fn trade(kind: K) -> Trade {
         K::BuildStairs(_) => Stairwright,
         K::DigChannel => Canal,
         K::Uproot => Weeder,
-        K::Mend(_) => Repair,
+        K::Mend(_) | K::MendTool(_) => Repair,
         K::Sweep(_) => Steward,
         K::Craft(r) => match r {
             R::PLANK => Saw,

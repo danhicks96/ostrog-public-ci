@@ -9,9 +9,11 @@ impl Goal {
     /// from the target's actual position or from another person's knowledge.
     pub(super) fn evidence(&self, w: &World, i: usize) -> Option<serde_json::Value> {
         let key = match *self {
-            Self::EatItem(id, _) | Self::Study(id, _) => Known::Item(id),
+            Self::EatItem(id, _) | Self::Study(id, _) | Self::Fetch(id, _) => Known::Item(id),
             Self::Forage(p) | Self::Stock(p) => Known::FoodPlant(p),
             Self::Drink(_, crate::water::DrinkSource::OpenWater(p)) => Known::Water(p),
+            Self::Chore(ChoreKind::Discard(id, _), _) => Known::Item(id),
+            Self::Chore(ChoreKind::MendTool(_, id), _) => Known::Structure(id),
             Self::SleepBed(id, _) | Self::Chore(ChoreKind::Mend(id), _) => Known::Structure(id),
             Self::Talk(id, _) | Self::Tell(id, _) | Self::GiveFood(id, ..) | Self::Tend(id, _) => {
                 Known::Agent(id)
@@ -60,11 +62,14 @@ impl Goal {
             Self::Drink(p, _) => (P::Drink, p, None),
             Self::VisitGrave(p, id) => (P::Mourn, p, Some(id.0)),
             Self::Watch(p) => (P::Watch, p, None),
+            Self::Chore(ChoreKind::MendTool(id, _), p) => (P::MendTool, p, Some(id.0)),
             Self::Chore(ChoreKind::Mend(id), p) => (P::Mend, p, Some(id.0)),
+            Self::Chore(ChoreKind::Discard(id, _), p) => (P::DiscardFood, p, Some(id.0)),
             Self::Chore(ChoreKind::Sweep(_), p) => (P::Sweep, p, None),
             Self::Answer(id, p) => (P::AnswerCry, p, Some(id.0)),
             Self::GiveFood(id, _, p) => (P::GiveFood, p, Some(id.0)),
             Self::Tell(id, p) => (P::Tell, p, Some(id.0)),
+            Self::Fetch(id, p) => (P::Fetch, p, Some(id.0)),
         };
         Target { purpose, at, id }
     }
@@ -288,8 +293,8 @@ pub(super) fn evaluate(
     o.score += o.terms[..5].iter().sum::<f32>();
     // Sixth ablation restores the baseline family coefficient (other inputs fixed).
     let (coef, original) = match g {
-        Goal::Chore(ChoreKind::Mend(_), _) => (p.repair, 0.25),
-        Goal::Chore(ChoreKind::Sweep(_), _) => (p.sweeping, 0.25),
+        Goal::Chore(ChoreKind::Mend(_) | ChoreKind::MendTool(..), _) => (p.repair, 0.25),
+        Goal::Chore(ChoreKind::Sweep(_) | ChoreKind::Discard(..), _) => (p.sweeping, 0.25),
         Goal::Study(..) => (p.study, 0.25),
         Goal::Loiter if !Calendar::rest_time(w.meta.tick, a.species_def().nocturnal()) => {
             (p.loiter, 0.2)
@@ -402,6 +407,7 @@ impl Ranking {
                                     DesignationKind::Douse
                                         | DesignationKind::BeatOut
                                         | DesignationKind::Tend(_)
+                                        | DesignationKind::TakeLimb(_)
                                         | DesignationKind::Hunt(_)
                                 )
                         })
