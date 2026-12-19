@@ -4564,7 +4564,7 @@ Inner life and the watcher. A failure costs not only the act but also the loiter
 
 ### OST-271 · Find out why a quarter of talks end "they left", and why the sociable talk no more than the solitary
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1554](https://github.com/danhicks96/ostrog-public-ci/pull/1554)
 
 Inner life. Sociability should show as who seeks company, and the failures are standing about. Tracking issue: [#438](https://github.com/danhicks96/ostrog-public-ci/issues/438).
 
