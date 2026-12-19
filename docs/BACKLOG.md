@@ -5007,7 +5007,7 @@ Rule 7 is the maintainer's standing rule ("Leisure is what people do once safe, 
 
 ### OST-321 · The leisure census counts warming and waiting for a way through as leisure, and would miss new pastimes
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1559](https://github.com/danhicks96/ostrog-public-ci/pull/1559)
 
 The rule-7 census must see new leisure (OST-286-OST-307) and stop counting the needs-driven pauses (OST-285) as leisure (OST-320). Tracking issue: [#497](https://github.com/danhicks96/ostrog-public-ci/issues/497).
 
