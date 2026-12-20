@@ -3588,13 +3588,15 @@ Story engine. Mirre is "amused": what amuses is what is new. Chosen from the val
 
 ### OST-168 · Mirre answers a starving neighbour on a 3-in-10 roll with a harvest strength drawn from 0.4 to 1.6: let it answer a neighbour it has left alone lately, turning the other way from its last answer there
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1589](https://github.com/danhicks96/ostrog-public-ci/pull/1589)
 
 Story engine. A neighbour that Mirre fattens one year and starves the next is a pattern its people, and the valley's traders, can come to notice and talk about (design-organic.md section 8). A die drawn each time leaves nothing to notice. Tracking issue: [#83](https://github.com/danhicks96/ostrog-public-ci/issues/83).
 
 **Depends on:** OST-167
 
 **Acceptance:** Test `crates/hf-sim/tests/pacing.rs::mirre_turns_a_neighbours_luck_in_turn`: Whimsical, a staged hungry site: Mirre leans its harvest up; the same site hungry again 12 days later is leaned down; again 4 days later, no answer. Measured: probe seed 5 at 700 days, Mirre's site answers by direction before and after. docs/history/FIXLOG.md entry.
+
+**Verification:** #1589 merged in train 5 (#1594, `f5ceb286`), with the opposite-trigger test #1636 in train 7 (#1641, `217a612f`). `pacing.rs::mirre_turns_a_neighbours_luck_in_turn` passes on main. **Measured:** seed 5, Whimsical, 700 days, a probe printing every harvest answer to hunger (built outside the tree). Before (main at the time of the probe): 84 answers to hunger at 4 sites, 39 up and 45 down; the next answer at a site turned the other way 42 times and went the same way 38 times. After: 139 answers at 3 sites, 71 up and 68 down; the next answer turned the other way 136 times and the same way 0 times. The FIXLOG entry is in.
 
 ### OST-169 · A community can keep every rite or let them all lapse and the deity behaves the same: make offerings, kept observances and lapsed ones things a deity notices
 
