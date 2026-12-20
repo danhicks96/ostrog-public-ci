@@ -216,6 +216,48 @@ fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
     assert!(end.contains("left the region for"), "{end}");
 }
 
+/// A realm with no room for them takes nobody: with nowhere to settle, a community that would
+/// have left the valley stays, and no one is sent out "to the world beyond" bound for no place.
+/// Control: the same community with a realm to settle in leaves.
+#[test]
+fn nobody_leaves_the_valley_when_the_world_has_no_room() {
+    let mut w = World::opening_world(6004);
+    let cid = w.communities[0].id;
+    w.meta.tick += TICKS_PER_DAY * 30;
+    hard_times(&mut w, cid);
+    regard_all(&mut w, cid, 0.6);
+    w.nav = None;
+    for st in w.overworld.sites.iter_mut() {
+        st.known_by.retain(|c| *c != cid);
+    }
+    w.overworld.sites[0].known_by.push(cid);
+    let mut crowded = w.clone();
+    crowded.realm.peoples.clear();
+    hf_sim::systems::moving::consider(&mut crowded, cid);
+    assert!(
+        events_of(&mut crowded, |k| matches!(
+            k,
+            EventKind::LeftTheValley { .. }
+        ))
+        .is_empty(),
+        "they set out for a world with no place for them"
+    );
+    assert!(
+        !crowded.agents.iter().any(|a| a.leaving),
+        "someone walks out bound for nowhere"
+    );
+    assert!(
+        crowded
+            .agents
+            .iter()
+            .any(|a| a.alive && a.community == Some(cid)),
+        "the community is still in the valley"
+    );
+    hf_sim::systems::moving::consider(&mut w, cid);
+    let left = events_of(&mut w, |k| matches!(k, EventKind::LeftTheValley { .. }));
+    assert_eq!(left.len(), 1, "with a realm to settle in they leave");
+}
+
 #[test]
 fn dying_out_is_recorded() {
     let (mut w, cid) = valley(6005);

@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-20 — A community does not set out for a world with no room for it (D183)
+
+- Symptom: when the realm found no free land to settle a departure (no peoples, no map, or
+  none in reach), the community still left: its people left the community, walked to the edge
+  "to the world beyond" bound for no settlement, and the realm never held them.
+- Cause: `moving::consider` reserved the settlement only after the proposal, the answers and
+  the choice of who goes; `reserve_settle_from_valley` returning `None` was turned into a name
+  and the departure went on without a pending site.
+- Fix: `realm::live::settle_spot_free` asks the same question without reserving
+  (`departure_spot`, now shared with the reservation), and `consider` returns before proposing
+  if there is no place. The departure code treats a failed reservation as no departure. The
+  spot is looked for as it was.
+- Guard test: `moving::nobody_leaves_the_valley_when_the_world_has_no_room` (the opening
+  world's community with a leader everyone trusts, knowing a site, with the realm's peoples
+  cleared: no `LeftTheValley`, nobody marked as leaving, the community still in the valley; on
+  the old code they set out). Control in the same test: with a realm they leave.
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
 - Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
