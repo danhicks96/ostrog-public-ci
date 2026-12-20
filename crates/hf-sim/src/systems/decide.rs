@@ -2681,8 +2681,36 @@ fn choose(
     // turns an unreachable target into a short loiter, and the same choice comes back after
     // it, so a goal that skipped the check could hold someone in place for days. Some goals
     // check for themselves (eating does); this is where every goal passes, so none can miss it.
+    //
+    // Work is enumerated in designation order. Pass its context along without a second linear
+    // lookup per candidate or a change to the logged goal.
+    let job = std::cell::Cell::<Option<&crate::work::Designation>>::new(None);
     let unreachable = |g: &Goal| -> Option<&'static str> {
         match g {
+            Goal::Work(_) => {
+                // An order on ground to be worked from beside it (a face of rock, a tree, a
+                // patch to dig) is a choice only if somewhere to stand there can be reached,
+                // as the planner will ask; a face buried in the rock has none, and the order
+                // would be taken up and failed again and again.
+                use crate::work::DesignationKind as K;
+                let d = job.get()?;
+                let beside = matches!(
+                    d.kind,
+                    K::Chop
+                        | K::Mine
+                        | K::Harvest
+                        | K::DigEarth
+                        | K::DigChannel
+                        | K::Engrave
+                        | K::ClearRoof
+                        | K::Uproot
+                );
+                if beside && crate::work::planner::stand_tile(w, me, d.pos).is_none() {
+                    Some("no way there they know of")
+                } else {
+                    None
+                }
+            }
             Goal::Search(_, t)
             | Goal::EatItem(_, t)
             | Goal::Forage(t)
@@ -2835,9 +2863,6 @@ fn choose(
     } else {
         a.work_weight()
     };
-    // Work is enumerated in designation order. Pass its context along without
-    // a second linear lookup per candidate or a change to the logged goal.
-    let job = std::cell::Cell::<Option<&crate::work::Designation>>::new(None);
     let expressed = a.current_dispositions().unwrap_or_default();
     let temperament = |g: &Goal| -> f32 {
         match g {

@@ -17,7 +17,7 @@ use hf_sim::{
     time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR},
     why::Cycle,
     work::DesignationKind,
-    world::{gen::GenParams, Material},
+    world::{gen::GenParams, Material, Shape, Tile, TileFlags},
     World,
 };
 
@@ -1114,4 +1114,59 @@ fn nobody_goes_out_to_a_camp_they_have_not_seen() {
     let (mut w, _) = camp_beyond_sight(10);
     let c = choose(&mut w);
     assert!(offers_welcome(&c), "a camp in view is offered: {c:#?}");
+}
+
+/// A mining order on a face of rock with no open ground beside it, in a block of stone: the
+/// planner would stand them nowhere, so taking it up could only fail, again and again. It is set
+/// aside at the choice, with the reason. Control: the same order with one open tile at the face
+/// is a choice.
+#[test]
+fn an_order_on_a_face_with_nowhere_to_stand_is_set_aside() {
+    let rock = |way_in: bool| {
+        let mut w = meadow();
+        let home = w.found_community(at(30));
+        w.agents[0].community = Some(home);
+        let face = at(40);
+        for dy in -3..=3 {
+            for dx in -3..=3 {
+                let p = face.offset(dx, dy, 0);
+                // The way in, when there is one, is a lane through the block to the face.
+                if !(way_in && dy == 0 && dx < 0) {
+                    w.grid.set(
+                        p,
+                        Tile {
+                            material: Material::GRANITE,
+                            shape: Shape::Wall,
+                            flags: TileFlags(0),
+                        },
+                    );
+                }
+            }
+        }
+        w.rebuild_caches();
+        w.ensure_nav();
+        let mut d = hf_sim::systems::settlement::make(&mut w, DesignationKind::Mine, face, 9);
+        d.community = Some(home);
+        w.designations.push(d);
+        w
+    };
+    let work = |c: &Cycle| {
+        c.options
+            .iter()
+            .find(|o| o.cycle == "work")
+            .map(|o| (o.rejected, o.score))
+    };
+    let mut buried = rock(false);
+    let c = choose(&mut buried);
+    assert_eq!(
+        work(&c).map(|w| w.0),
+        Some(Some("no way there they know of")),
+        "{c:#?}"
+    );
+    // Control: a lane through the block to the face, reachable from where they stand.
+    let mut open = rock(true);
+    let c = choose(&mut open);
+    let (rejected, score) = work(&c).expect("the order is offered");
+    assert_eq!(rejected, None, "{c:#?}");
+    assert!(score > 0.0, "{c:#?}");
 }
