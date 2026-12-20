@@ -220,6 +220,34 @@ fn look_about(w: &mut World, k: usize, home: TilePos) {
     w.bands[k].seen = seen;
 }
 
+/// The least a band must have taken to have cost the valley anything (D184): portions of food.
+/// An armful is up to four.
+pub const RAID_FLOOR: u32 = 3;
+/// And it must be at least one part in this much of what the valley held before they took it.
+pub const RAID_SHARE: u32 = 20;
+
+/// Whether a band that has taken `taken` portions of food has taken a real loss (D184): at least
+/// `RAID_FLOOR` of them, and at least one part in `RAID_SHARE` of what the valley held before
+/// (what is held now, in the ground and in hands that are not the band's, and what they took).
+/// What a raid costs is read against the store; a band that took one berry cost nothing.
+pub fn raid_weighs(w: &World, taken: u32) -> bool {
+    if taken < RAID_FLOOR {
+        return false;
+    }
+    let band_carried = |id: AgentId| w.agents.iter().any(|a| a.id == id && a.band.is_some());
+    let held: u32 = w
+        .items
+        .iter()
+        .filter(|it| it.kind.is_food())
+        .filter(|it| match it.place {
+            ItemPlace::Carried(id) | ItemPlace::Held(id) => !band_carried(id),
+            ItemPlace::Ground(_) => true,
+        })
+        .map(|it| it.count)
+        .sum();
+    taken.saturating_mul(RAID_SHARE) >= held.saturating_add(taken)
+}
+
 pub const BAND_STEP: u64 = 50;
 /// After going after a band, a settler does not choose to again for this long.
 pub const CONFRONT_REST: u64 = 10 * TICKS_PER_HOUR;

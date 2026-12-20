@@ -38,6 +38,20 @@ pub fn observe(w: &mut World) {
             // Food guests were told they could take is no hardship (#213): a hospitable
             // village broke up over its own hospitality.
             EventKind::Raided { open: true, .. } => None,
+            // What a night's raid took, against what the valley held (D184): a berry from the
+            // stores is no hardship. A raid of something that is not food (a treasure carried
+            // off) always is, and so is one by a band the world no longer holds.
+            EventKind::Raided { band, what, .. }
+                if crate::items::FOODS
+                    .iter()
+                    .any(|k| k.label() == what.as_str())
+                    && w.bands
+                        .iter()
+                        .find(|b| b.id == *band)
+                        .is_some_and(|b| !crate::threat::raid_weighs(w, b.taken)) =>
+            {
+                None
+            }
             EventKind::Raided { band, .. } => {
                 e.at.and_then(|p| nearest_community(w, p, 60)).map(|c| {
                     (
