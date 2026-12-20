@@ -241,3 +241,116 @@ fn person_page_renders_life_and_kin() {
         assert!(named.contains(&who.0), "{} missing from {home}", name(who));
     }
 }
+
+/// OST-145 (#62): a colonist who has died has a page too. The mother of a built family dies:
+/// her page says she lived in the valley, closes her years with the death and not "Still
+/// living.", and still links her partner and child; their pages still link back to her, and the
+/// community page lists her among the remembered, each a link.
+#[test]
+fn a_dead_colonist_keeps_a_page_with_kin_and_chapters() {
+    use hf_sim::events::{Event, EventKind, Severity};
+    use hf_sim::ids::EventId;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_YEAR};
+
+    let mut w = hf_sim::World::opening_world(3);
+    let cid = w.communities[0].id;
+    let home = w.communities[0].home;
+    w.arrive_party(3, home, Some(cid));
+    let mut ids: Vec<hf_sim::ids::AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive && a.species == hf_sim::agents::Species::Person && a.community == Some(cid)
+        })
+        .map(|a| a.id)
+        .collect();
+    ids.sort_by_key(|id| std::cmp::Reverse(id.0));
+    ids.truncate(3);
+    let (mother, father, child) = (ids[0], ids[1], ids[2]);
+    w.meta.epoch = 10 * TICKS_PER_YEAR;
+    let epoch = w.meta.epoch;
+    for (who, mom, dad, partner, kids) in [
+        (mother, None, None, Some(father), vec![child]),
+        (father, None, None, Some(mother), vec![child]),
+        (child, Some(mother), Some(father), None, vec![]),
+    ] {
+        let a = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+        a.mother = mom;
+        a.father = dad;
+        a.partner = partner;
+        a.children = kids;
+    }
+    {
+        let a = w.agents.iter_mut().find(|a| a.id == mother).unwrap();
+        a.alive = false;
+        a.death = Some("a fever".into());
+    }
+    let mut c = Chronicle::in_memory().unwrap();
+    let specs = [
+        (
+            epoch + TICKS_PER_DAY,
+            EventKind::Arrived {
+                agent: mother,
+                community: None,
+            },
+        ),
+        (
+            epoch + TICKS_PER_YEAR + TICKS_PER_DAY,
+            EventKind::Born {
+                agent: child,
+                mother,
+                father: Some(father),
+            },
+        ),
+        (
+            epoch + 3 * TICKS_PER_YEAR + TICKS_PER_DAY,
+            EventKind::Died {
+                agent: mother,
+                cause: "a fever".into(),
+            },
+        ),
+    ];
+    let evs: Vec<Event> = specs
+        .into_iter()
+        .enumerate()
+        .map(|(i, (tick, kind))| Event {
+            id: EventId(i as u32 + 1),
+            tick,
+            at: None,
+            severity: Severity::Major,
+            kind,
+        })
+        .collect();
+    c.record(&evs).unwrap();
+
+    let page = legends::page(&w, &c, &format!("person:{}", mother.0));
+    let people = |p: &str| -> Vec<u32> {
+        links(p)
+            .into_iter()
+            .filter(|(k, _)| k == "person")
+            .map(|(_, id)| id)
+            .collect()
+    };
+    let kin = people(&page);
+    assert!(
+        kin.contains(&father.0) && kin.contains(&child.0) && kin.len() == 2,
+        "partner and child: {page}"
+    );
+    assert!(page.contains("Lived in"), "{page}");
+    assert!(page.contains("Year 4 · Died"), "{page}");
+    assert!(page.contains("Year 1 · Arrived"), "{page}");
+    assert!(!page.contains("Still living."), "{page}");
+    for id in kin {
+        let theirs = legends::page(&w, &c, &format!("person:{id}"));
+        assert!(people(&theirs).contains(&mother.0), "{theirs}");
+    }
+    let home = legends::page(&w, &c, &format!("community:{}", cid.0));
+    let remembered = home
+        .split("Remembered")
+        .nth(1)
+        .unwrap_or_else(|| panic!("no remembered list: {home}"));
+    assert!(
+        people(remembered).contains(&mother.0),
+        "the dead are listed: {home}"
+    );
+}
