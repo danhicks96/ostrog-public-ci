@@ -46,6 +46,57 @@ New test: two deaths held by the whole circle, four evenings at the hearth;
 one rest day stands, and none of the other proposals is left open. It showed
 the second rest day on the second evening before the change.
 
+## 2026-12-19 — Mirre turns a neighbour's luck in turn (OST-168, #83, D171)
+
+Mirre answered a neighbour's hunger or full stores on a 3-in-10 roll, with a harvest strength
+drawn from 0.4 to 1.6 and 3 to 9 days. A hungry neighbour was as likely to be fed as starved and
+nothing about the site decided which, so nobody could notice a pattern. Mirre now answers a far
+site it has not leaned on for ten days, and leans the other way from its last answer there: up
+(1.4) after a down, down (0.6) after an up; the first time, up on a hungry site and down on a
+full one; for six days. `deity::Watch` gains `mirre_sites: Vec<(u32, u64, bool)>` (site, tick of
+the answer, whether it leaned up), appended with a serde default and skipped when empty, so old
+saves load and a world with no answers saves as before. The arm reads no random stream: the
+roll and the two range draws are gone, so later draws in a Whimsical world shift. Aun and Hask
+are unchanged.
+
+Measured: seed 5, Whimsical, opening world, autoplan, 700 days; harvest answers over far sites
+on hunger or full stores.
+
+| | answers | up | down | at one site, answers that turn the other way | shortest gap |
+|---|---|---|---|---|---|
+| before | 85 | 39 | 46 | 43 of 81 (Graeskaa 22/36, Naraerd 10/16, Askae 11/27, Easmor 0/2) | 6 days |
+| after | 140 | 71 | 69 | 137 of 137 (Graeskaa 68/68, Askae 62/62, Naraerd 7/7) | 10 days |
+
+Mirre answers about 1.6 times as often here, because a site is answered whenever it is hungry or
+full and ten days have passed, not on one roll in three.
+
+Guard: `tests/pacing.rs::mirre_turns_a_neighbours_luck_in_turn` (a hungry site staged each day:
+first answer up, the second ten to twelve days later down, no third within four days). On the old
+rule it fails on the second answer (strength 1.007, not below 1). The other seven `pacing` tests
+and `engine`, `resettle`, `species`, `sharing` and `setup` pass.
+## 2026-12-19 — A mourner seeks out one who grieves the same dead (OST-251, #388, D172)
+
+- Symptom: grief only quietened every talk alike (`x (1 - 0.3 grief)`), whoever
+  the grief was about and whoever the talk was with, so a mourner chose a
+  neighbour from the flat friend score and not from the loss they shared.
+- Cause: the feelings lean on `Goal::Talk` in `decide.rs` read the mourner's own
+  grief only.
+- Fix: for a talk with someone who grieves the same dead one
+  (`Feelings::grieves_with`), or whom the mourner thinks well of (opinion over
+  0.6), the lean is `1 + 0.3 joy + 0.6 grief - 0.3 shame`, which may reach 1.6;
+  every other talk keeps `1 + 0.3 joy - 0.3 grief - 0.3 shame` inside 0.7 to 1.4.
+  `docs/design-feelings.md` section 5 names the one arm above the band. The
+  anger lean below the band (OST-252) still applies on top.
+- Guard test: `feelings::griever_seeks_one_who_also_grieves`. A mourner with two
+  neighbours they like the same, six tiles off either side, and one of them also
+  grieving the dead: over twelve hours, each hour afresh, the mourner sets out to
+  talk with the fellow griever at least twice as often as with the other, in both
+  worlds (the fellow griever met first, and met second, so that a tie cannot pass
+  for a preference). Hours when the mourner weighed only one of them are not
+  counted. With `decide.rs` unchanged the same test chooses them 7 and 9 times.
+- This changes whom a grieving person talks with, and so who comforts whom, in
+  every world with a death.
+
 ## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
 
 A figure made in a fey mood and kept in its maker's hands was marked a
@@ -339,6 +390,24 @@ the healer beside them and `LimbTaken` at the patient's tile.
 guard the edge cases; `a_healer_comes_from_across_the_valley_in_the_morning`
 and `tests/feuds.rs::a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming`
 now walk the cut rather than asserting it in the posting tick.
+
+## 2026-12-17 — Keep an in-flight clothes walk across meals and sleep (OST-525)
+
+- Symptom: someone walking to a remembered set of clothes could have the walk
+  cancelled at the next 05:00 sweep and a second `TakeUp` posted for the same
+  owner and set if they happened to be eating, drinking, warming up, talking or
+  asleep at that tick.
+- Cause: `life::clothes` kept an open `TakeUp` only when its owner was in
+  `Activity::Working` for that order at the exact tick of the sweep, and the
+  posting loop below it then saw no open request and posted another.
+  `World::clear_stale_undertakings` also dropped day-old requests whose owner
+  was not `Working` at its check seven ticks later.
+- Fix: share `life::take_up_still_valid` between both sweeps so a request and
+  its leases stay open while the owner is alive, present and still in rags and
+  the set is still wearable on the ground and not leased to someone else. The
+  posting loop also skips an owner who already has an open request or who
+  finished or failed a plan at that tick. Guard test:
+  `legend::an_interrupted_clothes_walk_never_duplicates_take_up`.
 
 ## 2026-12-17 — Pray over a lost shrine or relic once (OST-501, #96)
 
@@ -1288,6 +1357,20 @@ The load order, autosave rings and recorder boundaries are unchanged.
 `test_backup_recovery_is_disclosed` writes a native save, tries the
 ordinary start, then replaces the primary with an unreadable directory
 and checks the notice against the world restored from its backup.
+
+## 2026-12-15 — Walk to the replacement clothes (#240)
+
+At five in the morning, people in rags could all change at once, even
+from another floor. Now a person can make one request for a set underfoot or
+at a remembered place. They can eat, sleep or help someone first. A walk
+reserves the set. At the tile the wearer checks it again before parting
+with the old clothes. A moved set or a blocked walk leaves those clothes
+intact. The history shows the change where and when it happens.
+
+An heir beside a keepsake still has first refusal. A change of clothes
+earns no job training. Earlier orders retain their numbers. A new request
+or a different choice of work can change the course of a continued game.
+See `new_clothes_are_put_on_where_the_set_lies` in `legend.rs`.
 
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 

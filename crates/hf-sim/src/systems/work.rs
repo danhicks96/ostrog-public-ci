@@ -150,7 +150,9 @@ pub fn run(w: &mut World, i: usize) -> bool {
     // A minute at a work order counts toward its kind of work (duties.rs, #454).
     if tick.is_multiple_of(crate::time::TICKS_PER_MINUTE) {
         let kind = w.designations[dix].kind;
-        crate::duties::worked(w, i, kind);
+        if !matches!(kind, DesignationKind::TakeUp(_)) {
+            crate::duties::worked(w, i, kind);
+        }
     }
     match step {
         Step::GoTo { to, adjacent: _ } => {
@@ -221,12 +223,29 @@ pub fn run(w: &mut World, i: usize) -> bool {
             }
             let a = &w.agents[i];
             if a.pos == to {
+                if let DesignationKind::TakeUp(id) = w.designations[dix].kind {
+                    // Arrival, not the morning request, is the point of exchange.
+                    // Changing clothes gives no job training or production credit.
+                    w.designations[dix].done = true;
+                    if w.designations[dix].owner != Some(who)
+                        || w.designations[dix].pos != to
+                        || w.reservations.holder(crate::work::ResKey::Item(id)) != Some(who)
+                        || !super::life::change_clothes(w, i, id)
+                    {
+                        return abort(w, i, "the site or need has changed");
+                    }
+                    crate::intent::complete(w, i);
+                    return finish(w, i);
+                }
                 advance(w, i);
             } else if a.path_blocked {
                 return abort(w, i, "path blocked");
             } else if a.path.is_empty() && !a.is_moving() {
                 // Not yet routed, or arrived somewhere else.
                 if near3(a.pos, to) && !w.grid.walkable(to) {
+                    if matches!(w.designations[dix].kind, DesignationKind::TakeUp(_)) {
+                        return abort(w, i, "path blocked");
+                    }
                     advance(w, i);
                 } else if !w.path_agent_to(i, to) {
                     if std::env::var("HF_TRACE_REACH").is_ok() {
@@ -1168,6 +1187,7 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Cook => Skill::Cooking,
         DesignationKind::Craft(id) => crate::work::recipes::recipe(id).skill,
         DesignationKind::Tend(_) | DesignationKind::TakeLimb(_) => Skill::Cooking,
+        DesignationKind::TakeUp(_) => Skill::Hauling,
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
         }
@@ -1269,6 +1289,9 @@ fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
     if let Some(did) = did {
         crate::debuglog::work(w, i, did, "failed", reason);
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
+            if matches!(d.kind, DesignationKind::TakeUp(_)) {
+                d.done = true;
+            }
             // One person's bad route or stale memory need not discourage
             // everybody. The person still remembers the setback.
             if !w.policy.learning || d.owner == Some(who) {
@@ -2618,6 +2641,8 @@ fn apply_effect(
                 }
             }
         }
+        // TakeUp finishes at the destination without a productive work step.
+        DesignationKind::TakeUp(_) => return false,
         DesignationKind::Haul | DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_) => {}
     }
     if uses_tool(d.kind) && w.agents[i].tool.is_some() {

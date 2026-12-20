@@ -3821,6 +3821,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::MendTool(_) => (times::MEND, vec![]),
         DesignationKind::Mend(_) => (times::MEND, vec![(ItemKind::Plank, 1)]),
         DesignationKind::Sweep(_) => (times::SWEEP, vec![]),
+        DesignationKind::TakeUp(_) => (1, vec![]),
         // #274: harder rock takes longer to cut (`MaterialDef::hardness`, 1.0 the base).
         DesignationKind::Mine => (crate::tiers::cut(w, pos, times::MINE), vec![]),
         DesignationKind::DigStairs => (crate::tiers::cut(w, pos, times::DIG_STAIRS), vec![]),

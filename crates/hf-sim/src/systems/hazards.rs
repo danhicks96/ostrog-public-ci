@@ -312,6 +312,11 @@ impl World {
             if a.fey.as_ref().is_some_and(|f| f.work == d.id) {
                 return true;
             }
+            // The morning request holds no supplies until the walk begins, and waits
+            // through meals and sleep on later mornings too (life::take_up_still_valid).
+            if matches!(d.kind, crate::work::DesignationKind::TakeUp(_)) {
+                return crate::systems::life::take_up_still_valid(self, d);
+            }
             // A personal build often needs several separate delivery plans.
             // Retain progress through meals and sleep, but never after departure.
             if self.policy.projects && crate::initiative::is_project(d) {
