@@ -1945,21 +1945,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deity.rs:85 | sickness |
 | deity.rs:86 | the herds |
 | deity.rs:87 | the wolves |
-| deity.rs:147 | Aun |
-| deity.rs:148 | who keeps the balance |
-| deity.rs:152 | Hask |
-| deity.rs:153 | who tests the strong |
-| deity.rs:157 | Mirre |
-| deity.rs:158 | who is amused |
-| deity.rs:168 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
-| deity.rs:172 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
-| deity.rs:176 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
-| deity.rs:205 | fight |
-| deity.rs:205 | killed |
-| deity.rs:205 | stranger |
-| deity.rs:373 | for the killing of {dead}, by {}'s will |
-| deity.rs:403 | the region |
-| deity.rs:410 | a far place |
+| deity.rs:151 | Aun |
+| deity.rs:152 | who keeps the balance |
+| deity.rs:156 | Hask |
+| deity.rs:157 | who tests the strong |
+| deity.rs:161 | Mirre |
+| deity.rs:162 | who is amused |
+| deity.rs:172 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
+| deity.rs:176 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
+| deity.rs:180 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
+| deity.rs:209 | fight |
+| deity.rs:209 | killed |
+| deity.rs:209 | stranger |
+| deity.rs:377 | for the killing of {dead}, by {}'s will |
+| deity.rs:409 | the region |
+| deity.rs:416 | a far place |
 | delving.rs:67 | iron and copper for the smelter |
 | delving.rs:68 | tin to make bronze |
 | delving.rs:69 | silver or gold to set a gem in |

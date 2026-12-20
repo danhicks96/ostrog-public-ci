@@ -409,6 +409,78 @@ fn mirre_answers(w: &mut World) -> (Lever, Scope, f32, u64) {
     )
 }
 
+/// OST-168 (#83): Mirre turns a neighbour's luck in turn. A hungry site it has not leaned on for
+/// ten days is answered the other way from last time (the first time, up), so a place fattened
+/// one year and starved the next is a pattern that can be noticed. Staged: the nearest inhabited
+/// site hungry every day. Mirre leans its harvest up; the same site still hungry twelve days
+/// later is leaned down; four days after that, nothing.
+#[test]
+fn mirre_turns_a_neighbours_luck_in_turn() {
+    let mut w = opened(5, Engine::Whimsical);
+    run(&mut w, 4, &mut Vec::new());
+    let id = w
+        .overworld
+        .sites
+        .iter()
+        .filter(|s| s.people > 0)
+        .min_by_key(|s| (s.days, s.id))
+        .unwrap()
+        .id;
+    let answers = |w: &World| -> Vec<(u64, f32)> {
+        let mut a: Vec<(u64, f32)> = w
+            .deity_answers
+            .iter()
+            .filter(|a| {
+                a.trigger == Trigger::SiteHunger
+                    && a.scope == Scope::Site(id)
+                    && a.lever == Lever::Harvest
+            })
+            .map(|a| (a.from, a.strength))
+            .collect();
+        a.sort_by_key(|x| x.0);
+        a
+    };
+    // A day at a time, keeping the site hungry, until it has been answered `n` times.
+    let hungry_until = |w: &mut World, n: usize, limit: u64| {
+        for _ in 0..limit {
+            let s = w.overworld.sites.iter_mut().find(|s| s.id == id).unwrap();
+            s.food = -(s.people as f32) * 4.0;
+            s.hungry_days = 3;
+            run(w, 1, &mut Vec::new());
+            if answers(w).len() >= n {
+                return;
+            }
+        }
+    };
+    hungry_until(&mut w, 1, 12);
+    let first = answers(&w);
+    assert_eq!(first.len(), 1, "the hungry site is answered: {first:?}");
+    assert!(
+        first[0].1 > 1.0,
+        "the first answer leans the harvest up: {first:?}"
+    );
+
+    hungry_until(&mut w, 2, 16);
+    let both = answers(&w);
+    assert_eq!(both.len(), 2, "a hungry site is answered again: {both:?}");
+    assert!(
+        both[1].1 < 1.0,
+        "and the second leans the harvest down: {both:?}"
+    );
+    let gap = (both[1].0 - both[0].0) / TICKS_PER_DAY;
+    assert!(
+        (10..=12).contains(&gap),
+        "ten days or more apart, not long after: {gap}"
+    );
+
+    hungry_until(&mut w, 3, 4);
+    assert_eq!(
+        answers(&w).len(),
+        2,
+        "four days after an answer there is none"
+    );
+}
+
 #[test]
 fn mirre_leans_what_has_not_been_felt_lately() {
     // Winter, a long quiet, the cold leaned three days ago and nobody ill: neither the cold

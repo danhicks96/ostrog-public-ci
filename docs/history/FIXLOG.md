@@ -39,6 +39,35 @@ New test: two deaths held by the whole circle, four evenings at the hearth;
 one rest day stands, and none of the other proposals is left open. It showed
 the second rest day on the second evening before the change.
 
+## 2026-12-19 — Mirre turns a neighbour's luck in turn (OST-168, #83, D171)
+
+Mirre answered a neighbour's hunger or full stores on a 3-in-10 roll, with a harvest strength
+drawn from 0.4 to 1.6 and 3 to 9 days. A hungry neighbour was as likely to be fed as starved and
+nothing about the site decided which, so nobody could notice a pattern. Mirre now answers a far
+site it has not leaned on for ten days, and leans the other way from its last answer there: up
+(1.4) after a down, down (0.6) after an up; the first time, up on a hungry site and down on a
+full one; for six days. `deity::Watch` gains `mirre_sites: Vec<(u32, u64, bool)>` (site, tick of
+the answer, whether it leaned up), appended with a serde default and skipped when empty, so old
+saves load and a world with no answers saves as before. The arm reads no random stream: the
+roll and the two range draws are gone, so later draws in a Whimsical world shift. Aun and Hask
+are unchanged.
+
+Measured: seed 5, Whimsical, opening world, autoplan, 700 days; harvest answers over far sites
+on hunger or full stores.
+
+| | answers | up | down | at one site, answers that turn the other way | shortest gap |
+|---|---|---|---|---|---|
+| before | 85 | 39 | 46 | 43 of 81 (Graeskaa 22/36, Naraerd 10/16, Askae 11/27, Easmor 0/2) | 6 days |
+| after | 140 | 71 | 69 | 137 of 137 (Graeskaa 68/68, Askae 62/62, Naraerd 7/7) | 10 days |
+
+Mirre answers about 1.6 times as often here, because a site is answered whenever it is hungry or
+full and ten days have passed, not on one roll in three.
+
+Guard: `tests/pacing.rs::mirre_turns_a_neighbours_luck_in_turn` (a hungry site staged each day:
+first answer up, the second ten to twelve days later down, no third within four days). On the old
+rule it fails on the second answer (strength 1.007, not below 1). The other seven `pacing` tests
+and `engine`, `resettle`, `species`, `sharing` and `setup` pass.
+
 ## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
 
 A figure made in a fey mood and kept in its maker's hands was marked a
