@@ -19,6 +19,24 @@
   rule the mourner chose the fellow griever 13 times to 3).
 - This changes whom a grieving person talks with, and so who comforts whom, in every world with
   a death: mourners who never heard of a neighbour's loss no longer seek them out.
+## 2026-12-20 — Raiders go where the telling put a held figure and do not follow its maker (OST-385, part of #281)
+
+- Symptom: a band that had heard of a figure in its maker's hands looked for it on them
+  wherever they had gone since, so word that put the figure at one spot led raiders to a person
+  who had walked elsewhere. Nobody tells a band where a person is now.
+- Cause: the repair that let raiders still come for a held figure read the keeper's live tile
+  (`holder_pos`) for the target check, the walk and the take, and for the shelter test on the
+  telling.
+- Fix: the telling stays where it put the figure (`heard_of` still writes the keeper's tile at the
+  time). Raiders walk to that tile; the figure is there while its keeper stands within
+  `HELD_NEAR` (2 tiles) of it, a person moving about their own place, and is taken only then.
+  If the keeper has gone, the raiders find nothing and give the telling up, as for a thing on the
+  ground that was moved. The shelter test uses the told tile again.
+- Guard tests: `qa_1020_medium::raiders_do_not_follow_a_figures_maker_about` (the maker goes
+  nine tiles off and stays; the raiders set out for the telling, find nothing, give it up, and
+  the figure stays in the maker's hands; with live tracking they took it) and
+  `raiders_come_for_a_renowned_figure_held_by_its_maker`, which now keeps the maker asleep at the
+  told tile so nobody catches the raid (an awake maker there fights the raider first).
 
 ## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
 
