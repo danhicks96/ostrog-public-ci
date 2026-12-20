@@ -270,7 +270,7 @@ pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
 /// Whether `k` is kin of the dead `d` (OST-228): their partner, a parent, a child, a brother or
 /// a sister, as `feuds::kin` counts kin. A death frees the partner's own `partner`, so a partner
 /// is also one who lost `d` to death (`former`).
-fn kin_of(d: &crate::agents::Agent, k: &crate::agents::Agent) -> bool {
+pub(crate) fn kin_of(d: &crate::agents::Agent, k: &crate::agents::Agent) -> bool {
     d.partner == Some(k.id)
         || k.partner == Some(d.id)
         || k.former
@@ -289,6 +289,29 @@ fn kin_of(d: &crate::agents::Agent, k: &crate::agents::Agent) -> bool {
 /// what they came to know by laying the dead to rest (`laid`), not what they were told in talk.
 fn carried(x: &Account) -> bool {
     x.how == How::Saw || (x.how == How::Told && x.teller.is_none())
+}
+
+/// Whether `a` knows that `o` has lost someone they themselves mourn (OST-251): `a` grieves a
+/// person whose death they saw or were told of (an account of it, however it came to them), and
+/// `o` was that person's kin. What `a` knows is the death and who the dead's own people were, not
+/// what `o` feels, so a neighbour who also grieves but whose loss `a` never heard of is not known
+/// to share it.
+pub fn knows_fellow_mourner(w: &World, a: &crate::agents::Agent, o: AgentId) -> bool {
+    let Some(other) = w.agents.iter().find(|x| x.id == o) else {
+        return false;
+    };
+    a.accounts.iter().any(|x| {
+        matches!(x.how, How::Saw | How::Told)
+            && x.of.is_some_and(|dead| {
+                a.feelings
+                    .toward(crate::mind::feelings::FeelingKind::Grief, dead)
+                    > 0.0
+                    && w.agents
+                        .iter()
+                        .find(|d| d.id == dead)
+                        .is_some_and(|d| kin_of(d, other))
+            })
+    })
 }
 
 /// The account of a death `t` saw within `NEWS_WITHIN` that `l`, kin of the dead, has not

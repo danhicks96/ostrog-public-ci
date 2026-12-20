@@ -1445,18 +1445,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:203 | who carried the load |
 | accounts.rs:204 | who minded the animals |
 | accounts.rs:213 | someone |
-| accounts.rs:538 | {}, {phrase} |
-| accounts.rs:623 | someone |
-| accounts.rs:662 | someone |
-| accounts.rs:664 | saw it |
-| accounts.rs:665 | told by {} |
-| accounts.rs:666 | told |
-| accounts.rs:667 | read from a grave |
-| accounts.rs:669 | {} ({how}) |
-| accounts.rs:686 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:694 | someone |
-| accounts.rs:704 | {} and {} more |
-| accounts.rs:708 |  Said: {words} ({by}). |
+| accounts.rs:561 | {}, {phrase} |
+| accounts.rs:646 | someone |
+| accounts.rs:685 | someone |
+| accounts.rs:687 | saw it |
+| accounts.rs:688 | told by {} |
+| accounts.rs:689 | told |
+| accounts.rs:690 | read from a grave |
+| accounts.rs:692 | {} ({how}) |
+| accounts.rs:709 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:717 | someone |
+| accounts.rs:727 | {} and {} more |
+| accounts.rs:731 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |

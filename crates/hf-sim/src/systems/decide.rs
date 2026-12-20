@@ -2728,21 +2728,21 @@ fn choose(
             f.of(F::Shame),
         ]
     };
+    // What the mourner can know of another's grief, not what that person feels (they cannot
+    // read it): they think well of them, or saw or were told of the death of someone they
+    // both lost (`accounts::knows_fellow_mourner`).
     let shares_grief = |o: crate::ids::AgentId| {
-        a.opinion_of(o) > 0.6
-            || w.agents
-                .iter()
-                .find(|x| x.id == o)
-                .is_some_and(|x| a.feelings.grieves_with(&x.feelings))
+        a.opinion_of(o) > 0.6 || crate::accounts::knows_fellow_mourner(w, a, o)
     };
     let lean = |g: &Goal| -> f32 {
         let [fear, grief, anger, joy, awe, shame] = feels;
         let m = match g {
             Goal::Flee { .. } => 1.0 + 0.4 * fear,
             Goal::Confront { .. } | Goal::Avenge { .. } => 1.0 + 0.4 * anger - 0.3 * fear,
-            // OST-251: grief is shared. A mourner is drawn to one who grieves the same dead, or
-            // whom they think well of (opinion over 0.6), where grief otherwise quietens every
-            // talk alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
+            // OST-251: grief is shared. A mourner is drawn to one they know lost the same dead
+            // (they saw or were told of the death, and the other was the dead's kin), or whom
+            // they think well of (opinion over 0.6), where grief otherwise quietens every talk
+            // alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
             Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => {
                 1.0 + 0.3 * joy + 0.6 * grief - 0.3 * shame
             }
