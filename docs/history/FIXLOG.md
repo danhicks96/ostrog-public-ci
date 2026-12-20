@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
+
+- Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped
+  band the moment anyone had glanced at it, wherever they stood in the valley and whether or not
+  they had seen any of the strangers; they walked to the camp's true position.
+- Cause: `consider_bands` in `decide.rs` gated `Goal::Welcome` on the band-wide `sighted` flag
+  and the camp's true tile. The confront arm beside it already asked for a member the person
+  sees now or remembers (#173).
+- Fix: one helper, `known_band_member`, used by both arms: the nearest member of the band that
+  the person sees, or remembers at a place within reach (40 for confronting, 45 for welcoming).
+  The welcome walks to where that member is known to be.
+- Guard test: `autonomy_choices::nobody_goes_out_to_a_camp_they_have_not_seen` (a camp 32 tiles
+  off, flagged sighted by someone else, with nothing known of it: no welcome among the options;
+  on the old rule it was offered). Controls in the same test: a remembered member and a member
+  in sight are offered.
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
 - Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's

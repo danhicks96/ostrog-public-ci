@@ -2,14 +2,18 @@
 use hf_sim::{
     agents::Species,
     body::Illness,
-    ids::{ItemId, TilePos},
+    ids::{EventId, ItemId, TilePos},
     items::{ItemKind, ItemPlace},
-    mind::{Activity, Dispositions, Known},
+    mind::{
+        beliefs::{Source, Topic},
+        Activity, Dispositions, Known,
+    },
     plants::{Plant, PlantKind},
     policy::DecisionPolicy,
     society::Role,
     structures::StructureKind,
     systems::{act, decide, movement},
+    threat::{Band, BandState},
     time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR},
     why::Cycle,
     work::DesignationKind,
@@ -1031,4 +1035,83 @@ fn a_contact_line_keeps_the_heard_origin_and_expires() {
         (Channel::Hearing, at(30), at(34))
     );
     assert_eq!(trace.rays(id, w.meta.tick + 101).count(), 0);
+}
+
+/// A settler who holds that strangers are to be welcomed, with a strangers' band camped `gap`
+/// tiles east of them. Someone else has already glanced at the camp, so the band carries its
+/// `sighted` flag; the settler themselves has not been shown the band.
+fn camp_beyond_sight(gap: i32) -> (World, hf_sim::ids::AgentId) {
+    let mut w = meadow();
+    let home = w.found_community(at(30));
+    w.agents[0].community = Some(home);
+    w.agents[0]
+        .beliefs
+        .hold(Topic::Strangers, -0.8, 0.9, Source::Event(EventId(3)), 0);
+    let camp = at(30 + gap);
+    let stranger = w.spawn_agent(Species::Person, camp);
+    w.agents.last_mut().unwrap().band = Some(1);
+    let tick = w.meta.tick;
+    w.bands.push(Band {
+        id: 1,
+        site: 0,
+        site_name: "the test band".into(),
+        members: vec![stranger],
+        size: 1,
+        camp,
+        state: BandState::Camped(tick),
+        formed: tick,
+        want: 6,
+        taken: 0,
+        lost: 0,
+        sighted: true,
+        welcomed: false,
+        pursuits: vec![],
+        raiders: vec![],
+        envoys: vec![],
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: vec![],
+        host: false,
+        captives: vec![],
+        heard: vec![],
+    });
+    (w, stranger)
+}
+
+fn offers_welcome(c: &Cycle) -> bool {
+    c.options.iter().any(|o| o.cycle == "welcome")
+}
+
+/// Someone else glancing at a camp is not the settler's own knowledge: a person who has seen
+/// none of the strangers and holds no memory of where they are has nowhere to walk out to, so
+/// going out to them is not among their choices (D180). Control: the
+/// same camp, once they have seen a member, is offered, and so is one they remember.
+#[test]
+fn nobody_goes_out_to_a_camp_they_have_not_seen() {
+    let (mut w, _) = camp_beyond_sight(32);
+    assert!(
+        !hf_sim::mind::perception::can_see(&w.grid, w.agents[0].pos, at(62)),
+        "the camp is out of sight"
+    );
+    let c = choose(&mut w);
+    assert!(
+        !offers_welcome(&c),
+        "went out to a camp they know nothing of: {c:#?}"
+    );
+
+    // Control 1: they remember a member being there.
+    let (mut w, stranger) = camp_beyond_sight(32);
+    let tick = w.meta.tick;
+    w.agents[0]
+        .knowledge
+        .note(Known::Agent(stranger), at(62), tick, 0);
+    let c = choose(&mut w);
+    assert!(offers_welcome(&c), "a remembered camp is offered: {c:#?}");
+
+    // Control 2: a member within sight.
+    let (mut w, _) = camp_beyond_sight(10);
+    let c = choose(&mut w);
+    assert!(offers_welcome(&c), "a camp in view is offered: {c:#?}");
 }

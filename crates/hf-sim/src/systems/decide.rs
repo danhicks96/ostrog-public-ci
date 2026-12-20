@@ -1814,37 +1814,48 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
             consider(1.6 * hostile, Goal::Confront(x.id, x.pos));
         } else if b.taken > 0 && !b.welcomed && a.beliefs.lean(Topic::Violence) > 0.15 {
             // They have taken from us: someone who believes force settles it goes after one
-            // they themselves know of — in sight now, or where they remember them being; the
-            // band-level `sighted` flag is anyone's glance, not theirs, and the true position
-            // is nobody's knowledge (#173; FIXLOG 2026-10-28 fix-173-pursuit-sight).
-            if let Some((id, at)) = b
-                .members
-                .iter()
-                .filter_map(|m| {
-                    let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
-                    let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
-                        x.pos
-                    } else {
-                        a.knowledge.get(Known::Agent(*m))?.pos
-                    };
-                    (at.dist(me) <= 40).then_some((x.id, at))
-                })
-                .min_by_key(|(_, at)| at.dist(me))
-            {
+            // they themselves know of (see `known_band_member`).
+            if let Some((id, at)) = known_band_member(w, a, me, b, 40) {
                 consider(0.9 * hostile, Goal::Confront(id, at));
             }
         }
-        if !b.welcomed
-            && !b.envoys.contains(&a.id)
-            && a.beliefs.lean(Topic::Strangers) < -0.1
-            && me.dist(b.camp) <= 45
-        {
-            // "Strangers are welcome" and "in hunger you share" are the negative stances.
-            let kind =
-                a.beliefs.weight(Topic::Strangers, -1.0) * a.beliefs.weight(Topic::Hunger, -1.0);
-            consider(0.75 * kind, Goal::Welcome(b.id, b.camp));
+        // Going out to the strangers takes knowing where they are: a member in sight now or
+        // remembered, as with confronting. The band's `sighted` flag is anyone's glance, so a
+        // person who has seen none of them has nothing to walk out to.
+        if !b.welcomed && !b.envoys.contains(&a.id) && a.beliefs.lean(Topic::Strangers) < -0.1 {
+            if let Some((_, at)) = known_band_member(w, a, me, b, 45) {
+                // "Strangers are welcome" and "in hunger you share" are the negative stances.
+                let kind = a.beliefs.weight(Topic::Strangers, -1.0)
+                    * a.beliefs.weight(Topic::Hunger, -1.0);
+                consider(0.75 * kind, Goal::Welcome(b.id, at));
+            }
         }
     }
+}
+
+/// The nearest member of band `b` that `a` themselves know of within `reach` tiles: one in sight
+/// now, or where they remember them being. The band-level `sighted` flag is anyone's glance, not
+/// theirs, and a member's true position is nobody's knowledge (#173; FIXLOG 2026-10-28
+/// fix-173-pursuit-sight).
+fn known_band_member(
+    w: &World,
+    a: &crate::agents::Agent,
+    me: TilePos,
+    b: &crate::threat::Band,
+    reach: i32,
+) -> Option<(AgentId, TilePos)> {
+    b.members
+        .iter()
+        .filter_map(|m| {
+            let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
+            let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
+                x.pos
+            } else {
+                a.knowledge.get(Known::Agent(*m))?.pos
+            };
+            (at.dist(me) <= reach).then_some((x.id, at))
+        })
+        .min_by_key(|(_, at)| at.dist(me))
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
