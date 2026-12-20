@@ -102,10 +102,19 @@ fn grief_changes_a_week() {
     w.agents[ia].partner = Some(b);
     w.agents[ib].partner = Some(a);
     // A week of ordinary life, sampled hourly, then the loss, then another week.
+    // This meadow's water is at the edge of the map, and with personal mornings the partner can
+    // walk off it looking for a drink before the week is out, leaving no one to lose. Keep the
+    // party watered, in both weeks alike, so the one difference between them is the loss.
+    let water = |w: &mut World| {
+        for a in &mut w.agents {
+            a.needs.thirst = a.needs.thirst.max(0.9);
+        }
+    };
     let sample = |w: &mut World| -> f32 {
         let mut sum = 0.0;
         for _ in 0..24 * 7 {
             w.run(TICKS_PER_HOUR);
+            water(w);
             sum += w.agents[ia].mood;
         }
         sum / (24.0 * 7.0)
@@ -122,6 +131,7 @@ fn grief_changes_a_week() {
     for _ in 0..7 {
         for _ in 0..24 {
             w.run(TICKS_PER_HOUR);
+            water(&mut w);
             sum += w.agents[ia].mood;
         }
         if w.agents[ia].thoughts.has(ThoughtKind::LostSomeone) {

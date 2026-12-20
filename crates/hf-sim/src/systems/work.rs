@@ -150,7 +150,9 @@ pub fn run(w: &mut World, i: usize) -> bool {
     // A minute at a work order counts toward its kind of work (duties.rs, #454).
     if tick.is_multiple_of(crate::time::TICKS_PER_MINUTE) {
         let kind = w.designations[dix].kind;
-        crate::duties::worked(w, i, kind);
+        if !matches!(kind, DesignationKind::TakeUp(_)) {
+            crate::duties::worked(w, i, kind);
+        }
     }
     match step {
         Step::GoTo { to, adjacent: _ } => {
@@ -221,12 +223,29 @@ pub fn run(w: &mut World, i: usize) -> bool {
             }
             let a = &w.agents[i];
             if a.pos == to {
+                if let DesignationKind::TakeUp(id) = w.designations[dix].kind {
+                    // Arrival, not the morning request, is the point of exchange.
+                    // Changing clothes gives no job training or production credit.
+                    w.designations[dix].done = true;
+                    if w.designations[dix].owner != Some(who)
+                        || w.designations[dix].pos != to
+                        || w.reservations.holder(crate::work::ResKey::Item(id)) != Some(who)
+                        || !super::life::change_clothes(w, i, id)
+                    {
+                        return abort(w, i, "the site or need has changed");
+                    }
+                    crate::intent::complete(w, i);
+                    return finish(w, i);
+                }
                 advance(w, i);
             } else if a.path_blocked {
                 return abort(w, i, "path blocked");
             } else if a.path.is_empty() && !a.is_moving() {
                 // Not yet routed, or arrived somewhere else.
                 if near3(a.pos, to) && !w.grid.walkable(to) {
+                    if matches!(w.designations[dix].kind, DesignationKind::TakeUp(_)) {
+                        return abort(w, i, "path blocked");
+                    }
                     advance(w, i);
                 } else if !w.path_agent_to(i, to) {
                     if std::env::var("HF_TRACE_REACH").is_ok() {
@@ -318,6 +337,19 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 }
             }
             let take = count.min(w.items[ix].count);
+            if matches!(
+                w.designations[dix].kind,
+                DesignationKind::Cook | DesignationKind::Craft(crate::work::recipes::ALE)
+            ) {
+                let it = &w.items[ix];
+                if let ItemPlace::Ground(at) = it.place {
+                    if super::plants::spare_seed(w, at, it.id, it.kind, it.material, Some(who))
+                        < take
+                    {
+                        return finish_failure(w, i, "the field needs the remaining seed");
+                    }
+                }
+            }
             if take == w.items[ix].count {
                 w.items[ix].place = ItemPlace::Carried(who);
                 // Taken out of the house it was stowed in, it is no longer kept (OST-378).
@@ -670,6 +702,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     }))
             {
                 return finish_failure(w, i, "no workbench for splitting wood");
+            }
+
+            if w.designations[dix].kind == DesignationKind::Sow
+                && (here.z != dpos.z
+                    || w.plants.iter().any(|p| p.alive && p.pos == dpos)
+                    || w.reservations.holder(crate::work::ResKey::Plant(dpos)) != Some(who)
+                    || carried_seed(w, i, dpos).is_none())
+            {
+                return abort(w, i, "the field or seed has changed");
             }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
@@ -1146,6 +1187,7 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Cook => Skill::Cooking,
         DesignationKind::Craft(id) => crate::work::recipes::recipe(id).skill,
         DesignationKind::Tend(_) | DesignationKind::TakeLimb(_) => Skill::Cooking,
+        DesignationKind::TakeUp(_) => Skill::Hauling,
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
         }
@@ -1160,17 +1202,29 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
 // Older split plans may identify only the original stack. If the cook cannot
 // prove custody of the planned item, leave their other food alone and replan.
 fn carried_ingredient(w: &World, i: usize) -> Option<usize> {
-    let cook = &w.agents[i];
-    let Activity::Working { plan } = &cook.activity else {
+    carried_pickup(w, i).filter(|&ix| w.items[ix].kind.is_cookable())
+}
+
+fn carried_seed(w: &World, i: usize, pos: crate::ids::TilePos) -> Option<usize> {
+    let (kind, want) = crate::work::planner::seed_for(w, pos)?;
+    carried_pickup(w, i).filter(|&ix| {
+        let it = &w.items[ix];
+        it.kind == kind && it.count == 1 && want.is_none_or(|m| m == it.material)
+    })
+}
+
+fn carried_pickup(w: &World, i: usize) -> Option<usize> {
+    let worker = &w.agents[i];
+    let Activity::Working { plan } = &worker.activity else {
         return None;
     };
     let selected = plan.steps.iter().find_map(|step| match step {
         Step::PickUp { item, .. } => Some(*item),
         _ => None,
     })?;
-    w.items.iter().position(|it| {
-        it.id == selected && it.place == ItemPlace::Carried(cook.id) && it.kind.is_cookable()
-    })
+    w.items
+        .iter()
+        .position(|it| it.id == selected && it.place == ItemPlace::Carried(worker.id))
 }
 
 fn advance(w: &mut World, i: usize) {
@@ -1235,6 +1289,9 @@ fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
     if let Some(did) = did {
         crate::debuglog::work(w, i, did, "failed", reason);
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
+            if matches!(d.kind, DesignationKind::TakeUp(_)) {
+                d.done = true;
+            }
             // One person's bad route or stale memory need not discourage
             // everybody. The person still remembers the setback.
             if !w.policy.learning || d.owner == Some(who) {
@@ -1961,18 +2018,24 @@ fn apply_effect(
             }
         }
         DesignationKind::Sow => {
-            if !w.plants.iter().any(|p| p.pos == pos && p.alive) {
-                let below = pos.offset(0, 0, -1);
-                let mut t = w.grid.get(below);
-                if t.shape == Shape::Wall {
-                    t.material = Material::SOIL;
-                    w.grid.set(below, t);
-                }
-                let variant = (pos.x * 31 + pos.y * 17) as u32;
-                // The crop that suits this ground (#286).
-                let crop = crate::systems::plants::crop_for(w, pos);
-                w.plants.push(Plant::new(pos, crop, 0.02, variant));
+            let Some(seed) = carried_seed(w, i, pos) else {
+                return false;
+            };
+            if w.plants.iter().any(|p| p.pos == pos && p.alive)
+                || !w.consume_item(w.items[seed].id, 1, "sown")
+            {
+                return false;
             }
+            let below = pos.offset(0, 0, -1);
+            let mut t = w.grid.get(below);
+            if t.shape == Shape::Wall {
+                t.material = Material::SOIL;
+                w.grid.set(below, t);
+            }
+            let variant = (pos.x * 31 + pos.y * 17) as u32;
+            // The crop that suits this ground (#286).
+            let crop = crate::systems::plants::crop_for(w, pos);
+            w.plants.push(Plant::new(pos, crop, 0.02, variant));
         }
         DesignationKind::Engrave => {
             crate::engrave::carve(w, i, pos);
@@ -2578,6 +2641,8 @@ fn apply_effect(
                 }
             }
         }
+        // TakeUp finishes at the destination without a productive work step.
+        DesignationKind::TakeUp(_) => return false,
         DesignationKind::Haul | DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_) => {}
     }
     if uses_tool(d.kind) && w.agents[i].tool.is_some() {

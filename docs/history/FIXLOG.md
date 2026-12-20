@@ -1,5 +1,162 @@
 # Fix log
 
+## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
+
+- Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
+  feelings (`Feelings::grieves_with`), so a mourner was drawn to a neighbour whose loss they had
+  never heard of, as if they could see it.
+- Cause: `shares_grief` in `decide.rs` compared the mourner's `Grief` with the other's own
+  feelings list.
+- Fix: the arm is raised for a partner the mourner thinks well of (opinion over 0.6), or whom
+  they know lost the same dead one: the mourner grieves that person, holds an account of the
+  death (saw it, or was told of it) and the partner is the dead's kin
+  (`accounts::knows_fellow_mourner`, using `accounts::kin_of`). What the partner feels is not
+  read; `Feelings::grieves_with` is removed. `docs/design-feelings.md` section 5 says so.
+- Guard tests: `feelings::griever_seeks_one_who_also_grieves` (as before, with the mourner told
+  of the death in talk and the fellow griever the dead's child) and the new
+  `feelings::a_mourner_who_knows_nothing_of_the_neighbours_grief_is_not_drawn_to_it` (the same
+  scene with no account: no preference between two neighbours they like the same; on the old
+  rule the mourner chose the fellow griever 13 times to 3).
+- This changes whom a grieving person talks with, and so who comforts whom, in every world with
+  a death: mourners who never heard of a neighbour's loss no longer seek them out.
+## 2026-12-20 — Raiders go where the telling put a held figure and do not follow its maker (OST-385, part of #281)
+
+- Symptom: a band that had heard of a figure in its maker's hands looked for it on them
+  wherever they had gone since, so word that put the figure at one spot led raiders to a person
+  who had walked elsewhere. Nobody tells a band where a person is now.
+- Cause: the repair that let raiders still come for a held figure read the keeper's live tile
+  (`holder_pos`) for the target check, the walk and the take, and for the shelter test on the
+  telling.
+- Fix: the telling stays where it put the figure (`heard_of` still writes the keeper's tile at the
+  time). Raiders walk to that tile; the figure is there while its keeper stands within
+  `HELD_NEAR` (2 tiles) of it, a person moving about their own place, and is taken only then.
+  If the keeper has gone, the raiders find nothing and give the telling up, as for a thing on the
+  ground that was moved. The shelter test uses the told tile again.
+- Guard tests: `qa_1020_medium::raiders_do_not_follow_a_figures_maker_about` (the maker goes
+  nine tiles off and stays; the raiders set out for the telling, find nothing, give it up, and
+  the figure stays in the maker's hands; with live tracking they took it) and
+  `raiders_come_for_a_renowned_figure_held_by_its_maker`, which now keeps the maker asleep at the
+  told tile so nobody catches the raid (an awake maker there fights the raider first).
+## 2026-12-20 — A keeper's treasure notes when it was set down on every path (OST-387, part of #286)
+
+D169 holds a living keeper's treasure off the store for three days from `Story::set_down`, and
+`legend::held_back_since` falls back to the day the keeper took it up when `set_down` is 0.
+Only the heir's old-tool drop in `legend::step` stamped it. Every other place that puts what a
+person carries on the ground left it 0: a lone traveller leaving on a journey (`journeys::step`),
+a caravan setting out (`expedition::forming`), a break (`strain::step`), leaving work
+(`decide::leave_work`), being carried off or taken (`siege::carry_off`, `societies::take`,
+`taken.rs`), a raider put down (`threat.rs`, twice) and a death (`life::die_at`). The hold then
+ran from the day the keeper first took the thing up, which for an old keepsake was long past, so
+the haulers could take it the day its keeper left.
+
+`legend::lay_down(item, at, tick)` now puts a thing on the ground and notes the tick on its
+story, and each of those paths calls it. Guard: `journeys::a_treasure_left_behind_by_a_lone_traveller_notes_when`
+(a cherished jewel carried by a solitary person who goes off alone is on the ground where they
+stood with `set_down` equal to the departure tick; it read 0 before). No thresholds changed.
+D176 records the amendment to D169.
+## 2026-12-20 — Choices read the body's agreed pain, with the tending discount (OST-476, #196)
+
+OST-476 made the "irritable" surface trait read the body's one agreed pain (`Body::pain`, #1344)
+so four small wounds weigh as one big one, but `Agent::current_dispositions`, which weighs what
+people choose, still read `max(worst wound, illness)`, and the surface read `Body::pain_untended`,
+which left out the 30 percent a healer's tending takes off. Both now read `Agent::felt_pain`:
+`Body::pain` with tending taken off while it lasts. Because the dispositions have no clock, the
+health step now clears `tended_until` to 0 the tick it runs out and `felt_pain` reads a
+non-zero value as tended; nothing else reads it other than `> now` or `< now`. `pain_untended`
+is gone.
+
+Guards in `tests/dispositions.rs`: four 0.2 cuts weigh a talk like one 0.6 break and less than a
+graze (`many_small_wounds_weigh_the_choices_like_one_big_one`; worst-wound reading made them equal
+to the graze), and a tended body is neither irritable nor as withdrawn until the tick tending
+runs out (`tending_eases_what_shows_and_what_is_weighed_until_it_runs_out`). An illness now weighs
+its pain (half its severity) in choices rather than the whole of it; D177 records that, and that
+the care urgency in `decide.rs` still reads the worse of illness and worst wound. No threshold
+changed. The pain bands of `#1590` are to read `felt_pain` too.
+## 2026-12-20 — A siege over ends a crisis, and guests do not (OST-123, part of #40)
+
+`storyteller::observe` noted the tick a crisis ended only when a band left having taken portions
+or lost members. A band that had been let eat counted all the same when it took portions
+(`BandLeft.peaceful` was not read), and a siege ending, whether the host went home with what it
+came for (`HostSated`) or gave it up (`SiegeLifted`), counted for nothing, though it is the
+crisis OST-122's recovery rules most need to follow. Now `last_crisis_end` moves for a band that
+leaves unwelcomed having taken portions or lost members, and for any `HostSated` or
+`SiegeLifted`; a welcomed band that lost nobody moves nothing, and neither does a band that took
+nothing and lost nobody. Deaths of old age still count toward nothing, and `last_crisis_end` is
+still not read, so no behaviour changes. Guard: `storyteller::guests_end_no_crisis_but_a_siege_over_does`
+(a welcomed band that took six portions leaves it at 0; each of the four ways `siege::ended` can
+finish sets it to that tick).
+
+`qa_1026::the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster` failed on this change
+at its last check ("the shock outlasted a week"): in the pinned week of seed 7 one of the ten,
+Ulric, now leaves the valley, and a person who has left is never pruned, so they still hold the
+Arrival thought they had when they went. It is not pain: they have none (0.00 on the day they
+go; a bruise of 0.08 at its worst). Hunger, a cold wade and a night on the ground, five quarrels
+in three days and a withdrawal on day 1 lead to `Broke "walking out" because they were
+quarrelled` on day 3 and `Left` a few ticks later; on `main` nobody leaves or dies that week (the
+same check passes there with every agent counted).
+The choices differ once an illness weighs half and not all of its severity, so the same week
+runs a different course. The check now reads the living only (`!a.alive ||`), as the shock
+fading is asked of those who stay; every other line of the test and its pinned week are
+unchanged.
+
+## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
+
+`pacing::hask_presses_plenty_and_lets_go_of_the_broken` stages good health and company once
+at the start of each of its sixteen days, but the opening world's day does not start where the
+deity reads it (04:11), so people fell sick or lonely in the hours between the staging and the
+read, and each such day sent the plenty count back to zero. On `main` seed 29 reached its third
+plenty day only on day 16, the last day of the window, so any one-day change in the path of
+that valley failed the test (`#1386`, `#1590`). The staging now repeats on the four ticks up to
+the read. The assertion, the pool of seeds (3, 7, 19, 29) and the sixteen days are unchanged.
+
+Plenty days counted at the end of each day, in the same run before and after (the test stops
+at the day the pressure first appears):
+
+| Seed | Before: plenty days by day | Pressed on day | After: plenty days by day | Pressed on day |
+|---|---|---:|---|---:|
+| 3 | 1 0 0 0 0 0 0 0 1 2 3 | 11 | 1 0 0 0 0 0 0 0 1 2 3 | 11 |
+| 7 | 0 0 0 0 1 2 3 | 7 | 0 0 0 0 0 1 2 3 | 8 |
+| 19 | 0 0 0 0 0 1 2 3 | 8 | 0 0 0 0 0 0 1 2 3 | 9 |
+| 29 | 1 0 0 0 0 0 1 2 0 0 1 2 0 1 2 3 | 16 | 1 0 0 0 0 0 0 1 2 3 | 10 |
+
+Seed 29 now has six days in hand instead of none. The settlement is broken after the pressure
+as before, and the same test still asserts that the pressure lifts.
+## 2026-12-20 — Note the tick a crisis ended (OST-123, part of #40)
+
+- Symptom: the storyteller kept a `last_crisis_end` field that nothing ever set, so a
+  recovery rule (OST-122) had no tick to count a breather from.
+- Fix: `storyteller::observe`, which already runs each tick after `moving::observe`, sets
+  `last_crisis_end` to the tick of a `BandLeft` event whose band took portions from the
+  stores or lost members. A band that came and left with nothing taken and nobody lost
+  moves nothing. The field was already in the record and in saves; nothing reads it yet,
+  so no behaviour changes and no decision row is needed. Guard test:
+  `storyteller::a_crisis_end_is_recorded` (six portions taken, nothing taken, members lost).
+## 2026-12-20 — A colonist has a page in Legends (OST-145, part of #62)
+
+- Symptom: Legends had pages for peoples, sites, kings, wars and communities, but a colonist
+  who lived thirty years in the valley had none: nowhere named their kin or told their years
+  as one story.
+- Fix: `legends::page` takes `person:<id>`: the colonist's name, the community they live or
+  lived in, their mother, father, partner and children as links to their own pages (only
+  those the world still holds), and their years in chapters from `biography::life_chapters`
+  (OST-138), closing "Still living." while no death is recorded. A community's page now lists
+  its living and its remembered dead, each a link (60 of each at most, newest first, with a
+  count of the rest). Reads the world and the chronicle only; nothing is stored, so saves and
+  digests are unchanged. Guard test: `legends::person_page_renders_life_and_kin`.
+
+## 2026-12-19 — Keep a planting out of the pot, brew and trade (OST-872, part of #433)
+
+Set aside seed for the first plot of up to 24 tiles. A worker considers known
+reachable supplies and checks again at pickup. A sale before collection cannot
+spend the same surplus twice. A hungry person can still eat the seed.
+Trade can count seed only where a living member knows the lot and can collect it.
+
+## 2026-12-19 — Carry a real seed to the field (OST-872, part of #433)
+
+A sowing trip starts with a known available harvest item for that crop. The
+worker carries one unit and spends it only when planting. Losing it or finding
+new growth on arrival prevents planting. The seed_supply yard compares six
+sheaves against six roots on grain ground.
 ## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
 
 The daily read added a tenth of the worst community's fate stage to the
@@ -33,7 +190,7 @@ New test: two deaths held by the whole circle, four evenings at the hearth;
 one rest day stands, and none of the other proposals is left open. It showed
 the second rest day on the second evening before the change.
 
-## 2026-12-19 — Pain weighs by its band (OST-477, #197, D172)
+## 2026-12-19 — Pain weighs by its band (OST-477, #197, D178)
 
 - Symptom: a shattered leg and a 0.3 cut gave the same half-day thought, so a
   terrible wound weighed like a bruise, and treatment and tending never
@@ -54,6 +211,56 @@ the second rest day on the second evening before the change.
   worlds with fights and injuries run differently from here. A wound of 0.3 on
   skin (pain 0.18) is still felt; a 0.3 cut once dressed and tended is not.
   The bands and weights are the ones the issue proposed.
+## 2026-12-19 — Mirre turns a neighbour's luck in turn (OST-168, #83, D171)
+
+Mirre answered a neighbour's hunger or full stores on a 3-in-10 roll, with a harvest strength
+drawn from 0.4 to 1.6 and 3 to 9 days. A hungry neighbour was as likely to be fed as starved and
+nothing about the site decided which, so nobody could notice a pattern. Mirre now answers a far
+site it has not leaned on for ten days, and leans the other way from its last answer there: up
+(1.4) after a down, down (0.6) after an up; the first time, up on a hungry site and down on a
+full one; for six days. `deity::Watch` gains `mirre_sites: Vec<(u32, u64, bool)>` (site, tick of
+the answer, whether it leaned up), appended with a serde default and skipped when empty, so old
+saves load and a world with no answers saves as before. The arm reads no random stream: the
+roll and the two range draws are gone, so later draws in a Whimsical world shift. Aun and Hask
+are unchanged.
+
+Measured: seed 5, Whimsical, opening world, autoplan, 700 days; harvest answers over far sites
+on hunger or full stores.
+
+| | answers | up | down | at one site, answers that turn the other way | shortest gap |
+|---|---|---|---|---|---|
+| before | 85 | 39 | 46 | 43 of 81 (Graeskaa 22/36, Naraerd 10/16, Askae 11/27, Easmor 0/2) | 6 days |
+| after | 140 | 71 | 69 | 137 of 137 (Graeskaa 68/68, Askae 62/62, Naraerd 7/7) | 10 days |
+
+Mirre answers about 1.6 times as often here, because a site is answered whenever it is hungry or
+full and ten days have passed, not on one roll in three.
+
+Guard: `tests/pacing.rs::mirre_turns_a_neighbours_luck_in_turn` (a hungry site staged each day:
+first answer up, the second ten to twelve days later down, no third within four days). On the old
+rule it fails on the second answer (strength 1.007, not below 1). The other seven `pacing` tests
+and `engine`, `resettle`, `species`, `sharing` and `setup` pass.
+## 2026-12-19 — A mourner seeks out one who grieves the same dead (OST-251, #388, D172)
+
+- Symptom: grief only quietened every talk alike (`x (1 - 0.3 grief)`), whoever
+  the grief was about and whoever the talk was with, so a mourner chose a
+  neighbour from the flat friend score and not from the loss they shared.
+- Cause: the feelings lean on `Goal::Talk` in `decide.rs` read the mourner's own
+  grief only.
+- Fix: for a talk with someone who grieves the same dead one
+  (`Feelings::grieves_with`), or whom the mourner thinks well of (opinion over
+  0.6), the lean is `1 + 0.3 joy + 0.6 grief - 0.3 shame`, which may reach 1.6;
+  every other talk keeps `1 + 0.3 joy - 0.3 grief - 0.3 shame` inside 0.7 to 1.4.
+  `docs/design-feelings.md` section 5 names the one arm above the band. The
+  anger lean below the band (OST-252) still applies on top.
+- Guard test: `feelings::griever_seeks_one_who_also_grieves`. A mourner with two
+  neighbours they like the same, six tiles off either side, and one of them also
+  grieving the dead: over twelve hours, each hour afresh, the mourner sets out to
+  talk with the fellow griever at least twice as often as with the other, in both
+  worlds (the fellow griever met first, and met second, so that a tie cannot pass
+  for a preference). Hours when the mourner weighed only one of them are not
+  counted. With `decide.rs` unchanged the same test chooses them 7 and 9 times.
+- This changes whom a grieving person talks with, and so who comforts whom, in
+  every world with a death.
 
 ## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
 
@@ -348,6 +555,24 @@ the healer beside them and `LimbTaken` at the patient's tile.
 guard the edge cases; `a_healer_comes_from_across_the_valley_in_the_morning`
 and `tests/feuds.rs::a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming`
 now walk the cut rather than asserting it in the posting tick.
+
+## 2026-12-17 — Keep an in-flight clothes walk across meals and sleep (OST-525)
+
+- Symptom: someone walking to a remembered set of clothes could have the walk
+  cancelled at the next 05:00 sweep and a second `TakeUp` posted for the same
+  owner and set if they happened to be eating, drinking, warming up, talking or
+  asleep at that tick.
+- Cause: `life::clothes` kept an open `TakeUp` only when its owner was in
+  `Activity::Working` for that order at the exact tick of the sweep, and the
+  posting loop below it then saw no open request and posted another.
+  `World::clear_stale_undertakings` also dropped day-old requests whose owner
+  was not `Working` at its check seven ticks later.
+- Fix: share `life::take_up_still_valid` between both sweeps so a request and
+  its leases stay open while the owner is alive, present and still in rags and
+  the set is still wearable on the ground and not leased to someone else. The
+  posting loop also skips an owner who already has an open request or who
+  finished or failed a plan at that tick. Guard test:
+  `legend::an_interrupted_clothes_walk_never_duplicates_take_up`.
 
 ## 2026-12-17 — Pray over a lost shrine or relic once (OST-501, #96)
 
@@ -1207,6 +1432,79 @@ neighbour sends a band only after the new-party grace, and the deity
 answers something of the valley. A guard fails the run if any long quiet
 answers before the new party's fifth day.
 
+## 2026-12-15 — Let a rested sleeper wait for their own morning (#412)
+
+Two fed people in separate beds on seed 412 both recorded sleep ending
+at 06:00 on the third day, even with one person's rhythm two hours early.
+The wake check now uses the saved offset, rounded to the nearest tick.
+The same people get up at 04:00 and 06:00. This can change later decisions
+and the replay digest from the first different wake. Daylight, when to
+lie down, sleep need, alarms and the reasons to rise early are unchanged.
+
+The original 19:00 sleeper on seed 31 now has a rhythm about 88 minutes
+early. The night sleep guards cover that person until their own morning
+and repeat the original 06:00 check without a rhythm. In a separate save
+from before rhythms, three sleepers kept the old digest and all woke at
+06:00. See D174 and `tests/night_sleep.rs`.
+
+One time-sensitive test keeps a separate check with the old shared
+morning. On seed 6707 the untrained household still makes four seats in
+three days with the old schedule. With personal mornings both attempts
+to learn carpentry failed and the household missed that deadline. Repeat
+the furnishing check with a carpenter and personal mornings. The larger
+seating census remains open. The moving-party grain test on seed 7204
+and the plenty test in `tests/pacing.rs` are as on `main` and pass with
+personal mornings.
+
+`culture::custom_changes_behavior` on seed 92 counted rest-day work from
+five founders who had split off into a community of their own before the
+rest day was kept. A split leaves the leavers on the old community's
+`adopted_by` roll, while `rest_day_for` binds only holders in their own
+community. Count work from holders in the custom's own unlapsed community,
+matching `rest_day_for`, and guard the split case directly (the guard stages the proposal as
+`custom_changes_behavior` does, with a witness beside the death, and lets a
+second member take the day up before the split); rest-day work
+is then 0 against 14,170 on seed 92 (0 against 21,578 on seed 93).
+`alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 loses its
+survivor to an in-anger wound at hour 236 (day 9), before the day-10
+sample; on `main` (`0da550fa`) the same survivor dies at hour 272 (day
+11). Seeds 1 to 8 all keep their day-10 sample with personal mornings.
+
+The wake check was only the first reader of the night. Waking at 04:00
+still left `decide` treating 04:00 to 06:00 as night: an early riser was
+sent back to bed, counted as roofless at dusk, and barred from work,
+chores, investigations and proposals until 06:00, while a late riser's
+dusk still began at 20:00. All personal sleep, dusk, work and leisure
+readers now ask `Agent::rest_time_at`, which reads the same shifted
+window as the wake check (`choose_band`, `secured`, `choose`,
+`deliberation`, `experience::investigation`, `strain`'s daze,
+`view::waiting` and `initiative`). Daylight, night lighting and the
+hearth's evening hours stay on the shared clock. A named watcher who
+lies back down or runs below the watch bar after an early dawn no
+longer holds the 02:00–06:00 shift until 06:00: `set_watch`'s 15-minute
+retry passes the post to a rested, awake member (`able_to_watch`).
+Guarded by `personal_morning_agrees_with_decide_and_waiting`,
+`an_early_riser_watch_has_no_gap_before_six` and
+`waiting::a_waiting_order_ages_changes_reason_and_leaves_the_list`.
+
+Three scenes were written for the shared clock and failed once `secured` read
+the personal night. `houses::an_annexed_house_keeps_a_way_through_upstairs` and
+`houses::a_wall_already_over_the_way_through_is_given_a_door` start at 07:00,
+where a late riser is still in their own night, outdoors with no known bed, so
+the storey was not judged secured and never grew. `activity_reasons::goal_arrivals_name_their_reason`
+starts its hearth gathering at 19:00, where an early sleeper is already at
+dusk. Each now clears the colonist's rhythm, as the shared-morning checks above
+do; no assertion changed.
+
+Three more scenes failed on the same ground once `main` moved. Both new `suggestions` tests
+(`a_bed_can_wait_until_dusk_and_a_table_never_becomes_an_emergency` and
+`the_first_shelter_is_built_before_the_first_night_even_unadopted`) read the shared dusk
+and night, and now clear the colonists' rhythm as the scenes above do. In
+`strain::grief_changes_a_week` (seed 1602) the partner walked off the map's edge for a
+drink in the first week, because this meadow's water is there, so there was no one left
+to lose; the party's thirst is now held at 0.9 in both weeks, so the one difference
+between them is the loss. No assertion changed in any of the three.
+
 ## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
 
 People start with a full need for recreation. It falls to zero over 30
@@ -1297,6 +1595,20 @@ The load order, autosave rings and recorder boundaries are unchanged.
 `test_backup_recovery_is_disclosed` writes a native save, tries the
 ordinary start, then replaces the primary with an unreadable directory
 and checks the notice against the world restored from its backup.
+
+## 2026-12-15 — Walk to the replacement clothes (#240)
+
+At five in the morning, people in rags could all change at once, even
+from another floor. Now a person can make one request for a set underfoot or
+at a remembered place. They can eat, sleep or help someone first. A walk
+reserves the set. At the tile the wearer checks it again before parting
+with the old clothes. A moved set or a blocked walk leaves those clothes
+intact. The history shows the change where and when it happens.
+
+An heir beside a keepsake still has first refusal. A change of clothes
+earns no job training. Earlier orders retain their numbers. A new request
+or a different choice of work can change the course of a continued game.
+See `new_clothes_are_put_on_where_the_set_lies` in `legend.rs`.
 
 ## 2026-12-15 — Say when a walker is waiting for a way through (#243)
 

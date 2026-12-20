@@ -419,16 +419,16 @@ impl Body {
     /// One agreed number for how much hurts, 0..1 (#1344): every wound's severity weighed by
     /// its kind and depth, eased by treatment and tending, plus illness and lasting harm.
     pub fn pain(&self, now: u64, tended_until: u64) -> f32 {
+        self.pain_tended(tended_until > now)
+    }
+    /// `pain` for a reader that already knows whether the person is being tended (the
+    /// dispositions, which have no clock: `Agent::felt_pain`).
+    pub fn pain_tended(&self, tended: bool) -> f32 {
         let mut p = self.pain_before_tending();
-        if tended_until > now {
+        if tended {
             p *= 0.7;
         }
         p.clamp(0.0, 1.0)
-    }
-    /// `pain` with no tending taken off, for a reader that has no clock to compare `tended_until`
-    /// with (the surface traits, OST-476). Never less than `pain` for the same body.
-    pub fn pain_untended(&self) -> f32 {
-        self.pain_before_tending().clamp(0.0, 1.0)
     }
     fn pain_before_tending(&self) -> f32 {
         let kind_weight = |k: WoundKind| match k {

@@ -98,7 +98,7 @@ fn record(w: &World, c: &Chronicle, kind: &str, id: u32, limit: usize) -> Vec<St
         .collect()
 }
 
-/// One page: "world", "people:N", "site:N", "figure:N" or "polity:N".
+/// One page: "world", "people:N", "site:N", "figure:N", "polity:N" or "person:N".
 pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
     if target.starts_with("archives:") || target.starts_with("work:") {
         return crate::archives::page(w, target);
@@ -114,6 +114,10 @@ pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
     // Why it happened: the valley's own record, whatever the realm holds.
     if let Some(id) = target.strip_prefix("why:") {
         return crate::view::causes::page(w, c, id.parse().unwrap_or(0));
+    }
+    // A colonist's own page (OST-145): the valley's people, whatever the realm holds.
+    if let Some(id) = target.strip_prefix("person:") {
+        return person_page(w, c, id.parse().unwrap_or(0));
     }
     let r = &w.realm;
     if r.peoples.is_empty() {
@@ -397,6 +401,134 @@ fn community_page(w: &World, id: u32) -> String {
     match &c.ended {
         Some((_, how)) => s += &format!("It {how}.\n"),
         None => s += &format!("{} live in it now.\n", living_of(w, c.id)),
+    }
+    s += &people_section(w, c.id);
+    s + "\n[url=world:0]The world[/url]"
+}
+
+/// Most of a community's living and its dead that its page names, each with a link to their own
+/// page (OST-145).
+const PEOPLE_LISTED: usize = 60;
+
+/// The people of a community, the living first and then the dead, newest first, each a link to
+/// the page of their own life.
+fn people_section(w: &World, cid: crate::ids::CommunityId) -> String {
+    let mine = |alive: bool| {
+        let mut v: Vec<&crate::agents::Agent> = w
+            .agents
+            .iter()
+            .filter(|a| {
+                a.species == crate::agents::Species::Person
+                    && a.community == Some(cid)
+                    && a.alive == alive
+            })
+            .collect();
+        v.sort_by_key(|a| std::cmp::Reverse(a.id.0));
+        v
+    };
+    let (living, dead) = (mine(true), mine(false));
+    let mut s = String::new();
+    for (head, group) in [("[b]Living[/b]", living), ("[b]Remembered[/b]", dead)] {
+        if group.is_empty() {
+            continue;
+        }
+        s += &format!("\n{head}\n");
+        for a in group.iter().take(PEOPLE_LISTED) {
+            s += &format!("{}\n", link("person", a.id.0, &a.name));
+        }
+        if group.len() > PEOPLE_LISTED {
+            s += &format!("and {} more\n", group.len() - PEOPLE_LISTED);
+        }
+    }
+    s
+}
+
+/// A colonist of the valley, living or dead, in the valley or away.
+fn colonist(w: &World, id: u32) -> Option<&crate::agents::Agent> {
+    w.agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .find(|a| a.id.0 == id && a.species == crate::agents::Species::Person)
+}
+
+/// A link to a colonist's page, or nothing if the world no longer holds them.
+fn person_link(w: &World, id: crate::ids::AgentId) -> Option<String> {
+    colonist(w, id.0).map(|a| link("person", id.0, &a.name))
+}
+
+/// OST-145: one colonist's page. Who they were and where they lived, the kin the world still
+/// holds as links to their own pages, and their years in chapters (OST-138, the same story the
+/// inspector tells), closing "Still living." while no death is recorded.
+fn person_page(w: &World, c: &Chronicle, id: u32) -> String {
+    let Some(a) = colonist(w, id) else {
+        return world_page(w);
+    };
+    let mut s = format!("[b]{}[/b]\n", a.name);
+    match a
+        .community
+        .and_then(|cid| w.communities.iter().find(|c| c.id == cid))
+    {
+        Some(home) => {
+            let verb = if a.alive { "Lives in" } else { "Lived in" };
+            s += &format!("{verb} {}.\n", link("community", home.id.0, &home.name));
+        }
+        None => {
+            s += if a.alive {
+                "Belongs to no community.\n"
+            } else {
+                "Belonged to no community.\n"
+            }
+        }
+    }
+    let kin: Vec<(&str, Vec<String>)> = vec![
+        (
+            "Mother",
+            a.mother
+                .and_then(|m| person_link(w, m))
+                .into_iter()
+                .collect(),
+        ),
+        (
+            "Father",
+            a.father
+                .and_then(|f| person_link(w, f))
+                .into_iter()
+                .collect(),
+        ),
+        (
+            "Partner",
+            a.partner
+                .and_then(|p| person_link(w, p))
+                .into_iter()
+                .collect(),
+        ),
+        (
+            "Children",
+            a.children
+                .iter()
+                .filter_map(|k| person_link(w, *k))
+                .collect(),
+        ),
+    ];
+    if kin.iter().any(|(_, v)| !v.is_empty()) {
+        s += "\n[b]Kin[/b]\n";
+        for (what, links) in kin.iter().filter(|(_, v)| !v.is_empty()) {
+            s += &format!("{what}: {}\n", links.join(", "));
+        }
+    }
+    let life = crate::view::biography::life_chapters(w, c, a.id).unwrap_or_default();
+    s += "\n[b]Their years[/b]\n";
+    if life.is_empty() {
+        s += "Nothing is recorded of them yet.\n";
+    }
+    for ch in &life {
+        s += &format!("\n[b]{}[/b]\n", ch.title);
+        for l in &ch.lines {
+            s += &format!("{}\n", l.line);
+        }
+        if let Some(closing) = ch.closing {
+            s += &format!("{closing}\n");
+        }
     }
     s + "\n[url=world:0]The world[/url]"
 }

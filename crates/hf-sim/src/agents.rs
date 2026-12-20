@@ -350,7 +350,9 @@ pub struct Agent {
     pub withdrawn_until: u64,
     #[serde(default)]
     pub body: crate::body::Body,
-    /// Looked after by a healer until this tick (heals faster, infects less).
+    /// Looked after by a healer until this tick (heals faster, infects less). 0 when not: the
+    /// health step clears it the tick it runs out (OST-476), so a reader with no clock
+    /// (`felt_pain`) can tell a person is tended by it being non-zero.
     #[serde(default)]
     pub tended_until: u64,
     /// Their life before the portal: chronicle events below the epoch (past.rs), oldest first.
@@ -517,6 +519,16 @@ impl Agent {
     pub fn species_def(&self) -> &'static crate::species::SpeciesDef {
         self.kind
             .unwrap_or_else(|| crate::species::get(self.people))
+    }
+
+    /// Whether `tick` is inside this person's own rest window (OST-262): their species'
+    /// rest hours shifted by their saved rhythm, or the unshifted clock without one.
+    pub fn rest_time_at(&self, tick: u64) -> bool {
+        crate::time::Calendar::rest_time_for(
+            tick,
+            self.species_def().nocturnal(),
+            self.rhythm.map_or(0.0, |r| r.offset_h),
+        )
     }
 
     /// Grown mass in kg, from the genome within the species' range; an animal's within its

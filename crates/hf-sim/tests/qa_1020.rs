@@ -9,6 +9,9 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Shape, Tile};
 use hf_sim::World;
 
+#[path = "support/clothes.rs"]
+mod clothes;
+
 fn meadow(seed: u64, people: usize) -> World {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
@@ -37,7 +40,9 @@ fn new_clothes_for_a_high_id_do_not_overflow() {
         "test",
     );
     w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + TICKS_PER_HOUR * 5;
+    w.agents[i].pos = home.offset(1, 0, 0);
     hf_sim::systems::life::step(&mut w);
+    clothes::dress(&mut w, i);
     assert!(
         w.agents[i].clothes_wear > 0.25,
         "they put on the new clothes"

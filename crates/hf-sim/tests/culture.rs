@@ -264,13 +264,24 @@ fn custom_changes_behavior() {
         if cal.hour < 8 || cal.hour > 18 || w.tick() < TICKS_PER_DAY * 4 {
             continue;
         }
-        // Only people who hold the custom are bound by it; newcomers who have not yet taken
-        // it up may keep working.
+        // Only people who hold the custom in their own community are bound by it (`rest_day_for`):
+        // newcomers who have not taken it up, and factions that have split off into a community
+        // of their own, may keep working even though the old roll still names them.
         let holders: Vec<hf_sim::ids::AgentId> = w
-            .customs
+            .agents
             .iter()
-            .filter(|c| matches!(c.kind, CustomKind::RestDay { .. }))
-            .flat_map(|c| c.adopted_by.clone())
+            .filter(|a| {
+                a.alive
+                    && a.community.is_some_and(|cid| {
+                        w.customs.iter().any(|c| {
+                            c.community == cid
+                                && !c.lapsed
+                                && c.adopted_by.contains(&a.id)
+                                && matches!(c.kind, CustomKind::RestDay { .. })
+                        })
+                    })
+            })
+            .map(|a| a.id)
             .collect();
         let working = w
             .agents
@@ -294,6 +305,103 @@ fn custom_changes_behavior() {
         work_rest * 4 < work_before,
         "work drops on the rest day: rest {work_rest} vs before {work_before}"
     );
+}
+
+#[test]
+fn a_rest_day_binds_only_holders_in_its_own_community() {
+    let mut w = meadow(92);
+    let ids = w.found_party(8);
+    w.run(TICKS_PER_HOUR * 2);
+    // A rest day is proposed by someone who saw the death (OST-171): stand a companion beside
+    // the one who dies, as `custom_changes_behavior` does, and let the witnesses hold the hearing.
+    let p7 = w.agents.iter().find(|a| a.id == ids[7]).unwrap().pos;
+    let companion = w.agents.iter_mut().find(|a| a.id == ids[6]).unwrap();
+    companion.pos = p7.offset(1, 0, 0);
+    companion.activity = Activity::Idle;
+    hf_sim::systems::life::die(&mut w, ids[7], "old age".into());
+    let died_event = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::Died { .. }))
+        .map(|e| e.id)
+        .expect("death recorded");
+    let witnesses: Vec<hf_sim::ids::AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.accounts.iter().any(|x| x.death == died_event))
+        .map(|a| a.id)
+        .collect();
+    let cid = w
+        .agents
+        .iter()
+        .find(|a| a.id == ids[0])
+        .unwrap()
+        .community
+        .unwrap();
+    w.run(TICKS_PER_DAY * 2);
+    if !w
+        .customs
+        .iter()
+        .any(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+    {
+        hearth_evening_with(&mut w, cid, &witnesses);
+    }
+    let day = match w
+        .customs
+        .iter()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .map(|c| c.kind.clone())
+    {
+        Some(CustomKind::RestDay { day_of_season, .. }) => day_of_season,
+        _ => panic!("rest-day custom formed"),
+    };
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    // One person proposed it (OST-171) and the rest have yet to hear it told. This test is about
+    // whom the day binds once a faction splits off, so let a second living member take it up
+    // before the split, then divide the two.
+    let stays = w
+        .customs
+        .iter()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .unwrap()
+        .adopted_by
+        .iter()
+        .copied()
+        .find(|id| w.agents.iter().any(|a| a.id == *id && a.alive))
+        .expect("a living holder");
+    let leaves = *ids
+        .iter()
+        .find(|&&id| id != stays && w.agents.iter().any(|a| a.id == id && a.alive))
+        .unwrap();
+    w.customs
+        .iter_mut()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .unwrap()
+        .adopted_by
+        .push(leaves);
+    let new_cid = w.found_community(home.offset(20, 0, 0));
+    w.join_community(leaves, new_cid);
+
+    let keeper = w.agents.iter().find(|a| a.id == stays).unwrap();
+    let leaver = w.agents.iter().find(|a| a.id == leaves).unwrap();
+    let rest_tick = (hf_sim::time::DAYS_PER_SEASON + day - 1) * TICKS_PER_DAY + TICKS_PER_HOUR * 10;
+    w.meta.tick = rest_tick;
+    assert_eq!(Calendar::from_tick(w.meta.tick).day_of_season, day);
+    let custom = w
+        .customs
+        .iter()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .unwrap();
+    assert!(
+        custom.adopted_by.contains(&leaves),
+        "the old roll still names them"
+    );
+    assert!(hf_sim::systems::culture::rest_day_for(&w, keeper));
+    assert!(!hf_sim::systems::culture::rest_day_for(&w, leaver));
+
+    w.meta.tick = rest_tick - TICKS_PER_DAY;
+    assert!(!hf_sim::systems::culture::rest_day_for(&w, keeper));
 }
 
 /// OST-907: a custom formed for a community that then leaves the valley should not be formed and

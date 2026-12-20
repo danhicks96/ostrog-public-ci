@@ -190,6 +190,23 @@ fn the_waiting_list_names_old_untaken_orders_oldest_first() {
 fn a_waiting_order_ages_changes_reason_and_leaves_the_list() {
     use hf_sim::{time::TICKS_PER_HOUR, view::waiting::stuck};
     let (mut w, ids) = world();
+    let set_offsets = |w: &mut World, offsets: [f32; 3]| {
+        for (id, offset) in ids.iter().zip(offsets) {
+            let a = w.agents.iter_mut().find(|a| a.id == *id).unwrap();
+            a.rhythm
+                .get_or_insert(hf_sim::genetics::Rhythm {
+                    offset_h: 0.0,
+                    need_h: 8.0,
+                    light: 0.5,
+                })
+                .offset_h = offset;
+        }
+    };
+    // Keep the original 05:00 wait on the shared morning, then read the same hour
+    // with personal rhythms (OST-262).
+    for a in &mut w.agents {
+        a.rhythm = None;
+    }
     w.meta.tick = 4 * TICKS_PER_HOUR;
     let index = order(&mut w, DesignationKind::Mine, vec![]);
     let id = w.designations[index].id;
@@ -199,6 +216,15 @@ fn a_waiting_order_ages_changes_reason_and_leaves_the_list() {
     let first = rows(&w);
     assert_eq!(first[0].id, id);
     assert_eq!(first[0].reason, "it waits for morning");
+    set_offsets(&mut w, [-2.0, 1.5, 1.5]);
+    assert_eq!(
+        reason(&w, index),
+        "3 could take it; other work weighs more for now",
+        "at 05:00 the early riser is past their rest window even while the late risers sleep"
+    );
+    set_offsets(&mut w, [1.5, 1.5, 1.5]);
+    assert_eq!(reason(&w, index), "it waits for morning");
+    set_offsets(&mut w, [-2.0, -2.0, -2.0]);
     w.meta.tick += TICKS_PER_HOUR;
     let next = rows(&w);
     assert_eq!(next[0].id, id);

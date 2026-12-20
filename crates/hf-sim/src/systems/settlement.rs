@@ -1357,7 +1357,12 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // More ground as the mouths grow (C71): six tiles a pass, beside the field.
     let wanted_tiles = wanted_plots * 24;
     if !field_tiles.is_empty() && field_tiles.len() < wanted_tiles {
-        let taken = occupied(w, false);
+        let mut taken = occupied(w, false);
+        // Only the next few cuts have dig orders. A sow order waiting for
+        // seed farther along the route would block the ditch indefinitely.
+        for channel in w.channels.iter().filter(|c| !c.done && !c.gave_up) {
+            taken.extend(channel.tiles.iter().copied());
+        }
         let more = crate::grounds::grow(w, &field_tiles, 6, &taken, true, false);
         field_tiles.extend(more);
     }
@@ -3816,6 +3821,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::MendTool(_) => (times::MEND, vec![]),
         DesignationKind::Mend(_) => (times::MEND, vec![(ItemKind::Plank, 1)]),
         DesignationKind::Sweep(_) => (times::SWEEP, vec![]),
+        DesignationKind::TakeUp(_) => (1, vec![]),
         // #274: harder rock takes longer to cut (`MaterialDef::hardness`, 1.0 the base).
         DesignationKind::Mine => (crate::tiers::cut(w, pos, times::MINE), vec![]),
         DesignationKind::DigStairs => (crate::tiers::cut(w, pos, times::DIG_STAIRS), vec![]),

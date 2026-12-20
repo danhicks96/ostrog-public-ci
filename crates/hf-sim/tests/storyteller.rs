@@ -272,3 +272,118 @@ fn deaths_of_old_age_raise_no_tension() {
         w.storyteller.tension
     );
 }
+
+/// A band camped nowhere, with nobody left in it, leaving: the next band step takes it off the
+/// books and says so.
+fn leaving_band(w: &mut World, id: u32, taken: u32, lost: u32) {
+    use hf_sim::threat::{Band, BandState};
+    let tick = w.meta.tick;
+    w.bands.push(Band {
+        id,
+        site: w.overworld.sites[0].id,
+        site_name: "Tollmoor".into(),
+        members: Vec::new(),
+        size: 3,
+        camp: TilePos::new(8, 8, 2),
+        state: BandState::Leaving,
+        formed: tick,
+        want: 18,
+        taken,
+        lost,
+        sighted: true,
+        welcomed: false,
+        pursuits: Vec::new(),
+        raiders: Vec::new(),
+        envoys: Vec::new(),
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: Vec::new(),
+        heard: Vec::new(),
+        host: false,
+        captives: Vec::new(),
+    });
+}
+
+/// Step until the band has left, and say at which tick it was told.
+fn until_left(w: &mut World, band: u32) -> u64 {
+    for _ in 0..hf_sim::threat::BAND_STEP * 2 {
+        w.step();
+        if let Some(e) = w.last_events.iter().find(
+            |e| matches!(e.kind, hf_sim::events::EventKind::BandLeft { band: b, .. } if b == band),
+        ) {
+            return e.tick;
+        }
+    }
+    panic!("band {band} never left");
+}
+
+/// OST-123 (#40): the end of a crisis is noted. A band that leaves having taken six portions
+/// sets `last_crisis_end` to that tick; one that leaves having taken nothing and lost nobody
+/// leaves it where it was; one that left with members lost sets it again.
+#[test]
+fn a_crisis_end_is_recorded() {
+    let (mut w, _, _, _) = valley(1117, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    assert_eq!(w.storyteller.last_crisis_end, 0);
+
+    leaving_band(&mut w, 41, 6, 0);
+    let left = until_left(&mut w, 41);
+    assert_eq!(
+        w.storyteller.last_crisis_end, left,
+        "a band that took six portions ends a crisis the tick it leaves"
+    );
+
+    w.meta.tick = 5 * TICKS_PER_DAY;
+    leaving_band(&mut w, 42, 0, 0);
+    until_left(&mut w, 42);
+    assert_eq!(
+        w.storyteller.last_crisis_end, left,
+        "a band that took nothing and lost nobody moves nothing"
+    );
+
+    w.meta.tick = 7 * TICKS_PER_DAY;
+    leaving_band(&mut w, 43, 0, 2);
+    let later = until_left(&mut w, 43);
+    assert!(later > left);
+    assert_eq!(
+        w.storyteller.last_crisis_end, later,
+        "a band that lost members to the valley's defence ends one too"
+    );
+}
+
+/// OST-123 (#40): a band that was let eat and lost nobody came as guests and ends no crisis,
+/// though it took portions; a siege ending does, whether the host went home sated or gave it up.
+#[test]
+fn guests_end_no_crisis_but_a_siege_over_does() {
+    use hf_sim::siege::Ending;
+    let (mut w, _, _, _) = valley(1118, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    leaving_band(&mut w, 51, 6, 0);
+    w.bands.last_mut().unwrap().welcomed = true;
+    until_left(&mut w, 51);
+    assert_eq!(
+        w.storyteller.last_crisis_end, 0,
+        "a welcomed band that took portions and lost nobody moves nothing"
+    );
+
+    for (id, day, why) in [
+        (52u32, 5u64, Ending::Sated),
+        (53, 7, Ending::DrivenOff),
+        (54, 9, Ending::WallHeld),
+        (55, 11, Ending::Tired),
+    ] {
+        w.meta.tick = day * TICKS_PER_DAY;
+        leaving_band(&mut w, id, 0, 0);
+        let k = w.bands.iter().position(|b| b.id == id).unwrap();
+        let ended = w.meta.tick;
+        hf_sim::siege::ended(&mut w, k, ended - 2 * TICKS_PER_DAY, why);
+        w.bands.remove(k);
+        w.step();
+        assert_eq!(
+            w.storyteller.last_crisis_end, ended,
+            "a siege ending {why:?} ends a crisis"
+        );
+    }
+}

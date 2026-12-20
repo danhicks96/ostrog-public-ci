@@ -12,7 +12,7 @@ use crate::items::{ItemKind as Item, ItemPlace};
 use crate::mind::{Known, ObservationKind, Reading, Skill};
 use crate::structures::StructureKind as Place;
 use crate::systems::{decide, settlement, work};
-use crate::time::{Calendar, TICKS_PER_DAY, TICKS_PER_HOUR};
+use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::work::{
     designation::structure_cost, recipes, Designation, DesignationKind as Job, ResKey,
 };
@@ -176,6 +176,10 @@ impl Board {
     }
 
     fn post(&mut self, d: &Designation) {
+        // A request for clothing reserves neither a building site nor a builder.
+        if matches!(d.kind, crate::work::DesignationKind::TakeUp(_)) {
+            return;
+        }
         self.occupied.insert(d.pos);
         self.owners.extend(d.owner);
         if let Some(cid) = d.community {
@@ -726,7 +730,7 @@ pub(crate) const PROPOSED: u32 = 0x5000_0002;
 
 pub fn step(w: &mut World) {
     let now = w.meta.tick;
-    if !w.policy.projects || !now.is_multiple_of(2 * TICKS_PER_HOUR) || Calendar::is_night(now) {
+    if !w.policy.projects || !now.is_multiple_of(2 * TICKS_PER_HOUR) {
         return;
     }
     let mut board = Board::new(w);
@@ -736,6 +740,7 @@ pub fn step(w: &mut World) {
         if !a.alive
             || a.species != Species::Person
             || !a.of_age(now)
+            || a.rest_time_at(now)
             || a.leaving
             || a.journey.is_some()
             || a.caravan.is_some()
