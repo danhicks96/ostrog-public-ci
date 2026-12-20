@@ -4237,21 +4237,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:591 | , and no rock face near to dig into nor ground to dig down |
 | systems/settlement.rs:713 | added to |
 | systems/settlement.rs:725 | marked out |
-| systems/settlement.rs:1744 | gave up on the {} |
-| systems/settlement.rs:1747 | found no place for it on their own ground |
-| systems/settlement.rs:2415 | upper room for {} |
-| systems/settlement.rs:2801 | walls up |
-| systems/settlement.rs:2802 | mended |
-| systems/settlement.rs:2803 | roofed |
-| systems/settlement.rs:2818 | roofed |
-| systems/settlement.rs:2841 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3141 | east |
-| systems/settlement.rs:3142 | west |
-| systems/settlement.rs:3143 | south |
-| systems/settlement.rs:3144 | north |
-| systems/settlement.rs:4576 | a need for another room |
-| systems/settlement.rs:4578 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4645 | We {label}, as our first house was built. |
+| systems/settlement.rs:1749 | gave up on the {} |
+| systems/settlement.rs:1752 | found no place for it on their own ground |
+| systems/settlement.rs:2420 | upper room for {} |
+| systems/settlement.rs:2806 | walls up |
+| systems/settlement.rs:2807 | mended |
+| systems/settlement.rs:2808 | roofed |
+| systems/settlement.rs:2823 | roofed |
+| systems/settlement.rs:2846 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3146 | east |
+| systems/settlement.rs:3147 | west |
+| systems/settlement.rs:3148 | south |
+| systems/settlement.rs:3149 | north |
+| systems/settlement.rs:4581 | a need for another room |
+| systems/settlement.rs:4583 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4650 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
