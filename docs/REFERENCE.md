@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4532 strings (click to open)</summary>
+<details><summary>4533 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4273,7 +4273,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:883 | trade |
 | systems/society.rs:885 | {back} {} |
 | systems/society.rs:913 | {moved} {} |
-| systems/society.rs:969 | trade |
+| systems/society.rs:977 | trade |
 | systems/spoil.rs:92 | rotted |
 | systems/spoil.rs:104 | {n} {k} |
 | systems/strain.rs:491 | hunger |
@@ -4324,95 +4324,96 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:318 | cannot reach |
 | systems/work.rs:328 | item gone |
 | systems/work.rs:336 | item moved |
-| systems/work.rs:379 | cannot use the midden |
-| systems/work.rs:388 | not at the drop point |
-| systems/work.rs:414 | the picked-up load is gone |
-| systems/work.rs:430 | nothing carried |
-| systems/work.rs:431 | no carried load will do |
-| systems/work.rs:432 | cannot tell which carried load to drop |
-| systems/work.rs:442 | site gone |
-| systems/work.rs:462 | the fire cannot take this fuel |
-| systems/work.rs:475 | no workbench for splitting wood |
-| systems/work.rs:500 | the site takes none of this load |
-| systems/work.rs:515 | delivered |
-| systems/work.rs:593 | the site or need has changed |
-| systems/work.rs:601 | the site or need has changed |
-| systems/work.rs:632 | cannot reach |
-| systems/work.rs:651 | the prey is gone |
-| systems/work.rs:667 | not at the site |
-| systems/work.rs:680 | the tool or workbench is unavailable |
-| systems/work.rs:691 | no workbench for splitting wood |
-| systems/work.rs:700 | the field or seed has changed |
-| systems/work.rs:707 | the hearth has changed |
-| systems/work.rs:711 | the ingredient is gone |
-| systems/work.rs:720 | not at the site |
-| systems/work.rs:726 | failed |
-| systems/work.rs:726 | the fire is out |
-| systems/work.rs:731 | materials missing |
-| systems/work.rs:737 | not at the site |
-| systems/work.rs:741 | failed |
-| systems/work.rs:741 | no wood source remains |
-| systems/work.rs:805 | from a slipped axe |
-| systems/work.rs:810 | from falling stone |
-| systems/work.rs:815 | at the building site |
-| systems/work.rs:843 | no smelter for this batch |
-| systems/work.rs:891 | the site or need has changed |
-| systems/work.rs:894 | completed |
-| systems/work.rs:894 | effect applied |
-| systems/work.rs:902 | failed |
-| systems/work.rs:902 | effect rejected |
-| systems/work.rs:916 | building |
-| systems/work.rs:916 | digging |
-| systems/work.rs:1010 | the old region |
-| systems/work.rs:1036 | studying the {what} left at {site} |
-| systems/work.rs:1258 | cannot reach |
-| systems/work.rs:1258 | cannot reach the prey |
-| systems/work.rs:1258 | path blocked |
-| systems/work.rs:1266 | the site or need has changed |
-| systems/work.rs:1277 | failed |
-| systems/work.rs:1319 | from a boar's tusk |
-| systems/work.rs:1320 | from a wolf's bite |
-| systems/work.rs:1321 | from a bear |
-| systems/work.rs:1330 | boar |
-| systems/work.rs:1330 | wolf |
-| systems/work.rs:1330 | bear |
-| systems/work.rs:1352 | tend cycle |
-| systems/work.rs:1352 | poultice |
-| systems/work.rs:1704 | chop |
-| systems/work.rs:1788 | mine |
-| systems/work.rs:1790 | iron ore |
-| systems/work.rs:1799 | mine |
-| systems/work.rs:1801 | copper ore |
-| systems/work.rs:1804 | mine |
-| systems/work.rs:1814 | mine |
-| systems/work.rs:1816 | coal |
-| systems/work.rs:1836 | mine |
-| systems/work.rs:1844 | mine |
-| systems/work.rs:1846 | rough gems |
+| systems/work.rs:349 | the field needs the remaining seed |
+| systems/work.rs:392 | cannot use the midden |
+| systems/work.rs:401 | not at the drop point |
+| systems/work.rs:427 | the picked-up load is gone |
+| systems/work.rs:443 | nothing carried |
+| systems/work.rs:444 | no carried load will do |
+| systems/work.rs:445 | cannot tell which carried load to drop |
+| systems/work.rs:455 | site gone |
+| systems/work.rs:475 | the fire cannot take this fuel |
+| systems/work.rs:488 | no workbench for splitting wood |
+| systems/work.rs:513 | the site takes none of this load |
+| systems/work.rs:528 | delivered |
+| systems/work.rs:606 | the site or need has changed |
+| systems/work.rs:614 | the site or need has changed |
+| systems/work.rs:645 | cannot reach |
+| systems/work.rs:664 | the prey is gone |
+| systems/work.rs:680 | not at the site |
+| systems/work.rs:693 | the tool or workbench is unavailable |
+| systems/work.rs:704 | no workbench for splitting wood |
+| systems/work.rs:713 | the field or seed has changed |
+| systems/work.rs:720 | the hearth has changed |
+| systems/work.rs:724 | the ingredient is gone |
+| systems/work.rs:733 | not at the site |
+| systems/work.rs:739 | failed |
+| systems/work.rs:739 | the fire is out |
+| systems/work.rs:744 | materials missing |
+| systems/work.rs:750 | not at the site |
+| systems/work.rs:754 | failed |
+| systems/work.rs:754 | no wood source remains |
+| systems/work.rs:818 | from a slipped axe |
+| systems/work.rs:823 | from falling stone |
+| systems/work.rs:828 | at the building site |
+| systems/work.rs:856 | no smelter for this batch |
+| systems/work.rs:904 | the site or need has changed |
+| systems/work.rs:907 | completed |
+| systems/work.rs:907 | effect applied |
+| systems/work.rs:915 | failed |
+| systems/work.rs:915 | effect rejected |
+| systems/work.rs:929 | building |
+| systems/work.rs:929 | digging |
+| systems/work.rs:1023 | the old region |
+| systems/work.rs:1049 | studying the {what} left at {site} |
+| systems/work.rs:1271 | cannot reach |
+| systems/work.rs:1271 | cannot reach the prey |
+| systems/work.rs:1271 | path blocked |
+| systems/work.rs:1279 | the site or need has changed |
+| systems/work.rs:1290 | failed |
+| systems/work.rs:1332 | from a boar's tusk |
+| systems/work.rs:1333 | from a wolf's bite |
+| systems/work.rs:1334 | from a bear |
+| systems/work.rs:1343 | boar |
+| systems/work.rs:1343 | wolf |
+| systems/work.rs:1343 | bear |
+| systems/work.rs:1365 | tend cycle |
+| systems/work.rs:1365 | poultice |
+| systems/work.rs:1717 | chop |
+| systems/work.rs:1801 | mine |
+| systems/work.rs:1803 | iron ore |
+| systems/work.rs:1812 | mine |
+| systems/work.rs:1814 | copper ore |
+| systems/work.rs:1817 | mine |
+| systems/work.rs:1827 | mine |
+| systems/work.rs:1829 | coal |
+| systems/work.rs:1849 | mine |
 | systems/work.rs:1857 | mine |
-| systems/work.rs:1886 | {f} here |
-| systems/work.rs:1905 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1907 |  around a still pool |
-| systems/work.rs:1910 | a cave |
-| systems/work.rs:1985 | dig |
-| systems/work.rs:2001 | a way down |
-| systems/work.rs:2012 | sown |
-| systems/work.rs:2043 | dig |
-| systems/work.rs:2100 | harvest |
-| systems/work.rs:2204 | beating at a fire |
-| systems/work.rs:2220 | poultice |
-| systems/work.rs:2338 | {n} {} |
-| systems/work.rs:2340 |  and  |
-| systems/work.rs:2418 | craft |
-| systems/work.rs:2427 | craft |
-| systems/work.rs:2454 | set with a {gem_name} |
-| systems/work.rs:2487 | cook |
+| systems/work.rs:1859 | rough gems |
+| systems/work.rs:1870 | mine |
+| systems/work.rs:1899 | {f} here |
+| systems/work.rs:1918 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1920 |  around a still pool |
+| systems/work.rs:1923 | a cave |
+| systems/work.rs:1998 | dig |
+| systems/work.rs:2014 | a way down |
+| systems/work.rs:2025 | sown |
+| systems/work.rs:2056 | dig |
+| systems/work.rs:2113 | harvest |
+| systems/work.rs:2217 | beating at a fire |
+| systems/work.rs:2233 | poultice |
+| systems/work.rs:2351 | {n} {} |
+| systems/work.rs:2353 |  and  |
+| systems/work.rs:2431 | craft |
+| systems/work.rs:2440 | craft |
+| systems/work.rs:2467 | set with a {gem_name} |
 | systems/work.rs:2500 | cook |
-| systems/work.rs:2570 | hunted |
-| systems/work.rs:2594 | hunt |
-| systems/work.rs:2602 | hunt |
-| systems/work.rs:2752 | set about putting a lamp where they work below |
-| systems/work.rs:2753 | because it is too dark down there to see the rock |
+| systems/work.rs:2513 | cook |
+| systems/work.rs:2583 | hunted |
+| systems/work.rs:2607 | hunt |
+| systems/work.rs:2615 | hunt |
+| systems/work.rs:2765 | set about putting a lamp where they work below |
+| systems/work.rs:2766 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
@@ -5830,7 +5831,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/why.rs:46 | glad of {n} |
 | view/why.rs:47 | in awe of {n} |
 | view/why.rs:48 | ashamed before {n} |
-| work/planner.rs:169 | the hearth is gone |
+| work/planner.rs:178 | the hearth is gone |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |

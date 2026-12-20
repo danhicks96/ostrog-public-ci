@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-19 — Keep a planting out of the pot, brew and trade (OST-872, part of #433)
+
+Set aside seed for the first plot of up to 24 tiles. A worker considers known
+reachable supplies and checks again at pickup. A sale before collection cannot
+spend the same surplus twice. A hungry person can still eat the seed.
+Trade can count seed only where a living member knows the lot and can collect it.
+
 ## 2026-12-19 — Carry a real seed to the field (OST-872, part of #433)
 
 A sowing trip starts with a known available harvest item for that crop. The
