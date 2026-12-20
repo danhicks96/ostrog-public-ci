@@ -1678,6 +1678,8 @@ Hearths are cooked at but never get a pot. Post one from a stored vessel. Tracki
 
 Follow-up [#722](https://github.com/danhicks96/ostrog-public-ci/issues/722): cap the player card at three detail lines per kind, including the rollup. Compare the displayed counts before and after without changing the census's uncapped fold or the named-change list. Its four-seed, 30-day comparison is separate from the full OST-013 census above.
 
+**Census result (19 December, `catch_up_census` built from `main` `82438f00`).** Eight seeds, three deities (Aun, Hask, Mirre), 120 game-days, 8-hour windows, detail limit 12: 24 runs, 8,640 windows. **Missing events: none.** All 1,394 qualifying rows (Aun 380, Hask 524, Mirre 490: deaths, births, pairings, arrivals and `left` departures the viewer may know) are represented by name; none is unnamed. **Displayed windows with more than three lines of one kind: none** (the 12-line cap holds). **Before the cap**, 1,544 windows would have crowded one kind past three lines (Aun 343, Hask 615, Mirre 586; 2,152 window/kind rows). Violating kinds, by windows (worst lines in one window): `chose` 487 (31), `quarrelled` 391 (14), `mined` 194 (8), `wounded` 160 (53), `high_water` 148 (9), `house_stage` 128 (4), `suspected` 103 (8), `starving` 78 (15), `raised_alarm` 75 (112), `fought` 66 (49), `parched` 63 (27), `hunted` 56 (8), `tended` 36 (25), `hearth_tale` 28 (6), `exhausted` 26 (12); another thirty-three kinds each in under a dozen windows (forty-eight kinds in all). The heaviest window is `raised_alarm`, 112 lines in one window (Mirre seed 6, the window ending at tick 292040400). Per run, qualifying rows by seed 1 to 8: Aun 42, 54, 44, 44, 46, 49, 46, 55; Hask 38, 49, 74, 49, 64, 103, 94, 53; Mirre 46, 56, 75, 59, 66, 49, 49, 90. The entry stays Claimed until the maintainer says where the full per-window listing goes.
+
 ### OST-1400 · Name three stages of childhood
 
 **Milestone:** Fill in the living world · **State:** Landed · **Developer:** Marlow (ML) · **Public PR:** [#616](https://github.com/danhicks96/ostrog-public-ci/pull/616)
@@ -2872,11 +2874,13 @@ a related item cannot be built without this call, and it changes every path in w
 
 ### OST-845 · Check that the mood cues read on screen once mood is honest, and what they cost a frame
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of a related item: the cue is only worth having if a viewer can name who is unhappy without a click. Tracking issue: [#360](https://github.com/danhicks96/ostrog-public-ci/issues/360).
 
 **Acceptance:** Measured: at the crisis hours at least a quarter of people on screen show low or miserable pips; on calm days most show content; added frame cost under 0.3 ms. Done when the review README records both numbers.
+
+**Released 19 December.** Needs a screen to read the mood cues on and a frame-time measurement on real hardware.
 
 ### OST-846 · You cannot tell who is who without clicking: sprites are unnamed and no bar of the colonists stays on screen
 
@@ -3078,7 +3082,7 @@ Story engine and the labour rule (things are carried, made and done by someone).
 
 ### OST-872 · Things come from nothing: lamps burn on no fuel, firewood is never made or burned, fields are sown with no seed, and snares make meat from game three tiles away
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1569](https://github.com/danhicks96/ostrog-public-ci/pull/1569), [#1577](https://github.com/danhicks96/ostrog-public-ci/pull/1577)
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1569](https://github.com/danhicks96/ostrog-public-ci/pull/1569), [#1577](https://github.com/danhicks96/ostrog-public-ci/pull/1577), [#1580](https://github.com/danhicks96/ostrog-public-ci/pull/1580), [#1583](https://github.com/danhicks96/ostrog-public-ci/pull/1583)
 
 Living world, and the maintainer's rule that labour is real (docs/design-rules.md rule 2, D36). Dwarf Fortress and RimWorld both make fuel, seed and bait things that have to exist and be carried; that is where a winter's woodpile, a hungry spring that eats the seed corn, and a trapline come from. Here a watcher sees lamps glowing in an empty camp at noon, fields that never needed a harvest kept back, and meat appearing beside a snare no animal touched. Tracking issue: [#433](https://github.com/danhicks96/ostrog-public-ci/issues/433).
 
@@ -3426,7 +3430,7 @@ Part of OST-135. DF's figure pages and RimWorld's art tales read as a life; an e
 
 ### OST-139 · Clicking a person shows their life before the portal but nothing of their life in the valley
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-135: the life so far, living or dead, one click away. Tracking issue: [#56](https://github.com/danhicks96/ostrog-public-ci/issues/56).
 
@@ -3478,7 +3482,7 @@ Part of OST-141. Tracking issue: [#61](https://github.com/danhicks96/ostrog-publ
 
 ### OST-145 · A colonist who lived thirty years in the valley has no page in Legends
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Part of OST-141. DF's historical figure page is a life, its kin and its deeds, all linked. Tracking issue: [#62](https://github.com/danhicks96/ostrog-public-ci/issues/62).
 
@@ -4871,11 +4875,13 @@ Friendship from play should come from playing (OST-303). Tracking issue: [#480](
 
 ### OST-305 · Children watch the grown-ups work but never play at it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 RimWorld's children play at work; DF's learn by imitation. Playing at building is a picture a watcher reads at once. Tracking issue: [#481](https://github.com/danhicks96/ostrog-public-ci/issues/481).
 
 **Acceptance:** `crates/hf-sim/tests/childhood.rs::a_child_plays_at_the_work_they_watched`: a child who watched a build for 2 hours later takes up `PlayAtWork`, `describe()` contains "building", and Construction rises. Done when the test passes.
+
+**Released 19 December.** Not startable as written: `mind/leisure.rs` has only `Stroll`, and the activity by which a child takes up a pastime belongs to OST-286. Start it once that activity exists.
 
 ### OST-306 · Measure whether children's days now look like childhood
 
@@ -5861,23 +5867,27 @@ Inner life: a related item will claim "grief lasts"; they need the same scene an
 
 ### OST-1502 · Let players choose the simulation worker count
 
-**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Priority:** High · **Milestone:** Performance release · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Add a machine-local Performance setting for simulation workers. Keep Auto at the existing policy until repeatable results support a change. Offer a validated manual override, show the active count and any change pending a full game restart, and keep this setting out of world saves.
 
 **Acceptance:** Verify the setting in a real client across restart, including invalid and older preferences, and preserve the existing headless workflow. Compare fixed-tick runs across worker counts on small and busy colonies; equal ticks must produce equal world digests. Report single-world speed, separately from throughput across independent worlds.
 
+**Released 19 December.** Needs a real game client on a machine with several cores to check the setting across restarts and with older preferences. The headless half (fixed-tick runs at several worker counts with equal world digests, and single-world speed reported apart from throughput across independent worlds) needs no client and can be taken as its own slice.
+
 ### OST-1503 · Keep the colony watchable when the window loses focus
 
-**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Priority:** High · **Milestone:** Performance release · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Balanced keeps the selected simulation rate as its target and reduces presentation work when visible but unfocused, then reduces it further when minimized. Full speed is an explicit opt-out from focus-based throttles. Reconcile the view against real current state on return without advancing overdue simulation ticks or moving the camera unexpectedly. Keep Catch Up backed by actual history; coordinate any new personal recap work with its current owner.
 
 **Acceptance:** Test a foreground workload with the game live on a second screen, rapid refocus, and an external display input switch while the game stays on a laptop panel. Measure foreground responsiveness, graphics costs, and ticks per real second. At equal ticks the world digest must match, with autosaves and Catch Up intact. A followed person must remain recognizable through task, travel, and rest transitions without relying on labels.
 
+**Released 19 December.** Needs a real game client with a second screen, an external display input switch while the game stays on a laptop panel, and a foreground workload on the same machine to measure.
+
 ### OST-1504 · Release excess scratch and cache memory after heavy work
 
-**Priority:** High · **Milestone:** Performance release · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Priority:** High · **Milestone:** Performance release · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Bound and measure optional memory separately from the live world and retained history. Reuse modest allocations, release excessive scratch and evictable cache data after a burst or world replacement, and make optional memory the first candidate to trim under pressure. Do not discard save data or introduce repeated rebuild stalls.
 
@@ -5894,3 +5904,6 @@ No entries yet. Use this section only when work must wait for a named capability
 ## Stretch goals
 
 No entries yet. Stretch ideas are not available to claim until promoted to `Ready` with concrete acceptance criteria.
+
+**Released 19 December.** Needs a real game client on a machine where memory pressure can be applied and measured (live and private memory, paging) over comparable workloads.
+

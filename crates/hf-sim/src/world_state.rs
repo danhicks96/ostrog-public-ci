@@ -83,8 +83,10 @@ pub struct World {
     pub plants: Vec<Plant>,
     pub agents: Vec<Agent>,
     pub structures: Vec<Structure>,
+    /// Remaining lit ticks. A dark lamp keeps its unused fraction at dawn.
+    pub lamp_ticks: std::collections::BTreeMap<crate::ids::StructureId, u64>,
     /// Exclusive end tick of a fuel delivery. A replacement cannot inherit the fire.
-    pub hearth_until: std::collections::BTreeMap<crate::ids::StructureId, u64>,
+    pub heat_until: std::collections::BTreeMap<crate::ids::StructureId, u64>,
     pub items: Vec<Item>,
     pub designations: Vec<Designation>,
     pub reservations: ReservationTable,
@@ -351,7 +353,8 @@ impl World {
             plants,
             agents,
             structures: Vec::new(),
-            hearth_until: Default::default(),
+            lamp_ticks: Default::default(),
+            heat_until: Default::default(),
             items: Vec::new(),
             designations: Vec::new(),
             reservations: ReservationTable::default(),
