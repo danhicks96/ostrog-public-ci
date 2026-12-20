@@ -5681,11 +5681,13 @@ What would a normal person do here? Someone on a broken leg does not walk a long
 
 ### OST-476 · A body covered in wounds is no more irritable than one with a single cut: read `pain()` in dispositions
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1633](https://github.com/danhicks96/ostrog-public-ci/pull/1633)
 
 The "irritable" surface trait (`dispositions.rs:92-99`) is one of the few ways pain shows today; it should follow real pain. Tracking issue: [#196](https://github.com/danhicks96/ostrog-public-ci/issues/196).
 
 **Acceptance:** New test `crates/hf-sim/tests/dispositions.rs::many_small_wounds_irritate_like_one_big_one`: a person with four 0.2 muscle cuts and a person with one 0.6 bone break both surface "irritable" at rest 1.0 and stress 0; a person with one 0.2 skin cut does not. Done when the test passes.
+
+**Verification:** #1633 merged in train 7 (#1641, `217a612f`; D177). `dispositions.rs::many_small_wounds_irritate_like_one_big_one` passes on main.
 
 ### OST-477 · A shattered leg and a 0.3 cut give the same half-day thought: make pain thoughts come in bands
 
