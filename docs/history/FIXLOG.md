@@ -1,5 +1,25 @@
 # Fix log
 
+## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
+
+- Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
+  feelings (`Feelings::grieves_with`), so a mourner was drawn to a neighbour whose loss they had
+  never heard of, as if they could see it.
+- Cause: `shares_grief` in `decide.rs` compared the mourner's `Grief` with the other's own
+  feelings list.
+- Fix: the arm is raised for a partner the mourner thinks well of (opinion over 0.6), or whom
+  they know lost the same dead one: the mourner grieves that person, holds an account of the
+  death (saw it, or was told of it) and the partner is the dead's kin
+  (`accounts::knows_fellow_mourner`, using `accounts::kin_of`). What the partner feels is not
+  read; `Feelings::grieves_with` is removed. `docs/design-feelings.md` section 5 says so.
+- Guard tests: `feelings::griever_seeks_one_who_also_grieves` (as before, with the mourner told
+  of the death in talk and the fellow griever the dead's child) and the new
+  `feelings::a_mourner_who_knows_nothing_of_the_neighbours_grief_is_not_drawn_to_it` (the same
+  scene with no account: no preference between two neighbours they like the same; on the old
+  rule the mourner chose the fellow griever 13 times to 3).
+- This changes whom a grieving person talks with, and so who comforts whom, in every world with
+  a death: mourners who never heard of a neighbour's loss no longer seek them out.
+
 ## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
 
 `pacing::hask_presses_plenty_and_lets_go_of_the_broken` stages good health and company once
