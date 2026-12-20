@@ -456,6 +456,17 @@ fn person_link(w: &World, id: crate::ids::AgentId) -> Option<String> {
     colonist(w, id.0).map(|a| link("person", id.0, &a.name))
 }
 
+/// How a pairing ended, as a page says it (OST-425).
+fn parted_word(how: crate::agents::Parted) -> &'static str {
+    use crate::agents::Parted;
+    match how {
+        Parted::Died => "died",
+        Parted::Left => "left the valley",
+        Parted::Exiled => "sent away",
+        Parted::Separated => "parted",
+    }
+}
+
 /// OST-145: one colonist's page. Who they were and where they lived, the kin the world still
 /// holds as links to their own pages, and their years in chapters (OST-138, the same story the
 /// inspector tells), closing "Still living." while no death is recorded.
@@ -480,6 +491,19 @@ fn person_page(w: &World, c: &Chronicle, id: u32) -> String {
             }
         }
     }
+    // Those they were paired with before, newest first, each once: the survivor of a death is
+    // still tied to the one who died (their pairing ended, the tie did not).
+    let mut seen: Vec<crate::ids::AgentId> = Vec::new();
+    let mut former: Vec<String> = Vec::new();
+    for (p, _, how) in a.former.iter().rev() {
+        if Some(*p) == a.partner || seen.contains(p) {
+            continue;
+        }
+        if let Some(l) = person_link(w, *p) {
+            seen.push(*p);
+            former.push(format!("{l} ({})", parted_word(*how)));
+        }
+    }
     let kin: Vec<(&str, Vec<String>)> = vec![
         (
             "Mother",
@@ -501,6 +525,14 @@ fn person_page(w: &World, c: &Chronicle, id: u32) -> String {
                 .and_then(|p| person_link(w, p))
                 .into_iter()
                 .collect(),
+        ),
+        (
+            if former.len() == 1 {
+                "Former partner"
+            } else {
+                "Former partners"
+            },
+            former,
         ),
         (
             "Children",
