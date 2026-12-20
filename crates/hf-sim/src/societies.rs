@@ -650,7 +650,7 @@ fn take(w: &mut World, t: usize, ci: usize) {
     w.reservations.release_all(id);
     for it in w.items.iter_mut() {
         if it.place == crate::items::ItemPlace::Carried(id) {
-            it.place = crate::items::ItemPlace::Ground(at);
+            crate::legend::lay_down(it, at, tick);
         }
     }
     let mut a = w.agents.remove(ci);

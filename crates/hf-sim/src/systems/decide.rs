@@ -1750,7 +1750,7 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
     if me.dist(camp) > 5 {
         return Some(Goal::Wander(camp));
     }
-    if Calendar::rest_time(w.meta.tick, a.species_def().nocturnal()) || needs_rest {
+    if a.rest_time_at(w.meta.tick) || needs_rest {
         return Some(Goal::SleepHere);
     }
     if r.gen_bool(0.4) {
@@ -2053,9 +2053,10 @@ fn leave_work(w: &mut World, i: usize) {
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
         let here = w.agents[i].pos;
+        let tick = w.meta.tick;
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(me) && !it.kind.is_food() {
-                it.place = ItemPlace::Ground(here);
+                crate::legend::lay_down(it, here, tick);
             }
         }
         w.reservations.release_all(me);
@@ -2232,12 +2233,11 @@ pub(crate) fn nearby_cover(w: &World, a: &crate::agents::Agent) -> Option<TilePo
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
     let now = w.meta.tick;
-    let nocturnal = a.species_def().nocturnal();
-    let night = Calendar::rest_time(now, nocturnal);
+    let night = a.rest_time_at(now);
     // A child's stores are their parents' to see to.
     let short = !a.is_child(now) && days.is_some_and(|d| d < SECURE_DAYS);
     // Night is near: from two hours before their rest time until it ends.
-    let dusk = night || Calendar::rest_time(now + 2 * TICKS_PER_HOUR, nocturnal);
+    let dusk = night || a.rest_time_at(now + 2 * TICKS_PER_HOUR);
     let knows_bed = a
         .knowledge
         .iter_kind(|k| matches!(k, Known::Structure(_)))
@@ -2628,10 +2628,10 @@ fn choose(
     let hunger_p = 1.0 - a.needs.hunger;
     let rest_p = 1.0 - a.needs.rest;
     let social_p = 1.0 - a.needs.social;
-    let night = Calendar::rest_time(w.meta.tick, a.species_def().nocturnal());
+    let night = a.rest_time_at(now);
     // Named for the night watch (OST-539): they stay up beside the stores unless worn out.
     if let Some(at) = crate::threat::watch_post(w, a, now) {
-        if a.needs.rest >= 0.15 && a.needs.thirst > 0.3 && nav.reach(me, at) {
+        if crate::threat::able_to_watch(a) && nav.reach(me, at) {
             return Some(Goal::Watch(at));
         }
     }
@@ -2729,21 +2729,21 @@ fn choose(
             f.of(F::Shame),
         ]
     };
+    // What the mourner can know of another's grief, not what that person feels (they cannot
+    // read it): they think well of them, or saw or were told of the death of someone they
+    // both lost (`accounts::knows_fellow_mourner`).
     let shares_grief = |o: crate::ids::AgentId| {
-        a.opinion_of(o) > 0.6
-            || w.agents
-                .iter()
-                .find(|x| x.id == o)
-                .is_some_and(|x| a.feelings.grieves_with(&x.feelings))
+        a.opinion_of(o) > 0.6 || crate::accounts::knows_fellow_mourner(w, a, o)
     };
     let lean = |g: &Goal| -> f32 {
         let [fear, grief, anger, joy, awe, shame] = feels;
         let m = match g {
             Goal::Flee { .. } => 1.0 + 0.4 * fear,
             Goal::Confront { .. } | Goal::Avenge { .. } => 1.0 + 0.4 * anger - 0.3 * fear,
-            // OST-251: grief is shared. A mourner is drawn to one who grieves the same dead, or
-            // whom they think well of (opinion over 0.6), where grief otherwise quietens every
-            // talk alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
+            // OST-251: grief is shared. A mourner is drawn to one they know lost the same dead
+            // (they saw or were told of the death, and the other was the dead's kin), or whom
+            // they think well of (opinion over 0.6), where grief otherwise quietens every talk
+            // alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
             Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => {
                 1.0 + 0.3 * joy + 0.6 * grief - 0.3 * shame
             }

@@ -792,6 +792,12 @@ fn raiders_come_for_a_renowned_figure_held_by_its_maker() {
     w.bands[0].heard = heard;
     let mut went = false;
     for _ in 0..TICKS_PER_HOUR * 12 {
+        // The maker sleeps where the telling put them, so there is no one to stop the raid.
+        w.agents[maker].pos = at;
+        w.agents[maker].activity = hf_sim::mind::Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + 2,
+        };
         w.step();
         went |= targets(&w).contains(&figure);
         if w.items.iter().find(|it| it.id == figure).unwrap().place != ItemPlace::Held(mid) {
@@ -813,6 +819,58 @@ fn raiders_come_for_a_renowned_figure_held_by_its_maker() {
             .iter()
             .any(|t| t.kind == hf_sim::mind::ThoughtKind::LostTreasure),
         "its maker feels the loss"
+    );
+}
+
+/// OST-385 (#281), corrected: raiders go where the telling put the figure and take it only if it
+/// is there. A maker who has moved on since is not followed: the raiders look where they were
+/// told, find nothing, and give the telling up, and the figure stays in its maker's hands.
+#[test]
+fn raiders_do_not_follow_a_figures_maker_about() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    let camp = TilePos::new(8, 8, 2);
+    let mut w = camped_band(17306, camp);
+    let home = w.communities[0].home;
+    let maker = w
+        .agents
+        .iter()
+        .position(|a| a.band.is_none() && a.community.is_some())
+        .expect("a settler");
+    let (mid, told) = (w.agents[maker].id, home.offset(6, 6, 0));
+    w.agents[maker].pos = told;
+    let figure = storied(&mut w, ItemKind::Figurine, told, "the Mourner");
+    {
+        let it = w.items.iter_mut().find(|it| it.id == figure).unwrap();
+        it.place = ItemPlace::Held(mid);
+        let s = it.story.as_mut().unwrap();
+        s.cherished = true;
+        s.owners.push((mid, "the maker".into(), 0));
+    }
+    w.bands[0].heard = hf_sim::threat::heard_of(&w, home);
+    assert!(
+        w.bands[0].heard.contains(&(figure, told)),
+        "the figure is spoken of where its maker stood"
+    );
+    // The maker goes elsewhere in the valley and stays there.
+    let away = home.offset(-9, -9, 0);
+    let mut went_to_the_telling = false;
+    for _ in 0..TICKS_PER_HOUR * 12 {
+        w.agents[maker].pos = away;
+        w.step();
+        went_to_the_telling |= targets(&w).contains(&figure);
+        assert_eq!(
+            w.items.iter().find(|it| it.id == figure).unwrap().place,
+            ItemPlace::Held(mid),
+            "nobody takes a figure from a maker who is not where the telling put it"
+        );
+        if w.bands[0].heard.is_empty() {
+            break;
+        }
+    }
+    assert!(went_to_the_telling, "they set out for the telling");
+    assert!(
+        w.bands[0].heard.is_empty(),
+        "they looked where it was said to be, found nothing, and gave it up"
     );
 }
 

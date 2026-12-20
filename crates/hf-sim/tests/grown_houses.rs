@@ -461,6 +461,29 @@ fn tables_and_stools(
 #[test]
 fn a_household_of_four_gets_four_seats() {
     let (mut w, plan, gap) = a_lived_in_house(4);
+    // Keep the original untrained household and its shared morning. Someone
+    // must still learn the craft before they can make any of these seats.
+    for a in &mut w.agents {
+        a.rhythm = None;
+    }
+    check_four_seats(w, plan, gap);
+}
+
+#[test]
+fn a_household_with_personal_mornings_and_a_carpenter_seats_all_four() {
+    use hf_sim::mind::techniques::{Learned, Technique};
+    let (mut w, plan, gap) = a_lived_in_house(4);
+    // Learning on the job depends on who tries and when. With different
+    // mornings, give one resident the skill so this tests the furnishing.
+    let now = w.tick();
+    let a = w.agents.iter_mut().find(|a| a.community.is_some()).unwrap();
+    assert!(a
+        .techniques
+        .learn(Technique::Carpentry, Learned::Past, 0.5, now));
+    check_four_seats(w, plan, gap);
+}
+
+fn check_four_seats(mut w: World, plan: hf_sim::society::HousePlan, gap: i32) {
     run_days(&mut w, 3);
     let (tables, stools) = tables_and_stools(&w, &plan, gap);
     assert!(!tables.is_empty(), "a table is set");

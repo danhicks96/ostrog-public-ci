@@ -72,10 +72,14 @@ pub fn reason(w: &World, d: &Designation) -> String {
     ];
     let now = w.meta.tick;
     let mut able = 0u32;
+    let mut past_rest = false;
     for a in &hands {
         match bar(w, a, d, now) {
             Some(i) => bars[i].0 += 1,
-            None => able += 1,
+            None => {
+                able += 1;
+                past_rest |= !a.rest_time_at(now);
+            }
         }
     }
     if able == 0 {
@@ -92,7 +96,7 @@ pub fn reason(w: &World, d: &Designation) -> String {
             .collect();
         return format!("nobody can: {}", parts.join(", "));
     }
-    if crate::time::Calendar::rest_time(now, false) {
+    if !past_rest {
         return "it waits for morning".into();
     }
     if able == 1 {

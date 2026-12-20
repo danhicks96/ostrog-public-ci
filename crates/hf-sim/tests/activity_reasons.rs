@@ -397,6 +397,10 @@ fn goal_arrivals_name_their_reason() {
         for (j, id) in ids.iter().enumerate() {
             let i = w.agents.iter().position(|a| a.id == *id).unwrap();
             let a = &mut w.agents[i];
+            // The scenes are set at 19:00 and 02:00 on the shared clock. A person who sleeps
+            // early is already at dusk at 19:00, outdoors with no known bed, and so is not
+            // secured to gather (OST-262). Keep the shared clock these scenes were written for.
+            a.rhythm = None;
             a.pos = TilePos::new(20 + j as i32, 20, 2);
             a.from = a.pos;
             a.needs.hunger = 0.95;
