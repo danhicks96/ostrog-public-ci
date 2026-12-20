@@ -763,7 +763,7 @@ fn dropped_from(
 /// A community still has someone to hold a custom: not dissolved, and someone of it is in the
 /// valley or on the road (the same check `moving::endings` uses to record it ended,
 /// `moving.rs:563-571`).
-fn community_alive(w: &World, cid: CommunityId) -> bool {
+pub(crate) fn community_alive(w: &World, cid: CommunityId) -> bool {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return false;
     };
