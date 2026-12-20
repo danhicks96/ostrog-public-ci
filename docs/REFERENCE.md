@@ -1460,9 +1460,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:598 | fur |
-| agents.rs:599 | feathers |
-| agents.rs:600 | scales |
+| agents.rs:600 | fur |
+| agents.rs:601 | feathers |
+| agents.rs:602 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -4057,23 +4057,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:1393 | roofed, open side |
 | systems/hazards.rs:1401 | tent/nest |
 | systems/hazards.rs:1403 | open |
-| systems/health.rs:93 | human |
-| systems/health.rs:93 | hollin |
-| systems/health.rs:163 | head ({} lost) |
-| systems/health.rs:373 | starving |
-| systems/health.rs:378 | starving |
-| systems/health.rs:382 | starving |
-| systems/health.rs:382 | drying out |
-| systems/health.rs:429 | {}, {why} |
-| systems/health.rs:619 | bled out |
-| systems/health.rs:625 | poisoning |
-| systems/health.rs:625 | fever |
-| systems/health.rs:649 | bled out |
-| systems/health.rs:652 | fever |
-| systems/health.rs:714 | taken to save them |
-| systems/health.rs:839 | a made limb |
-| systems/health.rs:841 | a wooden leg |
-| systems/health.rs:843 | a wooden hand |
+| systems/health.rs:100 | human |
+| systems/health.rs:100 | hollin |
+| systems/health.rs:170 | head ({} lost) |
+| systems/health.rs:380 | starving |
+| systems/health.rs:385 | starving |
+| systems/health.rs:389 | starving |
+| systems/health.rs:389 | drying out |
+| systems/health.rs:436 | {}, {why} |
+| systems/health.rs:626 | bled out |
+| systems/health.rs:632 | poisoning |
+| systems/health.rs:632 | fever |
+| systems/health.rs:656 | bled out |
+| systems/health.rs:659 | fever |
+| systems/health.rs:721 | taken to save them |
+| systems/health.rs:846 | a made limb |
+| systems/health.rs:848 | a wooden leg |
+| systems/health.rs:850 | a wooden hand |
 | systems/learn.rs:407 | from watching {dname} |
 | systems/life.rs:229 | worn out |
 | systems/life.rs:285 | worn |
