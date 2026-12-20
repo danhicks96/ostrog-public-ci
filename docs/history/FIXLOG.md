@@ -98,6 +98,23 @@
   hour on; brought within sight of the child, the grandmother is glad at the next hourly step,
   and not again at the next); on the old code she was glad at the birth. `a_birth_gladdens_the_family`
   stands as it was.
+## 2026-12-20 — A beast rising or a shape-shift is read as an omen only where someone saw it (D186)
+
+- Symptom: the one a community follows in the spirit read every great event as a sign, wherever
+  it happened: a beast came up from the deep in an empty cavern and the valley felt fear of it
+  in the same tick, though nobody had seen it.
+- Cause: `omens::observe` took each great event as public and gave every community a reading.
+- Fix: a beast rising (`Rose`), a shape-shift (`Shifted`) and a breach into the deep (`Breached`)
+  are read only by a witness: for each community, the first person of it who is awake, on the
+  same level and in sight of the place (`perception::can_see`), named as the reader, as the crows
+  are (OST-1312). The one who broke into the cavern is their community's witness; the one who
+  shifted is not their own. A siege, a season spell and a rival's return stay public. Residual:
+  nothing carries the news of a sign to those who did not see it (D186).
+- Guard tests: `omens::a_beast_rising_where_nobody_is_gives_no_omen`,
+  `a_shape_shifted_neighbour_is_read_only_where_someone_else_saw` and
+  `the_one_who_broke_into_the_deep_saw_it_themselves`; each failed on the old reading.
+  `a_siege_is_read_by_the_whole_valley_even_when_nobody_saw_the_host` is the control that
+  passes before and after, beside the stand-alone `a_warning_read_by_the_one_followed...`.
 
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
