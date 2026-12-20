@@ -48,6 +48,8 @@ pub struct Storyteller {
     pub tension: f32,
     /// For later slices (OST-113 on): not set here.
     pub points: f32,
+    /// The tick the latest band left having taken portions or lost members (OST-123): the
+    /// anchor for the recovery rules of OST-122. Not read yet.
     pub last_crisis_end: u64,
     pub quiet_until: u64,
     /// Untimely deaths of community members since the last daily read (OST-112). Defaulted
@@ -147,25 +149,38 @@ pub fn step(w: &mut World) {
     s.deaths_today = 0;
 }
 
-/// Each tick after `moving::observe`: count untimely deaths of community people
-/// toward the next daily read (OST-112).
+/// Each tick after `moving::observe`: count untimely deaths of community people toward the
+/// next daily read (OST-112), and note the tick a crisis ended (OST-123): a band leaving the
+/// valley having taken portions from its stores or lost members. A band that came and went
+/// with nothing taken and nobody lost left no crisis to end, so it moves nothing.
 pub fn observe(w: &mut World) {
     let mut deaths = 0u32;
+    let mut crisis_end = None;
     for e in &w.last_events {
-        let EventKind::Died { agent, cause } = &e.kind else {
-            continue;
-        };
-        if cause == "old age" {
-            continue;
-        }
-        let member = w.agents.iter().chain(w.overworld.away.iter()).any(|a| {
-            a.id == *agent && a.species == crate::agents::Species::Person && a.community.is_some()
-        });
-        if member {
-            deaths += 1;
+        match &e.kind {
+            EventKind::Died { agent, cause } => {
+                if cause == "old age" {
+                    continue;
+                }
+                let member = w.agents.iter().chain(w.overworld.away.iter()).any(|a| {
+                    a.id == *agent
+                        && a.species == crate::agents::Species::Person
+                        && a.community.is_some()
+                });
+                if member {
+                    deaths += 1;
+                }
+            }
+            EventKind::BandLeft { took, lost, .. } if *took > 0 || *lost > 0 => {
+                crisis_end = Some(e.tick);
+            }
+            _ => {}
         }
     }
     w.storyteller.deaths_today = w.storyteller.deaths_today.saturating_add(deaths);
+    if let Some(tick) = crisis_end {
+        w.storyteller.last_crisis_end = tick;
+    }
 }
 
 #[cfg(test)]
