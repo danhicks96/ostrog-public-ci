@@ -2142,51 +2142,51 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | intent.rs:417 | Pursuing {} |
 | intent.rs:423 | Put aside · {} · {} setbacks |
 | intent.rs:432 | Day {} {:02}:{:02} · {:?} · {} |
-| items.rs:166 | log |
-| items.rs:167 | berry |
-| items.rs:168 | root |
-| items.rs:169 | meal |
-| items.rs:170 | tool |
-| items.rs:171 | hide |
-| items.rs:172 | plank |
-| items.rs:173 | copper bar |
-| items.rs:174 | iron bar |
-| items.rs:175 | poultice |
-| items.rs:176 | saw |
-| items.rs:177 | hammer |
-| items.rs:178 | sledgehammer |
-| items.rs:179 | chisel |
-| items.rs:180 | needle |
-| items.rs:181 | bucket |
-| items.rs:182 | torch |
-| items.rs:183 | record |
-| items.rs:184 | rough gem |
-| items.rs:185 | bar |
-| items.rs:186 | weapon |
-| items.rs:187 | pot |
-| items.rs:188 | ring |
-| items.rs:189 | figure |
-| items.rs:190 | door |
-| items.rs:191 | bed frame |
-| items.rs:192 | table |
-| items.rs:193 | stool |
-| items.rs:194 | chest |
-| items.rs:348 | {mat}s |
-| items.rs:356 | {mat} blocks |
+| items.rs:175 | log |
+| items.rs:176 | berry |
+| items.rs:177 | root |
+| items.rs:178 | meal |
+| items.rs:179 | tool |
+| items.rs:180 | hide |
+| items.rs:181 | plank |
+| items.rs:182 | copper bar |
+| items.rs:183 | iron bar |
+| items.rs:184 | poultice |
+| items.rs:185 | saw |
+| items.rs:186 | hammer |
+| items.rs:187 | sledgehammer |
+| items.rs:188 | chisel |
+| items.rs:189 | needle |
+| items.rs:190 | bucket |
+| items.rs:191 | torch |
+| items.rs:192 | record |
+| items.rs:193 | rough gem |
+| items.rs:194 | bar |
+| items.rs:195 | weapon |
+| items.rs:196 | pot |
+| items.rs:197 | ring |
+| items.rs:198 | figure |
+| items.rs:199 | door |
+| items.rs:200 | bed frame |
+| items.rs:201 | table |
+| items.rs:202 | stool |
+| items.rs:203 | chest |
 | items.rs:357 | {mat}s |
-| items.rs:358 | {mat} spears |
-| items.rs:359 | {mat} armour |
-| items.rs:360 | glass bottles |
-| items.rs:361 | {mat} pots |
-| items.rs:362 | {mat} rings |
-| items.rs:363 | {mat} figures |
-| items.rs:364 | {mat} leather |
-| items.rs:367 | meals of stew |
-| items.rs:368 | meals of mashed roots |
-| items.rs:369 | meals of porridge |
-| items.rs:370 | meals of berry cake |
-| items.rs:373 | {mat} {} |
-| items.rs:396 | Lying here: {} |
+| items.rs:365 | {mat} blocks |
+| items.rs:366 | {mat}s |
+| items.rs:367 | {mat} spears |
+| items.rs:368 | {mat} armour |
+| items.rs:369 | glass bottles |
+| items.rs:370 | {mat} pots |
+| items.rs:371 | {mat} rings |
+| items.rs:372 | {mat} figures |
+| items.rs:373 | {mat} leather |
+| items.rs:376 | meals of stew |
+| items.rs:377 | meals of mashed roots |
+| items.rs:378 | meals of porridge |
+| items.rs:379 | meals of berry cake |
+| items.rs:382 | {mat} {} |
+| items.rs:405 | Lying here: {} |
 | journeys.rs:22 | to see it for themselves |
 | journeys.rs:23 | to trade a little |
 | journeys.rs:24 | to ask after the ones still missing |
@@ -3042,28 +3042,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:797 | very thin |
 | thin.rs:798 | worn almost through |
 | thin.rs:801 |  For {days} days the air about it has been {how}. |
-| threat.rs:439 | a stranger |
-| threat.rs:671 | the last of them went to {} |
-| threat.rs:681 | their family's memory in {} |
-| threat.rs:967 | raided |
-| threat.rs:967 | carried off |
-| threat.rs:1113 | raided |
-| threat.rs:1411 | in a fight with a stranger |
-| threat.rs:1431 | in a fight with a stranger |
-| threat.rs:1605 | here |
-| threat.rs:1609 | east |
-| threat.rs:1610 | north-east |
-| threat.rs:1611 | north |
-| threat.rs:1612 | north-west |
-| threat.rs:1613 | west |
-| threat.rs:1614 | south-west |
-| threat.rs:1615 | south |
-| threat.rs:1616 | south-east |
-| threat.rs:1627 | near |
-| threat.rs:1629 | The strangers from {} are leaving. |
-| threat.rs:1632 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1636 | , told they may eat |
-| threat.rs:1638 | , and have taken {} from the stores |
+| threat.rs:467 | a stranger |
+| threat.rs:699 | the last of them went to {} |
+| threat.rs:709 | their family's memory in {} |
+| threat.rs:995 | raided |
+| threat.rs:995 | carried off |
+| threat.rs:1141 | raided |
+| threat.rs:1439 | in a fight with a stranger |
+| threat.rs:1459 | in a fight with a stranger |
+| threat.rs:1633 | here |
+| threat.rs:1637 | east |
+| threat.rs:1638 | north-east |
+| threat.rs:1639 | north |
+| threat.rs:1640 | north-west |
+| threat.rs:1641 | west |
+| threat.rs:1642 | south-west |
+| threat.rs:1643 | south |
+| threat.rs:1644 | south-east |
+| threat.rs:1655 | near |
+| threat.rs:1657 | The strangers from {} are leaving. |
+| threat.rs:1660 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1664 | , told they may eat |
+| threat.rs:1666 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -4096,41 +4096,41 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/movement.rs:250 | slipped going down and fell |
 | systems/movement.rs:335 | fell |
 | systems/moving.rs:31 | old age |
-| systems/moving.rs:45 | strangers from {} took from the store |
-| systems/moving.rs:50 | the rock came down |
-| systems/moving.rs:54 | the deep broke through |
-| systems/moving.rs:80 | of  |
-| systems/moving.rs:81 | {name} died {how} |
-| systems/moving.rs:83 | {name} was {how} |
-| systems/moving.rs:92 | beyond the region |
-| systems/moving.rs:169 |  died  |
-| systems/moving.rs:169 |  was  |
-| systems/moving.rs:209 | no water within a long walk of home, and the well they dug found none |
-| systems/moving.rs:212 | {}: {} hard things in two seasons |
-| systems/moving.rs:294 | to move camp to a better place in the region |
-| systems/moving.rs:296 | to leave the region |
-| systems/moving.rs:339 | went with {leader_name} |
-| systems/moving.rs:341 | thinks well of {leader_name} |
-| systems/moving.rs:343 | has had enough of this place |
-| systems/moving.rs:348 | stayed |
-| systems/moving.rs:350 | will not leave the graves of their own |
-| systems/moving.rs:352 | does not trust {leader_name} |
-| systems/moving.rs:354 | this is home |
-| systems/moving.rs:356 | saw no reason to go |
-| systems/moving.rs:514 | the world beyond |
-| systems/moving.rs:559 | four |
-| systems/moving.rs:560 | five |
-| systems/moving.rs:561 | six |
-| systems/moving.rs:562 | seven |
-| systems/moving.rs:563 | eight |
-| systems/moving.rs:564 | nine |
-| systems/moving.rs:565 | ten |
-| systems/moving.rs:595 | left the region for {to} |
-| systems/moving.rs:606 | #last |
-| systems/moving.rs:613 | died out |
-| systems/moving.rs:615 | died out ({d}) |
-| systems/moving.rs:647 | {}: they {how}. |
-| systems/moving.rs:650 |  /  |
+| systems/moving.rs:59 | strangers from {} took from the store |
+| systems/moving.rs:64 | the rock came down |
+| systems/moving.rs:68 | the deep broke through |
+| systems/moving.rs:94 | of  |
+| systems/moving.rs:95 | {name} died {how} |
+| systems/moving.rs:97 | {name} was {how} |
+| systems/moving.rs:106 | beyond the region |
+| systems/moving.rs:183 |  died  |
+| systems/moving.rs:183 |  was  |
+| systems/moving.rs:223 | no water within a long walk of home, and the well they dug found none |
+| systems/moving.rs:226 | {}: {} hard things in two seasons |
+| systems/moving.rs:308 | to move camp to a better place in the region |
+| systems/moving.rs:310 | to leave the region |
+| systems/moving.rs:353 | went with {leader_name} |
+| systems/moving.rs:355 | thinks well of {leader_name} |
+| systems/moving.rs:357 | has had enough of this place |
+| systems/moving.rs:362 | stayed |
+| systems/moving.rs:364 | will not leave the graves of their own |
+| systems/moving.rs:366 | does not trust {leader_name} |
+| systems/moving.rs:368 | this is home |
+| systems/moving.rs:370 | saw no reason to go |
+| systems/moving.rs:528 | the world beyond |
+| systems/moving.rs:573 | four |
+| systems/moving.rs:574 | five |
+| systems/moving.rs:575 | six |
+| systems/moving.rs:576 | seven |
+| systems/moving.rs:577 | eight |
+| systems/moving.rs:578 | nine |
+| systems/moving.rs:579 | ten |
+| systems/moving.rs:609 | left the region for {to} |
+| systems/moving.rs:620 | #last |
+| systems/moving.rs:627 | died out |
+| systems/moving.rs:629 | died out ({d}) |
+| systems/moving.rs:661 | {}: they {how}. |
+| systems/moving.rs:664 |  /  |
 | systems/perceive.rs:645 | item |
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |

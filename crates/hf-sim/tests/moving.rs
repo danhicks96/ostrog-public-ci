@@ -267,6 +267,81 @@ fn a_bands_raids_are_one_hardship() {
     assert_eq!(c.hardships.len(), 1, "{:?}", c.hardships);
 }
 
+/// D184: what a band's raid took is weighed against what the valley held. A band that has taken
+/// a berry, or two portions, has cost the stores nothing; six portions out of an empty store are
+/// a hardship, and out of a thousand are not; and a treasure carried off always is.
+#[test]
+fn a_few_portions_taken_are_no_hardship() {
+    assert!(hf_sim::items::FOODS.iter().all(|k| k.is_food()));
+    let (mut base, cid) = valley(6007);
+    base.items.retain(|it| !it.kind.is_food());
+    let home = base.communities.iter().find(|c| c.id == cid).unwrap().home;
+    // A band of the valley's neighbours that has taken `taken` portions so far, the latest
+    // armful just now.
+    let hardships = |taken: u32, stored: u32, what: &str| -> usize {
+        let mut w = base.clone();
+        if stored > 0 {
+            w.drop_item(hf_sim::items::ItemKind::Meal, stored, home);
+        }
+        let tick = w.meta.tick;
+        w.bands.push(hf_sim::threat::Band {
+            id: 7,
+            site: w.overworld.sites[0].id,
+            site_name: "Tollmoor".into(),
+            members: Vec::new(),
+            size: 3,
+            camp: home.offset(20, 0, 0),
+            state: hf_sim::threat::BandState::Camped(tick),
+            formed: tick,
+            want: 18,
+            taken,
+            lost: 0,
+            sighted: true,
+            welcomed: false,
+            pursuits: Vec::new(),
+            raiders: Vec::new(),
+            envoys: Vec::new(),
+            eaten: 0,
+            night: 0,
+            night_taken: taken,
+            remembered: false,
+            seen: Vec::new(),
+            heard: Vec::new(),
+            host: false,
+            captives: Vec::new(),
+        });
+        w.events.push(
+            tick,
+            Some(home.offset(10, 0, 0)),
+            hf_sim::events::Severity::Minor,
+            EventKind::Raided {
+                band: 7,
+                what: what.into(),
+                count: taken.min(4),
+                open: false,
+            },
+        );
+        w.last_events = w.events.drain();
+        hf_sim::systems::moving::observe(&mut w);
+        w.communities
+            .iter()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .hardships
+            .len()
+    };
+    assert_eq!(hardships(1, 0, "berries"), 0, "a berry");
+    assert_eq!(hardships(2, 0, "berries"), 0, "two portions");
+    assert_eq!(hardships(6, 0, "berries"), 1, "six out of an empty store");
+    assert_eq!(hardships(6, 1000, "berries"), 0, "six out of a thousand");
+    assert_eq!(hardships(60, 1000, "berries"), 1, "sixty out of a thousand");
+    assert_eq!(
+        hardships(1, 1000, "the Heron Cup"),
+        1,
+        "a treasure carried off is not weighed in portions"
+    );
+}
+
 /// #403 (M5 review 2026-10-26: seed 3's Holtwick kept its first camp's wall through three moves
 /// and could never propose one again): a wall is left with the camp it was raised round, its
 /// project ends, and at the new camp a wall can be proposed again.

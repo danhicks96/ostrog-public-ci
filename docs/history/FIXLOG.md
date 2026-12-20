@@ -1,5 +1,24 @@
 # Fix log
 
+## 2026-12-20 — A raid that took next to nothing is no hardship and ends no crisis (D184)
+
+- Symptom: a band that took one berry from the stores was a hardship for the valley, counted
+  as much as one that emptied them, and its leaving set `last_crisis_end` as if a crisis had
+  passed. The move proposals and the storyteller's tension fed on it.
+- Cause: `moving::observe` took every raid of a band (not told to eat) as one hardship, whatever
+  it took; `storyteller::observe` took any band leaving with `took > 0` as the end of a crisis.
+- Fix: `threat::raid_weighs(w, taken)` (D184, numbers proposed): a band's raid weighs only if it
+  has taken at least `RAID_FLOOR` (3) portions and at least one part in `RAID_SHARE` (20) of what
+  the valley held before (the food in the ground and in hands that are not the band's, and what
+  they took). `moving::observe` skips a food raid below that, reading the band's running total;
+  a raid of anything that is not food (a treasure carried off), and a raid by a band the world
+  no longer holds, are taken as before. `storyteller::observe` marks the end of a crisis for a
+  band that lost members or took what weighs. `items::FOODS` lists the kinds `is_food` holds for.
+- Guard tests: `moving::a_few_portions_taken_are_no_hardship` (one and two portions, none; six
+  out of an empty store, one; six out of a thousand, none; sixty out of a thousand, one; a
+  treasure, one) and `storyteller::a_band_that_took_next_to_nothing_ends_no_crisis` (one and two
+  portions end no crisis; six out of a thousand end none); on the old rules each failed at its
+  first case. `a_crisis_end_is_recorded` and `a_bands_raids_are_one_hardship` stand as they were.
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
 - Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's

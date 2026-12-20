@@ -100,6 +100,15 @@ pub const COOKABLE: [ItemKind; 4] = [
     ItemKind::Berries,
 ];
 
+/// Every kind `is_food` holds for.
+pub const FOODS: [ItemKind; 5] = [
+    ItemKind::Berries,
+    ItemKind::Root,
+    ItemKind::Meal,
+    ItemKind::GrainSheaf,
+    ItemKind::RawMeat,
+];
+
 impl ItemKind {
     /// Plain words for feed and history text.
     pub fn label(self) -> &'static str {

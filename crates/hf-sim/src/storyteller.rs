@@ -178,7 +178,7 @@ pub fn observe(w: &mut World) {
                 lost,
                 peaceful,
                 ..
-            } if !*peaceful && (*took > 0 || *lost > 0) => {
+            } if !*peaceful && (*lost > 0 || crate::threat::raid_weighs(w, *took)) => {
                 crisis_end = Some(e.tick);
             }
             // A siege over, whether the host went home with what it came for or gave it up.
