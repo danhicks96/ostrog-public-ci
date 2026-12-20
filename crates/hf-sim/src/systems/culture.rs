@@ -1,8 +1,8 @@
-//! Customs form from significant recorded events, pass person to person when a holder tells one
-//! at the hearth, are observed (which renews them) and fade when nobody renews them. Hooks are
-//! read by `decide`, `settlement` and `society`.
+//! Customs are proposed at the hearth by someone who holds their originating event, pass person
+//! to person when a holder tells one there, are observed (which renews them) and fade when
+//! nobody renews them. Hooks are read by `decide`, `settlement` and `society`.
 
-use crate::culture::{Custom, CustomId, CustomKind};
+use crate::culture::{Custom, CustomId, CustomKind, Proposal};
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, CommunityId, EventId};
 use crate::mind::{MemKind, Subject};
@@ -63,6 +63,11 @@ pub const HEARTH_HEARD_KEPT: usize = 32;
 pub const CUSTOM_TRUST: f32 = 0.2;
 /// The youngest a listener may be to take up a custom told at the hearth, in years (OST-536).
 pub const CUSTOM_AGE: u64 = 8;
+/// Open custom proposals a community keeps, oldest dropped first (OST-171).
+pub const PROPOSALS_KEPT: usize = 8;
+/// Days from its event an open proposal waits for someone who holds it to bring it to a hearth
+/// (OST-171), matching the window `form` reads from `culture_log`.
+pub const PROPOSAL_DAYS: u64 = 30;
 
 /// The belief a person would tell of: their strongest one that came from something that
 /// happened to them.
@@ -420,12 +425,13 @@ fn hearth_evening(w: &mut World) {
             );
         }
     }
-    // After the tales, a custom is told (OST-536).
+    // After the tales, a custom is told (OST-536), and open proposals are brought up (OST-171).
     for &cid in &cids {
         let Some(h) = hearth_of(w, cid) else { continue };
         let sitting = sitting_at(w, cid, h);
         if sitting.len() >= 2 {
             tell_custom(w, cid, &sitting);
+            propose_customs(w, cid, &sitting);
         }
     }
 }
@@ -527,6 +533,94 @@ fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
                 version,
             },
         );
+    }
+}
+
+/// Whether `a` holds the event a proposal came from: an account of the death (seen, laid to
+/// rest, or told), or a short- or long-term memory with the event among its origins. An ordinary
+/// death witness holds an account without a memory of it (`accounts::keep` records a memory only
+/// for a dark telling).
+fn holds_event(a: &crate::agents::Agent, origin: EventId) -> bool {
+    a.accounts
+        .iter()
+        .any(|x| x.death == origin && x.of.is_some())
+        || a.memories.short.iter().any(|r| r.event == Some(origin))
+        || a.memories.long.iter().any(|m| m.origins.contains(&origin))
+}
+
+/// Bring open proposals to the hearth (OST-171): at most one a community an evening, the oldest
+/// whose originating event is held by a grown sitter. Among grown sitters holding it, the one
+/// with the highest `talk_weight` (ties to the earlier seat) proposes it; the proposer and those
+/// sitting 8 or older who think well enough of them (`CUSTOM_TRUST`) take it up. A proposal no
+/// grown sitter holds stays open until it expires. A people keeps one rest day: once one stands
+/// the proposals for other deaths are not brought up, and the one adopted takes them with it.
+fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
+    let tick = w.meta.tick;
+    let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
+        return;
+    };
+    c.proposals
+        .retain(|p| tick.saturating_sub(p.origin_tick) < PROPOSAL_DAYS * TICKS_PER_DAY);
+    let open = c.proposals.clone();
+    let rest_day = |k: &CustomKind| matches!(k, CustomKind::RestDay { .. });
+    for p in open {
+        if has_custom(w, cid, |k| *k == p.kind) || formed_from(w, cid, p.origin, |k| *k == p.kind) {
+            continue;
+        }
+        // A people keeps one rest day for its dead, whichever death it was proposed for
+        // (`form` holds the same line at dawn): the rest are not brought up while it stands.
+        if rest_day(&p.kind) && has_custom(w, cid, rest_day) {
+            continue;
+        }
+        let mut best: Option<(f32, usize)> = None;
+        for &t in sitting {
+            let a = &w.agents[t];
+            if !a.of_age(tick) || !holds_event(a, p.origin) {
+                continue;
+            }
+            let weight = a.talk_weight();
+            if weight > 0.0 && best.as_ref().is_none_or(|b| weight > b.0) {
+                best = Some((weight, t));
+            }
+        }
+        let Some((_, t)) = best else { continue };
+        let proposer = w.agents[t].id;
+        let mut adopted = vec![proposer];
+        for &l in sitting {
+            let a = &w.agents[l];
+            if a.id != proposer
+                && a.age_years(tick) >= CUSTOM_AGE
+                && a.opinion_of(proposer) >= CUSTOM_TRUST
+            {
+                adopted.push(a.id);
+            }
+        }
+        if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
+            // The rest-day proposals for other deaths go with it: one is kept.
+            let family = rest_day(&p.kind);
+            c.proposals.retain(|q| {
+                (q.origin != p.origin || q.kind != p.kind) && !(family && rest_day(&q.kind))
+            });
+        }
+        push_custom(
+            w,
+            Custom {
+                id: CustomId(0),
+                community: cid,
+                kind: p.kind,
+                origin: p.origin,
+                origin_tick: p.origin_tick,
+                narrative: p.narrative,
+                intensity: 0.8,
+                adopted_by: adopted,
+                heard_not_taken: Vec::new(),
+                formed: tick,
+                lapsed: false,
+                version: 1,
+                proposer: Some(proposer),
+            },
+        );
+        break;
     }
 }
 
@@ -652,10 +746,24 @@ fn formed_from(
         .any(|c| c.community == cid && c.origin == origin && pred(&c.kind))
 }
 
+/// Whether a proposal from `origin` was already evicted past `PROPOSALS_KEPT` (OST-171).
+fn dropped_from(
+    w: &World,
+    cid: CommunityId,
+    origin: EventId,
+    pred: impl Fn(&CustomKind) -> bool,
+) -> bool {
+    w.communities.iter().find(|c| c.id == cid).is_some_and(|c| {
+        c.dropped_proposals
+            .iter()
+            .any(|(id, k)| *id == origin && pred(k))
+    })
+}
+
 /// A community still has someone to hold a custom: not dissolved, and someone of it is in the
 /// valley or on the road (the same check `moving::endings` uses to record it ended,
 /// `moving.rs:563-571`).
-fn community_alive(w: &World, cid: CommunityId) -> bool {
+pub(crate) fn community_alive(w: &World, cid: CommunityId) -> bool {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return false;
     };
@@ -676,10 +784,7 @@ pub(crate) fn add_custom(
     origin_tick: u64,
     narrative: String,
 ) {
-    let id = CustomId(w.next_custom_id);
-    w.next_custom_id += 1;
-    let tick = w.meta.tick;
-    let members: Vec<AgentId> = w
+    let adopted_by = w
         .communities
         .iter()
         .find(|c| c.id == cid)
@@ -688,40 +793,47 @@ pub(crate) fn add_custom(
         .into_iter()
         .filter(|m| w.agents.iter().any(|a| a.id == *m && a.alive))
         .collect();
-    let label = Custom {
-        id,
-        community: cid,
-        kind: kind.clone(),
-        origin,
-        origin_tick,
-        narrative: narrative.clone(),
-        intensity: 0.8,
-        adopted_by: members.clone(),
-        heard_not_taken: Vec::new(),
-        formed: tick,
-        lapsed: false,
-        version: 1,
-    }
-    .label();
-    w.customs.push(Custom {
-        id,
-        community: cid,
-        kind: kind.clone(),
-        origin,
-        origin_tick,
-        narrative: narrative.clone(),
-        intensity: 0.8,
-        adopted_by: members,
-        heard_not_taken: Vec::new(),
-        formed: tick,
-        lapsed: false,
-        version: 1,
-    });
-    if let CustomKind::Welcome(n) = kind {
+    push_custom(
+        w,
+        Custom {
+            id: CustomId(0),
+            community: cid,
+            kind,
+            origin,
+            origin_tick,
+            narrative,
+            intensity: 0.8,
+            adopted_by,
+            heard_not_taken: Vec::new(),
+            formed: w.meta.tick,
+            lapsed: false,
+            version: 1,
+            proposer: None,
+        },
+    );
+}
+
+fn push_custom(w: &mut World, mut custom: Custom) {
+    let id = CustomId(w.next_custom_id);
+    w.next_custom_id += 1;
+    custom.id = id;
+    let tick = w.meta.tick;
+    let cid = custom.community;
+    let label = custom.label();
+    let origin = custom.origin;
+    let narrative = custom.narrative.clone();
+    let proposer = custom.proposer;
+    let agreed = if proposer.is_some() {
+        custom.adopted_by.len() as u32
+    } else {
+        0
+    };
+    if let CustomKind::Welcome(n) = &custom.kind {
         if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
-            c.welcome = n;
+            c.welcome = *n;
         }
     }
+    w.customs.push(custom);
     let home = w.communities.iter().find(|c| c.id == cid).map(|c| c.home);
     w.events.push(
         tick,
@@ -733,13 +845,48 @@ pub(crate) fn add_custom(
             label,
             origin,
             narrative,
+            proposer,
+            agreed,
         },
     );
 }
 
-/// Significant events of the last thirty days become customs, once per kind per community.
+/// Note a candidate custom for the hearth (OST-171), once per event and kind, keeping at most
+/// `PROPOSALS_KEPT`. An evicted proposal is remembered so the same event does not re-enter from
+/// the culture log on the next dawn.
+fn propose(w: &mut World, cid: CommunityId, p: Proposal) {
+    let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
+        return;
+    };
+    if c.proposals
+        .iter()
+        .any(|q| q.origin == p.origin && q.kind == p.kind)
+        || c.dropped_proposals
+            .iter()
+            .any(|(id, k)| *id == p.origin && *k == p.kind)
+    {
+        return;
+    }
+    if c.proposals.len() >= PROPOSALS_KEPT {
+        let evicted = c.proposals.remove(0);
+        c.dropped_proposals.push((evicted.origin, evicted.kind));
+    }
+    c.proposals.push(p);
+}
+
+/// Note significant events of the last thirty days as candidates for the hearth, and form the
+/// remaining rule-made customs, once per kind per community. Expired proposals are dropped.
 fn form(w: &mut World) {
     let tick = w.meta.tick;
+    for c in w.communities.iter_mut() {
+        c.proposals
+            .retain(|p| tick.saturating_sub(p.origin_tick) < PROPOSAL_DAYS * TICKS_PER_DAY);
+        c.dropped_proposals.retain(|(id, _)| {
+            w.culture_log.iter().any(|(eid, t, _)| {
+                *eid == *id && tick.saturating_sub(*t) < PROPOSAL_DAYS * TICKS_PER_DAY
+            })
+        });
+    }
     let recent: Vec<(EventId, u64, EventKind)> = w
         .culture_log
         .iter()
@@ -755,9 +902,11 @@ fn form(w: &mut World) {
                 if !community_alive(w, cid) {
                     continue;
                 }
-                // A day of rest each season on the day they died, remembering them.
+                // A day of rest each season on the day they died, remembering them, once someone
+                // who holds the death proposes it at the hearth (OST-171).
                 if !has_custom(w, cid, |k| matches!(k, CustomKind::RestDay { .. }))
                     && !formed_from(w, cid, eid, |k| matches!(k, CustomKind::RestDay { .. }))
+                    && !dropped_from(w, cid, eid, |k| matches!(k, CustomKind::RestDay { .. }))
                 {
                     let day = Calendar::from_tick(etick).day_of_season;
                     let who = name(w, agent);
@@ -773,16 +922,19 @@ fn form(w: &mut World) {
                         "On the {} day of each season we rest, because {} died that day, {}.",
                         ordinal, who, cause
                     );
-                    add_custom(
+                    propose(
                         w,
                         cid,
-                        CustomKind::RestDay {
-                            day_of_season: day,
-                            remembered: agent,
+                        Proposal {
+                            kind: CustomKind::RestDay {
+                                day_of_season: day,
+                                remembered: agent,
+                            },
+                            origin: eid,
+                            origin_tick: etick,
+                            narrative,
+                            since: tick,
                         },
-                        eid,
-                        etick,
-                        narrative,
                     );
                 }
                 if cause == "starvation"

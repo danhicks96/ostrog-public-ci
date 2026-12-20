@@ -82,6 +82,8 @@ pub enum DesignationKind {
     MendTool(crate::ids::ItemId),
     /// Appended (#407, OST-526): walk to the patient and take their rotten limb at their side.
     TakeLimb(crate::ids::AgentId),
+    FuelHearth(crate::ids::StructureId),
+    FuelLamp(crate::ids::StructureId),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -248,6 +250,8 @@ impl Designation {
             DesignationKind::DigChannel => "channel".into(),
             DesignationKind::Engrave => "carving".into(),
             DesignationKind::Haul => "hauling".into(),
+            DesignationKind::FuelHearth(_) => "feeding the hearth".into(),
+            DesignationKind::FuelLamp(_) => "tending a lamp".into(),
             DesignationKind::Cook => "cooking".into(),
             DesignationKind::Hunt(_) => "hunting".into(),
             DesignationKind::Fish => "fishing".into(),

@@ -146,11 +146,9 @@ fn deity_run(engine: Engine, seed: u64) -> BTreeSet<(Trigger, Lever, bool, i32)>
 
 #[test]
 fn hask_presses_plenty_and_lets_go_of_the_broken() {
-    // One untreated illness (a flux from foul water lingers for days) holds `plenty` off for a
-    // whole window on a single seed, depending on which way the valley's hauls fell
-    // (OST-1547 shifted seed 7 onto one, and later main shifts off it). As in
-    // `troubles_overlap_and_then_ease`, run a small pool of seeds whose courses stay fed; every
-    // one of them must still be pressed in plenty and let go of once broken.
+    // Plenty requires a healthy settlement for three consecutive mornings. With
+    // fuel deliveries, seed 3 developed flux and seed 19 beast fever while
+    // still well fed. Stage good health here just as we stage illness below.
     each_seed(&[3, 7, 19, 29], |seed| {
         let mut w = opened(seed, Engine::Relentless);
         let home = w.communities[0].home;
@@ -158,15 +156,16 @@ fn hask_presses_plenty_and_lets_go_of_the_broken() {
         w.drop_item(ItemKind::Meal, 900, home);
         let mut ev = Vec::new();
         let mut pressed = false;
-        // Sixteen days, not twelve (giving the gate room, as in `74c26513` and `463749b1`):
-        // habituated good thoughts (OST-210) delay when strain falls under 0.3, and a one-person
-        // look-alike poisoning (#286) resets `plenty_days` though `arcs::troubles` discounts it.
-        // Seed 29 is fed and well (strain ~0.21) and first presses on day 15.
+        // Allow the original sixteen days for strain to settle. No intervention
+        // in the pressure, its counters or the five days of hardship that follow.
         for _ in 0..16 {
-            // Plenty is about food and mood, not company: keep the village's social need topped up
-            // so a Lonely thought (OST-1101) does not push strain over the plenty gate.
-            for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {
+            for a in w
+                .agents
+                .iter_mut()
+                .filter(|a| a.alive && a.community.is_some())
+            {
                 a.needs.social = 1.0;
+                a.body.illness = None;
             }
             run(&mut w, 1, &mut ev);
             if w.deity_answers.iter().any(|a| {

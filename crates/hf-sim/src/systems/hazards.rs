@@ -559,6 +559,7 @@ fn fire_step(w: &mut World) {
                 "in the fire",
                 None,
             );
+            burn_harm(w, i);
             let p = w.agents[i].pos;
             crate::systems::work::displace_from(w, p);
         }
@@ -688,6 +689,69 @@ fn observe_problem(
         .observe(kind, at, crate::mind::Evidence::Direct, urgency, tick, None)
 }
 
+/// OST-474: note a chosen flight or response to a fire as an attempt against the open fire
+/// problem it answers, so its real outcome can teach a lesson. A fire already being answered
+/// is not recorded twice while its attempt is pending.
+pub(crate) fn record_fire_response(
+    w: &mut World,
+    i: usize,
+    reaction: crate::mind::ReactionKind,
+    target: TilePos,
+) -> bool {
+    let me = w.agents[i].pos;
+    let flee = reaction == crate::mind::ReactionKind::Flee;
+    let id = {
+        let records = &w.agents[i].problems.records;
+        let open = |p: &&crate::mind::Problem| {
+            p.kind == crate::mind::ProblemKind::Fire
+                && matches!(
+                    p.status,
+                    crate::mind::ProblemStatus::Open | crate::mind::ProblemStatus::Attempted
+                )
+                && p.attempts.iter().rev().all(|a| a.actual.is_some())
+        };
+        // Responding names the fire tile. Fleeing names a destination, so answer the nearest
+        // open fire problem instead.
+        if flee {
+            records
+                .iter()
+                .filter(open)
+                .min_by_key(|p| (p.pos.dist(me), p.id.0))
+                .map(|p| p.id)
+        } else {
+            records
+                .iter()
+                .filter(open)
+                .find(|p| p.pos == target)
+                .map(|p| p.id)
+        }
+    };
+    let Some(id) = id else {
+        return false;
+    };
+    let attempt = crate::mind::ReactionAttempt {
+        tick: w.meta.tick,
+        reaction,
+        expected: Some(crate::mind::OutcomeKind::Safety),
+        actual: None,
+        success: false,
+        event: None,
+        target: Some(target),
+    };
+    w.agents[i].problems.record_attempt(id, attempt)
+}
+
+/// OST-474: a burn during a pending reaction to a fire ends that attempt in harm.
+pub(crate) fn burn_harm(w: &mut World, i: usize) {
+    let Some(id) = w.agents[i].problems.records.iter().rev().find_map(|p| {
+        (p.kind == crate::mind::ProblemKind::Fire && p.attempts.iter().any(|a| a.actual.is_none()))
+            .then_some(p.id)
+    }) else {
+        return;
+    };
+    finish_reaction_on(w, i, id, crate::mind::OutcomeKind::Harm, false, false);
+}
+
 fn finish_reaction(
     w: &mut World,
     i: usize,
@@ -695,10 +759,21 @@ fn finish_reaction(
     success: bool,
     abandoned: bool,
 ) {
-    let tick = w.meta.tick;
     let Some((id, _)) = w.agents[i].problems.pending_any() else {
         return;
     };
+    finish_reaction_on(w, i, id, outcome, success, abandoned);
+}
+
+fn finish_reaction_on(
+    w: &mut World,
+    i: usize,
+    id: crate::mind::ProblemId,
+    outcome: crate::mind::OutcomeKind,
+    success: bool,
+    abandoned: bool,
+) {
+    let tick = w.meta.tick;
     let Some((cue, at, flooding)) = w.agents[i].problems.get(id).map(|p| {
         (
             p.kind.cue(),
@@ -754,28 +829,54 @@ fn reaction_step(w: &mut World) {
             continue;
         };
         if !w.agents[i].alive {
-            finish_reaction(w, i, crate::mind::OutcomeKind::Death, false, false);
+            finish_reaction_on(w, i, id, crate::mind::OutcomeKind::Death, false, false);
             continue;
         }
-        let Some(kind) = w.agents[i].problems.get(id).map(|p| p.kind) else {
+        let Some((kind, problem_pos)) = w.agents[i].problems.get(id).map(|p| (p.kind, p.pos))
+        else {
             continue;
         };
-        let at = w.agents[i].pos;
+        let here = w.agents[i].pos;
+        let fleeing = attempt.reaction == crate::mind::ReactionKind::Flee;
         let safe = match kind {
-            crate::mind::ProblemKind::Flooding => !under_water(w, at) && !in_floods_way(w, at),
+            crate::mind::ProblemKind::Flooding => !under_water(w, here) && !in_floods_way(w, here),
             crate::mind::ProblemKind::WaterHazard => {
-                water_problem(w, at).is_none() && !in_floods_way(w, at)
+                water_problem(w, here).is_none() && !in_floods_way(w, here)
             }
+            // Fleeing is safe once four tiles clear of every fire; responding is safe once
+            // the fire they chose to fight is out.
+            crate::mind::ProblemKind::Fire if fleeing => {
+                !w.fires.iter().any(|f| f.pos.dist(here) <= 3)
+            }
+            crate::mind::ProblemKind::Fire => !w.fires.iter().any(|f| f.pos == problem_pos),
             _ => false,
         };
         if safe {
-            finish_reaction(w, i, crate::mind::OutcomeKind::Safety, true, false);
-        } else if w.agents[i].path_blocked {
-            finish_reaction(w, i, crate::mind::OutcomeKind::NoChange, false, false);
-        } else if !matches!(&w.agents[i].activity,
-            crate::mind::Activity::Going { to, .. } if Some(*to) == attempt.target)
-        {
-            finish_reaction(w, i, crate::mind::OutcomeKind::NoChange, false, true);
+            finish_reaction_on(w, i, id, crate::mind::OutcomeKind::Safety, true, false);
+            continue;
+        }
+        if w.agents[i].path_blocked {
+            finish_reaction_on(w, i, id, crate::mind::OutcomeKind::NoChange, false, false);
+            continue;
+        }
+        let committed = match (kind, fleeing) {
+            (crate::mind::ProblemKind::Fire, false) => {
+                let who = w.agents[i].id;
+                matches!(&w.agents[i].activity,
+                    crate::mind::Activity::Working { plan }
+                        if w.designations.iter().any(|d| d.id == plan.designation
+                            && !d.done
+                            && d.owner == Some(who)
+                            && matches!(d.kind,
+                                crate::work::DesignationKind::BeatOut
+                                    | crate::work::DesignationKind::Douse)
+                            && d.pos == problem_pos))
+            }
+            _ => matches!(&w.agents[i].activity,
+                crate::mind::Activity::Going { to, .. } if Some(*to) == attempt.target),
+        };
+        if !committed {
+            finish_reaction_on(w, i, id, crate::mind::OutcomeKind::NoChange, false, true);
         }
     }
 }

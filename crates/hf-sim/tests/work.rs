@@ -119,6 +119,8 @@ fn prereq_chain_cook_from_harvest() {
         Material::STONE_BLOCK,
         true,
     );
+    // Supply fuel for the harvest. The hearth must still be tended.
+    w.drop_item(ItemKind::Log, 8, TilePos::new(30, 28, 2));
     w.communities[0].field_site = Some(TilePos::new(38, 28, 2));
     for y in 0..4 {
         for x in 0..6 {
@@ -405,6 +407,10 @@ fn a_busy_or_unplannable_cook_order_is_a_wait() {
             assert!(w.reservations.acquire_all(ids[1], &[station], now + 500));
         }
         w.ensure_nav();
+        assert_eq!(
+            decide::takeable(&w, i),
+            if reason.is_none() { vec![did] } else { vec![] }
+        );
         decide::step(&mut w);
         let Some(reason) = reason else {
             assert!(
@@ -452,4 +458,91 @@ fn a_busy_or_unplannable_cook_order_is_a_wait() {
             (39, 1, 0, 0)
         );
     }
+}
+
+#[test]
+fn takeable_matches_the_work_loop() {
+    use hf_sim::ids::{AgentId, CommunityId};
+    use hf_sim::systems::decide;
+
+    let mut w = meadow(432);
+    w.meta.tick += 30 * TICKS_PER_DAY;
+    let worker = w.found_party(1)[0];
+    let i = w.agents.iter().position(|a| a.id == worker).unwrap();
+    w.designations.clear();
+    w.items.clear();
+    w.plants.clear();
+    w.meta.autoplan = false;
+    let a = &mut w.agents[i];
+    a.needs.hunger = 0.95;
+    a.needs.rest = 0.9;
+    a.needs.thirst = 1.0;
+    a.needs.social = 1.0;
+    a.needs.warmth = 1.0;
+    a.activity = Activity::Idle;
+    a.idle_ticks = 0;
+    a.dispositions.as_mut().unwrap().industry = 1.0;
+    w.ensure_nav();
+    let ids: Vec<_> = (0..5)
+        .map(|k| {
+            let pos = TilePos::new(31 + k, 30, 2);
+            w.plants
+                .push(Plant::new(pos, PlantKind::Tree, 1.0, k as u32));
+            post(&mut w, DesignationKind::Chop, pos, vec![], 100)
+        })
+        .collect();
+    let until = w.tick() + TICKS_PER_HOUR;
+    assert!(w
+        .reservations
+        .acquire_all(AgentId(999), &[ResKey::Designation(ids[0])], until));
+    w.designations[1].community = Some(CommunityId(999));
+    w.agents[i].work_cooldowns.insert(ids[2].0, until);
+    let before = hf_sim::digest::digest(&w);
+    assert_eq!(decide::takeable(&w, i), ids[3..]);
+    assert_eq!(hf_sim::digest::digest(&w), before);
+    // A free designation can still need a leased plant, or have no
+    // reachable work tile even beside the target.
+    let mut busy = w.clone();
+    let site = busy.designations[4].pos;
+    assert!(busy
+        .reservations
+        .acquire_all(AgentId(999), &[ResKey::Plant(site)], until));
+    assert_eq!(decide::takeable(&busy, i), [ids[3]]);
+    let mut sealed = w.clone();
+    for x in -2i32..=2 {
+        for y in -2i32..=2 {
+            if x.abs().max(y.abs()) == 2 {
+                sealed.grid.set(
+                    site.offset(x, y, 0),
+                    hf_sim::world::Tile::solid(Material::STONE_BLOCK),
+                );
+            }
+        }
+    }
+    sealed.rebuild_caches();
+    sealed.ensure_nav();
+    assert!(!decide::takeable(&sealed, i).contains(&ids[4]));
+    for keep in [3, 4] {
+        let mut arm = w.clone();
+        arm.designations[7 - keep].done = true;
+        assert_eq!(decide::takeable(&arm, i), [ids[keep]]);
+        decide::step(&mut arm);
+        assert!(
+            matches!(&arm.agents[i].activity,Activity::Working{plan} if plan.designation==ids[keep]),
+            "{:?}",
+            arm.agents[i].activity
+        );
+    }
+    // The hourly open-order count still sees this job, even after its last
+    // required material disappears. It should no longer reach the scorer.
+    w.designations[3].requirements.push(Requirement {
+        kind: ItemKind::Log,
+        needed: 1,
+        delivered: 0,
+        material: Material::AIR,
+        want: None,
+        quality: 0.0,
+        lots: vec![],
+    });
+    assert_eq!(decide::takeable(&w, i), [ids[4]]);
 }

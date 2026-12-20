@@ -16,12 +16,18 @@ fn main() {
         .unwrap_or_else(|| vec![1, 2, 3, 4, 5]);
     for seed in seeds {
         let mut w = World::opening_world(seed);
-        let (mut formed, mut adopted) = (0u64, 0u64);
+        let (mut formed, mut proposed, mut adopted) = (0u64, 0u64, 0u64);
         let mut shares: Vec<(String, usize, usize)> = Vec::new();
         for _ in 0..days * TICKS_PER_DAY {
             w.step();
             for e in &w.last_events {
                 match e.kind {
+                    E::CustomFormed {
+                        proposer: Some(_), ..
+                    } => {
+                        formed += 1;
+                        proposed += 1;
+                    }
                     E::CustomFormed { .. } => formed += 1,
                     E::CustomAdopted { .. } => adopted += 1,
                     _ => {}
@@ -52,7 +58,7 @@ fn main() {
                 / shares.len() as f64
         };
         println!(
-            "CUSTOMS seed {seed} days {days}: formed {formed}, adopted {adopted}, at day 100 \
+            "CUSTOMS seed {seed} days {days}: formed {formed} ({proposed} proposed), adopted {adopted}, at day 100 \
              {} customs, mean share held {mean:.2}: {:?}",
             shares.len(),
             shares
