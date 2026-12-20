@@ -552,7 +552,8 @@ fn holds_event(a: &crate::agents::Agent, origin: EventId) -> bool {
 /// whose originating event is held by a grown sitter. Among grown sitters holding it, the one
 /// with the highest `talk_weight` (ties to the earlier seat) proposes it; the proposer and those
 /// sitting 8 or older who think well enough of them (`CUSTOM_TRUST`) take it up. A proposal no
-/// grown sitter holds stays open until it expires.
+/// grown sitter holds stays open until it expires. A people keeps one rest day: once one stands
+/// the proposals for other deaths are not brought up, and the one adopted takes them with it.
 fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
     let tick = w.meta.tick;
     let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
@@ -561,8 +562,14 @@ fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
     c.proposals
         .retain(|p| tick.saturating_sub(p.origin_tick) < PROPOSAL_DAYS * TICKS_PER_DAY);
     let open = c.proposals.clone();
+    let rest_day = |k: &CustomKind| matches!(k, CustomKind::RestDay { .. });
     for p in open {
         if has_custom(w, cid, |k| *k == p.kind) || formed_from(w, cid, p.origin, |k| *k == p.kind) {
+            continue;
+        }
+        // A people keeps one rest day for its dead, whichever death it was proposed for
+        // (`form` holds the same line at dawn): the rest are not brought up while it stands.
+        if rest_day(&p.kind) && has_custom(w, cid, rest_day) {
             continue;
         }
         let mut best: Option<(f32, usize)> = None;
@@ -589,8 +596,11 @@ fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
             }
         }
         if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
-            c.proposals
-                .retain(|q| q.origin != p.origin || q.kind != p.kind);
+            // The rest-day proposals for other deaths go with it: one is kept.
+            let family = rest_day(&p.kind);
+            c.proposals.retain(|q| {
+                (q.origin != p.origin || q.kind != p.kind) && !(family && rest_day(&q.kind))
+            });
         }
         push_custom(
             w,
@@ -753,7 +763,7 @@ fn dropped_from(
 /// A community still has someone to hold a custom: not dissolved, and someone of it is in the
 /// valley or on the road (the same check `moving::endings` uses to record it ended,
 /// `moving.rs:563-571`).
-fn community_alive(w: &World, cid: CommunityId) -> bool {
+pub(crate) fn community_alive(w: &World, cid: CommunityId) -> bool {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return false;
     };

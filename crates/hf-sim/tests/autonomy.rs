@@ -251,3 +251,142 @@ fn kin_come_to_see_the_new_child() {
         "a stranger with no tie to the mother should not have come"
     );
 }
+
+#[test]
+fn the_hot_go_to_the_shade() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::systems::{hazards::indoors, weather::Sky};
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let mut w = World::generate(531, GenParams::small());
+    w.flatten(4, 4, 56, 56, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = 7 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR + 299;
+    w.meta.autoplan = false;
+    let id = w.found_party(1)[0];
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    let site = TilePos::new(20, 20, 2);
+    w.build_house(20, 20, 7, 6, 1, Material::WOOD, Material::WOOD);
+    w.communities[0].house_sites = vec![site];
+    w.communities[0].house_plans.clear();
+    let heart = hf_sim::houses::heart(&hf_sim::houses::plan(&w, site).floor).unwrap();
+    let bush = heart.offset(0, 10, 0);
+    w.plants.clear();
+    let mut plant = Plant::new(bush, PlantKind::BerryBush, 1.0, 0);
+    plant.fruit = 1.0;
+    w.plants.push(plant);
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(indoors(&w, heart) && !indoors(&w, bush));
+    let a = &mut w.agents[i];
+    a.pos = bush;
+    a.from = bush;
+    a.path.clear();
+    a.needs.hunger = 0.95;
+    a.needs.rest = 0.95;
+    a.needs.thirst = 0.95;
+    a.needs.warmth = 1.0;
+    // The next tick samples heat. Give the current harvest its usual eight minutes.
+    a.activity = Activity::Foraging {
+        plant: bush,
+        ticks_left: 8 * hf_sim::time::TICKS_PER_MINUTE as u32,
+    };
+    let tree = bush.offset(5, 0, 0);
+    for (air, canopy, blocked) in [
+        (25.0, false, false),
+        (40.0, false, false),
+        (40.0, true, false),
+        (40.0, true, true),
+    ] {
+        let mut arm = w.clone();
+        if canopy {
+            arm.plants.push(Plant::new(tree, PlantKind::Tree, 1.0, 1));
+            if blocked {
+                // Still walkable around the wall, but the tree is out of sight.
+                arm.grid.set(
+                    bush.offset(2, 0, 0),
+                    hf_sim::world::Tile::solid(Material::STONE_BLOCK),
+                );
+            }
+            arm.rebuild_caches();
+            arm.ensure_nav();
+            assert_eq!(
+                hf_sim::mind::perception::can_see(&arm.grid, bush, tree),
+                !blocked
+            );
+        }
+        arm.weather.sky = Sky::Clear;
+        arm.weather.temperature_c += air - arm.temp_at(bush);
+        arm.force_weather = Some(arm.weather);
+        let mut noticed = false;
+        let mut harvested = false;
+        for _ in 0..TICKS_PER_HOUR {
+            arm.step();
+            noticed |= arm.agents[i].thoughts.has(ThoughtKind::Hot);
+            harvested |= arm.last_events.iter().any(
+                |e| matches!(e.kind, hf_sim::events::EventKind::Foraged{agent, ..} if agent==id),
+            );
+        }
+        let a = &arm.agents[i];
+        assert_eq!(noticed, air > 25.0);
+        assert!(harvested, "finish the current harvest before reconsidering");
+        if !noticed {
+            continue;
+        }
+        if canopy && !blocked {
+            assert!(
+                (a.pos.x - tree.x).abs() <= 1 && (a.pos.y - tree.y).abs() <= 1,
+                "missed visible shade at {:?}",
+                a.pos
+            );
+        } else {
+            assert!(
+                indoors(&arm, a.pos),
+                "still at {:?} doing {:?}",
+                a.pos,
+                a.activity
+            );
+        }
+        use hf_sim::save::{self, snapshot::Snapshot};
+        let Activity::Staying {
+            why: hf_sim::mind::Stay::CoolingOff,
+            ticks_left,
+        } = a.activity
+        else {
+            panic!("no cooling pause: {:?}", a.activity);
+        };
+        assert!((1..=90 * hf_sim::time::TICKS_PER_MINUTE as u32).contains(&ticks_left));
+        let bytes = save::encode(&Snapshot::capture(&arm)).unwrap();
+        let mut resumed = save::decode(&bytes).unwrap().restore();
+        assert_eq!(resumed.agents[i].activity, a.activity);
+        resumed.weather = arm.weather;
+        resumed.force_weather = arm.force_weather;
+        let mut steady = arm.clone();
+        for test in [&mut steady, &mut resumed] {
+            test.run(u64::from(ticks_left));
+            assert!(!matches!(
+                test.agents[i].activity,
+                Activity::Staying {
+                    why: hf_sim::mind::Stay::CoolingOff,
+                    ..
+                }
+            ));
+        }
+        assert_eq!(
+            hf_sim::digest::digest(&steady),
+            hf_sim::digest::digest(&resumed)
+        );
+        let mut cooler = arm.weather;
+        cooler.temperature_c = 20.0;
+        arm.force_weather = Some(cooler);
+        arm.weather = cooler;
+        arm.step();
+        assert!(!matches!(
+            arm.agents[i].activity,
+            Activity::Staying {
+                why: hf_sim::mind::Stay::CoolingOff,
+                ..
+            }
+        ));
+    }
+}

@@ -440,6 +440,81 @@ fn a_new_death_can_found_a_new_rest_day() {
     );
 }
 
+/// OST-171 (#86): two deaths on different days, both held by whoever sits at the hearth, each
+/// make a rest-day proposal; once one is adopted the other is not brought up the next evening,
+/// or the one after: a community keeps one rest day for its dead, not one for each death.
+#[test]
+fn two_deaths_before_the_hearth_found_one_rest_day() {
+    let mut w = meadow(8601);
+    let ids = w.found_party(5);
+    let cid = w
+        .agents
+        .iter()
+        .find(|a| a.id == ids[0])
+        .unwrap()
+        .community
+        .unwrap();
+    let mut log = Vec::new();
+    for (k, dead) in [ids[0], ids[1]].into_iter().enumerate() {
+        w.meta.tick = k as u64 * TICKS_PER_DAY + TICKS_PER_HOUR * 6;
+        let at = w.agents.iter().find(|a| a.id == dead).unwrap().pos;
+        for &friend in &ids[2..] {
+            let a = w.agents.iter_mut().find(|a| a.id == friend).unwrap();
+            a.pos = at.offset(1, 0, 0);
+            a.activity = Activity::Idle;
+        }
+        hf_sim::systems::life::die(&mut w, dead, "a fever".into());
+        log.extend(
+            w.events
+                .drain()
+                .into_iter()
+                .filter(|e| matches!(e.kind, EventKind::Died { .. }))
+                .map(|e| (e.id, e.tick, e.kind)),
+        );
+    }
+    w.culture_log.extend(log);
+    // The next dawn takes both deaths into the hearth's proposals.
+    w.meta.tick = TICKS_PER_DAY + TICKS_PER_HOUR * 6;
+    hf_sim::systems::culture::step(&mut w);
+    assert_eq!(
+        w.communities
+            .iter()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .proposals
+            .iter()
+            .filter(|p| matches!(p.kind, CustomKind::RestDay { .. }))
+            .count(),
+        2,
+        "each death is a proposal"
+    );
+    let rest_days = |w: &hf_sim::World| {
+        w.customs
+            .iter()
+            .filter(|c| c.community == cid && matches!(c.kind, CustomKind::RestDay { .. }))
+            .count()
+    };
+    for evening in 0..4 {
+        w.meta.tick = (2 + evening) * TICKS_PER_DAY + TICKS_PER_HOUR * 6;
+        hearth_evening_with(&mut w, cid, &ids[2..]);
+        assert_eq!(
+            rest_days(&w),
+            1,
+            "evening {evening}: the community keeps one rest day for its dead"
+        );
+    }
+    assert!(
+        w.communities
+            .iter()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .proposals
+            .iter()
+            .all(|p| !matches!(p.kind, CustomKind::RestDay { .. })),
+        "the other death's proposal is dropped, not left to be brought up later"
+    );
+}
+
 /// OST-507: a belief someone came to hold from what happened to them is told at the hearth to
 /// whoever has not heard it from them this year, not every evening to the same circle.
 #[test]

@@ -221,7 +221,15 @@ pub fn step(w: &mut World) {
                     .intent
                     .active
                     .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
-                if ticks_left <= 1 || (watching && !still_watching(w, i)) {
+                let a = &w.agents[i];
+                let cooled = matches!(
+                    a.activity,
+                    Activity::Staying {
+                        why: crate::mind::Stay::CoolingOff,
+                        ..
+                    }
+                ) && w.temp_at(a.pos) < a.species_def().climate.comfort_c[1];
+                if ticks_left <= 1 || cooled || (watching && !still_watching(w, i)) {
                     finish(w, i, 0);
                 } else if let Activity::Loitering { ticks_left }
                 | Activity::Staying { ticks_left, .. } = &mut w.agents[i].activity

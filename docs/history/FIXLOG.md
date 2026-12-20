@@ -1,12 +1,82 @@
 # Fix log
 
+## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
+
+The daily read added a tenth of the worst community's fate stage to the
+tension every day. With the nine-tenths carry, stage one sums to 1.0, so a
+valley with one failing community read as maximum tension within weeks, and a
+dissolved community's last stage kept adding for as long as the save ran.
+
+Fate is now a floor: a tenth of the stage, and tension never reads below it.
+Only a community that is still someone's counts: not dissolved, with someone of
+it in the valley or on the road. Hardships and untimely deaths add as before,
+and old-age deaths add nothing. D170 supersedes the fate term of D162. Nothing
+reads the tension yet.
+
+New tests: a stage-two valley holds at 0.2 for thirty days and a fright fades
+back to it, not below; a dissolved community and one with nobody left weigh
+nothing; three old-age deaths raise nothing.
+
+## 2026-12-20 — One rest day for a people's dead, whichever death it was proposed for (OST-171, part of #86)
+
+Two deaths on different days each queued a rest-day proposal, and the
+hearth brings up one proposal an evening, so the next evening would have
+adopted the second as a rest day of its own, and so on for up to eight. The
+rule that a community keeps one rest day held at dawn, when proposals are
+made, but not at the hearth, when they are adopted.
+
+A rest-day proposal is now skipped while the community has a rest day, and
+adopting one takes the other rest-day proposals with it. If the custom lapses
+a later death within the thirty days still founds a new one, as before.
+
+New test: two deaths held by the whole circle, four evenings at the hearth;
+one rest day stands, and none of the other proposals is left open. It showed
+the second rest day on the second evening before the change.
+
+## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
+
+A figure made in a fey mood and kept in its maker's hands was marked a
+keepsake of the person it shows. That mark is for what a dead keeper left
+to someone, so the figure would have been told as that person's heirloom,
+and its loss weighed as a keepsake's. The mark is no longer written; whose
+figure it is stays in its origin line.
+
+Held, the figure is still one of the valley's renowned things (D34): word of
+it reaches a band as it does of anything named, the telling puts it where its
+maker stands, and the raiders look for it on them, wherever they have gone,
+rather than for a spot on the ground. Taken from their hands, its maker feels
+the loss. Other things in someone's hands are not heard of.
+
+New test: a band comes for a named figure held by its maker, takes it from
+them and the maker feels the loss. The kin figure test now checks the origin
+names whose figure it is and that no keepsake mark is written.
+
+## 2026-12-19 — Keep a keeper's treasure out of other hands only while they can fetch it (OST-387, part of #286)
+
+A treasure on the ground was held off the store for as long as its keeper
+lived, so an heir's old tool, laid down beside them when they take up the
+one they are left, stayed in the grass, and another worker taking a tool
+from the ground could still carry off a tool its keeper was going back for.
+
+The haul ban now holds only while the keeper can take the thing back: it
+is theirs, their hand is free for a tool, they know where it lies within a
+short walk and can reach it, and fewer than three days have passed since
+it was set down. After that it goes to the store like any stock. Clothes,
+and a tool for a keeper with a full hand, are never held. Figures are held
+and fetched as jewels are. Taking a tool from the ground skips another
+living keeper's treasure that is held; the keeper may take their own. D169.
+
+New tests: a full-handed heir's old tool, a keeper's clothes, a treasure too
+far or never seen, the three-day hold and a figure, and the pickup by
+another worker. Older saves have no set-down day and count from the day the
+keeper took the thing up.
+
 ## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
 
 A smelter lights only when someone works a supplied batch at the station. Two
 hours after the last progress it goes dark, even across a save. The existing
 hearth expiry entries keep their serialized name. The smelter_light checks
 cover idle, failed and completed work.
-
 ## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
 
 A lamp requests a visit in darkness. A charged lamp needs no new split wood.
@@ -25,6 +95,25 @@ carry a piece to a cold hearth for three hours of heat, or a whole log for
 eight when they cannot find available split wood. Newly built hearths start
 cold. Existing fires in older saves burn until the next hourly check.
 An underground fire changes the light as it catches and as it goes out.
+## 2026-12-19 — The irritable trait follows the body's pain, not its worst wound (OST-476, #196)
+
+- Symptom: a person with four small cuts showed no more irritability than one
+  with a single graze, because the surface traits read `worst_wound().max(ill())`.
+- Cause: `Agent::surface_traits` fed `irritability` the worst single wound, so
+  the number of wounds, their kind and depth (#1344's agreed pain) never showed.
+- Fix: `surface_traits` reads a new `Body::pain_untended()`, which is `pain`
+  with the same sum before tending takes its 30% off (`pain` itself is
+  bit-identical; the sum moved to a private helper). Tending is left out because
+  the read has no clock to compare `tended_until` with. `current_dispositions`,
+  which weighs choices and talk, still reads the worst wound: changing it would
+  move behaviour and every digest, so it is a separate step. Guard test:
+  `dispositions::many_small_wounds_irritate_like_one_big_one` (four 0.2 muscle
+  cuts and one 0.6 bone break both show "irritable" at rest 1.0 and stress 0;
+  one 0.2 skin cut does not). It fails on the old read at the four-cut check.
+- What shows changes only for what a reader sees: a lone skin-deep wound and a
+  sickness now weigh as `pain` weighs them (a 0.8 skin cut is 0.48, an illness
+  counts half), so each reaches "irritable" later than under the worst-wound
+  read. No simulation state or digest changes.
 ## 2026-12-19 — Carry spoiled food away from drinking water (OST-541, #532)
 
 An orderly adult who is free to consider chores can carry a known, visible
@@ -64,6 +153,43 @@ legendary achievements. A tool without repair records starts with none.
 The staged chores test follows a tool from 0.3 to 0.7. Other cases change
 the keeper, bench, elevation, water and leases at the final tick, reload
 there, and check that a fourth repair is unavailable.
+## 2026-12-19 — OST-271 · What changed when a conversation failed (#438)
+
+On simulation revision `27867121`, seeds 1–4 for 200 days each produced
+12,954 failed talks marked “they left”. Between approach and failure, the
+partner began work in 250 cases (1.93%), fell asleep in 20 (0.15%) and
+moved beyond two tiles in 12,652 (97.67%). Another 29 had other changes
+and three lacked an observation. The first matching category wins in that
+order. These are observations at tick boundaries. A partner seen working
+at failure may already have been working at approach.
+
+|Sociability quartile|Residents|Resident ticks|Starts|Reciprocal joins|Failures|Starts per resident day|Time talking|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|Lowest|49|127118269|4005|2639|1930|0.907|0.654%|
+|Second|47|141265026|5555|5087|2663|1.133|0.924%|
+|Third|49|174781382|8842|6997|4097|1.457|1.116%|
+|Highest|46|148999391|9284|7383|4159|1.795|1.369%|
+
+The most sociable quarter started 1.98 times as many completed talks per
+resident day and spent 2.09 times the share of time talking. Quartiles
+are ranked inside each seed. Six of 27,861 exchanges had ambiguous starts.
+Only a listener who also talked counts as a join. The quartiles cover
+residents, while the failure breakdown covers all “they left” events.
+
+A separate 20-day check on `82438f00` with seeds 5–8 found 337 moves,
+27 work starts, no sleep starts and one other change in 365 failures.
+The corresponding ratios were 1.84 and 1.72. The samples differ in
+duration and seeds, so this does not measure change between versions.
+Run `cargo run --release -p hf-sim --example day_shape -- 200 1 talks`
+and repeat for the other seeds. No social weights changed.
+## 2026-12-19 — A place to cool off (OST-540, #531)
+
+On seed 531 a forager noticed 40°C heat but spent the end of the hour
+outside beside the bush. Heat affected comfort without offering a place
+to rest. The next choice can now include a reachable community roof or
+visible canopy. The test `the_hot_go_to_the_shade` checks the 25°C
+control, a tree hidden behind a wall, early cooling and a saved pause.
+See the iteration log for the matched annual work and standing shares.
 
 ## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
 
@@ -388,6 +514,57 @@ day-ten look after this change.
   `ostrog`. All of its tests but the clean run fail on the old script. Checked by hand with
   the real binary: an 11-day seed-1 soak exits 0 with the usual `SOAK` and `RESUME` lines,
   and a 3-day one (one ring save) exits 1.
+## 2026-12-19 — OST-268 · Work an idle adult could start (#432)
+
+Across the first 30 elapsed days on seeds 5–8, there were **5.79 takeable
+orders per idle adult per daylight hour** (12,390 / 2,140). The mean open
+count was 13.48. Hauling (4,281), sowing (1,948) and cooking (1,895)
+accounted for most of the startable observations. Loitering was sampled
+separately and had 3.93 (20,582 / 5,235). An order can appear for several
+people and at several hours. These counts measure individual opportunities,
+not simultaneous assignments, unique jobs or completed work.
+
+|Seed|Idle hours|Open|Takeable|Reserved|Cooldown|No plan|Other filter|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|5|529|10314|4921|278|7|1256|3852|
+|6|546|6621|2401|400|14|2081|1725|
+|7|526|7342|2990|312|12|2515|1513|
+|8|539|4573|2078|250|7|1149|1089|
+|All|2140|28850|12390|1240|40|7001|8179|
+
+Beds had the oldest open order at an idle observation (93 hours), followed
+by thatch and harvesting (88 each). Only 24 of 958 bed observations were
+startable. An order’s age includes time when nobody could take it.
+
+Over 60 elapsed days the same seeds averaged **4.94 takeable orders per
+idle adult per daylight hour** (27,222 of 60,406 open observations over
+5,512 hours). The longest waits observed were leather clothing (268 hours,
+only 4 of 316 observations startable), hauling (143) and beds (93).
+
+[Days 51–60](https://github.com/danhicks96/ostrog-public-ci/issues/429#issuecomment-7865794002)
+averaged **4.20** (5,687 / 1,354). Of 12,365 open observations, 623 were
+reserved, 11 on cooldown, 3,330 had no usable plan and 2,714 failed other
+filters. Seed 8 accounted for 2,522 no-plan observations and seed 5 for 48.
+To reproduce, subtract the day-50 counts from day 60 before dividing.
+Read maximum ages directly from the cumulative run.
+
+At 06:00 through 21:00, count living adult people in a community in Idle,
+including hours with zero orders. Open work includes unfinished orders
+for that community and unassigned communities. Ask what the chooser would
+admit if the person reconsidered now. Require a real plan and every lease.
+Follow remembered locations even when they may be stale. A later pickup
+can still fail. Exclusions are mutually exclusive snapshot checks in order
+of designation lease, personal cooldown, no plan, other busy keys (counted
+under reserved), then other chooser filters. No plan includes unreachable
+sites, absent or unknown inputs and missing targets. The planner may itself
+exclude a leased input. These counts cannot isolate score losses or explain
+the original post-day-50 sample.
+
+Based on `82438f00`. Run
+`cargo run --release -p hf-sim --example day_shape -- 30 5 orders`
+for each seed. The measurement uses the same chooser with a local decision
+stream and never starts work. The companion talk observer ran alongside it.
+
 ## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
 
 - Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed

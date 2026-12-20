@@ -126,6 +126,7 @@ fn every_stay_has_its_own_words() {
         (Waiting, "waiting", true),
         (KeepingWatch, "keeping watch", true),
         (TakingCover, "taking shelter under a roof", true),
+        (CoolingOff, "resting out of the heat", true),
     ]
     .into_iter()
     .enumerate()
