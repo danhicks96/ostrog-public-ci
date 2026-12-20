@@ -24,6 +24,19 @@ fn camp() -> World {
     let id = w.spawn_agent(Species::Person, HOME);
     w.meta.tick += u64::from(id.0) % 40;
     w.ensure_nav();
+    let store = HOME.offset(0, 1, 0);
+    for pos in [HOME, HOME.offset(2, 0, 0)] {
+        let hf_sim::plants::Gives::Crop(k, _) =
+            hf_sim::systems::plants::crop_for(&w, pos).lore().gives
+        else {
+            panic!()
+        };
+        w.drop_item(k, 2, store);
+        let lot = w.items.last().unwrap().id;
+        w.agents[0]
+            .knowledge
+            .note(Known::Item(lot), store, w.meta.tick, k as u16);
+    }
     w.trace_why(Some(id));
     w.policy = DecisionPolicy::enhanced();
     w.policy.exploration = false;
@@ -48,10 +61,21 @@ fn interrupted_site_is_reacquired_only_if_still_open() {
     let task = d.id;
     w.designations.push(d);
     decide::step(&mut w);
-    act::step(&mut w);
+    // Arrive, collect a single seed and walk it to the plot before interrupting work.
+    for _ in 0..100 {
+        if matches!(&w.agents[0].activity,Activity::Working{plan} if matches!(plan.current(),Some(Step::Work{..})))
+        {
+            break;
+        }
+        act::step(&mut w);
+        hf_sim::systems::movement::step(&mut w);
+        w.meta.tick += 1;
+    }
     assert!(
         matches!(&w.agents[0].activity,Activity::Working{plan} if matches!(plan.current(),Some(Step::Work{..})))
     );
+    // Return to the same decision stripe.
+    w.meta.tick = w.meta.tick.next_multiple_of(40);
     let first = w.agents[0].intent.active.unwrap();
     w.drop_item(ItemKind::Meal, 2, HOME);
     let food = w.items.last().unwrap().id;
@@ -68,9 +92,25 @@ fn interrupted_site_is_reacquired_only_if_still_open() {
     for _ in 0..320 {
         w.meta.tick += 1;
         act::step(&mut w);
+        hf_sim::systems::movement::step(&mut w);
     }
     assert!(w.agents[0].needs.hunger > 0.25);
     w.agents[0].idle_ticks = 0;
+    // A hungry worker can eat the seed in hand first. Allow a second meal
+    // before requiring them to resume. Both trips still use the real chooser.
+    if w.agents[0].needs.hunger < 0.5 {
+        decide::step(&mut w);
+        assert_eq!(
+            w.agents[0].intent.active.unwrap().target.purpose,
+            Purpose::Eat
+        );
+        for _ in 0..320 {
+            w.meta.tick += 1;
+            act::step(&mut w);
+            hf_sim::systems::movement::step(&mut w);
+        }
+        w.agents[0].idle_ticks = 0;
+    }
     let mut gone = w.clone();
     gone.designations[0].done = true;
     decide::step(&mut gone);

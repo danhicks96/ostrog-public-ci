@@ -114,6 +114,7 @@ enum Goal {
     /// Appended (OST-387): go back for one's own treasure, a cherished tool or a jewel, known to
     /// lie on the ground (`legend::fetchable`), and take it up.
     Fetch(crate::ids::ItemId, TilePos),
+    Shade(TilePos),
 }
 
 impl Goal {
@@ -142,6 +143,7 @@ impl Goal {
             | Goal::Revisit(_)
             | Goal::Stock(_)
             | Goal::Work(_)
+            | Goal::Shade(_)
             | Goal::Warm(_)
             | Goal::Respond(..)
             | Goal::Flee(_)
@@ -241,6 +243,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
                 .unwrap_or_else(|| "work".to_string());
             ("work", format!("work: {what}"))
         }
+        Goal::Shade(at) => ("cool_off", format!("rest out of the heat at {at}")),
         Goal::Warm(at) => ("keep_warm", format!("get warm or under a roof at {at}")),
         Goal::Respond(at, t) => (
             "fight_fire",
@@ -690,6 +693,7 @@ pub fn step(w: &mut World) {
             &mut sleeping_places,
             cycle.as_mut(),
             ChoiceContext {
+                census: None,
                 ranking: &mut ranking,
                 heat: &mut heat,
                 need_break,
@@ -982,7 +986,7 @@ pub fn step(w: &mut World) {
             goal,
             Some(Goal::Seek(_) | Goal::Revisit(_) | Goal::Investigate(..))
                 | Some(Goal::Stock(_))
-                | Some(Goal::Warm(_))
+                | Some(Goal::Shade(_) | Goal::Warm(_))
         );
         let pause = |to, ticks_left, why| Activity::Going {
             to,
@@ -1067,6 +1071,7 @@ pub fn step(w: &mut World) {
                 }),
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
+            Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
                 // Only a known hearth at the end of this walk warrants the fire label.
@@ -1295,6 +1300,7 @@ pub fn step(w: &mut World) {
 }
 
 struct ChoiceContext<'a> {
+    census: Option<&'a mut Vec<crate::work::DesignationId>>,
     heat: &'a mut super::hazards::Heat,
     ranking: &'a mut deliberation::Ranking,
     need_break: Option<BreakNeeds>,
@@ -2260,6 +2266,45 @@ pub fn is_secured(w: &World, i: usize) -> bool {
     secured(w, a, days).all()
 }
 
+/// A community roof is familiar. A canopy must be in sight, and the
+/// ground under it must be somewhere this person can actually stand.
+fn nearby_shade(w: &World, a: &crate::agents::Agent) -> Option<TilePos> {
+    let me = a.pos;
+    let nav = w.nav.as_ref()?;
+    let viable = |p: TilePos| {
+        w.grid.walkable(p)
+            && nav.reach(me, p)
+            && !unsafe_ground(w, p)
+            && a.work_cooldowns
+                .get(&no_way_key(p))
+                .is_none_or(|t| *t <= w.tick())
+    };
+    let roofs = w
+        .communities
+        .iter()
+        .filter(|c| Some(c.id) == a.community && !c.dissolved)
+        .flat_map(|c| &c.house_sites)
+        .filter_map(|o| crate::houses::heart(&crate::houses::plan(w, *o).floor))
+        .filter(|p| super::hazards::indoors(w, *p) && viable(*p));
+    let sight = super::perceive::sight_radius(w, a, w.tick()).min(12);
+    let canopy = w
+        .plants
+        .iter()
+        .filter(|tree| {
+            tree.alive
+                && tree.kind.is_tree()
+                && tree.mature()
+                && tree.pos.z == me.z
+                && me.dist(tree.pos) <= sight
+                && crate::mind::perception::can_see(&w.grid, me, tree.pos)
+        })
+        .flat_map(|tree| {
+            (-1..=1).flat_map(move |dx| (-1..=1).map(move |dy| tree.pos.offset(dx, dy, 0)))
+        })
+        .filter(|p| viable(*p) && p.z == w.grid.ground_z(p.x, p.y) + 1);
+    roofs.chain(canopy).min_by_key(|p| me.dist(*p))
+}
+
 /// How low warmth may fall before the Warm goal opens, in the cold they are in (#467):
 /// the old flat 0.4 near their comfort, opening a fifth of a warmth-bar sooner for every
 /// 12 C the cold runs below it, capped at 0.6 — in a killing cold they keep much closer
@@ -2508,6 +2553,50 @@ pub(super) fn spoken_for(
     (plants, items)
 }
 
+/// If asked to choose now, which orders could this person start? Observe
+/// every accepted work option before ranking, including runners-up. As in
+/// start_work, the plan must exist and all its leases must be available.
+/// This snapshot ignores the round-robin budget and never commits a choice.
+pub fn takeable(w: &World, i: usize) -> Vec<crate::work::DesignationId> {
+    let a = &w.agents[i];
+    let mut ids = Vec::new();
+    if !a.alive
+        || a.species != crate::agents::Species::Person
+        || a.band.is_some()
+        || w.creatures.shifted.iter().any(|x| x.0 == a.id)
+    {
+        return ids;
+    }
+    let tick = w.meta.tick;
+    let mut r = stream(w.meta.seed, &[purpose::AGENT_DECISION, a.id.0 as u64, tick]);
+    let stores: Vec<_> = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .map(|c| (c.id, crate::systems::settlement::food_days(w, c.id)))
+        .collect();
+    choose(
+        w,
+        i,
+        &mut r,
+        &stores,
+        &mut None,
+        None,
+        ChoiceContext {
+            census: Some(&mut ids),
+            heat: &mut super::hazards::Heat::default(),
+            ranking: &mut deliberation::Ranking::default(),
+            need_break: None,
+            homecoming: w.agents.iter().any(|o| {
+                o.alive
+                    && o.home_from_road > 0
+                    && tick.saturating_sub(o.home_from_road) < GREET_WINDOW
+            }),
+        },
+    );
+    ids
+}
+
 fn choose(
     w: &World,
     i: usize,
@@ -2516,6 +2605,7 @@ fn choose(
     sleeping_places: &mut Option<SleepingPlaces>,
     mut trace: Option<&mut crate::why::Cycle>,
     ChoiceContext {
+        mut census,
         heat,
         ranking,
         need_break,
@@ -2594,6 +2684,7 @@ fn choose(
             | Goal::Revisit(t)
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
+            | Goal::Shade(t)
             | Goal::Warm(t)
             | Goal::Flee(t)
             | Goal::Confront(_, t)
@@ -2638,11 +2729,24 @@ fn choose(
             f.of(F::Shame),
         ]
     };
+    let shares_grief = |o: crate::ids::AgentId| {
+        a.opinion_of(o) > 0.6
+            || w.agents
+                .iter()
+                .find(|x| x.id == o)
+                .is_some_and(|x| a.feelings.grieves_with(&x.feelings))
+    };
     let lean = |g: &Goal| -> f32 {
         let [fear, grief, anger, joy, awe, shame] = feels;
         let m = match g {
             Goal::Flee { .. } => 1.0 + 0.4 * fear,
             Goal::Confront { .. } | Goal::Avenge { .. } => 1.0 + 0.4 * anger - 0.3 * fear,
+            // OST-251: grief is shared. A mourner is drawn to one who grieves the same dead, or
+            // whom they think well of (opinion over 0.6), where grief otherwise quietens every
+            // talk alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => {
+                1.0 + 0.3 * joy + 0.6 * grief - 0.3 * shame
+            }
             Goal::Talk { .. } => 1.0 + 0.3 * joy - 0.3 * grief - 0.3 * shame,
             Goal::SleepBed { .. } | Goal::Warm { .. } => 1.0 + 0.2 * grief + 0.1 * fear,
             Goal::StudyThin { .. } | Goal::Study { .. } => 1.0 + 0.4 * awe - 0.2 * fear,
@@ -2650,7 +2754,11 @@ fn choose(
             Goal::Work { .. } | Goal::Chore { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
             _ => 1.0,
         };
-        let m = m.clamp(0.7, 1.4);
+        let top = match g {
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => 1.6,
+            _ => 1.4,
+        };
+        let m = m.clamp(0.7, top);
         // OST-252: anger at the very person keeps one from seeking them out, below the band
         // above. A quarrel's anger (0.4 by temperament, so 0.2 to 0.6) starts at the floor,
         // 0.3; as it fades the lean lets go, and they come round within about a day.
@@ -2752,7 +2860,7 @@ fn choose(
         }
     };
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
-    let mut log = crate::debuglog::enabled().then(Vec::new);
+    let mut log = (census.is_none() && crate::debuglog::enabled()).then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
         if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
             return;
@@ -2782,6 +2890,7 @@ fn choose(
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
             | Goal::SleepUnder(t)
+            | Goal::Shade(t)
             | Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
@@ -2848,6 +2957,15 @@ fn choose(
                 serde_json::Value::Null
             };
             t.push((format!("{g:?}"), score, rejected.is_none(), detail));
+        }
+        if let Some(ids) = census.as_deref_mut() {
+            if let Some(d) = job.get().filter(|_| rejected.is_none()) {
+                if crate::work::planner::plan_for(w, a.id, d)
+                    .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)))
+                {
+                    ids.push(d.id);
+                }
+            }
         }
         ranking.consider(offer, g, rejected.is_none(), w.autonomy_metrics.enabled);
     };
@@ -3221,9 +3339,25 @@ fn choose(
             }
         }
     }
+    if a.thoughts.has(crate::mind::ThoughtKind::Hot)
+        && !a.activity.is_asleep()
+        && !super::hazards::indoors(w, me)
+    {
+        let over = w.temp_at(me) - a.species_def().climate.comfort_c[1];
+        if over > 4.0 {
+            if let Some(to) = nearby_shade(w, a) {
+                consider((1.0 + over / 8.0) * survive, Goal::Shade(to));
+            }
+        }
+    }
     // Fire: whoever sees it decides what to do by what they know and what they believe.
     // Nobody is sent; taking it up is their own undertaking (design-organic.md section 3).
     let owns_something = w.designations.iter().any(|x| {
+        // A pending change of clothes should not stand in the way of
+        // putting out a fire or helping someone.
+        if matches!(x.kind, DesignationKind::TakeUp(_)) {
+            return false;
+        }
         !x.done && x.owner == Some(a.id) && !(w.policy.projects && crate::initiative::is_project(x))
     });
     {
@@ -4064,8 +4198,42 @@ fn choose(
         && hunger_p < 0.4
         && !thirsty
         && (roofless || a.needs.warmth < 0.5 || short);
+    // Changing one's own clothes is also open to children and on rest days.
+    // The order grants neither a claim on the set nor knowledge of a new location.
+    // A lone person cannot get company. That can hold back a shift at
+    // work, but should not keep them in rags after eating and drinking.
+    if a.clothes_wear <= 0.25 && !night && !thirsty && rest_p < 0.75 && hunger_p < 0.55 {
+        for d in &w.designations {
+            let DesignationKind::TakeUp(id) = d.kind else {
+                continue;
+            };
+            if d.done
+                || d.owner != Some(a.id)
+                || d.community != a.community
+                || a.work_cooldowns.get(&d.id.0).is_some_and(|u| *u > now)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Item(id), a.id)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Designation(d.id), a.id)
+                || unsafe_ground(w, d.pos)
+            {
+                continue;
+            }
+            job.set(Some(d));
+            consider(
+                (1.0 - a.clothes_wear) * dist_discount(d.pos),
+                Goal::Work(d.id),
+            );
+            job.set(None);
+        }
+    }
     if !child && ((at_work && (ordinary_hours || extra_shift)) || (ordinary_hours && starving)) {
         for d in &w.designations {
+            if matches!(d.kind, DesignationKind::TakeUp(_)) {
+                continue;
+            }
             if !at_work && !matches!(d.kind, crate::work::DesignationKind::Fish) {
                 continue;
             }
@@ -4564,6 +4732,7 @@ mod tests {
             Goal::Stock(at),
             Goal::Work(crate::work::DesignationId(1)),
             Goal::Warm(at),
+            Goal::Shade(at),
             Goal::Respond(at, crate::mind::Technique::BeatFlames),
             Goal::Flee(at),
             Goal::Tend(AgentId(1), at),

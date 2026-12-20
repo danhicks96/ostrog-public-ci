@@ -144,6 +144,35 @@ fn deity_run(engine: Engine, seed: u64) -> BTreeSet<(Trigger, Lever, bool, i32)>
     seen
 }
 
+/// What a settlement with plenty is staged with: its company topped up and nobody ill.
+fn stage_plenty(w: &mut World) {
+    for a in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.alive && a.community.is_some())
+    {
+        a.needs.social = 1.0;
+        a.body.illness = None;
+    }
+}
+
+/// One day of a settlement with plenty. The deity reads it at 04:11, and the opening world's day
+/// does not start there, so staging once at the start of the day let people fall sick or lonely
+/// in the hours before the read (on seed 29 that put the third plenty day on the last day of the
+/// window). Stage at the start as before, and again on the four ticks up to the read, so that
+/// health and company hold until it.
+fn run_plenty_day(w: &mut World, ev: &mut Vec<Event>) {
+    let read = 4 * TICKS_PER_HOUR + 11;
+    stage_plenty(w);
+    for _ in 0..TICKS_PER_DAY {
+        if (read - 3..=read).contains(&(w.meta.tick % TICKS_PER_DAY)) {
+            stage_plenty(w);
+        }
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+    }
+}
+
 #[test]
 fn hask_presses_plenty_and_lets_go_of_the_broken() {
     // Plenty requires a healthy settlement for three consecutive mornings. With
@@ -159,15 +188,7 @@ fn hask_presses_plenty_and_lets_go_of_the_broken() {
         // Allow the original sixteen days for strain to settle. No intervention
         // in the pressure, its counters or the five days of hardship that follow.
         for _ in 0..16 {
-            for a in w
-                .agents
-                .iter_mut()
-                .filter(|a| a.alive && a.community.is_some())
-            {
-                a.needs.social = 1.0;
-                a.body.illness = None;
-            }
-            run(&mut w, 1, &mut ev);
+            run_plenty_day(&mut w, &mut ev);
             if w.deity_answers.iter().any(|a| {
                 a.trigger == Trigger::Plenty && a.lever == Lever::Harvest && a.strength < 1.0
             }) {
@@ -407,6 +428,78 @@ fn mirre_answers(w: &mut World) -> (Lever, Scope, f32, u64) {
         a.strength,
         (a.until - a.from) / TICKS_PER_DAY,
     )
+}
+
+/// OST-168 (#83): Mirre turns a neighbour's luck in turn. A hungry site it has not leaned on for
+/// ten days is answered the other way from last time (the first time, up), so a place fattened
+/// one year and starved the next is a pattern that can be noticed. Staged: the nearest inhabited
+/// site hungry every day. Mirre leans its harvest up; the same site still hungry twelve days
+/// later is leaned down; four days after that, nothing.
+#[test]
+fn mirre_turns_a_neighbours_luck_in_turn() {
+    let mut w = opened(5, Engine::Whimsical);
+    run(&mut w, 4, &mut Vec::new());
+    let id = w
+        .overworld
+        .sites
+        .iter()
+        .filter(|s| s.people > 0)
+        .min_by_key(|s| (s.days, s.id))
+        .unwrap()
+        .id;
+    let answers = |w: &World| -> Vec<(u64, f32)> {
+        let mut a: Vec<(u64, f32)> = w
+            .deity_answers
+            .iter()
+            .filter(|a| {
+                a.trigger == Trigger::SiteHunger
+                    && a.scope == Scope::Site(id)
+                    && a.lever == Lever::Harvest
+            })
+            .map(|a| (a.from, a.strength))
+            .collect();
+        a.sort_by_key(|x| x.0);
+        a
+    };
+    // A day at a time, keeping the site hungry, until it has been answered `n` times.
+    let hungry_until = |w: &mut World, n: usize, limit: u64| {
+        for _ in 0..limit {
+            let s = w.overworld.sites.iter_mut().find(|s| s.id == id).unwrap();
+            s.food = -(s.people as f32) * 4.0;
+            s.hungry_days = 3;
+            run(w, 1, &mut Vec::new());
+            if answers(w).len() >= n {
+                return;
+            }
+        }
+    };
+    hungry_until(&mut w, 1, 12);
+    let first = answers(&w);
+    assert_eq!(first.len(), 1, "the hungry site is answered: {first:?}");
+    assert!(
+        first[0].1 > 1.0,
+        "the first answer leans the harvest up: {first:?}"
+    );
+
+    hungry_until(&mut w, 2, 16);
+    let both = answers(&w);
+    assert_eq!(both.len(), 2, "a hungry site is answered again: {both:?}");
+    assert!(
+        both[1].1 < 1.0,
+        "and the second leans the harvest down: {both:?}"
+    );
+    let gap = (both[1].0 - both[0].0) / TICKS_PER_DAY;
+    assert!(
+        (10..=12).contains(&gap),
+        "ten days or more apart, not long after: {gap}"
+    );
+
+    hungry_until(&mut w, 3, 4);
+    assert_eq!(
+        answers(&w).len(),
+        2,
+        "four days after an answer there is none"
+    );
 }
 
 #[test]

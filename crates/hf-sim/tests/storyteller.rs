@@ -156,3 +156,199 @@ fn pending_losses_survive_a_reload_and_old_saves_default() {
     let (old, _) = read(&fixture).expect("pre-storyteller save loads");
     assert_eq!(old.storyteller, Storyteller::default());
 }
+
+/// A world with one living community of `n` and the clock one tick before `day`'s read.
+fn valley(seed: u64, n: usize) -> (World, hf_sim::ids::CommunityId, TilePos, u64) {
+    let mut w = World::generate(seed, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    let home = w.grid.surface(30, 30);
+    w.meta.founding_site = home;
+    w.rebuild_caches();
+    w.meta.autoplan = false;
+    let day = w.meta.tick / TICKS_PER_DAY + 1;
+    before_read(&mut w, day);
+    let cid = w.found_community(home);
+    w.arrive_party(n, home, Some(cid));
+    (w, cid, home, day)
+}
+
+/// One daily read at `day`, taken alone: the fates set by hand are not the evening check's.
+fn read_on(w: &mut World, day: u64) {
+    w.meta.tick = day * TICKS_PER_DAY + READ_AT;
+    hf_sim::storyteller::step(w);
+}
+
+/// OST-112 (#29, D170): a failing valley's fate is a floor under the tension, 0.1 a stage, not a
+/// sum added every day: a year at stage two sits at 0.2, and a fright above it fades back to it.
+#[test]
+fn a_failing_valleys_fate_is_a_floor_not_a_climb() {
+    let (mut w, cid, _, day) = valley(1114, 6);
+    w.communities.iter_mut().find(|c| c.id == cid).unwrap().fate = 2;
+    for d in 0..30 {
+        read_on(&mut w, day + d);
+        assert!(
+            (w.storyteller.tension - 0.2).abs() < 1e-6,
+            "day {d}: tension {} at stage two",
+            w.storyteller.tension
+        );
+    }
+    // A fright raises it above the floor, and it fades back down to the floor, not below it.
+    w.storyteller.tension = 0.9;
+    read_on(&mut w, day + 30);
+    assert!(
+        (w.storyteller.tension - 0.81).abs() < 1e-5,
+        "{}",
+        w.storyteller.tension
+    );
+    for d in 31..80 {
+        read_on(&mut w, day + d);
+    }
+    assert!(
+        (w.storyteller.tension - 0.2).abs() < 1e-6,
+        "fades to the floor: {}",
+        w.storyteller.tension
+    );
+    // A thriving one has no floor.
+    w.communities.iter_mut().find(|c| c.id == cid).unwrap().fate = 0;
+    for d in 80..160 {
+        read_on(&mut w, day + d);
+    }
+    assert!(w.storyteller.tension < 0.01, "{}", w.storyteller.tension);
+}
+
+/// OST-112 (#29, D170): only a living community's fate counts. One dissolved, and one with
+/// nobody left in it, keep the fate they died with and weigh nothing; the one still living
+/// is read alone.
+#[test]
+fn the_fate_of_a_dissolved_or_empty_community_weighs_nothing() {
+    let (mut w, cid, home, day) = valley(1115, 6);
+    let far = home.offset(20, 20, 0);
+    let dissolved = w.found_community(far);
+    let empty = w.found_community(far.offset(5, 0, 0));
+    for (id, fate) in [(dissolved, 3), (empty, 3), (cid, 1)] {
+        w.communities.iter_mut().find(|c| c.id == id).unwrap().fate = fate;
+    }
+    w.communities
+        .iter_mut()
+        .find(|c| c.id == dissolved)
+        .unwrap()
+        .dissolved = true;
+    for d in 0..10 {
+        read_on(&mut w, day + d);
+        assert!(
+            (w.storyteller.tension - 0.1).abs() < 1e-6,
+            "day {d}: only the living community's stage one counts: {}",
+            w.storyteller.tension
+        );
+    }
+}
+
+/// OST-112 (#29): a death of old age is no loss to be anxious over: three of them in a day
+/// leave the tension where it was.
+#[test]
+fn deaths_of_old_age_raise_no_tension() {
+    use hf_sim::time::TICKS_PER_HOUR;
+    let (mut w, _, _, day) = valley(1116, 10);
+    w.drop_item(ItemKind::Meal, 300, w.meta.founding_site);
+    w.step();
+    assert_eq!(w.storyteller.tension, 0.0);
+    let ids: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive)
+        .map(|a| a.id)
+        .take(3)
+        .collect();
+    w.meta.tick = (day + 1) * TICKS_PER_DAY + 8 * TICKS_PER_HOUR - 1;
+    for id in ids {
+        hf_sim::systems::life::die(&mut w, id, "old age".into());
+    }
+    w.step();
+    before_read(&mut w, day + 2);
+    w.step();
+    assert_eq!(
+        w.storyteller.tension, 0.0,
+        "three old-age deaths in a day raise nothing: {}",
+        w.storyteller.tension
+    );
+}
+
+/// A band camped nowhere, with nobody left in it, leaving: the next band step takes it off the
+/// books and says so.
+fn leaving_band(w: &mut World, id: u32, taken: u32, lost: u32) {
+    use hf_sim::threat::{Band, BandState};
+    let tick = w.meta.tick;
+    w.bands.push(Band {
+        id,
+        site: w.overworld.sites[0].id,
+        site_name: "Tollmoor".into(),
+        members: Vec::new(),
+        size: 3,
+        camp: TilePos::new(8, 8, 2),
+        state: BandState::Leaving,
+        formed: tick,
+        want: 18,
+        taken,
+        lost,
+        sighted: true,
+        welcomed: false,
+        pursuits: Vec::new(),
+        raiders: Vec::new(),
+        envoys: Vec::new(),
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: Vec::new(),
+        heard: Vec::new(),
+        host: false,
+        captives: Vec::new(),
+    });
+}
+
+/// Step until the band has left, and say at which tick it was told.
+fn until_left(w: &mut World, band: u32) -> u64 {
+    for _ in 0..hf_sim::threat::BAND_STEP * 2 {
+        w.step();
+        if let Some(e) = w.last_events.iter().find(
+            |e| matches!(e.kind, hf_sim::events::EventKind::BandLeft { band: b, .. } if b == band),
+        ) {
+            return e.tick;
+        }
+    }
+    panic!("band {band} never left");
+}
+
+/// OST-123 (#40): the end of a crisis is noted. A band that leaves having taken six portions
+/// sets `last_crisis_end` to that tick; one that leaves having taken nothing and lost nobody
+/// leaves it where it was; one that left with members lost sets it again.
+#[test]
+fn a_crisis_end_is_recorded() {
+    let (mut w, _, _, _) = valley(1117, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    assert_eq!(w.storyteller.last_crisis_end, 0);
+
+    leaving_band(&mut w, 41, 6, 0);
+    let left = until_left(&mut w, 41);
+    assert_eq!(
+        w.storyteller.last_crisis_end, left,
+        "a band that took six portions ends a crisis the tick it leaves"
+    );
+
+    w.meta.tick = 5 * TICKS_PER_DAY;
+    leaving_band(&mut w, 42, 0, 0);
+    until_left(&mut w, 42);
+    assert_eq!(
+        w.storyteller.last_crisis_end, left,
+        "a band that took nothing and lost nobody moves nothing"
+    );
+
+    w.meta.tick = 7 * TICKS_PER_DAY;
+    leaving_band(&mut w, 43, 0, 2);
+    let later = until_left(&mut w, 43);
+    assert!(later > left);
+    assert_eq!(
+        w.storyteller.last_crisis_end, later,
+        "a band that lost members to the valley's defence ends one too"
+    );
+}

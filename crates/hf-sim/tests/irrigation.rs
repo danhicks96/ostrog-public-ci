@@ -224,3 +224,34 @@ fn a_field_that_already_drinks_digs_nothing() {
     );
     assert!(hf_sim::channels::field_is_dry(&w, cid).is_none());
 }
+
+#[test]
+fn a_field_keeps_growing_beside_the_planned_cut() {
+    for abandoned in [false, true] {
+        let (mut w, cid, field) = dry_field(3255);
+        w.meta.autoplan = true;
+        let route = hf_sim::channels::route(&w, cid).unwrap();
+        hf_sim::channels::begin(&mut w, cid, route.clone());
+        w.channels.last_mut().unwrap().gave_up = abandoned;
+        for _ in 0..6 {
+            hf_sim::systems::settlement::step(&mut w);
+            w.meta.tick += TICKS_PER_HOUR;
+        }
+        let grown = &w
+            .communities
+            .iter()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .field_tiles;
+        assert!(grown.len() > field.len());
+        let overlap = route
+            .iter()
+            .filter(|p| grown.contains(p))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            !overlap.is_empty(),
+            abandoned,
+            "field spread onto {overlap:?}"
+        );
+    }
+}

@@ -101,7 +101,7 @@ fn known_split_wood_first_whole_log_only_as_fallback() {
             v.meta.tick += 1;
             fuel::step(v);
             assert!(!v.structures[0].active);
-            assert!(v.hearth_until.is_empty());
+            assert!(v.heat_until.is_empty());
         }
         assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&resumed));
     }
@@ -116,7 +116,7 @@ fn a_replacement_hearth_cannot_take_the_old_order() {
     carry(&mut w);
     assert_eq!(count(&w, ItemKind::Firewood), 2);
     assert!(!w.structures[0].active);
-    assert!(w.hearth_until.is_empty());
+    assert!(w.heat_until.is_empty());
 }
 
 #[test]
@@ -212,10 +212,10 @@ fn workers_split_and_burn_wood_in_an_ordinary_yard() {
         .unwrap()
         .id;
     for _ in 0..48 * TICKS_PER_HOUR {
-        let prior = w.hearth_until.get(&hearth).copied();
+        let prior = w.heat_until.get(&hearth).copied();
         let before = count(&w, ItemKind::Firewood);
         w.step();
-        let end = w.hearth_until.get(&hearth).copied();
+        let end = w.heat_until.get(&hearth).copied();
         // Three hours remaining on an old log cannot count as a new delivery.
         if end != prior && end == Some(w.meta.tick + 3 * TICKS_PER_HOUR) {
             assert!(w.ledger.created.get("Firewood").is_some_and(|&n| n >= 4));
@@ -267,7 +267,7 @@ fn high_water_at_handoff_costs_no_fuel() {
     carry(&mut w);
     assert!(!w.structures[0].active);
     assert_eq!(count(&w, ItemKind::Firewood), 2);
-    assert!(w.hearth_until.is_empty());
+    assert!(w.heat_until.is_empty());
 }
 
 #[test]
@@ -277,7 +277,7 @@ fn a_spent_fire_stops_lighting_the_cave_between_hourly_surveys() {
     assert!(hf_sim::underground::below(&w, cave));
     w.place_structure(StructureKind::Hearth, cave, Material::STONE_BLOCK, true);
     let id = w.structures.last().unwrap().id;
-    w.hearth_until.insert(id, w.meta.tick + 1);
+    w.heat_until.insert(id, w.meta.tick + 1);
     hf_sim::underground::rebuild_lights(&mut w);
     assert_eq!(hf_sim::underground::firelight_at(&w, cave), 1.0);
     w.meta.tick += 1;

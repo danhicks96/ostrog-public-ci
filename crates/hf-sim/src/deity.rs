@@ -129,6 +129,10 @@ pub struct Watch {
     /// (OST-167). Mirre leans the one the valley has felt least lately.
     #[serde(default, skip_serializing_if = "never_leaned")]
     pub mirre_last: [u64; 6],
+    /// Appended (OST-168): for each far site Mirre has answered, its id, the tick of that answer
+    /// and whether it leaned the harvest up. Mirre turns the other way next time.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mirre_sites: Vec<(u32, u64, bool)>,
 }
 
 fn never_leaned(last: &[u64; 6]) -> bool {
@@ -387,13 +391,15 @@ fn answer(
                 acts.push(act);
             }
         }
-        (Motive::Amusement, Trigger::SiteHunger | Trigger::SiteFat) if r.gen_bool(0.3) => {
-            acts.push((
-                Lever::Harvest,
-                scope,
-                r.gen_range(0.4..1.6),
-                r.gen_range(3..10),
-            ));
+        // OST-168. Mirre turns a neighbour's luck in turn: it answers a site it has not leaned on
+        // for ten days, the other way from last time, so a place fattened one year and starved
+        // the next is a pattern its people can notice. No stream is read.
+        (Motive::Amusement, Trigger::SiteHunger | Trigger::SiteFat) => {
+            if let Scope::Site(id) = scope {
+                if let Some(up) = mirre_site_lean(w, id, trigger == Trigger::SiteHunger) {
+                    acts.push((Lever::Harvest, scope, if up { 1.4 } else { 0.6 }, 6));
+                }
+            }
         }
         _ => {}
     }
@@ -432,6 +438,29 @@ fn answer(
             event,
         });
     }
+}
+
+/// Which way Mirre leans the harvest of this site now (`true` is up), or `None` if it leaned on it
+/// in the last ten days. The other way from its last answer there; the first time, up on a hungry
+/// site and down on a fat one. Notes the answer (OST-168).
+fn mirre_site_lean(w: &mut World, site: u32, hungry: bool) -> Option<bool> {
+    let now = w.meta.tick;
+    let seen = w.deity_watch.mirre_sites.iter().position(|s| s.0 == site);
+    let up = match seen {
+        Some(k) => {
+            let (_, at, was_up) = w.deity_watch.mirre_sites[k];
+            if now.saturating_sub(at) < 10 * TICKS_PER_DAY {
+                return None;
+            }
+            !was_up
+        }
+        None => hungry,
+    };
+    match seen {
+        Some(k) => w.deity_watch.mirre_sites[k] = (site, now, up),
+        None => w.deity_watch.mirre_sites.push((site, now, up)),
+    }
+    Some(up)
 }
 
 /// Mirre has leaned nothing over the valley for five days (OST-167).

@@ -312,11 +312,13 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         K::Study(_) => ("stoop", "record"),
         K::ClearRoof
         | K::Haul
+        | K::TakeUp(_)
         | K::Engrave
         | K::Fish
         | K::Snare
         | K::Tame(_)
         | K::FuelHearth(_)
+        | K::FuelLamp(_)
         | K::FetchWater
         | K::Uproot
         | K::Sweep(_) => ("stoop", "none"),
@@ -437,10 +439,17 @@ pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
         K::Sow | K::Harvest | K::Uproot => F::Farm,
         K::Cook => F::Cook,
         K::Craft(_) | K::Engrave | K::Study(_) => F::Craft,
-        K::Haul | K::FuelHearth(_) | K::FetchWater | K::Douse | K::BeatOut | K::Sweep(_) => F::Haul,
+        K::Haul
+        | K::FuelHearth(_)
+        | K::FuelLamp(_)
+        | K::FetchWater
+        | K::Douse
+        | K::BeatOut
+        | K::Sweep(_) => F::Haul,
         K::Hunt(_) | K::Fish | K::Snare | K::Tame(_) => F::HuntFish,
         K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => F::Mine,
         K::Tend(_) | K::TakeLimb(_) => F::Tend,
+        K::TakeUp(_) => F::Haul,
     }
 }
 

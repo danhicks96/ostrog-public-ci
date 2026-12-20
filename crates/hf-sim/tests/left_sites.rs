@@ -245,19 +245,42 @@ fn a_moving_community_carries_food_and_sets_it_down_at_the_new_camp() {
     ));
     // They walk; at the new camp the food is set down.
     let new_home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
-    for _ in 0..TICKS_PER_DAY {
-        w.step();
-    }
-    let down = w
+    let cargo: Vec<_> = w
         .items
         .iter()
         .filter(|it| {
-            it.kind.is_food() && matches!(it.place, ItemPlace::Ground(p) if p.dist(new_home) <= 8)
+            it.kind == ItemKind::GrainSheaf
+                && matches!(it.place, ItemPlace::Carried(m) if members.contains(&m))
         })
-        .map(|it| it.count)
-        .sum::<u32>();
-    // Some is eaten on the way and after; what matters is that it arrives (C73).
-    assert!(down >= 4, "food set down at the new camp: {down}");
+        .map(|it| it.id)
+        .collect();
+    let mut arrived = 0;
+    // Track the actual road cargo on the ground before a farmer can plant it.
+    // Keep the full day and account for seed spent after the delivery.
+    let paid_before = w.ledger.by_cause.get("-sown").copied().unwrap_or_default();
+    let mut down = 0;
+    for _ in 0..TICKS_PER_DAY {
+        w.step();
+        down = w
+            .items
+            .iter()
+            .filter(|it| {
+                cargo.contains(&it.id)
+                    && matches!(it.place, ItemPlace::Ground(p) if p.dist(new_home) <= 8)
+            })
+            .map(|it| it.count)
+            .sum::<u32>();
+        arrived = arrived.max(down);
+    }
+    assert!(
+        arrived >= 4,
+        "road cargo set down at the new camp: {arrived}"
+    );
+    let paid = w.ledger.by_cause.get("-sown").copied().unwrap_or_default() - paid_before;
+    assert!(
+        i64::from(down) + paid >= 4,
+        "grain left {down}, planted {paid}"
+    );
 }
 
 #[test]

@@ -29,8 +29,10 @@ pub const TENSION_PER_HARDSHIP: f32 = 0.08;
 /// Tension per member of a community who did not die of old age: three losses in a day add
 /// 0.45 before their hardships and the community's fate are counted.
 pub const TENSION_PER_DEATH: f32 = 0.15;
-/// Tension per stage of the worst community's fate (0 thriving to 3 collapsed, `fate.rs`),
-/// so a valley that is failing or collapsed stays on edge.
+/// The least tension per stage of the worst living community's fate (0 thriving to 3
+/// collapsed, `fate.rs`): a valley that is failing or collapsed never rests below it (D170).
+/// A floor, not a daily addition, so a long-failing valley sits at 0.1 to 0.3 until something
+/// happens to it rather than climbing to the top by itself.
 pub const TENSION_PER_FATE: f32 = 0.1;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -46,6 +48,8 @@ pub struct Storyteller {
     pub tension: f32,
     /// For later slices (OST-113 on): not set here.
     pub points: f32,
+    /// The tick the latest band left having taken portions or lost members (OST-123): the
+    /// anchor for the recovery rules of OST-122. Not read yet.
     pub last_crisis_end: u64,
     pub quiet_until: u64,
     /// Untimely deaths of community members since the last daily read (OST-112). Defaulted
@@ -124,37 +128,59 @@ pub fn step(w: &mut World) {
         .flat_map(|c| &c.hardships)
         .filter(|(t, _, _)| *t > since_read)
         .count() as u32;
-    let max_fate = w.communities.iter().map(|c| c.fate).max().unwrap_or(0);
+    // Only a community that is still someone's: a dissolved one, or one with nobody left in it
+    // or on the road, keeps the fate it died with and weighs nothing.
+    let max_fate = w
+        .communities
+        .iter()
+        .filter(|c| crate::systems::culture::community_alive(w, c.id))
+        .map(|c| c.fate)
+        .max()
+        .unwrap_or(0);
     let s = &mut w.storyteller;
     s.wealth = wealth;
     s.grown = grown;
     s.days = days;
-    let rise = TENSION_PER_HARDSHIP * hardships as f32
-        + TENSION_PER_DEATH * s.deaths_today as f32
-        + TENSION_PER_FATE * f32::from(max_fate);
-    s.tension = (s.tension * TENSION_DECAY + rise).clamp(0.0, 1.0);
+    let rise = TENSION_PER_HARDSHIP * hardships as f32 + TENSION_PER_DEATH * s.deaths_today as f32;
+    let floor = TENSION_PER_FATE * f32::from(max_fate);
+    s.tension = (s.tension * TENSION_DECAY + rise)
+        .clamp(0.0, 1.0)
+        .max(floor);
     s.deaths_today = 0;
 }
 
-/// Each tick after `moving::observe`: count untimely deaths of community people
-/// toward the next daily read (OST-112).
+/// Each tick after `moving::observe`: count untimely deaths of community people toward the
+/// next daily read (OST-112), and note the tick a crisis ended (OST-123): a band leaving the
+/// valley having taken portions from its stores or lost members. A band that came and went
+/// with nothing taken and nobody lost left no crisis to end, so it moves nothing.
 pub fn observe(w: &mut World) {
     let mut deaths = 0u32;
+    let mut crisis_end = None;
     for e in &w.last_events {
-        let EventKind::Died { agent, cause } = &e.kind else {
-            continue;
-        };
-        if cause == "old age" {
-            continue;
-        }
-        let member = w.agents.iter().chain(w.overworld.away.iter()).any(|a| {
-            a.id == *agent && a.species == crate::agents::Species::Person && a.community.is_some()
-        });
-        if member {
-            deaths += 1;
+        match &e.kind {
+            EventKind::Died { agent, cause } => {
+                if cause == "old age" {
+                    continue;
+                }
+                let member = w.agents.iter().chain(w.overworld.away.iter()).any(|a| {
+                    a.id == *agent
+                        && a.species == crate::agents::Species::Person
+                        && a.community.is_some()
+                });
+                if member {
+                    deaths += 1;
+                }
+            }
+            EventKind::BandLeft { took, lost, .. } if *took > 0 || *lost > 0 => {
+                crisis_end = Some(e.tick);
+            }
+            _ => {}
         }
     }
     w.storyteller.deaths_today = w.storyteller.deaths_today.saturating_add(deaths);
+    if let Some(tick) = crisis_end {
+        w.storyteller.last_crisis_end = tick;
+    }
 }
 
 #[cfg(test)]
