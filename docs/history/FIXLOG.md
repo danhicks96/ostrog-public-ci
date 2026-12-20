@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
+
+The daily read added a tenth of the worst community's fate stage to the
+tension every day. With the nine-tenths carry, stage one sums to 1.0, so a
+valley with one failing community read as maximum tension within weeks, and a
+dissolved community's last stage kept adding for as long as the save ran.
+
+Fate is now a floor: a tenth of the stage, and tension never reads below it.
+Only a community that is still someone's counts: not dissolved, with someone of
+it in the valley or on the road. Hardships and untimely deaths add as before,
+and old-age deaths add nothing. D170 supersedes the fate term of D162. Nothing
+reads the tension yet.
+
+New tests: a stage-two valley holds at 0.2 for thirty days and a fright fades
+back to it, not below; a dissolved community and one with nobody left weigh
+nothing; three old-age deaths raise nothing.
+
 ## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
 
 A smelter lights only when someone works a supplied batch at the station. Two
