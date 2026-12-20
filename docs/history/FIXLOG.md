@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-20 — A work order with nowhere to stand is set aside at the choice (D182)
+
+- Symptom: a mining order on a face buried in rock, with no open tile beside it, kept its place
+  among the options, was taken up, failed at the plan, and came back as the choice again.
+- Cause: the check that sets a walking goal aside when no way there is known (`unreachable` in
+  `decide.rs`) had no arm for `Goal::Work`; the planner alone found out, after the order was taken.
+- Fix: `Goal::Work` joins the check for the orders worked from beside the ground (chop, mine,
+  harvest, dig earth, dig channel, engrave, clear roof, uproot): with no reachable place to stand
+  (`work::planner::stand_tile`, as the planner asks) the order is set aside with "no way there
+  they know of". The `job` cell the choice loop reads is declared above the check.
+- Guard test: `autonomy_choices::an_order_on_a_face_with_nowhere_to_stand_is_set_aside` (a face
+  in a block of granite with no lane to it: rejected with that reason; on the old code it was
+  not rejected). Control in the same test: the same face with a lane to it is offered.
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
 - Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
