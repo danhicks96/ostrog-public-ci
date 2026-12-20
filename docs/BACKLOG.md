@@ -4504,11 +4504,13 @@ Inner life and the watcher. OST-262 to a related item need these as the before n
 
 ### OST-262 · An early riser cannot get up before 06:00: the wake rule uses one clock for all
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1295](https://github.com/danhicks96/ostrog-public-ci/pull/1295)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1295](https://github.com/danhicks96/ostrog-public-ci/pull/1295)
 
 Inner life and the watcher. A few people up at 04:30 lighting the fire is the first sign of a personality in the morning. Tracking issue: [#412](https://github.com/danhicks96/ostrog-public-ci/issues/412).
 
 **Acceptance:** Test: `tests/night_sleep.rs::early_riser_is_up_before_the_rest`. Two adults in beds, offsets -2 and 0, fed. On day 3 the early one's `Slept` row is between 04:00 and 04:30 and the other's at 06:00. Test: `tests/night_sleep.rs` (a related item's guards) stays green. Done when both pass.
+
+**Verification:** #1295 merged in train 7 (#1641, `217a612f`). `night_sleep.rs::early_riser_is_up_before_the_rest` and the rest of that file passed on the train's four required checks.
 
 ### OST-263 · A late sitter still leaves the hearth at 21:00 and lies down with everyone else
 
