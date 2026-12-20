@@ -4436,11 +4436,13 @@ Inner life. OST-217 to OST-253 need a before number. Tracking issue: [#386](http
 
 ### OST-251 · Grief makes people talk less to everyone alike, instead of seeking those who share the loss
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1591](https://github.com/danhicks96/ostrog-public-ci/pull/1591)
 
 Inner life. Grief is shared: people sit with whoever else loved the dead. Today grief only makes everyone a little quieter. Tracking issue: [#388](https://github.com/danhicks96/ostrog-public-ci/issues/388).
 
 **Acceptance:** Test: `tests/feelings.rs::griever_seeks_one_who_also_grieves`. A mourner with two equally liked neighbours, one of whom also grieves the dead: over 12 hours the mourner talks with that one at least 2x as often. Done when it passes.
+
+**Verification:** #1591 merged in train 5 (#1594, `f5ceb286`), its follow-up #1621 in train 7 (#1641, `217a612f`; D175 amends D172). `feelings.rs::griever_seeks_one_who_also_grieves` passes on main. The issue (#388) stays open for review.
 
 ### OST-252 · After a quarrel, anger does not keep the two apart; only the general aversion filter does
 
