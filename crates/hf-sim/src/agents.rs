@@ -350,7 +350,9 @@ pub struct Agent {
     pub withdrawn_until: u64,
     #[serde(default)]
     pub body: crate::body::Body,
-    /// Looked after by a healer until this tick (heals faster, infects less).
+    /// Looked after by a healer until this tick (heals faster, infects less). 0 when not: the
+    /// health step clears it the tick it runs out (OST-476), so a reader with no clock
+    /// (`felt_pain`) can tell a person is tended by it being non-zero.
     #[serde(default)]
     pub tended_until: u64,
     /// Their life before the portal: chronicle events below the epoch (past.rs), oldest first.

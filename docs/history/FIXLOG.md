@@ -1,5 +1,24 @@
 # Fix log
 
+## 2026-12-20 — Choices read the body's agreed pain, with the tending discount (OST-476, #196)
+
+OST-476 made the "irritable" surface trait read the body's one agreed pain (`Body::pain`, #1344)
+so four small wounds weigh as one big one, but `Agent::current_dispositions`, which weighs what
+people choose, still read `max(worst wound, illness)`, and the surface read `Body::pain_untended`,
+which left out the 30 percent a healer's tending takes off. Both now read `Agent::felt_pain`:
+`Body::pain` with tending taken off while it lasts. Because the dispositions have no clock, the
+health step now clears `tended_until` to 0 the tick it runs out and `felt_pain` reads a
+non-zero value as tended; nothing else reads it other than `> now` or `< now`. `pain_untended`
+is gone.
+
+Guards in `tests/dispositions.rs`: four 0.2 cuts weigh a talk like one 0.6 break and less than a
+graze (`many_small_wounds_weigh_the_choices_like_one_big_one`; worst-wound reading made them equal
+to the graze), and a tended body is neither irritable nor as withdrawn until the tick tending
+runs out (`tending_eases_what_shows_and_what_is_weighed_until_it_runs_out`). An illness now weighs
+its pain (half its severity) in choices rather than the whole of it; D177 records that, and that
+the care urgency in `decide.rs` still reads the worse of illness and worst wound. No threshold
+changed. The pain bands of `#1590` are to read `felt_pain` too.
+
 ## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
 
 `pacing::hask_presses_plenty_and_lets_go_of_the_broken` stages good health and company once
