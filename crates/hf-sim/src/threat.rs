@@ -287,12 +287,18 @@ fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
             w.communities[c].watch = None;
             continue;
         }
+        // Keep an active watch, but not one held by someone asleep or below the bar `decide`
+        // asks for the post: pass that shift on at this retry rather than leave it unwatched.
         if !shift_change
             && w.communities[c].watch.is_some_and(|(who, until)| {
                 tick < until
-                    && w.agents
-                        .iter()
-                        .any(|a| a.id == who && a.alive && a.community == Some(cid))
+                    && w.agents.iter().any(|a| {
+                        a.id == who
+                            && a.alive
+                            && a.community == Some(cid)
+                            && !a.activity.is_asleep()
+                            && able_to_watch(a)
+                    })
             })
         {
             continue;
@@ -356,6 +362,14 @@ pub fn watch_candidates(
         .collect();
     pool.sort_unstable_by_key(|x| (x.0, x.1));
     pool.into_iter().map(|x| x.2).collect()
+}
+
+/// The rest and thirst bars a named watcher needs to stand the post (`decide`).
+const WATCH_REST_BAR: f32 = 0.15;
+const WATCH_THIRST_BAR: f32 = 0.3;
+
+pub(crate) fn able_to_watch(a: &crate::agents::Agent) -> bool {
+    a.needs.rest >= WATCH_REST_BAR && a.needs.thirst > WATCH_THIRST_BAR
 }
 
 /// A fit sleeper has a reason to wake when they are named, before choosing the watch post.

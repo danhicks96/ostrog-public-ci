@@ -224,6 +224,61 @@ fn hask_presses_plenty_and_lets_go_of_the_broken() {
     });
 }
 
+/// Identical stores, mood and hunger. An otherwise prosperous settlement
+/// with two sick residents out of seven qualifies for neither response.
+#[test]
+fn sickness_interrupts_plenty_before_it_reaches_hardship() {
+    fn morning(w: &mut World, sick: usize) -> (u32, u32, usize) {
+        w.meta.tick += TICKS_PER_DAY;
+        for (index, a) in w
+            .agents
+            .iter_mut()
+            .filter(|a| a.alive && a.community.is_some())
+            .enumerate()
+        {
+            a.body.illness = (index < sick).then_some(hf_sim::body::Illness {
+                severity: 0.5,
+                since: w.meta.tick,
+                kind: Default::default(),
+                treated: None,
+            });
+        }
+        hf_sim::deity::step(w);
+        let pressure = w
+            .deity_answers
+            .iter()
+            .filter(|a| {
+                a.trigger == Trigger::Plenty
+                    && a.lever == Lever::Harvest
+                    && a.strength < 1.0
+                    && a.until > w.meta.tick
+            })
+            .count();
+        (w.deity_watch.plenty_days, w.deity_watch.hard_days, pressure)
+    }
+
+    let mut w = World::generate(7, hf_sim::world::gen::GenParams::small());
+    w.found_party(7);
+    w.meta.engine = Engine::Relentless;
+    w.drop_item(ItemKind::Meal, 400, w.communities[0].home);
+    assert_eq!(
+        w.agents
+            .iter()
+            .filter(|a| a.alive && a.community.is_some())
+            .count(),
+        7
+    );
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + 11;
+    assert_eq!(morning(&mut w, 0), (1, 0, 0));
+    let mut sick = w.clone();
+    assert_eq!(morning(&mut sick, 2), (0, 0, 0));
+    assert_eq!(morning(&mut w, 0), (2, 0, 0));
+    assert_eq!(morning(&mut sick, 0), (1, 0, 0));
+    assert_eq!(morning(&mut w, 0), (3, 0, 1));
+    assert_eq!(morning(&mut w, 3), (0, 1, 1));
+    assert_eq!(morning(&mut w, 3), (0, 2, 0));
+}
+
 fn troubles_run(seed: u64) -> (Vec<(Event, String)>, World) {
     let mut w = opened(seed, Engine::Steady);
     run(&mut w, 4, &mut Vec::new());

@@ -328,6 +328,14 @@ fn a_short_store_gets_its_field_within_six_hours() {
     assert_eq!(ordered(&w), jobs);
 }
 
+/// These scenes read the shared dusk (20:00) and night. A person with a saved rhythm has their own
+/// dusk and night (OST-262), so give everyone the shared clock the scene was written for.
+fn on_the_shared_clock(w: &mut World) {
+    for a in &mut w.agents {
+        a.rhythm = None;
+    }
+}
+
 #[test]
 fn the_first_shelter_is_built_before_the_first_night_even_unadopted() {
     use hf_sim::mind::Activity;
@@ -336,6 +344,7 @@ fn the_first_shelter_is_built_before_the_first_night_even_unadopted() {
     use hf_sim::{chronicle::Chronicle, Session};
 
     let mut w = house();
+    on_the_shared_clock(&mut w);
     // One supported tile left to cover. At 20:00 there are two hours to night.
     w.meta.tick = w.meta.tick / TICKS_PER_DAY * TICKS_PER_DAY + 14 * TICKS_PER_HOUR;
     let site = w.communities[0].house_sites[0];
@@ -557,6 +566,7 @@ fn full_stores_or_an_adopter_prevent_a_fallback() {
 fn a_bed_can_wait_until_dusk_and_a_table_never_becomes_an_emergency() {
     use hf_sim::time::TICKS_PER_DAY;
     let mut w = house();
+    on_the_shared_clock(&mut w);
     w.meta.tick = w.meta.tick / TICKS_PER_DAY * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
     let table = offered(&mut w, SuggestNeed::Furnish);
     let mut furnished = w.clone();
