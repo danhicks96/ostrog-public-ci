@@ -819,7 +819,16 @@ fn relief_follows_the_beast_that_was_slain_not_its_namesake() {
 /// hours when the mourner weighed both neighbours count. `knows` is whether the mourner was told
 /// of the death, and so knows whose child the fellow griever is. Returns those hours: the ones they
 /// chose the fellow griever and the ones they chose the other.
-fn mourner_chooses(kin_first: bool, knows: bool) -> (u32, u32) {
+/// How the dead's child stands to the mourner (`mourner_chooses`): of their own community, a
+/// stranger to the valley, or a stranger who is the one who told them of the death.
+#[derive(Clone, Copy, PartialEq)]
+enum Tie {
+    Neighbour,
+    Stranger,
+    StrangerWhoTold,
+}
+
+fn mourner_chooses(kin_first: bool, knows: bool, tie: Tie) -> (u32, u32) {
     use hf_sim::mind::Activity as A;
     let (mut w, p) = party(4);
     let (m, lost) = (p[0], p[3]);
@@ -833,6 +842,11 @@ fn mourner_chooses(kin_first: bool, knows: bool) -> (u32, u32) {
     let (kin_id, other_id, m_id) = (w.agents[kin].id, w.agents[other].id, w.agents[m].id);
     let places = [(m, 30), (kin, 24), (other, 36)];
     w.agents[lost].alive = false;
+    if tie != Tie::Neighbour {
+        // The dead's child is of no community of the valley: a mourner has nothing to have
+        // learned of the tie from, except being told by them.
+        w.agents[kin].community = None;
+    }
     // The fellow griever is the dead's own child; the mourner has been told of the death only
     // when `knows` (in talk, so they are not set to carry the news to kin: `accounts::carried`),
     // so otherwise they hold no word of who else lost them.
@@ -844,7 +858,11 @@ fn mourner_chooses(kin_first: bool, knows: bool) -> (u32, u32) {
             of: Some(dead),
             at,
             said: hf_sim::accounts::Said::Sickness,
-            teller: Some(other_id),
+            teller: Some(if tie == Tie::StrangerWhoTold {
+                kin_id
+            } else {
+                other_id
+            }),
             how: hf_sim::accounts::How::Told,
             heard: t,
         });
@@ -916,8 +934,8 @@ fn mourner_chooses(kin_first: bool, knows: bool) -> (u32, u32) {
 fn griever_seeks_one_who_also_grieves() {
     // Once with the fellow griever the first they met of the two and once the second, so a tie
     // between them cannot pass for a preference.
-    let (a1, b1) = mourner_chooses(true, true);
-    let (a2, b2) = mourner_chooses(false, true);
+    let (a1, b1) = mourner_chooses(true, true, Tie::Neighbour);
+    let (a2, b2) = mourner_chooses(false, true, Tie::Neighbour);
     eprintln!("fellow griever met first: {a1} / {b1}; met second: {a2} / {b2}");
     let (kin, other) = (a1 + a2, b1 + b2);
     assert!(
@@ -936,8 +954,8 @@ fn griever_seeks_one_who_also_grieves() {
 /// raised and a tie goes to whoever they met first.
 #[test]
 fn a_mourner_who_knows_nothing_of_the_neighbours_grief_is_not_drawn_to_it() {
-    let (a1, b1) = mourner_chooses(true, false);
-    let (a2, b2) = mourner_chooses(false, false);
+    let (a1, b1) = mourner_chooses(true, false, Tie::Neighbour);
+    let (a2, b2) = mourner_chooses(false, false, Tie::Neighbour);
     eprintln!("knows nothing; fellow griever met first: {a1} / {b1}; met second: {a2} / {b2}");
     let (kin, other) = (a1 + a2, b1 + b2);
     assert!(
@@ -949,5 +967,35 @@ fn a_mourner_who_knows_nothing_of_the_neighbours_grief_is_not_drawn_to_it() {
         kin < 2 * other + 1 && other < 2 * kin + 1,
         "{kin} times to the neighbour whose grief they know nothing of against {other}: \
          a preference between two they like the same"
+    );
+}
+
+/// The mourner was told of the death by the other neighbour, and the dead's child, who grieves it,
+/// is a stranger to the valley: nothing the mourner holds says whose child that stranger is, so
+/// the arm is not raised and a tie goes to whoever they met first. (Control: the same scene with
+/// the child a neighbour is `griever_seeks_one_who_also_grieves`.) And the same stranger, when it
+/// was they who told the mourner of the death, is known for the dead's child.
+#[test]
+fn a_mourner_has_no_way_to_know_a_strangers_tie_to_the_dead() {
+    let (a1, b1) = mourner_chooses(true, true, Tie::Stranger);
+    let (a2, b2) = mourner_chooses(false, true, Tie::Stranger);
+    eprintln!("kin a stranger; fellow griever met first: {a1} / {b1}; met second: {a2} / {b2}");
+    let (kin, other) = (a1 + a2, b1 + b2);
+    assert!(
+        kin + other >= 12,
+        "the mourner weighed both neighbours in only {} of 24 hours",
+        kin + other
+    );
+    assert!(
+        kin < 2 * other + 1 && other < 2 * kin + 1,
+        "{kin} times to the stranger against {other}: a preference they cannot ground"
+    );
+    let (a1, b1) = mourner_chooses(true, true, Tie::StrangerWhoTold);
+    let (a2, b2) = mourner_chooses(false, true, Tie::StrangerWhoTold);
+    eprintln!("stranger who told them; met first: {a1} / {b1}; met second: {a2} / {b2}");
+    let (kin, other) = (a1 + a2, b1 + b2);
+    assert!(
+        kin + other >= 12 && kin >= 2 * other,
+        "{kin} times to the one who told them against {other}"
     );
 }

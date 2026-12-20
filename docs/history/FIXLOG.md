@@ -15,6 +15,21 @@
   off, flagged sighted by someone else, with nothing known of it: no welcome among the options;
   on the old rule it was offered). Controls in the same test: a remembered member and a member
   in sight are offered.
+## 2026-12-20 — A mourner counts someone kin to the dead only as they can know it (OST-251, #388, D181)
+
+- Symptom: the lean toward a talk with a fellow mourner (D175) still read the true family tie
+  between the dead and the other person, so a stranger to the valley whose parent had died
+  drew a mourner who had no way to know whose child they were.
+- Cause: `knows_fellow_mourner` took the other as kin from `kin_of(dead, other)`, the objective
+  links, whoever the other was and however far off.
+- Fix: the other counts only when the mourner and they are of one community, where who is
+  whose kin is known, or when the other is the one who told the mourner of the death. The rest
+  of D175 is as it was.
+- Guard test: `feelings::a_mourner_has_no_way_to_know_a_strangers_tie_to_the_dead` (the dead's
+  child a stranger to the valley, the mourner told of the death by the other neighbour: no
+  preference between two they like the same; on the old rule they chose the stranger 16 times
+  to 0). Control in the same test: the stranger who was the one to tell them is preferred.
+  `griever_seeks_one_who_also_grieves` is the neighbour control.
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
 - Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
