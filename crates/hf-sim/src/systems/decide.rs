@@ -2053,9 +2053,10 @@ fn leave_work(w: &mut World, i: usize) {
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
         let here = w.agents[i].pos;
+        let tick = w.meta.tick;
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(me) && !it.kind.is_food() {
-                it.place = ItemPlace::Ground(here);
+                crate::legend::lay_down(it, here, tick);
             }
         }
         w.reservations.release_all(me);
