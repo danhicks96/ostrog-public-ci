@@ -431,31 +431,9 @@ impl Body {
         p.clamp(0.0, 1.0)
     }
     fn pain_before_tending(&self) -> f32 {
-        let kind_weight = |k: WoundKind| match k {
-            WoundKind::Break => 1.2,
-            WoundKind::Burn => 1.1,
-            WoundKind::Cut | WoundKind::Puncture => 1.0,
-            WoundKind::Frostbite => 0.8,
-            WoundKind::Bruise => 0.6,
-        };
-        let depth_weight = |t: Tissue| match t {
-            Tissue::Skin => 0.6,
-            Tissue::Muscle => 1.0,
-            Tissue::Bone => 1.3,
-            Tissue::Organ => 1.4,
-        };
-        let mut p: f32 = self
-            .wounds
-            .iter()
-            .map(|w| {
-                let mut v = w.severity * kind_weight(w.kind) * depth_weight(w.tissue);
-                if w.treated.is_some() {
-                    v *= 0.6;
-                }
-                v
-            })
-            .sum();
+        let mut p = self.wound_pain_before_tending();
         p += self.ill() * 0.5;
+        // The ache that stays: scars, lost parts, a bad back.
         p += self
             .parts
             .values()
@@ -472,6 +450,42 @@ impl Body {
             p += 0.1;
         }
         p
+    }
+    /// What the wounds alone hurt, 0..1, treatment and tending counted as in `pain`. The mood
+    /// bands (`strain::step`) read this: an illness has its own thought (`Sick`) and lasting
+    /// harm is not a pain that comes and goes, so counting either here would weigh one hurt
+    /// twice or hold a thought over a person for good (OST-477).
+    pub fn wound_pain(&self, now: u64, tended_until: u64) -> f32 {
+        let mut p = self.wound_pain_before_tending();
+        if tended_until > now {
+            p *= 0.7;
+        }
+        p.clamp(0.0, 1.0)
+    }
+    fn wound_pain_before_tending(&self) -> f32 {
+        let kind_weight = |k: WoundKind| match k {
+            WoundKind::Break => 1.2,
+            WoundKind::Burn => 1.1,
+            WoundKind::Cut | WoundKind::Puncture => 1.0,
+            WoundKind::Frostbite => 0.8,
+            WoundKind::Bruise => 0.6,
+        };
+        let depth_weight = |t: Tissue| match t {
+            Tissue::Skin => 0.6,
+            Tissue::Muscle => 1.0,
+            Tissue::Bone => 1.3,
+            Tissue::Organ => 1.4,
+        };
+        self.wounds
+            .iter()
+            .map(|w| {
+                let mut v = w.severity * kind_weight(w.kind) * depth_weight(w.tissue);
+                if w.treated.is_some() {
+                    v *= 0.6;
+                }
+                v
+            })
+            .sum()
     }
     pub fn ill(&self) -> f32 {
         self.illness.map(|i| i.severity).unwrap_or(0.0)

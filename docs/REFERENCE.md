@@ -1613,14 +1613,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:324 | {} of its {} left |
 | body.rs:326 | {}% of its mass |
 | body.rs:328 | {} of {} segments |
-| body.rs:528 | , infected |
-| body.rs:540 | blood {}% |
-| body.rs:547 | {} set crooked |
-| body.rs:548 | {} lost |
-| body.rs:550 | {} replaced by {what} |
-| body.rs:559 | {} scar{} |
-| body.rs:561 | s |
-| body.rs:569 | sound |
+| body.rs:542 | , infected |
+| body.rs:554 | blood {}% |
+| body.rs:561 | {} set crooked |
+| body.rs:562 | {} lost |
+| body.rs:564 | {} replaced by {what} |
+| body.rs:573 | {} scar{} |
+| body.rs:575 | s |
+| body.rs:583 | sound |
 | building.rs:228 | lean-to struck |
 | building.rs:260 | with nothing left to hold it |
 | building.rs:262 | under the weight of the snow |
@@ -4284,19 +4284,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/strain.rs:494 | cold |
 | systems/strain.rs:495 | loneliness |
 | systems/strain.rs:496 | discomfort |
-| systems/strain.rs:719 | hunger |
-| systems/strain.rs:757 | from {} |
-| systems/strain.rs:761 | because they were {} |
-| systems/strain.rs:765 | from {n} |
-| systems/strain.rs:844 | eaten in a binge |
-| systems/strain.rs:917 | set by {name} in a rage |
-| systems/strain.rs:1014 | wondered where {who} is |
-| systems/strain.rs:1015 | the rest of the party is not here |
-| systems/strain.rs:1038 | starting a fight |
-| systems/strain.rs:1087 | in a fight |
-| systems/strain.rs:1112 | in a fight |
-| systems/strain.rs:1182 | {}'s {} |
-| systems/strain.rs:1224 | breaking the {label} |
+| systems/strain.rs:735 | hunger |
+| systems/strain.rs:777 | from {} |
+| systems/strain.rs:781 | because they were {} |
+| systems/strain.rs:785 | from {n} |
+| systems/strain.rs:864 | eaten in a binge |
+| systems/strain.rs:937 | set by {name} in a rage |
+| systems/strain.rs:1034 | wondered where {who} is |
+| systems/strain.rs:1035 | the rest of the party is not here |
+| systems/strain.rs:1058 | starting a fight |
+| systems/strain.rs:1107 | in a fight |
+| systems/strain.rs:1132 | in a fight |
+| systems/strain.rs:1202 | {}'s {} |
+| systems/strain.rs:1244 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
