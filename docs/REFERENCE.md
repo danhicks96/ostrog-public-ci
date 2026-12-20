@@ -1121,10 +1121,10 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:911 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:935 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:954 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:999 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:921 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:945 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:964 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:1009 | We do not eat {k}, because {who} fell ill of it and went hungry. |
 
 #### The Engine (`engine.rs`)
 
@@ -3799,21 +3799,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/culture.rs:368 | how they came to hold that {} |
 | systems/culture.rs:371 | what they remember of the other side of the portal |
 | systems/culture.rs:423 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
-| systems/culture.rs:641 | hold that {} |
-| systems/culture.rs:904 | first |
-| systems/culture.rs:905 | second |
-| systems/culture.rs:906 | third |
-| systems/culture.rs:907 | fourth |
-| systems/culture.rs:908 | fifth |
-| systems/culture.rs:909 | {n}th |
-| systems/culture.rs:930 | starvation |
-| systems/culture.rs:1161 | ale |
-| systems/culture.rs:1163 | berry wine |
-| systems/culture.rs:1166 | drunk |
-| systems/culture.rs:1205 | kept the region fed |
-| systems/culture.rs:1206 | stood against strangers |
-| systems/culture.rs:1207 | saw the dead laid to rest |
-| systems/culture.rs:1208 | stood by the hurt and the lonely |
+| systems/culture.rs:651 | hold that {} |
+| systems/culture.rs:914 | first |
+| systems/culture.rs:915 | second |
+| systems/culture.rs:916 | third |
+| systems/culture.rs:917 | fourth |
+| systems/culture.rs:918 | fifth |
+| systems/culture.rs:919 | {n}th |
+| systems/culture.rs:940 | starvation |
+| systems/culture.rs:1171 | ale |
+| systems/culture.rs:1173 | berry wine |
+| systems/culture.rs:1176 | drunk |
+| systems/culture.rs:1215 | kept the region fed |
+| systems/culture.rs:1216 | stood against strangers |
+| systems/culture.rs:1217 | saw the dead laid to rest |
+| systems/culture.rs:1218 | stood by the hurt and the lonely |
 | systems/decide.rs:200 | someone |
 | systems/decide.rs:204 | search_for_the_lost |
 | systems/decide.rs:205 | look for the missing on less explored ground near {at} |

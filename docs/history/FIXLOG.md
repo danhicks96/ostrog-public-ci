@@ -17,6 +17,22 @@ the loss. Other things in someone's hands are not heard of.
 New test: a band comes for a named figure held by its maker, takes it from
 them and the maker feels the loss. The kin figure test now checks the origin
 names whose figure it is and that no keepsake mark is written.
+## 2026-12-20 — One rest day for a people's dead, whichever death it was proposed for (OST-171, part of #86)
+
+Two deaths on different days each queued a rest-day proposal, and the
+hearth brings up one proposal an evening, so the next evening would have
+adopted the second as a rest day of its own, and so on for up to eight. The
+rule that a community keeps one rest day held at dawn, when proposals are
+made, but not at the hearth, when they are adopted.
+
+A rest-day proposal is now skipped while the community has a rest day, and
+adopting one takes the other rest-day proposals with it. If the custom lapses
+a later death within the thirty days still founds a new one, as before.
+
+New test: two deaths held by the whole circle, four evenings at the hearth;
+one rest day stands, and none of the other proposals is left open. It showed
+the second rest day on the second evening before the change.
+
 ## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
 
 A smelter lights only when someone works a supplied batch at the station. Two
