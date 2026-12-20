@@ -111,21 +111,24 @@ pub(crate) fn on_work_site(w: &World, p: TilePos) -> bool {
 /// clothes is not material locked to that order.
 fn locked_by_work(w: &World, p: TilePos, clothes_free: bool) -> bool {
     w.designations.iter().any(|d| {
-        d.pos == p
-            && !d.done
-            && !(clothes_free && matches!(d.kind, DesignationKind::TakeUp(_)))
-            && !matches!(
-                d.kind,
-                DesignationKind::Haul
-                    | DesignationKind::BuildRoof(_)
-                    | DesignationKind::ClearRoof
-                    | DesignationKind::Craft(_)
-                    // A worn stockpile is mended where the planks lie (OST-308): what
-                    // is on it is the store, not material locked to the mending.
-                    | DesignationKind::Mend(_)
-                    // Nor is anything lying on a floor being swept (OST-820).
-                    | DesignationKind::Sweep(_)
-            )
+        if d.pos != p || d.done {
+            return false;
+        }
+        if clothes_free && matches!(d.kind, DesignationKind::TakeUp(_)) {
+            return false;
+        }
+        !matches!(
+            d.kind,
+            DesignationKind::Haul
+                | DesignationKind::BuildRoof(_)
+                | DesignationKind::ClearRoof
+                | DesignationKind::Craft(_)
+                // A worn stockpile is mended where the planks lie (OST-308): what
+                // is on it is the store, not material locked to the mending.
+                | DesignationKind::Mend(_)
+                // Nor is anything lying on a floor being swept (OST-820).
+                | DesignationKind::Sweep(_)
+        )
     })
 }
 
