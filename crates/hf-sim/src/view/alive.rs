@@ -312,6 +312,7 @@ pub fn work_drawn(kind: &crate::work::DesignationKind) -> (&'static str, &'stati
         K::Study(_) => ("stoop", "record"),
         K::ClearRoof
         | K::Haul
+        | K::TakeUp(_)
         | K::Engrave
         | K::Fish
         | K::Snare
@@ -448,6 +449,7 @@ pub fn work_family(kind: &crate::work::DesignationKind) -> WorkFamily {
         K::Hunt(_) | K::Fish | K::Snare | K::Tame(_) => F::HuntFish,
         K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => F::Mine,
         K::Tend(_) | K::TakeLimb(_) => F::Tend,
+        K::TakeUp(_) => F::Haul,
     }
 }
 
