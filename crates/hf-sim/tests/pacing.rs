@@ -144,6 +144,35 @@ fn deity_run(engine: Engine, seed: u64) -> BTreeSet<(Trigger, Lever, bool, i32)>
     seen
 }
 
+/// What a settlement with plenty is staged with: its company topped up and nobody ill.
+fn stage_plenty(w: &mut World) {
+    for a in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.alive && a.community.is_some())
+    {
+        a.needs.social = 1.0;
+        a.body.illness = None;
+    }
+}
+
+/// One day of a settlement with plenty. The deity reads it at 04:11, and the opening world's day
+/// does not start there, so staging once at the start of the day let people fall sick or lonely
+/// in the hours before the read (on seed 29 that put the third plenty day on the last day of the
+/// window). Stage at the start as before, and again on the four ticks up to the read, so that
+/// health and company hold until it.
+fn run_plenty_day(w: &mut World, ev: &mut Vec<Event>) {
+    let read = 4 * TICKS_PER_HOUR + 11;
+    stage_plenty(w);
+    for _ in 0..TICKS_PER_DAY {
+        if (read - 3..=read).contains(&(w.meta.tick % TICKS_PER_DAY)) {
+            stage_plenty(w);
+        }
+        w.step();
+        ev.extend(w.last_events.iter().cloned());
+    }
+}
+
 #[test]
 fn hask_presses_plenty_and_lets_go_of_the_broken() {
     // Plenty requires a healthy settlement for three consecutive mornings. With
@@ -159,15 +188,7 @@ fn hask_presses_plenty_and_lets_go_of_the_broken() {
         // Allow the original sixteen days for strain to settle. No intervention
         // in the pressure, its counters or the five days of hardship that follow.
         for _ in 0..16 {
-            for a in w
-                .agents
-                .iter_mut()
-                .filter(|a| a.alive && a.community.is_some())
-            {
-                a.needs.social = 1.0;
-                a.body.illness = None;
-            }
-            run(&mut w, 1, &mut ev);
+            run_plenty_day(&mut w, &mut ev);
             if w.deity_answers.iter().any(|a| {
                 a.trigger == Trigger::Plenty && a.lever == Lever::Harvest && a.strength < 1.0
             }) {
