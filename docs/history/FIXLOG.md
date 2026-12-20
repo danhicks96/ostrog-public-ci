@@ -115,6 +115,24 @@
   `the_one_who_broke_into_the_deep_saw_it_themselves`; each failed on the old reading.
   `a_siege_is_read_by_the_whole_valley_even_when_nobody_saw_the_host` is the control that
   passes before and after, beside the stand-alone `a_warning_read_by_the_one_followed...`.
+## 2026-12-20 — An heirloom's hold on the ground runs from the new keeper, not an old stamp (OST-387, #286, D187)
+
+- Symptom (from review of #286): a storied piece that comes to an heir by a death and is set
+  on the ground beside them could carry a `set_down` stamp from an earlier laying down; the
+  three-day haul hold then read that stamp and was spent before the heir could take it up, so a
+  hauler could carry it to the store.
+- Cause: `held_back_since` used any non-zero `set_down`, however old; the inheritance of the
+  dead one's loose pieces (`pieces_of_the_dead`) and the no-heir drops put things on the ground
+  without `lay_down`, so they wrote no new stamp.
+- Fix: the hold runs from the later of the stamp and the present keeper's taking it up
+  (`held_back_since`); the pieces left to an heir, and what lies where the dead fell, are laid
+  down by `lay_down` like every other drop (D187, amending D176).
+- Guard tests: `legend::an_heirloom_left_to_an_heir_is_held_off_from_the_day_of_the_death` (a
+  storied tool and figure left to a child by a death, with and without an old stamp: held off the
+  store, and another hand taking a tool leaves the heir's for the heir; on the old code the
+  stamped case failed and the unstamped control passed) and
+  `a_stamp_from_an_earlier_keeper_is_not_the_new_keepers_clock` (the clock from the keeper's
+  taking it up; a later laying down by them restarts it).
 
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 

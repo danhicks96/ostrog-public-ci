@@ -2305,51 +2305,51 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | legend.rs:201 | {name} the younger |
 | legend.rs:259 | made |
 | legend.rs:270 | of unknown make |
-| legend.rs:453 | was given |
-| legend.rs:512 | raised the walls of a house |
-| legend.rs:513 | raised the walls of three houses |
-| legend.rs:514 | raised half the walls in the region |
-| legend.rs:524 | roofed a house |
-| legend.rs:525 | roofed three houses |
-| legend.rs:526 | roofed most of the region |
-| legend.rs:536 | felled the timber for a house |
-| legend.rs:537 | felled a stand of trees |
-| legend.rs:538 | felled a forest's worth |
-| legend.rs:544 | way down |
-| legend.rs:546 | dug the way down |
-| legend.rs:552 | cut a cellar |
-| legend.rs:553 | cut halls in the rock |
-| legend.rs:554 | cut deep into the hill |
-| legend.rs:565 | made a store of goods |
-| legend.rs:566 | made the region's tools |
-| legend.rs:567 | made more than anyone remembers |
-| legend.rs:598 | has done much |
-| legend.rs:666 | of unknown make |
-| legend.rs:683 | worn out |
-| legend.rs:719 | {} made it in {} |
-| legend.rs:726 | was mended by {name} in {} |
-| legend.rs:731 | it {} |
-| legend.rs:732 | it {} and {} |
-| legend.rs:736 | : {made} |
-| legend.rs:737 | : {did} |
-| legend.rs:738 | : {made}, and {did} |
-| legend.rs:745 | clothes |
-| legend.rs:748 | made by {}, {} |
-| legend.rs:750 | : {from}; {rest} |
-| legend.rs:751 | : {from} |
-| legend.rs:760 | cherished |
-| legend.rs:773 | {n}, {} |
-| legend.rs:779 |  {} made in {} |
-| legend.rs:782 |  made by {}, {} |
-| legend.rs:789 | nearly new |
-| legend.rs:790 | well used |
-| legend.rs:791 | worn |
-| legend.rs:792 | nearly worn through |
-| legend.rs:794 | {head}{maker}; {worn} |
-| legend.rs:800 | ; an heirloom, {}'s |
-| legend.rs:802 | ; an heirloom, once {}'s |
-| legend.rs:811 | ; it {} |
-| legend.rs:824 | Lying here: {d} |
+| legend.rs:451 | was given |
+| legend.rs:510 | raised the walls of a house |
+| legend.rs:511 | raised the walls of three houses |
+| legend.rs:512 | raised half the walls in the region |
+| legend.rs:522 | roofed a house |
+| legend.rs:523 | roofed three houses |
+| legend.rs:524 | roofed most of the region |
+| legend.rs:534 | felled the timber for a house |
+| legend.rs:535 | felled a stand of trees |
+| legend.rs:536 | felled a forest's worth |
+| legend.rs:542 | way down |
+| legend.rs:544 | dug the way down |
+| legend.rs:550 | cut a cellar |
+| legend.rs:551 | cut halls in the rock |
+| legend.rs:552 | cut deep into the hill |
+| legend.rs:563 | made a store of goods |
+| legend.rs:564 | made the region's tools |
+| legend.rs:565 | made more than anyone remembers |
+| legend.rs:596 | has done much |
+| legend.rs:664 | of unknown make |
+| legend.rs:681 | worn out |
+| legend.rs:717 | {} made it in {} |
+| legend.rs:724 | was mended by {name} in {} |
+| legend.rs:729 | it {} |
+| legend.rs:730 | it {} and {} |
+| legend.rs:734 | : {made} |
+| legend.rs:735 | : {did} |
+| legend.rs:736 | : {made}, and {did} |
+| legend.rs:743 | clothes |
+| legend.rs:746 | made by {}, {} |
+| legend.rs:748 | : {from}; {rest} |
+| legend.rs:749 | : {from} |
+| legend.rs:758 | cherished |
+| legend.rs:771 | {n}, {} |
+| legend.rs:777 |  {} made in {} |
+| legend.rs:780 |  made by {}, {} |
+| legend.rs:787 | nearly new |
+| legend.rs:788 | well used |
+| legend.rs:789 | worn |
+| legend.rs:790 | nearly worn through |
+| legend.rs:792 | {head}{maker}; {worn} |
+| legend.rs:798 | ; an heirloom, {}'s |
+| legend.rs:800 | ; an heirloom, once {}'s |
+| legend.rs:809 | ; it {} |
+| legend.rs:822 | Lying here: {d} |
 | lineage.rs:23 | hollin |
 | lore.rs:50 | {site} emptied in a famine |
 | lore.rs:51 | fever emptied {site} |
