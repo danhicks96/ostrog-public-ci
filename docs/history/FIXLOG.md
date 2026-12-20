@@ -1,5 +1,26 @@
 # Fix log
 
+## 2026-12-20 — A birth gladdens the family who see the child, not the whole community at once (OST-543, D185)
+
+- Symptom: the moment a child was born, every grandparent, sibling and close friend of the mother
+  in the community felt joy about it, wherever they were: a grandmother on the far side of the
+  valley was glad of a birth she had no way to know of.
+- Cause: `feel::observe` gave the joy of `Born` to everyone of the mother's community who stood
+  in the kin or friend list, with no sight of the birth and no telling.
+- Fix: the joy of a birth is given at once only to those kin and friends who are awake and can see
+  the birth place (`perception::can_see`); each is marked as having met the child
+  (`Agent::met` and a first relationship). `feel::meet_the_newborn`, in the hourly step, gives the
+  same joy once to the rest when they first see a child under two days old: a person with no
+  relationship with the child has not met them, and the gladness makes one. The amounts (0.6 and
+  0.35) and who is counted (`glad_of_birth`) are as before. There is no telling of a birth (only
+  deaths are told, by `BrokeTheNews`): a grandmother who hears of a birth without seeing the
+  child is not glad until she sees them. Residual, in D185.
+- Guard test: `feelings::a_birth_is_gladness_only_to_those_who_see_the_child` (a brother at the
+  birth is glad at once; a grandmother and a friend far out of sight feel nothing at the birth or an
+  hour on; brought within sight of the child, the grandmother is glad at the next hourly step,
+  and not again at the next); on the old code she was glad at the birth. `a_birth_gladdens_the_family`
+  stands as it was.
+
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
 - Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
