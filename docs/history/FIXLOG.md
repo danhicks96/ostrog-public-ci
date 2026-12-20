@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-20 — A colonist has a page in Legends (OST-145, part of #62)
+
+- Symptom: Legends had pages for peoples, sites, kings, wars and communities, but a colonist
+  who lived thirty years in the valley had none: nowhere named their kin or told their years
+  as one story.
+- Fix: `legends::page` takes `person:<id>`: the colonist's name, the community they live or
+  lived in, their mother, father, partner and children as links to their own pages (only
+  those the world still holds), and their years in chapters from `biography::life_chapters`
+  (OST-138), closing "Still living." while no death is recorded. A community's page now lists
+  its living and its remembered dead, each a link (60 of each at most, newest first, with a
+  count of the rest). Reads the world and the chronicle only; nothing is stored, so saves and
+  digests are unchanged. Guard test: `legends::person_page_renders_life_and_kin`.
+
 ## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
 
 The daily read added a tenth of the worst community's fate stage to the

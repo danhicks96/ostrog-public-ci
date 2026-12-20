@@ -57,6 +57,7 @@ fn every_page_links_only_to_what_exists_and_tells_its_record() {
                 "beast" => (id as usize) < r.beasts.len(),
                 "community" => w.communities.iter().any(|c| c.id.0 == id),
                 "species" => w.kinds().iter().any(|(k, _)| k.0 as u32 == id),
+                "person" => w.agents.iter().any(|a| a.id.0 == id),
                 _ => false,
             };
             assert!(ok, "{p} links to {kind}:{id}");
@@ -119,4 +120,124 @@ fn world_page_links_the_valley_communities() {
     let first = legends::page(&w, &c, &format!("community:{}", found[0].1));
     assert!(first.contains(&w.communities[0].name), "{first}");
     assert!(first.contains("[url=world:0]"), "{first}");
+}
+
+/// OST-145 (#62): a colonist has a page of their own. A built family of four, the mother's page
+/// holds three links to kin that each open to a page of their own, and her years as chapters.
+#[test]
+fn person_page_renders_life_and_kin() {
+    use hf_sim::events::{Event, EventKind, Severity};
+    use hf_sim::ids::EventId;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_YEAR};
+
+    let mut w = hf_sim::World::opening_world(3);
+    let cid = w.communities[0].id;
+    let home = w.communities[0].home;
+    w.arrive_party(4, home, Some(cid));
+    // The four who came last: whoever else the valley held stays out of the family.
+    let mut ids: Vec<hf_sim::ids::AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive && a.species == hf_sim::agents::Species::Person && a.community == Some(cid)
+        })
+        .map(|a| a.id)
+        .collect();
+    ids.sort_by_key(|id| std::cmp::Reverse(id.0));
+    ids.truncate(4);
+    assert_eq!(ids.len(), 4);
+    let (mother, father, first, second) = (ids[0], ids[1], ids[2], ids[3]);
+    w.meta.epoch = 10 * TICKS_PER_YEAR;
+    let epoch = w.meta.epoch;
+    for (who, mom, dad, partner, kids) in [
+        (mother, None, None, Some(father), vec![first, second]),
+        (father, None, None, Some(mother), vec![first, second]),
+        (first, Some(mother), Some(father), None, vec![]),
+        (second, Some(mother), Some(father), None, vec![]),
+    ] {
+        let a = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+        a.mother = mom;
+        a.father = dad;
+        a.partner = partner;
+        a.children = kids;
+    }
+    let mut c = Chronicle::in_memory().unwrap();
+    let specs = [
+        (
+            epoch + TICKS_PER_DAY,
+            Severity::Major,
+            EventKind::Arrived {
+                agent: mother,
+                community: None,
+            },
+        ),
+        (
+            epoch + TICKS_PER_YEAR + TICKS_PER_DAY,
+            Severity::Major,
+            EventKind::Paired {
+                a: mother,
+                b: father,
+            },
+        ),
+        (
+            epoch + 2 * TICKS_PER_YEAR + TICKS_PER_DAY,
+            Severity::Major,
+            EventKind::Born {
+                agent: first,
+                mother,
+                father: Some(father),
+            },
+        ),
+    ];
+    let evs: Vec<Event> = specs
+        .into_iter()
+        .enumerate()
+        .map(|(i, (tick, severity, kind))| Event {
+            id: EventId(i as u32 + 1),
+            tick,
+            at: None,
+            severity,
+            kind,
+        })
+        .collect();
+    c.record(&evs).unwrap();
+
+    let page = legends::page(&w, &c, &format!("person:{}", mother.0));
+    let name =
+        |id: hf_sim::ids::AgentId| w.agents.iter().find(|a| a.id == id).unwrap().name.clone();
+    assert!(page.contains(&name(mother)), "{page}");
+    let kin: Vec<u32> = links(&page)
+        .into_iter()
+        .filter(|(k, _)| k == "person")
+        .map(|(_, id)| id)
+        .collect();
+    assert_eq!(kin.len(), 3, "partner and two children: {page}");
+    for who in [father, first, second] {
+        assert!(kin.contains(&who.0), "{} missing from {page}", name(who));
+    }
+    assert!(!kin.contains(&mother.0), "{page}");
+    for title in ["Year 1 · Arrived", "Year 2 · Paired", "Year 3 · A child"] {
+        assert!(page.contains(title), "{title} missing from {page}");
+    }
+    assert!(page.contains("Still living."), "{page}");
+    assert!(page.contains(&w.communities.iter().find(|x| x.id == cid).unwrap().name));
+
+    // Every kin link opens to a page of its own, which links back to the mother.
+    for id in kin {
+        let theirs = legends::page(&w, &c, &format!("person:{id}"));
+        assert!(
+            links(&theirs).contains(&("person".to_string(), mother.0)),
+            "{theirs}"
+        );
+    }
+    // The community page names them, living, each a link.
+    let home = legends::page(&w, &c, &format!("community:{}", cid.0));
+    let named: Vec<u32> = links(&home)
+        .into_iter()
+        .filter(|(k, _)| k == "person")
+        .map(|(_, id)| id)
+        .collect();
+    for who in ids {
+        assert!(named.contains(&who.0), "{} missing from {home}", name(who));
+    }
 }
