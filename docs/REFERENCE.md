@@ -2225,129 +2225,129 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | left_sites.rs:380 | food |
 | left_sites.rs:389 | took {take} {label} for the road |
 | left_sites.rs:390 | the stores were theirs to carry |
-| legend.rs:103 | {:?} of year {} |
-| legend.rs:113 | iron tool |
-| legend.rs:114 | copper tool |
-| legend.rs:115 | bronze tool |
-| legend.rs:123 | stone tool |
-| legend.rs:124 | tool |
-| legend.rs:126 | sledgehammer |
-| legend.rs:127 | {} spear |
-| legend.rs:128 | {} ring |
-| legend.rs:132 | carved figure |
-| legend.rs:134 | {name} figure |
-| legend.rs:138 | bronze scale coat |
-| legend.rs:139 | coat of {} mail |
-| legend.rs:142 | clothes |
-| legend.rs:151 | iron |
-| legend.rs:152 | copper |
-| legend.rs:153 | bronze |
-| legend.rs:154 | tin |
-| legend.rs:155 | silver |
-| legend.rs:156 | gold |
-| legend.rs:157 | metal |
-| legend.rs:167 | Stone |
-| legend.rs:167 | Oak |
-| legend.rs:167 | Iron |
-| legend.rs:167 | Long |
-| legend.rs:167 | True |
-| legend.rs:167 | Old |
-| legend.rs:167 | Bright |
-| legend.rs:167 | Grey |
-| legend.rs:167 | Red |
-| legend.rs:167 | Black |
-| legend.rs:170 | biter |
-| legend.rs:170 | song |
-| legend.rs:170 | fist |
-| legend.rs:170 | heart |
-| legend.rs:170 | knock |
-| legend.rs:171 | tooth |
-| legend.rs:171 | edge |
-| legend.rs:171 | bite |
-| legend.rs:171 | line |
-| legend.rs:171 | grain |
-| legend.rs:172 | thread |
-| legend.rs:172 | eye |
-| legend.rs:172 | stitch |
-| legend.rs:172 | point |
-| legend.rs:173 | cloak |
-| legend.rs:173 | weave |
-| legend.rs:173 | warden |
-| legend.rs:173 | mantle |
-| legend.rs:174 | thorn |
-| legend.rs:174 | sting |
-| legend.rs:174 | reach |
-| legend.rs:174 | fang |
-| legend.rs:174 | warden |
-| legend.rs:175 | shell |
-| legend.rs:175 | ward |
-| legend.rs:175 | hide |
-| legend.rs:175 | wall |
-| legend.rs:175 | keeper |
-| legend.rs:176 | star |
-| legend.rs:176 | promise |
-| legend.rs:176 | ember |
-| legend.rs:176 | tear |
-| legend.rs:176 | vow |
-| legend.rs:177 | watcher |
-| legend.rs:177 | sleeper |
-| legend.rs:177 | keeper |
-| legend.rs:177 | mourner |
-| legend.rs:177 | dreamer |
-| legend.rs:178 | biter |
-| legend.rs:178 | edge |
-| legend.rs:178 | hand |
-| legend.rs:178 | heart |
-| legend.rs:178 | tooth |
-| legend.rs:178 | wright |
-| legend.rs:192 | {name} the younger |
-| legend.rs:250 | made |
-| legend.rs:261 | of unknown make |
-| legend.rs:383 | was given |
-| legend.rs:442 | raised the walls of a house |
-| legend.rs:443 | raised the walls of three houses |
-| legend.rs:444 | raised half the walls in the region |
-| legend.rs:454 | roofed a house |
-| legend.rs:455 | roofed three houses |
-| legend.rs:456 | roofed most of the region |
-| legend.rs:466 | felled the timber for a house |
-| legend.rs:467 | felled a stand of trees |
-| legend.rs:468 | felled a forest's worth |
-| legend.rs:474 | way down |
-| legend.rs:476 | dug the way down |
-| legend.rs:482 | cut a cellar |
-| legend.rs:483 | cut halls in the rock |
-| legend.rs:484 | cut deep into the hill |
-| legend.rs:495 | made a store of goods |
-| legend.rs:496 | made the region's tools |
-| legend.rs:497 | made more than anyone remembers |
-| legend.rs:528 | has done much |
-| legend.rs:596 | of unknown make |
-| legend.rs:613 | worn out |
-| legend.rs:649 | {} made it in {} |
-| legend.rs:656 | was mended by {name} in {} |
-| legend.rs:661 | it {} |
-| legend.rs:662 | it {} and {} |
-| legend.rs:666 | : {made} |
-| legend.rs:667 | : {did} |
-| legend.rs:668 | : {made}, and {did} |
-| legend.rs:675 | clothes |
-| legend.rs:678 | made by {}, {} |
-| legend.rs:680 | : {from}; {rest} |
-| legend.rs:681 | : {from} |
-| legend.rs:690 | cherished |
-| legend.rs:703 | {n}, {} |
-| legend.rs:709 |  {} made in {} |
-| legend.rs:712 |  made by {}, {} |
-| legend.rs:719 | nearly new |
-| legend.rs:720 | well used |
-| legend.rs:721 | worn |
-| legend.rs:722 | nearly worn through |
-| legend.rs:724 | {head}{maker}; {worn} |
-| legend.rs:730 | ; an heirloom, {}'s |
-| legend.rs:732 | ; an heirloom, once {}'s |
-| legend.rs:741 | ; it {} |
-| legend.rs:754 | Lying here: {d} |
+| legend.rs:112 | {:?} of year {} |
+| legend.rs:122 | iron tool |
+| legend.rs:123 | copper tool |
+| legend.rs:124 | bronze tool |
+| legend.rs:132 | stone tool |
+| legend.rs:133 | tool |
+| legend.rs:135 | sledgehammer |
+| legend.rs:136 | {} spear |
+| legend.rs:137 | {} ring |
+| legend.rs:141 | carved figure |
+| legend.rs:143 | {name} figure |
+| legend.rs:147 | bronze scale coat |
+| legend.rs:148 | coat of {} mail |
+| legend.rs:151 | clothes |
+| legend.rs:160 | iron |
+| legend.rs:161 | copper |
+| legend.rs:162 | bronze |
+| legend.rs:163 | tin |
+| legend.rs:164 | silver |
+| legend.rs:165 | gold |
+| legend.rs:166 | metal |
+| legend.rs:176 | Stone |
+| legend.rs:176 | Oak |
+| legend.rs:176 | Iron |
+| legend.rs:176 | Long |
+| legend.rs:176 | True |
+| legend.rs:176 | Old |
+| legend.rs:176 | Bright |
+| legend.rs:176 | Grey |
+| legend.rs:176 | Red |
+| legend.rs:176 | Black |
+| legend.rs:179 | biter |
+| legend.rs:179 | song |
+| legend.rs:179 | fist |
+| legend.rs:179 | heart |
+| legend.rs:179 | knock |
+| legend.rs:180 | tooth |
+| legend.rs:180 | edge |
+| legend.rs:180 | bite |
+| legend.rs:180 | line |
+| legend.rs:180 | grain |
+| legend.rs:181 | thread |
+| legend.rs:181 | eye |
+| legend.rs:181 | stitch |
+| legend.rs:181 | point |
+| legend.rs:182 | cloak |
+| legend.rs:182 | weave |
+| legend.rs:182 | warden |
+| legend.rs:182 | mantle |
+| legend.rs:183 | thorn |
+| legend.rs:183 | sting |
+| legend.rs:183 | reach |
+| legend.rs:183 | fang |
+| legend.rs:183 | warden |
+| legend.rs:184 | shell |
+| legend.rs:184 | ward |
+| legend.rs:184 | hide |
+| legend.rs:184 | wall |
+| legend.rs:184 | keeper |
+| legend.rs:185 | star |
+| legend.rs:185 | promise |
+| legend.rs:185 | ember |
+| legend.rs:185 | tear |
+| legend.rs:185 | vow |
+| legend.rs:186 | watcher |
+| legend.rs:186 | sleeper |
+| legend.rs:186 | keeper |
+| legend.rs:186 | mourner |
+| legend.rs:186 | dreamer |
+| legend.rs:187 | biter |
+| legend.rs:187 | edge |
+| legend.rs:187 | hand |
+| legend.rs:187 | heart |
+| legend.rs:187 | tooth |
+| legend.rs:187 | wright |
+| legend.rs:201 | {name} the younger |
+| legend.rs:259 | made |
+| legend.rs:270 | of unknown make |
+| legend.rs:443 | was given |
+| legend.rs:502 | raised the walls of a house |
+| legend.rs:503 | raised the walls of three houses |
+| legend.rs:504 | raised half the walls in the region |
+| legend.rs:514 | roofed a house |
+| legend.rs:515 | roofed three houses |
+| legend.rs:516 | roofed most of the region |
+| legend.rs:526 | felled the timber for a house |
+| legend.rs:527 | felled a stand of trees |
+| legend.rs:528 | felled a forest's worth |
+| legend.rs:534 | way down |
+| legend.rs:536 | dug the way down |
+| legend.rs:542 | cut a cellar |
+| legend.rs:543 | cut halls in the rock |
+| legend.rs:544 | cut deep into the hill |
+| legend.rs:555 | made a store of goods |
+| legend.rs:556 | made the region's tools |
+| legend.rs:557 | made more than anyone remembers |
+| legend.rs:588 | has done much |
+| legend.rs:656 | of unknown make |
+| legend.rs:673 | worn out |
+| legend.rs:709 | {} made it in {} |
+| legend.rs:716 | was mended by {name} in {} |
+| legend.rs:721 | it {} |
+| legend.rs:722 | it {} and {} |
+| legend.rs:726 | : {made} |
+| legend.rs:727 | : {did} |
+| legend.rs:728 | : {made}, and {did} |
+| legend.rs:735 | clothes |
+| legend.rs:738 | made by {}, {} |
+| legend.rs:740 | : {from}; {rest} |
+| legend.rs:741 | : {from} |
+| legend.rs:750 | cherished |
+| legend.rs:763 | {n}, {} |
+| legend.rs:769 |  {} made in {} |
+| legend.rs:772 |  made by {}, {} |
+| legend.rs:779 | nearly new |
+| legend.rs:780 | well used |
+| legend.rs:781 | worn |
+| legend.rs:782 | nearly worn through |
+| legend.rs:784 | {head}{maker}; {worn} |
+| legend.rs:790 | ; an heirloom, {}'s |
+| legend.rs:792 | ; an heirloom, once {}'s |
+| legend.rs:801 | ; it {} |
+| legend.rs:814 | Lying here: {d} |
 | lineage.rs:23 | hollin |
 | lore.rs:50 | {site} emptied in a famine |
 | lore.rs:51 | fever emptied {site} |
@@ -4360,53 +4360,53 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:888 | digging |
 | systems/work.rs:982 | the old region |
 | systems/work.rs:1008 | studying the {what} left at {site} |
-| systems/work.rs:1213 | cannot reach |
-| systems/work.rs:1213 | cannot reach the prey |
-| systems/work.rs:1213 | path blocked |
-| systems/work.rs:1221 | the site or need has changed |
-| systems/work.rs:1232 | failed |
-| systems/work.rs:1271 | from a boar's tusk |
-| systems/work.rs:1272 | from a wolf's bite |
-| systems/work.rs:1273 | from a bear |
-| systems/work.rs:1282 | boar |
-| systems/work.rs:1282 | wolf |
-| systems/work.rs:1282 | bear |
-| systems/work.rs:1304 | tend cycle |
-| systems/work.rs:1304 | poultice |
-| systems/work.rs:1656 | chop |
-| systems/work.rs:1740 | mine |
-| systems/work.rs:1742 | iron ore |
-| systems/work.rs:1751 | mine |
-| systems/work.rs:1753 | copper ore |
-| systems/work.rs:1756 | mine |
-| systems/work.rs:1766 | mine |
-| systems/work.rs:1768 | coal |
-| systems/work.rs:1788 | mine |
-| systems/work.rs:1796 | mine |
-| systems/work.rs:1798 | rough gems |
-| systems/work.rs:1809 | mine |
-| systems/work.rs:1838 | {f} here |
-| systems/work.rs:1857 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1859 |  around a still pool |
-| systems/work.rs:1862 | a cave |
-| systems/work.rs:1937 | dig |
-| systems/work.rs:1953 | a way down |
-| systems/work.rs:1989 | dig |
-| systems/work.rs:2046 | harvest |
-| systems/work.rs:2150 | beating at a fire |
-| systems/work.rs:2166 | poultice |
-| systems/work.rs:2284 | {n} {} |
-| systems/work.rs:2286 |  and  |
-| systems/work.rs:2364 | craft |
-| systems/work.rs:2373 | craft |
-| systems/work.rs:2400 | set with a {gem_name} |
-| systems/work.rs:2433 | cook |
-| systems/work.rs:2446 | cook |
-| systems/work.rs:2516 | hunted |
-| systems/work.rs:2540 | hunt |
-| systems/work.rs:2548 | hunt |
-| systems/work.rs:2696 | set about putting a lamp where they work below |
-| systems/work.rs:2697 | because it is too dark down there to see the rock |
+| systems/work.rs:1217 | cannot reach |
+| systems/work.rs:1217 | cannot reach the prey |
+| systems/work.rs:1217 | path blocked |
+| systems/work.rs:1225 | the site or need has changed |
+| systems/work.rs:1236 | failed |
+| systems/work.rs:1275 | from a boar's tusk |
+| systems/work.rs:1276 | from a wolf's bite |
+| systems/work.rs:1277 | from a bear |
+| systems/work.rs:1286 | boar |
+| systems/work.rs:1286 | wolf |
+| systems/work.rs:1286 | bear |
+| systems/work.rs:1308 | tend cycle |
+| systems/work.rs:1308 | poultice |
+| systems/work.rs:1660 | chop |
+| systems/work.rs:1744 | mine |
+| systems/work.rs:1746 | iron ore |
+| systems/work.rs:1755 | mine |
+| systems/work.rs:1757 | copper ore |
+| systems/work.rs:1760 | mine |
+| systems/work.rs:1770 | mine |
+| systems/work.rs:1772 | coal |
+| systems/work.rs:1792 | mine |
+| systems/work.rs:1800 | mine |
+| systems/work.rs:1802 | rough gems |
+| systems/work.rs:1813 | mine |
+| systems/work.rs:1842 | {f} here |
+| systems/work.rs:1861 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1863 |  around a still pool |
+| systems/work.rs:1866 | a cave |
+| systems/work.rs:1941 | dig |
+| systems/work.rs:1957 | a way down |
+| systems/work.rs:1993 | dig |
+| systems/work.rs:2050 | harvest |
+| systems/work.rs:2154 | beating at a fire |
+| systems/work.rs:2170 | poultice |
+| systems/work.rs:2288 | {n} {} |
+| systems/work.rs:2290 |  and  |
+| systems/work.rs:2368 | craft |
+| systems/work.rs:2377 | craft |
+| systems/work.rs:2404 | set with a {gem_name} |
+| systems/work.rs:2437 | cook |
+| systems/work.rs:2450 | cook |
+| systems/work.rs:2520 | hunted |
+| systems/work.rs:2544 | hunt |
+| systems/work.rs:2552 | hunt |
+| systems/work.rs:2700 | set about putting a lamp where they work below |
+| systems/work.rs:2701 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
