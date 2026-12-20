@@ -671,6 +671,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
             {
                 return finish_failure(w, i, "no workbench for splitting wood");
             }
+
+            if w.designations[dix].kind == DesignationKind::Sow
+                && (here.z != dpos.z
+                    || w.plants.iter().any(|p| p.alive && p.pos == dpos)
+                    || w.reservations.holder(crate::work::ResKey::Plant(dpos)) != Some(who)
+                    || carried_seed(w, i, dpos).is_none())
+            {
+                return abort(w, i, "the field or seed has changed");
+            }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
             if w.designations[dix].kind == DesignationKind::Cook {
@@ -1160,17 +1169,29 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
 // Older split plans may identify only the original stack. If the cook cannot
 // prove custody of the planned item, leave their other food alone and replan.
 fn carried_ingredient(w: &World, i: usize) -> Option<usize> {
-    let cook = &w.agents[i];
-    let Activity::Working { plan } = &cook.activity else {
+    carried_pickup(w, i).filter(|&ix| w.items[ix].kind.is_cookable())
+}
+
+fn carried_seed(w: &World, i: usize, pos: crate::ids::TilePos) -> Option<usize> {
+    let (kind, want) = crate::work::planner::seed_for(w, pos)?;
+    carried_pickup(w, i).filter(|&ix| {
+        let it = &w.items[ix];
+        it.kind == kind && it.count == 1 && want.is_none_or(|m| m == it.material)
+    })
+}
+
+fn carried_pickup(w: &World, i: usize) -> Option<usize> {
+    let worker = &w.agents[i];
+    let Activity::Working { plan } = &worker.activity else {
         return None;
     };
     let selected = plan.steps.iter().find_map(|step| match step {
         Step::PickUp { item, .. } => Some(*item),
         _ => None,
     })?;
-    w.items.iter().position(|it| {
-        it.id == selected && it.place == ItemPlace::Carried(cook.id) && it.kind.is_cookable()
-    })
+    w.items
+        .iter()
+        .position(|it| it.id == selected && it.place == ItemPlace::Carried(worker.id))
 }
 
 fn advance(w: &mut World, i: usize) {
@@ -1961,18 +1982,24 @@ fn apply_effect(
             }
         }
         DesignationKind::Sow => {
-            if !w.plants.iter().any(|p| p.pos == pos && p.alive) {
-                let below = pos.offset(0, 0, -1);
-                let mut t = w.grid.get(below);
-                if t.shape == Shape::Wall {
-                    t.material = Material::SOIL;
-                    w.grid.set(below, t);
-                }
-                let variant = (pos.x * 31 + pos.y * 17) as u32;
-                // The crop that suits this ground (#286).
-                let crop = crate::systems::plants::crop_for(w, pos);
-                w.plants.push(Plant::new(pos, crop, 0.02, variant));
+            let Some(seed) = carried_seed(w, i, pos) else {
+                return false;
+            };
+            if w.plants.iter().any(|p| p.pos == pos && p.alive)
+                || !w.consume_item(w.items[seed].id, 1, "sown")
+            {
+                return false;
             }
+            let below = pos.offset(0, 0, -1);
+            let mut t = w.grid.get(below);
+            if t.shape == Shape::Wall {
+                t.material = Material::SOIL;
+                w.grid.set(below, t);
+            }
+            let variant = (pos.x * 31 + pos.y * 17) as u32;
+            // The crop that suits this ground (#286).
+            let crop = crate::systems::plants::crop_for(w, pos);
+            w.plants.push(Plant::new(pos, crop, 0.02, variant));
         }
         DesignationKind::Engrave => {
             crate::engrave::carve(w, i, pos);

@@ -226,7 +226,24 @@ pub(crate) fn repair_bench(
         .map(|s| s.id)
 }
 
+/// Seed is one harvested unit. Only flax also requires a particular material.
+pub(crate) fn seed_for(
+    w: &World,
+    pos: TilePos,
+) -> Option<(crate::items::ItemKind, Option<crate::world::Material>)> {
+    let crate::plants::Gives::Crop(kind, mat) =
+        crate::systems::plants::crop_for(w, pos).lore().gives
+    else {
+        return None;
+    };
+    Some((kind, (mat != crate::world::Material::AIR).then_some(mat)))
+}
+
 pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> bool {
+    if d.kind == DesignationKind::Sow {
+        return plan_for(w, a.id, d)
+            .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)));
+    }
     if !supported(w, d) {
         return false;
     }
@@ -667,7 +684,6 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         }
         DesignationKind::Chop
         | DesignationKind::Mine
-        | DesignationKind::Sow
         | DesignationKind::Harvest
         | DesignationKind::DigEarth
         | DesignationKind::DigChannel
@@ -681,10 +697,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             if !nav.reach(from, stand) {
                 return None;
             }
-            if matches!(
-                d.kind,
-                DesignationKind::Chop | DesignationKind::Harvest | DesignationKind::Sow
-            ) {
+            if matches!(d.kind, DesignationKind::Chop | DesignationKind::Harvest) {
                 keys.push(ResKey::Plant(d.pos));
             }
             steps.push(Step::GoTo {
@@ -696,6 +709,30 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 station: None,
             });
             estimate = from.dist(stand) as u32 * 6 + d.work_left * 2 + 200;
+        }
+        DesignationKind::Sow => {
+            if w.plants.iter().any(|p| p.alive && p.pos == d.pos) {
+                return None;
+            }
+            let (kind, want) = seed_for(w, d.pos)?;
+            let (item, p, _) = find_known_item(w, who, from, kind, want, true)?;
+            let stand = stand_tile(w, p, d.pos)?;
+            keys.push(ResKey::Item(item));
+            keys.push(ResKey::Plant(d.pos));
+            steps.push(Step::GoTo {
+                to: p,
+                adjacent: false,
+            });
+            steps.push(Step::PickUp { item, count: 1 });
+            steps.push(Step::GoTo {
+                to: stand,
+                adjacent: false,
+            });
+            steps.push(Step::Work {
+                designation: d.id,
+                station: None,
+            });
+            estimate = (from.dist(p) + p.dist(stand)) as u32 * 6 + d.work_left * 2 + 200;
         }
         DesignationKind::Cook => {
             // Bring raw food to the hearth, then cook: one makes a meal (#172).
@@ -826,7 +863,10 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Fish => "fishing".into(),
             DesignationKind::Snare => "setting a snare".into(),
             DesignationKind::Tame(_) => "taming".into(),
-            DesignationKind::Sow => "sowing grain".into(),
+            DesignationKind::Sow => format!(
+                "sowing {}",
+                crate::systems::plants::crop_for(w, d.pos).label()
+            ),
             DesignationKind::Harvest => "harvesting".into(),
             DesignationKind::DigEarth => "digging clay".into(),
             DesignationKind::DigChannel => "digging a channel".into(),
