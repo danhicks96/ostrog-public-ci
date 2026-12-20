@@ -318,6 +318,19 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 }
             }
             let take = count.min(w.items[ix].count);
+            if matches!(
+                w.designations[dix].kind,
+                DesignationKind::Cook | DesignationKind::Craft(crate::work::recipes::ALE)
+            ) {
+                let it = &w.items[ix];
+                if let ItemPlace::Ground(at) = it.place {
+                    if super::plants::spare_seed(w, at, it.id, it.kind, it.material, Some(who))
+                        < take
+                    {
+                        return finish_failure(w, i, "the field needs the remaining seed");
+                    }
+                }
+            }
             if take == w.items[ix].count {
                 w.items[ix].place = ItemPlace::Carried(who);
                 // Taken out of the house it was stowed in, it is no longer kept (OST-378).

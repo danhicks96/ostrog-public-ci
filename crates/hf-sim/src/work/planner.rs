@@ -88,24 +88,7 @@ fn find_known_item(
         // locked by its roof orders, timber for the roof included). What a bench has made lies
         // on the bench's tile, under its next order, and is free too: an order's own inputs
         // are used up as they are brought (C67: the planks sawn for the walls sat at the bench).
-        if exclude_sites
-            && w.designations.iter().any(|d| {
-                d.pos == p
-                    && !d.done
-                    && !matches!(
-                        d.kind,
-                        DesignationKind::Haul
-                            | DesignationKind::BuildRoof(_)
-                            | DesignationKind::ClearRoof
-                            | DesignationKind::Craft(_)
-                            // A worn stockpile is mended where the planks lie (OST-308): what
-                            // is on it is the store, not material locked to the mending.
-                            | DesignationKind::Mend(_)
-                            // Nor is anything lying on a floor being swept (OST-820).
-                            | DesignationKind::Sweep(_)
-                    )
-            })
-        {
+        if exclude_sites && on_work_site(w, p) {
             continue;
         }
         if !nav.reach(from, p) {
@@ -117,6 +100,25 @@ fn find_known_item(
         }
     }
     best.map(|b| (b.1, b.2, b.3))
+}
+
+pub(crate) fn on_work_site(w: &World, p: TilePos) -> bool {
+    w.designations.iter().any(|d| {
+        d.pos == p
+            && !d.done
+            && !matches!(
+                d.kind,
+                DesignationKind::Haul
+                    | DesignationKind::BuildRoof(_)
+                    | DesignationKind::ClearRoof
+                    | DesignationKind::Craft(_)
+                    // A worn stockpile is mended where the planks lie (OST-308): what
+                    // is on it is the store, not material locked to the mending.
+                    | DesignationKind::Mend(_)
+                    // Nor is anything lying on a floor being swept (OST-820).
+                    | DesignationKind::Sweep(_)
+            )
+    })
 }
 
 // Physical admission is the same as movement's. Never use it to
@@ -738,9 +740,18 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             // Bring raw food to the hearth, then cook: one makes a meal (#172).
             let hearth = cooking_hearth(w, d.pos).ok()?;
             let stand = stand_tile(w, from, d.pos)?;
-            let raw = crate::items::COOKABLE
-                .iter()
-                .find_map(|k| find_known_item(w, who, from, *k, None, true))?;
+            let raw = crate::items::COOKABLE.iter().find_map(|k| {
+                find_known_item(w, who, from, *k, None, true).filter(|(lot, p, _)| {
+                    crate::systems::plants::spare_seed(
+                        w,
+                        *p,
+                        *lot,
+                        *k,
+                        crate::world::Material::AIR,
+                        Some(who),
+                    ) > 0
+                })
+            })?;
             keys.push(ResKey::Item(raw.0));
             keys.push(ResKey::Station(hearth));
             steps.push(Step::GoTo {
@@ -790,6 +801,18 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 let (iid, ipos, have) = way
                     .and_then(|m| find_known_item(w, who, from, kind, Some(m), true))
                     .map_or_else(|| find_known_item(w, who, from, kind, want, true), Some)?;
+                if d.kind == DesignationKind::Craft(crate::work::recipes::ALE)
+                    && crate::systems::plants::spare_seed(
+                        w,
+                        ipos,
+                        iid,
+                        kind,
+                        crate::world::Material::AIR,
+                        Some(who),
+                    ) < need
+                {
+                    return None;
+                }
                 let take = have.min(need).min(a.load(kind));
                 keys.push(ResKey::Item(iid));
                 let stand = stand_tile(w, from, d.pos)?;
