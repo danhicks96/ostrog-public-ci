@@ -19,6 +19,19 @@ its pain (half its severity) in choices rather than the whole of it; D177 record
 the care urgency in `decide.rs` still reads the worse of illness and worst wound. No threshold
 changed. The pain bands of `#1590` are to read `felt_pain` too.
 
+`qa_1026::the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster` failed on this change
+at its last check ("the shock outlasted a week"): in the pinned week of seed 7 one of the ten,
+Ulric, now leaves the valley, and a person who has left is never pruned, so they still hold the
+Arrival thought they had when they went. It is not pain: they have none (0.00 on the day they
+go; a bruise of 0.08 at its worst). Hunger, a cold wade and a night on the ground, five quarrels
+in three days and a withdrawal on day 1 lead to `Broke "walking out" because they were
+quarrelled` on day 3 and `Left` a few ticks later; on `main` nobody leaves or dies that week (the
+same check passes there with every agent counted).
+The choices differ once an illness weighs half and not all of its severity, so the same week
+runs a different course. The check now reads the living only (`!a.alive ||`), as the shock
+fading is asked of those who stay; every other line of the test and its pinned week are
+unchanged.
+
 ## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
 
 `pacing::hask_presses_plenty_and_lets_go_of_the_broken` stages good health and company once

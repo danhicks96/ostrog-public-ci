@@ -315,10 +315,12 @@ fn the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster() {
         daily.push(m.iter().sum::<f32>() / m.len().max(1) as f32);
     }
     assert!(daily[0] < daily[5] - 0.1, "{daily:?}");
+    // The living only: someone who walked out of the valley or died in the week is never pruned
+    // and still holds the thought they had when they went.
     assert!(
         w.agents
             .iter()
-            .all(|a| !a.thoughts.has(ThoughtKind::Arrival)),
+            .all(|a| !a.alive || !a.thoughts.has(ThoughtKind::Arrival)),
         "the shock outlasted a week"
     );
 }
