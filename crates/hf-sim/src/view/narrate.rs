@@ -604,6 +604,10 @@ pub fn line(w: &World, e: &Event) -> String {
         VerminBite { agent, .. } => format!("{} was bitten in the night by vermin.", named_as(w, e.tick, *agent)),
         Festered { agent, .. } => format!("{}'s bite festered.", named_as(w, e.tick, *agent)),
         Exhausted { agent } => format!("{} collapsed from exhaustion.", named_as(w, e.tick, *agent)),
+        SurvivalOrder { community, what, .. } => format!(
+            "{} put out an order for {what} after six hours without a volunteer.",
+            cname(w, *community)
+        ),
         StoresFailed { community, .. } => format!(
             "{}'s stores ran short with the cold months on them.",
             cname(w, *community)
@@ -767,13 +771,30 @@ pub fn line(w: &World, e: &Event) -> String {
             community,
             label,
             narrative,
+            proposer,
+            agreed,
             ..
-        } => format!(
-            "{} now hold that we {}: \"{}\"",
-            cname(w, *community),
-            label,
-            narrative
-        ),
+        } => match proposer {
+            Some(p) if *agreed > 0 => format!(
+                "By the hearth, {} said they should {}: \"{}\"; {} agreed",
+                named_as(w, e.tick, *p),
+                label,
+                narrative,
+                agreed
+            ),
+            Some(p) => format!(
+                "By the hearth, {} said they should {}: \"{}\"",
+                named_as(w, e.tick, *p),
+                label,
+                narrative
+            ),
+            None => format!(
+                "{} now hold that we {}: \"{}\"",
+                cname(w, *community),
+                label,
+                narrative
+            ),
+        },
         CustomAdopted {
             agent,
             community,

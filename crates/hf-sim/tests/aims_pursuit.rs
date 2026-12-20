@@ -2,6 +2,7 @@
 //! report's day-spread keys, which say how alike everyone's day is, person by person.
 
 use hf_sim::aims::{Aim, AimKind, AimState};
+use hf_sim::events::EventKind;
 use hf_sim::ids::{ItemId, TilePos};
 use hf_sim::mind::Activity;
 use hf_sim::time::TICKS_PER_HOUR;
@@ -174,4 +175,64 @@ fn day_spread_counts_hours_by_activity() {
     assert!((loiter.spread - 80.0).abs() < TOL, "{loiter:?}");
     assert!((d[4].spread - 80.0).abs() < TOL, "{:?}", d[4]);
     assert_eq!(day_spread(&[], 10).0, 0);
+}
+
+#[test]
+fn getting_even_makes_a_quarrel_likelier_when_they_talk() {
+    // OST-559 (#568): 200 seeded talks between the same pair, both at opinion 0 and mood 0.
+    // One holds GetEven at full strength; the Quarrelled count must be at least twice the
+    // count without it.
+    const TALKS: u64 = 200;
+    let quarrels = |grudge: bool| -> usize {
+        let (mut w, p) = party(2);
+        let (a, b) = (w.agents[p[0]].id, w.agents[p[1]].id);
+        let mut count = 0;
+        for _round in 0..TALKS {
+            // A fresh talk each round: a different tick draws a different social stream, and
+            // the pair starts again at opinion 0 and mood 0.
+            w.meta.tick += 1;
+            for &k in &p {
+                w.agents[k].mood = 0.0;
+                w.agents[k].aims.wants.clear();
+            }
+            w.agents[p[0]].relationships.remove(&b);
+            w.agents[p[1]].relationships.remove(&a);
+            if grudge {
+                w.agents[p[0]].aims.wants.push(Aim {
+                    kind: AimKind::GetEven(b),
+                    since: w.meta.tick,
+                    deadline: u64::MAX,
+                    state: AimState::Active,
+                });
+            }
+            w.agents[p[0]].pos = w.agents[p[1]].pos;
+            w.agents[p[0]].activity = Activity::Talking {
+                with: b,
+                ticks_left: 1,
+            };
+            w.agents[p[1]].activity = Activity::Talking {
+                with: a,
+                ticks_left: 1,
+            };
+            w.events.pending.clear();
+            hf_sim::systems::act::step(&mut w);
+            count += w
+                .events
+                .pending
+                .iter()
+                .filter(|e| matches!(e.kind, EventKind::Quarrelled { .. }))
+                .count();
+        }
+        count
+    };
+    let without = quarrels(false);
+    let with = quarrels(true);
+    assert!(
+        without >= 1,
+        "no quarrels at all over {TALKS} talks: the measure is vacuous"
+    );
+    assert!(
+        with >= 2 * without,
+        "GetEven {with} vs plain {without} over {TALKS} talks"
+    );
 }

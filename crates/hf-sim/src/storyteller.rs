@@ -1,8 +1,10 @@
 //! The storyteller's daily read of the colony (OST-111, a slice of OST-110): how rich and how
-//! many the valley's communities are, and how long since the latest party came. A threat budget
-//! (OST-110) sizes and gates the generators by these. This slice only reads and keeps them;
-//! nothing acts on them yet, and the fields for later slices stay at their defaults.
+//! many the valley's communities are, how long since the latest party came, and how hard the
+//! last days were (OST-112). A threat budget (OST-110) sizes and gates the generators by these.
+//! These slices only read and keep them; nothing acts on them yet, and the fields for later
+//! slices stay at their defaults.
 
+use crate::events::EventKind;
 use crate::ids::CommunityId;
 use crate::items::ItemPlace;
 use crate::structures::StructureKind;
@@ -17,6 +19,22 @@ pub const STRUCTURE_WORTH: f32 = 5.0;
 /// When the day's read is taken: 04:30.
 pub const READ_AT: u64 = 4 * TICKS_PER_HOUR + 30 * TICKS_PER_MINUTE;
 
+/// How much of the last read's tension carries into the next (OST-112): nine tenths a day,
+/// so three untimely deaths (0.69 with their hardships) fade below 0.1 after twenty quiet
+/// days in a thriving valley (0.69 * 0.9^20 = 0.084).
+pub const TENSION_DECAY: f32 = 0.9;
+/// Tension per new hardship recorded since the last read: a raid or a rockfall weighs less
+/// than a death each, and several deaths from one cause still tally apart below.
+pub const TENSION_PER_HARDSHIP: f32 = 0.08;
+/// Tension per member of a community who did not die of old age: three losses in a day add
+/// 0.45 before their hardships and the community's fate are counted.
+pub const TENSION_PER_DEATH: f32 = 0.15;
+/// The least tension per stage of the worst living community's fate (0 thriving to 3
+/// collapsed, `fate.rs`): a valley that is failing or collapsed never rests below it (D170).
+/// A floor, not a daily addition, so a long-failing valley sits at 0.1 to 0.3 until something
+/// happens to it rather than climbing to the top by itself.
+pub const TENSION_PER_FATE: f32 = 0.1;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Storyteller {
     /// Food portions on the ground near a live community's home, the trade worth of the other
@@ -26,11 +44,20 @@ pub struct Storyteller {
     pub grown: u32,
     /// Whole days since the latest party arrived.
     pub days: u32,
-    /// For later slices (OST-112 on): not set here.
+    /// Memory of recent hardships and untimely deaths, 0 to 1 (OST-112). Not read yet.
     pub tension: f32,
+    /// For later slices (OST-113 on): not set here.
     pub points: f32,
     pub last_crisis_end: u64,
     pub quiet_until: u64,
+    /// Untimely deaths of community members since the last daily read (OST-112). Defaulted
+    /// and not written while zero, so saves from before OST-112 load with none pending.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub deaths_today: u32,
+}
+
+fn is_zero(v: &u32) -> bool {
+    *v == 0
 }
 
 impl Storyteller {
@@ -40,7 +67,7 @@ impl Storyteller {
     }
 }
 
-/// Once a day at 04:30: read the colony's wealth, its grown people and its days.
+/// Once a day at 04:30: read the colony's wealth, its grown people, its days and its tension.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != READ_AT {
@@ -90,8 +117,80 @@ pub fn step(w: &mut World) {
         })
         .count() as u32;
     let days = (w.since_party() / TICKS_PER_DAY) as u32;
+    // Hardships recorded since yesterday's read (moving::observe); deaths are
+    // tallied as they happen in `observe`, since events are not kept by day.
+    let since_read = tick.saturating_sub(TICKS_PER_DAY);
+    let hardships = w
+        .communities
+        .iter()
+        .flat_map(|c| &c.hardships)
+        .filter(|(t, _, _)| *t > since_read)
+        .count() as u32;
+    // Only a community that is still someone's: a dissolved one, or one with nobody left in it
+    // or on the road, keeps the fate it died with and weighs nothing.
+    let max_fate = w
+        .communities
+        .iter()
+        .filter(|c| crate::systems::culture::community_alive(w, c.id))
+        .map(|c| c.fate)
+        .max()
+        .unwrap_or(0);
     let s = &mut w.storyteller;
     s.wealth = wealth;
     s.grown = grown;
     s.days = days;
+    let rise = TENSION_PER_HARDSHIP * hardships as f32 + TENSION_PER_DEATH * s.deaths_today as f32;
+    let floor = TENSION_PER_FATE * f32::from(max_fate);
+    s.tension = (s.tension * TENSION_DECAY + rise)
+        .clamp(0.0, 1.0)
+        .max(floor);
+    s.deaths_today = 0;
+}
+
+/// Each tick after `moving::observe`: count untimely deaths of community people
+/// toward the next daily read (OST-112).
+pub fn observe(w: &mut World) {
+    let mut deaths = 0u32;
+    for e in &w.last_events {
+        let EventKind::Died { agent, cause } = &e.kind else {
+            continue;
+        };
+        if cause == "old age" {
+            continue;
+        }
+        let member = w.agents.iter().chain(w.overworld.away.iter()).any(|a| {
+            a.id == *agent && a.species == crate::agents::Species::Person && a.community.is_some()
+        });
+        if member {
+            deaths += 1;
+        }
+    }
+    w.storyteller.deaths_today = w.storyteller.deaths_today.saturating_add(deaths);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_ost111_record_without_pending_deaths_decodes() {
+        let old = serde_json::json!({
+            "wealth": 40.0,
+            "grown": 8,
+            "days": 3,
+            "tension": 0.0,
+            "points": 0.0,
+            "last_crisis_end": 0,
+            "quiet_until": 0
+        });
+        let s: Storyteller = serde_json::from_value(old).unwrap();
+        assert_eq!(s.grown, 8);
+        assert_eq!(s.deaths_today, 0);
+        assert!(!s.is_unread());
+        assert_eq!(
+            serde_json::to_value(s).unwrap().get("deaths_today"),
+            None,
+            "zero pending deaths are not written"
+        );
+    }
 }

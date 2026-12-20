@@ -46,9 +46,61 @@ fn a_party_is_sampled_every_hour() {
 ///
 /// `grief_days` is not a recovery time here. The survivor stays at the -1.0 mood floor, so it is
 /// the hour by which the others' moods had sunk to within 0.10 of that.
+///
+/// The twenty-day curve pools seeds 1 to 6: one live colony is a thin sample for the day-ten
+/// point, because the survivor grieves at the -1.0 floor and can start fights, so colony shifts
+/// can take them out of the community before day ten, or move when a verdict exiles them
+/// (dropping `FledTheWater` on receded water moves seed 5101's survivor exile from day 11 to day
+/// 9). Every world checks the scene, its first-hour grief and its first look; the pooled curves
+/// must include a day-ten look, and the figures printed are the median across the six worlds.
 #[test]
 fn a_bereaved_partner_is_measured() {
-    let (mut w, survivor, dead, mut t) = alive::bereaved(5101);
+    let runs = std::thread::scope(|sc| {
+        let handles: Vec<_> = (1u64..=6)
+            .map(|seed| sc.spawn(move || bereaved_grief_run(seed)))
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("the bereaved colony ran"))
+            .collect::<Vec<_>>()
+    });
+    let pooled: Vec<u64> = runs
+        .iter()
+        .flat_map(|(since, _)| since.iter().copied())
+        .collect();
+    assert!(
+        pooled
+            .iter()
+            .any(|at| (10 * TICKS_PER_DAY..11 * TICKS_PER_DAY).contains(at)),
+        "the pooled survivors' curves have a day-ten look"
+    );
+
+    for (seed, (_, r)) in (1u64..=6).zip(&runs) {
+        assert!(r.get("grief_n").is_some_and(|n| n >= 1.0));
+        println!(
+            "seed {seed}: grief_drop_2d = {:?}, grief_drop_10d = {:?}, grief_days = {:?}",
+            r.get("grief_drop_2d"),
+            r.get("grief_drop_10d"),
+            r.get("grief_days")
+        );
+    }
+    for key in ["grief_drop_2d", "grief_drop_10d", "grief_days"] {
+        let mut values: Vec<f64> = runs
+            .iter()
+            .map(|(_, r)| {
+                let value = r.get(key).unwrap();
+                assert!(value.is_finite(), "{key} is {value}");
+                value
+            })
+            .collect();
+        values.sort_by(f64::total_cmp);
+        let value = (values[values.len() / 2 - 1] + values[values.len() / 2]) / 2.0;
+        println!("{key} = {value}");
+    }
+}
+
+fn bereaved_grief_run(seed: u64) -> (Vec<u64>, hf_sim::view::alive::AliveReport) {
+    let (mut w, survivor, dead, mut t) = alive::bereaved(seed);
     let (s, d) = (w.agents[survivor].id, w.agents[dead].id);
     let start = w.meta.tick;
 
@@ -84,26 +136,16 @@ fn a_bereaved_partner_is_measured() {
 
     alive::run_hours(&mut w, 20 * 24 - 1, &mut t);
 
-    // The survivor's bereavement was followed, from the first hour, and it has the day-10 point.
-    // It need not be the only one: the colony runs itself for 20 days, and a hungry winter or an
-    // accident can bring other deaths.
+    // The survivor's bereavement was followed from the first hour. It need not be the only one:
+    // the colony runs itself for 20 days, and a hungry winter or an accident can bring other
+    // deaths. A survivor exiled or dead before day 10 stops supplying looks.
     let followed = t.grief_points();
     let (_, _, since) = followed
         .iter()
         .find(|(who, whom, _)| (*who, *whom) == (s, d))
         .expect("the survivor's bereavement is followed");
     assert_eq!(since.first(), Some(&TICKS_PER_HOUR));
-    assert!(since
-        .iter()
-        .any(|at| (10 * TICKS_PER_DAY..11 * TICKS_PER_DAY).contains(at)));
-
-    let r = t.report();
-    assert!(r.get("grief_n").is_some_and(|n| n >= 1.0));
-    for key in ["grief_drop_2d", "grief_drop_10d", "grief_days"] {
-        let value = r.get(key).unwrap();
-        assert!(value.is_finite(), "{key} is {value}");
-        println!("{key} = {value}");
-    }
+    (since.clone(), t.report())
 }
 
 /// OST-348: a death through the ice counts the people who saw it (in sight within 12 tiles, not

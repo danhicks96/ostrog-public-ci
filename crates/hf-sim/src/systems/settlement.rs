@@ -37,7 +37,9 @@ pub fn step(w: &mut World) {
         .items
         .iter()
         .filter_map(|it| match it.place {
-            ItemPlace::Ground(p) => Some(p),
+            // A living keeper's treasure is not for hauling (OST-387): a haul for it alone is
+            // stale.
+            ItemPlace::Ground(p) if !crate::legend::kept_treasure(w, it) => Some(p),
             _ => None,
         })
         .collect();
@@ -49,9 +51,49 @@ pub fn step(w: &mut World) {
         .collect();
     let living: std::collections::BTreeSet<crate::ids::AgentId> =
         w.agents.iter().filter(|a| a.alive).map(|a| a.id).collect();
+    // Retire an offer as soon as someone takes it up, including work
+    // completed before this planning hour. Never offer a finished job again.
+    for c in &mut w.communities {
+        c.suggestions.retain(|s| {
+            !s.awaiting_adoption
+                || !w
+                    .designations
+                    .iter()
+                    .any(|d| d.community == Some(c.id) && d.kind == s.kind && d.pos == s.pos)
+        });
+    }
     let mut ds = std::mem::take(&mut w.designations);
     let gone = crate::work::split_off(&mut ds, |d| {
-        let stale_haul = d.kind == DesignationKind::Haul && !ground.contains(&d.pos);
+        if let DesignationKind::FuelHearth(id) = d.kind {
+            if !super::fuel::needed(w, id, d.pos) {
+                return false;
+            }
+        }
+        // The source vanishes on pickup. A midden trip still owns the lot in hand.
+        let stale_haul = d.kind == DesignationKind::Haul
+            && !ground.contains(&d.pos)
+            && !super::midden::carrying(w, d);
+        // An interrupted repair cannot be inherited by the next keeper.
+        if let DesignationKind::MendTool(id) = d.kind {
+            if !w
+                .agents
+                .iter()
+                .any(|a| Some(a.id) == d.owner && a.alive && crate::legend::can_mend(w, a, id))
+                || !w.structures.iter().any(|s| {
+                    s.kind == StructureKind::Workbench
+                        && s.pos == d.pos
+                        && s.condition > 0.
+                        && s.progress >= 1.
+                })
+            {
+                return false;
+            }
+        }
+        if let DesignationKind::FuelLamp(id) = d.kind {
+            if !super::fuel::lamp_needs_attention(w, id, d.pos) {
+                return false;
+            }
+        }
         let stale_animal = matches!(
             d.kind,
             DesignationKind::Hunt(id) | DesignationKind::Tame(id) if !living.contains(&id)
@@ -138,6 +180,7 @@ fn suggest_building(
             pos: d.pos,
             need,
             since: d.created,
+            awaiting_adoption: false,
         });
     }
     // Keep the time of the original post. A new order on the same tile,
@@ -153,6 +196,9 @@ fn suggest_building(
                 .any(|h| h.shelter && (h.mouth == s.pos || h.room.contains(&s.pos))),
             _ => true,
         };
+        if s.awaiting_adoption {
+            return needed;
+        }
         needed
             && w.designations.iter().any(|d| {
                 !d.done
@@ -197,6 +243,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let field = c.field_site;
     let members: Vec<crate::ids::AgentId> = c.members.clone();
     let _ = &members;
+    super::fuel::request(w, cid, &here);
     // 1. A stockpile zone next to the founding site.
     // A store under water is no store (#405, FIXLOG 2026-10-27): what lies there is hauled out
     // to dry ground, and the store grows elsewhere.
@@ -334,10 +381,13 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .filter_map(|it| match it.place {
                 ItemPlace::Ground(p)
                     if local(p)
+                        && !super::midden::discarded(w, it, p)
                         && !stock_tiles.contains(&p)
                         && !site_tile(w, p)
                         && !out_of_reach(w, p)
-                        && (it.kind != ItemKind::Tool || !on_finished_shelf(w, p)) =>
+                        && (it.kind != ItemKind::Tool || !on_finished_shelf(w, p))
+                        // A living keeper's treasure is theirs to fetch back (OST-387).
+                        && !crate::legend::kept_treasure(w, it) =>
                 {
                     Some((it.id, p))
                 }
@@ -1307,7 +1357,12 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // More ground as the mouths grow (C71): six tiles a pass, beside the field.
     let wanted_tiles = wanted_plots * 24;
     if !field_tiles.is_empty() && field_tiles.len() < wanted_tiles {
-        let taken = occupied(w, false);
+        let mut taken = occupied(w, false);
+        // Only the next few cuts have dig orders. A sow order waiting for
+        // seed farther along the route would block the ditch indefinitely.
+        for channel in w.channels.iter().filter(|c| !c.done && !c.gave_up) {
+            taken.extend(channel.tiles.iter().copied());
+        }
         let more = crate::grounds::grow(w, &field_tiles, 6, &taken, true, false);
         field_tiles.extend(more);
     }
@@ -1346,8 +1401,9 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     Some(pl) if !pl.kind.is_crop() && sow => {
                         // Clear shrubs and the like by sowing over them.
                         let _ = pl;
-                        w.plants.retain(|q| q.pos != p);
-                        post(w, DesignationKind::Sow, p, 3);
+                        if post_if_due(w, DesignationKind::Sow, p, 3) {
+                            w.plants.retain(|q| q.pos != p);
+                        }
                     }
                     Some(pl) if pl.kind.is_crop() && pl.mature() => {
                         post(w, DesignationKind::Harvest, p, 5)
@@ -3762,6 +3818,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::ClearRoof => (times::CLEAR_ROOF, vec![]),
         DesignationKind::Uproot => (times::UPROOT, vec![]),
         DesignationKind::Study(_) => (times::STUDY, vec![]),
+        DesignationKind::MendTool(_) => (times::MEND, vec![]),
         DesignationKind::Mend(_) => (times::MEND, vec![(ItemKind::Plank, 1)]),
         DesignationKind::Sweep(_) => (times::SWEEP, vec![]),
         // #274: harder rock takes longer to cut (`MaterialDef::hardness`, 1.0 the base).
@@ -3772,6 +3829,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::Snare => (times::SNARE, vec![]),
         DesignationKind::Tame(_) => (times::HUNT, vec![]),
         DesignationKind::Tend(_) => (times::TEND, vec![]),
+        DesignationKind::TakeLimb(_) => (times::TAKE_LIMB, vec![]),
         DesignationKind::Douse => (times::DOUSE, vec![]),
         DesignationKind::FetchWater => (times::POUR, vec![]),
         DesignationKind::BeatOut => (times::BEAT, vec![]),
@@ -3780,7 +3838,9 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::DigEarth => (times::DIG_EARTH, vec![]),
         DesignationKind::DigChannel => (times::DIG_CHANNEL, vec![]),
         DesignationKind::Engrave => (times::ENGRAVE, vec![]),
-        DesignationKind::Haul => (0, vec![]),
+        DesignationKind::Haul | DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_) => {
+            (0, vec![])
+        }
         DesignationKind::Cook => (times::COOK, vec![]),
     };
     Designation {
@@ -3823,9 +3883,67 @@ pub(crate) fn weed_presses(w: &World, p: TilePos) -> bool {
         .any(|q| q.alive && q.kind.is_crop() && q.pos.z == p.z && q.pos.dist(p) <= 1)
 }
 
+/// D137. Only release work the hourly planner would still post here. A
+/// remembered proposal alone cannot justify sowing an occupied plot, or
+/// putting a roof back on a building that no longer exists.
+fn fallback(w: &World, cid: crate::ids::CommunityId, s: Suggestion) -> bool {
+    if w.meta.tick.saturating_sub(s.since) < 6 * TICKS_PER_HOUR {
+        return false;
+    }
+    let days = (s.need == SuggestNeed::Food).then(|| food_days(w, cid));
+    w.agents.iter().any(|a| {
+        if a.community != Some(cid) || !crate::families::present(a) {
+            return false;
+        }
+        let state = crate::systems::decide::secured(w, a, days);
+        match s.need {
+            SuggestNeed::Food => state.short,
+            SuggestNeed::FirstShelter | SuggestNeed::Sleep => state.roofless,
+            _ => false,
+        }
+    })
+}
+
 pub(crate) fn post(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) {
+    post_if_due(w, kind, pos, priority);
+}
+
+fn post_if_due(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) -> bool {
+    let offer = w.meta.planning_for.and_then(|cid| {
+        let i = w.communities.iter().position(|c| c.id == cid)?;
+        let s = w.communities[i]
+            .suggestions
+            .iter()
+            .find(|s| s.awaiting_adoption && s.kind == kind && s.pos == pos)?;
+        Some((i, cid, *s))
+    });
+    if let Some((_, cid, s)) = offer {
+        if !fallback(w, cid, s) {
+            return false;
+        }
+    }
     let d = make(w, kind, pos, priority);
+    if let Some((i, cid, s)) = offer {
+        let c = &mut w.communities[i];
+        c.suggestions.retain(|offer| *offer != s);
+        let today = w.meta.tick / crate::time::TICKS_PER_DAY;
+        if c.last_survival_order_day != Some(today) {
+            c.last_survival_order_day = Some(today);
+            w.events.push(
+                w.meta.tick,
+                Some(pos),
+                crate::events::Severity::Minor,
+                crate::events::EventKind::SurvivalOrder {
+                    community: cid,
+                    order: d.id,
+                    what: d.label(),
+                    since: s.since,
+                },
+            );
+        }
+    }
     w.designations.push(d);
+    true
 }
 
 /// A rectangle of flat, walkable, unoccupied ground near `near` (search outward).
@@ -4526,6 +4644,7 @@ fn note_building_way(
         formed: 0,
         lapsed: false,
         version: 1,
+        proposer: None,
     }
     .label();
     let narrative = format!("We {label}, as our first house was built.");

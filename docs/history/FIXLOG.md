@@ -1,5 +1,656 @@
 # Fix log
 
+## 2026-12-19 — Keep a planting out of the pot, brew and trade (OST-872, part of #433)
+
+Set aside seed for the first plot of up to 24 tiles. A worker considers known
+reachable supplies and checks again at pickup. A sale before collection cannot
+spend the same surplus twice. A hungry person can still eat the seed.
+Trade can count seed only where a living member knows the lot and can collect it.
+
+## 2026-12-19 — Carry a real seed to the field (OST-872, part of #433)
+
+A sowing trip starts with a known available harvest item for that crop. The
+worker carries one unit and spends it only when planting. Losing it or finding
+new growth on arrival prevents planting. The seed_supply yard compares six
+sheaves against six roots on grain ground.
+## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
+
+The daily read added a tenth of the worst community's fate stage to the
+tension every day. With the nine-tenths carry, stage one sums to 1.0, so a
+valley with one failing community read as maximum tension within weeks, and a
+dissolved community's last stage kept adding for as long as the save ran.
+
+Fate is now a floor: a tenth of the stage, and tension never reads below it.
+Only a community that is still someone's counts: not dissolved, with someone of
+it in the valley or on the road. Hardships and untimely deaths add as before,
+and old-age deaths add nothing. D170 supersedes the fate term of D162. Nothing
+reads the tension yet.
+
+New tests: a stage-two valley holds at 0.2 for thirty days and a fright fades
+back to it, not below; a dissolved community and one with nobody left weigh
+nothing; three old-age deaths raise nothing.
+
+## 2026-12-20 — One rest day for a people's dead, whichever death it was proposed for (OST-171, part of #86)
+
+Two deaths on different days each queued a rest-day proposal, and the
+hearth brings up one proposal an evening, so the next evening would have
+adopted the second as a rest day of its own, and so on for up to eight. The
+rule that a community keeps one rest day held at dawn, when proposals are
+made, but not at the hearth, when they are adopted.
+
+A rest-day proposal is now skipped while the community has a rest day, and
+adopting one takes the other rest-day proposals with it. If the custom lapses
+a later death within the thirty days still founds a new one, as before.
+
+New test: two deaths held by the whole circle, four evenings at the hearth;
+one rest day stands, and none of the other proposals is left open. It showed
+the second rest day on the second evening before the change.
+
+## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
+
+A figure made in a fey mood and kept in its maker's hands was marked a
+keepsake of the person it shows. That mark is for what a dead keeper left
+to someone, so the figure would have been told as that person's heirloom,
+and its loss weighed as a keepsake's. The mark is no longer written; whose
+figure it is stays in its origin line.
+
+Held, the figure is still one of the valley's renowned things (D34): word of
+it reaches a band as it does of anything named, the telling puts it where its
+maker stands, and the raiders look for it on them, wherever they have gone,
+rather than for a spot on the ground. Taken from their hands, its maker feels
+the loss. Other things in someone's hands are not heard of.
+
+New test: a band comes for a named figure held by its maker, takes it from
+them and the maker feels the loss. The kin figure test now checks the origin
+names whose figure it is and that no keepsake mark is written.
+
+## 2026-12-19 — Keep a keeper's treasure out of other hands only while they can fetch it (OST-387, part of #286)
+
+A treasure on the ground was held off the store for as long as its keeper
+lived, so an heir's old tool, laid down beside them when they take up the
+one they are left, stayed in the grass, and another worker taking a tool
+from the ground could still carry off a tool its keeper was going back for.
+
+The haul ban now holds only while the keeper can take the thing back: it
+is theirs, their hand is free for a tool, they know where it lies within a
+short walk and can reach it, and fewer than three days have passed since
+it was set down. After that it goes to the store like any stock. Clothes,
+and a tool for a keeper with a full hand, are never held. Figures are held
+and fetched as jewels are. Taking a tool from the ground skips another
+living keeper's treasure that is held; the keeper may take their own. D169.
+
+New tests: a full-handed heir's old tool, a keeper's clothes, a treasure too
+far or never seen, the three-day hold and a figure, and the pickup by
+another worker. Older saves have no set-down day and count from the day the
+keeper took the thing up.
+
+## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
+
+A smelter lights only when someone works a supplied batch at the station. Two
+hours after the last progress it goes dark, even across a save. The existing
+hearth expiry entries keep their serialized name. The smelter_light checks
+cover idle, failed and completed work.
+## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
+
+A lamp requests a visit in darkness. A charged lamp needs no new split wood.
+A worker can carry one split piece to a lamp. It gives six hours of light.
+A surface lamp goes out at dawn and keeps the unused time. Underground
+lamps can be lit in the dark by day. A loaded lamp waits for a visit.
+Old lights without a recorded charge expire at the next hourly check.
+
+## 2026-12-19 — Split wood and carry fuel to a hearth (OST-872, part of #433)
+
+A posted firewood batch needs one log delivered to a completed, dry
+workbench and 15 minutes of work. The four pieces keep the wood species.
+If the bench disappears the delivered log can be recovered on cancellation.
+Even a small camp can ask for a batch when out of split wood. Someone must
+carry a piece to a cold hearth for three hours of heat, or a whole log for
+eight when they cannot find available split wood. Newly built hearths start
+cold. Existing fires in older saves burn until the next hourly check.
+An underground fire changes the light as it catches and as it goes out.
+## 2026-12-19 — The irritable trait follows the body's pain, not its worst wound (OST-476, #196)
+
+- Symptom: a person with four small cuts showed no more irritability than one
+  with a single graze, because the surface traits read `worst_wound().max(ill())`.
+- Cause: `Agent::surface_traits` fed `irritability` the worst single wound, so
+  the number of wounds, their kind and depth (#1344's agreed pain) never showed.
+- Fix: `surface_traits` reads a new `Body::pain_untended()`, which is `pain`
+  with the same sum before tending takes its 30% off (`pain` itself is
+  bit-identical; the sum moved to a private helper). Tending is left out because
+  the read has no clock to compare `tended_until` with. `current_dispositions`,
+  which weighs choices and talk, still reads the worst wound: changing it would
+  move behaviour and every digest, so it is a separate step. Guard test:
+  `dispositions::many_small_wounds_irritate_like_one_big_one` (four 0.2 muscle
+  cuts and one 0.6 bone break both show "irritable" at rest 1.0 and stress 0;
+  one 0.2 skin cut does not). It fails on the old read at the four-cut check.
+- What shows changes only for what a reader sees: a lone skin-deep wound and a
+  sickness now weigh as `pain` weighs them (a 0.8 skin cut is 0.48, an illness
+  counts half), so each reaches "irritable" later than under the worst-wound
+  read. No simulation state or digest changes.
+## 2026-12-19 — Carry spoiled food away from drinking water (OST-541, #532)
+
+An orderly adult who is free to consider chores can carry a known, visible
+lot at rot 0.6 or above away from water or out of a known stockpile. The
+ordinary sweeping coefficient competes with the other activities. The
+resident leases the lot and drop tile, walks both legs and sets down the
+actual portion picked up. The community remembers a midden only after a
+successful delivery. A changed waterline or lost load can still stop it.
+
+The midden search stays on the home surface level within 24 tiles of home.
+A site must be reachable, outside, at least six tiles from home and hearths,
+and at least eight from nearby water. Spoilage continues. Ordinary hauls
+leave the spoiled lot there. Cleanup does not clear a water tile directly.
+The new plan step and intention are appended. Older communities begin with
+no midden.
+
+On ca0f2763 the staged pond in chores::rotten_food_is_carried_away_from_the_pond
+was foul for 24 hours on each of two days for each seed 1–4. With cleanup,
+the first day still had 24 foul hours on every seed. The second had 0, 2,
+0 and 2 hours respectively. The original five berries arrived after 36,
+2484, 36 and 36 ticks. Each pond was clear 24 hours after delivery.
+These are hourly samples of one initially fouled tile per staged map with
+automatic work posting off, not estimates for ordinary colonies.
+## 2026-12-19 — Repair a tool at a known workbench (OST-309, #484)
+
+An adult considering voluntary chores can take a worn tool to a known
+workbench in the community. The existing repair preference, distance and
+industry still compete with other activities. The keeper must be holding
+that particular tool. Losing it or losing the reserved bench stops the
+repair before credit, including on the last work tick.
+
+Positive wear below 0.35 qualifies. A completed repair restores 0.4 up to
+0.9, on the item and the keeper's display. Up to three dated repairs travel
+with a tool across owners. They appear in its history without counting as
+legendary achievements. A tool without repair records starts with none.
+
+The staged chores test follows a tool from 0.3 to 0.7. Other cases change
+the keeper, bench, elevation, water and leases at the final tick, reload
+there, and check that a fourth repair is unavailable.
+## 2026-12-19 — OST-271 · What changed when a conversation failed (#438)
+
+On simulation revision `27867121`, seeds 1–4 for 200 days each produced
+12,954 failed talks marked “they left”. Between approach and failure, the
+partner began work in 250 cases (1.93%), fell asleep in 20 (0.15%) and
+moved beyond two tiles in 12,652 (97.67%). Another 29 had other changes
+and three lacked an observation. The first matching category wins in that
+order. These are observations at tick boundaries. A partner seen working
+at failure may already have been working at approach.
+
+|Sociability quartile|Residents|Resident ticks|Starts|Reciprocal joins|Failures|Starts per resident day|Time talking|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|Lowest|49|127118269|4005|2639|1930|0.907|0.654%|
+|Second|47|141265026|5555|5087|2663|1.133|0.924%|
+|Third|49|174781382|8842|6997|4097|1.457|1.116%|
+|Highest|46|148999391|9284|7383|4159|1.795|1.369%|
+
+The most sociable quarter started 1.98 times as many completed talks per
+resident day and spent 2.09 times the share of time talking. Quartiles
+are ranked inside each seed. Six of 27,861 exchanges had ambiguous starts.
+Only a listener who also talked counts as a join. The quartiles cover
+residents, while the failure breakdown covers all “they left” events.
+
+A separate 20-day check on `82438f00` with seeds 5–8 found 337 moves,
+27 work starts, no sleep starts and one other change in 365 failures.
+The corresponding ratios were 1.84 and 1.72. The samples differ in
+duration and seeds, so this does not measure change between versions.
+Run `cargo run --release -p hf-sim --example day_shape -- 200 1 talks`
+and repeat for the other seeds. No social weights changed.
+## 2026-12-19 — A place to cool off (OST-540, #531)
+
+On seed 531 a forager noticed 40°C heat but spent the end of the hour
+outside beside the bush. Heat affected comfort without offering a place
+to rest. The next choice can now include a reachable community roof or
+visible canopy. The test `the_hot_go_to_the_shade` checks the 25°C
+control, a tree hidden behind a wall, early cooling and a saved pause.
+See the iteration log for the matched annual work and standing shares.
+
+## 2026-12-19 — Give unclaimed survival work six hours (OST-826, #298)
+
+A field, first shelter or sleeping place offered to volunteers can become
+ordinary unassigned work after six hours under D137. The camp must still need
+it and the planner must still find the job valid there. Someone must choose
+the order, find the supplies and finish the job. A Minor entry records the
+first such order each day in that camp. It names no volunteer.
+
+Older suggestions describe orders already posted. They keep their original
+meaning and never start a second countdown. The planner still posts directly
+until each kind of work moves to voluntary adoption. The seed 5 regression
+stages the offers, leaves a single roof gap and lets the worker decide.
+
+## 2026-12-18 - A keeper goes back for a treasure left lying (OST-387, #286)
+
+- Symptom: a cherished tool or a keepsake set down (a lone traveller drops what they carry,
+  an heir is given the dead's pieces beside them) was never fetched back by its keeper, and
+  the next haul carried it to the store for anyone to take up.
+- Cause: nothing in `decide.rs` offered a walk back to one's own thing, and the settlement
+  planner and the haul plan treated a treasure on the ground like any loose stack.
+- Fix: `legend::treasure_of` names the keeper of a cherished thing or keepsake.
+  `decide.rs` offers the appended `Goal::Fetch` by day for the nearest of one's own treasures
+  known on the ground within `FETCH_RANGE` (30) and reachable, at `FETCH_WEIGHT` (0.5), not
+  gated as leisure: a tool only into an empty hand, or a jewel. On arrival the appended
+  `Activity::Fetching` takes it up (`legend::fetch`, as from the store for a tool) or, if it
+  has gone, doubts the sighting. While the keeper is alive and of the valley,
+  `settlement.rs` posts no haul for it (and counts a haul for it alone as stale) and
+  `work/planner.rs` never plans to carry it; a dead keeper's treasure goes to the store.
+  D163 records the choices.
+- Guards: `tests/legend.rs::a_cherished_tool_set_down_is_fetched_back_by_its_keeper` and
+  `tests/legend.rs::haulers_leave_a_living_keepers_treasure_alone`, both verified to fail
+  without the fix.
+
+## 2026-12-18 — Remember how hard the last days were in storyteller tension (OST-112, #29)
+
+The storyteller read the colony's wealth, grown people and days each morning,
+but kept no memory of recent losses, so later slices had no way to ease threats
+off after a crisis.
+
+At the 04:30 read, `Storyteller.tension` now updates as
+`clamp(tension * 0.9 + 0.08 * hardships + 0.15 * untimely_deaths + 0.1 * max_fate, 0, 1)`:
+- `hardships` counts new `Community.hardships` entries recorded since the
+  previous read (the last 24 hours).
+- `untimely_deaths` counts `Died` events not of old age among community people,
+  tallied by a new `storyteller::observe` stage right after `moving::observe`
+  and saved in `Storyteller.deaths_today` (`#[serde(default)]`, skipped while
+  zero) until the next read consumes them.
+- `max_fate` is the worst community's fate stage (0 to 3, `fate.rs`).
+
+Three grown members killed on one day raise tension to 0.69 at the next read;
+after twenty quiet days in a thriving valley it decays to 0.084. Nothing reads
+`tension` yet — OST-114 and OST-122 add the consumers. D162 records the weights
+and persistence rule.
+
+Guards: `tests/storyteller.rs::tension_rises_with_losses_and_decays` and
+`tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
+(both fail before the fix), plus a unit check that an OST-111 storyteller
+record without `deaths_today` decodes with none pending.
+
+## 2026-12-18 — Exiles and travellers kept their ties at full strength, and gossip hid frozen ties (OST-829, #308)
+
+On seed 5, Galn was exiled on run-day 175, yet Ulounor still held Galn at +1.00 opinion and 1.00
+familiarity three hundred days later; hearing about Galn stamped `last_contact` as if they had met.
+OST-388 added a daily opinion fade (`social::fade_ties`), but it only faded ties to people with
+`alive == true`. `systems/society::leave_valley` sets `alive = false` and leaves `death` unset for
+exiles and voluntary leavers, so the day someone stepped off the map every tie to them froze. The
+same loop skipped people in `overworld.away`, so a caravan traveller or captive came home with every
+tie untouched (and greeting someone on return reset the clock before any fade ran). Foster parents
+were missing from the +0.3 kin floor, and the alive report's `ties_frozen` / `ties_frozen_max_days`
+read `last_contact` ("last heard of"), so gossip about an absent person made a frozen close tie look
+tended.
+
+`fade_ties` now fades ties to everyone the world holds except the dead (`death` set), whether they
+are in the valley, off the map (`overworld.away`), or gone from the valley without dying. Living
+travellers fade day for day alongside the people waiting at home. Foster kin (`Agent::foster`) share
+the +0.3 kin floor with partners, parents, children and siblings. The rates (`FADE_GRACE` three
+days, `FADE_PER_DAY` 0.985, `FADE_WARMTH` 0.005, `KIN_BASE` +0.3) are unchanged; tuning them and
+fading familiarity remain OST-389 and OST-390.
+
+In `view/alive.rs`, `ties_frozen` and `ties_frozen_max_days` now measure from `Relation::met` (falling
+back to `last_contact` only for an unstamped `met == 0` tie from an older save), so hearsay no longer
+resets the gap. A new read-only key, `ties_departed_median`, reports the median opinion of living
+colonists' ties to people who left or were exiled and have not been met for 100 or more days.
+
+No saved fields or enums changed (`FORMAT_VERSION` is untouched). World digests move only where a
+tie to an exile, leaver or away traveller passes three days without a meeting, or where a foster tie
+holds the +0.3 floor; tick-0 digests are unchanged.
+
+Guard: `tests/tie_fade.rs::an_exiled_partner_fades_below_full_strength`,
+`gossip_about_an_exile_moves_last_contact_not_met_and_does_not_pin_them`,
+`a_season_apart_lowers_keenness_while_a_parent_endures`, `a_traveller_away_fades_day_for_day`,
+`a_foster_parent_keeps_the_kin_floor`, and `the_dead_are_not_faded` (fixture now sets `death`);
+`tests/alive_report.rs::gossip_does_not_unfreeze_a_close_tie` and
+`departed_median_reads_only_the_long_gone_not_the_dead`.
+
+Probe: opening runs (`World::from_setup`, no chronicle or director) on seeds 5 to 8 across all three
+engines to day 120; ten of the twelve finished within the 40-minute window on a loaded host. Every
+finished world reads `ties_departed_median` under +0.4 (-1.00 to -0.001, median -0.30) and
+`ties_frozen` 0 on nine of ten (seed 6 Whimsical: 2, ties to the dead left unchanged). Top-five
+saturation ranges from 0.125 to 0.736 because daily in-person chats still add +0.12 uncapped; capping
+and expiring routine talk is OST-393 to OST-398. Seed 5 Steady (CLI `soak --alive`) read
+`ties_departed_median` 0.0 and `ties_saturated` 0.476 at day 60. Day-600 runs were not completed.
+
+## 2026-12-18 — Walk to the patient and take the limb at their side (OST-526, #407)
+
+At 10:30 each morning `health::limbs` took a rotten limb in the same tick,
+wherever in the valley the healer stood: no walk, no bedside, no witnesses
+and no time spent. It now posts one `TakeLimb(patient)` order owned by the
+nearest awake healer of the community who can reach them (herb lore or
+Cooking 4 or more), skipping a patient who already has an open order and
+closing orders whose patient died, was carried off or was treated since, or
+whose healer died.
+
+The healer walks to a tile beside the patient and works two hours at Cooking
+speed (`DesignationKind::TakeLimb`, appended so old saves load). Work ticks
+only while the healer stands within one tile in line of sight and the patient
+is still — asleep or not walking (lying hurt, `Activity::Down`, joins this
+when #198 lands). A patient who keeps getting up to walk between bed and
+table is waited for at the bed rather than chased, the order is not dropped
+after an hour of pursuit as `Tend` does, and partial progress is kept across
+naps and meals. `LimbTaken` fires at the patient's tile, awake community
+witnesses within ten tiles in sight credit the healer (`justice::witnessed`,
+D161), and a limb lost to a wound struck in a fight still feuds and accuses
+the original striker, never the healer.
+
+`the_healer_walks_to_the_patient_before_the_cut` in `tests/limbs.rs` stages a
+patient and a healer thirty tiles off and checks the leg is `Lost` only with
+the healer beside them and `LimbTaken` at the patient's tile.
+`take_limb_waits_for_stationary_patient_instead_of_chasing`,
+`daily_pass_does_not_duplicate_an_open_take_limb`,
+`patient_death_or_capture_and_healer_down_cancel_take_limb` and
+`bedside_amputation_is_witnessed_at_patient_tile_and_blames_original_striker`
+guard the edge cases; `a_healer_comes_from_across_the_valley_in_the_morning`
+and `tests/feuds.rs::a_limb_lost_to_a_wound_struck_in_a_fight_is_a_maiming`
+now walk the cut rather than asserting it in the posting tick.
+
+## 2026-12-17 — Pray over a lost shrine or relic once (OST-501, #96)
+
+Re-verifying #96 on `2aa9e213` found four of its loops already fixed and
+passing their guards: warning pilgrimages (OST-505, #668), grave readings
+after the account is forgotten (OST-165), realm stories most sitters know
+(OST-506, #669) and lived-belief tellings within a year (OST-507, #739), as
+well as beds in a flood's way (OST-1202, #613). One prayer loop remained in
+`pilgrimage::hard_times`: a lost shrine or relic.
+
+`ShrineLost` and `RelicLost` thoughts last five days and praying does not
+ease them, so a believer whose food was secured set out again every few
+daylight hours over the same loss, each going a Notable `Pilgrimage` row.
+OST-505 had left loss unchanged because `hard_times` returned no event for
+it and `prayed_over` only held warning signs.
+
+`hard_times` now finds a live `ShrineLost` or `RelicLost` thought whose
+recorded source event is not yet in `prayed_over` and returns that event, so
+setting out records it in the same list (cap 8). One loss sends each believer
+once; a later, distinct loss has a new event id and sends them once more. A
+loss thought with no source event (`add_shaped` or a legacy row) has no
+shrine or relic loss to pray over and is not dispatched. Grief is unchanged:
+each prayer already cuts grief by 40%, so it falls below the 0.3 threshold
+after a few goings. No saved field is added; old saves load with `prayed_over`
+as before.
+
+Pre-merge audit (§27.2) found three holes in the first cut, repaired here:
+
+- A `None`-source loss thought returned `None` as its cause, so nothing was
+  recorded and the believer set out again every hour (`16 pilgrimages over
+  one source-less loss` in
+  `a_loss_without_a_source_event_does_not_loop_pilgrimages`). Only live loss
+  thoughts naming a `Some(event)` source now dispatch.
+- Plain FIFO eviction at 8 dropped a loss's event id while its five-day
+  thought was still live, re-arming the loop after eight other pilgrimages
+  (`AgentId(3) was sent back to the loss after nine pilgrimages in five days`
+  in `nine_pilgrimages_inside_five_days_do_not_rearm_an_active_loss`).
+  `remember_prayed` now evicts the oldest entry no longer referenced by an
+  open warning or a live loss thought, and keeps all of them if every entry
+  is still active.
+- `arrive` kept hurt pilgrims in `w.faith.pilgrims` for a day, holding an
+  `AT_ONCE` place (`the hurt pilgrim still holds a place: left: 3, right: 2`
+  in `an_incapacitated_or_lost_pilgrim_releases_their_slot`). `on_the_way`
+  now drops pilgrims who died, were carried off (`overworld.away`, band,
+  caravan, leaving, community change), or became hurt or in need of care
+  before the hourly `AT_ONCE` count.
+
+The pilgrimage guards in `tests/relics.rs` now walk and act between daylight
+hours (`movement`, `act`, `pilgrimage`) instead of clearing `pilgrims` and
+forcing `Idle` each hour. `one_loss_sends_each_person_to_pray_once` still
+fails on the pre-fix code (`AgentId(2) went 3 times over one loss`) and passes
+with the fix, as do the three regression guards above.
+
+## 2026-12-17 — A life story reads in valley-year chapters (OST-138, #55)
+
+- Symptom: `view::biography::biography` returned a flat list of lines, so a life's arrival,
+  pairing, children, troubles and death had no shape; a reader had to reconstruct the arc by
+  hand instead of reading it as DF's figure pages or RimWorld's art tales do.
+- Cause: confirmed: the read model stopped at folding and paging rows; nothing grouped them by
+  valley year or named each year's biggest change.
+- Fix: `view::biography::chapters` (and `life_chapters`) groups `BioLine`s by valley year from
+  `WorldMeta.epoch` with History's era labels, and titles each chapter by its heaviest recorded
+  milestone (`Died`, `Arrived`/`Born`, `Paired`, `A child`, `A loss`, `A role`, `A trouble`, or
+  the plain year label when none). Lines from the person's own `Died` row onward close the final
+  chapter, so a rite after New Year still closes it; a living person's last chapter closes with
+  `Still living.` without inventing a history row. Read-only view over recorded rows (D9); no
+  simulation state, save or digest change. The inspect-panel wiring is OST-139 (#56), and the
+  title rule is documented in `docs/REFERENCE.md`.
+- Guard: `crates/hf-sim/tests/biography.rs::biography_chapters_in_life_order`, plus edge cases
+  for early death before pairing, a living colonist, a rite after New Year, and out-of-order or
+  missing chronicle rows.
+## 2026-12-18 — A rest day is proposed at the hearth by one who holds the death (OST-171, #86, D164)
+
+At dawn `systems::culture::form` turned the first death of a community
+without a rest day straight into a `RestDay` custom and gave it to every
+living member. A death off the map that nobody saw, such as a traveller
+lost on the road, still became a rest day at the next dawn with no speaker.
+
+A death now only notes a `Proposal` on the community (at most eight,
+oldest out; an evicted proposal is remembered in `dropped_proposals` so
+the same event does not re-enter from the log on the next dawn). After
+the tales at a hearth evening, at most one open proposal is brought up by
+a grown sitter who holds the death and has the highest `talk_weight`.
+Holding the death means holding an `Account` of it — seen, laid to rest,
+or told — or a short- or long-term memory with the death among its
+origins: an ordinary witness holds an account without a memory of it,
+because `accounts::keep` records a memory only for a dark telling. The
+proposer and the sitters eight or older whose opinion of the proposer is
+at least `CUSTOM_TRUST` (0.2) take the custom up. A proposal no grown
+sitter holds expires thirty days after the death (`origin_tick`), the
+same window `form` reads, so an expired proposal is not re-queued by the
+same event. `Custom` and `EventKind::CustomFormed` carry an optional
+`proposer`, and `CustomFormed` records how many agreed at that moment, so
+later adoptions never rewrite the historical line (D9). A proposed custom
+reads "By the hearth, ... said they should rest on day N of each season:
+...; K agreed". Food stores, food taboos, the welcome norm and building
+ways still form without a proposer; giving splits and taboos holders of
+their own is left to a later slice.
+
+`a_custom_starts_with_the_one_who_saw_it` stages a death seen by one
+member and checks that dawn forms no custom, then that the next hearth
+evening forms one `CustomFormed` naming that member, taken up by the two
+who think well of them and not by the one who does not.
+`a_death_nobody_saw_makes_no_custom` runs thirty days of dawns and hearth
+evenings after an off-map death nobody holds and finds no custom, with
+the proposal expired. `a_proposal_nobody_brings_to_the_hearth_expires`
+keeps the only witness from the fire for thirty days, and
+`the_heaviest_talker_holding_the_memory_proposes` checks that a holder
+with only a memory origin may propose and that the higher `talk_weight`
+speaks. `evicted_proposal_does_not_reenter_next_dawn`,
+`a_child_witness_tells_an_adult_rather_than_proposing_alone`,
+`at_most_one_hearth_custom_per_evening`, and
+`history::custom_formed_line_keeps_its_original_agreed_count` guard the
+eviction, age, burst and recorded-history rules. The existing rest-day
+tests now bring the death to a hearth, and `custom_census` reports how
+many formed customs named a proposer.
+The 20-day bereaved-partner scene (`alive_scenarios::a_bereaved_partner_is_measured`) now pools
+seeds 1-6 in scoped threads, checks the scene, first-hour grief and first look in every world,
+requires a day-ten look in the pooled curves, and prints the median figures (`grief_drop_2d`
+0.281, `grief_drop_10d` 0.500, `grief_days` 1.90): the single-seed colony no longer records a
+day-ten look after this change.
+
+## 2026-12-17 - Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
+## 2026-12-18 — Receding water clears the flight and brings relief (OST-519, #159)
+
+- Symptom: when flood water drew back (`Receded`), someone who had fled the
+  rising water gained `Relieved` (+0.3) but kept `FledTheWater` (-0.3), so the
+  two equal and opposite thoughts cancelled out and mood did not recover for up
+  to three days.
+- Cause: `feel::observe`'s `Receded` arm added `Relieved` without dropping
+  `FledTheWater`, unlike the `SiegeLifted`/`HostSated` arm (which drops
+  `UnderSiege`) and `FireOut` (which drops `SawFire`). The existing flood guard
+  `getting_out_of_the_water_is_felt_remembered_and_relieved` steps only the
+  storm and never fires `Receded`.
+- Fix: drop `ThoughtKind::FledTheWater` before adding `Relieved` on `Receded`,
+  matching the siege-lift and fire-out arms. Guard test:
+  `feelings::receding_water_replaces_fled_the_water_with_relief` stages
+  `FledTheWater` then `Receded` and checks `FledTheWater` is gone, `Relieved` is
+  held, and net mood rises above the flooded state.
+- Scene fixture: with the corrected mood, the bereaved survivor in the
+  single-seed 20-day colony (seed 5101) is exiled on day 9 before the day-ten
+  look, though the loss is still followed from the first hour.
+  `alive_scenarios::a_bereaved_partner_is_measured` now runs seeds 1-6 in scoped
+  threads, checks the scene, first-hour grief and first look in every world,
+  requires a day-ten look in the pooled curves, and prints the median figures
+  (`grief_drop_2d` 1.028, `grief_drop_10d` 0.029, `grief_days` 3.90).
+
+## 2026-12-18 — A resumed session steps on the saved tick when it ended in trace events
+
+- Symptom: a game saved after a tick whose only events were trace came back one tick
+  behind the run it was saved from. `portal_compatibility::day_three_portal_resumes_like_the_uninterrupted_run`
+  failed on a branch whose behaviour change ended the day-three tick in a trace event:
+  one step after the resume the original stood on tick 3169246801 and the resumed run on
+  3169246800, and the two world digests differed from then on.
+- Cause: the chronicle keeps no trace rows, so a restored chronicle's newest stored event
+  id sits below the newest trace id in the world's `last_events`. `Session::new` took that
+  stored id as `written`, and `Session::step` (since "A chronicle write that failed is
+  finished before the next step") then read the trace events as an interrupted write and
+  spent the first step finishing it, without advancing the world.
+- Fix: `Session::new` counts trace events as written when everything the last tick holds
+  beyond the stored rows is trace. A tail with an ordinary event still waits to be
+  written, so the interrupted-write retry is unchanged. Guard test:
+  `chronicle_retry::a_session_resumed_after_a_trace_only_tick_keeps_pace_with_the_original`
+  steps a world to a tick that ended in trace events alone, saves it, resumes it, steps both
+  ten ticks and compares the tick, the digest and the recorded ids.
+
+## 2026-12-18 — The soak table script reports the failures it ran into (OST-1505)
+
+- Symptom: `tools/soak/run4.sh` exited 0 when one seed's soak crashed (while another seed
+  still printed a `SOAK` line), when a resume comparison could not run, when the digests
+  differed, and when a seed ended with fewer than two ring saves ("skipped"). An output
+  directory reused with a shorter `SEEDS` list kept the earlier run's per-seed files, and
+  those seeds entered the summary as if they were current.
+- Cause: each seed's soak and each resume comparison ran in the background and was awaited
+  with a bare `wait`, which returns 0 whatever the jobs did. The "skipped" branch ended in
+  `exit 0`, a differing digest only printed a line, and nothing cleared the files an
+  earlier run left behind.
+- Fix: the script keeps each job's pid and waits on it. A failed soak, a resume that cannot
+  run, a differing digest and a seed with fewer than two saves each mark the run failed and
+  say so on that seed's line; every seed still finishes and prints, then the script exits 1.
+  A seed whose soak failed is reported "not checked, its soak failed". The files the script
+  writes (`s<N>.txt`, `s<N>.csv`, `ring_s<N>.*.hfsave`, `alive.txt`) are removed from the
+  output directory before the run. The four-seed happy path prints the same `SOAK` and
+  `RESUME` lines as before.
+- Guard: `crates/hf-cli/tests/soak_script.rs` runs the script against a stand-in `cargo` and
+  `ostrog`. All of its tests but the clean run fail on the old script. Checked by hand with
+  the real binary: an 11-day seed-1 soak exits 0 with the usual `SOAK` and `RESUME` lines,
+  and a 3-day one (one ring save) exits 1.
+## 2026-12-19 — OST-268 · Work an idle adult could start (#432)
+
+Across the first 30 elapsed days on seeds 5–8, there were **5.79 takeable
+orders per idle adult per daylight hour** (12,390 / 2,140). The mean open
+count was 13.48. Hauling (4,281), sowing (1,948) and cooking (1,895)
+accounted for most of the startable observations. Loitering was sampled
+separately and had 3.93 (20,582 / 5,235). An order can appear for several
+people and at several hours. These counts measure individual opportunities,
+not simultaneous assignments, unique jobs or completed work.
+
+|Seed|Idle hours|Open|Takeable|Reserved|Cooldown|No plan|Other filter|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|5|529|10314|4921|278|7|1256|3852|
+|6|546|6621|2401|400|14|2081|1725|
+|7|526|7342|2990|312|12|2515|1513|
+|8|539|4573|2078|250|7|1149|1089|
+|All|2140|28850|12390|1240|40|7001|8179|
+
+Beds had the oldest open order at an idle observation (93 hours), followed
+by thatch and harvesting (88 each). Only 24 of 958 bed observations were
+startable. An order’s age includes time when nobody could take it.
+
+Over 60 elapsed days the same seeds averaged **4.94 takeable orders per
+idle adult per daylight hour** (27,222 of 60,406 open observations over
+5,512 hours). The longest waits observed were leather clothing (268 hours,
+only 4 of 316 observations startable), hauling (143) and beds (93).
+
+[Days 51–60](https://github.com/danhicks96/ostrog-public-ci/issues/429#issuecomment-7865794002)
+averaged **4.20** (5,687 / 1,354). Of 12,365 open observations, 623 were
+reserved, 11 on cooldown, 3,330 had no usable plan and 2,714 failed other
+filters. Seed 8 accounted for 2,522 no-plan observations and seed 5 for 48.
+To reproduce, subtract the day-50 counts from day 60 before dividing.
+Read maximum ages directly from the cumulative run.
+
+At 06:00 through 21:00, count living adult people in a community in Idle,
+including hours with zero orders. Open work includes unfinished orders
+for that community and unassigned communities. Ask what the chooser would
+admit if the person reconsidered now. Require a real plan and every lease.
+Follow remembered locations even when they may be stale. A later pickup
+can still fail. Exclusions are mutually exclusive snapshot checks in order
+of designation lease, personal cooldown, no plan, other busy keys (counted
+under reserved), then other chooser filters. No plan includes unreachable
+sites, absent or unknown inputs and missing targets. The planner may itself
+exclude a leased input. These counts cannot isolate score losses or explain
+the original post-day-50 sample.
+
+Based on `82438f00`. Run
+`cargo run --release -p hf-sim --example day_shape -- 30 5 orders`
+for each seed. The measurement uses the same chooser with a local decision
+stream and never starts work. The companion talk observer ran alongside it.
+
+## 2026-12-18 - The ice-fishing comparison counts its sample over the six ponds (D159)
+
+- Symptom: `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` failed
+  on PRs that do not touch the ice or fear: #1386 (evening hearings, seed 1 at 14 fearless
+  mornings) and #1295 (personal wake times, seed 1 at 10), with the pooled share ratio at
+  0.266 and about 0.29, well under the 0.40 bar. Over a month of failed CI runs it failed on
+  10 branches, more than any other test.
+- Cause: D147 pooled the share across seeds 1 to 6 but kept the sample-size floor
+  (`fearless >= 15`) on every pond. One pond's count follows that world's path, and seed 1's
+  moved from 20 on `main` to 14 and 10 with unrelated changes.
+- Fix: the floor is on the six ponds together, at least 90 fearless mornings (15 a pond).
+  Seeds, window, the 0.40 pooled bar, the per-seed check that both groups fished and the
+  per-world fear-weight checks are unchanged. On `main` the test passes with 274 pooled
+  fearless mornings (ratio 0.205); at `FEAR_WEIGHT` 0.7 it still fails in every world at the
+  weight check ("the ice order weighs x0.615"). D159 amends D147.
+## 2026-12-18 — A figure made in a fey mood of a lost child stays with its maker (OST-385, #281)
+
+A piece finished in a fey mood was left on the ground where the craft set it,
+so the figure of a remembered person went to the store like any stock or was
+hauled away. A figure (a `Figurine`, or any mood piece whose `of` names
+someone) is now placed in its maker's hands (`ItemPlace::Held`), cherished
+with a `Cherished` event in the feed, and added as its holder. When the one it
+remembers was valley kin who died here, its story also keeps their id and name
+as `keepsake_of`; a kin lost before the portal leaves only a name, so no
+`keepsake_of` is set. `Fey` gains `of_agent`, defaulted, so older saves load.
+Fey recipes make figures and blades only; a blade is left where it was made
+for the arms system to take up.
+
+Guards: `tests/masterworks.rs::a_fey_figure_of_a_lost_child_stays_with_its_maker`
+and `tests/masterworks.rs::a_figure_of_kin_who_died_here_keeps_their_name`,
+both verified to fail before the change.
+## 2026-12-18 — Getting clear of a fire, or being burned by it, teaches a lesson (OST-474, #192)
+
+A personal Fire problem never resolved: `reaction_step` worked out safety for
+flooding and dangerous water only, so fleeing a fire or fighting it left no
+attempt or outcome to learn from. Choosing `Goal::Flee` or `Goal::Respond` for
+a fire now records a reaction attempt (`ReactionKind::Flee` or `Other`) against
+the open Fire problem the person holds, naming their destination or the fire
+tile. Fleeing resolves as `Safety` once no fire is within three tiles (four
+tiles clear); responding resolves as `Safety` once the fire they went to is
+out, stays pending while its `BeatOut` or `Douse` order is worked, and is
+abandoned as `NoChange` if the order is dropped. A burn while beating flames
+or standing in fire completes the attempt as `Harm`. `finish_reaction` then
+writes the Fire/`Safety` or Fire/`Harm` lesson at the fire's tile as it does
+for water.
+
+Guard: `tests/hazards.rs::getting_clear_of_a_fire_teaches_safety`, verified to
+fail with the Fire safety and burn harm unwired.
+## 2026-12-18 — A grudge held against the one being talked to never soured the talk (OST-559, #568)
+
+- Symptom: two who bore each other ill will, or one holding `GetEven` against the other, talked
+  as amiably as anyone. The quarrel roll read only the two opinions and their moods, so a grudge
+  changed nothing at the talk's end unless the talk had already soured on its own.
+- Cause: `systems/act.rs` computed `ill_will` from the two opinions alone before drawing the
+  quarrel chance (`0.02 + 0.35 × ill will + 0.2 × foul`, capped at 0.8).
+- Fix: each side holding an active `GetEven` against the one being talked to adds `0.3` to
+  `ill_will` before the chance is computed. The cap and the rng stream are unchanged, so a talk
+  between people with no grudge rolls exactly as before.
+- Guard: `tests/aims_pursuit.rs::getting_even_makes_a_quarrel_likelier_when_they_talk` (200
+  seeded talks between the same pair at opinion 0 and mood 0; the `Quarrelled` count with
+  `GetEven` at full strength is at least twice the count without it, and the without-count is at
+  least 1 so the comparison is not vacuous). Verified to fail with the grudge term stubbed to
+  zero.
+- Measured: new read-only example `crates/hf-sim/examples/get_even_census.rs` counts finished
+  talks (`Talked` + `Quarrelled`) and the share that sour, for all pairs and for pairs where one
+  side holds an active `GetEven`, plus how many `GetEven` wants formed. On seeds 1-4 at 300
+  days: 41,005 finished talks (11,479 / 8,831 / 12,178 / 8,517 per seed) at a 0.105-0.164 sour
+  rate, and not one `GetEven` want formed across the four seeds, so no talk ended while either
+  side held a grudge. A grudge needs a long hardship memory of a person, opinion at most -0.3
+  and warmth below 0.5, which the opening valley did not produce over these runs; the 2× target
+  is guarded by the planted test, and the example reports the GetEven rate wherever grudges do
+  form.
+
 ## 2026-12-17 — Keep a burning room out of heated comfort and bound room searches (OST-843, #353)
 
 - Symptom: a closed room with an active fire inside still counted as a heated
@@ -57,6 +708,64 @@ each able adult. The hunger a traveller comes home with is still a flat cost.
 one day out and three days out and counts what is left.
 `a_party_packs_for_the_whole_road_from_what_home_can_spare` checks what is
 packed with plenty, a little and nothing to spare.
+
+## 2026-12-17 — Keep hungry stocking and personal orders out of the long-trip discount (OST-475, #1415)
+
+- Symptom: with the community stores under `SECURE_DAYS` and the stocker in
+  the hungry band (`needs.hunger < 0.5`), a limping forager (`moving = 0.4`)
+  still had `Goal::Stock` scaled by `trip_effort` (`0.4` at 25 tiles, base
+  `0.1772` vs `0.4431`), so nearby bench work (`0.3281`) beat laying in food
+  for the empty pot (`0.1540`). Self-owned orders (`Designation.owner ==
+  Some(a.id)`) more than 12 tiles out were likewise discounted even though
+  only their owner can take them.
+- Cause: `Goal::Forage` and hungry `Hunt`/`Fish`/`Snare`/`Harvest` work
+  already skipped `trip_effort` when `hungry`, but `Goal::Stock` applied it
+  unconditionally, and `Goal::Work`'s `travel` match had no arm for personal
+  undertakings (such as the self-owned clothes-fetch orders in #1358).
+- Fix: in `systems/decide.rs`, scale `Goal::Stock` by
+  `if hungry { 1.0 } else { trip_effort(*p) }`, matching `Goal::Forage`, and
+  give `Goal::Work` `travel = 1.0` when `d.owner == Some(a.id)`. Routine
+  provisioning while not hungry and community orders keep the mobility
+  discount.
+- Guard: `bodies::a_limping_stocker_still_stocks_when_stores_run_short` and
+  `bodies::a_limping_colonist_keeps_their_own_far_order` failed before the fix
+  (chose the nearby bench over the 25-tile store trip and the self-owned
+  felling order) and pass after.
+  `bodies::a_lame_forager_takes_bench_work_instead` now checks both food trips
+  against the same hungry full-base factor. `cargo test -p hf-sim --test
+  bodies --test crafts -- --test-threads=4` (12 + 12 passed); `cargo check -p
+  hf-sim --all-targets`, `cargo clippy -p hf-sim --all-targets -- -D warnings`,
+  and `cargo fmt --all -- --check` clean.
+
+## 2026-12-17 — Keep the bench-versus-store mobility test independent of recipe skills
+
+- Symptom: after merging `main` (`0da550fa`) into #1415 (`4afbbb5f`),
+  `bodies::a_lame_forager_takes_bench_work_instead` failed on the healthy row
+  (`injured=false, hunger=0.7, distance=30` chose `"work"` instead of
+  `"stock_the_store"`).
+- Cause: #1191 (OST-1512) changed `Cook | Craft(_)` bench fit in
+  `systems/decide.rs` from `0.6 + Construction/20` to
+  `0.6 + skill_for(kind)/20`, matching the skill used to do the work. The
+  seed-195 `arrive_party` agent rolled `Crafting = 4.25` against
+  `Construction = 0.72` (`techniques.learn(Carpentry)` does not change
+  `skills`), raising plank bench fit from `0.636` to `0.813`. For a healthy
+  agent `trip_effort` is `1.0`, so the mobility discount was not active and
+  bench work (`0.4916`) beat stocking the store (`0.4499`) regardless of
+  mobility.
+- Fix: reset the fixture agent's skills (`a.skills = Default::default()`) so
+  bench fit and forage skill are pinned to zero and do not depend on arrival
+  rolls or on which skill a recipe declares. Expectations are unchanged:
+  healthy agents take the 30-tile store trip (`stock_the_store` base `0.4114`
+  vs `work` `0.3629`), half-mobile agents take the bench (`0.3629` vs
+  discounted `0.1646`), meals at hunger 0.3 keep full base (`1.2096`), and a
+  2-tile trip wins for both. No simulation behaviour changes.
+- Guard: `cargo test -p hf-sim --test bodies -- --test-threads=4` (10 passed)
+  and `cargo test -p hf-sim --test crafts -- --test-threads=4` (12 passed);
+  `cargo check -p hf-sim --all-targets` and `cargo clippy -p hf-sim
+  --all-targets -- -D warnings` clean. Mutation check: disabling the discount
+  for impaired walkers (`moving > 0.0` in `trip_effort`) fails the test at
+  `injured=true, hunger=0.7, distance=30` (`"stock_the_store"` vs `"work"`).
+
 ## 2026-12-17 — The ice-fishing fear comparison pools six worlds, not one
 
 `fears::seeing_a_neighbour_drown_through_the_ice_makes_ice_fishing_rarer` ran
@@ -435,6 +1144,42 @@ recovered.
 `a_failed_chronicle_write_stops_the_ticks_and_comes_home_as_a_failure` puts
 a later event into the chronicle ahead of time, so the tick that records it
 fails. The host and client wiring needs Godot and has no test of its own.
+## 2026-12-16 — Deliver the lot a bench ordered (OST-1547)
+
+A carrier could reach a bench holding a different load than the one the plan
+picked up. A pickup that split a ground stack left the plan naming the old stack,
+so a later drop — even across a save and reload — could deliver whichever stack
+of the kind sat first in the pack. The plan now names the lot it picked up,
+including a split, so the drop delivers that lot and nothing else. A plan with no
+recorded pickup step, from an old save, uses its carried load only when that load
+is unambiguous: one stack of the kind, and for a site one the order will take. It
+never guesses between same-kind stacks.
+
+When the bench takes none of the load, the failure completes as usual but records
+no haul, consumes nothing, and awards no progress or credit. The rejected lot is
+set down where it can be reused or put away, and unrelated cargo stays in the
+carrier's hands. The regressions in `qa_1021.rs` cover the picked stack across
+splits and save/reload, zero accepted units with a later valid action, legacy
+plans without a pickup, a lost picked load, and unrelated cargo still carried
+after rejection.
+
+Test follow-up after rebasing onto main: `tests/building.rs::a_house_goes_up_in_stages`
+and `a_fallen_roof_is_mended` now give the first roof 12 days, not 8, as in `463749b1`.
+Delivering the picked-up lot changes what a hauler already carrying foraged food puts
+into the store (the hauled lot, not the snack in hand), which shifts seed 7's course:
+its first house roofs at day 8.08, just past the old cutoff (seeds 3 and 11 roof at
+days 5.3 and 3.3). No drop misfired and the remaining roof orders stayed plannable;
+blocking roof orders still fails `a_house_goes_up_in_stages`, and every stage, open-sky
+and note assertion is unchanged. `tests/pacing.rs::hask_presses_plenty_and_lets_go_of_the_broken`
+now runs a pool of four seeds (3, 7, 19, 29) through `each_seed`, as
+`troubles_overlap_and_then_ease` does: one untreated flux from foul water can hold
+`plenty` off for a whole window on a single seed. After merging OST-210 (routine good
+thoughts wearing off in mood), the plenty window is 16 days, not 12 (as in `74c26513`):
+habituation delays when strain falls under 0.3, and on seed 29 three one-person
+look-alike poisonings (#286, counted by `deity::notice`'s `sick == 0` though
+`arcs::troubles` excludes them) reset `plenty_days` before the fed, healthy valley
+(strain ~0.21) first presses on day 15. Every seed in the pool must still be pressed
+in plenty within 16 days and let go of within 5 days of breaking.
 
 ## 2026-12-16 — Wake for the new chapter, not the old (OST-131, #1464)
 
@@ -452,6 +1197,70 @@ hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
 neighbour sends a band only after the new-party grace, and the deity
 answers something of the valley. A guard fails the run if any long quiet
 answers before the new party's fifth day.
+
+## 2026-12-15 — Let a rested sleeper wait for their own morning (#412)
+
+Two fed people in separate beds on seed 412 both recorded sleep ending
+at 06:00 on the third day, even with one person's rhythm two hours early.
+The wake check now uses the saved offset, rounded to the nearest tick.
+The same people get up at 04:00 and 06:00. This can change later decisions
+and the replay digest from the first different wake. Daylight, when to
+lie down, sleep need, alarms and the reasons to rise early are unchanged.
+
+The original 19:00 sleeper on seed 31 now has a rhythm about 88 minutes
+early. The night sleep guards cover that person until their own morning
+and repeat the original 06:00 check without a rhythm. In a separate save
+from before rhythms, three sleepers kept the old digest and all woke at
+06:00. See D174 and `tests/night_sleep.rs`.
+
+One time-sensitive test keeps a separate check with the old shared
+morning. On seed 6707 the untrained household still makes four seats in
+three days with the old schedule. With personal mornings both attempts
+to learn carpentry failed and the household missed that deadline. Repeat
+the furnishing check with a carpenter and personal mornings. The larger
+seating census remains open. The moving-party grain test on seed 7204
+and the plenty test in `tests/pacing.rs` are as on `main` and pass with
+personal mornings.
+
+`culture::custom_changes_behavior` on seed 92 counted rest-day work from
+five founders who had split off into a community of their own before the
+rest day was kept. A split leaves the leavers on the old community's
+`adopted_by` roll, while `rest_day_for` binds only holders in their own
+community. Count work from holders in the custom's own unlapsed community,
+matching `rest_day_for`, and guard the split case directly (the guard stages the proposal as
+`custom_changes_behavior` does, with a witness beside the death, and lets a
+second member take the day up before the split); rest-day work
+is then 0 against 14,170 on seed 92 (0 against 21,578 on seed 93).
+`alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 loses its
+survivor to an in-anger wound at hour 236 (day 9), before the day-10
+sample; on `main` (`0da550fa`) the same survivor dies at hour 272 (day
+11). Seeds 1 to 8 all keep their day-10 sample with personal mornings.
+
+The wake check was only the first reader of the night. Waking at 04:00
+still left `decide` treating 04:00 to 06:00 as night: an early riser was
+sent back to bed, counted as roofless at dusk, and barred from work,
+chores, investigations and proposals until 06:00, while a late riser's
+dusk still began at 20:00. All personal sleep, dusk, work and leisure
+readers now ask `Agent::rest_time_at`, which reads the same shifted
+window as the wake check (`choose_band`, `secured`, `choose`,
+`deliberation`, `experience::investigation`, `strain`'s daze,
+`view::waiting` and `initiative`). Daylight, night lighting and the
+hearth's evening hours stay on the shared clock. A named watcher who
+lies back down or runs below the watch bar after an early dawn no
+longer holds the 02:00–06:00 shift until 06:00: `set_watch`'s 15-minute
+retry passes the post to a rested, awake member (`able_to_watch`).
+Guarded by `personal_morning_agrees_with_decide_and_waiting`,
+`an_early_riser_watch_has_no_gap_before_six` and
+`waiting::a_waiting_order_ages_changes_reason_and_leaves_the_list`.
+
+Three scenes were written for the shared clock and failed once `secured` read
+the personal night. `houses::an_annexed_house_keeps_a_way_through_upstairs` and
+`houses::a_wall_already_over_the_way_through_is_given_a_door` start at 07:00,
+where a late riser is still in their own night, outdoors with no known bed, so
+the storey was not judged secured and never grew. `activity_reasons::goal_arrivals_name_their_reason`
+starts its hearth gathering at 19:00, where an early sleeper is already at
+dusk. Each now clears the colonist's rhythm, as the shared-morning checks above
+do; no assertion changed.
 
 ## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
 
@@ -670,6 +1479,26 @@ A wall can hide one fire while leaving another visible. Opening the
 problem gives no credit for a rescue or lesson. The later response
 belongs to #192. Keep the physical burn independent of sight.
 
+## 2026-12-15 — Weigh a long walk against work nearby (OST-475, #195)
+
+Staged seed 195 at `8142cd84`, day 30 at 10 in the morning. A resident
+with half their usual mobility considered a ripe berry bush 30 tiles
+away and a carpenter's bench beside them with a log on hand. Both they
+and the healthy control chose to stock the store. The base weight for
+the trip was the same for both.
+
+Use current movement capacity and tile distance to estimate extra
+effort for gathering, hunting and distant work. Leave local work,
+crafting, tending and firefighting alone. A hungry person's meal keeps
+its full weight. This estimates the effort of the trip from known
+positions. It does not predict path length or guarantee a particular job.
+
+In `bodies::a_lame_forager_takes_bench_work_instead` the long routine
+trip at half mobility gets 40% of its previous base and the bench wins.
+Move the bush to two tiles and both choose it. At hunger 0.3 both
+go for the distant food. The test checks the actual plan or destination
+and compares traced and untraced decisions.
+
 ## 2026-12-15 — Show the sleeping place under a person's location (#285)
 
 A walker gave no clue about the room they returned to at night. Inspection
@@ -715,69 +1544,6 @@ must agree on 26 integers per row. The change adds no saved fields.
 
 Guarded by `agent_row_carries_mood_band` and
 `test_agent_mood_cues_keep_neighbouring_rows_aligned`.
-
-## 2026-12-15 — Let a rested sleeper wait for their own morning (#412)
-
-Two fed people in separate beds on seed 412 both recorded sleep ending
-at 06:00 on the third day, even with one person's rhythm two hours early.
-The wake check now uses the saved offset, rounded to the nearest tick.
-The same people get up at 04:00 and 06:00. This can change later decisions
-and the replay digest from the first different wake. Daylight, when to
-lie down, sleep need, alarms and the reasons to rise early are unchanged.
-
-The original 19:00 sleeper on seed 31 now has a rhythm about 88 minutes
-early. The night sleep guards cover that person until their own morning
-and repeat the original 06:00 check without a rhythm. In a separate save
-from before rhythms, three sleepers kept the old digest and all woke at
-06:00. See D136 and `tests/night_sleep.rs`.
-
-Two time-sensitive tests now keep a separate check with the old shared
-morning. On seed 7204 all eight loads reached the new camp, but four
-meals left only one unit on the ground by the next morning. Check the
-original stack IDs and counts on arrival as well as the original stock
-minimum after one day with the old schedule. On seed 6707 the untrained
-household still makes four seats in three days with the old schedule.
-With personal mornings both attempts to learn carpentry failed and the
-household missed that deadline. Repeat the furnishing check with a
-carpenter and personal mornings. The larger seating census remains open.
-
-`culture::custom_changes_behavior` on seed 92 counted rest-day work from
-five founders who had split off into a community of their own before the
-rest day was kept. A split leaves the leavers on the old community's
-`adopted_by` roll, while `rest_day_for` binds only holders in their own
-community. Count work from holders in the custom's own unlapsed community,
-matching `rest_day_for`, and guard the split case directly; rest-day work
-is then 0 against 14,170 on seed 92 (0 against 21,578 on seed 93).
-`alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 loses its
-survivor to an in-anger wound at hour 236 (day 9), before the day-10
-sample; on `main` (`0da550fa`) the same survivor dies at hour 272 (day
-11). Seeds 1 to 8 all keep their day-10 sample with personal mornings.
-
-The wake check was only the first reader of the night. Waking at 04:00
-still left `decide` treating 04:00 to 06:00 as night: an early riser was
-sent back to bed, counted as roofless at dusk, and barred from work,
-chores, investigations and proposals until 06:00, while a late riser's
-dusk still began at 20:00. All personal sleep, dusk, work and leisure
-readers now ask `Agent::rest_time_at`, which reads the same shifted
-window as the wake check (`choose_band`, `secured`, `choose`,
-`deliberation`, `experience::investigation`, `strain`'s daze,
-`view::waiting` and `initiative`). Daylight, night lighting and the
-hearth's evening hours stay on the shared clock. A named watcher who
-lies back down or runs below the watch bar after an early dawn no
-longer holds the 02:00–06:00 shift until 06:00: `set_watch`'s 15-minute
-retry passes the post to a rested, awake member (`able_to_watch`).
-Guarded by `personal_morning_agrees_with_decide_and_waiting`,
-`an_early_riser_watch_has_no_gap_before_six` and
-`waiting::a_waiting_order_ages_changes_reason_and_leaves_the_list`.
-
-Three scenes were written for the shared clock and failed once `secured` read
-the personal night. `houses::an_annexed_house_keeps_a_way_through_upstairs` and
-`houses::a_wall_already_over_the_way_through_is_given_a_door` start at 07:00,
-where a late riser is still in their own night, outdoors with no known bed, so
-the storey was not judged secured and never grew. `activity_reasons::goal_arrivals_name_their_reason`
-starts its hearth gathering at 19:00, where an early sleeper is already at
-dusk. Each now clears the colonist's rhythm, as the shared-morning checks above
-do; no assertion changed.
 
 ## 2026-12-15 — Settle survivors after the last loss of the year (#1114)
 

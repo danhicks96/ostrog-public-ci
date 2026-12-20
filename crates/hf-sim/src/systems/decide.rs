@@ -111,6 +111,10 @@ enum Goal {
     /// Appended (OST-379): take food to kin or a friend going hungry. The walk is first to the
     /// `TilePos`: the food, when it lies on the ground, else the one it is for (`give_food`).
     GiveFood(AgentId, crate::ids::ItemId, TilePos),
+    /// Appended (OST-387): go back for one's own treasure, a cherished tool or a jewel, known to
+    /// lie on the ground (`legend::fetchable`), and take it up.
+    Fetch(crate::ids::ItemId, TilePos),
+    Shade(TilePos),
 }
 
 impl Goal {
@@ -139,6 +143,7 @@ impl Goal {
             | Goal::Revisit(_)
             | Goal::Stock(_)
             | Goal::Work(_)
+            | Goal::Shade(_)
             | Goal::Warm(_)
             | Goal::Respond(..)
             | Goal::Flee(_)
@@ -150,7 +155,8 @@ impl Goal {
             | Goal::Watch(_)
             | Goal::Tell(..)
             | Goal::Answer(..)
-            | Goal::GiveFood(..) => false,
+            | Goal::GiveFood(..)
+            | Goal::Fetch(..) => false,
         }
     }
 }
@@ -163,6 +169,8 @@ pub enum ChoreKind {
     /// Appended (OST-820, #279): sweep the dirty floor of a house of their community, the tile
     /// its heart (`houses::heart`).
     Sweep(TilePos),
+    Discard(crate::ids::ItemId, TilePos),
+    MendTool(crate::ids::ItemId, StructureId),
 }
 
 /// Below this a structure is worn enough that someone may take it upon themselves to mend it.
@@ -235,6 +243,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
                 .unwrap_or_else(|| "work".to_string());
             ("work", format!("work: {what}"))
         }
+        Goal::Shade(at) => ("cool_off", format!("rest out of the heat at {at}")),
         Goal::Warm(at) => ("keep_warm", format!("get warm or under a roof at {at}")),
         Goal::Respond(at, t) => (
             "fight_fire",
@@ -254,6 +263,13 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
                 .unwrap_or_else(|| "thing".to_string());
             ("chore", format!("mend the worn {what} at {at}"))
         }
+        Goal::Chore(ChoreKind::Discard(_, to), at) => (
+            "chore",
+            format!("carry spoiled food from {at} to the midden at {to}"),
+        ),
+        Goal::Chore(ChoreKind::MendTool(..), at) => {
+            ("chore", format!("mend the worn tool at {at}"))
+        }
         Goal::Chore(ChoreKind::Sweep(_), at) => {
             ("chore", format!("sweep the floor of the house at {at}"))
         }
@@ -270,7 +286,40 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             format!("stand at {}'s grave at {at}", who(*dead)),
         ),
         Goal::GiveFood(to, _, _) => ("give_food", format!("take food to {}", who(*to))),
+        Goal::Fetch(_, at) => (
+            "fetch_treasure",
+            format!("fetch back their treasure at {at}"),
+        ),
     }
+}
+
+/// How far one goes back for their own treasure (OST-387): a short walk, not a journey.
+pub const FETCH_RANGE: i32 = 30;
+/// What going back for it weighs (OST-387): one's own property, not leisure, under any pressing
+/// need and most work.
+pub const FETCH_WEIGHT: f32 = 0.5;
+
+/// OST-387: the nearest of `i`'s own treasures (`legend::fetchable`: a cherished tool when their
+/// hand is empty, or a jewel) that they know of on the ground within `FETCH_RANGE` and can walk
+/// to, with nobody else set on it. Where they last saw it, not where it is: one moved since is
+/// found gone on arrival.
+fn fetch_treasure(w: &World, i: usize) -> Option<(f32, Goal)> {
+    let a = &w.agents[i];
+    let nav = w.nav.as_ref()?;
+    let me = a.pos;
+    w.items
+        .iter()
+        .filter(|it| crate::legend::fetchable(a, it))
+        .filter(|it| {
+            w.reservations
+                .is_free_for(crate::work::ResKey::Item(it.id), a.id)
+        })
+        .filter_map(|it| {
+            let at = a.knowledge.get(Known::Item(it.id))?.pos;
+            (me.dist(at) <= FETCH_RANGE && nav.reach(me, at)).then_some((me.dist(at), it.id, at))
+        })
+        .min_by_key(|&(d, id, _)| (d, id))
+        .map(|(_, id, at)| (FETCH_WEIGHT, Goal::Fetch(id, at)))
 }
 
 /// How far a regretted quarrel must lean someone toward helping before they go to tend the other
@@ -644,6 +693,7 @@ pub fn step(w: &mut World) {
             &mut sleeping_places,
             cycle.as_mut(),
             ChoiceContext {
+                census: None,
                 ranking: &mut ranking,
                 heat: &mut heat,
                 need_break,
@@ -936,7 +986,7 @@ pub fn step(w: &mut World) {
             goal,
             Some(Goal::Seek(_) | Goal::Revisit(_) | Goal::Investigate(..))
                 | Some(Goal::Stock(_))
-                | Some(Goal::Warm(_))
+                | Some(Goal::Shade(_) | Goal::Warm(_))
         );
         let pause = |to, ticks_left, why| Activity::Going {
             to,
@@ -1021,6 +1071,7 @@ pub fn step(w: &mut World) {
                 }),
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
+            Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
                 // Only a known hearth at the end of this walk warrants the fire label.
@@ -1060,6 +1111,13 @@ pub fn step(w: &mut World) {
                 d.community = w.agents[i].community;
                 let did = d.id;
                 w.designations.push(d);
+                // OST-474: the response is a real attempt against the fire they saw.
+                crate::systems::hazards::record_fire_response(
+                    w,
+                    i,
+                    crate::mind::ReactionKind::Other,
+                    p,
+                );
                 let because = {
                     let ag = &w.agents[i];
                     let b = ag.beliefs.get(crate::mind::beliefs::Topic::Fire);
@@ -1143,28 +1201,36 @@ pub fn step(w: &mut World) {
                 start_work(w, i, did, tick)
             }
             Some(Goal::Chore(chore, at)) => {
-                let (kind, key) = match chore {
-                    ChoreKind::Mend(sid) => {
-                        (crate::work::DesignationKind::Mend(sid), mend_key(sid))
+                if let ChoreKind::Discard(id, to) = chore {
+                    super::midden::begin(w, i, id, at, to)
+                } else {
+                    let (kind, key) = match chore {
+                        ChoreKind::Discard(..) => unreachable!(),
+                        ChoreKind::Mend(sid) => {
+                            (crate::work::DesignationKind::Mend(sid), mend_key(sid))
+                        }
+                        ChoreKind::MendTool(id, bench) => {
+                            (DesignationKind::MendTool(id), mend_key(bench))
+                        }
+                        ChoreKind::Sweep(heart) => (
+                            crate::work::DesignationKind::Sweep(heart),
+                            no_way_key(heart),
+                        ),
+                    };
+                    let mut d = crate::systems::settlement::make(w, kind, at, 5);
+                    d.owner = Some(a_id);
+                    d.community = w.agents[i].community;
+                    let did = d.id;
+                    w.designations.push(d);
+                    let next = start_work(w, i, did, tick);
+                    if !matches!(next, Activity::Working { .. }) {
+                        // No plank to hand or no way to it: not this one again for a while.
+                        w.agents[i]
+                            .work_cooldowns
+                            .insert(key, tick + 2 * TICKS_PER_HOUR);
                     }
-                    ChoreKind::Sweep(heart) => (
-                        crate::work::DesignationKind::Sweep(heart),
-                        no_way_key(heart),
-                    ),
-                };
-                let mut d = crate::systems::settlement::make(w, kind, at, 5);
-                d.owner = Some(a_id);
-                d.community = w.agents[i].community;
-                let did = d.id;
-                w.designations.push(d);
-                let next = start_work(w, i, did, tick);
-                if !matches!(next, Activity::Working { .. }) {
-                    // No plank to hand or no way to it: not this one again for a while.
-                    w.agents[i]
-                        .work_cooldowns
-                        .insert(key, tick + 2 * TICKS_PER_HOUR);
+                    next
                 }
-                next
             }
             Some(Goal::Tend(pid, ppos)) => {
                 let mut d = crate::systems::settlement::make(
@@ -1187,7 +1253,20 @@ pub fn step(w: &mut World) {
                     tries: 0,
                 }),
             },
-            Some(Goal::Flee(to)) => pause(to, 120, Stay::Sheltering),
+            Some(Goal::Fetch(item, at)) => Activity::Going {
+                to: at,
+                then: Box::new(Activity::Fetching { item }),
+            },
+            Some(Goal::Flee(to)) => {
+                // OST-474: fleeing a fire they saw is a real attempt against it.
+                crate::systems::hazards::record_fire_response(
+                    w,
+                    i,
+                    crate::mind::ReactionKind::Flee,
+                    to,
+                );
+                pause(to, 120, Stay::Sheltering)
+            }
             // To where the cry came from, and a look about there (OST-464): seeing them hurt,
             // the next choice is to tend them.
             Some(Goal::Answer(_, to)) => pause(to, 2 * TICKS_PER_MINUTE as u32, Stay::LookingAbout),
@@ -1221,6 +1300,7 @@ pub fn step(w: &mut World) {
 }
 
 struct ChoiceContext<'a> {
+    census: Option<&'a mut Vec<crate::work::DesignationId>>,
     heat: &'a mut super::hazards::Heat,
     ranking: &'a mut deliberation::Ranking,
     need_break: Option<BreakNeeds>,
@@ -1267,6 +1347,7 @@ fn pausable_work(w: &World, a: &crate::agents::Agent) -> bool {
                     DesignationKind::Douse
                         | DesignationKind::BeatOut
                         | DesignationKind::Tend(_)
+                        | DesignationKind::TakeLimb(_)
                         | DesignationKind::Hunt(_)
                 )
         })
@@ -1956,6 +2037,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
                             DesignationKind::Douse
                                 | DesignationKind::BeatOut
                                 | DesignationKind::Tend(_)
+                                | DesignationKind::TakeLimb(_)
                                 | DesignationKind::Hunt(_)
                         )
                 })
@@ -1967,6 +2049,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
 /// Leave completed deliveries in place and put loose inputs down before
 /// reserving anything for the next job. A snack carried for later stays put.
 fn leave_work(w: &mut World, i: usize) {
+    super::midden::interrupt(w, i);
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
         let here = w.agents[i].pos;
@@ -2180,6 +2263,45 @@ pub fn is_secured(w: &World, i: usize) -> bool {
         .community
         .map(|c| crate::systems::settlement::food_days(w, c));
     secured(w, a, days).all()
+}
+
+/// A community roof is familiar. A canopy must be in sight, and the
+/// ground under it must be somewhere this person can actually stand.
+fn nearby_shade(w: &World, a: &crate::agents::Agent) -> Option<TilePos> {
+    let me = a.pos;
+    let nav = w.nav.as_ref()?;
+    let viable = |p: TilePos| {
+        w.grid.walkable(p)
+            && nav.reach(me, p)
+            && !unsafe_ground(w, p)
+            && a.work_cooldowns
+                .get(&no_way_key(p))
+                .is_none_or(|t| *t <= w.tick())
+    };
+    let roofs = w
+        .communities
+        .iter()
+        .filter(|c| Some(c.id) == a.community && !c.dissolved)
+        .flat_map(|c| &c.house_sites)
+        .filter_map(|o| crate::houses::heart(&crate::houses::plan(w, *o).floor))
+        .filter(|p| super::hazards::indoors(w, *p) && viable(*p));
+    let sight = super::perceive::sight_radius(w, a, w.tick()).min(12);
+    let canopy = w
+        .plants
+        .iter()
+        .filter(|tree| {
+            tree.alive
+                && tree.kind.is_tree()
+                && tree.mature()
+                && tree.pos.z == me.z
+                && me.dist(tree.pos) <= sight
+                && crate::mind::perception::can_see(&w.grid, me, tree.pos)
+        })
+        .flat_map(|tree| {
+            (-1..=1).flat_map(move |dx| (-1..=1).map(move |dy| tree.pos.offset(dx, dy, 0)))
+        })
+        .filter(|p| viable(*p) && p.z == w.grid.ground_z(p.x, p.y) + 1);
+    roofs.chain(canopy).min_by_key(|p| me.dist(*p))
 }
 
 /// How low warmth may fall before the Warm goal opens, in the cold they are in (#467):
@@ -2430,6 +2552,50 @@ pub(super) fn spoken_for(
     (plants, items)
 }
 
+/// If asked to choose now, which orders could this person start? Observe
+/// every accepted work option before ranking, including runners-up. As in
+/// start_work, the plan must exist and all its leases must be available.
+/// This snapshot ignores the round-robin budget and never commits a choice.
+pub fn takeable(w: &World, i: usize) -> Vec<crate::work::DesignationId> {
+    let a = &w.agents[i];
+    let mut ids = Vec::new();
+    if !a.alive
+        || a.species != crate::agents::Species::Person
+        || a.band.is_some()
+        || w.creatures.shifted.iter().any(|x| x.0 == a.id)
+    {
+        return ids;
+    }
+    let tick = w.meta.tick;
+    let mut r = stream(w.meta.seed, &[purpose::AGENT_DECISION, a.id.0 as u64, tick]);
+    let stores: Vec<_> = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .map(|c| (c.id, crate::systems::settlement::food_days(w, c.id)))
+        .collect();
+    choose(
+        w,
+        i,
+        &mut r,
+        &stores,
+        &mut None,
+        None,
+        ChoiceContext {
+            census: Some(&mut ids),
+            heat: &mut super::hazards::Heat::default(),
+            ranking: &mut deliberation::Ranking::default(),
+            need_break: None,
+            homecoming: w.agents.iter().any(|o| {
+                o.alive
+                    && o.home_from_road > 0
+                    && tick.saturating_sub(o.home_from_road) < GREET_WINDOW
+            }),
+        },
+    );
+    ids
+}
+
 fn choose(
     w: &World,
     i: usize,
@@ -2438,6 +2604,7 @@ fn choose(
     sleeping_places: &mut Option<SleepingPlaces>,
     mut trace: Option<&mut crate::why::Cycle>,
     ChoiceContext {
+        mut census,
         heat,
         ranking,
         need_break,
@@ -2516,6 +2683,7 @@ fn choose(
             | Goal::Revisit(t)
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
+            | Goal::Shade(t)
             | Goal::Warm(t)
             | Goal::Flee(t)
             | Goal::Confront(_, t)
@@ -2674,7 +2842,7 @@ fn choose(
         }
     };
     // Every option weighed, for the debug log (#565); None, and so free, when it is off.
-    let mut log = crate::debuglog::enabled().then(Vec::new);
+    let mut log = (census.is_none() && crate::debuglog::enabled()).then(Vec::new);
     let mut consider = |base: f32, g: Goal| {
         if need_break.is_some_and(|needs| !needs.permits(w, &g)) {
             return;
@@ -2704,6 +2872,7 @@ fn choose(
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
             | Goal::SleepUnder(t)
+            | Goal::Shade(t)
             | Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
@@ -2771,6 +2940,15 @@ fn choose(
             };
             t.push((format!("{g:?}"), score, rejected.is_none(), detail));
         }
+        if let Some(ids) = census.as_deref_mut() {
+            if let Some(d) = job.get().filter(|_| rejected.is_none()) {
+                if crate::work::planner::plan_for(w, a.id, d)
+                    .is_some_and(|p| p.keys.iter().all(|&k| w.reservations.is_free_for(k, a.id)))
+                {
+                    ids.push(d.id);
+                }
+            }
+        }
         ranking.consider(offer, g, rejected.is_none(), w.autonomy_metrics.enabled);
     };
     let dist_discount = |to: TilePos| 1.0 / (1.0 + me.dist(to) as f32 / w.policy.distance_scale);
@@ -2780,6 +2958,17 @@ fn choose(
     // temperature and their own body only — no forecast of tomorrow's weather. The cold
     // is where they are (#268): the heights count colder than the valley floor.
     let cold = (a.species_def().climate.comfort_c[0] - a.hardened - w.temp_at(me)).max(0.0);
+    // OST-475. This is the extra effort of the trip a person is considering,
+    // independent of the cost of distance everyone already pays. No path search
+    // or change to what they can reach. Keep urgent food ahead of routine work.
+    let moving = a.body.capacities().moving;
+    let trip_effort = |to: TilePos| {
+        if moving >= 1.0 {
+            1.0
+        } else {
+            1.0 / (1.0 + me.dist(to) as f32 * (1.0 - moving) / 10.0)
+        }
+    };
     let cold_trip = |to: TilePos| 1.0 / (1.0 + cold * me.dist(to) as f32 / 60.0);
     if !w.bands.is_empty() {
         consider_bands(w, i, &mut consider);
@@ -2901,7 +3090,8 @@ fn choose(
                             * skill
                             * feel
                             * keep
-                            * cold_trip(*p),
+                            * cold_trip(*p)
+                            * if hungry { 1.0 } else { trip_effort(*p) },
                         g,
                         false,
                         &mut consider,
@@ -2979,7 +3169,8 @@ fn choose(
                             }) * crate::experience::confidence(w, *k, b)
                                 * dist_discount(*p)
                                 * skill
-                                * cold_trip(*p),
+                                * cold_trip(*p)
+                                * if hungry { 1.0 } else { trip_effort(*p) },
                             g,
                             false,
                             &mut consider,
@@ -3130,6 +3321,17 @@ fn choose(
             }
         }
     }
+    if a.thoughts.has(crate::mind::ThoughtKind::Hot)
+        && !a.activity.is_asleep()
+        && !super::hazards::indoors(w, me)
+    {
+        let over = w.temp_at(me) - a.species_def().climate.comfort_c[1];
+        if over > 4.0 {
+            if let Some(to) = nearby_shade(w, a) {
+                consider((1.0 + over / 8.0) * survive, Goal::Shade(to));
+            }
+        }
+    }
     // Fire: whoever sees it decides what to do by what they know and what they believe.
     // Nobody is sent; taking it up is their own undertaking (design-organic.md section 3).
     let owns_something = w.designations.iter().any(|x| {
@@ -3265,6 +3467,13 @@ fn choose(
     // one's own is securing food (rule 7, D56), not leisure, so it is not gated.
     if !owns_something && !a.is_child(now) {
         if let Some((weight, g)) = give_food(w, i) {
+            consider(weight, g);
+        }
+    }
+    // OST-387: one whose treasure lies where they set it down goes back for it, by day. It is
+    // their own, so it is not gated as leisure.
+    if !night {
+        if let Some((weight, g)) = fetch_treasure(w, i) {
             consider(weight, g);
         }
     }
@@ -3753,7 +3962,8 @@ fn choose(
                     continue;
                 }
                 consider(
-                    0.9 * a.beliefs.weight(crate::mind::beliefs::Topic::Violence, 1.0),
+                    0.9 * a.beliefs.weight(crate::mind::beliefs::Topic::Violence, 1.0)
+                        * trip_effort(b.pos),
                     Goal::Avenge(*beast, b.pos),
                 );
             }
@@ -3863,6 +4073,33 @@ fn choose(
             first = None;
         }
         let keen = w.policy.repair * a.chore_weight();
+        if let Some(id) = a.tool.filter(|&id| crate::legend::can_mend(w, a, id)) {
+            let already = w.designations.iter().any(|d| {
+                !d.done && d.kind == DesignationKind::MendTool(id) && d.owner == Some(a.id)
+            });
+            if !already
+                && w.reservations
+                    .is_free_for(crate::work::ResKey::Item(id), a.id)
+            {
+                for s in w
+                    .structures
+                    .iter()
+                    .filter(|s| s.kind == StructureKind::Workbench && me.dist(s.pos) <= 30)
+                {
+                    if a.work_cooldowns
+                        .get(&mend_key(s.id))
+                        .is_none_or(|t| *t <= now)
+                        && crate::work::planner::repair_bench(w, a, s.pos) == Some(s.id)
+                        && crate::work::planner::stand_tile(w, me, s.pos).is_some()
+                    {
+                        consider(
+                            keen * dist_discount(s.pos),
+                            Goal::Chore(ChoreKind::MendTool(id, s.id), s.pos),
+                        );
+                    }
+                }
+            }
+        }
         while let Some(s) = first {
             if !w
                 .designations
@@ -3889,6 +4126,14 @@ fn choose(
         let own = a
             .community
             .and_then(|cid| w.communities.iter().find(|c| c.id == cid));
+        if own.is_some() {
+            if let Some((id, at, to)) = super::midden::offer(w, a) {
+                consider(
+                    w.policy.sweeping * a.sweep_weight() * dist_discount(at),
+                    Goal::Chore(ChoreKind::Discard(id, to), at),
+                );
+            }
+        }
         if let Some(c) = own.filter(|_| !w.floor_dirt.is_empty() && !sweeping()) {
             let keen = w.policy.sweeping * a.sweep_weight();
             for h in &c.house_plans {
@@ -4082,6 +4327,16 @@ fn choose(
             } else {
                 1.0
             };
+            // Leave bench work, aid, emergencies and a person's own undertakings alone.
+            // For ordinary orders use the same local distance as the walk back to camp below.
+            let travel = match d.kind {
+                K::Craft(_) | K::Tend(_) | K::Douse | K::BeatOut => 1.0,
+                _ if d.owner == Some(a.id) => 1.0,
+                K::Hunt(_) | K::Fish | K::Snare | K::Harvest if hungry => 1.0,
+                K::Hunt(_) => trip_effort(d.pos),
+                _ if moving < 1.0 && me.dist(d.pos) > 12 => trip_effort(d.pos),
+                _ => 1.0,
+            };
             // Work in a place they were hurt is work they will put off.
             let score = base
                 * fit
@@ -4089,7 +4344,8 @@ fn choose(
                 * a.place_multiplier(d.pos, now)
                 * belief
                 * (1.0 - d.failures as f32 * 0.1)
-                * schedule;
+                * schedule
+                * travel;
             job.set(Some(d));
             consider(score, Goal::Work(d.id));
             job.set(None);
@@ -4419,6 +4675,7 @@ mod tests {
             Goal::Stock(at),
             Goal::Work(crate::work::DesignationId(1)),
             Goal::Warm(at),
+            Goal::Shade(at),
             Goal::Respond(at, crate::mind::Technique::BeatFlames),
             Goal::Flee(at),
             Goal::Tend(AgentId(1), at),
@@ -4430,6 +4687,7 @@ mod tests {
             Goal::Tell(AgentId(1), at),
             Goal::Answer(AgentId(1), at),
             Goal::GiveFood(AgentId(1), crate::ids::ItemId(1), at),
+            Goal::Fetch(crate::ids::ItemId(1), at),
         ];
         for g in leisure {
             assert!(g.is_leisure(), "{g:?} counts as leisure");

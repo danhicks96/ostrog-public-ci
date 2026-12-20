@@ -1,5 +1,38 @@
 # Iteration log
 
+## 2026-12-19 — Resting out of the heat (OST-540, #531)
+
+Someone who has felt hot can choose shade when the air is more than
+4°C above their upper comfort limit. They use their community's roofed
+house sites and mature trees they can see within 12 tiles. They must be
+able to reach the resting place. They finish an ordinary eight-minute
+harvest and reconsider at the next choice. Other needs can win.
+
+The walk ends in a named CoolingOff pause. The existing standing measure
+counts this alongside loitering. Keeping the reason on the activity lets
+the person leave early when the air falls below their upper comfort limit,
+even on a policy that keeps no active intention. Otherwise it lasts up
+to 90 minutes. CoolingOff follows TakingCover in Stay. All earlier IDs
+are retained. No Purpose variant or new save field is needed.
+
+Starting with World::opening_world on 82438f00 and the change at
+34b39227, step one simulated year (480 hours) per seed, calling
+AliveTally::observe_hour after each hour. Read work_share and
+standing_share from the final report as percentages of waking hours.
+
+|Seed|Work before|Work after|Standing before|Standing after|
+|---|---:|---:|---:|---:|
+|1|14.658%|14.533%|41.928%|45.733%|
+|2|13.591%|13.159%|41.002%|41.294%|
+|3|16.667%|16.667%|37.456%|37.456%|
+|4|12.548%|12.548%|42.092%|42.092%|
+
+The largest work loss was 0.433 percentage points. Standing rose 3.805
+points on seed 1. The whole year's difference includes later decisions,
+so it cannot all be assigned to time spent cooling. Seeds 3 and 4 had
+identical final digests, with no sampled residents both holding Hot and
+over the threshold. Seeds 1 and 2 diverged. No goldens changed.
+
 ## 2026-12-15 — Timed stops after a walk (#465, #459)
 
 The goal still selects the same tile and duration. New walks carry a
@@ -938,3 +971,26 @@ not written while empty). A save from before loads with both absent. `tools/ci_d
 | seed 3 day 3 | `06b3a9df348ca2092f63f2c9229692410de3451f62c1ac41c254eac4be78dd26` | `5c890cfaa92970dc77249faed97a8bd406b026ce039f66d4eaf92aa097ed304b` |
 | seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
 | seed 7 day 3 | `b2d2eb1aa153648ed760fc8916ef3057f1d7baac792dddc2b61bb5b51c04b4f0` | `d14d31dc25d16989f2307511267a528e22a4206c24632c277ba44499e8210332` |
+
+## 2026-12-18 — Storyteller tension remembers untimely losses (OST-112, #29)
+
+`Storyteller.tension` now updates at the 04:30 read from the last day's new
+hardships, untimely deaths of community people and worst fate stage, and
+`Storyteller.deaths_today` keeps deaths that happen between a read and a save
+(`#[serde(default)]`, not written while zero). Nothing reads `tension` yet, so
+no decision changes and no random draws are added.
+
+A world with no untimely deaths, no new hardships and thriving communities
+encodes as before: `tools/ci_digests.py` on `main` (`3bc967b5`) and on this
+branch match at every checkpoint, because seeds 3 and 7 have no losses or
+hardships in their first three days. Once a community suffers untimely deaths,
+`tension` rises above zero (0.69 at the next read after three deaths) and is
+saved from then on; `tests/storyteller.rs::pending_losses_survive_a_reload_and_old_saves_default`
+covers a save taken between a death and the next read.
+
+| run | main `3bc967b5` | this branch |
+|---|---|---|
+| seed 3 tick 0 | `eb46de5bf43a663b01f7cc242fe2b6e5a4dd317597c29b10cbfe87c3540ef183` | unchanged |
+| seed 3 day 3 | `92609f60d28f16b060ea75c29fe3cd96b718ab4c87922c89ed38d74544f9bd8b` | unchanged |
+| seed 7 tick 0 | `8137404386cc0f3f99d55e1bf8edaadfd4a34dbb3d1105e30ae043346737cee5` | unchanged |
+| seed 7 day 3 | `0661baee630bc3a8ff6ff979073f74a4d83bdafb2160de12d41492e2ec1c8580` | unchanged |

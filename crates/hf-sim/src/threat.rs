@@ -102,9 +102,29 @@ pub fn heard_of(w: &World, home: TilePos) -> Vec<(crate::ids::ItemId, TilePos)> 
         })
         .filter_map(|it| match it.place {
             ItemPlace::Ground(p) if p.dist(home) <= 30 => Some((it.id, p)),
+            // A figure stays in its maker's hands (OST-385) and is no less renowned for it: the
+            // telling puts it where they stand.
+            ItemPlace::Held(_) => holder_pos(w, it)
+                .filter(|p| p.dist(home) <= 30)
+                .map(|p| (it.id, p)),
             _ => None,
         })
         .collect()
+}
+
+/// Where a figure held by one of the valley's own is now: their tile. Only figures (a fey
+/// mood's work, kept by its maker); anything else in someone's hands is theirs and not heard of.
+pub fn holder_pos(w: &World, it: &crate::items::Item) -> Option<TilePos> {
+    let ItemPlace::Held(h) = it.place else {
+        return None;
+    };
+    if it.kind != crate::items::ItemKind::Figurine {
+        return None;
+    }
+    w.agents
+        .iter()
+        .find(|a| a.id == h && a.alive && a.community.is_some() && !a.leaving)
+        .map(|a| a.pos)
 }
 
 /// How far a thing's fame has travelled, 0 to 1: its name, being spoken of, its deeds and its
@@ -1134,10 +1154,11 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         // Not carrying yet: at the food, take up to four. A treasure they came for is looked
         // for where the telling put it; if it is not there, they do not know where it is.
         if let Some(&(_, told)) = band.heard.iter().find(|h| h.0 == item) {
-            let there = w
-                .items
-                .iter()
-                .any(|it| it.id == item && it.place == ItemPlace::Ground(told));
+            // A figure in someone's hands is looked for on them, wherever they have gone.
+            let there = w.items.iter().any(|it| {
+                it.id == item
+                    && (it.place == ItemPlace::Ground(told) || holder_pos(w, it).is_some())
+            });
             if !there {
                 if w.agents[i].pos.dist(told) <= 1 {
                     w.bands[k].heard.retain(|h| h.0 != item);
@@ -1153,12 +1174,26 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         let target = w.items.iter().position(|it| it.id == item);
         if let Some(ti) = target {
             {
-                let ItemPlace::Ground(p) = w.items[ti].place else {
+                let held_by = match w.items[ti].place {
+                    ItemPlace::Held(h) => Some(h),
+                    _ => None,
+                };
+                let Some(p) = (match w.items[ti].place {
+                    ItemPlace::Ground(p) => Some(p),
+                    ItemPlace::Held(_) => holder_pos(w, &w.items[ti]),
+                    _ => None,
+                }) else {
                     continue;
                 };
                 if w.agents[i].pos.dist(p) <= 1 {
                     let take = w.items[ti].count.min(4);
                     if take == w.items[ti].count {
+                        // Taken from the hands that held it, who feel the loss.
+                        if let (Some(h), Some(s)) = (held_by, w.items[ti].story.clone()) {
+                            if let Some(hi) = idx(w, h) {
+                                crate::legend::lost_treasure(w, hi, &s);
+                            }
+                        }
                         w.items[ti].place = ItemPlace::Carried(r);
                         w.bands[k].heard.retain(|h| h.0 != item);
                     } else {
@@ -1251,12 +1286,19 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         .heard
         .iter()
         .copied()
-        .filter(|(id, p)| {
+        .filter(|(id, told)| {
+            // A figure in someone's hands is where they are now, not where the telling had them.
+            let p = w
+                .items
+                .iter()
+                .find(|it| it.id == *id)
+                .and_then(|it| holder_pos(w, it))
+                .unwrap_or(*told);
             !open
                 && !going_for.contains(id)
                 && free(w, *id)
-                && !crate::systems::settlement::in_shelter(w, *p)
-                && (!night || !crate::systems::settlement::in_walls(w, *p))
+                && !crate::systems::settlement::in_shelter(w, p)
+                && (!night || !crate::systems::settlement::in_walls(w, p))
         })
         .collect();
     let food: Vec<(crate::ids::ItemId, TilePos)> = w.bands[k]

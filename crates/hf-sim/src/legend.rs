@@ -52,12 +52,24 @@ pub struct Story {
     /// What someone could learn by studying it (C13), if anything.
     #[serde(default)]
     pub teaches: Option<crate::mind::techniques::Technique>,
+    /// The tick a living keeper's treasure was last laid on the ground (`set_down`), so the
+    /// haul ban on it (`kept_treasure`) can lapse. 0 for anything never laid down by a keeper,
+    /// and for saves that predate it: the ban then counts from the keeper's taking it up.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub set_down: u64,
     /// A weapon's blows struck at strangers, armour's blows taken (C33).
     #[serde(default)]
     pub fights: u32,
     /// Game a weapon brought down (C33).
     #[serde(default)]
     pub hunts: u32,
+    /// Repairs belong to the object across owners. They do not earn legendary deeds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub repairs: Vec<(u64, AgentId, String)>,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 /// Kinds that get a story.
@@ -306,6 +318,120 @@ pub fn take_up(w: &mut World, i: usize, id: ItemId) {
     w.agents[i].tool = Some(id);
 }
 
+/// OST-387: whose treasure a thing is: its last keeper, when it is dear to them (cherished by
+/// their own use, or a keepsake of someone before them). None for anything else.
+pub fn treasure_of(it: &crate::items::Item) -> Option<AgentId> {
+    let s = it.story.as_ref()?;
+    if !(s.cherished || s.keepsake_of.is_some()) {
+        return None;
+    }
+    s.owners.last().map(|o| o.0)
+}
+
+/// How many days a living keeper's treasure lying on the ground is held back from haulers
+/// before it goes to the store like any stock (D169): long enough to be fetched in a day or two
+/// of ordinary pressing needs, short enough that a thing nobody goes back for is not shelved
+/// forever.
+pub const TREASURE_HOLD_DAYS: u64 = 3;
+
+/// What a keeper goes back for, and so what the haul ban covers: a tool, a jewel or a figure.
+/// Clothes left to someone are put on from where they lie (OST-383, life.rs), so they are
+/// neither fetched nor held back.
+pub fn treasure_kind(k: ItemKind) -> bool {
+    matches!(k, ItemKind::Tool | ItemKind::Jewel | ItemKind::Figurine)
+}
+
+/// OST-387: whether `a` could take their treasure `it` back from where it lies, but for
+/// distance: it lies on the ground, is theirs, is of a kind they fetch, and, for a tool, their
+/// hand is empty.
+pub fn fetchable(a: &crate::agents::Agent, it: &crate::items::Item) -> bool {
+    matches!(it.place, ItemPlace::Ground(_))
+        && treasure_of(it) == Some(a.id)
+        && match it.kind {
+            ItemKind::Tool => a.tool.is_none(),
+            ItemKind::Jewel | ItemKind::Figurine => true,
+            _ => false,
+        }
+}
+
+/// When a keeper's treasure was last laid on the ground, or failing that when they took it up:
+/// the start of its haul ban.
+fn held_back_since(it: &crate::items::Item) -> u64 {
+    let Some(s) = it.story.as_ref() else {
+        return 0;
+    };
+    if s.set_down > 0 {
+        s.set_down
+    } else {
+        s.owners.last().map_or(0, |o| o.2)
+    }
+}
+
+/// OST-387: a treasure lying on the ground that its living keeper can go back for is theirs to
+/// fetch: haulers (and anyone else taking a tool from the ground) leave it where it lies.
+/// That holds only for what `fetchable` says they can take back, within `FETCH_RANGE` of where
+/// they stand and known to them, and only for `TREASURE_HOLD_DAYS` after it was laid down:
+/// a tool when their hand is full, a treasure of clothes, one lying far off or one nobody goes
+/// back for goes to the store like anything else, as does the treasure of the dead, an exile
+/// or one who has left. A keeper off on a trip and coming back keeps it held back for the same
+/// days.
+pub fn kept_treasure(w: &World, it: &crate::items::Item) -> bool {
+    let Some(k) = treasure_of(it) else {
+        return false;
+    };
+    if !matches!(it.place, ItemPlace::Ground(_)) {
+        return false;
+    }
+    if !treasure_kind(it.kind)
+        || w.meta.tick.saturating_sub(held_back_since(it))
+            >= TREASURE_HOLD_DAYS * crate::time::TICKS_PER_DAY
+    {
+        return false;
+    }
+    if w.overworld
+        .away
+        .iter()
+        .any(|a| a.id == k && a.alive && a.community.is_some())
+    {
+        return true;
+    }
+    w.agents.iter().any(|a| {
+        if !(a.id == k && a.alive && !a.leaving && a.community.is_some() && fetchable(a, it)) {
+            return false;
+        }
+        // Where they last saw it, as `decide::fetch_treasure` has it: in range and walkable.
+        let Some(seen) = a.knowledge.get(crate::mind::knowledge::Known::Item(it.id)) else {
+            return false;
+        };
+        a.pos.dist(seen.pos) <= crate::systems::decide::FETCH_RANGE
+            && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, seen.pos))
+    })
+}
+
+/// OST-387: agent `i` takes back their treasure `id` lying beside them (`fetchable`). True when
+/// it is in their hand.
+pub fn fetch(w: &mut World, i: usize, id: ItemId) -> bool {
+    let here = w.agents[i].pos;
+    let Some(it) = w.items.iter().find(|it| it.id == id) else {
+        return false;
+    };
+    let beside = matches!(it.place, ItemPlace::Ground(p) if p.dist(here) <= 1);
+    if !beside || !fetchable(&w.agents[i], it) {
+        return false;
+    }
+    let (kind, quality) = (it.kind, it.quality);
+    let wear = it.story.as_ref().map_or(1.0, |s| s.wear);
+    let who = w.agents[i].id;
+    if kind == ItemKind::Tool {
+        take_up(w, i, id);
+        w.agents[i].tool_quality = quality.max(0.05);
+        w.agents[i].tool_wear = wear;
+    } else if let Some(it) = w.items.iter_mut().find(|it| it.id == id) {
+        it.place = ItemPlace::Held(who);
+    }
+    true
+}
+
 /// OST-386: losing something dear weighs by whose it was. A keepsake of someone passed on
 /// weighs most (and wakes grief for them if they are dead), then a gift, then one's own
 /// fine work, then any other cherished thing.
@@ -485,6 +611,34 @@ pub fn used(w: &mut World, i: usize, kind: crate::work::DesignationKind) {
     }
 }
 
+/// Check the held item itself. A cached wear value cannot identify the object.
+pub(crate) fn can_mend(w: &World, a: &crate::agents::Agent, id: ItemId) -> bool {
+    a.tool == Some(id)
+        && w.items.iter().any(|it| {
+            it.id == id
+                && it.kind == ItemKind::Tool
+                && it.place == ItemPlace::Held(a.id)
+                && it
+                    .story
+                    .as_ref()
+                    .is_some_and(|s| s.wear > 0. && s.wear < 0.35 && s.repairs.len() < 3)
+        })
+}
+pub(crate) fn mend(w: &mut World, i: usize, id: ItemId) {
+    let a = &mut w.agents[i];
+    let Some(s) = w
+        .items
+        .iter_mut()
+        .find(|it| it.id == id)
+        .and_then(|it| it.story.as_mut())
+    else {
+        return;
+    };
+    s.wear = (s.wear + 0.4).min(0.9);
+    s.repairs.push((w.meta.tick, a.id, a.name.clone()));
+    a.tool_wear = s.wear;
+}
+
 /// The tool in agent `i`'s hand wears by `by`; returns false if it broke.
 pub fn wear(w: &mut World, i: usize, by: f32) -> bool {
     let Some(id) = w.agents[i].tool else {
@@ -555,7 +709,13 @@ fn history(w: &World, _k: &ItemKind, s: &Story) -> String {
         Some(_) => format!("{} made it in {}", s.maker_name, when(w, s.made)),
         None => String::new(),
     };
-    let deeds: Vec<&str> = s.deeds.iter().map(|d| d.1.as_str()).collect();
+    let mut deeds: Vec<&str> = s.deeds.iter().map(|d| d.1.as_str()).collect();
+    let repairs: Vec<_> = s
+        .repairs
+        .iter()
+        .map(|(tick, _, name)| format!("was mended by {name} in {}", when(w, *tick)))
+        .collect();
+    deeds.extend(repairs.iter().map(String::as_str));
     let did = match deeds.len() {
         0 => String::new(),
         1 => format!("it {}", deeds[0]),
@@ -703,8 +863,12 @@ pub fn step(w: &mut World) {
                 // Whatever the heir held goes back on the ground beside them.
                 if let Some(old) = w.agents[hi].tool.take() {
                     let hp = w.agents[hi].pos;
+                    let tick = w.meta.tick;
                     if let Some(it) = w.items.iter_mut().find(|it| it.id == old) {
                         it.place = ItemPlace::Ground(hp);
+                        if let Some(s) = it.story.as_mut() {
+                            s.set_down = tick;
+                        }
                     }
                 }
                 if let Some(s) = w

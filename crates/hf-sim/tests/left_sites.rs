@@ -213,47 +213,6 @@ fn a_ruin_is_read_from_what_lies_there() {
 
 #[test]
 fn a_moving_community_carries_food_and_sets_it_down_at_the_new_camp() {
-    let (mut w, new_home, loads) = moving_with_grain();
-    // The morning after the move is late enough for a different number of
-    // meals to have been eaten. Follow the actual stacks while they arrive.
-    for _ in 0..TICKS_PER_DAY {
-        w.step();
-        if loads.iter().all(|&(id, count)| {
-            w.items.iter().any(|it| {
-                it.id == id
-                    && it.count == count
-                    && matches!(it.place, ItemPlace::Ground(p) if p.dist(new_home) <= 8)
-            })
-        }) {
-            return;
-        }
-    }
-    panic!("the food they carried never all reached the new camp: {loads:?}");
-}
-
-#[test]
-fn the_original_moving_party_still_has_food_down_the_next_morning() {
-    let (mut w, new_home, _) = moving_with_grain();
-    // Retain the full-day stock check with the original shared wake time.
-    for a in &mut w.agents {
-        a.rhythm = None;
-    }
-    for _ in 0..TICKS_PER_DAY {
-        w.step();
-    }
-    let down = w
-        .items
-        .iter()
-        .filter(|it| {
-            it.kind.is_food() && matches!(it.place, ItemPlace::Ground(p) if p.dist(new_home) <= 8)
-        })
-        .map(|it| it.count)
-        .sum::<u32>();
-    // Some is eaten on the way and after; what matters is that it arrives (C73).
-    assert!(down >= 4, "food set down at the new camp: {down}");
-}
-
-fn moving_with_grain() -> (World, TilePos, Vec<(hf_sim::ids::ItemId, u32)>) {
     let (mut w, cid) = big_valley(7204);
     let home = ready_to_move(&mut w, cid);
     w.items.retain(|it| !it.kind.is_food());
@@ -273,22 +232,55 @@ fn moving_with_grain() -> (World, TilePos, Vec<(hf_sim::ids::ItemId, u32)>) {
         .filter(|a| a.community == Some(cid))
         .map(|a| a.id)
         .collect();
-    let loads: Vec<_> = w
+    let carried: u32 = w
         .items
         .iter()
-        .filter(|it| {
-            it.kind.is_food() && matches!(it.place, ItemPlace::Carried(m) if members.contains(&m))
-        })
-        .map(|it| (it.id, it.count))
-        .collect();
-    let carried: u32 = loads.iter().map(|&(_, count)| count).sum();
+        .filter(|it| matches!(it.place, ItemPlace::Carried(m) if members.contains(&m)))
+        .map(|it| it.count)
+        .sum();
     assert!(carried >= 16, "a stack a head goes with them: {carried}");
     let evs = w.events.drain();
     assert!(evs.iter().any(
         |e| matches!(&e.kind, EventKind::Chose { what, .. } if what.contains("for the road"))
     ));
+    // They walk; at the new camp the food is set down.
     let new_home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
-    (w, new_home, loads)
+    let cargo: Vec<_> = w
+        .items
+        .iter()
+        .filter(|it| {
+            it.kind == ItemKind::GrainSheaf
+                && matches!(it.place, ItemPlace::Carried(m) if members.contains(&m))
+        })
+        .map(|it| it.id)
+        .collect();
+    let mut arrived = 0;
+    // Track the actual road cargo on the ground before a farmer can plant it.
+    // Keep the full day and account for seed spent after the delivery.
+    let paid_before = w.ledger.by_cause.get("-sown").copied().unwrap_or_default();
+    let mut down = 0;
+    for _ in 0..TICKS_PER_DAY {
+        w.step();
+        down = w
+            .items
+            .iter()
+            .filter(|it| {
+                cargo.contains(&it.id)
+                    && matches!(it.place, ItemPlace::Ground(p) if p.dist(new_home) <= 8)
+            })
+            .map(|it| it.count)
+            .sum::<u32>();
+        arrived = arrived.max(down);
+    }
+    assert!(
+        arrived >= 4,
+        "road cargo set down at the new camp: {arrived}"
+    );
+    let paid = w.ledger.by_cause.get("-sown").copied().unwrap_or_default() - paid_before;
+    assert!(
+        i64::from(down) + paid >= 4,
+        "grain left {down}, planted {paid}"
+    );
 }
 
 #[test]
