@@ -3342,13 +3342,15 @@ Story engine. In RimWorld, points set the size of a raid, not only its timing. A
 
 ### OST-123 · The sim never notes when a crisis is over, so nothing can give the valley a breather after one
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1595](https://github.com/danhicks96/ostrog-public-ci/pull/1595)
 
 Story engine. This is the anchor for every recovery rule in OST-122. Tracking issue: [#40](https://github.com/danhicks96/ostrog-public-ci/issues/40).
 
 **Depends on:** OST-111
 
 **Acceptance:** Test `crates/hf-sim/tests/storyteller.rs::a_crisis_end_is_recorded`: a staged band leaves having taken 6 portions, and `last_crisis_end` equals that tick. A band that leaves having taken nothing and lost nobody does not move it. Done when that test passes.
+
+**Verification:** #1595 merged in train 6 (#1601, `9ebc40bc`), with its repair #1637 (a siege over counts, guests do not) in train 7 (#1641, `217a612f`). `storyteller.rs::a_crisis_end_is_recorded` passes on main, with `guests_end_no_crisis_but_a_siege_over_does` beside it.
 
 ### OST-124 · Nineteen bands in ninety-five days after the first exodus: no band should come inside a recovery window
 
