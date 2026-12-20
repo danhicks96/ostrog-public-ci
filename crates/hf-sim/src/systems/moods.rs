@@ -351,8 +351,10 @@ pub fn fulfilled(w: &mut World, i: usize, item: crate::ids::ItemId) {
         }
     }
     // OST-385: a figure of a remembered person stays with its maker, cherished, not in the
-    // store like any stock. Kin who died here keep their id with it too. (Fey recipes make
-    // figures and blades only; a blade lies where it was made for the arms system.)
+    // store like any stock. Whose figure it is lies in its origin line and the mood's `of_agent`;
+    // it is no keepsake left to its maker (`keepsake_of` is what a dead keeper passed on), so it
+    // is not told as an heirloom of the one it shows. (Fey recipes make figures and blades only;
+    // a blade lies where it was made for the arms system.)
     if !f.of.is_empty() || kind == Some(ItemKind::Figurine) {
         let name = w.agents[i].name.clone();
         let mut cherish = None;
@@ -369,11 +371,6 @@ pub fn fulfilled(w: &mut World, i: usize, item: crate::ids::ItemId) {
                         what: crate::legend::noun(it.kind, it.material),
                         name: s.name.clone(),
                     });
-                }
-                if s.keepsake_of.is_none() {
-                    if let Some(pid) = f.of_agent {
-                        s.keepsake_of = Some((pid, f.of.clone()));
-                    }
                 }
             }
         }

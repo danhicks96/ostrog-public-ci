@@ -760,6 +760,62 @@ fn raiders_seek_a_renowned_piece_they_have_heard_of() {
     assert!(went, "they come for the Antler Crown");
 }
 
+/// OST-385 (#281): a figure made in a fey mood stays in its maker's hands, cherished. Held, it is
+/// still the valley's renowned thing (D34): word of it reaches a band and they come for it where
+/// its maker was when the telling was made, and carry it off if its maker is still there.
+#[test]
+fn raiders_come_for_a_renowned_figure_held_by_its_maker() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    let camp = TilePos::new(8, 8, 2);
+    let mut w = camped_band(17305, camp);
+    let home = w.communities[0].home;
+    let maker = w
+        .agents
+        .iter()
+        .position(|a| a.band.is_none() && a.community.is_some())
+        .expect("a settler");
+    let (mid, at) = (w.agents[maker].id, home.offset(6, 6, 0));
+    w.agents[maker].pos = at;
+    let figure = storied(&mut w, ItemKind::Figurine, at, "the Mourner");
+    {
+        let it = w.items.iter_mut().find(|it| it.id == figure).unwrap();
+        it.place = ItemPlace::Held(mid);
+        let s = it.story.as_mut().unwrap();
+        s.cherished = true;
+        s.owners.push((mid, "the maker".into(), 0));
+    }
+    let heard = hf_sim::threat::heard_of(&w, home);
+    assert!(
+        heard.contains(&(figure, at)),
+        "a figure in its maker's hands is still spoken of, where its maker stands: {heard:?}"
+    );
+    w.bands[0].heard = heard;
+    let mut went = false;
+    for _ in 0..TICKS_PER_HOUR * 12 {
+        w.step();
+        went |= targets(&w).contains(&figure);
+        if w.items.iter().find(|it| it.id == figure).unwrap().place != ItemPlace::Held(mid) {
+            break;
+        }
+    }
+    assert!(went, "they come for the Mourner");
+    // The maker is awake where the raiders find them, so the raid may be caught and the figure
+    // dropped at their feet; but it was taken from their hands, and they felt it go.
+    assert_ne!(
+        w.items.iter().find(|it| it.id == figure).unwrap().place,
+        ItemPlace::Held(mid),
+        "taken from the hands that held it"
+    );
+    assert!(
+        w.agents[maker]
+            .thoughts
+            .list
+            .iter()
+            .any(|t| t.kind == hf_sim::mind::ThoughtKind::LostTreasure),
+        "its maker feels the loss"
+    );
+}
+
 #[test]
 fn a_treasure_moved_from_where_its_story_says_is_not_found() {
     // #173: they know a treasure by its telling, not by where it is now.
