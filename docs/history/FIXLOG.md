@@ -1,5 +1,31 @@
 # Fix log
 
+## 2026-12-20 — A break from pain does not end in leaving for someone who needs care (OST-477, #197, D179)
+
+- Symptom: with the bands of D178 a person with a wound gone bad broke in great pain
+  as "walking out" and left the valley, on seed 7's arrival week (Ulasin, wound rot 0.47
+  rising to 0.63, pain 0.55 to 0.61; `Broke "walking out"` on day 3, `Left` 300 ticks
+  later). On main the same person broke later with a tantrum and died of the fever on
+  day 3.4: their end came sooner, and by leaving, not by the illness. A second person
+  in that week (Ormar) also left, with no pain (0.03 to 0.08) and five `Quarrel`
+  thoughts: a break "walking out because they were quarrelled", where main's was a
+  withdrawal a day later. That one is a changed path through quarrels, not pain, and
+  is not touched here.
+- Cause: the break kind is a weighted bag, and "walking out" is on it for anyone with
+  nobody close who has been here over a day. Pain breaks are about four times as common
+  with the bands (seeds 1 to 8, 30 days: 4 on main, 15 on the branch), so the bag was
+  drawn on by people in a state where a normal person goes to bed.
+- Fix: `strain::step` turns the "walking out" pick into a withdrawal for anyone for whom
+  `Body::needs_care` holds (a wound of 0.35 or more or gone bad, illness of 0.4 or more).
+  The roll is unchanged, so every other pick is the same as before. Guard test:
+  `strain::someone_who_needs_care_withdraws_instead_of_walking_out` takes one person
+  twice, well and with a wound gone bad, over 400 hours of the same rolls: on every roll
+  where the well one walks out the other withdraws, and the other never leaves.
+- The arrival test (`qa_1026`) reads the living only at its last check: a person who walked
+  out or died in the week is never pruned and still holds the shock they had when they
+  went. With the other fixes on main (#196) the pinned week no longer repeats Ulasin's
+  walk-out; it loses one person, Ulric, who walks out after quarrels with no pain.
+
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
 - Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
@@ -190,6 +216,36 @@ New test: two deaths held by the whole circle, four evenings at the hearth;
 one rest day stands, and none of the other proposals is left open. It showed
 the second rest day on the second evening before the change.
 
+## 2026-12-19 — Pain weighs by its band (OST-477, #197, D178)
+
+- Symptom: a shattered leg and a 0.3 cut gave the same half-day thought, so a
+  terrible wound weighed like a bruise, and treatment and tending never
+  eased what was felt.
+- Cause: `strain::step` added `Hurt` (-0.3 for half a day) when
+  `worst_wound() >= 0.3`: nothing under 0.3 was felt, nothing over it was felt
+  more, and a dressed, tended wound hurt as much as a raw one.
+- Fix: the hourly pass reads what the wounds hurt, `Body::wound_pain`: the body's
+  one agreed pain (#1344) with treatment and tending counted as `Body::pain`
+  counts them (the same number choices read, `Agent::felt_pain`, OST-476), less
+  an illness (it has `Sick`, and counting it again weighed one hurt twice) and
+  less scars, lost parts and a bad back (they ache for good, and three scars
+  would have held `Hurt` over a person for the rest of their life). The bands:
+  `Hurt` (-0.3) from 0.15, `InPain` (-0.5, "in great pain") from 0.4, `Agony`
+  (-0.8, "in agony") from 0.7, each lasting half a day, and one held at a time:
+  a pass that holds one clears the other two (a hurt that eased from agony was
+  carried as agony and great pain together for up to half a day). `InPain` and `Agony` are appended to `ThoughtKind`
+  (save order kept; `tools/enum_order.py` passes). The `Hurt` that fights and
+  strikes add directly is untouched. Guard test:
+  `strain::agony_weighs_more_than_a_graze` (a 0.8 bone break carries `Agony`, a
+  0.3 muscle cut `Hurt`, a 0.55 cut `InPain`, a dressed and tended 0.3 cut
+  nothing; agony weighs below -0.7). Checks from the review, each failing on the
+  first version of the branch: `one_pain_band_is_held_at_a_time`,
+  `an_illness_is_sick_and_not_also_in_pain`, `old_harm_is_no_standing_pain_thought`,
+  `the_bands_read_the_pain_that_choices_read`.
+- This moves mood, and with it strain and breaks, for every wounded person, so
+  worlds with fights and injuries run differently from here. A wound of 0.3 on
+  skin (pain 0.18) is still felt; a 0.3 cut once dressed and tended is not.
+  The bands and weights are the ones the issue proposed.
 ## 2026-12-19 — Mirre turns a neighbour's luck in turn (OST-168, #83, D171)
 
 Mirre answered a neighbour's hunger or full stores on a 3-in-10 roll, with a harvest strength

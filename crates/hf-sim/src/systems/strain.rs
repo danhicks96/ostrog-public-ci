@@ -549,8 +549,32 @@ pub fn step(w: &mut World) {
         if a.needs.social < 0.2 && !a.activity.is_asleep() {
             a.thoughts.add(ThoughtKind::Lonely, tick, None);
         }
-        if a.body.worst_wound() >= 0.3 {
-            a.thoughts.add(ThoughtKind::Hurt, tick, None);
+        // OST-477: what the wounds hurt, in bands, so a bad injury weighs more than a graze: from
+        // 0.15 `Hurt`, from 0.4 `InPain`, from 0.7 `Agony`. It is the body's one agreed pain
+        // (#1344) with treatment and tending easing it, so a dressed and tended small cut is not
+        // felt at all, less what has thoughts of its own: an illness is `Sick` and not counted a
+        // second time here, and a scar or a bad back is not a pain that comes and goes, so it
+        // cannot hold a thought over someone for good. One pass holds one band: the other two
+        // are cleared, so a hurt that eases or worsens is not carried twice.
+        let pain = a.body.wound_pain(tick, a.tended_until);
+        let band = if pain >= 0.7 {
+            Some(ThoughtKind::Agony)
+        } else if pain >= 0.4 {
+            Some(ThoughtKind::InPain)
+        } else if pain >= 0.15 {
+            Some(ThoughtKind::Hurt)
+        } else {
+            None
+        };
+        if let Some(kind) = band {
+            a.thoughts.list.retain(|t| {
+                t.kind == kind
+                    || !matches!(
+                        t.kind,
+                        ThoughtKind::Hurt | ThoughtKind::InPain | ThoughtKind::Agony
+                    )
+            });
+            a.thoughts.add(kind, tick, None);
         }
         if a.body.ill() >= 0.3 {
             a.thoughts.add(ThoughtKind::Sick, tick, None);
@@ -725,6 +749,10 @@ pub fn step(w: &mut World) {
                 2 => Break::Wander,
                 3 => Break::Binge,
                 4 => Break::Daze,
+                // Someone who should be in a bed being looked after (illness from 0.4, a wound
+                // that needs tending or has gone bad) does not walk out of the valley when the
+                // bag lands on it: they withdraw, as a person in that state would (OST-477).
+                5 if a.body.needs_care() => Break::Withdraw,
                 5 => Break::WalkOut,
                 _ => Break::Firestart,
             }

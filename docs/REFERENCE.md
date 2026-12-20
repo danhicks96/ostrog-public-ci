@@ -1086,6 +1086,8 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Stench | a stench | -0.1 | 0.25 |
 | WadedCold | waded through cold water | -0.1 | 0.25 |
 | SplashedThrough | splashed through the ford | 0.1 | 0.25 |
+| InPain | in great pain | -0.5 | 0.5 |
+| Agony | in agony | -0.8 | 0.5 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -1611,14 +1613,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:324 | {} of its {} left |
 | body.rs:326 | {}% of its mass |
 | body.rs:328 | {} of {} segments |
-| body.rs:528 | , infected |
-| body.rs:540 | blood {}% |
-| body.rs:547 | {} set crooked |
-| body.rs:548 | {} lost |
-| body.rs:550 | {} replaced by {what} |
-| body.rs:559 | {} scar{} |
-| body.rs:561 | s |
-| body.rs:569 | sound |
+| body.rs:542 | , infected |
+| body.rs:554 | blood {}% |
+| body.rs:561 | {} set crooked |
+| body.rs:562 | {} lost |
+| body.rs:564 | {} replaced by {what} |
+| body.rs:573 | {} scar{} |
+| body.rs:575 | s |
+| body.rs:583 | sound |
 | building.rs:228 | lean-to struck |
 | building.rs:260 | with nothing left to hold it |
 | building.rs:262 | under the weight of the snow |
@@ -3311,18 +3313,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:101 | flee |
 | mind/problems.rs:102 | try something else |
 | mind/telling.rs:62 | a warning about {} |
-| mind/thoughts.rs:328 | quarrelled with {name} |
-| mind/thoughts.rs:329 | grieving for {name} |
-| mind/thoughts.rs:330 | saw {name} die |
-| mind/thoughts.rs:331 | saw {name} break down |
-| mind/thoughts.rs:332 | afraid of {name} |
-| mind/thoughts.rs:333 | angry with {name} |
-| mind/thoughts.rs:334 | glad of {name} |
-| mind/thoughts.rs:335 | in awe of {name} |
-| mind/thoughts.rs:336 | ashamed before {name} |
-| mind/thoughts.rs:337 | mourning {name} |
-| mind/thoughts.rs:338 | reminded of {name} |
-| mind/thoughts.rs:339 | missing {name} |
+| mind/thoughts.rs:337 | quarrelled with {name} |
+| mind/thoughts.rs:338 | grieving for {name} |
+| mind/thoughts.rs:339 | saw {name} die |
+| mind/thoughts.rs:340 | saw {name} break down |
+| mind/thoughts.rs:341 | afraid of {name} |
+| mind/thoughts.rs:342 | angry with {name} |
+| mind/thoughts.rs:343 | glad of {name} |
+| mind/thoughts.rs:344 | in awe of {name} |
+| mind/thoughts.rs:345 | ashamed before {name} |
+| mind/thoughts.rs:346 | mourning {name} |
+| mind/thoughts.rs:347 | reminded of {name} |
+| mind/thoughts.rs:348 | missing {name} |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |
@@ -4282,19 +4284,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/strain.rs:494 | cold |
 | systems/strain.rs:495 | loneliness |
 | systems/strain.rs:496 | discomfort |
-| systems/strain.rs:711 | hunger |
-| systems/strain.rs:749 | from {} |
-| systems/strain.rs:753 | because they were {} |
-| systems/strain.rs:757 | from {n} |
-| systems/strain.rs:836 | eaten in a binge |
-| systems/strain.rs:909 | set by {name} in a rage |
-| systems/strain.rs:1006 | wondered where {who} is |
-| systems/strain.rs:1007 | the rest of the party is not here |
-| systems/strain.rs:1030 | starting a fight |
-| systems/strain.rs:1079 | in a fight |
-| systems/strain.rs:1104 | in a fight |
-| systems/strain.rs:1174 | {}'s {} |
-| systems/strain.rs:1216 | breaking the {label} |
+| systems/strain.rs:735 | hunger |
+| systems/strain.rs:777 | from {} |
+| systems/strain.rs:781 | because they were {} |
+| systems/strain.rs:785 | from {n} |
+| systems/strain.rs:864 | eaten in a binge |
+| systems/strain.rs:937 | set by {name} in a rage |
+| systems/strain.rs:1034 | wondered where {who} is |
+| systems/strain.rs:1035 | the rest of the party is not here |
+| systems/strain.rs:1058 | starting a fight |
+| systems/strain.rs:1107 | in a fight |
+| systems/strain.rs:1132 | in a fight |
+| systems/strain.rs:1202 | {}'s {} |
+| systems/strain.rs:1244 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
