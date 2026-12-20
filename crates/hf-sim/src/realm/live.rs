@@ -242,10 +242,64 @@ pub fn refugees(w: &mut World, rows: &[super::sites::RealmEvent]) {
     }
 }
 
+/// Whether the realm could settle a departure from the valley at all: it holds peoples and a map.
+fn realm_open(w: &World) -> bool {
+    !w.realm.peoples.is_empty() && w.realm.map_size != 0
+}
+
+/// Where a departure from the valley would settle: the folk to settle it and the free region
+/// nearest the valley's own (not one another pending departure has claimed). `None` when no
+/// free land is in reach.
+fn departure_spot(
+    w: &World,
+    map: &super::RealmMap,
+    species: crate::species::SpeciesId,
+) -> Option<(u32, usize)> {
+    let from = w.realm.reserved.iter().next().copied().unwrap_or(0);
+    let folk = w
+        .realm
+        .peoples
+        .iter()
+        .find(|p| p.species == species && !p.deep)
+        .or_else(|| w.realm.peoples.iter().find(|p| !p.deep))
+        .map(|p| p.id)?;
+    // Not a region another pending (not yet founded) departure has already claimed.
+    let taken: std::collections::BTreeSet<usize> =
+        w.realm.pending.iter().map(|p| p.region).collect();
+    let region = w.realm.spot(map, from, 12, 0.0, false, |j| {
+        map.land(j) && !taken.contains(&j)
+    })?;
+    Some((folk, region))
+}
+
+/// Whether a departure from the valley has anywhere to settle, asked before anyone is asked to
+/// go (`moving::consider`): the same finding as `reserve_settle_from_valley`, which it leaves
+/// unmade.
+pub fn settle_spot_free(w: &World, species: crate::species::SpeciesId) -> bool {
+    if !realm_open(w) {
+        return false;
+    }
+    let generated;
+    let map = match w.realm_map.as_ref() {
+        Some(m) => m,
+        None => {
+            generated = super::generate(
+                w.meta.seed,
+                &super::RealmParams {
+                    size: w.realm.map_size,
+                    ..Default::default()
+                },
+            );
+            &generated
+        }
+    };
+    departure_spot(w, map, species).is_some()
+}
+
 /// A community that left the valley settles out in the world (C60): a hamlet of its people in
 /// the nearest free land near the valley's region, recorded as the realm records a founding,
-/// and simulated from then on with the rest of the realm. The settlement's name, if a place was
-/// found.
+/// and simulated from then on with the rest of the realm.
+///
 /// A valley departure's destination, named and spotted at the choice (#1322), before anyone
 /// has walked anywhere; the site itself is founded only once the first leaver arrives
 /// (`settle_arrived`), so the realm holds who arrived, not who set out. Returns the pending
@@ -254,44 +308,27 @@ pub fn reserve_settle_from_valley(
     w: &mut World,
     species: crate::species::SpeciesId,
 ) -> Option<(u32, String)> {
-    if w.realm.peoples.is_empty() || w.realm.map_size == 0 {
+    if !realm_open(w) {
         return None;
     }
     let map = take_map(w);
-    let from = w.realm.reserved.iter().next().copied().unwrap_or(0);
-    let folk = w
-        .realm
-        .peoples
-        .iter()
-        .find(|p| p.species == species && !p.deep)
-        .or_else(|| w.realm.peoples.iter().find(|p| !p.deep))
-        .map(|p| p.id);
-    // Not a region another pending (not yet founded) departure has already claimed.
-    let taken: std::collections::BTreeSet<usize> =
-        w.realm.pending.iter().map(|p| p.region).collect();
-    let spot = w.realm.spot(&map, from, 12, 0.0, false, |j| {
-        map.land(j) && !taken.contains(&j)
+    let made = departure_spot(w, &map, species).map(|(folk, region)| {
+        let pid = w.realm.next_pending;
+        w.realm.next_pending += 1;
+        let name = w
+            .realm
+            .unique_name(folk, "site", 0x5E77_0000_0000 | pid as u64);
+        w.realm.pending.push(super::sites::PendingSettle {
+            id: pid,
+            folk,
+            region,
+            kind: super::sites::SiteKind::Hamlet,
+            name: name.clone(),
+            parent: None,
+            site: None,
+        });
+        (pid, name)
     });
-    let made = match (folk, spot) {
-        (Some(folk), Some(region)) => {
-            let pid = w.realm.next_pending;
-            w.realm.next_pending += 1;
-            let name = w
-                .realm
-                .unique_name(folk, "site", 0x5E77_0000_0000 | pid as u64);
-            w.realm.pending.push(super::sites::PendingSettle {
-                id: pid,
-                folk,
-                region,
-                kind: super::sites::SiteKind::Hamlet,
-                name: name.clone(),
-                parent: None,
-                site: None,
-            });
-            Some((pid, name))
-        }
-        _ => None,
-    };
     w.realm_map = Some(map);
     made
 }

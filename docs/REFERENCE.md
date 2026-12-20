@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4561 strings (click to open)</summary>
+<details><summary>4560 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3538,7 +3538,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/language.rs:50 | lang |
 | realm/language.rs:94 | word |
 | realm/language.rs:100 | {kind}:{n} |
-| realm/live.rs:281 | site |
+| realm/live.rs:320 | site |
 | realm/map.rs:35 | ocean |
 | realm/map.rs:36 | lake |
 | realm/map.rs:37 | ice |
@@ -4108,30 +4108,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:169 |  was  |
 | systems/moving.rs:209 | no water within a long walk of home, and the well they dug found none |
 | systems/moving.rs:212 | {}: {} hard things in two seasons |
-| systems/moving.rs:294 | to move camp to a better place in the region |
-| systems/moving.rs:296 | to leave the region |
-| systems/moving.rs:339 | went with {leader_name} |
-| systems/moving.rs:341 | thinks well of {leader_name} |
-| systems/moving.rs:343 | has had enough of this place |
-| systems/moving.rs:348 | stayed |
-| systems/moving.rs:350 | will not leave the graves of their own |
-| systems/moving.rs:352 | does not trust {leader_name} |
-| systems/moving.rs:354 | this is home |
-| systems/moving.rs:356 | saw no reason to go |
-| systems/moving.rs:514 | the world beyond |
-| systems/moving.rs:559 | four |
-| systems/moving.rs:560 | five |
-| systems/moving.rs:561 | six |
-| systems/moving.rs:562 | seven |
-| systems/moving.rs:563 | eight |
-| systems/moving.rs:564 | nine |
-| systems/moving.rs:565 | ten |
-| systems/moving.rs:595 | left the region for {to} |
-| systems/moving.rs:606 | #last |
-| systems/moving.rs:613 | died out |
-| systems/moving.rs:615 | died out ({d}) |
-| systems/moving.rs:647 | {}: they {how}. |
-| systems/moving.rs:650 |  /  |
+| systems/moving.rs:302 | to move camp to a better place in the region |
+| systems/moving.rs:304 | to leave the region |
+| systems/moving.rs:347 | went with {leader_name} |
+| systems/moving.rs:349 | thinks well of {leader_name} |
+| systems/moving.rs:351 | has had enough of this place |
+| systems/moving.rs:356 | stayed |
+| systems/moving.rs:358 | will not leave the graves of their own |
+| systems/moving.rs:360 | does not trust {leader_name} |
+| systems/moving.rs:362 | this is home |
+| systems/moving.rs:364 | saw no reason to go |
+| systems/moving.rs:566 | four |
+| systems/moving.rs:567 | five |
+| systems/moving.rs:568 | six |
+| systems/moving.rs:569 | seven |
+| systems/moving.rs:570 | eight |
+| systems/moving.rs:571 | nine |
+| systems/moving.rs:572 | ten |
+| systems/moving.rs:602 | left the region for {to} |
+| systems/moving.rs:613 | #last |
+| systems/moving.rs:620 | died out |
+| systems/moving.rs:622 | died out ({d}) |
+| systems/moving.rs:654 | {}: they {how}. |
+| systems/moving.rs:657 |  /  |
 | systems/perceive.rs:645 | item |
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |

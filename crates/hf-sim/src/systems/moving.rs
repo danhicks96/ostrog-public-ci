@@ -262,6 +262,14 @@ pub fn consider(w: &mut World, cid: CommunityId) {
     if to.is_none() && !w.overworld.sites.iter().any(|s| s.known_by.contains(&cid)) {
         return;
     }
+    // Nor with nowhere to settle there: a realm with no free land in reach takes nobody, and a
+    // party walking out to "the world beyond" was bound for no place at all.
+    if to.is_none() {
+        let species = w.agents[lead].people;
+        if !crate::realm::live::settle_spot_free(w, species) {
+            return;
+        }
+    }
     // The proposal answers the hardships it names (#208): the next one needs new ones. Before
     // this the same three raids drove three proposals twenty days apart, each tearing a party
     // off the community.
@@ -507,12 +515,11 @@ pub fn consider(w: &mut World, cid: CommunityId) {
             // them actually arrives (#1322: the realm should hold who arrived, not who set
             // out). The site is named and spotted now so the departure line can say where.
             let species = w.agents[lead].people;
-            let reserved = crate::realm::live::reserve_settle_from_valley(w, species);
-            let name = reserved
-                .as_ref()
-                .map(|s| s.1.clone())
-                .unwrap_or_else(|| "the world beyond".into());
-            let pending = reserved.map(|s| s.0);
+            let Some((pending, name)) = crate::realm::live::reserve_settle_from_valley(w, species)
+            else {
+                return;
+            };
+            let pending = Some(pending);
             // Only a community that went as one "left the region" (#210): a party of seven
             // leaving forty-one does not make the forty-one's ending a departure.
             if stay_grown <= 1 {
