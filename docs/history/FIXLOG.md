@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-20 — Note the tick a crisis ended (OST-123, part of #40)
+
+- Symptom: the storyteller kept a `last_crisis_end` field that nothing ever set, so a
+  recovery rule (OST-122) had no tick to count a breather from.
+- Fix: `storyteller::observe`, which already runs each tick after `moving::observe`, sets
+  `last_crisis_end` to the tick of a `BandLeft` event whose band took portions from the
+  stores or lost members. A band that came and left with nothing taken and nobody lost
+  moves nothing. The field was already in the record and in saves; nothing reads it yet,
+  so no behaviour changes and no decision row is needed. Guard test:
+  `storyteller::a_crisis_end_is_recorded` (six portions taken, nothing taken, members lost).
+
 ## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
 
 The daily read added a tenth of the worst community's fate stage to the
