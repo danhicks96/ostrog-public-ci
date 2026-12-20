@@ -29,8 +29,10 @@ pub const TENSION_PER_HARDSHIP: f32 = 0.08;
 /// Tension per member of a community who did not die of old age: three losses in a day add
 /// 0.45 before their hardships and the community's fate are counted.
 pub const TENSION_PER_DEATH: f32 = 0.15;
-/// Tension per stage of the worst community's fate (0 thriving to 3 collapsed, `fate.rs`),
-/// so a valley that is failing or collapsed stays on edge.
+/// The least tension per stage of the worst living community's fate (0 thriving to 3
+/// collapsed, `fate.rs`): a valley that is failing or collapsed never rests below it (D170).
+/// A floor, not a daily addition, so a long-failing valley sits at 0.1 to 0.3 until something
+/// happens to it rather than climbing to the top by itself.
 pub const TENSION_PER_FATE: f32 = 0.1;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -124,15 +126,24 @@ pub fn step(w: &mut World) {
         .flat_map(|c| &c.hardships)
         .filter(|(t, _, _)| *t > since_read)
         .count() as u32;
-    let max_fate = w.communities.iter().map(|c| c.fate).max().unwrap_or(0);
+    // Only a community that is still someone's: a dissolved one, or one with nobody left in it
+    // or on the road, keeps the fate it died with and weighs nothing.
+    let max_fate = w
+        .communities
+        .iter()
+        .filter(|c| crate::systems::culture::community_alive(w, c.id))
+        .map(|c| c.fate)
+        .max()
+        .unwrap_or(0);
     let s = &mut w.storyteller;
     s.wealth = wealth;
     s.grown = grown;
     s.days = days;
-    let rise = TENSION_PER_HARDSHIP * hardships as f32
-        + TENSION_PER_DEATH * s.deaths_today as f32
-        + TENSION_PER_FATE * f32::from(max_fate);
-    s.tension = (s.tension * TENSION_DECAY + rise).clamp(0.0, 1.0);
+    let rise = TENSION_PER_HARDSHIP * hardships as f32 + TENSION_PER_DEATH * s.deaths_today as f32;
+    let floor = TENSION_PER_FATE * f32::from(max_fate);
+    s.tension = (s.tension * TENSION_DECAY + rise)
+        .clamp(0.0, 1.0)
+        .max(floor);
     s.deaths_today = 0;
 }
 

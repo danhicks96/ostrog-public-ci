@@ -490,6 +490,8 @@ fn alone_with_the_crawler(seed: u64, lamp: bool) -> Option<Vec<bool>> {
     }
     if lamp {
         let sid = w.alloc_structure_id();
+        // Start the lit control with one piece already loaded (D142).
+        w.lamp_ticks.insert(sid, 6 * TICKS_PER_HOUR);
         w.structures.push(hf_sim::structures::Structure {
             id: sid,
             kind: hf_sim::structures::StructureKind::Lamp,
@@ -619,6 +621,8 @@ fn alone_with_the_blind_bear(seed: u64, lamp: bool) -> Option<Vec<bool>> {
     let who = w.spawn_agent(Species::Person, at);
     if lamp {
         let sid = w.alloc_structure_id();
+        // Start the lit control with one piece already loaded (D142).
+        w.lamp_ticks.insert(sid, 6 * TICKS_PER_HOUR);
         w.structures.push(hf_sim::structures::Structure {
             id: sid,
             kind: hf_sim::structures::StructureKind::Lamp,
@@ -782,6 +786,8 @@ fn the_dark_below_is_felt_and_a_lamp_lifts_it() {
         .iter()
         .any(|t| t.kind == hf_sim::mind::ThoughtKind::Dark));
     let sid = w.alloc_structure_id();
+    // Start the lit control with one piece already loaded (D142).
+    w.lamp_ticks.insert(sid, 6 * TICKS_PER_HOUR);
     w.structures.push(hf_sim::structures::Structure {
         id: sid,
         kind: hf_sim::structures::StructureKind::Lamp,

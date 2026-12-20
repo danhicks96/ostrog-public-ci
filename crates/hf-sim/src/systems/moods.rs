@@ -29,6 +29,10 @@ pub struct Fey {
     pub about: String,
     /// Whose figure it is, for a figure ("Ada"), or "".
     pub of: String,
+    /// The remembered person's id, when they were one of the valley's own (kin who died
+    /// here); a name from a recorded past before the portal has no id to give.
+    #[serde(default)]
+    pub of_agent: Option<AgentId>,
     pub work: DesignationId,
 }
 
@@ -37,9 +41,10 @@ pub const FEY_DAYS: u64 = 10;
 /// Chance a day that someone with a cause is taken.
 const CHANCE: f64 = 1.0 / 240.0;
 
-/// What could take agent `i`: the record's id, the words, whose figure (if a loss), and
-/// whether it is the smith's craft (a blade) rather than a figure.
-fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, bool)> {
+/// What could take agent `i`: the record's id, the words, whose figure (if a loss), their id
+/// when they were one of the valley's own, and whether it is the smith's craft (a blade)
+/// rather than a figure.
+fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, Option<AgentId>, bool)> {
     use crate::past::Formative as F;
     let a = &w.agents[i];
     let mut out = Vec::new();
@@ -49,24 +54,28 @@ fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, bool)> {
                 eid,
                 format!("as {master}, {craft}, taught them"),
                 String::new(),
+                None,
                 craft.contains("smith"),
             )),
             F::ChildDied { child } => out.push((
                 eid,
                 format!("remembering {child}, their child"),
                 child,
+                None,
                 false,
             )),
             F::SiblingDied { sibling, cause } => out.push((
                 eid,
                 format!("remembering {sibling}, who died of {cause}"),
                 sibling,
+                None,
                 false,
             )),
             F::ParentDied { parent, cause } => out.push((
                 eid,
                 format!("remembering {parent}, who died of {cause}"),
                 parent,
+                None,
                 false,
             )),
             _ => {}
@@ -94,6 +103,7 @@ fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, bool)> {
                     *id,
                     format!("remembering {name}, who died of {cause}"),
                     name,
+                    Some(*agent),
                     false,
                 ));
             }
@@ -283,7 +293,7 @@ pub fn take(w: &mut World, i: usize, pick: usize) -> bool {
     if causes.is_empty() {
         return false;
     }
-    let (cause, about, of, blade) = causes[pick % causes.len()].clone();
+    let (cause, about, of, of_agent, blade) = causes[pick % causes.len()].clone();
     let Some(home) = w.communities.iter().find(|c| c.id == cid).map(|c| c.home) else {
         return false;
     };
@@ -304,6 +314,7 @@ pub fn take(w: &mut World, i: usize, pick: usize) -> bool {
         cause,
         about: about.clone(),
         of,
+        of_agent,
         work,
     });
     let pos = w.agents[i].pos;
@@ -326,6 +337,9 @@ pub fn fulfilled(w: &mut World, i: usize, item: crate::ids::ItemId) {
     let Some(f) = w.agents[i].fey.take() else {
         return;
     };
+    let tick = w.meta.tick;
+    let who = w.agents[i].id;
+    let kind = w.items.iter().find(|it| it.id == item).map(|it| it.kind);
     if let Some(it) = w.items.iter_mut().find(|it| it.id == item) {
         it.quality = 1.0;
         if let Some(s) = it.story.as_mut() {
@@ -336,7 +350,35 @@ pub fn fulfilled(w: &mut World, i: usize, item: crate::ids::ItemId) {
             };
         }
     }
-    let tick = w.meta.tick;
+    // OST-385: a figure of a remembered person stays with its maker, cherished, not in the
+    // store like any stock. Whose figure it is lies in its origin line and the mood's `of_agent`;
+    // it is no keepsake left to its maker (`keepsake_of` is what a dead keeper passed on), so it
+    // is not told as an heirloom of the one it shows. (Fey recipes make figures and blades only;
+    // a blade lies where it was made for the arms system.)
+    if !f.of.is_empty() || kind == Some(ItemKind::Figurine) {
+        let name = w.agents[i].name.clone();
+        let mut cherish = None;
+        if let Some(it) = w.items.iter_mut().find(|it| it.id == item) {
+            it.place = ItemPlace::Held(who);
+            if let Some(s) = it.story.as_mut() {
+                if s.owners.last().map(|o| o.0) != Some(who) {
+                    s.owners.push((who, name, tick));
+                }
+                if !s.cherished {
+                    s.cherished = true;
+                    cherish = Some(EventKind::Cherished {
+                        agent: who,
+                        what: crate::legend::noun(it.kind, it.material),
+                        name: s.name.clone(),
+                    });
+                }
+            }
+        }
+        if let Some(k) = cherish {
+            let at = w.agents[i].pos;
+            w.events.push(tick, Some(at), Severity::Notable, k);
+        }
+    }
     w.agents[i]
         .thoughts
         .add(crate::mind::ThoughtKind::Masterwork, tick, None);
