@@ -133,6 +133,20 @@
   stamped case failed and the unstamped control passed) and
   `a_stamp_from_an_earlier_keeper_is_not_the_new_keepers_clock` (the clock from the keeper's
   taking it up; a later laying down by them restarts it).
+## 2026-12-20 — A survivor's Legends page still links the partner who died (OST-145, #62)
+
+- Symptom (from review of #62): the person page listed only the current partner, so once a
+  death had unpaired a couple the survivor's page had no link to the deceased; the page for the
+  dead alone was not reachable through kin.
+- Cause: `view::legends::person_page` built its kin section from `Agent::partner`, which a death
+  clears for the survivor (`World::unpair`) while recording the pairing in `Agent::former`.
+- Fix: the kin section gains a "Former partner" row (several: "Former partners", newest first,
+  each once) from `Agent::former`, each a link with how the pairing ended (died, left the valley,
+  sent away, parted); the current partner is not repeated.
+- Guard test: `legends::a_survivor_still_links_the_partner_who_died` (a living couple, the real
+  death `life::die`, then the survivor's page links the deceased and says "died", and the deceased's
+  page links the survivor; a never-paired person's page has no such row); on the old page the
+  survivor's page had no link.
 
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 

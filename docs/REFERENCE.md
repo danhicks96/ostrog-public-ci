@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4560 strings (click to open)</summary>
+<details><summary>4567 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -5557,127 +5557,134 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/legends.rs:437 | person |
 | view/legends.rs:440 | and {} more /  |
 | view/legends.rs:456 | person |
-| view/legends.rs:466 | [b]{}[/b] /  |
-| view/legends.rs:472 | Lives in |
-| view/legends.rs:472 | Lived in |
-| view/legends.rs:473 | {verb} {}. /  |
-| view/legends.rs:473 | community |
-| view/legends.rs:477 | Belongs to no community. /  |
-| view/legends.rs:479 | Belonged to no community. /  |
-| view/legends.rs:485 | Mother |
-| view/legends.rs:492 | Father |
-| view/legends.rs:499 | Partner |
-| view/legends.rs:506 | Children |
-| view/legends.rs:514 |  / [b]Kin[/b] /  |
-| view/legends.rs:516 | {what}: {} /  |
-| view/legends.rs:520 |  / [b]Their years[/b] /  |
-| view/legends.rs:522 | Nothing is recorded of them yet. /  |
-| view/legends.rs:525 |  / [b]{}[/b] /  |
-| view/legends.rs:527 | {} /  |
-| view/legends.rs:530 | {closing} /  |
-| view/legends.rs:533 |  / [url=world:0]The world[/url] |
-| view/legends.rs:540 | {} /  / {}[b]The world[/b] / {} remembered before the portal. {} peoples, {} ({} still lived in), {} named figures, {} realms. /  / [b]Peoples[/b] /  |
-| view/legends.rs:542 | known |
-| view/legends.rs:542 | What the region knows (not the world as it is) |
-| view/legends.rs:544 | year |
-| view/legends.rs:544 | years |
-| view/legends.rs:546 | settlement |
-| view/legends.rs:546 | settlements |
-| view/legends.rs:558 | {}, {} {}: {} /  |
-| view/legends.rs:562 | settlement |
-| view/legends.rs:562 | settlements |
-| view/legends.rs:565 |  / [b]Realms[/b] /  |
-| view/legends.rs:568 | ended {} ({cause}) |
-| view/legends.rs:569 | since {} |
-| view/legends.rs:572 | {} of the {}, seat {}: {state} /  |
-| view/legends.rs:579 |  / [b]Wars[/b] (the latest) /  |
-| view/legends.rs:582 | ended {} ({cause}) |
-| view/legends.rs:583 | still fought |
-| view/legends.rs:586 | {}: {state} /  |
-| view/legends.rs:588 | war |
-| view/legends.rs:591 | {} against {} |
-| view/legends.rs:599 |  / [b]Beasts of the deep[/b] /  |
-| view/legends.rs:602 | {}, woke {} /  |
-| view/legends.rs:603 | beast |
-| view/legends.rs:610 |  / The region lies among the {}. /  |
-| view/legends.rs:627 | They live in the caverns under the land. Their first home was {}. |
-| view/legends.rs:630 | Their first home was {}. |
-| view/legends.rs:641 | They have no land of their own. |
-| view/legends.rs:644 | They have no land of their own; households of them live in {}. |
-| view/legends.rs:651 | [b]The {}[/b], {} {}. {home} /  / [b]What they hold[/b] /  |
-| view/legends.rs:663 | That {}. /  |
-| view/legends.rs:670 | culture |
-| view/legends.rs:673 |  / [b]Cultures[/b] {} /  |
-| view/legends.rs:676 |  / [b]Settlements[/b] {} founded, {alive} still lived in.{} /  |
-| view/legends.rs:678 |  The largest: |
-| view/legends.rs:688 | {}, a {} of {:.0} /  |
-| view/legends.rs:696 |  / [b]Their realms[/b] /  |
-| view/legends.rs:698 | {} /  |
-| view/legends.rs:701 |  / [b]Remembered among them[/b] /  |
-| view/legends.rs:715 | {}, {} /  |
-| view/legends.rs:717 |  / [url=world:0]The world[/url] |
-| view/legends.rs:727 | [b]{}[/b], a {} of the {}. / Founded {} |
-| view/legends.rs:730 | mine |
-| view/legends.rs:734 | ruin |
-| view/legends.rs:740 |  by settlers from {} |
-| view/legends.rs:742 | . /  |
-| view/legends.rs:746 | Left empty {}: {cause}. At its height {:.0} lived there. /  |
-| view/legends.rs:751 | {:.0} live there (at most {:.0}). /  |
-| view/legends.rs:768 | They hold for trade: {}. /  |
-| view/legends.rs:773 | {n} {} |
-| view/legends.rs:778 | A caravan from the region traded {} for {} ({}). /  |
-| view/legends.rs:781 | nothing |
-| view/legends.rs:796 | a neighbour |
-| view/legends.rs:798 | Traded {} {} to {with} for {} {} ({}). /  |
-| view/legends.rs:813 | the seat of |
-| view/legends.rs:815 | part of |
-| view/legends.rs:817 | It is {role} the realm of {}. /  |
-| view/legends.rs:822 |  / [b]What is told of it[/b] /  |
-| view/legends.rs:832 | culture |
-| view/legends.rs:835 |  (a later telling) |
-| view/legends.rs:840 | {who} say: {}{later}, {}. /  |
-| view/legends.rs:854 |  / [b]Born here[/b] ({}) /  |
-| view/legends.rs:856 | {}, {} /  |
-| view/legends.rs:859 | site |
-| view/legends.rs:861 |  / [b]The record[/b] /  |
-| view/legends.rs:862 |  /  |
-| view/legends.rs:863 |  /  |
-| view/legends.rs:866 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:878 | [b]{}[/b], {} of the {}. / Born {} at {} |
-| view/legends.rs:886 | , child of {} |
-| view/legends.rs:888 | . /  |
-| view/legends.rs:890 | Died {} ({cause}), aged {}. /  |
-| view/legends.rs:897 | Last recorded at {}. Present home unknown. /  |
-| view/legends.rs:903 | Lives at {}, aged {}. /  |
-| view/legends.rs:911 |  / [b]Children[/b] /  |
-| view/legends.rs:913 | {} /  |
-| view/legends.rs:916 | figure |
-| view/legends.rs:918 |  / [b]The record[/b] /  |
-| view/legends.rs:919 |  /  |
-| view/legends.rs:920 |  /  |
-| view/legends.rs:923 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:935 | [b]The realm of {}[/b], of the {}. / Its seat is {}, since {}. /  |
-| view/legends.rs:942 | It came to an end {}: {cause}. /  |
-| view/legends.rs:943 | Ruled now by {}. /  |
-| view/legends.rs:944 | Nobody rules it now. /  |
-| view/legends.rs:947 | {} to it. /  |
-| view/legends.rs:948 | settlement belongs |
-| view/legends.rs:948 | settlements belong |
-| view/legends.rs:954 | , until {} ({why}) |
-| view/legends.rs:958 | Allied with {} against {}, {}{ended}. /  |
-| view/legends.rs:964 | polity |
-| view/legends.rs:966 |  / [b]The record[/b] /  |
-| view/legends.rs:967 |  /  |
-| view/legends.rs:968 |  /  |
-| view/legends.rs:971 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:1064 | [b]The war between {} and {}[/b] / Begun {}: {}. /  |
-| view/legends.rs:1073 | Ended {}: {cause}. {} battles were fought. /  |
-| view/legends.rs:1078 | Still fought; {} battles so far. /  |
-| view/legends.rs:1080 | war |
-| view/legends.rs:1082 |  / [b]The record[/b] /  |
-| view/legends.rs:1083 |  /  |
-| view/legends.rs:1084 |  /  |
-| view/legends.rs:1086 |  / [url=world:0]The world[/url] |
+| view/legends.rs:463 | died |
+| view/legends.rs:464 | left the valley |
+| view/legends.rs:465 | sent away |
+| view/legends.rs:466 | parted |
+| view/legends.rs:477 | [b]{}[/b] /  |
+| view/legends.rs:483 | Lives in |
+| view/legends.rs:483 | Lived in |
+| view/legends.rs:484 | {verb} {}. /  |
+| view/legends.rs:484 | community |
+| view/legends.rs:488 | Belongs to no community. /  |
+| view/legends.rs:490 | Belonged to no community. /  |
+| view/legends.rs:504 | {l} ({}) |
+| view/legends.rs:509 | Mother |
+| view/legends.rs:516 | Father |
+| view/legends.rs:523 | Partner |
+| view/legends.rs:531 | Former partner |
+| view/legends.rs:533 | Former partners |
+| view/legends.rs:538 | Children |
+| view/legends.rs:546 |  / [b]Kin[/b] /  |
+| view/legends.rs:548 | {what}: {} /  |
+| view/legends.rs:552 |  / [b]Their years[/b] /  |
+| view/legends.rs:554 | Nothing is recorded of them yet. /  |
+| view/legends.rs:557 |  / [b]{}[/b] /  |
+| view/legends.rs:559 | {} /  |
+| view/legends.rs:562 | {closing} /  |
+| view/legends.rs:565 |  / [url=world:0]The world[/url] |
+| view/legends.rs:572 | {} /  / {}[b]The world[/b] / {} remembered before the portal. {} peoples, {} ({} still lived in), {} named figures, {} realms. /  / [b]Peoples[/b] /  |
+| view/legends.rs:574 | known |
+| view/legends.rs:574 | What the region knows (not the world as it is) |
+| view/legends.rs:576 | year |
+| view/legends.rs:576 | years |
+| view/legends.rs:578 | settlement |
+| view/legends.rs:578 | settlements |
+| view/legends.rs:590 | {}, {} {}: {} /  |
+| view/legends.rs:594 | settlement |
+| view/legends.rs:594 | settlements |
+| view/legends.rs:597 |  / [b]Realms[/b] /  |
+| view/legends.rs:600 | ended {} ({cause}) |
+| view/legends.rs:601 | since {} |
+| view/legends.rs:604 | {} of the {}, seat {}: {state} /  |
+| view/legends.rs:611 |  / [b]Wars[/b] (the latest) /  |
+| view/legends.rs:614 | ended {} ({cause}) |
+| view/legends.rs:615 | still fought |
+| view/legends.rs:618 | {}: {state} /  |
+| view/legends.rs:620 | war |
+| view/legends.rs:623 | {} against {} |
+| view/legends.rs:631 |  / [b]Beasts of the deep[/b] /  |
+| view/legends.rs:634 | {}, woke {} /  |
+| view/legends.rs:635 | beast |
+| view/legends.rs:642 |  / The region lies among the {}. /  |
+| view/legends.rs:659 | They live in the caverns under the land. Their first home was {}. |
+| view/legends.rs:662 | Their first home was {}. |
+| view/legends.rs:673 | They have no land of their own. |
+| view/legends.rs:676 | They have no land of their own; households of them live in {}. |
+| view/legends.rs:683 | [b]The {}[/b], {} {}. {home} /  / [b]What they hold[/b] /  |
+| view/legends.rs:695 | That {}. /  |
+| view/legends.rs:702 | culture |
+| view/legends.rs:705 |  / [b]Cultures[/b] {} /  |
+| view/legends.rs:708 |  / [b]Settlements[/b] {} founded, {alive} still lived in.{} /  |
+| view/legends.rs:710 |  The largest: |
+| view/legends.rs:720 | {}, a {} of {:.0} /  |
+| view/legends.rs:728 |  / [b]Their realms[/b] /  |
+| view/legends.rs:730 | {} /  |
+| view/legends.rs:733 |  / [b]Remembered among them[/b] /  |
+| view/legends.rs:747 | {}, {} /  |
+| view/legends.rs:749 |  / [url=world:0]The world[/url] |
+| view/legends.rs:759 | [b]{}[/b], a {} of the {}. / Founded {} |
+| view/legends.rs:762 | mine |
+| view/legends.rs:766 | ruin |
+| view/legends.rs:772 |  by settlers from {} |
+| view/legends.rs:774 | . /  |
+| view/legends.rs:778 | Left empty {}: {cause}. At its height {:.0} lived there. /  |
+| view/legends.rs:783 | {:.0} live there (at most {:.0}). /  |
+| view/legends.rs:800 | They hold for trade: {}. /  |
+| view/legends.rs:805 | {n} {} |
+| view/legends.rs:810 | A caravan from the region traded {} for {} ({}). /  |
+| view/legends.rs:813 | nothing |
+| view/legends.rs:828 | a neighbour |
+| view/legends.rs:830 | Traded {} {} to {with} for {} {} ({}). /  |
+| view/legends.rs:845 | the seat of |
+| view/legends.rs:847 | part of |
+| view/legends.rs:849 | It is {role} the realm of {}. /  |
+| view/legends.rs:854 |  / [b]What is told of it[/b] /  |
+| view/legends.rs:864 | culture |
+| view/legends.rs:867 |  (a later telling) |
+| view/legends.rs:872 | {who} say: {}{later}, {}. /  |
+| view/legends.rs:886 |  / [b]Born here[/b] ({}) /  |
+| view/legends.rs:888 | {}, {} /  |
+| view/legends.rs:891 | site |
+| view/legends.rs:893 |  / [b]The record[/b] /  |
+| view/legends.rs:894 |  /  |
+| view/legends.rs:895 |  /  |
+| view/legends.rs:898 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:910 | [b]{}[/b], {} of the {}. / Born {} at {} |
+| view/legends.rs:918 | , child of {} |
+| view/legends.rs:920 | . /  |
+| view/legends.rs:922 | Died {} ({cause}), aged {}. /  |
+| view/legends.rs:929 | Last recorded at {}. Present home unknown. /  |
+| view/legends.rs:935 | Lives at {}, aged {}. /  |
+| view/legends.rs:943 |  / [b]Children[/b] /  |
+| view/legends.rs:945 | {} /  |
+| view/legends.rs:948 | figure |
+| view/legends.rs:950 |  / [b]The record[/b] /  |
+| view/legends.rs:951 |  /  |
+| view/legends.rs:952 |  /  |
+| view/legends.rs:955 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:967 | [b]The realm of {}[/b], of the {}. / Its seat is {}, since {}. /  |
+| view/legends.rs:974 | It came to an end {}: {cause}. /  |
+| view/legends.rs:975 | Ruled now by {}. /  |
+| view/legends.rs:976 | Nobody rules it now. /  |
+| view/legends.rs:979 | {} to it. /  |
+| view/legends.rs:980 | settlement belongs |
+| view/legends.rs:980 | settlements belong |
+| view/legends.rs:986 | , until {} ({why}) |
+| view/legends.rs:990 | Allied with {} against {}, {}{ended}. /  |
+| view/legends.rs:996 | polity |
+| view/legends.rs:998 |  / [b]The record[/b] /  |
+| view/legends.rs:999 |  /  |
+| view/legends.rs:1000 |  /  |
+| view/legends.rs:1003 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:1096 | [b]The war between {} and {}[/b] / Begun {}: {}. /  |
+| view/legends.rs:1105 | Ended {}: {cause}. {} battles were fought. /  |
+| view/legends.rs:1110 | Still fought; {} battles so far. /  |
+| view/legends.rs:1112 | war |
+| view/legends.rs:1114 |  / [b]The record[/b] /  |
+| view/legends.rs:1115 |  /  |
+| view/legends.rs:1116 |  /  |
+| view/legends.rs:1118 |  / [url=world:0]The world[/url] |
 | view/look.rs:12 | tunic |
 | view/look.rs:13 | dress |
 | view/look.rs:14 | apron |
