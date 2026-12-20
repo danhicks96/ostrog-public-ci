@@ -11,6 +11,19 @@
   so no behaviour changes and no decision row is needed. Guard test:
   `storyteller::a_crisis_end_is_recorded` (six portions taken, nothing taken, members lost).
 
+## 2026-12-19 — Keep a planting out of the pot, brew and trade (OST-872, part of #433)
+
+Set aside seed for the first plot of up to 24 tiles. A worker considers known
+reachable supplies and checks again at pickup. A sale before collection cannot
+spend the same surplus twice. A hungry person can still eat the seed.
+Trade can count seed only where a living member knows the lot and can collect it.
+
+## 2026-12-19 — Carry a real seed to the field (OST-872, part of #433)
+
+A sowing trip starts with a known available harvest item for that crop. The
+worker carries one unit and spends it only when planting. Losing it or finding
+new growth on arrival prevents planting. The seed_supply yard compares six
+sheaves against six roots on grain ground.
 ## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
 
 The daily read added a tenth of the worst community's fate stage to the

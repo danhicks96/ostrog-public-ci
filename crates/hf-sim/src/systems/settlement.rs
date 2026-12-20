@@ -1357,7 +1357,12 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // More ground as the mouths grow (C71): six tiles a pass, beside the field.
     let wanted_tiles = wanted_plots * 24;
     if !field_tiles.is_empty() && field_tiles.len() < wanted_tiles {
-        let taken = occupied(w, false);
+        let mut taken = occupied(w, false);
+        // Only the next few cuts have dig orders. A sow order waiting for
+        // seed farther along the route would block the ditch indefinitely.
+        for channel in w.channels.iter().filter(|c| !c.done && !c.gave_up) {
+            taken.extend(channel.tiles.iter().copied());
+        }
         let more = crate::grounds::grow(w, &field_tiles, 6, &taken, true, false);
         field_tiles.extend(more);
     }

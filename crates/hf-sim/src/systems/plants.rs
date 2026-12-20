@@ -294,3 +294,85 @@ pub fn crop_for(w: &World, pos: crate::ids::TilePos) -> crate::plants::PlantKind
     }
     crate::plants::best_crop(biome, wet)
 }
+
+/// A single planting of the camp's actual field. The farmer may still sow
+/// from it, and a hungry resident may eat it. Cooking, brewing and trade
+/// only use the surplus. Recheck at pickup because two plans may overlap.
+pub(crate) fn spare_seed(
+    w: &World,
+    pos: crate::ids::TilePos,
+    lot: crate::ids::ItemId,
+    kind: crate::items::ItemKind,
+    material: crate::world::Material,
+    worker: Option<crate::ids::AgentId>,
+) -> u32 {
+    use crate::items::{ItemKind as K, ItemPlace};
+    use crate::world::Material;
+    if !(matches!(kind, K::Root | K::GrainSheaf)
+        || (kind == K::Fibre && material == Material::FLAX))
+    {
+        return u32::MAX;
+    }
+    let Some(c) = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved && pos.dist(c.home) <= 45)
+        .min_by_key(|c| (pos.dist(c.home), c.id))
+    else {
+        return u32::MAX;
+    };
+    if c.field_tiles.is_empty() {
+        return u32::MAX;
+    }
+    let here = super::settlement::Here::of(w, c.id, c.home);
+    let planting = c
+        .field_tiles
+        .iter()
+        // Settlement sows its first 24-tile plot even in years of plenty.
+        .take(24)
+        .filter(|&&p| {
+            crate::work::planner::seed_for(w, p)
+                .is_some_and(|(k, want)| k == kind && want.is_none_or(|m| m == material))
+        })
+        .count() as u32;
+    if planting == 0 {
+        return u32::MAX;
+    }
+    // A sale has no individual picker. Require a living member of this
+    // camp who knows and can collect the lot. A cook uses their own memory.
+    let mut offered = false;
+    let mut stock = 0u32;
+    for it in &w.items {
+        let ItemPlace::Ground(p) = it.place else {
+            continue;
+        };
+        if it.kind != kind
+            || (kind == K::Fibre && it.material != material)
+            || !here.holds(p)
+            || w.reservations
+                .holder(crate::work::ResKey::Item(it.id))
+                .is_some_and(|id| Some(id) != worker)
+            || crate::work::planner::on_work_site(w, p)
+        {
+            continue;
+        }
+        let available = w.agents.iter().any(|a| {
+            a.alive
+                && worker.map_or(a.community == Some(c.id), |id| a.id == id)
+                && a.knowledge
+                    .get(crate::mind::Known::Item(it.id))
+                    .is_some_and(|b| b.pos == p)
+                && w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, p))
+                && crate::work::planner::pickup_possible(w, a, p)
+        });
+        if available {
+            offered |= it.id == lot;
+            stock = stock.saturating_add(it.count);
+        }
+    }
+    if offered {
+        stock.saturating_sub(planting)
+    } else {
+        0
+    }
+}
