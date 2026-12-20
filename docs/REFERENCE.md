@@ -2305,51 +2305,51 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | legend.rs:201 | {name} the younger |
 | legend.rs:259 | made |
 | legend.rs:270 | of unknown make |
-| legend.rs:443 | was given |
-| legend.rs:502 | raised the walls of a house |
-| legend.rs:503 | raised the walls of three houses |
-| legend.rs:504 | raised half the walls in the region |
-| legend.rs:514 | roofed a house |
-| legend.rs:515 | roofed three houses |
-| legend.rs:516 | roofed most of the region |
-| legend.rs:526 | felled the timber for a house |
-| legend.rs:527 | felled a stand of trees |
-| legend.rs:528 | felled a forest's worth |
-| legend.rs:534 | way down |
-| legend.rs:536 | dug the way down |
-| legend.rs:542 | cut a cellar |
-| legend.rs:543 | cut halls in the rock |
-| legend.rs:544 | cut deep into the hill |
-| legend.rs:555 | made a store of goods |
-| legend.rs:556 | made the region's tools |
-| legend.rs:557 | made more than anyone remembers |
-| legend.rs:588 | has done much |
-| legend.rs:656 | of unknown make |
-| legend.rs:673 | worn out |
-| legend.rs:709 | {} made it in {} |
-| legend.rs:716 | was mended by {name} in {} |
-| legend.rs:721 | it {} |
-| legend.rs:722 | it {} and {} |
-| legend.rs:726 | : {made} |
-| legend.rs:727 | : {did} |
-| legend.rs:728 | : {made}, and {did} |
-| legend.rs:735 | clothes |
-| legend.rs:738 | made by {}, {} |
-| legend.rs:740 | : {from}; {rest} |
-| legend.rs:741 | : {from} |
-| legend.rs:750 | cherished |
-| legend.rs:763 | {n}, {} |
-| legend.rs:769 |  {} made in {} |
-| legend.rs:772 |  made by {}, {} |
-| legend.rs:779 | nearly new |
-| legend.rs:780 | well used |
-| legend.rs:781 | worn |
-| legend.rs:782 | nearly worn through |
-| legend.rs:784 | {head}{maker}; {worn} |
-| legend.rs:790 | ; an heirloom, {}'s |
-| legend.rs:792 | ; an heirloom, once {}'s |
-| legend.rs:801 | ; it {} |
-| legend.rs:814 | Lying here: {d} |
+| legend.rs:453 | was given |
+| legend.rs:512 | raised the walls of a house |
+| legend.rs:513 | raised the walls of three houses |
+| legend.rs:514 | raised half the walls in the region |
+| legend.rs:524 | roofed a house |
+| legend.rs:525 | roofed three houses |
+| legend.rs:526 | roofed most of the region |
+| legend.rs:536 | felled the timber for a house |
+| legend.rs:537 | felled a stand of trees |
+| legend.rs:538 | felled a forest's worth |
+| legend.rs:544 | way down |
+| legend.rs:546 | dug the way down |
+| legend.rs:552 | cut a cellar |
+| legend.rs:553 | cut halls in the rock |
+| legend.rs:554 | cut deep into the hill |
+| legend.rs:565 | made a store of goods |
+| legend.rs:566 | made the region's tools |
+| legend.rs:567 | made more than anyone remembers |
+| legend.rs:598 | has done much |
+| legend.rs:666 | of unknown make |
+| legend.rs:683 | worn out |
+| legend.rs:719 | {} made it in {} |
+| legend.rs:726 | was mended by {name} in {} |
+| legend.rs:731 | it {} |
+| legend.rs:732 | it {} and {} |
+| legend.rs:736 | : {made} |
+| legend.rs:737 | : {did} |
+| legend.rs:738 | : {made}, and {did} |
+| legend.rs:745 | clothes |
+| legend.rs:748 | made by {}, {} |
+| legend.rs:750 | : {from}; {rest} |
+| legend.rs:751 | : {from} |
+| legend.rs:760 | cherished |
+| legend.rs:773 | {n}, {} |
+| legend.rs:779 |  {} made in {} |
+| legend.rs:782 |  made by {}, {} |
+| legend.rs:789 | nearly new |
+| legend.rs:790 | well used |
+| legend.rs:791 | worn |
+| legend.rs:792 | nearly worn through |
+| legend.rs:794 | {head}{maker}; {worn} |
+| legend.rs:800 | ; an heirloom, {}'s |
+| legend.rs:802 | ; an heirloom, once {}'s |
+| legend.rs:811 | ; it {} |
+| legend.rs:824 | Lying here: {d} |
 | lineage.rs:23 | hollin |
 | lore.rs:50 | {site} emptied in a famine |
 | lore.rs:51 | fever emptied {site} |
@@ -3956,42 +3956,42 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1971 | no_path |
 | systems/decide.rs:1976 | no path |
 | systems/decide.rs:1986 | started |
-| systems/decide.rs:2086 | ran toward {name}'s cry |
-| systems/decide.rs:2088 | their child cried out |
-| systems/decide.rs:2090 | someone dear to them cried out |
-| systems/decide.rs:2701 | no way there they know of |
-| systems/decide.rs:2703 | in the flood's way |
-| systems/decide.rs:2709 | found no way there lately |
-| systems/decide.rs:2915 | recent failed approach |
-| systems/decide.rs:2916 | the ground there is under water |
-| systems/decide.rs:2917 | someone else is already at it |
-| systems/decide.rs:2920 | off work since they broke down |
-| systems/decide.rs:2922 | weighs nothing now |
-| systems/decide.rs:2951 | target |
-| systems/decide.rs:2951 | aim |
-| systems/decide.rs:2951 | belief |
-| systems/decide.rs:2952 | duration_ticks |
-| systems/decide.rs:2952 | risk |
-| systems/decide.rs:2952 | rejected |
-| systems/decide.rs:2953 | base |
-| systems/decide.rs:2953 | emotion |
-| systems/decide.rs:2953 | gate |
-| systems/decide.rs:2953 | learned |
-| systems/decide.rs:2953 | fear |
-| systems/decide.rs:2954 | mood |
-| systems/decide.rs:2954 | temperament |
-| systems/decide.rs:2954 | vocation |
-| systems/decide.rs:2954 | terms |
-| systems/decide.rs:2954 | recall |
-| systems/decide.rs:4545 | hunger |
-| systems/decide.rs:4550 | thirst |
-| systems/decide.rs:4555 | tiredness |
-| systems/decide.rs:4560 | days of food in store |
-| systems/decide.rs:4566 | exposed to rain |
-| systems/decide.rs:4568 | night near with no bed or roof |
-| systems/decide.rs:4574 | arrival urge |
-| systems/decide.rs:4579 | leisure weight |
-| systems/decide.rs:4588 | nothing |
+| systems/decide.rs:2087 | ran toward {name}'s cry |
+| systems/decide.rs:2089 | their child cried out |
+| systems/decide.rs:2091 | someone dear to them cried out |
+| systems/decide.rs:2702 | no way there they know of |
+| systems/decide.rs:2704 | in the flood's way |
+| systems/decide.rs:2710 | found no way there lately |
+| systems/decide.rs:2916 | recent failed approach |
+| systems/decide.rs:2917 | the ground there is under water |
+| systems/decide.rs:2918 | someone else is already at it |
+| systems/decide.rs:2921 | off work since they broke down |
+| systems/decide.rs:2923 | weighs nothing now |
+| systems/decide.rs:2952 | target |
+| systems/decide.rs:2952 | aim |
+| systems/decide.rs:2952 | belief |
+| systems/decide.rs:2953 | duration_ticks |
+| systems/decide.rs:2953 | risk |
+| systems/decide.rs:2953 | rejected |
+| systems/decide.rs:2954 | base |
+| systems/decide.rs:2954 | emotion |
+| systems/decide.rs:2954 | gate |
+| systems/decide.rs:2954 | learned |
+| systems/decide.rs:2954 | fear |
+| systems/decide.rs:2955 | mood |
+| systems/decide.rs:2955 | temperament |
+| systems/decide.rs:2955 | vocation |
+| systems/decide.rs:2955 | terms |
+| systems/decide.rs:2955 | recall |
+| systems/decide.rs:4546 | hunger |
+| systems/decide.rs:4551 | thirst |
+| systems/decide.rs:4556 | tiredness |
+| systems/decide.rs:4561 | days of food in store |
+| systems/decide.rs:4567 | exposed to rain |
+| systems/decide.rs:4569 | night near with no bed or roof |
+| systems/decide.rs:4575 | arrival urge |
+| systems/decide.rs:4580 | leisure weight |
+| systems/decide.rs:4589 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |

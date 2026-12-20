@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-20 — A keeper's treasure notes when it was set down on every path (OST-387, part of #286)
+
+D169 holds a living keeper's treasure off the store for three days from `Story::set_down`, and
+`legend::held_back_since` falls back to the day the keeper took it up when `set_down` is 0.
+Only the heir's old-tool drop in `legend::step` stamped it. Every other place that puts what a
+person carries on the ground left it 0: a lone traveller leaving on a journey (`journeys::step`),
+a caravan setting out (`expedition::forming`), a break (`strain::step`), leaving work
+(`decide::leave_work`), being carried off or taken (`siege::carry_off`, `societies::take`,
+`taken.rs`), a raider put down (`threat.rs`, twice) and a death (`life::die_at`). The hold then
+ran from the day the keeper first took the thing up, which for an old keepsake was long past, so
+the haulers could take it the day its keeper left.
+
+`legend::lay_down(item, at, tick)` now puts a thing on the ground and notes the tick on its
+story, and each of those paths calls it. Guard: `journeys::a_treasure_left_behind_by_a_lone_traveller_notes_when`
+(a cherished jewel carried by a solitary person who goes off alone is on the ground where they
+stood with `set_down` equal to the departure tick; it read 0 before). No thresholds changed.
+D176 records the amendment to D169.
+
 ## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
 
 `pacing::hask_presses_plenty_and_lets_go_of_the_broken` stages good health and company once

@@ -747,7 +747,7 @@ fn die_at(w: &mut World, id: AgentId, cause: String, body_here: bool) {
     w.reservations.release_all(id);
     for it in w.items.iter_mut() {
         if it.place == crate::items::ItemPlace::Carried(id) {
-            it.place = crate::items::ItemPlace::Ground(pos);
+            crate::legend::lay_down(it, pos, tick);
         }
     }
     let community = w.agents[i].community;

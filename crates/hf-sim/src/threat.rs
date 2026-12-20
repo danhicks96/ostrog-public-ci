@@ -430,7 +430,7 @@ fn alarm(w: &mut World, k: usize) {
         // The raid fails: what they held is put down where they stand, and they go back.
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(r) {
-                it.place = ItemPlace::Ground(rp);
+                crate::legend::lay_down(it, rp, tick);
             }
         }
         w.bands[k].raiders.retain(|x| x.0 != r);
@@ -1375,7 +1375,7 @@ fn resolve_pursuits(w: &mut World, k: usize) {
         // Food in a raider's hands is dropped where they stand.
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(r) {
-                it.place = ItemPlace::Ground(rp);
+                crate::legend::lay_down(it, rp, tick);
             }
         }
         w.bands[k].raiders.retain(|x| x.0 != r);

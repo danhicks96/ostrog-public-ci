@@ -771,7 +771,7 @@ pub fn step(w: &mut World) {
         // materials would be in their hands for ever.
         for it in w.items.iter_mut() {
             if it.place == crate::items::ItemPlace::Carried(who) && !it.kind.is_food() {
-                it.place = crate::items::ItemPlace::Ground(here);
+                crate::legend::lay_down(it, here, tick);
             }
         }
         let eid = w.events.push(
