@@ -1229,7 +1229,7 @@ func _draw_designation(i: int) -> void:
 		6:
 			_ci.draw_rect(r.grow(-6), Color(0.6, 0.45, 0.2, 0.35))
 			return
-		8, 9, 24:
+		8, 9, 24, 31:
 			return
 	if tex:
 		var fw: int = mini(TILE, tex.get_width())

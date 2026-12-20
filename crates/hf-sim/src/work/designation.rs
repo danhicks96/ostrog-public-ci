@@ -84,6 +84,8 @@ pub enum DesignationKind {
     TakeLimb(crate::ids::AgentId),
     FuelHearth(crate::ids::StructureId),
     FuelLamp(crate::ids::StructureId),
+    /// A personal trip to the last known location of a set of clothes (OST-525).
+    TakeUp(crate::ids::ItemId),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -267,6 +269,7 @@ impl Designation {
             DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Sweep(_) => "sweeping".into(),
             DesignationKind::TakeLimb(_) => "taking a limb".into(),
+            DesignationKind::TakeUp(_) => "a change of clothes".into(),
         }
     }
 }

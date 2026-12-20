@@ -2728,11 +2728,24 @@ fn choose(
             f.of(F::Shame),
         ]
     };
+    let shares_grief = |o: crate::ids::AgentId| {
+        a.opinion_of(o) > 0.6
+            || w.agents
+                .iter()
+                .find(|x| x.id == o)
+                .is_some_and(|x| a.feelings.grieves_with(&x.feelings))
+    };
     let lean = |g: &Goal| -> f32 {
         let [fear, grief, anger, joy, awe, shame] = feels;
         let m = match g {
             Goal::Flee { .. } => 1.0 + 0.4 * fear,
             Goal::Confront { .. } | Goal::Avenge { .. } => 1.0 + 0.4 * anger - 0.3 * fear,
+            // OST-251: grief is shared. A mourner is drawn to one who grieves the same dead, or
+            // whom they think well of (opinion over 0.6), where grief otherwise quietens every
+            // talk alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => {
+                1.0 + 0.3 * joy + 0.6 * grief - 0.3 * shame
+            }
             Goal::Talk { .. } => 1.0 + 0.3 * joy - 0.3 * grief - 0.3 * shame,
             Goal::SleepBed { .. } | Goal::Warm { .. } => 1.0 + 0.2 * grief + 0.1 * fear,
             Goal::StudyThin { .. } | Goal::Study { .. } => 1.0 + 0.4 * awe - 0.2 * fear,
@@ -2740,7 +2753,11 @@ fn choose(
             Goal::Work { .. } | Goal::Chore { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
             _ => 1.0,
         };
-        let m = m.clamp(0.7, 1.4);
+        let top = match g {
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => 1.6,
+            _ => 1.4,
+        };
+        let m = m.clamp(0.7, top);
         // OST-252: anger at the very person keeps one from seeking them out, below the band
         // above. A quarrel's anger (0.4 by temperament, so 0.2 to 0.6) starts at the floor,
         // 0.3; as it fades the lean lets go, and they come round within about a day.
@@ -3335,6 +3352,11 @@ fn choose(
     // Fire: whoever sees it decides what to do by what they know and what they believe.
     // Nobody is sent; taking it up is their own undertaking (design-organic.md section 3).
     let owns_something = w.designations.iter().any(|x| {
+        // A pending change of clothes should not stand in the way of
+        // putting out a fire or helping someone.
+        if matches!(x.kind, DesignationKind::TakeUp(_)) {
+            return false;
+        }
         !x.done && x.owner == Some(a.id) && !(w.policy.projects && crate::initiative::is_project(x))
     });
     {
@@ -4175,8 +4197,42 @@ fn choose(
         && hunger_p < 0.4
         && !thirsty
         && (roofless || a.needs.warmth < 0.5 || short);
+    // Changing one's own clothes is also open to children and on rest days.
+    // The order grants neither a claim on the set nor knowledge of a new location.
+    // A lone person cannot get company. That can hold back a shift at
+    // work, but should not keep them in rags after eating and drinking.
+    if a.clothes_wear <= 0.25 && !night && !thirsty && rest_p < 0.75 && hunger_p < 0.55 {
+        for d in &w.designations {
+            let DesignationKind::TakeUp(id) = d.kind else {
+                continue;
+            };
+            if d.done
+                || d.owner != Some(a.id)
+                || d.community != a.community
+                || a.work_cooldowns.get(&d.id.0).is_some_and(|u| *u > now)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Item(id), a.id)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Designation(d.id), a.id)
+                || unsafe_ground(w, d.pos)
+            {
+                continue;
+            }
+            job.set(Some(d));
+            consider(
+                (1.0 - a.clothes_wear) * dist_discount(d.pos),
+                Goal::Work(d.id),
+            );
+            job.set(None);
+        }
+    }
     if !child && ((at_work && (ordinary_hours || extra_shift)) || (ordinary_hours && starving)) {
         for d in &w.designations {
+            if matches!(d.kind, DesignationKind::TakeUp(_)) {
+                continue;
+            }
             if !at_work && !matches!(d.kind, crate::work::DesignationKind::Fish) {
                 continue;
             }

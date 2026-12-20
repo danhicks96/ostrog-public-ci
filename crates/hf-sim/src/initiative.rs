@@ -176,6 +176,10 @@ impl Board {
     }
 
     fn post(&mut self, d: &Designation) {
+        // A request for clothing reserves neither a building site nor a builder.
+        if matches!(d.kind, crate::work::DesignationKind::TakeUp(_)) {
+            return;
+        }
         self.occupied.insert(d.pos);
         self.owners.extend(d.owner);
         if let Some(cid) = d.community {

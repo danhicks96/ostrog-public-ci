@@ -11,6 +11,9 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
+#[path = "support/clothes.rs"]
+mod clothes;
+
 /// Every kind added for #286 has a label, a line of prose, a growth time, and a use in some
 /// system: food, a crop, fibre, dye, medicine, wood, grazing, or a look-alike's harm.
 #[test]
@@ -317,7 +320,9 @@ fn woad_dyed_clothes_wear_blue() {
     });
     let day = w.meta.tick / TICKS_PER_DAY + 1;
     w.meta.tick = day * TICKS_PER_DAY + 5 * TICKS_PER_HOUR;
+    w.agents[i].pos = home;
     hf_sim::systems::life::step(&mut w);
+    clothes::dress(&mut w, i);
     assert!(w.agents[i].clothes_wear > 0.9, "put the new set on");
     assert_eq!(w.agents[i].appearance.clothing_colour, 9, "woad blue");
 }
