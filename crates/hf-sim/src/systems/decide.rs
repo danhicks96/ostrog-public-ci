@@ -2729,11 +2729,24 @@ fn choose(
             f.of(F::Shame),
         ]
     };
+    let shares_grief = |o: crate::ids::AgentId| {
+        a.opinion_of(o) > 0.6
+            || w.agents
+                .iter()
+                .find(|x| x.id == o)
+                .is_some_and(|x| a.feelings.grieves_with(&x.feelings))
+    };
     let lean = |g: &Goal| -> f32 {
         let [fear, grief, anger, joy, awe, shame] = feels;
         let m = match g {
             Goal::Flee { .. } => 1.0 + 0.4 * fear,
             Goal::Confront { .. } | Goal::Avenge { .. } => 1.0 + 0.4 * anger - 0.3 * fear,
+            // OST-251: grief is shared. A mourner is drawn to one who grieves the same dead, or
+            // whom they think well of (opinion over 0.6), where grief otherwise quietens every
+            // talk alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => {
+                1.0 + 0.3 * joy + 0.6 * grief - 0.3 * shame
+            }
             Goal::Talk { .. } => 1.0 + 0.3 * joy - 0.3 * grief - 0.3 * shame,
             Goal::SleepBed { .. } | Goal::Warm { .. } => 1.0 + 0.2 * grief + 0.1 * fear,
             Goal::StudyThin { .. } | Goal::Study { .. } => 1.0 + 0.4 * awe - 0.2 * fear,
@@ -2741,7 +2754,11 @@ fn choose(
             Goal::Work { .. } | Goal::Chore { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
             _ => 1.0,
         };
-        let m = m.clamp(0.7, 1.4);
+        let top = match g {
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => 1.6,
+            _ => 1.4,
+        };
+        let m = m.clamp(0.7, top);
         // OST-252: anger at the very person keeps one from seeking them out, below the band
         // above. A quarrel's anger (0.4 by temperament, so 0.2 to 0.6) starts at the floor,
         // 0.3; as it fades the lean lets go, and they come round within about a day.

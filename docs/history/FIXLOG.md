@@ -67,6 +67,28 @@ Guard: `tests/pacing.rs::mirre_turns_a_neighbours_luck_in_turn` (a hungry site s
 first answer up, the second ten to twelve days later down, no third within four days). On the old
 rule it fails on the second answer (strength 1.007, not below 1). The other seven `pacing` tests
 and `engine`, `resettle`, `species`, `sharing` and `setup` pass.
+## 2026-12-19 — A mourner seeks out one who grieves the same dead (OST-251, #388, D172)
+
+- Symptom: grief only quietened every talk alike (`x (1 - 0.3 grief)`), whoever
+  the grief was about and whoever the talk was with, so a mourner chose a
+  neighbour from the flat friend score and not from the loss they shared.
+- Cause: the feelings lean on `Goal::Talk` in `decide.rs` read the mourner's own
+  grief only.
+- Fix: for a talk with someone who grieves the same dead one
+  (`Feelings::grieves_with`), or whom the mourner thinks well of (opinion over
+  0.6), the lean is `1 + 0.3 joy + 0.6 grief - 0.3 shame`, which may reach 1.6;
+  every other talk keeps `1 + 0.3 joy - 0.3 grief - 0.3 shame` inside 0.7 to 1.4.
+  `docs/design-feelings.md` section 5 names the one arm above the band. The
+  anger lean below the band (OST-252) still applies on top.
+- Guard test: `feelings::griever_seeks_one_who_also_grieves`. A mourner with two
+  neighbours they like the same, six tiles off either side, and one of them also
+  grieving the dead: over twelve hours, each hour afresh, the mourner sets out to
+  talk with the fellow griever at least twice as often as with the other, in both
+  worlds (the fellow griever met first, and met second, so that a tie cannot pass
+  for a preference). Hours when the mourner weighed only one of them are not
+  counted. With `decide.rs` unchanged the same test chooses them 7 and 9 times.
+- This changes whom a grieving person talks with, and so who comforts whom, in
+  every world with a death.
 
 ## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
 
