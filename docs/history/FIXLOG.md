@@ -1262,6 +1262,15 @@ starts its hearth gathering at 19:00, where an early sleeper is already at
 dusk. Each now clears the colonist's rhythm, as the shared-morning checks above
 do; no assertion changed.
 
+Three more scenes failed on the same ground once `main` moved. Both new `suggestions` tests
+(`a_bed_can_wait_until_dusk_and_a_table_never_becomes_an_emergency` and
+`the_first_shelter_is_built_before_the_first_night_even_unadopted`) read the shared dusk
+and night, and now clear the colonists' rhythm as the scenes above do. In
+`strain::grief_changes_a_week` (seed 1602) the partner walked off the map's edge for a
+drink in the first week, because this meadow's water is there, so there was no one left
+to lose; the party's thirst is now held at 0.9 in both weeks, so the one difference
+between them is the loss. No assertion changed in any of the three.
+
 ## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
 
 People start with a full need for recreation. It falls to zero over 30
