@@ -3042,28 +3042,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:797 | very thin |
 | thin.rs:798 | worn almost through |
 | thin.rs:801 |  For {days} days the air about it has been {how}. |
-| threat.rs:415 | a stranger |
-| threat.rs:647 | the last of them went to {} |
-| threat.rs:657 | their family's memory in {} |
-| threat.rs:943 | raided |
-| threat.rs:943 | carried off |
-| threat.rs:1089 | raided |
-| threat.rs:1391 | in a fight with a stranger |
-| threat.rs:1411 | in a fight with a stranger |
-| threat.rs:1585 | here |
-| threat.rs:1589 | east |
-| threat.rs:1590 | north-east |
-| threat.rs:1591 | north |
-| threat.rs:1592 | north-west |
-| threat.rs:1593 | west |
-| threat.rs:1594 | south-west |
-| threat.rs:1595 | south |
-| threat.rs:1596 | south-east |
-| threat.rs:1607 | near |
-| threat.rs:1609 | The strangers from {} are leaving. |
-| threat.rs:1612 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1616 | , told they may eat |
-| threat.rs:1618 | , and have taken {} from the stores |
+| threat.rs:425 | a stranger |
+| threat.rs:657 | the last of them went to {} |
+| threat.rs:667 | their family's memory in {} |
+| threat.rs:953 | raided |
+| threat.rs:953 | carried off |
+| threat.rs:1099 | raided |
+| threat.rs:1397 | in a fight with a stranger |
+| threat.rs:1417 | in a fight with a stranger |
+| threat.rs:1591 | here |
+| threat.rs:1595 | east |
+| threat.rs:1596 | north-east |
+| threat.rs:1597 | north |
+| threat.rs:1598 | north-west |
+| threat.rs:1599 | west |
+| threat.rs:1600 | south-west |
+| threat.rs:1601 | south |
+| threat.rs:1602 | south-east |
+| threat.rs:1613 | near |
+| threat.rs:1615 | The strangers from {} are leaving. |
+| threat.rs:1618 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1622 | , told they may eat |
+| threat.rs:1624 | , and have taken {} from the stores |
 | trade.rs:590 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
