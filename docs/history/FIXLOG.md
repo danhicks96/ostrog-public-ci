@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
+
+A shrub stays on the plot until a worker reaches it and pulls it up.
+If a sowing offer is still waiting after six hours and food is short,
+the survival order and its Chronicle entry name the clearing job.
+An adopter or two days of food still prevent the fallback. A later
+planning pass can order sowing once the ground is clear.
+
 ## 2026-12-19 — Keep a planting out of the pot, brew and trade (OST-872, part of #433)
 
 Set aside seed for the first plot of up to 24 tiles. A worker considers known

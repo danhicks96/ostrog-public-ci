@@ -533,6 +533,36 @@ fn full_stores_or_an_adopter_prevent_a_fallback() {
     // Exactly two days. Withholding an order must also leave the site alone.
     w.plants.retain(|p| p.pos != s.pos);
     w.plants.push(Plant::new(s.pos, PlantKind::Shrub, 0.5, 0));
+    let mut early = w.clone();
+    early.meta.tick -= TICKS_PER_HOUR;
+    settlement::step(&mut early);
+    assert!(early.communities[0].suggestions.contains(&s));
+    assert!(!early.designations.iter().any(|d| d.pos == s.pos));
+    assert!(early.plants.iter().any(|p| p.pos == s.pos && p.alive));
+    use hf_sim::{digest::digest, save};
+    let bytes = save::encode(&save::snapshot::Snapshot::capture(&early)).unwrap();
+    let mut resumed = save::decode(&bytes).unwrap().restore();
+    for trial in [&mut early, &mut resumed] {
+        trial.meta.tick += TICKS_PER_HOUR;
+        settlement::step(trial);
+    }
+    assert_eq!(digest(&early), digest(&resumed));
+    let call = |trial: &World| {
+        trial
+            .events
+            .pending
+            .iter()
+            .find(|e| e.kind_name() == "survival_order")
+            .unwrap()
+            .kind
+            .clone()
+    };
+    assert_eq!(call(&early), call(&resumed));
+    assert!(early
+        .designations
+        .iter()
+        .any(|d| d.pos == s.pos && d.kind == D::Uproot && d.owner.is_none()));
+
     let meals = 6 * w.communities[0].members.len() as u32;
     w.drop_item(ItemKind::Meal, meals, w.communities[0].home);
     assert_eq!(settlement::food_days(&w, cid), 2.0);
@@ -543,9 +573,62 @@ fn full_stores_or_an_adopter_prevent_a_fallback() {
         .any(|d| d.kind == D::Sow && d.pos == s.pos));
     assert!(w.plants.iter().any(|p| p.pos == s.pos));
     assert_eq!(w.communities[0].last_survival_order_day, None);
+    assert!(!w.designations.iter().any(|d| d.pos == s.pos));
+    assert!(w.communities[0].suggestions.contains(&s));
     w.items.clear();
     w.meta.tick += TICKS_PER_HOUR;
     settlement::step(&mut w);
+    // Short again. The fallback orders the necessary labour, not a free
+    // change to the plot. Only after that trip can the sow order appear.
+    assert!(!w.communities[0].suggestions.contains(&s));
+    assert!(w.plants.iter().any(|p| p.pos == s.pos && p.alive));
+    let orders: Vec<_> = w.designations.iter().filter(|d| d.pos == s.pos).collect();
+    assert_eq!(orders.len(), 1);
+    let d = orders[0];
+    assert_eq!((d.kind, d.owner, d.community), (D::Uproot, None, Some(cid)));
+    let calls: Vec<_> = w
+        .events
+        .pending
+        .iter()
+        .filter(|e| e.kind_name() == "survival_order")
+        .collect();
+    assert_eq!(calls.len(), 1);
+    assert!(
+        matches!(&calls[0].kind, hf_sim::events::EventKind::SurvivalOrder {order, since, what, ..}
+        if *order == d.id && *since == s.since && *what == d.label())
+    );
+    let id = d.id;
+    // house() seals the wall ring. Stage a field hand outside after
+    // posting, then use the actual plan, leases and work ticks.
+    let who = w.spawn_agent(hf_sim::agents::Species::Person, s.pos);
+    w.join_community(who, cid);
+    w.ensure_nav();
+    let i = w.agents.iter().position(|a| a.id == who).unwrap();
+    let d = w.designations.iter().find(|d| d.id == id).unwrap();
+    let job = hf_sim::work::planner::plan_for(&w, who, d).unwrap();
+    assert!(w
+        .reservations
+        .acquire_all(who, &job.keys, w.meta.tick + 4800));
+    w.agents[i].activity = hf_sim::mind::Activity::Working { plan: job.plan };
+    for _ in 0..4800 {
+        if hf_sim::systems::work::run(&mut w, i) {
+            break;
+        }
+        hf_sim::systems::movement::step(&mut w);
+        w.meta.tick += 1;
+    }
+    assert!(w.reservations.held_by(who).is_empty());
+    assert!(!w.plants.iter().any(|p| p.pos == s.pos));
+    w.meta.tick = w.meta.tick.div_ceil(TICKS_PER_HOUR) * TICKS_PER_HOUR;
+    settlement::step(&mut w);
+    assert_eq!(
+        w.events
+            .pending
+            .iter()
+            .filter(|e| e.kind_name() == "survival_order")
+            .count(),
+        1
+    );
     assert!(w
         .designations
         .iter()
