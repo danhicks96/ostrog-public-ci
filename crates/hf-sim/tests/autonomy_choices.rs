@@ -827,6 +827,17 @@ fn familiarity_can_shift_a_close_choice_without_overriding_a_strong_preference()
         caution: 0.,
         ..Default::default()
     });
+    for plot in [at(27), at(33)] {
+        let hf_sim::plants::Gives::Crop(k, _) =
+            hf_sim::systems::plants::crop_for(&w, plot).lore().gives
+        else {
+            panic!()
+        };
+        let lot = w.create_item(k, 1, ItemPlace::Ground(at(30)), 0.6, "seed");
+        w.agents[0]
+            .knowledge
+            .note(Known::Item(lot), at(30), w.meta.tick, k as u16);
+    }
     let first = settlement::make(&mut w, DesignationKind::Sow, at(27), 6);
     let second = settlement::make(&mut w, DesignationKind::Sow, at(33), 6);
     let (x, y) = (first.id.0, second.id.0);

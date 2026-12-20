@@ -99,13 +99,40 @@ fn repeated_days_of_real_work_build_local_familiarity_that_fades() {
         let mut d = settlement::make(&mut w, Job::Sow, p, 6);
         d.work_left = 1;
         w.agents[0].pos = p;
-        let plan = planner::plan_for(&w, w.agents[0].id, &d).unwrap().plan;
+        // The farming memory comes from completing a paid sowing trip.
+        let hf_sim::plants::Gives::Crop(kind, material) =
+            hf_sim::systems::plants::crop_for(&w, p).lore().gives
+        else {
+            panic!("no crop at {p:?}");
+        };
+        let lot = w.create_item_of(
+            kind,
+            material,
+            1,
+            hf_sim::items::ItemPlace::Ground(p),
+            0.6,
+            "seed",
+        );
+        let who = w.agents[0].id;
+        w.agents[0]
+            .knowledge
+            .note(Known::Item(lot), p, w.meta.tick, kind as u16);
+        let job = planner::plan_for(&w, who, &d).unwrap();
+        assert!(w
+            .reservations
+            .acquire_all(who, &job.keys, w.meta.tick + 200));
         w.designations.push(d);
-        w.agents[0].activity = Activity::Working { plan };
-        for _ in 0..4 {
+        w.agents[0].activity = Activity::Working { plan: job.plan };
+        for _ in 0..200 {
             act::step(&mut w);
+            hf_sim::systems::movement::step(&mut w);
             w.meta.tick += 1;
+            if !matches!(w.agents[0].activity, Activity::Working { .. }) {
+                break;
+            }
         }
+        assert!(w.reservations.held_by(who).is_empty());
+        assert!(!w.items.iter().any(|it| it.id == lot));
         assert!(w.plants.iter().any(|plant| plant.pos == p));
         if n < 2 {
             assert_eq!(experience::familiarity(&w, 0, field, Skill::Farming), 0.);
