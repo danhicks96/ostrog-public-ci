@@ -147,6 +147,16 @@
   death `life::die`, then the survivor's page links the deceased and says "died", and the deceased's
   page links the survivor; a never-paired person's page has no such row); on the old page the
   survivor's page had no link.
+## 2026-12-20 — The arrival-shock week counts who left or died, apart from the shock (OST-476, #196)
+
+- Symptom (from review of #196): the arrival test measures the shock only in the living, which
+  is right for a shock, but made a founder who walked out in the first week invisible to it.
+- Fix: `qa_1026::the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster` keeps its
+  living-only checks and also collects the deaths and the departures (left, sent away) of the
+  camp through the week from the events of each step, and asserts that every member who is not
+  living in a community by day seven is on record as having died or gone. No threshold is added or
+  moved; the counts appear in the failure message. Checked to fire by making a member vanish
+  with no event.
 
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
