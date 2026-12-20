@@ -244,6 +244,78 @@ fn a_birth_gladdens_the_family() {
 }
 
 #[test]
+fn a_birth_is_gladness_only_to_those_who_see_the_child() {
+    // A grandmother on the far side of the valley has not been told and cannot see the birth:
+    // she is not glad at the moment of the birth, and is glad once, when the child is shown to
+    // her. The brother at the birth is glad at once. A friend who never sees the child never is.
+    let (mut w, p) = party(7);
+    let (mother, gran, brother, friend, baby_i) = (p[0], p[1], p[2], p[3], p[5]);
+    for a in w.agents.iter_mut() {
+        a.community = Some(hf_sim::ids::CommunityId(0));
+    }
+    let (mid, gid, bid) = (w.agents[mother].id, w.agents[gran].id, w.agents[brother].id);
+    w.agents[mother].mother = Some(gid);
+    w.agents[gran].children = vec![mid];
+    w.agents[brother].mother = Some(mid);
+    w.agents[mother].children = vec![bid];
+    let t = w.meta.tick;
+    w.agents[friend].relate(mid, 0.8, 0.5, t);
+    // The grandmother and the friend are far out of sight of the mother.
+    w.agents[gran].pos = w.grid.surface(58, 30);
+    w.agents[friend].pos = w.grid.surface(58, 56);
+    let baby = w.agents[baby_i].id;
+    w.agents[baby_i].born = t as i64;
+    w.agents[baby_i].mother = Some(mid);
+    let at = w.agents[mother].pos;
+    happen(
+        &mut w,
+        at,
+        EventKind::Born {
+            agent: baby,
+            mother: mid,
+            father: None,
+        },
+    );
+    assert!(
+        w.agents[brother].feelings.of(F::Joy) >= 0.3,
+        "the brother saw it"
+    );
+    assert_eq!(
+        w.agents[gran].feelings.of(F::Joy),
+        0.0,
+        "a grandmother out of sight is glad of nothing she has not seen"
+    );
+    assert_eq!(w.agents[friend].feelings.of(F::Joy), 0.0);
+
+    // An hour on, still apart: nothing.
+    w.meta.tick = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR + 450;
+    hf_sim::systems::feel::step(&mut w);
+    assert_eq!(w.agents[gran].feelings.of(F::Joy), 0.0);
+    assert_eq!(w.agents[friend].feelings.of(F::Joy), 0.0);
+
+    // The child is brought to the grandmother: at the next hour she is glad, once.
+    let near = w.agents[gran].pos;
+    w.agents[baby_i].pos = w.grid.surface(near.x - 3, near.y);
+    w.agents[mother].pos = w.agents[baby_i].pos;
+    w.meta.tick += TICKS_PER_HOUR;
+    hf_sim::systems::feel::step(&mut w);
+    let first = w.agents[gran].feelings.of(F::Joy);
+    assert!(first >= 0.2, "the grandmother meets the child: {first}");
+    assert_eq!(
+        w.agents[friend].feelings.of(F::Joy),
+        0.0,
+        "the friend, still far off, has not"
+    );
+    w.meta.tick += TICKS_PER_HOUR;
+    hf_sim::systems::feel::step(&mut w);
+    let second = w.agents[gran].feelings.of(F::Joy);
+    assert!(
+        second <= first + 1e-6,
+        "seeing the same child again is not a second gladness: {first} then {second}"
+    );
+}
+
+#[test]
 fn out_in_the_dark_away_from_the_fire() {
     // OST-542: at 01:00 an awake person out of doors far from any light feels the dark; one
     // beside a lit hearth does not; at 13:00 neither does.
