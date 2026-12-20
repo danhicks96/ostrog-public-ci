@@ -3244,7 +3244,7 @@ Story engine. A threat budget like RimWorld's needs these inputs first. See OST-
 
 ### OST-112 · The valley has no memory of how hard the last weeks were, so threats cannot ease off after losses
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1518](https://github.com/danhicks96/ostrog-public-ci/pull/1518)
 
 Story engine. RimWorld's storytellers adapt to recent losses. Here, tension is the input that lets OST-114 and OST-122 hold back after a crisis. Tracking issue: [#29](https://github.com/danhicks96/ostrog-public-ci/issues/29).
 
@@ -3420,7 +3420,7 @@ Part of OST-135. A storyteller compresses: "suspected by nine neighbours of cryi
 
 ### OST-138 · A life story with no shape: arrival, pairing, children, troubles and death need chapters
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI · **Public PR:** [#1516](https://github.com/danhicks96/ostrog-public-ci/pull/1516)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1516](https://github.com/danhicks96/ostrog-public-ci/pull/1516)
 
 Part of OST-135. DF's figure pages and RimWorld's art tales read as a life; an earlier run had to write Ulounor's by hand. Tracking issue: [#55](https://github.com/danhicks96/ostrog-public-ci/issues/55).
 
@@ -5345,7 +5345,7 @@ Meaning, not wear, makes a thing dear. Tracking issue: [#278](https://github.com
 
 ### OST-385 · A figure carved in a fey mood of a lost child goes into the store like any stock: the maker keeps it
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** danhicks96 · **Public PR:** [#1533](https://github.com/danhicks96/ostrog-public-ci/pull/1533)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** danhicks96 · **Public PR:** [#1533](https://github.com/danhicks96/ostrog-public-ci/pull/1533)
 
 The maker of a figure of their dead child keeping it by them is the most legible grief a watcher can see. Tracking issue: [#281](https://github.com/danhicks96/ostrog-public-ci/issues/281).
 
@@ -5363,7 +5363,7 @@ Grief is renewed when the last thing of the dead is lost, and the watcher should
 
 ### OST-387 · A treasured thing dropped or left lying is never fetched back by its keeper
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1541](https://github.com/danhicks96/ostrog-public-ci/pull/1541)
 
 Going back for something dear is a small act that says the thing is theirs. Tracking issue: [#286](https://github.com/danhicks96/ostrog-public-ci/issues/286).
 
