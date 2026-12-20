@@ -1,6 +1,6 @@
 //! #488: dimensional core dispositions and their temporary surface expression.
 
-use hf_sim::body::{Part, Wound, WoundKind};
+use hf_sim::body::{Part, Tissue, Wound, WoundKind};
 use hf_sim::genetics::Genome;
 use hf_sim::ids::TilePos;
 use hf_sim::items::ItemKind;
@@ -82,6 +82,56 @@ fn temporary_strain_changes_surface_and_recovers_without_rewriting_core() {
     a.stress = 0.0;
     assert_eq!(labels(&w, i), baseline);
     assert_eq!(w.agents[i].talk_weight().to_bits(), baseline_talk.to_bits());
+}
+
+fn wound(part: Part, kind: WoundKind, tissue: Tissue, severity: f32) -> Wound {
+    Wound {
+        part,
+        kind,
+        severity,
+        bleeding: 0.0,
+        infected: false,
+        since: 0,
+        by: None,
+        tissue,
+        treated: None,
+        in_anger: false,
+    }
+}
+
+/// OST-476 (#196): the "irritable" surface trait follows the body's one agreed pain, not its
+/// worst single wound. Four 0.2 muscle cuts weigh 0.8 and one 0.6 bone break 0.94, so both show
+/// it at full rest and no stress; one 0.2 skin cut (0.12) does not.
+#[test]
+fn many_small_wounds_irritate_like_one_big_one() {
+    let (mut w, i) = person();
+    assert!(
+        !labels(&w, i).contains(&"irritable"),
+        "an unhurt person at rest"
+    );
+
+    let cuts: Vec<Wound> = [Part::ARM_L, Part::ARM_R, Part::LEG_L, Part::LEG_R]
+        .into_iter()
+        .map(|part| wound(part, WoundKind::Cut, Tissue::Muscle, 0.2))
+        .collect();
+    w.agents[i].body.wounds = cuts;
+    assert!(
+        w.agents[i].body.worst_wound() < 0.25,
+        "no single one of the four is bad"
+    );
+    assert!(labels(&w, i).contains(&"irritable"), "four small cuts");
+
+    w.agents[i].body.wounds = vec![wound(Part::LEG_L, WoundKind::Break, Tissue::Bone, 0.6)];
+    assert!(labels(&w, i).contains(&"irritable"), "one bone break");
+
+    w.agents[i].body.wounds = vec![wound(Part::ARM_L, WoundKind::Cut, Tissue::Skin, 0.2)];
+    assert!(
+        !labels(&w, i).contains(&"irritable"),
+        "one small skin cut is not enough"
+    );
+
+    w.agents[i].body.wounds.clear();
+    assert!(!labels(&w, i).contains(&"irritable"), "healed");
 }
 
 #[test]

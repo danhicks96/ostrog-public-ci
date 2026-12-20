@@ -3082,7 +3082,7 @@ Story engine and the labour rule (things are carried, made and done by someone).
 
 ### OST-872 · Things come from nothing: lamps burn on no fuel, firewood is never made or burned, fields are sown with no seed, and snares make meat from game three tiles away
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1569](https://github.com/danhicks96/ostrog-public-ci/pull/1569), [#1577](https://github.com/danhicks96/ostrog-public-ci/pull/1577), [#1580](https://github.com/danhicks96/ostrog-public-ci/pull/1580)
+**Milestone:** Make the inner life visible and trustworthy · **State:** In review · **Developer:** Ostrog CI (OC) · **Public PR:** [#1569](https://github.com/danhicks96/ostrog-public-ci/pull/1569), [#1577](https://github.com/danhicks96/ostrog-public-ci/pull/1577), [#1580](https://github.com/danhicks96/ostrog-public-ci/pull/1580), [#1583](https://github.com/danhicks96/ostrog-public-ci/pull/1583)
 
 Living world, and the maintainer's rule that labour is real (docs/design-rules.md rule 2, D36). Dwarf Fortress and RimWorld both make fuel, seed and bait things that have to exist and be carried; that is where a winter's woodpile, a hungry spring that eats the seed corn, and a trapline come from. Here a watcher sees lamps glowing in an empty camp at noon, fields that never needed a harvest kept back, and meat appearing beside a snare no animal touched. Tracking issue: [#433](https://github.com/danhicks96/ostrog-public-ci/issues/433).
 
@@ -3906,7 +3906,7 @@ Inner life. People's sleep moves with their lives: the one who sat up three nigh
 
 ### OST-540 · People forage on through the midday heat until their comfort is gone: let the hot go to a roof or a tree's shade and rest out the worst of it
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1556](https://github.com/danhicks96/ostrog-public-ci/pull/1556)
 
 Inner life and living world. In any hot country work stops at midday and people sit in the shade; a watcher sees the camp empty out from the fields at noon and come back in the cool of the evening. It also makes the heat cost something a person can avoid by choice. Tracking issue: [#531](https://github.com/danhicks96/ostrog-public-ci/issues/531).
 
@@ -4472,7 +4472,7 @@ Inner life. Without a recorded call, a future agent will "fix" the band back. Tr
 
 ### OST-256 · No census measures how far people stray from home on raid days
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1553](https://github.com/danhicks96/ostrog-public-ci/pull/1553)
 
 Inner life. Sibling items need a baseline and a target. Tracking issue: [#398](https://github.com/danhicks96/ostrog-public-ci/issues/398).
 
@@ -4550,7 +4550,7 @@ A future agent must not undo the rhythms as a regression of a related item. Trac
 
 ### OST-268 · Find out whether there is any work to take: open and takeable orders per idle adult per daylight hour
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1555](https://github.com/danhicks96/ostrog-public-ci/pull/1555)
 
 Inner life. If there is no work to take, the fix is in the planner and in people wanting their own projects (a related group of items). If there is work going untaken, the fix is in `decide.rs`. Tracking issue: [#432](https://github.com/danhicks96/ostrog-public-ci/issues/432).
 
@@ -4576,7 +4576,7 @@ Inner life and the watcher. A failure costs not only the act but also the loiter
 
 ### OST-271 · Find out why a quarter of talks end "they left", and why the sociable talk no more than the solitary
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1554](https://github.com/danhicks96/ostrog-public-ci/pull/1554)
 
 Inner life. Sociability should show as who seeks company, and the failures are standing about. Tracking issue: [#438](https://github.com/danhicks96/ostrog-public-ci/issues/438).
 

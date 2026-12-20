@@ -1083,7 +1083,7 @@ pub fn tool_in_reach(
 
 /// Take the best tool from the community's store (abstracted: the store is a walk away and
 /// tools are shared). Returns true when one was taken.
-fn take_tool(w: &mut World, i: usize) -> bool {
+pub fn take_tool(w: &mut World, i: usize) -> bool {
     let home = w.agents[i]
         .community
         .and_then(|c| w.communities.iter().find(|x| x.id == c).map(|x| x.home))
@@ -1099,6 +1099,10 @@ fn take_tool(w: &mut World, i: usize) -> bool {
                 && w.reservations.is_free_for(crate::work::ResKey::Item(it.id), w.agents[i].id)
                 // Nor a relic, kept and not used (relics.rs, FIXLOG 2026-10-28).
                 && !crate::relics::is_relic(w, it.id)
+                // Nor another living keeper's treasure they are going back for (OST-387); their
+                // own is theirs to take up.
+                && (!crate::legend::kept_treasure(w, it)
+                    || crate::legend::treasure_of(it) == Some(w.agents[i].id))
         })
         .max_by(|a, b| {
             a.quality

@@ -4,6 +4,13 @@
 //! loitering or idle, and the share of all loitering due to failures.
 //!
 //! Run: cargo run --release -p hf-sim --example day_shape [days] [seed]
+//!
+//! Append `orders` to sample work supply without the per-tick decision log.
+//! Divide each count by adult_hours for orders per idle adult per daylight
+//! hour (06:00 through 21:00). A zero denominator means no observations.
+
+#[path = "day_shape/orders.rs"]
+mod orders;
 
 use std::fs;
 use std::io::{BufRead, Seek, SeekFrom};
@@ -13,12 +20,46 @@ use hf_sim::ids::AgentId;
 use hf_sim::view::day_shape::DayShape;
 use hf_sim::World;
 
+#[path = "day_shape/talks.rs"]
+mod talks;
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let days: u64 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(200);
     let seed: u64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
 
+    // Append talks after days and seed to follow approaches tick by tick.
+    // Sample the partner at tick end when a conversation fails.
+    if args.get(3).is_some_and(|mode| mode == "talks") {
+        let mut w = World::opening_world(seed);
+        let mut census = talks::Census::default();
+        for _ in 0..days * hf_sim::time::TICKS_PER_DAY {
+            w.step();
+            census.observe(&w);
+        }
+        print!("{}", census.report());
+        println!(
+            "seed {seed} days {days} digest {}",
+            hf_sim::digest::digest(&w)
+        );
+        return;
+    }
+
     let mut w = World::opening_world(seed);
+    if args.get(3).is_some_and(|mode| mode == "orders") {
+        let mut orders = orders::Census::default();
+        for _ in 0..days * hf_sim::time::TICKS_PER_DAY {
+            w.step();
+            orders.observe(&w);
+        }
+        orders.print();
+        println!(
+            "seed {seed} days {days} digest {}",
+            hf_sim::digest::digest(&w)
+        );
+        return;
+    }
+
     let log_path = std::env::temp_dir().join(format!("day_shape_{seed}.jsonl"));
     debuglog::configure(log_path.clone(), vec![], "day_shape".into());
 

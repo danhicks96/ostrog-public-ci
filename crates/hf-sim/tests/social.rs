@@ -511,3 +511,110 @@ fn an_exiled_partner_is_missed_and_the_ache_lessens() {
     assert!(late.abs() < early.abs() * 0.75, "{early} -> {late}");
     assert!(late < 0.0, "never zero for a partner");
 }
+
+#[path = "../examples/day_shape/talks.rs"]
+mod talks;
+
+#[test]
+fn talk_census_counts_starter_and_joiner() {
+    use hf_sim::mind::Activity;
+    let (mut w, p) = party(2);
+    let mut c = talks::Census::default();
+    let (a, b) = (p[0], p[1]);
+    let (first, second) = (w.agents[a].id, w.agents[b].id);
+    w.agents[a].pos = w.agents[b].pos;
+    w.agents[a].relate(second, 0.9, 0.5, w.meta.tick);
+    w.agents[b].relate(first, 0.9, 0.5, w.meta.tick);
+    for i in [a, b] {
+        w.agents[i].mood = 0.5;
+        w.agents[i].activity = Activity::Idle;
+    }
+    // The later person in the agent list starts both conversations.
+    // Count a completed exchange just once, even with two speakers.
+    for n in 1..=2 {
+        w.agents[b].activity = Activity::Talking {
+            with: first,
+            ticks_left: 3,
+        };
+        w.last_events.clear();
+        c.observe(&w);
+        assert_eq!(c.completed, n - 1);
+        for _ in 0..3 {
+            w.meta.tick += 1;
+            w.events.pending.clear();
+            hf_sim::systems::act::step(&mut w);
+            w.last_events = w.events.pending.clone();
+            c.observe(&w);
+        }
+        assert_eq!(c.completed, n);
+        assert_eq!(c.people[&second].started, n);
+        assert_eq!(c.people[&first].joined, n);
+        assert_eq!(c.people[&second].joined + c.people[&first].started, 0);
+    }
+    assert_eq!(c.unresolved, 0);
+    assert!(c.people[&first].talking > 0);
+    assert!(c.people[&second].talking > c.people[&first].talking);
+    assert!(c.report().contains("sociability"));
+}
+
+#[test]
+fn talk_census_keeps_failed_approaches_out_of_completed_talks() {
+    use hf_sim::mind::Activity;
+    let (mut w, p) = party(2);
+    let (a, b) = (p[0], p[1]);
+    let (who, with) = (w.agents[a].id, w.agents[b].id);
+    let mut c = talks::Census::default();
+    let at = w.agents[a].pos;
+    for sleep in [false, true] {
+        w.agents[b].pos = at;
+        w.agents[b].activity = Activity::Idle;
+        w.agents[a].activity = Activity::Talking {
+            with,
+            ticks_left: 4,
+        };
+        w.last_events.clear();
+        c.observe(&w);
+        if sleep {
+            w.agents[b].activity = Activity::Sleeping {
+                bed: None,
+                until: w.meta.tick + TICKS_PER_HOUR,
+            };
+        } else {
+            w.agents[b].pos = at.offset(4, 0, 0);
+        }
+        w.meta.tick += 1;
+        w.events.pending.clear();
+        hf_sim::systems::act::step(&mut w);
+        w.last_events = w.events.pending.clone();
+        c.observe(&w);
+    }
+    assert_eq!(c.completed, 0);
+    assert_eq!(c.people[&who].failed, 2);
+    assert_eq!(c.failures["moved away"], 1);
+    assert_eq!(c.failures["fell asleep"], 1);
+}
+
+#[test]
+fn talk_census_does_not_guess_between_two_simultaneous_starts() {
+    use hf_sim::mind::Activity;
+    let (mut w, p) = party(2);
+    let mut c = talks::Census::default();
+    let (a, b) = (w.agents[p[0]].id, w.agents[p[1]].id);
+    w.agents[p[0]].activity = Activity::Talking {
+        with: b,
+        ticks_left: 1,
+    };
+    w.agents[p[1]].activity = Activity::Talking {
+        with: a,
+        ticks_left: 1,
+    };
+    w.last_events.clear();
+    c.observe(&w);
+    w.meta.tick += 1;
+    w.last_events = vec![logged(w.meta.tick, EventKind::Talked { a, b, warmth: 0.7 })];
+    let before = hf_sim::digest::digest(&w);
+    c.observe(&w);
+    assert_eq!(before, hf_sim::digest::digest(&w));
+    assert_eq!((c.completed, c.unresolved), (1, 1));
+    assert!(c.people.values().all(|p| p.started == 0 && p.joined == 0));
+}
