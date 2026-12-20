@@ -32,6 +32,18 @@ as before, and the same test still asserts that the pressure lifts.
   moves nothing. The field was already in the record and in saves; nothing reads it yet,
   so no behaviour changes and no decision row is needed. Guard test:
   `storyteller::a_crisis_end_is_recorded` (six portions taken, nothing taken, members lost).
+## 2026-12-20 — A colonist has a page in Legends (OST-145, part of #62)
+
+- Symptom: Legends had pages for peoples, sites, kings, wars and communities, but a colonist
+  who lived thirty years in the valley had none: nowhere named their kin or told their years
+  as one story.
+- Fix: `legends::page` takes `person:<id>`: the colonist's name, the community they live or
+  lived in, their mother, father, partner and children as links to their own pages (only
+  those the world still holds), and their years in chapters from `biography::life_chapters`
+  (OST-138), closing "Still living." while no death is recorded. A community's page now lists
+  its living and its remembered dead, each a link (60 of each at most, newest first, with a
+  count of the rest). Reads the world and the chronicle only; nothing is stored, so saves and
+  digests are unchanged. Guard test: `legends::person_page_renders_life_and_kin`.
 
 ## 2026-12-19 — Keep a planting out of the pot, brew and trade (OST-872, part of #433)
 
