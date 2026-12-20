@@ -3420,7 +3420,7 @@ Part of OST-135. A storyteller compresses: "suspected by nine neighbours of cryi
 
 ### OST-138 · A life story with no shape: arrival, pairing, children, troubles and death need chapters
 
-**Milestone:** Make important events easier to follow · **State:** In review · **Developer:** Ostrog CI · **Public PR:** [#1516](https://github.com/danhicks96/ostrog-public-ci/pull/1516)
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1516](https://github.com/danhicks96/ostrog-public-ci/pull/1516)
 
 Part of OST-135. DF's figure pages and RimWorld's art tales read as a life; an earlier run had to write Ulounor's by hand. Tracking issue: [#55](https://github.com/danhicks96/ostrog-public-ci/issues/55).
 
