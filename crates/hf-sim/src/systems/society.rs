@@ -945,7 +945,7 @@ pub(crate) struct Load {
 /// on (FIXLOG 2026-10-20 #169, C62).
 pub(crate) fn take_items(w: &mut World, home: TilePos, kind: ItemKind, amount: u32) -> Load {
     let mut left = amount;
-    let ids: Vec<(crate::ids::ItemId, u32, crate::world::Material, f32)> = w
+    let ids: Vec<_> = w
         .items
         .iter()
         .filter(|it| {
@@ -956,16 +956,24 @@ pub(crate) fn take_items(w: &mut World, home: TilePos, kind: ItemKind, amount: u
                     .holder(crate::work::ResKey::Item(it.id))
                     .is_none()
         })
-        .map(|it| (it.id, it.count, it.material, it.quality))
+        .filter_map(|it| match it.place {
+            ItemPlace::Ground(p) => Some((it.id, it.count, it.material, it.quality, p)),
+            _ => None,
+        })
         .collect();
     let mut by_material: std::collections::BTreeMap<crate::world::Material, u32> =
         Default::default();
     let mut q = 0.0;
-    for (id, count, m, quality) in ids {
+    for (id, count, m, quality, pos) in ids {
         if left == 0 {
             break;
         }
-        let n = count.min(left);
+        let n = count
+            .min(left)
+            .min(super::plants::spare_seed(w, pos, id, kind, m, None));
+        if n == 0 {
+            continue;
+        }
         w.consume_item(id, n, "trade");
         *by_material.entry(m).or_default() += n;
         q += quality * n as f32;
@@ -980,5 +988,162 @@ pub(crate) fn take_items(w: &mut World, home: TilePos, kind: ItemKind, amount: u
             .map(|(m, _)| *m)
             .unwrap_or(crate::world::Material::AIR),
         quality: if n > 0 { q / n as f32 } else { 0.6 },
+    }
+}
+
+#[cfg(test)]
+mod seed_reserve_tests {
+    use super::take_items;
+    use crate::{
+        agents::Species,
+        ids::TilePos,
+        items::{ItemKind, ItemPlace},
+        mind::Known,
+        structures::StructureKind,
+        systems::settlement,
+        work::{planner, recipes, DesignationKind},
+        world::{gen::GenParams, Material},
+        World,
+    };
+
+    fn yard(stock: u32) -> World {
+        let mut w = World::generate(433, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        let home = TilePos::new(30, 29, 2);
+        let who = w.spawn_agent(Species::Person, home);
+        let cid = w.found_community(home);
+        w.agents[0].community = Some(cid);
+        w.communities[0].members.push(who);
+        for i in 0..4 {
+            let p = home.offset(4, i, 0);
+            assert!(matches!(
+                crate::systems::plants::crop_for(&w, p).lore().gives,
+                crate::plants::Gives::Crop(ItemKind::GrainSheaf, _)
+            ));
+            w.communities[0].field_tiles.push(p);
+        }
+        let seed = w.create_item(
+            ItemKind::GrainSheaf,
+            stock,
+            ItemPlace::Ground(home),
+            0.6,
+            "grain",
+        );
+        w.agents[0].knowledge.note(
+            Known::Item(seed),
+            home,
+            w.meta.tick,
+            ItemKind::GrainSheaf as u16,
+        );
+        w.place_structure(
+            StructureKind::Hearth,
+            home.offset(-1, 0, 0),
+            Material::STONE_BLOCK,
+            true,
+        );
+        w.place_structure(
+            recipes::recipe(recipes::ALE).station,
+            home.offset(-2, 0, 0),
+            Material::WOOD,
+            false,
+        );
+        w.rebuild_caches();
+        w.ensure_nav();
+        w
+    }
+    #[test]
+    fn trade_leaves_a_planting() {
+        let mut w = yard(6);
+        let home = w.communities[0].home;
+        assert_eq!(take_items(&mut w, home, ItemKind::GrainSheaf, 8).n, 2);
+        assert_eq!(take_items(&mut w, home, ItemKind::GrainSheaf, 1).n, 0);
+    }
+    #[test]
+    fn a_hidden_or_isolated_lot_cannot_stand_in_for_the_planting() {
+        for (known, reachable) in [(true, false), (false, true), (true, true)] {
+            let mut w = yard(4);
+            let home = w.communities[0].home;
+            let pos = home.offset(2, 0, if reachable { 0 } else { 1 });
+            assert_eq!(w.nav.as_ref().unwrap().reach(home, pos), reachable);
+            let lot = w.create_item(
+                ItemKind::GrainSheaf,
+                3,
+                ItemPlace::Ground(pos),
+                0.6,
+                "grain",
+            );
+            if known {
+                w.agents[0].knowledge.note(
+                    Known::Item(lot),
+                    pos,
+                    w.meta.tick,
+                    ItemKind::GrainSheaf as u16,
+                );
+            }
+            let moved = take_items(&mut w, home, ItemKind::GrainSheaf, 8).n;
+            assert_eq!(
+                moved,
+                if known && reachable { 3 } else { 0 },
+                "known {known} reachable {reachable}"
+            );
+        }
+    }
+    #[test]
+    fn four_seeds_are_for_sowing() {
+        let mut w = yard(4);
+        let home = w.communities[0].home;
+        for (order, at, possible) in [
+            (DesignationKind::Cook, home.offset(-1, 0, 0), false),
+            (
+                DesignationKind::Craft(recipes::ALE),
+                home.offset(-2, 0, 0),
+                false,
+            ),
+            (DesignationKind::Sow, home.offset(4, 0, 0), true),
+        ] {
+            let mut d = settlement::make(&mut w, order, at, 6);
+            d.community = Some(w.communities[0].id);
+            assert_eq!(
+                planner::plan_for(&w, w.agents[0].id, &d).is_some(),
+                possible,
+                "{order:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_sale_before_the_cook_arrives_cannot_spend_the_surplus_twice() {
+        let mut w = yard(5);
+        let home = w.communities[0].home;
+        let d = settlement::make(&mut w, DesignationKind::Cook, home.offset(-1, 0, 0), 6);
+        let who = w.agents[0].id;
+        let job = planner::plan_for(&w, who, &d).unwrap();
+        assert_eq!(take_items(&mut w, home, ItemKind::GrainSheaf, 1).n, 1);
+        assert!(w
+            .reservations
+            .acquire_all(who, &job.keys, w.meta.tick + 100));
+        w.designations.push(d);
+        w.agents[0].activity = crate::mind::Activity::Working { plan: job.plan };
+        for _ in 0..2 {
+            crate::systems::work::run(&mut w, 0);
+        }
+        assert!(!matches!(
+            w.agents[0].activity,
+            crate::mind::Activity::Working { .. }
+        ));
+        assert!(w.items.iter().any(|it| it.kind == ItemKind::GrainSheaf
+            && it.place == ItemPlace::Ground(home)
+            && it.count == 4));
+        assert!(w.reservations.held_by(who).is_empty());
+    }
+    #[test]
+    fn the_brewer_needs_four_spare_sheaves() {
+        for n in [7, 8] {
+            let mut w = yard(n);
+            let at = w.communities[0].home.offset(-2, 0, 0);
+            let d = settlement::make(&mut w, DesignationKind::Craft(recipes::ALE), at, 6);
+            assert_eq!(planner::plan_for(&w, w.agents[0].id, &d).is_some(), n == 8);
+        }
     }
 }
