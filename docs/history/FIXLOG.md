@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-20 — A siege over ends a crisis, and guests do not (OST-123, part of #40)
+
+`storyteller::observe` noted the tick a crisis ended only when a band left having taken portions
+or lost members. A band that had been let eat counted all the same when it took portions
+(`BandLeft.peaceful` was not read), and a siege ending, whether the host went home with what it
+came for (`HostSated`) or gave it up (`SiegeLifted`), counted for nothing, though it is the
+crisis OST-122's recovery rules most need to follow. Now `last_crisis_end` moves for a band that
+leaves unwelcomed having taken portions or lost members, and for any `HostSated` or
+`SiegeLifted`; a welcomed band that lost nobody moves nothing, and neither does a band that took
+nothing and lost nobody. Deaths of old age still count toward nothing, and `last_crisis_end` is
+still not read, so no behaviour changes. Guard: `storyteller::guests_end_no_crisis_but_a_siege_over_does`
+(a welcomed band that took six portions leaves it at 0; each of the four ways `siege::ended` can
+finish sets it to that tick).
+
 ## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
 
 `pacing::hask_presses_plenty_and_lets_go_of_the_broken` stages good health and company once

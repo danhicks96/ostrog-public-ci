@@ -352,3 +352,38 @@ fn a_crisis_end_is_recorded() {
         "a band that lost members to the valley's defence ends one too"
     );
 }
+
+/// OST-123 (#40): a band that was let eat and lost nobody came as guests and ends no crisis,
+/// though it took portions; a siege ending does, whether the host went home sated or gave it up.
+#[test]
+fn guests_end_no_crisis_but_a_siege_over_does() {
+    use hf_sim::siege::Ending;
+    let (mut w, _, _, _) = valley(1118, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    leaving_band(&mut w, 51, 6, 0);
+    w.bands.last_mut().unwrap().welcomed = true;
+    until_left(&mut w, 51);
+    assert_eq!(
+        w.storyteller.last_crisis_end, 0,
+        "a welcomed band that took portions and lost nobody moves nothing"
+    );
+
+    for (id, day, why) in [
+        (52u32, 5u64, Ending::Sated),
+        (53, 7, Ending::DrivenOff),
+        (54, 9, Ending::WallHeld),
+        (55, 11, Ending::Tired),
+    ] {
+        w.meta.tick = day * TICKS_PER_DAY;
+        leaving_band(&mut w, id, 0, 0);
+        let k = w.bands.iter().position(|b| b.id == id).unwrap();
+        let ended = w.meta.tick;
+        hf_sim::siege::ended(&mut w, k, ended - 2 * TICKS_PER_DAY, why);
+        w.bands.remove(k);
+        w.step();
+        assert_eq!(
+            w.storyteller.last_crisis_end, ended,
+            "a siege ending {why:?} ends a crisis"
+        );
+    }
+}
