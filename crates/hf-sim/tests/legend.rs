@@ -1462,9 +1462,33 @@ fn treasure_set_down(w: &mut World, i: usize, at: hf_sim::ids::TilePos) -> hf_si
     let it = w.items.iter_mut().find(|it| it.id == id).unwrap();
     it.story.as_mut().unwrap().cherished = true;
     it.place = ItemPlace::Ground(at);
+    // Set down, the keeper knows where: they only hold others off what they can go back for.
+    let now = w.meta.tick;
+    w.agents[i].knowledge.note(
+        hf_sim::mind::Known::Item(id),
+        at,
+        now,
+        ItemKind::Tool as u16,
+    );
     w.agents[i].tool = None;
     w.agents[i].tool_quality = 0.0;
     id
+}
+
+/// Whether a haul order for `pos` is open.
+fn haul_posted(w: &World, pos: hf_sim::ids::TilePos) -> bool {
+    w.designations
+        .iter()
+        .any(|d| d.kind == DesignationKind::Haul && d.pos == pos)
+}
+
+/// `n` hourly planning rounds of the settlement.
+fn settle_hours(w: &mut World, n: u64) {
+    for _ in 0..n {
+        w.meta.tick =
+            (w.meta.tick / hf_sim::time::TICKS_PER_HOUR + 1) * hf_sim::time::TICKS_PER_HOUR;
+        hf_sim::systems::settlement::step(w);
+    }
 }
 
 /// OST-387 (#286): a keeper who knows their cherished tool lies twelve tiles off, hand empty,
@@ -1541,18 +1565,8 @@ fn haulers_leave_a_living_keepers_treasure_alone() {
     w.drop_item(ItemKind::Tool, 1, plain_at);
     w.rebuild_caches();
     w.ensure_nav();
-    let hauled = |w: &World, pos| {
-        w.designations
-            .iter()
-            .any(|d| d.kind == DesignationKind::Haul && d.pos == pos)
-    };
-    let hours = |w: &mut World, n: u64| {
-        for _ in 0..n {
-            w.meta.tick =
-                (w.meta.tick / hf_sim::time::TICKS_PER_HOUR + 1) * hf_sim::time::TICKS_PER_HOUR;
-            hf_sim::systems::settlement::step(w);
-        }
-    };
+    let hauled = haul_posted;
+    let hours = settle_hours;
     hours(&mut w, 24);
     assert!(
         hauled(&w, plain_at),
@@ -1578,5 +1592,249 @@ fn haulers_leave_a_living_keepers_treasure_alone() {
     assert!(
         hauled(&w, at),
         "a dead keeper's tool is ordered to the store"
+    );
+}
+
+/// OST-387 (#286): an heir who already holds their own tool is given the dead's, and their
+/// old one is laid on the ground beside them. With a full hand they cannot take it back, so it
+/// is not held off the store: a haul is posted for it, where the ban had kept it where it lay.
+#[test]
+fn a_full_handed_heirs_old_tool_goes_to_the_store() {
+    use hf_sim::structures::StructureKind;
+    let (mut w, p, home) = founded(389, 4);
+    w.meta.autoplan = true;
+    let stock = home.offset(8, 0, 0);
+    w.place_structure(StructureKind::Stockpile, stock, Material::SOIL, true);
+    let (dead, heir) = (p[0], p[1]);
+    let (did, hid) = (w.agents[dead].id, w.agents[heir].id);
+    w.agents[dead].partner = Some(hid);
+    w.agents[heir].partner = Some(did);
+    let old = held_tool(&mut w, heir, heir, 0.5);
+    let theirs = held_tool(&mut w, dead, dead, 0.6);
+    for id in [old, theirs] {
+        w.items
+            .iter_mut()
+            .find(|it| it.id == id)
+            .unwrap()
+            .story
+            .as_mut()
+            .unwrap()
+            .cherished = true;
+    }
+    death_and_handover(&mut w, did);
+    assert_eq!(
+        item(&w, theirs).place,
+        ItemPlace::Held(hid),
+        "the heir took it up"
+    );
+    let ItemPlace::Ground(lies) = item(&w, old).place else {
+        panic!("their old tool is set down: {:?}", item(&w, old).place);
+    };
+    assert_eq!(w.agents[heir].tool, Some(theirs), "the hand is full");
+    assert_eq!(hf_sim::legend::treasure_of(item(&w, old)), Some(hid));
+    assert!(
+        !hf_sim::legend::kept_treasure(&w, item(&w, old)),
+        "a keeper with a full hand cannot fetch it, so it is not held back"
+    );
+    w.agents[heir].needs = hf_sim::mind::Needs::default();
+    w.rebuild_caches();
+    w.ensure_nav();
+    settle_hours(&mut w, 24);
+    assert!(haul_posted(&w, lies), "ordered to the store");
+}
+
+/// OST-387 (#286): clothes are put on from where they lie, not fetched, so a living keeper's
+/// cherished set on the ground is no more held off the store than anyone's; their tool beside
+/// it, which they can take up, still is.
+#[test]
+fn a_living_keepers_clothes_on_the_ground_go_to_the_store() {
+    use hf_sim::structures::StructureKind;
+    let (mut w, p, home) = founded(390, 3);
+    w.meta.autoplan = true;
+    let keeper = p[0];
+    let kid = w.agents[keeper].id;
+    let stock = home.offset(8, 0, 0);
+    w.place_structure(StructureKind::Stockpile, stock, Material::SOIL, true);
+    let coat = worn_set(&mut w, keeper, 0.8, Some("Greymantle"));
+    let coat_at = home.offset(3, 0, 0);
+    {
+        let it = w.items.iter_mut().find(|it| it.id == coat).unwrap();
+        it.place = ItemPlace::Ground(coat_at);
+        it.story.as_mut().unwrap().cherished = true;
+    }
+    let tool_at = home.offset(3, 3, 0);
+    let dear = treasure_set_down(&mut w, keeper, tool_at);
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert_eq!(hf_sim::legend::treasure_of(item(&w, coat)), Some(kid));
+    assert!(!hf_sim::legend::kept_treasure(&w, item(&w, coat)));
+    assert!(hf_sim::legend::kept_treasure(&w, item(&w, dear)));
+    settle_hours(&mut w, 24);
+    assert!(
+        haul_posted(&w, coat_at),
+        "the clothes are ordered to the store"
+    );
+    assert!(!haul_posted(&w, tool_at), "the tool they can fetch is not");
+}
+
+/// OST-387 (#286): the ban follows what the keeper can go back for. A treasure lying beyond
+/// `FETCH_RANGE` of where they last saw it, or one they never saw set down, is not theirs to
+/// fetch: it goes to the store.
+#[test]
+fn a_treasure_too_far_or_unknown_to_its_keeper_goes_to_the_store() {
+    use hf_sim::mind::Known;
+    use hf_sim::structures::StructureKind;
+    let (mut w, p, home) = founded(391, 3);
+    w.meta.autoplan = true;
+    let keeper = p[0];
+    let stock = home.offset(8, 0, 0);
+    w.place_structure(StructureKind::Stockpile, stock, Material::SOIL, true);
+    let near_at = home.offset(3, 0, 0);
+    let far_at = home.offset(-3, 0, 0);
+    let unseen_at = home.offset(0, 4, 0);
+    let near = treasure_set_down(&mut w, keeper, near_at);
+    let far = treasure_set_down(&mut w, p[1], far_at);
+    let unseen = treasure_set_down(&mut w, p[2], unseen_at);
+    // The second keeper is away across the valley from theirs; the third never saw theirs.
+    let range = hf_sim::systems::decide::FETCH_RANGE;
+    w.agents[p[1]].pos = far_at.offset(range + 5, 0, 0);
+    w.agents[p[2]].knowledge.forget(Known::Item(unseen));
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(hf_sim::legend::kept_treasure(&w, item(&w, near)));
+    assert!(
+        !hf_sim::legend::kept_treasure(&w, item(&w, far)),
+        "beyond a short walk"
+    );
+    assert!(
+        !hf_sim::legend::kept_treasure(&w, item(&w, unseen)),
+        "never seen"
+    );
+    settle_hours(&mut w, 24);
+    assert!(!haul_posted(&w, near_at));
+    assert!(
+        haul_posted(&w, far_at),
+        "the far one is ordered to the store"
+    );
+    assert!(
+        haul_posted(&w, unseen_at),
+        "so is the one nobody went back for"
+    );
+}
+
+/// OST-387 (#286): the ban lapses. A treasure its keeper has not gone back for in
+/// `TREASURE_HOLD_DAYS` goes to the store; a figure is held off just as a tool is until then.
+#[test]
+fn a_treasure_nobody_goes_back_for_lapses_to_the_store_and_figures_are_held() {
+    use hf_sim::mind::Known;
+    use hf_sim::structures::StructureKind;
+    let (mut w, p, home) = founded(392, 2);
+    w.meta.autoplan = true;
+    w.meta.tick = 20 * TICKS_PER_DAY + 8 * hf_sim::time::TICKS_PER_HOUR;
+    let keeper = p[0];
+    let kid = w.agents[keeper].id;
+    let stock = home.offset(8, 0, 0);
+    w.place_structure(StructureKind::Stockpile, stock, Material::SOIL, true);
+    let tool_at = home.offset(3, 0, 0);
+    let fig_at = home.offset(3, 3, 0);
+    let tool = treasure_set_down(&mut w, keeper, tool_at);
+    let fig = w.create_item(
+        ItemKind::Figurine,
+        1,
+        ItemPlace::Ground(fig_at),
+        0.6,
+        "test",
+    );
+    let set = w.meta.tick;
+    {
+        let it = w.items.iter_mut().find(|it| it.id == fig).unwrap();
+        it.story = Some(Box::new(hf_sim::legend::Story {
+            cherished: true,
+            owners: vec![(kid, "keeper".into(), set)],
+            ..Default::default()
+        }));
+    }
+    w.agents[keeper]
+        .knowledge
+        .note(Known::Item(fig), fig_at, set, ItemKind::Figurine as u16);
+    w.items
+        .iter_mut()
+        .find(|it| it.id == tool)
+        .unwrap()
+        .story
+        .as_mut()
+        .unwrap()
+        .set_down = set;
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(
+        hf_sim::legend::fetchable(&w.agents[keeper], item(&w, fig)),
+        "a figure is fetched"
+    );
+    assert!(
+        hf_sim::legend::kept_treasure(&w, item(&w, fig)),
+        "and held off the store"
+    );
+    // Nobody goes back for them: the keeper is held to the spot.
+    let hold = hf_sim::legend::TREASURE_HOLD_DAYS * TICKS_PER_DAY;
+    w.meta.tick = set + hold - hf_sim::time::TICKS_PER_HOUR;
+    assert!(
+        hf_sim::legend::kept_treasure(&w, item(&w, tool)),
+        "still held on the last day"
+    );
+    assert!(hf_sim::legend::kept_treasure(&w, item(&w, fig)));
+    w.meta.tick = set + hold;
+    assert!(
+        !hf_sim::legend::kept_treasure(&w, item(&w, tool)),
+        "the hold has run out"
+    );
+    assert!(!hf_sim::legend::kept_treasure(&w, item(&w, fig)));
+    settle_hours(&mut w, 24);
+    assert!(haul_posted(&w, tool_at), "the tool is ordered to the store");
+    assert!(haul_posted(&w, fig_at), "so is the figure");
+}
+
+/// OST-387 (#286): somebody else reaching for a tool from the ground (`take_tool`, the store
+/// by another name) does not take a living keeper's treasure they are going back for, though
+/// the keeper may take it up themselves, and anyone may take it once the keeper is dead.
+#[test]
+fn taking_a_tool_from_the_ground_skips_a_living_keepers_treasure() {
+    let (mut w, p, home) = founded(393, 2);
+    w.meta.autoplan = false;
+    let (keeper, other) = (p[0], p[1]);
+    let dear = treasure_set_down(&mut w, keeper, home.offset(2, 0, 0));
+    // Better made than anything else lying about, so it is the one taken, if any.
+    w.items.iter_mut().find(|it| it.id == dear).unwrap().quality = 0.9;
+    let plain = w.create_item(
+        ItemKind::Tool,
+        1,
+        ItemPlace::Ground(home.offset(0, 2, 0)),
+        0.3,
+        "test",
+    );
+    w.agents[other].tool = None;
+    w.agents[other].tool_quality = 0.0;
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(hf_sim::systems::work::take_tool(&mut w, other));
+    assert_ne!(
+        item(&w, dear).place,
+        ItemPlace::Held(w.agents[other].id),
+        "left alone"
+    );
+    assert_eq!(
+        w.agents[other].tool.map(|id| item(&w, id).quality),
+        Some(0.3),
+        "the plain one"
+    );
+    let _ = plain;
+    // The keeper takes their own.
+    w.agents[keeper].tool = None;
+    w.agents[keeper].tool_quality = 0.0;
+    assert!(hf_sim::systems::work::take_tool(&mut w, keeper));
+    assert_eq!(
+        w.agents[keeper].tool,
+        Some(dear),
+        "their own is theirs to take up"
     );
 }

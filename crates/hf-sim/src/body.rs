@@ -419,6 +419,18 @@ impl Body {
     /// One agreed number for how much hurts, 0..1 (#1344): every wound's severity weighed by
     /// its kind and depth, eased by treatment and tending, plus illness and lasting harm.
     pub fn pain(&self, now: u64, tended_until: u64) -> f32 {
+        let mut p = self.pain_before_tending();
+        if tended_until > now {
+            p *= 0.7;
+        }
+        p.clamp(0.0, 1.0)
+    }
+    /// `pain` with no tending taken off, for a reader that has no clock to compare `tended_until`
+    /// with (the surface traits, OST-476). Never less than `pain` for the same body.
+    pub fn pain_untended(&self) -> f32 {
+        self.pain_before_tending().clamp(0.0, 1.0)
+    }
+    fn pain_before_tending(&self) -> f32 {
         let kind_weight = |k: WoundKind| match k {
             WoundKind::Break => 1.2,
             WoundKind::Burn => 1.1,
@@ -459,10 +471,7 @@ impl Body {
         if self.ailments.contains(&Ailment::BadBack) {
             p += 0.1;
         }
-        if tended_until > now {
-            p *= 0.7;
-        }
-        p.clamp(0.0, 1.0)
+        p
     }
     pub fn ill(&self) -> f32 {
         self.illness.map(|i| i.severity).unwrap_or(0.0)

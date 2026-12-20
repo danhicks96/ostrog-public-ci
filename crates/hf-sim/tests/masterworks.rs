@@ -410,8 +410,8 @@ fn a_fey_figure_of_a_lost_child_stays_with_its_maker() {
     assert!(cherished, "the feed notes the figure is cherished");
 }
 
-/// OST-385: a figure of valley kin who died here remembers who they were: keepsake_of holds
-/// their id and name.
+/// OST-385: a figure of valley kin who died here remembers who they were in its origin; it is
+/// not marked a keepsake of them (that is what a dead keeper passed on, #281).
 #[test]
 fn a_figure_of_kin_who_died_here_keeps_their_name() {
     let mut w = party_with_marble(3509);
@@ -461,5 +461,10 @@ fn a_figure_of_kin_who_died_here_keeps_their_name() {
     assert_eq!(piece.place, ItemPlace::Held(who));
     let s = piece.story.unwrap();
     assert!(s.cherished);
-    assert_eq!(s.keepsake_of, Some((kid, kname)));
+    assert!(
+        s.origin.contains(&kname),
+        "the origin names whose figure it is: {}",
+        s.origin
+    );
+    assert_eq!(s.keepsake_of, None, "nobody left it to its maker");
 }
