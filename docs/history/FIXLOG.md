@@ -1,37 +1,5 @@
 # Fix log
 
-## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
-
-A figure made in a fey mood and kept in its maker's hands was marked a
-keepsake of the person it shows. That mark is for what a dead keeper left
-to someone, so the figure would have been told as that person's heirloom,
-and its loss weighed as a keepsake's. The mark is no longer written; whose
-figure it is stays in its origin line.
-
-Held, the figure is still one of the valley's renowned things (D34): word of
-it reaches a band as it does of anything named, the telling puts it where its
-maker stands, and the raiders look for it on them, wherever they have gone,
-rather than for a spot on the ground. Taken from their hands, its maker feels
-the loss. Other things in someone's hands are not heard of.
-
-New test: a band comes for a named figure held by its maker, takes it from
-them and the maker feels the loss. The kin figure test now checks the origin
-names whose figure it is and that no keepsake mark is written.
-## 2026-12-20 — One rest day for a people's dead, whichever death it was proposed for (OST-171, part of #86)
-
-Two deaths on different days each queued a rest-day proposal, and the
-hearth brings up one proposal an evening, so the next evening would have
-adopted the second as a rest day of its own, and so on for up to eight. The
-rule that a community keeps one rest day held at dawn, when proposals are
-made, but not at the hearth, when they are adopted.
-
-A rest-day proposal is now skipped while the community has a rest day, and
-adopting one takes the other rest-day proposals with it. If the custom lapses
-a later death within the thirty days still founds a new one, as before.
-
-New test: two deaths held by the whole circle, four evenings at the hearth;
-one rest day stands, and none of the other proposals is left open. It showed
-the second rest day on the second evening before the change.
 ## 2026-12-20 — Fate is a floor under the storyteller's tension, for living communities (OST-112, part of #29)
 
 The daily read added a tenth of the worst community's fate stage to the
@@ -49,12 +17,40 @@ New tests: a stage-two valley holds at 0.2 for thirty days and a fright fades
 back to it, not below; a dissolved community and one with nobody left weigh
 nothing; three old-age deaths raise nothing.
 
-## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
+## 2026-12-20 — One rest day for a people's dead, whichever death it was proposed for (OST-171, part of #86)
 
-A smelter lights only when someone works a supplied batch at the station. Two
-hours after the last progress it goes dark, even across a save. The existing
-hearth expiry entries keep their serialized name. The smelter_light checks
-cover idle, failed and completed work.
+Two deaths on different days each queued a rest-day proposal, and the
+hearth brings up one proposal an evening, so the next evening would have
+adopted the second as a rest day of its own, and so on for up to eight. The
+rule that a community keeps one rest day held at dawn, when proposals are
+made, but not at the hearth, when they are adopted.
+
+A rest-day proposal is now skipped while the community has a rest day, and
+adopting one takes the other rest-day proposals with it. If the custom lapses
+a later death within the thirty days still founds a new one, as before.
+
+New test: two deaths held by the whole circle, four evenings at the hearth;
+one rest day stands, and none of the other proposals is left open. It showed
+the second rest day on the second evening before the change.
+
+## 2026-12-19 — A figure kept by its maker is no keepsake, and stays renowned (OST-385, part of #281)
+
+A figure made in a fey mood and kept in its maker's hands was marked a
+keepsake of the person it shows. That mark is for what a dead keeper left
+to someone, so the figure would have been told as that person's heirloom,
+and its loss weighed as a keepsake's. The mark is no longer written; whose
+figure it is stays in its origin line.
+
+Held, the figure is still one of the valley's renowned things (D34): word of
+it reaches a band as it does of anything named, the telling puts it where its
+maker stands, and the raiders look for it on them, wherever they have gone,
+rather than for a spot on the ground. Taken from their hands, its maker feels
+the loss. Other things in someone's hands are not heard of.
+
+New test: a band comes for a named figure held by its maker, takes it from
+them and the maker feels the loss. The kin figure test now checks the origin
+names whose figure it is and that no keepsake mark is written.
+
 ## 2026-12-19 — Keep a keeper's treasure out of other hands only while they can fetch it (OST-387, part of #286)
 
 A treasure on the ground was held off the store for as long as its keeper
@@ -75,6 +71,12 @@ far or never seen, the three-day hold and a figure, and the pickup by
 another worker. Older saves have no set-down day and count from the day the
 keeper took the thing up.
 
+## 2026-12-19 — Let the smelter cool after the last batch (OST-872, part of #433)
+
+A smelter lights only when someone works a supplied batch at the station. Two
+hours after the last progress it goes dark, even across a save. The existing
+hearth expiry entries keep their serialized name. The smelter_light checks
+cover idle, failed and completed work.
 ## 2026-12-19 — Supply a lamp and visit it to light it (OST-872, part of #433)
 
 A lamp requests a visit in darkness. A charged lamp needs no new split wood.
