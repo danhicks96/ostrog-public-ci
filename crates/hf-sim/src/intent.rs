@@ -489,6 +489,7 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
                     )
                     | (Stay::KeepingWatch, P::Watch)
                     | (Stay::StudyingThin, P::Investigate)
+                    | (Stay::CoolingOff, P::Rest)
                     | (Stay::AtHearth, P::Gather)
                     | (Stay::Warming | Stay::TakingCover, P::Warm)
                     | (Stay::Sheltering, P::Flee)

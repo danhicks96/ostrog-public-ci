@@ -15,6 +15,20 @@ use std::collections::BTreeMap;
 /// quarrel itself costs 0.15, so a pair already at odds.
 pub const BLOWS_AT: f32 = -0.15;
 
+/// How much an active `GetEven` adds to the ill will at a talk's end (OST-559, #568): the
+/// grudge is held at full strength while the want is active.
+const GET_EVEN_STRENGTH: f32 = 1.0;
+
+/// The strength of the grudge `a` holds against `other`: 1 while an active `GetEven(other)`
+/// is among their wants, 0 otherwise.
+fn get_even_strength(a: &crate::agents::Agent, other: crate::ids::AgentId) -> f32 {
+    if a.aims.holds(crate::aims::AimKind::GetEven(other)) {
+        GET_EVEN_STRENGTH
+    } else {
+        0.0
+    }
+}
+
 /// Above this fullness a forager was gathering for the store, not for their own hunger (#415):
 /// decide.rs sends people out to eat below 0.75, or 0.83 on the day of the arrival.
 pub const STORE_GATHER_HUNGER: f32 = 0.85;
@@ -207,7 +221,15 @@ pub fn step(w: &mut World) {
                     .intent
                     .active
                     .is_some_and(|t| t.target.purpose == crate::intent::Purpose::Observe);
-                if ticks_left <= 1 || (watching && !still_watching(w, i)) {
+                let a = &w.agents[i];
+                let cooled = matches!(
+                    a.activity,
+                    Activity::Staying {
+                        why: crate::mind::Stay::CoolingOff,
+                        ..
+                    }
+                ) && w.temp_at(a.pos) < a.species_def().climate.comfort_c[1];
+                if ticks_left <= 1 || cooled || (watching && !still_watching(w, i)) {
                     finish(w, i, 0);
                 } else if let Activity::Loitering { ticks_left }
                 | Activity::Staying { ticks_left, .. } = &mut w.agents[i].activity
@@ -576,10 +598,14 @@ pub fn step(w: &mut World) {
                     crate::accounts::break_news(w, i, j);
                     crate::accounts::break_news(w, j, i);
                     // A talk sours into a quarrel when either side thinks little of the other
-                    // or is in a foul mood; the chance is small between friends.
+                    // or is in a foul mood; the chance is small between friends. An active
+                    // GetEven against the one being talked to adds to that ill will (OST-559,
+                    // #568): a grudge shows as quarrels when the two meet.
                     let (ai_id, aj_id) = (w.agents[i].id, w.agents[j].id);
                     let ill_will = (-w.agents[i].opinion_of(aj_id)).max(0.0)
-                        + (-w.agents[j].opinion_of(ai_id)).max(0.0);
+                        + (-w.agents[j].opinion_of(ai_id)).max(0.0)
+                        + 0.3 * get_even_strength(&w.agents[i], aj_id)
+                        + 0.3 * get_even_strength(&w.agents[j], ai_id);
                     let foul = (-w.agents[i].mood).max(0.0) + (-w.agents[j].mood).max(0.0);
                     let mut rq = crate::rng::stream(
                         w.meta.seed,

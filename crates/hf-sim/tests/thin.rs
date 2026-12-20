@@ -165,32 +165,18 @@ fn they_study_it_and_the_wards_quiet_it() {
         a.traits.list.retain(|t| *t != hf_sim::mind::Trait::Curious);
     }
     let mut log = Vec::new();
-    // Who goes to sit by the stone is the run's lottery: with nobody curious, only those it
-    // has shown an echo (thin.rs `seen`) or who have begun to learn its ways. Which of them
-    // learns enough first, and when, moved with every change to how the day is spent (#553,
-    // FIXLOG 2026-11-01: quieted on day 58, 64, 82, 89 or 95, or not by day 130, as each of
-    // #553's five fixes was turned off in turn, against 59 on master `89a85fef`). So one of the founders
-    // has been shown an echo at the arrival, and goes to sit there from when it wakes, as
-    // anyone shown one does. Everything after, the learning, the choice, the wards and the
-    // quiet, is the run's own.
-    let first = w
-        .agents
-        .iter()
-        .find(|a| a.species == hf_sim::agents::Species::Person && a.alive)
-        .map(|a| a.id)
-        .expect("a founder");
+    // With a single witness, a later learner chose to keep the stone open. Stage
+    // the same echo for the three arriving founders. Nobody is given lore, a
+    // study task or a decision, and the missing travellers have seen nothing.
     let now = w.meta.tick;
-    w.thin.seen.push((first, now));
-    // Until it is quieted, then fifteen days more to see that nothing comes through after.
-    // The cap is a ceiling, not a schedule: the run stops as soon as the stone is quiet.
-    // When it is quieted depends on when someone first goes and sits by the stone (a chosen
-    // errand, so it follows how people walk), then on the thin strength (which keeps growing
-    // meanwhile, up to 1.0) wearing down 0.05 a day once four wards stand. It was day 46 on
-    // this seed (2026-10-27); with #493's desire paths (FIXLOG 2026-11-01 #510 second entry)
-    // the same camp first studies about day 60, the wards stand that day, and the stone is
-    // quiet on day 81; #395's arrival affect then reshaped the opening again (day 87
-    // on the branch before this merge, 2026-11-01). Nothing about the mechanic changed (four wards within reach still
-    // quiet it), so the ceiling is 120 days, which costs nothing when it is quiet sooner.
+    for a in &w.agents {
+        if a.alive && a.species == hf_sim::agents::Species::Person && a.community.is_some() {
+            w.thin.seen.push((a.id, now));
+        }
+    }
+    assert_eq!(w.thin.seen.len(), 3);
+    // The original deadline applies to quieting. Observe a full fifteen days
+    // afterwards, even if the last ward went up late.
     const CEILING: u64 = 120;
     // Knowledge lives in the people who learned it and dies with them (OST-542 moved the
     // trajectory so that the learner is gone by the end of the run), so what the guard asks is
@@ -207,13 +193,20 @@ fn they_study_it_and_the_wards_quiet_it() {
         learned |= knows(&w);
         day += 1;
     }
-    for _ in 0..15.min(CEILING - day) {
+    assert!(w.thin.quieted, "the stone is quiet by day {CEILING}");
+    for _ in 0..15 {
         run_days(&mut w, 1, &mut log);
         learned |= knows(&w);
     }
     assert!(learned, "nobody learned the ways of the thin place");
     let (who, ward) = w.thin.chosen.expect("someone chose");
     assert!(ward);
+    assert!(
+        log.iter().any(|e| matches!(e.kind,
+            EventKind::ThinStudied { agent, learned: true } if agent == who
+        )),
+        "the chooser learned from study"
+    );
     assert!(log.iter().any(|e| matches!(&e.kind,
         EventKind::Chose { agent, what, .. } if *agent == who && what.contains("warding"))));
     let wards = w

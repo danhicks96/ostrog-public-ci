@@ -52,6 +52,11 @@ pub struct Story {
     /// What someone could learn by studying it (C13), if anything.
     #[serde(default)]
     pub teaches: Option<crate::mind::techniques::Technique>,
+    /// The tick a living keeper's treasure was last laid on the ground (`set_down`), so the
+    /// haul ban on it (`kept_treasure`) can lapse. 0 for anything never laid down by a keeper,
+    /// and for saves that predate it: the ban then counts from the keeper's taking it up.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub set_down: u64,
     /// A weapon's blows struck at strangers, armour's blows taken (C33).
     #[serde(default)]
     pub fights: u32,
@@ -61,6 +66,10 @@ pub struct Story {
     /// Repairs belong to the object across owners. They do not earn legendary deeds.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repairs: Vec<(u64, AgentId, String)>,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 /// Kinds that get a story.
@@ -319,33 +328,84 @@ pub fn treasure_of(it: &crate::items::Item) -> Option<AgentId> {
     s.owners.last().map(|o| o.0)
 }
 
-/// OST-387: a treasure whose keeper is alive and still of the valley (here, or off on a trip and
-/// coming back) is theirs to fetch: haulers leave it where it lies. The treasure of the dead, an
-/// exile or one who has left goes to the store like anything else.
-pub fn kept_treasure(w: &World, it: &crate::items::Item) -> bool {
-    let Some(k) = treasure_of(it) else {
-        return false;
-    };
-    w.agents
-        .iter()
-        .any(|a| a.id == k && a.alive && !a.leaving && a.community.is_some())
-        || w.overworld
-            .away
-            .iter()
-            .any(|a| a.id == k && a.alive && a.community.is_some())
+/// How many days a living keeper's treasure lying on the ground is held back from haulers
+/// before it goes to the store like any stock (D169): long enough to be fetched in a day or two
+/// of ordinary pressing needs, short enough that a thing nobody goes back for is not shelved
+/// forever.
+pub const TREASURE_HOLD_DAYS: u64 = 3;
+
+/// What a keeper goes back for, and so what the haul ban covers: a tool, a jewel or a figure.
+/// Clothes left to someone are put on from where they lie (OST-383, life.rs), so they are
+/// neither fetched nor held back.
+pub fn treasure_kind(k: ItemKind) -> bool {
+    matches!(k, ItemKind::Tool | ItemKind::Jewel | ItemKind::Figurine)
 }
 
-/// OST-387: what a keeper fetches back of their own treasure lying on the ground: a tool, when
-/// their hand is empty (taken up as from the store), or a jewel (held). Clothes left to someone
-/// are put on from where they lie (OST-383, life.rs), so they are not fetched.
+/// OST-387: whether `a` could take their treasure `it` back from where it lies, but for
+/// distance: it lies on the ground, is theirs, is of a kind they fetch, and, for a tool, their
+/// hand is empty.
 pub fn fetchable(a: &crate::agents::Agent, it: &crate::items::Item) -> bool {
     matches!(it.place, ItemPlace::Ground(_))
         && treasure_of(it) == Some(a.id)
         && match it.kind {
             ItemKind::Tool => a.tool.is_none(),
-            ItemKind::Jewel => true,
+            ItemKind::Jewel | ItemKind::Figurine => true,
             _ => false,
         }
+}
+
+/// When a keeper's treasure was last laid on the ground, or failing that when they took it up:
+/// the start of its haul ban.
+fn held_back_since(it: &crate::items::Item) -> u64 {
+    let Some(s) = it.story.as_ref() else {
+        return 0;
+    };
+    if s.set_down > 0 {
+        s.set_down
+    } else {
+        s.owners.last().map_or(0, |o| o.2)
+    }
+}
+
+/// OST-387: a treasure lying on the ground that its living keeper can go back for is theirs to
+/// fetch: haulers (and anyone else taking a tool from the ground) leave it where it lies.
+/// That holds only for what `fetchable` says they can take back, within `FETCH_RANGE` of where
+/// they stand and known to them, and only for `TREASURE_HOLD_DAYS` after it was laid down:
+/// a tool when their hand is full, a treasure of clothes, one lying far off or one nobody goes
+/// back for goes to the store like anything else, as does the treasure of the dead, an exile
+/// or one who has left. A keeper off on a trip and coming back keeps it held back for the same
+/// days.
+pub fn kept_treasure(w: &World, it: &crate::items::Item) -> bool {
+    let Some(k) = treasure_of(it) else {
+        return false;
+    };
+    if !matches!(it.place, ItemPlace::Ground(_)) {
+        return false;
+    }
+    if !treasure_kind(it.kind)
+        || w.meta.tick.saturating_sub(held_back_since(it))
+            >= TREASURE_HOLD_DAYS * crate::time::TICKS_PER_DAY
+    {
+        return false;
+    }
+    if w.overworld
+        .away
+        .iter()
+        .any(|a| a.id == k && a.alive && a.community.is_some())
+    {
+        return true;
+    }
+    w.agents.iter().any(|a| {
+        if !(a.id == k && a.alive && !a.leaving && a.community.is_some() && fetchable(a, it)) {
+            return false;
+        }
+        // Where they last saw it, as `decide::fetch_treasure` has it: in range and walkable.
+        let Some(seen) = a.knowledge.get(crate::mind::knowledge::Known::Item(it.id)) else {
+            return false;
+        };
+        a.pos.dist(seen.pos) <= crate::systems::decide::FETCH_RANGE
+            && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, seen.pos))
+    })
 }
 
 /// OST-387: agent `i` takes back their treasure `id` lying beside them (`fetchable`). True when
@@ -803,8 +863,12 @@ pub fn step(w: &mut World) {
                 // Whatever the heir held goes back on the ground beside them.
                 if let Some(old) = w.agents[hi].tool.take() {
                     let hp = w.agents[hi].pos;
+                    let tick = w.meta.tick;
                     if let Some(it) = w.items.iter_mut().find(|it| it.id == old) {
                         it.place = ItemPlace::Ground(hp);
+                        if let Some(s) = it.story.as_mut() {
+                            s.set_down = tick;
+                        }
                     }
                 }
                 if let Some(s) = w

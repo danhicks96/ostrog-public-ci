@@ -126,6 +126,20 @@ pub fn run(w: &mut World, i: usize) -> bool {
         w.reservations.renew(who, tick + 20 * 60 * 2);
     }
     let Some(step) = plan.current().cloned() else {
+        if let DesignationKind::FuelLamp(id) = w.designations[dix].kind {
+            let at = w.designations[dix].pos;
+            let here = w.agents[i].pos;
+            if !near3(here, at)
+                || here.z != at.z
+                || w.reservations.holder(crate::work::ResKey::Designation(did)) != Some(who)
+                || !super::fuel::light_loaded(w, id, at)
+            {
+                return finish_failure(w, i, "the lamp cannot be lit");
+            }
+            w.designations[dix].done = true;
+            crate::intent::complete(w, i);
+            return finish(w, i);
+        }
         // A delivery to a construction site only advances the order. A
         // stockpile haul, by contrast, has no further work step.
         if w.designations[dix].kind == DesignationKind::Haul {
@@ -408,6 +422,39 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         w.items[ix].place = ItemPlace::Ground(here);
                         return abort(w, i, "site gone");
                     };
+                    if let DesignationKind::FuelHearth(id) | DesignationKind::FuelLamp(id) =
+                        w.designations[dx].kind
+                    {
+                        if dx != dix
+                            || here.z != to.z
+                            || w.designations[dx].pos != to
+                            || picked != Some(w.items[ix].id)
+                            || w.reservations
+                                .holder(crate::work::ResKey::Designation(site))
+                                != Some(who)
+                            || !match w.designations[dx].kind {
+                                DesignationKind::FuelLamp(_) => {
+                                    super::fuel::load_lamp(w, id, to, ix)
+                                }
+                                _ => super::fuel::feed(w, id, to, ix),
+                            }
+                        {
+                            w.items[ix].place = ItemPlace::Ground(here);
+                            return finish_failure(w, i, "the fire cannot take this fuel");
+                        }
+                        w.designations[dx].done = true;
+                        crate::intent::complete(w, i);
+                        return finish(w, i);
+                    }
+                    if w.designations[dx].kind
+                        == DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD)
+                        && (here.z != to.z
+                            || w.designations[dx].pos != to
+                            || crate::work::planner::splitting_bench(w, to).is_none())
+                    {
+                        w.items[ix].place = ItemPlace::Ground(here);
+                        return finish_failure(w, i, "no workbench for splitting wood");
+                    }
                     let mut delivered = 0;
                     let material = w.items[ix].material;
                     let quality = w.items[ix].quality;
@@ -614,6 +661,16 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return finish_failure(w, i, "the tool or workbench is unavailable");
                 }
             }
+            if w.designations[dix].kind
+                == DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD)
+                && (here.z != dpos.z
+                    || station != crate::work::planner::splitting_bench(w, dpos)
+                    || station.is_none_or(|id| {
+                        w.reservations.holder(crate::work::ResKey::Station(id)) != Some(who)
+                    }))
+            {
+                return finish_failure(w, i, "no workbench for splitting wood");
+            }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
             if w.designations[dix].kind == DesignationKind::Cook {
@@ -744,6 +801,18 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         cause,
                         None,
                     );
+                }
+            }
+            if let DesignationKind::Craft(r) = w.designations[dix].kind {
+                if crate::work::recipes::recipe(r).station == StructureKind::Smelter
+                    && (here.z != dpos.z
+                        || !w.designations[dix].materials_complete()
+                        || station.is_none_or(|id| {
+                            w.reservations.holder(crate::work::ResKey::Station(id)) != Some(who)
+                                || !super::fuel::smelt(w, id, dpos)
+                        }))
+                {
+                    return finish_failure(w, i, "no smelter for this batch");
                 }
             }
             // Heat slows everyone, in the heat where they work (#268: the heights run hotter).
@@ -1005,7 +1074,7 @@ pub fn tool_in_reach(
 
 /// Take the best tool from the community's store (abstracted: the store is a walk away and
 /// tools are shared). Returns true when one was taken.
-fn take_tool(w: &mut World, i: usize) -> bool {
+pub fn take_tool(w: &mut World, i: usize) -> bool {
     let home = w.agents[i]
         .community
         .and_then(|c| w.communities.iter().find(|x| x.id == c).map(|x| x.home))
@@ -1021,6 +1090,10 @@ fn take_tool(w: &mut World, i: usize) -> bool {
                 && w.reservations.is_free_for(crate::work::ResKey::Item(it.id), w.agents[i].id)
                 // Nor a relic, kept and not used (relics.rs, FIXLOG 2026-10-28).
                 && !crate::relics::is_relic(w, it.id)
+                // Nor another living keeper's treasure they are going back for (OST-387); their
+                // own is theirs to take up.
+                && (!crate::legend::kept_treasure(w, it)
+                    || crate::legend::treasure_of(it) == Some(w.agents[i].id))
         })
         .max_by(|a, b| {
             a.quality
@@ -1076,7 +1149,10 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
         }
-        DesignationKind::Haul | DesignationKind::Sweep(_) => Skill::Hauling,
+        DesignationKind::Haul
+        | DesignationKind::FuelHearth(_)
+        | DesignationKind::FuelLamp(_)
+        | DesignationKind::Sweep(_) => Skill::Hauling,
         _ => Skill::Construction,
     }
 }
@@ -1460,7 +1536,8 @@ fn apply_effect(
                 pos,
                 material,
                 progress: 1.0,
-                active: kind.emits_light(),
+                // A light source needs fuel or a worked batch first.
+                active: false,
                 condition: 1.0,
                 owner,
                 quality: d
@@ -2077,6 +2154,7 @@ fn apply_effect(
                     "beating at a fire",
                     None,
                 );
+                crate::systems::hazards::burn_harm(w, i);
             }
         }
         DesignationKind::Tend(patient) => {
@@ -2500,7 +2578,7 @@ fn apply_effect(
                 }
             }
         }
-        DesignationKind::Haul => {}
+        DesignationKind::Haul | DesignationKind::FuelHearth(_) | DesignationKind::FuelLamp(_) => {}
     }
     if uses_tool(d.kind) && w.agents[i].tool.is_some() {
         crate::legend::used(w, i, d.kind);
