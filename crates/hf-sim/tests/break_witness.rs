@@ -17,6 +17,16 @@ fn scene() -> (World, AgentId) {
     let mut w = World::generate(1527, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.tick = 12 * TICKS_PER_HOUR;
+    // A clear day, on purpose: these tests are about the wall and the eight-tile
+    // break limit, not the weather (#1741 made the sky part of the sight range,
+    // and the unforced seed sky leaves the 6- and 8-tile witnesses short).
+    let clear_day = hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: 1.0,
+        ..Default::default()
+    };
+    w.force_weather = Some(clear_day);
+    w.weather = clear_day;
     w.rebuild_caches();
     let actor = w.spawn_agent(Species::Person, AT);
     (w, actor)
