@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-21 — A regret over a quarrel dates the harm it found (#1715, D253)
+
+- Symptom (#1715, staged at seed 5681): a wound six hours before the quarrel gave the intended regret
+  and help lean. A wound the judge struck at the quarrel, a wound half an hour after it and a sickness
+  half an hour after it all gave the same judgement and the same words: the other "was hurt (or sick)
+  all along". The healthy control gave none.
+- Cause: the conscience step read only whether the other was hurt or sick when seen, not when it began.
+- Fix: the wound's or the sickness's start is set against the quarrel's. Before it, the account reads
+  as it did; at or after it, "after the quarrel"; a wound the judge struck, "by their own blow". What the
+  judgement does to opinion, help and amends is not changed, nor when someone is judged.
+- Tests (`tests/conscience_timing.rs`): `a_sickness_from_a_while_after_the_quarrel_is_not_old_harm`,
+  `a_wound_from_a_while_after_the_quarrel_is_not_old_harm`,
+  `a_wound_the_judge_struck_at_the_quarrel_is_their_own_blow_not_old_harm` and
+  `one_who_rationalises_is_told_when_it_began_too` fail on the old code and pass now;
+  `a_wound_from_before_the_quarrel_is_old_harm`, `an_old_wound_still_counts_when_a_new_one_lies_beside_it`,
+  `what_it_does_to_them_does_not_depend_on_when_it_began` and `a_healthy_other_is_not_judged` pass on both.
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
