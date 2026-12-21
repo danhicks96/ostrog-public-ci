@@ -226,3 +226,119 @@ fn a_specialists_title_survives_dormancy_and_recovery() {
     assert!(!c.potential(&w.agents[i]).contains("dormant"));
     assert!(vocation::fit(&w, i, Trade::Framer) >= original);
 }
+
+// #1772: a bound book is read by eye and by light.
+
+use hf_sim::body::{Part, PartState};
+use hf_sim::ids::{ItemId, TilePos};
+
+/// An adult with no craft stands over an unsealed bound book that teaches masonry, in the open.
+fn book_at_hand() -> (World, usize, ItemId, TilePos) {
+    let mut w = world(7, 5000);
+    let i = adult(&mut w);
+    w.agents[i].traits.list = vec![Trait::Curious];
+    let h = &mut w.meta.lives.as_mut().unwrap().archives;
+    let (&id, &k) = h.copies.first_key_value().unwrap();
+    let b = &mut h.works[k];
+    b.medium = Medium::Book;
+    b.sealed = false;
+    b.clarity = 100;
+    b.technique = Technique::Masonry;
+    let it = w.items.iter_mut().find(|it| it.id == id).unwrap();
+    if let Some(s) = it.story.as_mut() {
+        s.wear = 1.0;
+    }
+    let ItemPlace::Ground(p) = it.place else {
+        panic!()
+    };
+    w.agents[i].pos = p;
+    (w, i, id, p)
+}
+
+/// Read once a day for a week; whether any reading taught the craft, and the readings counted.
+fn read_for_a_week(w: &mut World, i: usize, id: ItemId) -> (bool, usize) {
+    let mut taught = false;
+    for _ in 0..8 {
+        w.meta.tick += TICKS_PER_DAY;
+        if archives::read(w, i, id) == Some(true) {
+            taught = true;
+            break;
+        }
+    }
+    let counted = w
+        .meta
+        .lives
+        .as_ref()
+        .unwrap()
+        .archives
+        .readings
+        .get(&w.agents[i].id)
+        .map_or(0, |m| m.values().map(|n| usize::from(*n)).sum());
+    (taught, counted)
+}
+
+#[test]
+fn a_sighted_reader_in_the_open_learns_from_a_book() {
+    // Control, and the baseline the other arms are held against.
+    let (mut w, i, id, _) = book_at_hand();
+    let (taught, counted) = read_for_a_week(&mut w, i, id);
+    assert!(taught && counted >= 1);
+    assert!(w.agents[i].techniques.knows(Technique::Masonry));
+}
+
+#[test]
+fn a_reader_with_no_eyes_learns_nothing_from_a_book_and_counts_no_reading() {
+    let (mut w, i, id, _) = book_at_hand();
+    w.agents[i].body.parts.insert(Part::EYE_L, PartState::Lost);
+    w.agents[i].body.parts.insert(Part::EYE_R, PartState::Lost);
+    let (taught, counted) = read_for_a_week(&mut w, i, id);
+    assert!(!taught, "a page cannot be read without eyes");
+    assert_eq!(counted, 0, "no attempt is counted either");
+    assert!(!w.agents[i].techniques.knows(Technique::Masonry));
+    assert_eq!(
+        archives::appetite(&w, &w.agents[i], id),
+        0.,
+        "and nobody blind goes to a book"
+    );
+}
+
+#[test]
+fn a_reader_with_one_eye_left_still_reads() {
+    let (mut w, i, id, _) = book_at_hand();
+    w.agents[i].body.parts.insert(Part::EYE_L, PartState::Lost);
+    assert!(read_for_a_week(&mut w, i, id).0);
+}
+
+#[test]
+fn a_book_is_not_read_in_the_dark_and_is_read_once_there_is_light() {
+    let (mut w, i, id, p) = book_at_hand();
+    // The book and its reader far below the ground, with no light but their own eyes.
+    let q = TilePos::new(p.x, p.y, w.grid.ground_z(p.x, p.y) - 2);
+    w.items.iter_mut().find(|it| it.id == id).unwrap().place = ItemPlace::Ground(q);
+    w.agents[i].pos = q;
+    w.lights.clear();
+    assert!(hf_sim::underground::dark(&w, q));
+    let (taught, counted) = read_for_a_week(&mut w, i, id);
+    assert!(!taught, "nobody reads in the dark");
+    assert_eq!(counted, 0);
+    // A lamp is lit beside them: the same reader, the same book.
+    w.lights.push((q, 4., true));
+    assert!(!hf_sim::underground::dark(&w, q));
+    let (taught, _) = read_for_a_week(&mut w, i, id);
+    assert!(taught, "once there is light it teaches");
+    assert!(w.agents[i].techniques.knows(Technique::Masonry));
+}
+
+#[test]
+fn a_crystal_is_not_a_page_and_is_read_without_the_eyes_a_book_wants() {
+    // Control for "other media on their own terms": the same blind reader at a crystal.
+    let (mut w, i, id, _) = book_at_hand();
+    let h = &mut w.meta.lives.as_mut().unwrap().archives;
+    let k = h.copies[&id];
+    h.works[k].medium = Medium::Crystal;
+    h.works[k].clarity = 100;
+    w.agents[i].body.parts.insert(Part::EYE_L, PartState::Lost);
+    w.agents[i].body.parts.insert(Part::EYE_R, PartState::Lost);
+    let (_, counted) = read_for_a_week(&mut w, i, id);
+    assert!(counted >= 1, "the crystal is still tried");
+}

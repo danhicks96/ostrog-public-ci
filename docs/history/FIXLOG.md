@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-21 — A bound book is read by eye and by light (#1772, D244)
+
+- Symptom: the same unsealed bound book taught masonry on the first read to a sighted reader in
+  daylight, to a reader with no sight, and to a sighted reader underground with no light.
+- Cause: `archives::read` checked the item, the distance and, for a book on the ground, the line,
+  but not whether the reader could see writing; holding the book skipped even the line.
+- Fix: for a bound book the reader needs eyes to read with (a people that sees, one eye at least)
+  and must not be in the dark below ground; one who cannot learns nothing, counts no reading and
+  leaves the book for six hours. A reader with no eyes does not choose to study a book
+  (`archives::appetite`). Other media are unchanged.
+- Guard tests (`earlier_ages.rs`): `a_reader_with_no_eyes_learns_nothing_from_a_book_and_counts_no_reading`
+  and `a_book_is_not_read_in_the_dark_and_is_read_once_there_is_light` (the dark-then-lit
+  recovery) fail on the old reader; the sighted-reader, one-eye and crystal tests are controls
+  and pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
