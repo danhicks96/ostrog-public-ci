@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-21 — Stairs cut through a pillar honour the roof it holds (#1758, D229)
+
+- Symptom (staged, seed 3): mining the central pillar of a dug limestone gallery gave the usual
+  outcome (a refusal, shoring or a fall); cutting stairs down through the same pillar finished
+  with none of them, and eight dug tiles stood unheld.
+- Cause: `DigStairs` completion never ran the roof check that `Mine` runs; and the check's first
+  line returned no hazard for a tile at the top of its column's rock, which a pillar under an open
+  shaft is (stairs are cut from the tile above, so that shaft is how they are reached).
+- Fix: the roof check is one function (`work::roof_allows_cut`) used by both cuts; the shortcut in
+  `underground::unheld_if_opened` is for a tile above the rock only (`>`, not `>=`).
+- Guard tests (`cave_in.rs`): `a_miner_who_knows_shores_the_roof_before_cutting_stairs_through_its_pillar`,
+  `stairs_through_a_pillar_bring_the_roof_down_sometimes_on_a_miner_who_does_not_know` and
+  `an_open_shaft_above_a_pillar_does_not_hide_the_roof_it_holds` fail on the old code; the held-roof
+  stairs, the virgin-rock shaft start (`a_shaft_begun_in_virgin_rock_is_cut_as_before`) and the
+  existing mine tests are the controls and pass on both.
+- Left: the tile above the stairs, opened by the same cut, is not checked for the roof of a gallery
+  on its own level.
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
