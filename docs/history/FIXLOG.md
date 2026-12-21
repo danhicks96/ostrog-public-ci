@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-21 — A child is placed only with an adult who can take them in (#1756, D225)
+
+- Symptom: a parentless child was recorded as fostered by a grandmother sealed in rock, one cut
+  off from the child by water or wall, or one lying gravely ill, and by nobody else after that:
+  kin rank and liking were the only things the choice looked at.
+- Cause: `fostering::step` filtered the carers on alive, same community, grown, not the child,
+  then ranked by kin and opinion.
+- Fix: two more terms in that filter: the child can reach the carer (`nav.reach`, open when no nav
+  is built) and the carer is not in need of care (`Body::needs_care`). The ranking is unchanged;
+  with nobody eligible the child is not placed that morning and the daily step tries again.
+- Guard tests (`fostering.rs`): `an_aunt_walled_in_rock_is_passed_over_for_a_neighbour_the_child_can_reach`
+  and `an_aunt_in_need_of_care_herself_is_passed_over_for_a_well_neighbour` fail on the old step;
+  `an_aunt_who_can_be_reached_and_is_well_takes_the_child_in` is the control and passes on both.
+- Left: a child kept unplaced for days has no other help yet (design question, noted in D225).
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
