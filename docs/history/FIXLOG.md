@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-21 — Only a settler who could see an arson names the one who set it (#1765, D230)
+
+- Symptom (#1765, staged at seed 7717): the real victimless arson path let an awake settler six
+  tiles away name the offender in the open, behind solid stone with no line of sight, and with sight
+  at zero; the distant and asleep controls named nobody.
+- Cause: `justice::offence` took every awake settler of the community within eight tiles on the
+  level as an eyewitness, with no check for eyes or for a line to the deed.
+- Fix: a witness must also pass `could_see` (a people that sees, with at least one eye left, and
+  `perception::line_of_sight` to the spot). Those who do not fall into the nobody-saw branch of D48,
+  which is unchanged; a victim's own report is unchanged; the dark is not weighed.
+- Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
+  on the old code (the settler who could not see names the offender) and pass now; the open view, the
+  one-eyed settler and the blind victim's report pass on both.
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
