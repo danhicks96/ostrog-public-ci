@@ -2,16 +2,94 @@
 
 ## Summary
 
-- Progress: pri:high 51 of 72, pri:med 0 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
+- Progress: pri:high 72 of 72, pri:med 0 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
 - Report only: no labels, comments or closing.
-- Looks done on main (2): #298 [high], #388 [high].
+- Spot-checked by a second read: #298 and #388 (fix code present, fix commits on main; tests not run). Other calls are a single read.
+- Looks done on main (3): #62 [medium], #298 [high], #388 [high].
 - Duplicates (0): none so far.
 - Restated by an epic (0): none so far.
 - Made obsolete by a decision (0): none so far.
-- Partly done (18): #207 [high], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #402 [high], #407 [medium], #440 [high], #448 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
-- Still open: 31. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
+- Partly done (30): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #207 [high], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #402 [high], #407 [medium], #440 [high], #448 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
+- Still open: 39. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
 
 ## pri:high: findings other than plain open
+
+### #27 [OST-110] Threats ignore how big, rich or battered the colony is: seed 5 tripled and still met a band of five a month
+
+- **partly** [high]. Epic: #833. Related: #31, #32, #33, #35, #38, #39. Open PR: none.
+- Evidence: crates/hf-sim/src/storyteller.rs: daily read (OST-111), tension (OST-112), points accrual by deity (OST-113, lean/accrual, D205); module doc and code say nothing spends them; no threat.rs reader. Census crates/hf-sim/examples/threat_census.rs exists.
+- Remaining: Gate threat::sites_daily on points behind WorldMeta.storyteller (#31), StorytellerHeld record (#32), tune and switch on (#33), Hask lets the broken be, size from points; acceptance tests and soak targets.
+
+### #39 [OST-122] After a crisis the next one comes as soon as the dice allow: no quiet to bury the dead, no season of relief
+
+- **partly** [high]. Epic: #833. Related: #40, #41, #42, #43, #44, #45. Open PR: none.
+- Evidence: Only the anchor landed: storyteller::observe sets last_crisis_end on siege end or a band leaving with losses (crates/hf-sim/src/storyteller.rs observe; 9ebc40bc/217a612f, FIXLOG OST-123). last_crisis_end and quiet_until are never read; no death-cluster marking.
+- Remaining: Recovery window (#41), LongQuiet suppression (#42), Recovery trigger and relief (#43), Aun arrivals lift (#44), tuning (#45); death-cluster marking from the proposal. #40 (OST-123) looks landed yet is still open.
+
+### #48 [OST-131] After a new party settles an emptied valley, nothing checks that newcomers, bands, refugees and the deity wake again
+
+- **partly** [medium]. Epic: #833. Related: #46, #1688. Open PR: none.
+- Evidence: crates/hf-sim/tests/resettle.rs:111 the_world_turns_back_to_the_valley (8d3d8d11, #1464) checks arrival, band after grace and a valley DeityAnswered; deity.rs:280 counts long quiet from meta.arrived. But crates/hf-sim/src/resettle.rs:32 still returns while w.fallow is Some and nothing else clears it; the test sets w.fallow=None by hand (stale flag flagged in the issue comments).
+- Remaining: Clear fallow when a community is founded again, with a second-emptying test (new since/due, one new ValleyFallow). Nothing consumes fallow.due (no automatic second landing; see #1688). BACKLOG still says Claimed.
+
+### #58 [OST-141] History keeps only the newest 14 lines, and Legends has pages for distant kings but none for the colonists
+
+- **partly** [high]. Epic: #834. Related: #59, #63, #62, #52. Open PR: none.
+- Evidence: Year record with pages and group filters: view/history.rs:414-440, crates/hf-godot/src/lib.rs:1950-2000, godot/scripts/history_panel.gd; community pages and world-page links view/legends.rs:369-445; person pages view/legends.rs:473. History lines carry only why: links (view/history.rs:455), no person links.
+- Remaining: OST-146 (#63) names in History link to Legends; then the three-click review on a seed 5 day-600 save.
+
+### #62 [OST-145] A colonist who lived thirty years in the valley has no page in Legends
+
+- **done** [medium]. Epic: #834, #58. Related: #63. Open PR: none.
+- Evidence: view/legends.rs:119 'person:' arm and person_page at :473 (community link, kin incl. former partners, OST-138 chapters, 'Still living'); tests/legends.rs:128 person_page_renders_life_and_kin and :363 a_survivor_still_links_the_partner_who_died (answers the comment). Ulounor seed-5 check not run here.
+
+### #69 [OST-152] The feed repeats the same line dozens of times a night, then forgets everything after 45 seconds
+
+- **partly** [medium]. Epic: #834, #52. Related: #70. Open PR: none.
+- Evidence: view/fold.rs key/fold, used by view/history.rs:142, summary.rs:124, biography.rs:111; bridge key lib.rs:962; client fold, game-time hold, feed log and 'again' toasts main.gd:2535-2605, rules.gd:97-105,780-830; census keys view/alive.rs:806. BACKLOG says the seeds 1-8 x 3 deities matrix is unrun.
+- Remaining: Run the acceptance measurement: no fold key over 2 feed lines per game-day after folding, and seed 5 notable lines down at least half; record it (BACKLOG/epic text is stale: the build slices are on main).
+
+### #79 [OST-163] The camera stays on people hauling while someone dies a few cells away
+
+- **partly** [high]. Epic: none. Related: #77, #443. Open PR: none.
+- Evidence: view/director.rs: repeats of Minor kinds discounted 1/n and Major person events get full presence (#1606); glance_missed_major exists (view/alive.rs, camera_miss.rs). suggest() still returns the current shot until dwell ends with no Major override; people() is busy/idle only; events with no place are dropped in observe().
+- Remaining: Major event ends the hold early; death on the road draws the camera (#443); feelings and quarrels pull the camera; glance_missed_major under 20% and glance_eventful/readable reported.
+
+### #80 [OST-164] The deity takes no notice of the valley's faith, and believers learn its true motive the moment it acts
+
+- **partly** [high]. Epic: none. Related: #84, #85. Open PR: #1520.
+- Evidence: Only the rubble slice is in: crates/hf-sim/src/shrines.rs:241-274 leaves stone/timber (OST-1302). shrines.rs tended() still sets condition 1.0 with no Mend; observances.rs:36-55 still calendar-only; faith.rs:300-330 still reads DeityAnswered and Answer.trigger; no offering or faith trigger in deity.rs.
+- Remaining: Offerings, occasion-based observances, faith triggers (#84, #85), fallible reader, mend by labour, prefer old shrine tile; acceptance probe. Domains: Aun decided in D189.
+
+### #86 [OST-171] Oakfolk took up a rest day for Aeleiric, who died unseen off the map, because a rule turns any death into one
+
+- **partly** [high]. Epic: none. Related: none. Open PR: none.
+- Evidence: Rest-day half landed: crates/hf-sim/src/systems/culture.rs:585-660 hearth proposals with proposer, CustomFormed records proposer/agreed; tests/culture.rs:1155 a_custom_starts_with_the_one_who_saw_it and :1274 a_death_nobody_saw_makes_no_custom; D164; 05196998. FIXLOG 2026-12-18: StoreFood, FoodTaboo, Welcome and building ways still form without a proposer.
+- Remaining: Proposer for the other custom kinds (the acceptance says all custom_formed rows name a proposer); seeds 1-5 x 700-day before/after measurement.
+
+### #98 [OST-502] Eiskoo was carried off and their partner's mood stayed near +1.00 for ten days; nobody went after the taken
+
+- **partly** [high]. Epic: none. Related: #134, #138, #143, #149, #154, #159, #165. Open PR: #1508.
+- Evidence: crisis_census landed (examples/crisis_census.rs, OST-513); UnderSiege/FledTheWater/Relieved in mind/thoughts.rs:207-209, siege.rs:341, hazards.rs:800-830, feel.rs:285-320. No ThoughtKind::Taken on main; D188 decides the rescue journey but it is not built.
+- Remaining: Kin struck by a capture (#134, PR #1508), word of capture (#138), rescue/ransom journey (#143), reunion (#165), leftovers of #149/#154/#159, and the census targets.
+
+### #149 [OST-517] A valley under siege for days shows no strain, and afterwards nobody remembers the place the host camped
+
+- **partly** [high]. Epic: #838, #98. Related: #159. Open PR: none.
+- Evidence: crates/hf-sim/src/siege.rs:322-353 UnderSiege refreshed at noon; feel.rs:285-303 Hardship memory of camp and Relieved; test tests/sieges.rs:488 a_siege_weighs_on_the_valley_and_its_end_is_a_relief. FIXLOG 2026-11-29 says stress rise and child half weight not done and census not run.
+- Remaining: Daily stress rise; children at half weight (besieged() excludes small children); memory valence -0.4-0.1*(captives+struck) and 0.9 for the struck (code uses 0.05*captives, 0.7); mood-twin test (-0.25); crisis_census on seeds 1-5.
+
+### #154 [OST-518] People flee a rising flood at night and none seems shaken by it or remembers the place afterwards
+
+- **partly** [high]. Epic: #838, #98. Related: #159. Open PR: none.
+- Evidence: crates/hf-sim/src/systems/hazards.rs:800-830 FledTheWater (-0.3/-0.45) and Hardship memory of the place (0.7/0.9), once per flood; tests/floods.rs:659 and :713 (mood twin). No Fear feeling is raised in hazards.rs.
+- Remaining: Fear 0.5 about the place; crisis_census before/after on seeds 1-5 (FIXLOG: not run).
+
+### #159 [OST-519] A siege lifts or the water draws back and nobody is relieved
+
+- **partly** [high]. Epic: #838, #98. Related: #149, #154. Open PR: none.
+- Evidence: feel.rs:285-316: siege end swaps UnderSiege for Relieved, Receded swaps FledTheWater for Relieved (receding fix is on main); tests sieges.rs:488, feelings.rs:464; variants in mind/thoughts.rs:113-118. FIXLOG: census measurement not run.
+- Remaining: Only the crisis_census measurement (mood 5 days after a siege/flood end vs its last day, mood_hi) on seeds 1-5.
 
 ### #207 [OST-484] Nobody on the map looks happy or unhappy: sprites carry no mood, and stress and thoughts are never drawn
 
@@ -135,6 +213,14 @@
 
 | Issue | Confidence | Epic | Note |
 |---|---|---|---|
+| #43 | high | #833, #39 | crates/hf-sim/src/deity.rs:35-48 Trigger has only Plenty/Hardship/Killing/LongQuiet/SiteHunger/SiteFat; no Recovery; crates/hf-sim/tests/pacing.rs has no aun_answers_a_recovery_with_relief. |
+| #44 | high | #833, #39 | crates/hf-sim/src/engine.rs:126-154 rates() has no recovering parameter; crates/hf-sim/src/systems/society.rs:89 still clamps food factor at 0.15; quiet_until is never set or read; test newcomers_come_after_a_crisis_under_aun absent. |
+| #53 | high | #834, #52 | godot/scripts/main.gd:2328-2357 People panel fills only from sim.people(); no Remembered tab, no the_dead bridge function in crates/hf-godot/src; test_people_panel_remembered_tab absent from tools/gd_test.gd. No open PR despite BACKLOG 'Claimed'. |
+| #56 | high | #834, #52 | No biography bridge function in crates/hf-godot/src (grep view::biography/life_chapters: none); inspect shows only 'before the portal' (lib.rs:2061-2110, main.gd:2866). OST-138 landed (bd01c6c4), used only by Legends person pages (view/legends.rs:551). |
+| #64 | high | #834 | Only the older card: godot/scripts/main.gd:3404-3413 shows sim.ending() once; crates/hf-sim/src/systems/moving.rs:659-672 ending() is one line per community. No view::epilogue, no ending screen, no 'new valley' control. |
+| #84 | high | #80 | crates/hf-sim/src/deity.rs:35-48 has no Devotion or Neglect and notice() reads no faith data; tests aun_notices_a_lapsed_observance / a_deity_outside_its_domain_does_not_answer absent from tests/pacing.rs. |
+| #163 | high | #157 | No VisitedGrave or Remembered event kinds in crates/hf-sim/src/events.rs; view/why.rs, narrate.rs and hf-godot have no 'mourning' line (only the activity label, colonies.rs:68); inspect_names_who_they_mourn absent. |
+| #169 | high | #832 | crates/hf-sim/src/mind/telling.rs:34-37 What has only Technique and LookAlike; social.rs:96-110 has no tell_lesson; test a_lesson_is_told_and_kept_with_its_teller not found. No open PR despite BACKLOG 'Claimed'. |
 | #198 | high | none | crates/hf-sim/src/systems/decide.rs ~3470-3525: tend patients still require p.body.needs_care() && p.tended_until < now; no Activity::Down anywhere in src; no bodies::kin_come_to_one_who_is_down on main. PR #1506 is open and unmerged. |
 | #201 | high | #319 | No core_shifts/CoreShift/EventKind::Changed in crates/hf-sim/src; docs/design-dispositions.md:43 'Long-term change to a core value is not implemented'. |
 | #204 | high | #838 | crates/hf-sim/src/justice.rs:573-575 still calls judge_all at 18:15; no EventKind::Hearing / judge_ready. D140 (accepted) amends D48 along the same lines. PR #1386 is open. |
