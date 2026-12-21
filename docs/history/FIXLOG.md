@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D188)
+
+- Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
+  a valley see; the storyteller's `points` field was kept at 0 for later slices.
+- Fix: each daily read adds threat points to `Storyteller::points`: `POINTS_PER_GROWN` (0.25)
+  for every grown person of a live community, scaled by the deity's lean, up to a cap of
+  `POINTS_CAP_DAYS` (12) days of the base scaled by its cap lean (`storyteller::accrual`). Aun
+  gives the base each day; Hask 1.5 times it and holds 1.5 times the cap; Mirre 0.25 to 1.75
+  times it, drawn each day from `purpose::STORYTELLER` keyed by the day, and holds 1.25 times the
+  cap. Nothing is given with nobody grown. Nothing spends the points yet. The numbers are
+  proposed in D188 and are to be tuned with OST-116.
+- Guard test: `storyteller::points_accrue_by_deity` (twenty people, forty reads each under the
+  three deities: Hask holds more than Aun; Aun's first six daily gains are one amount and Mirre's
+  differ; all within their caps every day; nobody grown, nothing given). Checked to fail with
+  Hask's lean made equal to Aun's and with Mirre's draw made constant.
 ## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
 
 - Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped

@@ -1,8 +1,8 @@
 //! The storyteller's daily read of the colony (OST-111, a slice of OST-110): how rich and how
 //! many the valley's communities are, how long since the latest party came, and how hard the
 //! last days were (OST-112). A threat budget (OST-110) sizes and gates the generators by these.
-//! These slices only read and keep them; nothing acts on them yet, and the fields for later
-//! slices stay at their defaults.
+//! These slices only read and keep them; nothing acts on them yet (the threat points of OST-113
+//! are given and capped, not spent), and the fields for later slices stay at their defaults.
 
 use crate::events::EventKind;
 use crate::ids::CommunityId;
@@ -35,6 +35,37 @@ pub const TENSION_PER_DEATH: f32 = 0.15;
 /// happens to it rather than climbing to the top by itself.
 pub const TENSION_PER_FATE: f32 = 0.1;
 
+/// Threat points a day's read adds for each grown person, before the deity's lean (OST-113).
+pub const POINTS_PER_GROWN: f32 = 0.25;
+/// Days of a day's accrual a valley can hold unspent, before the deity's lean: the cap on
+/// `Storyteller::points` is this many days of the base accrual (D188).
+pub const POINTS_CAP_DAYS: f32 = 12.0;
+
+/// How a deity leans the threat points a valley is given (OST-113): the multiplier on the base
+/// accrual for one day, and the multiplier on the cap. Aun gives the same every day; Hask gives
+/// half as much again and lets half as much again be held; Mirre's day is drawn from its own
+/// stream (`purpose::STORYTELLER`, keyed by the day) between a quarter and one and three
+/// quarters of the base, which is the base on average, and holds a quarter more.
+pub fn lean(engine: crate::engine::Engine, seed: u64, day: u64) -> (f32, f32) {
+    use crate::engine::Engine;
+    use rand::Rng;
+    match engine {
+        Engine::Steady => (1.0, 1.0),
+        Engine::Relentless => (1.5, 1.5),
+        Engine::Whimsical => {
+            let mut r = crate::rng::stream(seed, &[crate::rng::purpose::STORYTELLER, day]);
+            (r.gen_range(0.25..1.75f32), 1.25)
+        }
+    }
+}
+
+/// The threat points one day's read adds for `grown` people, and the most that may be held.
+pub fn accrual(engine: crate::engine::Engine, seed: u64, day: u64, grown: u32) -> (f32, f32) {
+    let (rate, cap) = lean(engine, seed, day);
+    let base = POINTS_PER_GROWN * grown as f32;
+    (base * rate, base * POINTS_CAP_DAYS * cap)
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Storyteller {
     /// Food portions on the ground near a live community's home, the trade worth of the other
@@ -46,7 +77,8 @@ pub struct Storyteller {
     pub days: u32,
     /// Memory of recent hardships and untimely deaths, 0 to 1 (OST-112). Not read yet.
     pub tension: f32,
-    /// For later slices (OST-113 on): not set here.
+    /// The threat points the valley holds (OST-113): given each daily read by `accrual`, by
+    /// the deity's lean, up to its cap. Nothing spends them yet (OST-114 on).
     pub points: f32,
     /// The tick the latest band left having taken portions or lost members, or the latest siege
     /// ended (OST-123): the anchor for the recovery rules of OST-122. Not read yet.
@@ -137,6 +169,7 @@ pub fn step(w: &mut World) {
         .map(|c| c.fate)
         .max()
         .unwrap_or(0);
+    let (engine, seed) = (w.meta.engine, w.meta.seed);
     let s = &mut w.storyteller;
     s.wealth = wealth;
     s.grown = grown;
@@ -147,6 +180,12 @@ pub fn step(w: &mut World) {
         .clamp(0.0, 1.0)
         .max(floor);
     s.deaths_today = 0;
+    // The day's threat points, by the deity's lean, up to its cap. With nobody grown there is
+    // nothing to threaten and nothing is added or taken away.
+    if grown > 0 {
+        let (gain, cap) = accrual(engine, seed, tick / TICKS_PER_DAY, grown);
+        s.points = (s.points + gain).min(cap);
+    }
 }
 
 /// Each tick after `moving::observe`: count untimely deaths of community people toward the
