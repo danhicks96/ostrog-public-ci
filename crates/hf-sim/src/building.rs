@@ -265,72 +265,111 @@ fn step_roofs(w: &mut World) {
     if falls.is_empty() {
         return;
     }
-    // One event per stretch of roof that came down together.
-    let because = falls[0].1;
-    let mut hurt: Vec<AgentId> = Vec::new();
-    for (p, _) in &falls {
-        let m = w
-            .roofs
-            .remove(p)
-            .map(|r| r.material)
-            .unwrap_or(Material::WOOD);
-        let m = &m;
-        let under: Vec<usize> = (0..w.agents.len())
-            .filter(|&i| w.agents[i].alive && w.agents[i].pos == *p)
-            .collect();
-        for i in under {
-            let mut r = crate::rng::stream(
-                w.meta.seed,
-                &[crate::rng::purpose::BUILDING, w.agents[i].id.0 as u64, tick],
-            );
-            use rand::Rng;
-            let part = [crate::body::Part::HEAD, crate::body::Part::TORSO][r.gen_range(0..2)];
-            let kind = if r.gen_bool(0.3) {
-                crate::body::WoundKind::Break
+    // One event per stretch of roof that came down together: tiles that touch (on the same
+    // level) and fell for the same reason. A roof far off, or one that fell for another cause,
+    // is its own event with its own place, cause, count and hurt (#1701).
+    let mut groups: Vec<Vec<(TilePos, &'static str)>> = Vec::new();
+    for (p, why) in falls {
+        let touches = |g: &Vec<(TilePos, &'static str)>| {
+            g.iter().any(|(q, qw)| {
+                *qw == why && q.z == p.z && (q.x - p.x).abs() <= 1 && (q.y - p.y).abs() <= 1
+            })
+        };
+        let mut joined: Option<usize> = None;
+        let mut k = 0;
+        while k < groups.len() {
+            if touches(&groups[k]) {
+                match joined {
+                    None => {
+                        joined = Some(k);
+                        k += 1;
+                    }
+                    // This tile bridges two stretches: they came down as one.
+                    Some(j) => {
+                        let g = groups.remove(k);
+                        groups[j].extend(g);
+                    }
+                }
             } else {
-                crate::body::WoundKind::Bruise
-            };
-            crate::systems::health::wound(
-                w,
-                i,
-                part,
-                kind,
-                0.3 + r.gen::<f32>() * 0.4,
-                0.05,
-                "when the roof came down",
-                None,
-            );
-            hurt.push(w.agents[i].id);
+                k += 1;
+            }
         }
-        // What it was made of lies where it fell, its wood and its cause recorded (#177).
-        w.create_item_of(
-            crate::items::ItemKind::Log,
-            if *m == Material::THATCH {
-                Material::WOOD
-            } else {
-                *m
-            },
-            1,
-            crate::items::ItemPlace::Ground(*p),
-            0.4,
-            "roof fell",
-        );
+        match joined {
+            Some(j) => groups[j].push((p, why)),
+            None => groups.push(vec![(p, why)]),
+        }
     }
-    let at = falls[0].0;
-    let row = w.events.push(
-        tick,
-        Some(at),
-        Severity::Major,
-        EventKind::RoofFell {
-            at,
-            tiles: falls.len() as u32,
-            hurt,
-            because: because.to_string(),
-        },
-    );
-    // The rain comes in where it fell (cascade.rs, #319).
-    for (p, _) in &falls {
-        w.cascades.unroofed.insert(*p, (row, tick));
+    for g in groups.iter_mut() {
+        g.sort_by_key(|(p, _)| *p);
+    }
+    groups.sort_by_key(|g| g[0].0);
+    for falls in groups {
+        let because = falls[0].1;
+        let mut hurt: Vec<AgentId> = Vec::new();
+        for (p, _) in &falls {
+            let m = w
+                .roofs
+                .remove(p)
+                .map(|r| r.material)
+                .unwrap_or(Material::WOOD);
+            let m = &m;
+            let under: Vec<usize> = (0..w.agents.len())
+                .filter(|&i| w.agents[i].alive && w.agents[i].pos == *p)
+                .collect();
+            for i in under {
+                let mut r = crate::rng::stream(
+                    w.meta.seed,
+                    &[crate::rng::purpose::BUILDING, w.agents[i].id.0 as u64, tick],
+                );
+                use rand::Rng;
+                let part = [crate::body::Part::HEAD, crate::body::Part::TORSO][r.gen_range(0..2)];
+                let kind = if r.gen_bool(0.3) {
+                    crate::body::WoundKind::Break
+                } else {
+                    crate::body::WoundKind::Bruise
+                };
+                crate::systems::health::wound(
+                    w,
+                    i,
+                    part,
+                    kind,
+                    0.3 + r.gen::<f32>() * 0.4,
+                    0.05,
+                    "when the roof came down",
+                    None,
+                );
+                hurt.push(w.agents[i].id);
+            }
+            // What it was made of lies where it fell, its wood and its cause recorded (#177).
+            w.create_item_of(
+                crate::items::ItemKind::Log,
+                if *m == Material::THATCH {
+                    Material::WOOD
+                } else {
+                    *m
+                },
+                1,
+                crate::items::ItemPlace::Ground(*p),
+                0.4,
+                "roof fell",
+            );
+        }
+        let at = falls[0].0;
+        let row = w.events.push(
+            tick,
+            Some(at),
+            Severity::Major,
+            EventKind::RoofFell {
+                at,
+                tiles: falls.len() as u32,
+                hurt,
+                because: because.to_string(),
+            },
+        );
+        // The rain comes in where it fell (cascade.rs, #319).
+        for (p, _) in &falls {
+            w.cascades.unroofed.insert(*p, (row, tick));
+        }
     }
 }
 
