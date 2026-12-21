@@ -223,6 +223,10 @@ pub struct Agent {
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
     #[serde(default)]
     pub starving_ticks: u32,
+    /// Meals the starving have taken from this body since it died (conditions.rs `starving`):
+    /// a body feeds `BODY_MEALS` and no more (#1693).
+    #[serde(default)]
+    pub eaten_from: u32,
     /// Tick of the last birth this person gave or fathered (pacing).
     #[serde(default)]
     pub last_birth: u64,
