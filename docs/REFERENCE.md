@@ -1418,45 +1418,45 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:83 | fallen rock |
 | accounts.rs:85 | fell |
 | accounts.rs:87 | lost |
-| accounts.rs:118 | {who} died of a sickness |
-| accounts.rs:119 | {who} died of something they ate |
-| accounts.rs:120 | {who} starved |
-| accounts.rs:121 | {who} died of thirst |
-| accounts.rs:122 | {who} froze |
-| accounts.rs:123 | {who} died of their wounds |
-| accounts.rs:124 | a beast killed {who} |
-| accounts.rs:125 | {who} fell to their death |
-| accounts.rs:126 | {who} drowned |
-| accounts.rs:127 | the rock came down on {who} |
-| accounts.rs:128 | {who} was lost |
-| accounts.rs:129 | {who} died old |
-| accounts.rs:130 | {who} died: {c} |
-| accounts.rs:131 | {who} was cursed |
-| accounts.rs:132 | someone killed {who} |
-| accounts.rs:133 | something took {who} |
-| accounts.rs:134 | {who} was put in the ground here, nobody can say how |
-| accounts.rs:196 | who gathered the region's food |
-| accounts.rs:197 | who tended the fields |
-| accounts.rs:198 | who fed the table |
-| accounts.rs:199 | who raised the walls |
-| accounts.rs:200 | who dug the stone |
-| accounts.rs:201 | who made things last |
-| accounts.rs:202 | who kept the people together |
-| accounts.rs:203 | who carried the load |
-| accounts.rs:204 | who minded the animals |
-| accounts.rs:213 | someone |
-| accounts.rs:568 | {}, {phrase} |
-| accounts.rs:658 | someone |
-| accounts.rs:697 | someone |
-| accounts.rs:699 | saw it |
-| accounts.rs:700 | told by {} |
-| accounts.rs:701 | told |
-| accounts.rs:702 | read from a grave |
-| accounts.rs:704 | {} ({how}) |
-| accounts.rs:721 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:729 | someone |
-| accounts.rs:739 | {} and {} more |
-| accounts.rs:743 |  Said: {words} ({by}). |
+| accounts.rs:124 | {who} died of a sickness |
+| accounts.rs:125 | {who} died of something they ate |
+| accounts.rs:126 | {who} starved |
+| accounts.rs:127 | {who} died of thirst |
+| accounts.rs:128 | {who} froze |
+| accounts.rs:129 | {who} died of their wounds |
+| accounts.rs:130 | a beast killed {who} |
+| accounts.rs:131 | {who} fell to their death |
+| accounts.rs:132 | {who} drowned |
+| accounts.rs:133 | the rock came down on {who} |
+| accounts.rs:134 | {who} was lost |
+| accounts.rs:135 | {who} died old |
+| accounts.rs:136 | {who} died: {c} |
+| accounts.rs:137 | {who} was cursed |
+| accounts.rs:138 | someone killed {who} |
+| accounts.rs:139 | something took {who} |
+| accounts.rs:140 | {who} was put in the ground here, nobody can say how |
+| accounts.rs:202 | who gathered the region's food |
+| accounts.rs:203 | who tended the fields |
+| accounts.rs:204 | who fed the table |
+| accounts.rs:205 | who raised the walls |
+| accounts.rs:206 | who dug the stone |
+| accounts.rs:207 | who made things last |
+| accounts.rs:208 | who kept the people together |
+| accounts.rs:209 | who carried the load |
+| accounts.rs:210 | who minded the animals |
+| accounts.rs:219 | someone |
+| accounts.rs:582 | {}, {phrase} |
+| accounts.rs:672 | someone |
+| accounts.rs:711 | someone |
+| accounts.rs:713 | saw it |
+| accounts.rs:714 | told by {} |
+| accounts.rs:715 | told |
+| accounts.rs:716 | read from a grave |
+| accounts.rs:718 | {} ({how}) |
+| accounts.rs:735 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:743 | someone |
+| accounts.rs:753 | {} and {} more |
+| accounts.rs:757 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
@@ -3042,28 +3042,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:888 | very thin |
 | thin.rs:889 | worn almost through |
 | thin.rs:892 |  For {days} days the air about it has been {how}. |
-| threat.rs:467 | a stranger |
-| threat.rs:699 | the last of them went to {} |
-| threat.rs:709 | their family's memory in {} |
-| threat.rs:995 | raided |
-| threat.rs:995 | carried off |
-| threat.rs:1143 | raided |
-| threat.rs:1450 | in a fight with a stranger |
-| threat.rs:1470 | in a fight with a stranger |
-| threat.rs:1644 | here |
-| threat.rs:1648 | east |
-| threat.rs:1649 | north-east |
-| threat.rs:1650 | north |
-| threat.rs:1651 | north-west |
-| threat.rs:1652 | west |
-| threat.rs:1653 | south-west |
-| threat.rs:1654 | south |
-| threat.rs:1655 | south-east |
-| threat.rs:1666 | near |
-| threat.rs:1668 | The strangers from {} are leaving. |
-| threat.rs:1671 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1675 | , told they may eat |
-| threat.rs:1677 | , and have taken {} from the stores |
+| threat.rs:475 | a stranger |
+| threat.rs:707 | the last of them went to {} |
+| threat.rs:717 | their family's memory in {} |
+| threat.rs:1003 | raided |
+| threat.rs:1003 | carried off |
+| threat.rs:1151 | raided |
+| threat.rs:1458 | in a fight with a stranger |
+| threat.rs:1478 | in a fight with a stranger |
+| threat.rs:1652 | here |
+| threat.rs:1656 | east |
+| threat.rs:1657 | north-east |
+| threat.rs:1658 | north |
+| threat.rs:1659 | north-west |
+| threat.rs:1660 | west |
+| threat.rs:1661 | south-west |
+| threat.rs:1662 | south |
+| threat.rs:1663 | south-east |
+| threat.rs:1674 | near |
+| threat.rs:1676 | The strangers from {} are leaving. |
+| threat.rs:1679 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1683 | , told they may eat |
+| threat.rs:1685 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3188,11 +3188,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:499 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
 | vocation.rs:508 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:96 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:488 | the flux from foul water |
-| wells.rs:96 | found no place by home to dig it |
-| wells.rs:134 | dug {MAX_DEPTH} levels down and found no water |
-| wells.rs:150 | dug {depth} levels down to the hard rock and found it dry |
-| wells.rs:258 | gave up on the well |
+| water.rs:499 | the flux from foul water |
+| wells.rs:134 | found no place by home to dig it |
+| wells.rs:172 | dug {MAX_DEPTH} levels down and found no water |
+| wells.rs:188 | dug {depth} levels down to the hard rock and found it dry |
+| wells.rs:296 | gave up on the well |
 | why.rs:190 | nothing (rest a moment) |
 | why.rs:193 | {by}, so they stopped {was} |
 | why.rs:197 | hunger |

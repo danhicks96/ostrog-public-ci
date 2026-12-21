@@ -598,6 +598,158 @@ fn the_one_who_lays_the_dead_to_rest_carries_the_news() {
     );
 }
 
+// #1766: a name-only epitaph, retold, does not stand in for an eyewitness's account of how.
+
+fn account(
+    death: hf_sim::ids::EventId,
+    of: AgentId,
+    said: Said,
+    how: How,
+) -> hf_sim::accounts::Account {
+    hf_sim::accounts::Account {
+        death,
+        of: Some(of),
+        at: TilePos::new(60, 60, 2),
+        said,
+        teller: None,
+        how,
+        heard: 0,
+    }
+}
+
+/// Four adults of a camp: the dead (alive for the staging), an eyewitness holding how they
+/// died, a reader who read the grave's words, and a third who holds nothing. The death's id is
+/// returned with their indices.
+fn epitaph_camp(seed: u64) -> (World, hf_sim::ids::EventId, [usize; 4]) {
+    let (mut w, ids) = valley(seed, 4);
+    let death = hf_sim::ids::EventId(7_001);
+    let ix = [
+        idx(&w, ids[0]),
+        idx(&w, ids[1]),
+        idx(&w, ids[2]),
+        idx(&w, ids[3]),
+    ];
+    let tick = w.meta.tick;
+    for &i in &ix {
+        w.agents[i].born = tick as i64 - 25 * hf_sim::time::TICKS_PER_YEAR as i64;
+    }
+    for (k, id) in ids.iter().enumerate() {
+        put(&mut w, *id, 60 + k as i32, 60);
+    }
+    let dead = w.agents[ix[0]].id;
+    w.agents[ix[1]]
+        .accounts
+        .push(account(death, dead, Said::Wounds, How::Saw));
+    w.agents[ix[2]].accounts.push(account(
+        death,
+        dead,
+        Said::Marked("Name, who carried the load".into()),
+        How::Grave,
+    ));
+    (w, death, ix)
+}
+
+/// `t` and `l` talk for up to `n` ticks, one talk a tick.
+fn talk(w: &mut World, t: usize, l: usize, n: u64) {
+    for _ in 0..n {
+        hf_sim::accounts::on_talk(w, t, l);
+        w.meta.tick += 1;
+    }
+}
+
+#[test]
+fn a_third_who_was_told_only_the_epitaph_still_learns_how_from_the_eyewitness() {
+    let (mut w, death, [dead, witness, reader, third]) = epitaph_camp(4524);
+    // The reader passes the epitaph on; the third has seen no grave.
+    talk(&mut w, reader, third, 64);
+    let held: Vec<_> = w.agents[third]
+        .accounts
+        .iter()
+        .filter(|a| a.death == death)
+        .collect();
+    assert_eq!(held.len(), 1, "the epitaph reached them");
+    assert!(held[0].said.is_marked());
+    // Then the eyewitness talks to them.
+    talk(&mut w, witness, third, 128);
+    let held: Vec<_> = w.agents[third]
+        .accounts
+        .iter()
+        .filter(|a| a.death == death)
+        .collect();
+    assert!(
+        held.iter()
+            .any(|a| a.said == Said::Wounds && a.of == Some(w.agents[dead].id)),
+        "the cause came through: {:?}",
+        held.iter().map(|a| a.said.clone()).collect::<Vec<_>>()
+    );
+    assert!(
+        held.iter().any(|a| a.said.is_marked()),
+        "the epitaph they were told is still theirs"
+    );
+}
+
+#[test]
+fn the_eyewitness_tells_one_who_holds_nothing_or_an_unmarked_grave() {
+    // Controls: no grave at all, and a grave read with no words on it.
+    let (mut w, death, [_, witness, _, third]) = epitaph_camp(4524);
+    talk(&mut w, witness, third, 128);
+    assert!(w.agents[third]
+        .accounts
+        .iter()
+        .any(|a| a.death == death && a.said == Said::Wounds));
+    let (mut w, death, [dead, witness, _, third]) = epitaph_camp(4524);
+    let id = w.agents[dead].id;
+    w.agents[third].accounts.push(hf_sim::accounts::Account {
+        of: None,
+        ..account(death, id, Said::Unknown, How::Grave)
+    });
+    talk(&mut w, witness, third, 128);
+    assert!(
+        w.agents[third]
+            .accounts
+            .iter()
+            .any(|a| a.death == death && a.said == Said::Wounds),
+        "an unmarked grave names nobody, so it never blocked"
+    );
+}
+
+#[test]
+fn an_epitaph_is_not_passed_to_one_who_already_holds_how_or_an_epitaph() {
+    // Controls: the dedupe that was there stays. A third who holds the cause is not told the
+    // epitaph, and one who holds an epitaph is not told it twice.
+    let (mut w, death, [dead, _, reader, third]) = epitaph_camp(4524);
+    let id = w.agents[dead].id;
+    w.agents[third]
+        .accounts
+        .push(account(death, id, Said::Wounds, How::Told));
+    talk(&mut w, reader, third, 128);
+    assert_eq!(
+        w.agents[third]
+            .accounts
+            .iter()
+            .filter(|a| a.death == death)
+            .count(),
+        1
+    );
+    let (mut w, death, [dead, _, reader, third]) = epitaph_camp(4524);
+    let id = w.agents[dead].id;
+    w.agents[third].accounts.push(account(
+        death,
+        id,
+        Said::Marked("Name, who carried the load".into()),
+        How::Grave,
+    ));
+    talk(&mut w, reader, third, 128);
+    assert_eq!(
+        w.agents[third]
+            .accounts
+            .iter()
+            .filter(|a| a.death == death)
+            .count(),
+        1
+    );
+}
+
 /// #1796: one person dies at (60, 60) with another beside them to bury them. `stage` changes the
 /// ground round the body (given its tile) first. Returns the world and the body's tile.
 fn buried_after(stage: impl FnOnce(&mut World, TilePos)) -> (World, TilePos) {

@@ -112,6 +112,12 @@ impl Said {
         matches!(self, Said::Marked(_))
     }
 
+    /// Whether this says anything of how they died: not words on a marker, which name the dead
+    /// and what they were known for, nor a grave read by someone who cannot tell how (#1766).
+    pub fn carries_cause(&self) -> bool {
+        !matches!(self, Said::Marked(_) | Said::Unknown)
+    }
+
     /// The telling, of `who`.
     pub fn telling(&self, who: &str) -> String {
         match self {
@@ -483,17 +489,25 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
         if !w.agents[l].old_enough_for(crate::agents::Childhood::Older, tick) {
             continue;
         }
+        // What the teller holds that the listener does not: a death they hold no named account
+        // of. One who was only told a name-only epitaph (not one who read the grave, whose
+        // reading stands) is still told how, when the teller's account says how (#1766); the
+        // account that says how is told before one that only names them.
         let Some(acc) = w.agents[t]
             .accounts
             .iter()
-            .find(|x| {
+            .filter(|x| {
                 x.of.is_some()
                     && x.of != Some(listener)
-                    && !w.agents[l]
-                        .accounts
-                        .iter()
-                        .any(|y| y.death == x.death && y.of.is_some())
+                    && !w.agents[l].accounts.iter().any(|y| {
+                        y.death == x.death
+                            && y.of.is_some()
+                            && !(y.how == How::Told
+                                && !y.said.carries_cause()
+                                && x.said.carries_cause())
+                    })
             })
+            .min_by_key(|x| !x.said.carries_cause())
             .cloned()
         else {
             continue;
