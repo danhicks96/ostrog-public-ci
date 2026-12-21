@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-21 — The first store and the field are sited on ground that can be walked to (#1745, #1744, D219)
+
+- Symptom (#1745): the first stockpile took the first open spot of its eight candidates, so with that
+  corner walled in stone the whole store (seven tiles at seed 7102) was laid out in the room and
+  nobody could haul to it. (#1744): the field took the nearest open ground to a spot a little off
+  home, so the same room got the field, and a seed whose patch came to fewer than eight tiles left
+  the community with no field at all, though open meadow lay a few tiles on.
+- Cause: `settlement::plan_community` chose both seeds by open ground alone and the field's search
+  stopped at its first seed.
+- Fix: both seeds also need to be reachable from home by the navigation regions
+  (`reachable_from`), and the field's search goes on past a patch of fewer than eight tiles.
+  Ground that is open and reachable is chosen as before.
+- Tests (`tests/grown_shapes.rs`): `the_first_store_is_not_sealed_away`,
+  `a_field_is_not_sited_on_ground_nobody_can_reach` and
+  `a_pocket_too_small_for_a_field_does_not_end_the_search` fail on the old code (the store and the
+  field in the walled room, no field at all) and pass now; their open-meadow halves pass on both.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
