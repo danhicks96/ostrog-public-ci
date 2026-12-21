@@ -2962,7 +2962,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | spells.rs:39 | A haze closed over the sun and the days went dim. |
 | spells.rs:40 | A sour wind came across the region, and people began to cough. |
 | spells.rs:41 | Everything that grew seemed to grow faster. |
-| storyteller.rs:163 | old age |
+| storyteller.rs:202 | old age |
 | structures.rs:58 | bed |
 | structures.rs:59 | table |
 | structures.rs:60 | chair |
@@ -3771,7 +3771,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/arms.rs:195 | took five blows and held |
 | systems/arms.rs:196 | took ten blows and held |
 | systems/arms.rs:250 | worn out |
-| systems/beliefs.rs:233 | starvation |
+| systems/beliefs.rs:236 | starvation |
 | systems/combat.rs:43 | on the hunt |
 | systems/combat.rs:156 | by a spear {why} |
 | systems/combat.rs:208 | fighting off a beast |
