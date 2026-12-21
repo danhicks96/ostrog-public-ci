@@ -9,9 +9,9 @@
 - Check before closing: #441 is done as a decision only (D188; the build is #143). #448 and #449 rest on decisions still marked proposed. #492 and #407 lack only a recorded measurement. #568's effect rests on a planted test.
 - Outside this audit's scope but seen in passing: #309 also looks implemented on main; check it separately.
 - Looks done on main (15): #62 [medium], #70 [high], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high], #398 [high], #412 [high], #422 [high], #441 [high], #490 [high], #568 [high].
-- Duplicates (0): none so far.
-- Restated by an epic (0): none so far.
-- Made obsolete by a decision (0): none so far.
+- Duplicates (0): none.
+- Restated by an epic (0): none.
+- Made obsolete by a decision (0): none.
 - Partly done (61): #19 [medium], #27 [high], #39 [high], #40 [high], #48 [medium], #52 [high], #58 [high], #69 [medium], #72 [high], #74 [medium], #76 [medium], #77 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #100 [high], #102 [high], #114 [high], #147 [high], #149 [high], #154 [high], #159 [high], #160 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #273 [medium], #290 [medium], #293 [high], #297 [medium], #311 [high], #320 [medium], #334 [high], #350 [high], #365 [high], #384 [high], #396 [high], #402 [high], #407 [medium], #414 [high], #416 [high], #425 [high], #428 [medium], #429 [high], #440 [high], #448 [medium], #449 [medium], #487 [high], #492 [medium], #496 [high], #512 [medium], #513 [medium], #514 [medium], #567 [medium], #872 [high], #1090 [medium].
 - Still open: 196. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
 
