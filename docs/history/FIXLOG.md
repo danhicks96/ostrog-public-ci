@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-21 — A beast breaks only a door that leads to the people it wants (#1800, D241)
+
+- Symptom: a risen crawler smashed a pine door that belonged to another building while the
+  person it was after stood sealed in granite a few tiles off, and the breaking cooldown was
+  spent on it.
+- Cause: `animals::break_in` pooled every door within six tiles of anyone under a roof, with no
+  question of whether the door opened on the space they were in.
+- Fix: `animals::doors_into` floods outward from the person over walkable ground, taking each
+  door met; a door ends the flood unless the tile past it is roofed too (a corridor), and open
+  ground counts only within six tiles of the person. Only those doors are eligible. Mass and
+  outdoor controls are unchanged.
+- Guard tests (`size.rs`): `a_sealed_person_gives_a_beast_no_door_to_break` and
+  `a_door_at_the_end_of_a_roofed_corridor_is_eligible` fail on the old code;
+  `a_door_into_the_persons_own_room_is_still_broken`,
+  `an_outdoor_person_or_nobody_indoors_still_gives_no_door` and the existing break-in tests are
+  controls and pass on both.
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

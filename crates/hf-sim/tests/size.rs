@@ -305,6 +305,122 @@ fn the_beast_from_below_breaks_in_when_nobody_is_out() {
     assert!(!hf_sim::systems::animals::break_in(&mut w, wolf));
 }
 
+/// A person alone under a roof, walled in on every side by granite: the world, the person's
+/// position and a risen crawler's index (placed by `crawler_at`).
+fn sealed_cell() -> (World, hf_sim::ids::TilePos) {
+    use hf_sim::world::{Material, Tile};
+    let mut w = world();
+    w.meta.founding_site = w.grid.surface(30, 30);
+    let ids = w.found_party(1);
+    let p = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let inside = w.agents[p].pos;
+    w.grid
+        .set(inside.offset(0, 0, 1), Tile::solid(Material::WOOD));
+    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+        let q = inside.offset(dx, dy, 0);
+        w.grid.set(q, Tile::solid(Material::STONE_BLOCK));
+        w.built_of.insert(q, Material::GRANITE);
+    }
+    assert!(hf_sim::systems::hazards::indoors(&w, inside));
+    (w, inside)
+}
+
+/// A grown risen crawler standing at `at`.
+fn crawler_at(w: &mut World, at: hf_sim::ids::TilePos) -> usize {
+    let c = beast(w, Species::Crawler, at.x, at.y, 128);
+    w.agents[c].pos = at;
+    let id = w.agents[c].id;
+    w.creatures.risen.push(id);
+    c
+}
+
+fn broke_in_events(w: &mut World) -> usize {
+    w.events
+        .drain()
+        .iter()
+        .filter(|e| matches!(e.kind, hf_sim::events::EventKind::BrokeIn { .. }))
+        .count()
+}
+
+#[test]
+fn a_sealed_person_gives_a_beast_no_door_to_break() {
+    // #1800: someone walled in by granite, and a pine door six tiles off that belongs to
+    // another building. The crawler beside that door has no reason to break it.
+    let (mut w, inside) = sealed_cell();
+    let q = inside.offset(6, 0, 0);
+    door(&mut w, q, hf_sim::world::Material::PINE);
+    let c = crawler_at(&mut w, q.offset(1, 0, 0));
+    assert!(
+        !hf_sim::systems::animals::break_in(&mut w, c),
+        "the person is sealed in; the door leads nowhere near them"
+    );
+    assert!(w.grid.get(q).flags.has(hf_sim::world::TileFlags::DOOR));
+    assert_eq!(broke_in_events(&mut w), 0);
+    assert!(
+        w.agents[c].work_cooldowns.is_empty(),
+        "nothing was broken, so no breaking cooldown is set"
+    );
+}
+
+#[test]
+fn a_door_into_the_persons_own_room_is_still_broken() {
+    // Control: the same cell with a pine door of its own in the east wall. A crawler outside
+    // that door breaks it.
+    let (mut w, inside) = sealed_cell();
+    let q = inside.offset(1, 0, 0);
+    door(&mut w, q, hf_sim::world::Material::PINE);
+    let c = crawler_at(&mut w, q.offset(1, 0, 0));
+    assert!(hf_sim::systems::animals::break_in(&mut w, c));
+    assert!(!w.grid.get(q).flags.has(hf_sim::world::TileFlags::DOOR));
+    assert_eq!(broke_in_events(&mut w), 1);
+}
+
+#[test]
+fn a_door_at_the_end_of_a_roofed_corridor_is_eligible() {
+    // The cell's own door gives onto a roofed passage eight tiles long, closed at its far end
+    // by a second door. A crawler outside the second door may break it, though it is further
+    // from the person than anyone's old six-tile reach.
+    use hf_sim::world::{Material, Tile};
+    let (mut w, inside) = sealed_cell();
+    let own = inside.offset(1, 0, 0);
+    door(&mut w, own, Material::PINE);
+    for k in 2..=9 {
+        let t = inside.offset(k, 0, 0);
+        w.grid.set(t.offset(0, 0, 1), Tile::solid(Material::WOOD));
+        for dy in [-1, 1] {
+            let wall = t.offset(0, dy, 0);
+            w.grid.set(wall, Tile::solid(Material::STONE_BLOCK));
+            w.built_of.insert(wall, Material::GRANITE);
+        }
+    }
+    let far = inside.offset(10, 0, 0);
+    door(&mut w, far, Material::PINE);
+    let c = crawler_at(&mut w, far.offset(1, 0, 0));
+    assert!(hf_sim::systems::animals::break_in(&mut w, c));
+    assert!(
+        !w.grid.get(far).flags.has(hf_sim::world::TileFlags::DOOR),
+        "the corridor's outer door is down"
+    );
+    assert!(w.grid.get(own).flags.has(hf_sim::world::TileFlags::DOOR));
+    assert_eq!(broke_in_events(&mut w), 1);
+}
+
+#[test]
+fn an_outdoor_person_or_nobody_indoors_still_gives_no_door() {
+    // Controls: nobody under a roof, a wolf, and a heavy beast with no door that can break.
+    let (mut w, inside) = sealed_cell();
+    let q = inside.offset(1, 0, 0);
+    door(&mut w, q, hf_sim::world::Material::PINE);
+    let wolf = beast(&mut w, Species::Wolf, q.x + 1, q.y, 128);
+    w.agents[wolf].pos = q.offset(1, 0, 0);
+    assert!(!hf_sim::systems::animals::break_in(&mut w, wolf));
+    // The roof comes off: nobody is indoors, so the crawler has no one to break in to.
+    w.grid.set(inside.offset(0, 0, 1), hf_sim::world::Tile::AIR);
+    let c = crawler_at(&mut w, q.offset(1, 0, 0));
+    assert!(!hf_sim::systems::animals::break_in(&mut w, c));
+    assert!(w.grid.get(q).flags.has(hf_sim::world::TileFlags::DOOR));
+}
+
 /// A genome that is a giant (or a runt) of its kind, found by drawing.
 fn genome_of(build: hf_sim::size::Build) -> hf_sim::genetics::Genome {
     use rand::SeedableRng;
