@@ -137,7 +137,12 @@ pub fn choose(w: &World, i: usize) -> Option<(EventId, u64, String)> {
             .filter(|x| x.alive && x.community == Some(cid) && remembered(x))
             .count() as u32;
         let haunt = haunting.contains(id);
-        if !about_us && !mine && ours == 0 && !haunt {
+        // Being about the community is not enough: a carver chooses what they know, by a memory
+        // of it (theirs or a living member's), an account of the death they hold (seen, laid to
+        // rest or told), or the dead's own unrest. A line of the record nobody learned is not
+        // carved, nor given its cause (#1671).
+        let learned = a.accounts.iter().any(|x| x.death == *id);
+        if !mine && ours == 0 && !haunt && !learned {
             continue;
         }
         let score = weight(kind) * 2 * art_form(w, i, kind) / 2

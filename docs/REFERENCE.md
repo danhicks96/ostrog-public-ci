@@ -1993,8 +1993,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | engine.rs:29 | whimsical |
 | engine.rs:29 | mirre |
 | engine.rs:31 | no deity {other:?}: choose Aun (steady), Hask (relentless) or Mirre (whimsical) |
-| engrave.rs:240 | the way of {}, as {} did it |
-| engrave.rs:277 | Carved by {} in {when}: {} |
+| engrave.rs:245 | the way of {}, as {} did it |
+| engrave.rs:282 | Carved by {} in {when}: {} |
 | expedition.rs:170 | Greywater |
 | expedition.rs:171 | Tollmoor |
 | expedition.rs:172 | Hollin's Rest |
