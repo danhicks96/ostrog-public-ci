@@ -4035,8 +4035,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:365 | breached |
 | systems/feel.rs:365 | cavern_found |
 | systems/feel.rs:365 | shifted |
-| systems/fuel.rs:122 | hearth fuel |
-| systems/fuel.rs:154 | lamp fuel |
+| systems/fuel.rs:149 | hearth fuel |
+| systems/fuel.rs:181 | lamp fuel |
 | systems/hazards.rs:246 | spread |
 | systems/hazards.rs:269 | spreading to the houses |
 | systems/hazards.rs:397 | roof |
@@ -4240,25 +4240,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:358 | {} stood with them |
 | systems/rites.rs:360 | plain |
 | systems/rites.rs:362 | plain |
-| systems/settlement.rs:590 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:613 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:735 | added to |
-| systems/settlement.rs:747 | marked out |
-| systems/settlement.rs:1793 | gave up on the {} |
-| systems/settlement.rs:1796 | found no place for it on their own ground |
-| systems/settlement.rs:2464 | upper room for {} |
-| systems/settlement.rs:2850 | walls up |
-| systems/settlement.rs:2851 | mended |
-| systems/settlement.rs:2852 | roofed |
-| systems/settlement.rs:2867 | roofed |
-| systems/settlement.rs:2890 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3190 | east |
-| systems/settlement.rs:3191 | west |
-| systems/settlement.rs:3192 | south |
-| systems/settlement.rs:3193 | north |
-| systems/settlement.rs:4626 | a need for another room |
-| systems/settlement.rs:4628 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4695 | We {label}, as our first house was built. |
+| systems/settlement.rs:595 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:618 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:740 | added to |
+| systems/settlement.rs:752 | marked out |
+| systems/settlement.rs:1798 | gave up on the {} |
+| systems/settlement.rs:1801 | found no place for it on their own ground |
+| systems/settlement.rs:2469 | upper room for {} |
+| systems/settlement.rs:2855 | walls up |
+| systems/settlement.rs:2856 | mended |
+| systems/settlement.rs:2857 | roofed |
+| systems/settlement.rs:2872 | roofed |
+| systems/settlement.rs:2895 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3195 | east |
+| systems/settlement.rs:3196 | west |
+| systems/settlement.rs:3197 | south |
+| systems/settlement.rs:3198 | north |
+| systems/settlement.rs:4631 | a need for another room |
+| systems/settlement.rs:4633 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4700 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
