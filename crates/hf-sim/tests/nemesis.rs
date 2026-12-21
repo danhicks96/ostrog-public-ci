@@ -158,3 +158,96 @@ fn a_rival_does_not_start_for_a_foe_beyond_thirty_tiles_even_in_sight() {
     hf_sim::nemesis::seek(&mut w, &[id], 7);
     assert!(!matches!(w.agents[ni].activity, Activity::Going { .. }));
 }
+
+/// #1713: two living rivals of place 7, with different living foes, both gone home by the
+/// ordinary departure path. Neither has returned yet.
+fn two_rivals() -> World {
+    let mut w = World::generate(4407, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = TICKS_PER_HOUR * 12;
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    w.meta.autoplan = false;
+    w.ensure_nav();
+    for (n, name) in ["Brask Holloway", "Corv Fenwick"].iter().enumerate() {
+        let si = w.agents.iter().position(|a| a.id == ids[n]).unwrap();
+        w.agents[si].pos = w.grid.surface(45, 45 + n as i32 * 2);
+        let raider = w.spawn_agent(
+            hf_sim::agents::Species::Person,
+            w.grid.surface(46, 45 + n as i32 * 2),
+        );
+        let ri = w.agents.iter().position(|a| a.id == raider).unwrap();
+        w.agents[ri].name = (*name).into();
+        hf_sim::nemesis::fought(&mut w, si, ri, 7);
+        hf_sim::systems::society::leave_valley(&mut w, ri);
+    }
+    assert_eq!(w.rivals.len(), 2);
+    w
+}
+
+/// One band from `site` comes and goes again without anyone meeting a foe: who, if anyone,
+/// took the single rival slot.
+fn a_band(w: &mut World, site: u32) -> Option<u32> {
+    let newcomer = w.spawn_agent(hf_sim::agents::Species::Person, w.grid.surface(46, 45));
+    hf_sim::nemesis::joins_band(w, site, &[newcomer]);
+    let ni = w.agents.iter().position(|a| a.id == newcomer).unwrap();
+    let who = w.agents[ni].rival;
+    hf_sim::systems::society::leave_valley(w, ni);
+    w.meta.tick += TICKS_PER_DAY;
+    who
+}
+
+#[test]
+fn the_return_slot_passes_round_the_eligible_rivals_of_a_place() {
+    // Both continuously eligible, neither ever meeting their foe again, so meeting recency
+    // cannot be what rotates them: the slot simply passes to whoever waited longest.
+    let mut w = two_rivals();
+    let seq: Vec<Option<u32>> = (0..6).map(|_| a_band(&mut w, 7)).collect();
+    assert_eq!(
+        seq,
+        vec![Some(1), Some(2), Some(1), Some(2), Some(1), Some(2)],
+        "no eligible rival starves for coming later in storage"
+    );
+    assert!(
+        w.rivals.iter().all(|r| r.meetings == 1),
+        "rotation needed no meeting: {:?}",
+        w.rivals.iter().map(|r| r.meetings).collect::<Vec<_>>()
+    );
+
+    // Storage order by itself changes nothing.
+    let mut w = two_rivals();
+    w.rivals.reverse();
+    let seq: Vec<Option<u32>> = (0..6).map(|_| a_band(&mut w, 7)).collect();
+    assert_eq!(
+        seq,
+        vec![Some(1), Some(2), Some(1), Some(2), Some(1), Some(2)],
+        "reversed storage, same people in the same order"
+    );
+
+    // The turn survives a save and reload.
+    let mut w = two_rivals();
+    assert_eq!(a_band(&mut w, 7), Some(1));
+    let bytes = hf_sim::save::encode(&hf_sim::save::snapshot::Snapshot::capture(&w)).unwrap();
+    let mut w = hf_sim::save::decode(&bytes).unwrap().restore();
+    assert_eq!(a_band(&mut w, 7), Some(2), "the other rival was still next");
+    assert_eq!(a_band(&mut w, 7), Some(1));
+
+    // Controls: another place takes nobody; a rival whose foe is gone is not eligible, so the
+    // one left keeps coming; with nobody eligible the slot stays empty.
+    let mut w = two_rivals();
+    assert_eq!(a_band(&mut w, 8), None, "another place, no rival of theirs");
+    let foe = w.rivals.iter().find(|r| r.id == 1).unwrap().foe;
+    let fi = w.agents.iter().position(|a| a.id == foe).unwrap();
+    w.agents[fi].alive = false;
+    assert_eq!(a_band(&mut w, 7), Some(2));
+    assert_eq!(
+        a_band(&mut w, 7),
+        Some(2),
+        "the only eligible rival still returns"
+    );
+    let foe = w.rivals.iter().find(|r| r.id == 2).unwrap().foe;
+    let fi = w.agents.iter().position(|a| a.id == foe).unwrap();
+    w.agents[fi].alive = false;
+    assert_eq!(a_band(&mut w, 7), None, "nobody eligible, nobody invented");
+}

@@ -31,6 +31,11 @@ pub struct Rival {
     /// Their body in the valley now, if they are here.
     pub agent: Option<AgentId>,
     pub last: u64,
+    /// The turn on which they last actually took a band's single return slot (#1713), a
+    /// plain sequence over all returns, 0 for never. Not `last`, which is meeting recency:
+    /// a rival who came back and never found their foe still took the slot.
+    #[serde(default)]
+    pub return_turn: u64,
 }
 
 fn idx(w: &World, id: AgentId) -> Option<usize> {
@@ -88,6 +93,7 @@ pub fn fought(w: &mut World, si: usize, ri: usize, site: u32) {
                 alive: true,
                 agent: Some(raider),
                 last: 0,
+                return_turn: 0,
             });
             w.agents[ri].rival = Some(id);
             w.rivals.len() - 1
@@ -133,12 +139,22 @@ pub fn fought(w: &mut World, si: usize, ri: usize, site: u32) {
 /// the valley, comes with them, as the first of them, bolder for each meeting.
 pub fn joins_band(w: &mut World, site: u32, members: &[AgentId]) {
     let tick = w.meta.tick;
-    let Some(k) = w.rivals.iter().position(|r| {
-        r.site == site
-            && r.alive
-            && r.agent.is_none_or(|a| idx(w, a).is_none())
-            && w.agents.iter().any(|a| a.id == r.foe && a.alive)
-    }) else {
+    // Whoever of that place has waited longest for the slot, ties on the record itself, so
+    // storage order alone can never starve an eligible rival (#1713). No weighting: the
+    // one-rival cap, the foe and the encounter are untouched.
+    let Some(k) = w
+        .rivals
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| {
+            r.site == site
+                && r.alive
+                && r.agent.is_none_or(|a| idx(w, a).is_none())
+                && w.agents.iter().any(|a| a.id == r.foe && a.alive)
+        })
+        .min_by_key(|(_, r)| (r.return_turn, r.id))
+        .map(|(k, _)| k)
+    else {
         return;
     };
     let Some(&m) = members.first() else { return };
@@ -155,6 +171,7 @@ pub fn joins_band(w: &mut World, site: u32, members: &[AgentId]) {
         tick,
     );
     w.rivals[k].agent = Some(m);
+    w.rivals[k].return_turn = w.rivals.iter().map(|r| r.return_turn).max().unwrap_or(0) + 1;
     let at = w.agents[i].pos;
     w.events.push(
         tick,
