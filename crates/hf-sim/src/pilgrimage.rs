@@ -133,6 +133,27 @@ fn on_the_way(w: &World, p: &Pilgrim, tick: u64) -> bool {
         })
 }
 
+/// Whether the place a pilgrim set out for is still the community's place to pray at (#1735):
+/// its standing shrine, else where its relic lies, within the three tiles that count as come to
+/// it. A shrine that has burned or fallen, with no relic, leaves nothing to pray at.
+fn place_stands(w: &World, p: &Pilgrim) -> bool {
+    goal(w, p.community).is_some_and(|(at, _)| at.dist(p.to) <= 3)
+}
+
+/// Whether agent `k` could walk to the place `to` (the tiles it was set out for, as the spot a
+/// pilgrim sets out for is chosen: the place itself or one within two tiles of it), by the
+/// navigation regions. With none built there is nothing to judge by.
+fn can_get_to(w: &World, k: usize, to: TilePos) -> bool {
+    let Some(nav) = w.nav.as_ref() else {
+        return true;
+    };
+    let from = w.agents[k].pos;
+    (-2..=2)
+        .flat_map(|dy| (-2..=2).map(move |dx| (dx, dy)))
+        .map(|(dx, dy)| w.grid.surface(to.x + dx, to.y + dy))
+        .any(|q| (q == to || w.grid.walkable(q)) && nav.reach(from, q))
+}
+
 /// Where a community's pilgrims go: its shrine, else where its relic lies.
 fn goal(w: &World, cid: CommunityId) -> Option<(TilePos, String)> {
     crate::shrines::of(w, cid)
@@ -250,6 +271,20 @@ fn arrive(w: &mut World) {
         };
         if w.agents[k].pos.dist(p.to) > 3 {
             still.push(p);
+            continue;
+        }
+        // Come to the place, but only to pray if it is still there to pray at, they are awake,
+        // and they can get to it (#1735): a pilgrim who finds nothing where the shrine was, or
+        // who is walled off from it, gives it up; one asleep prays when they wake, if the day
+        // allows.
+        if !place_stands(w, &p) {
+            continue;
+        }
+        if w.agents[k].activity.is_asleep() {
+            still.push(p);
+            continue;
+        }
+        if !can_get_to(w, k, p.to) {
             continue;
         }
         let a = &mut w.agents[k];

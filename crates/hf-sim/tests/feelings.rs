@@ -127,6 +127,51 @@ fn fear_passes_to_those_who_care_and_stops_at_those_who_do_not() {
     );
 }
 
+/// What a friend four tiles south of the afraid takes at the hour: with no wall between them,
+/// with a wall of stone across the way (a gap in it, if `gap`), or with the friend asleep.
+fn caught_through(kind: F, wall: bool, gap: bool) -> f32 {
+    let (mut w, p) = party(3);
+    let (scared, friend, third) = (p[0], p[1], p[2]);
+    w.agents[scared].pos = w.grid.surface(30, 30);
+    w.agents[friend].pos = w.grid.surface(30, 34);
+    w.agents[third].pos = w.grid.surface(50, 50);
+    if wall {
+        for x in 20..=40 {
+            if gap && x == 30 {
+                continue;
+            }
+            w.grid
+                .set(TilePos::new(x, 32, 2), Tile::solid(Material::GRANITE));
+        }
+        w.rebuild_caches();
+    }
+    let (sid, tid) = (w.agents[scared].id, w.agents[third].id);
+    let t = w.meta.tick;
+    w.agents[friend].relate(sid, 0.8, 0.5, t);
+    let about = (kind == F::Shame).then_some(tid);
+    w.agents[scared].feelings.feel(kind, about, 0.9, t, None);
+    w.meta.tick = (t / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR + 450;
+    hf_sim::systems::feel::step(&mut w);
+    w.agents[friend].feelings.of(kind)
+}
+
+#[test]
+fn a_feeling_is_not_caught_through_stone_with_no_way_to_see() {
+    // #1742: five tiles apart, the same community, a friend: fear and shame (about a named
+    // person) were taken just the same with the friend sealed in stone.
+    for kind in [F::Fear, F::Shame] {
+        let open = caught_through(kind, false, false);
+        let doorway = caught_through(kind, true, true);
+        let sealed = caught_through(kind, true, false);
+        assert!(open > 0.0, "{kind:?} passes in the open");
+        assert!(
+            (doorway - open).abs() < 1e-6,
+            "{kind:?} through a doorway as in the open: {doorway} against {open}"
+        );
+        assert_eq!(sealed, 0.0, "{kind:?} does not pass through stone");
+    }
+}
+
 #[test]
 fn fear_of_a_fight_needs_sight_of_it() {
     // #856: a fight 6 tiles away behind a wall must not spread fear or anger — only sight of
