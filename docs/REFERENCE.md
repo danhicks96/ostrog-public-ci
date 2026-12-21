@@ -1418,45 +1418,45 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:83 | fallen rock |
 | accounts.rs:85 | fell |
 | accounts.rs:87 | lost |
-| accounts.rs:118 | {who} died of a sickness |
-| accounts.rs:119 | {who} died of something they ate |
-| accounts.rs:120 | {who} starved |
-| accounts.rs:121 | {who} died of thirst |
-| accounts.rs:122 | {who} froze |
-| accounts.rs:123 | {who} died of their wounds |
-| accounts.rs:124 | a beast killed {who} |
-| accounts.rs:125 | {who} fell to their death |
-| accounts.rs:126 | {who} drowned |
-| accounts.rs:127 | the rock came down on {who} |
-| accounts.rs:128 | {who} was lost |
-| accounts.rs:129 | {who} died old |
-| accounts.rs:130 | {who} died: {c} |
-| accounts.rs:131 | {who} was cursed |
-| accounts.rs:132 | someone killed {who} |
-| accounts.rs:133 | something took {who} |
-| accounts.rs:134 | {who} was put in the ground here, nobody can say how |
-| accounts.rs:196 | who gathered the region's food |
-| accounts.rs:197 | who tended the fields |
-| accounts.rs:198 | who fed the table |
-| accounts.rs:199 | who raised the walls |
-| accounts.rs:200 | who dug the stone |
-| accounts.rs:201 | who made things last |
-| accounts.rs:202 | who kept the people together |
-| accounts.rs:203 | who carried the load |
-| accounts.rs:204 | who minded the animals |
-| accounts.rs:213 | someone |
-| accounts.rs:568 | {}, {phrase} |
-| accounts.rs:653 | someone |
-| accounts.rs:692 | someone |
-| accounts.rs:694 | saw it |
-| accounts.rs:695 | told by {} |
-| accounts.rs:696 | told |
-| accounts.rs:697 | read from a grave |
-| accounts.rs:699 | {} ({how}) |
-| accounts.rs:716 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:724 | someone |
-| accounts.rs:734 | {} and {} more |
-| accounts.rs:738 |  Said: {words} ({by}). |
+| accounts.rs:124 | {who} died of a sickness |
+| accounts.rs:125 | {who} died of something they ate |
+| accounts.rs:126 | {who} starved |
+| accounts.rs:127 | {who} died of thirst |
+| accounts.rs:128 | {who} froze |
+| accounts.rs:129 | {who} died of their wounds |
+| accounts.rs:130 | a beast killed {who} |
+| accounts.rs:131 | {who} fell to their death |
+| accounts.rs:132 | {who} drowned |
+| accounts.rs:133 | the rock came down on {who} |
+| accounts.rs:134 | {who} was lost |
+| accounts.rs:135 | {who} died old |
+| accounts.rs:136 | {who} died: {c} |
+| accounts.rs:137 | {who} was cursed |
+| accounts.rs:138 | someone killed {who} |
+| accounts.rs:139 | something took {who} |
+| accounts.rs:140 | {who} was put in the ground here, nobody can say how |
+| accounts.rs:202 | who gathered the region's food |
+| accounts.rs:203 | who tended the fields |
+| accounts.rs:204 | who fed the table |
+| accounts.rs:205 | who raised the walls |
+| accounts.rs:206 | who dug the stone |
+| accounts.rs:207 | who made things last |
+| accounts.rs:208 | who kept the people together |
+| accounts.rs:209 | who carried the load |
+| accounts.rs:210 | who minded the animals |
+| accounts.rs:219 | someone |
+| accounts.rs:582 | {}, {phrase} |
+| accounts.rs:667 | someone |
+| accounts.rs:706 | someone |
+| accounts.rs:708 | saw it |
+| accounts.rs:709 | told by {} |
+| accounts.rs:710 | told |
+| accounts.rs:711 | read from a grave |
+| accounts.rs:713 | {} ({how}) |
+| accounts.rs:730 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:738 | someone |
+| accounts.rs:748 | {} and {} more |
+| accounts.rs:752 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
