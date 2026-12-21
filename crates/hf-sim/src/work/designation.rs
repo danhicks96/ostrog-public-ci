@@ -264,7 +264,7 @@ impl Designation {
             DesignationKind::Douse => "dousing".into(),
             DesignationKind::BeatOut => "beating out the fire".into(),
             DesignationKind::FetchWater => "fetching water".into(),
-            DesignationKind::Uproot => "pulling weeds".into(),
+            DesignationKind::Uproot => "clearing the field".into(),
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Sweep(_) => "sweeping".into(),
