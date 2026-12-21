@@ -103,6 +103,21 @@
   `a_reachable_herd_gives_its_first_goat_and_no_shortage_gives_none` passes on both.
 - Left: age and breeding-value preferences, an order already posted on a goat later cut off, and
   the taming order's own valley-wide open-order test.
+## 2026-12-21 — A snare is laid against the band that raided this settlement, and no other (#1702, D215)
+
+- Symptom: any settlement's raid in the last ten days made the snare planner of every settlement
+  lay a snare toward the first band in the world list, which could be a guest band, welcomed and
+  leaving in peace, that nobody had sighted.
+- Cause: `traps::spot` read all communities' hardships, then took `bands.first()`.
+- Fix: only the hardships of the community whose home it is planning for; the band must be one
+  the hardship names (the raiders' home place), sighted, not welcomed and not leaving, nearest
+  first and then lowest id, so the list order cannot change the answer. With none, the defensive
+  order is not made; the hunting order is as before.
+- Guard tests (`traps.rs`): `a_snare_order_toward_the_raiders_needs_this_settlements_own_raid`,
+  `the_raiders_are_the_ones_snared_for_whichever_way_the_bands_are_listed` and
+  `no_order_is_made_for_a_band_that_is_unknown_welcomed_leaving_or_gone` fail on the old planner.
+- Left: the snare's trigger still catches a welcomed guest standing on it (`traps::step`
+  checks band membership, not welcome); that is the capture-policy question the issue keeps apart.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
