@@ -2514,7 +2514,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | pilgrimage.rs:65 | in grief |
 | pilgrimage.rs:73 | afraid of the warning read to them |
 | pilgrimage.rs:82 | troubled by what was lost |
-| pilgrimage.rs:139 | the shrine |
+| pilgrimage.rs:160 | the shrine |
 | plan.rs:69 | body |
 | plan.rs:94 | a part id or an old part name |
 | plan.rs:99 | part id out of range |
