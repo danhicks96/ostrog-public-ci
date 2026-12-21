@@ -24,14 +24,25 @@ const REACH: i32 = 45;
 /// Strangers threatened the community nearest `at` (threat.rs calls this on a sighting, a raid
 /// or a fight).
 pub fn threatened(w: &mut World, at: crate::ids::TilePos) {
+    threatened_in(w, None, at);
+}
+
+/// Strangers threatened the community nearest `at` and, if one is named, `own`: the community
+/// whose person saw them, whose stores they raided, or who fought them (#1719). The nearest
+/// stays alerted as before (a band camped at its door is its business whoever saw it), but a
+/// community is no longer passed over for being farther from the incident than a neighbour.
+pub fn threatened_in(w: &mut World, own: Option<crate::ids::CommunityId>, at: crate::ids::TilePos) {
     let tick = w.meta.tick;
-    if let Some(c) = w
+    let nearest = w
         .communities
-        .iter_mut()
+        .iter()
         .filter(|c| !c.dissolved)
         .min_by_key(|c| c.home.dist(at))
-    {
-        c.threatened = tick;
+        .map(|c| c.id);
+    for c in w.communities.iter_mut().filter(|c| !c.dissolved) {
+        if Some(c.id) == nearest || Some(c.id) == own {
+            c.threatened = tick;
+        }
     }
 }
 
