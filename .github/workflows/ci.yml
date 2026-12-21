@@ -63,6 +63,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -I tools/docs/readme_flags.py
+      - run: python3 -I tools/tests/event_inventory_test.py
+      - run: python3 -I tools/docs/event_inventory.py --check
       - run: python3 -I tools/tests/ci_changes_test.py
       - run: python3 -I tools/tests/changes_job_test.py
       - run: python3 -I tools/tests/rust_shard_gate_test.py
