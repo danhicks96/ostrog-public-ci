@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
+
+- #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
+  (`tests/livestock.rs`) lets two goats of a dissolved settlement go wild for twenty days, alive on
+  browse in reach and starved without any; it fails on the old code, where they stay kept.
+- #1755 asked for the no-prey control: `with_no_game_at_all_no_hunters_come_over_two_months`
+  (`tests/ecology.rs`) passes on the old and the new gate.
+- #1756 asked to tell a temporary incapacity from a permanently unavailable carer: with the aunt
+  the child's only adult, `a_child_with_only_an_ill_aunt_is_placed_with_her_the_morning_she_is_well`
+  places nobody while she is ill and places the child with her the morning she is up, and
+  `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
+  (`tests/fostering.rs`); both fail on the old step. No change to the game.
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
