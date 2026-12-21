@@ -597,3 +597,142 @@ fn the_one_who_lays_the_dead_to_rest_carries_the_news() {
         "someone laid them to rest and holds it first-hand"
     );
 }
+
+/// #1796: one person dies at (60, 60) with another beside them to bury them. `stage` changes the
+/// ground round the body (given its tile) first. Returns the world and the body's tile.
+fn buried_after(stage: impl FnOnce(&mut World, TilePos)) -> (World, TilePos) {
+    let (mut w, ids) = valley(7331, 3);
+    put(&mut w, ids[0], 60, 60);
+    put(&mut w, ids[1], 62, 60);
+    put(&mut w, ids[2], 90, 20);
+    let body = w.agents[idx(&w, ids[0])].pos;
+    let cid = w.agents[idx(&w, ids[1])].community.unwrap();
+    for a in w.agents.iter_mut() {
+        a.rite = hf_sim::realm::culture::Rite::Bury;
+    }
+    stage(&mut w, body);
+    hf_sim::systems::life::die(&mut w, ids[0], "fell".into());
+    assert!(hf_sim::systems::rites::lay_to_rest(
+        &mut w,
+        ids[0],
+        cid,
+        Some(ids[1]),
+        false
+    ));
+    (w, body)
+}
+
+fn shallow(w: &mut World, at: TilePos) {
+    use hf_sim::world::{Material, Shape, Tile, TileFlags};
+    w.grid.set(
+        at,
+        Tile {
+            material: Material::WATER,
+            shape: Shape::Floor,
+            flags: TileFlags(TileFlags::WATER),
+        },
+    );
+}
+
+fn deep(w: &mut World, at: TilePos) {
+    use hf_sim::world::{Material, Shape, Tile, TileFlags};
+    w.grid.set(
+        at,
+        Tile {
+            material: Material::WATER,
+            shape: Shape::Floor,
+            flags: TileFlags(TileFlags::WATER | TileFlags::DEEP),
+        },
+    );
+}
+
+fn grave_of(w: &World) -> Option<TilePos> {
+    w.graves.first().map(|g| g.pos)
+}
+
+/// The controls: dry open ground takes the grave where the body lies; a roof over it moves the
+/// grave to the nearest open tile.
+#[test]
+fn a_grave_is_dug_where_the_body_lies_on_dry_ground_and_not_under_a_roof() {
+    let (w, body) = buried_after(|_, _| {});
+    assert_eq!(grave_of(&w), Some(body));
+    let (w, body) = buried_after(|w, at| {
+        w.roofs.insert(
+            at,
+            hf_sim::building::Roof {
+                material: hf_sim::world::Material::WOOD,
+                quality: 0.7,
+                built: 0,
+                snow: 0.0,
+            },
+        );
+    });
+    let at = grave_of(&w).expect("a grave on the next open tile");
+    assert_ne!(at, body);
+    assert_eq!(at.dist(body), 1);
+}
+
+/// #1796: a body in shallow water, dry land one tile off, is buried on the dry land.
+#[test]
+fn a_body_in_shallow_water_is_buried_on_the_dry_bank() {
+    let (w, body) = buried_after(shallow);
+    let at = grave_of(&w).expect("the bank takes the grave");
+    assert_ne!(at, body);
+    assert!(!w.grid.get(at).is_water(), "not in water at {at:?}");
+    assert_eq!(at.dist(body), 1);
+}
+
+/// #1796: in deep water with a shallow ring round, the grave is on the dry bank beyond the ring.
+#[test]
+fn a_body_in_deep_water_is_buried_on_the_bank_beyond_the_shallows() {
+    let (w, body) = buried_after(|w, at| {
+        deep(w, at);
+        for (dx, dy) in [
+            (-1, -1),
+            (0, -1),
+            (1, -1),
+            (-1, 0),
+            (1, 0),
+            (-1, 1),
+            (0, 1),
+            (1, 1),
+        ] {
+            shallow(w, at.offset(dx, dy, 0));
+        }
+    });
+    let at = grave_of(&w).expect("the dry bank takes the grave");
+    assert!(!w.grid.get(at).is_water(), "not in water at {at:?}");
+    assert_eq!(at.dist(body), 2);
+}
+
+/// #1796: a doorway is walked through, not dug in.
+#[test]
+fn a_body_in_a_doorway_is_buried_beside_it() {
+    use hf_sim::world::{Material, Tile, TileFlags};
+    let (w, body) = buried_after(|w, at| {
+        let mut door = Tile::solid(Material::WOOD);
+        door.flags = TileFlags(TileFlags::DOOR);
+        w.grid.set(at, door);
+    });
+    let at = grave_of(&w).expect("a grave beside the door");
+    assert_ne!(at, body);
+    assert!(!w.grid.get(at).flags.has(TileFlags::DOOR));
+    assert_eq!(at.dist(body), 1);
+}
+
+/// #1796: with nothing but water within two tiles of the body there is no soil grave to make.
+#[test]
+fn no_grave_is_made_in_the_water_when_there_is_no_dry_ground_in_range() {
+    let (w, _) = buried_after(|w, at| {
+        for dy in -2..=2 {
+            for dx in -2..=2 {
+                shallow(w, at.offset(dx, dy, 0));
+            }
+        }
+    });
+    assert!(w.graves.is_empty(), "{:?}", grave_of(&w));
+    assert!(!w
+        .structures
+        .iter()
+        .any(|s| s.kind == hf_sim::structures::StructureKind::Grave));
+}
