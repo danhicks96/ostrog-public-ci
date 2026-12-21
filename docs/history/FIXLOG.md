@@ -12,6 +12,12 @@
   places nobody while she is ill and places the child with her the morning she is up, and
   `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
   (`tests/fostering.rs`); both fail on the old step. No change to the game.
+## 2026-12-21 — Wait for someone able to give a funeral rite (#1725 follow-up)
+
+- A small child is not sent to give the rite when capable people are unavailable.
+- Keep the existing deadline and prefer eligible kin, including the widowed partner.
+- Preserve mourning and the in-absence rite with an eligible officiant.
+
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the

@@ -201,22 +201,130 @@ fn an_older_child_of_the_dead_still_gives_the_rite() {
 }
 
 #[test]
-fn a_small_child_alone_is_still_sent_when_nobody_else_can_come() {
-    // Control, and the ruling left open: the adults are asleep, so the child is all there is.
+fn a_small_child_waits_for_an_able_doer_or_the_dead_are_left_unrested() {
+    use hf_sim::conditions::ConditionKind;
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::rites::{step, RITE_WAIT};
+
     let (mut w, [dead, partner, stranger, child]) = camp(1729, true, 2);
     stand(&mut w, dead, 30, 30);
     stand(&mut w, child, 31, 30);
     stand(&mut w, stranger, 33, 30);
     stand(&mut w, partner, 38, 30);
     for i in [partner, stranger] {
-        w.agents[i].activity = hf_sim::mind::Activity::Sleeping {
+        w.agents[i].activity = Activity::Sleeping {
             bed: None,
-            until: w.meta.tick + TICKS_PER_HOUR * 20,
+            until: w.meta.tick + RITE_WAIT + TICKS_PER_HOUR,
         };
     }
-    assert!(w.agents[stranger].activity.is_asleep());
-    let doer = doer_after_death(&mut w, dead);
-    assert_eq!(doer, Some(w.agents[child].id));
+    let child_id = w.agents[child].id;
+    let dead_id = w.agents[dead].id;
+    let partner_id = w.agents[partner].id;
+    assert!(w
+        .nav
+        .as_ref()
+        .unwrap()
+        .reach(w.agents[child].pos, w.agents[dead].pos));
+    assert_eq!(
+        doer_after_death(&mut w, dead),
+        None,
+        "a toddler is not a fallback burier"
+    );
+    let since = w
+        .rites_due
+        .iter()
+        .find(|r| r.dead == dead_id)
+        .unwrap()
+        .since;
+    assert!(matches!(w.agents[child].activity, Activity::Idle));
+
+    // A stale assignment, e.g. from an old save, must not give the child the rite.
+    w.rites_due
+        .iter_mut()
+        .find(|r| r.dead == dead_id)
+        .unwrap()
+        .doer = Some(child_id);
+    w.meta.tick = since + RITE_WAIT - 2;
+    step(&mut w);
+    assert!(w
+        .rites_due
+        .iter()
+        .any(|r| r.dead == dead_id && r.doer.is_none()));
+    assert!(!w.events.pending.iter().any(|e| matches!(
+        &e.kind, EventKind::LaidToRest { agent, .. } if *agent == dead_id
+    )));
+
+    let mut returns = w.clone();
+    returns.agents[partner].activity = Activity::Idle;
+    returns.agents[stranger].activity = Activity::Idle;
+    stand(&mut returns, partner, 31, 31);
+    stand(&mut returns, stranger, 29, 30);
+    returns.meta.tick = since + RITE_WAIT - 1;
+    step(&mut returns);
+    assert!(returns.events.pending.iter().any(|e| matches!(
+        &e.kind,
+        EventKind::LaidToRest { agent, by, in_absence: false, .. }
+            if *agent == dead_id && *by == partner_id
+    )));
+    assert!(!returns.rites_due.iter().any(|r| r.dead == dead_id));
+
+    w.meta.tick = since + RITE_WAIT;
+    step(&mut w);
+    assert!(!w.rites_due.iter().any(|r| r.dead == dead_id));
+    assert!(w.events.pending.iter().any(|e| matches!(
+        &e.kind, EventKind::LeftUnrested { agent, why }
+            if *agent == dead_id && why == "nobody came to them in a day"
+    )));
+    assert!(w.agents[dead]
+        .conditions
+        .iter()
+        .any(|c| c.kind == ConditionKind::Unrested));
+}
+
+#[test]
+fn the_mourning_in_absence_route_still_needs_someone_able() {
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::rites::{step, MOURN_AFTER, RITE_WAIT};
+
+    let (mut world, [dead, partner, stranger, child]) = camp(1730, true, 2);
+    stand(&mut world, dead, 30, 30);
+    stand(&mut world, child, 31, 30);
+    let dead_id = world.agents[dead].id;
+    let child_id = world.agents[child].id;
+    let since = world.meta.tick;
+    hf_sim::systems::life::die(&mut world, dead_id, "a test".into());
+    world.events.pending.clear();
+    world
+        .rites_due
+        .iter_mut()
+        .find(|r| r.dead == dead_id)
+        .unwrap()
+        .away = true;
+    world.meta.tick = since + MOURN_AFTER;
+
+    let mut ready = world.clone();
+    step(&mut ready);
+    assert!(ready.events.pending.iter().any(|e| matches!(
+        &e.kind, EventKind::LaidToRest { agent, by, in_absence: true, .. }
+            if *agent == dead_id && *by != child_id
+    )));
+
+    for i in [partner, stranger] {
+        world.agents[i].activity = Activity::Sleeping {
+            bed: None,
+            until: since + RITE_WAIT,
+        };
+    }
+    step(&mut world);
+    assert!(world.rites_due.iter().any(|r| r.dead == dead_id));
+    assert!(!world.events.pending.iter().any(|e| matches!(
+        &e.kind, EventKind::LaidToRest { agent, .. } if *agent == dead_id
+    )));
+    world.meta.tick = since + RITE_WAIT;
+    step(&mut world);
+    assert!(world.events.pending.iter().any(|e| matches!(
+        &e.kind, EventKind::LeftUnrested { agent, .. } if *agent == dead_id
+    )));
 }
 
 #[test]

@@ -4243,14 +4243,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:218 | {name} could not climb down alone |
 | systems/rites.rs:77 | nobody of their people was left |
 | systems/rites.rs:81 | nobody came to them in a day |
-| systems/rites.rs:349 | the rain put out the fire |
-| systems/rites.rs:351 | nobody came to stand with them |
-| systems/rites.rs:353 | a word was said wrong |
-| systems/rites.rs:369 | marred |
-| systems/rites.rs:376 | fitting |
-| systems/rites.rs:376 | {} stood with them |
-| systems/rites.rs:378 | plain |
-| systems/rites.rs:380 | plain |
+| systems/rites.rs:345 | the rain put out the fire |
+| systems/rites.rs:347 | nobody came to stand with them |
+| systems/rites.rs:349 | a word was said wrong |
+| systems/rites.rs:365 | marred |
+| systems/rites.rs:372 | fitting |
+| systems/rites.rs:372 | {} stood with them |
+| systems/rites.rs:374 | plain |
+| systems/rites.rs:376 | plain |
 | systems/settlement.rs:658 | , dug down into the ground for want of a rock face |
 | systems/settlement.rs:681 | , and no rock face near to dig into nor ground to dig down |
 | systems/settlement.rs:803 | added to |
