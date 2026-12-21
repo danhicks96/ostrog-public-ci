@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4567 strings (click to open)</summary>
+<details><summary>4569 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3081,10 +3081,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traditions.rs:404 | learned {} from {partner} |
 | traditions.rs:408 | {name} · {status} · {} recent · {role} ({:+.2}, event {}) · pull {:+.2} |
 | traditions.rs:414 | Disposition {:+.2}, needs {:+.2}, opinion {:+.2}, memory {:+.2}, mood {:+.2}, stress {:+.2}, effort −0.15 |
-| traps.rs:26 | took from the store |
-| traps.rs:109 | caught in a snare |
-| traps.rs:145 | snared |
-| traps.rs:146 | snare |
+| traps.rs:33 | took from the store |
+| traps.rs:36 | strangers from  |
+| traps.rs:37 |  took from the store |
+| traps.rs:128 | caught in a snare |
+| traps.rs:164 | snared |
+| traps.rs:165 | snare |
 | underground.rs:234 | under the fallen rock |
 | underground.rs:257 | buried under the fallen rock |
 | underground.rs:610 | since they touched the underworld's rock in {} |
