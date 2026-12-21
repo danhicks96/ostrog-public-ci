@@ -37,6 +37,32 @@
   person who sees it (it had no one in the valley, which is what the old code let pass).
 - Left: no telling of a flood by someone who saw it, and no marks it leaves on the ground (#1688,
   #154 are outside this change).
+## 2026-12-21 — Grazers come over the edge only to browse they could reach (#1712, D207)
+
+- Symptom (from review of #1712, staged at seed 48620): sixty mature shrubs in an open meadow,
+  walled in with granite, and in a room cut underground at level -2 all totalled 54 units of
+  growth and drew the same two deer and two hares at the same edge tiles on the same days, though
+  nothing that came could walk to the food in the second and third.
+- Cause: `ecology::incomers` gated deer (40 units) and hares (20) on `browse(w)`, the sum over
+  every browsed plant in the valley, with no check of where the plant was or whether a grazer
+  coming over the edge could get to it.
+- Fix: the gate reads `ecology::reachable_browse`: the same sum over the plants whose tile is in a
+  connected component of walkable ground (`Nav::component_of`, built for pathing) that holds a
+  walkable tile of the edge ring the arrivals appear on. One lookup per plant and the edge's
+  length, no search. `ecology::browse` still sums the whole valley (other tests use it). The
+  thresholds, the daily chance, the random draws and the arrival tile are unchanged, so an open
+  valley's arrivals are the same.
+- Guard tests (`ecology.rs`): `grazers_do_not_come_to_browse_they_could_not_reach` (open arm draws
+  deer and hares; walled and underground arms draw nothing) and
+  `browse_a_grazer_can_reach_counts_beside_browse_it_cannot` (sixty walled in and thirty in the
+  open: hares come, deer do not); both fail on the old code (the walled arm drew deer and hares,
+  the mixed arm drew deer).
+- Measured: on generated valleys, seeds 1 to 8 at the small and the default size, one step in,
+  `reachable_browse` equals `browse` (100% of the growth reachable in all sixteen), so the change
+  moves nothing there. Probe built outside the tree; the numbers were 130 to 174 units (small) and
+  518 to 681 (default).
+- Left: the arrival tile is still drawn from the whole edge ring, not from the component that
+  holds the browse (#1689 is the separate question of what brings grazers back).
 ## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
 
 - Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped
