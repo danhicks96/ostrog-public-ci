@@ -1,5 +1,25 @@
 # Fix log
 
+## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
+
+- Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
+  water a valley has is ice, and the planner posted a Fish order onto it whenever the larder fell
+  under the hunt line (people x 8 items in spring and summer, x 20 in autumn and winter), with
+  days of food still in hand; every trip on ice carries a flat 1% chance of death (`fish::caught`).
+- Cause: step 7c of `plan_community` called `fish::spot`, which takes the nearest water without
+  asking whether it is ice.
+- Fix: a new `fish::open_spot` (nearest surface water that is not ice, else a cavern's pool that
+  is not). 7c orders fishing there; with no open water it orders onto the ice only if the
+  community has under a day's food (`food_days` < 1.0). Nothing else changes: the catch, the
+  1% death, the ice test, and the hunt line that starts the order are as they were.
+- Guard tests (`fishing.rs`): `nobody_is_ordered_onto_the_ice_while_there_is_a_day_of_food`
+  (frozen pond, larder held at two days of food, three days: no Fish order; fails on the old
+  planner), `the_starving_are_still_ordered_onto_the_ice` (empty larder: an order on ice within
+  a day), `the_planner_still_orders_fishing_in_summer_when_food_runs_short` (open water, food
+  down to 1.2 days: an order is posted).
+- Left: an order already posted when a pond ices over is not withdrawn; the death rate, ice
+  thickness and the person's own fear of ice (#1032) are untouched. The effect on the 300-day
+  drowning count is for the test session to measure.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
