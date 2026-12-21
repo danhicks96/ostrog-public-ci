@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-21 — A moved midden keeps its old rubbish out of the haul pool (#1706, D249)
+
+- Symptom (#1706, seed 1, pond chore fixture): five berries at rot 0.7 were carried to the
+  midden and no Haul plan took them; a hearth three tiles from it moved the next discard to a
+  new tile, after which Haul planned for the old lot and autoplan posted a Haul order there.
+- Cause: `midden::discarded` recognised rubbish only at the community's current midden tile; a
+  new delivery replaced it.
+- Fix: `Community::old_middens` keeps the sites the midden left, `deliver` records the old one
+  when it moves, and `discarded` counts a lot at either. Empty for a community whose midden has
+  not moved, so its saved form is unchanged.
+- Guard test (`chores.rs`): `a_midden_that_moves_leaves_the_old_rubbish_out_of_the_haul_pool`
+  fails on the old check ("no haul for the old rubbish") and also holds that a fresh lot at the
+  old site is hauled.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

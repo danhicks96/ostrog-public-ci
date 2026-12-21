@@ -2746,9 +2746,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
-| society.rs:307 | close |
-| society.rs:309 | divided |
-| society.rs:311 | uneasy |
+| society.rs:311 | close |
+| society.rs:313 | divided |
+| society.rs:315 | uneasy |
 | species.rs:40 | diurnal |
 | species.rs:145 | deep |
 | species.rs:146 | dark |
@@ -4086,7 +4086,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/life.rs:506 | was given by {} at a pairing |
 | systems/life.rs:681 | old age |
 | systems/life.rs:817 | none of their own people |
-| systems/midden.rs:144 | carry spoiled food to the midden |
+| systems/midden.rs:148 | carry spoiled food to the midden |
 | systems/moods.rs:55 | as {master}, {craft}, taught them |
 | systems/moods.rs:58 | smith |
 | systems/moods.rs:62 | remembering {child}, their child |

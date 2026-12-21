@@ -223,6 +223,10 @@ pub struct Community {
     /// First successful disposal establishes this shared site.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub midden: Option<TilePos>,
+    /// Sites this community's rubbish lay at before the midden moved (#1706): spoiled food
+    /// discarded there stays discarded, and is not loose stock to haul.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub old_middens: Vec<TilePos>,
     /// Customs drawn from recent events, waiting for one who holds the event to propose them
     /// at the hearth (OST-171): oldest out past eight, dropped thirty days after the event.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -347,6 +351,7 @@ impl Community {
             suggestions: Vec::new(),
             last_survival_order_day: None,
             midden: None,
+            old_middens: Vec::new(),
             hardships: Vec::new(),
             last_move_proposal: 0,
             no_site: Vec::new(),

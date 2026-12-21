@@ -698,3 +698,109 @@ fn no_bench_guess_or_fourth_repair() {
         );
     }
 }
+
+// ---- #1706: a midden that moves keeps its old rubbish out of the haul pool ----
+
+#[test]
+fn a_midden_that_moves_leaves_the_old_rubbish_out_of_the_haul_pool() {
+    use hf_sim::{
+        items::ItemPlace::Ground,
+        systems::{decide, movement, settlement, work},
+        work::planner,
+    };
+    let (mut w, i, _, first) = pond(1);
+    let who = w.agents[i].id;
+    // The first spoiled lot is carried to the first midden.
+    let midden = |w: &mut World| {
+        for _ in 0..800 {
+            decide::step(w);
+            for _ in 0..40 {
+                if work::run(w, i) {
+                    break;
+                }
+                movement::step(w);
+                w.meta.tick += 1;
+            }
+            if w.communities.iter().any(|c| c.midden.is_some()) {
+                break;
+            }
+            w.meta.tick += 400;
+        }
+        w.communities.iter().find_map(|c| c.midden)
+    };
+    let to1 = midden(&mut w).expect("the first lot reaches a midden");
+    assert!(w
+        .items
+        .iter()
+        .any(|it| it.id == first && it.place == Ground(to1)));
+    // A hearth now stands beside it, so it is no longer a place for rubbish; a second spoiled
+    // lot beside the pond is carried somewhere else.
+    w.place_structure(
+        StructureKind::Hearth,
+        to1.offset(3, 0, 0),
+        Material::STONE_BLOCK,
+        true,
+    );
+    let at2 = TilePos::new(22, 19, 2);
+    let second = w.create_lone_item(ItemKind::Berries, 5, Ground(at2), 0.8, "test");
+    w.items.iter_mut().find(|it| it.id == second).unwrap().rot = 0.7;
+    let now = w.meta.tick;
+    w.agents[i]
+        .knowledge
+        .note(Known::Item(second), at2, now, ItemKind::Berries as u16);
+    w.rebuild_caches();
+    w.ensure_nav();
+    w.agents[i].activity = Activity::Idle;
+    for c in w.communities.iter_mut() {
+        c.midden = c.midden.filter(|&m| m == to1);
+    }
+    for _ in 0..800 {
+        decide::step(&mut w);
+        for _ in 0..40 {
+            if work::run(&mut w, i) {
+                break;
+            }
+            movement::step(&mut w);
+            w.meta.tick += 1;
+        }
+        if w.communities.iter().any(|c| c.midden != Some(to1)) {
+            break;
+        }
+        w.meta.tick += 400;
+    }
+    let to2 = w.communities.iter().find_map(|c| c.midden).unwrap();
+    assert_ne!(to1, to2, "the midden moved");
+    assert!(w
+        .items
+        .iter()
+        .any(|it| it.id == second && it.place == Ground(to2)));
+    // The first lot lies where it did, as rotten as it was, and is still rubbish.
+    let old = w.items.iter().find(|it| it.id == first).unwrap();
+    assert_eq!(old.place, Ground(to1));
+    assert!(old.rot >= 0.6);
+    let order = settlement::make(&mut w, DesignationKind::Haul, to1, 4);
+    assert!(
+        planner::plan_for(&w, who, &order).is_none(),
+        "no haul for the old rubbish"
+    );
+    w.meta.autoplan = true;
+    w.meta.tick = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR;
+    settlement::step(&mut w);
+    assert!(
+        !w.designations
+            .iter()
+            .any(|d| !d.done && d.kind == DesignationKind::Haul && d.pos == to1),
+        "and none posted"
+    );
+    // A fresh lot lying at the old site is ordinary loose food, hauled as any other.
+    let fresh = w.create_lone_item(ItemKind::Berries, 2, Ground(to1), 0.9, "test");
+    let now = w.meta.tick;
+    w.agents[i]
+        .knowledge
+        .note(Known::Item(fresh), to1, now, ItemKind::Berries as u16);
+    let order = settlement::make(&mut w, DesignationKind::Haul, to1, 4);
+    assert!(
+        planner::plan_for(&w, who, &order).is_some(),
+        "a fresh lot is still hauled"
+    );
+}
