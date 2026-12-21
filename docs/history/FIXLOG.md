@@ -15,6 +15,14 @@
   old code (ends on the ground at the meal) and passes now;
   `the_nearest_seat_in_reach_is_still_the_one_and_a_far_one_alone_is_not` (far seat alone: no table;
   open seat alone; wall gone: nearer seat) passes on both.
+## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
+
+A shrub stays on the plot until a worker reaches it and pulls it up.
+If a sowing offer is still waiting after six hours and food is short,
+the survival order and its Chronicle entry name the clearing job.
+An adopter or two days of food still prevent the fallback. A later
+planning pass can order sowing once the ground is clear.
+
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
