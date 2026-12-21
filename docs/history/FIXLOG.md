@@ -1,5 +1,24 @@
 # Fix log
 
+## 2026-12-21 — The dead are laid to rest by someone old enough, and the widowed partner is kin (#1725, D242)
+
+- Symptom: a two-year-old one tile from a body was credited alone with its burial while the
+  surviving partner eight tiles off and a grown neighbour stayed where they were; with the child
+  asleep the neighbour came instead of the partner.
+- Cause: `rites::step` ranked the awake, reachable people who keep the rite by kin, distance and
+  id, with no regard to age; and read kin off the current partnership, which the death had
+  already cleared.
+- Fix: the key puts someone old enough (an older child or grown) first, then kin, where kin now
+  includes a partner whose pairing ended by this death (`Agent::former`, `Parted::Died`); a person
+  already sent who is too young is replaced when someone old enough can come. A small child is
+  still sent when nobody else can.
+- Guard tests (`rite_outcomes.rs`): `a_small_child_is_not_sent_to_bury_when_an_adult_can_come`,
+  `the_partner_the_death_parted_is_kin_for_the_rite` and
+  `a_small_child_of_the_dead_does_not_take_the_rite_from_an_adult` fail on the old step;
+  `an_older_child_of_the_dead_still_gives_the_rite`,
+  `a_small_child_alone_is_still_sent_when_nobody_else_can_come` and
+  `an_adult_in_the_childs_place_is_sent_as_before` are controls and pass on both.
+- Left: what a camp with no one old enough to come should do is a separate ruling.
 ## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
 
 - Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off
