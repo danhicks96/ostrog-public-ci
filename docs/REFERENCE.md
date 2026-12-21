@@ -4035,8 +4035,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:365 | breached |
 | systems/feel.rs:365 | cavern_found |
 | systems/feel.rs:365 | shifted |
-| systems/fuel.rs:149 | hearth fuel |
-| systems/fuel.rs:181 | lamp fuel |
+| systems/fuel.rs:150 | hearth fuel |
+| systems/fuel.rs:182 | lamp fuel |
 | systems/hazards.rs:246 | spread |
 | systems/hazards.rs:269 | spreading to the houses |
 | systems/hazards.rs:397 | roof |
