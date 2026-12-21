@@ -92,6 +92,17 @@ impl Outcome {
     }
 }
 
+/// Whether the way down is shut in fact (#1698): sealed as underground.rs records it, or the
+/// breach tile solid again, a wall built between its seal updates. Beasts are barred by the
+/// seal; people are too, on every crossing below. A record naming no cavern, or a cavern with
+/// no breach, is not shut by anything, so a taking staged without one still settles.
+fn breach_sealed(w: &World, cavern: usize) -> bool {
+    w.grid
+        .caverns
+        .get(cavern)
+        .is_some_and(|c| c.sealed || c.breach.is_some_and(|b| w.grid.get(b).shape.is_solid()))
+}
+
 /// The valley's side of a cavern's way down.
 fn stand_of(w: &World, cavern: usize) -> Option<TilePos> {
     let c = w.grid.caverns.get(cavern)?;
@@ -230,6 +241,17 @@ fn gather(w: &mut World, k: usize) {
     if !all_there && tick.saturating_sub(rec.since) < GATHERING {
         return;
     }
+    if breach_sealed(w, rec.cavern) {
+        // Walled in again before they went: they wait at the stone for the gathering window,
+        // and if it is still shut at the end of it nobody went, as if none had come.
+        if tick.saturating_sub(rec.since) < GATHERING {
+            return;
+        }
+        let r = &mut w.gone_below[k];
+        r.party.clear();
+        r.stage = Stage::Below;
+        return;
+    }
     // Those at the way go down; the rest stay.
     let mut gone = Vec::new();
     for id in &rec.party {
@@ -322,6 +344,12 @@ fn up(w: &mut World, id: AgentId, at: TilePos) -> bool {
 pub fn settle(w: &mut World, k: usize, o: Outcome) {
     let tick = w.meta.tick;
     let rec = w.gone_below[k].clone();
+    if breach_sealed(w, rec.cavern) {
+        // Walled in while they were below: they stay below, due and waiting, until the way
+        // is opened again. The roll is seeded by the child and the taking, so waiting does
+        // not change how it went.
+        return;
+    }
     // The last to join is the one lost, when one is.
     let lost = (o == Outcome::Lost).then(|| *rec.party.last().unwrap());
     for id in &rec.party {
@@ -553,6 +581,10 @@ fn kin_of(w: &World, child: AgentId, cid: CommunityId) -> Vec<(AgentId, bool)> {
 pub fn come_up(w: &mut World, k: usize) {
     let tick = w.meta.tick;
     let rec = w.gone_below[k].clone();
+    if breach_sealed(w, rec.cavern) {
+        // The way up is stone: they stay below, and a later day may find it open.
+        return;
+    }
     if !up(w, rec.child, rec.stand) {
         return;
     }
@@ -651,9 +683,14 @@ fn seeking(w: &mut World, k: usize) {
     };
     let at = w.agents[i].pos;
     if rec.going_back {
-        if at.dist(rec.stand) <= 1 || tick >= rec.back_at {
+        if !breach_sealed(w, rec.cavern) && (at.dist(rec.stand) <= 1 || tick >= rec.back_at) {
             down_again(w, k);
-        } else if w.agents[i].path.is_empty() && w.path_agent_to(i, rec.stand) {
+        } else if at.dist(rec.stand) > 1
+            && w.agents[i].path.is_empty()
+            && w.path_agent_to(i, rec.stand)
+        {
+            // Sealed since they came up, they wait at the way down rather than go through it;
+            // the day running out does not put them through stone either.
             w.agents[i].activity = Activity::Wandering { to: rec.stand };
         }
         return;

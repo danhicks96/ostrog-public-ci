@@ -758,3 +758,151 @@ fn the_chronicle_reads_the_taken_childs_story_in_order() {
     let back = find("brought back from");
     assert!(pact < night && night < taken && taken < found && found < down && down < back);
 }
+
+// ---- A sealed breach bars people too (#1698) ----
+
+/// Wall the breach of the one taking's cavern in stone and apply the real seal update.
+/// Returns the cavern's index and the breach tile.
+fn seal_breach(w: &mut World) -> (usize, TilePos) {
+    let k = w.gone_below[0].cavern;
+    let b = w.grid.caverns[k].breach.expect("a breach");
+    w.grid.set(b, Tile::solid(Material::STONE_BLOCK));
+    hf_sim::underground::rise(w);
+    assert!(w.grid.caverns[k].sealed, "the breach is sealed");
+    assert!(w.grid.get(b).shape.is_solid());
+    (k, b)
+}
+
+fn reopen_breach(w: &mut World, k: usize, b: TilePos) {
+    w.grid.set(b, Tile::AIR);
+    w.grid.caverns[k].sealed = false;
+}
+
+#[test]
+fn sealed_before_departure_stops_the_search_party() {
+    let (mut w, target, child, _friend) = party_set_out();
+    let stand = w.gone_below[0].stand;
+    let party = w.gone_below[0].party.clone();
+    for id in &party {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        w.agents[i].pos = stand;
+    }
+    let (k, b) = seal_breach(&mut w);
+    w.events.pending.clear();
+    // All there, and the way is stone: nobody goes down, and they do not give up at once.
+    w.meta.tick = (w.meta.tick / 200 + 1) * 200;
+    hf_sim::taken::step(&mut w);
+    assert_eq!(w.gone_below[0].stage, Stage::Gathering);
+    assert!(w.agents.iter().any(|a| a.id == target));
+    // Cut open again inside the gathering window, the party still goes.
+    let mut open = w.clone();
+    reopen_breach(&mut open, k, b);
+    open.meta.tick += 200;
+    hf_sim::taken::step(&mut open);
+    assert_eq!(open.gone_below[0].stage, Stage::Down);
+    assert!(open.overworld.away.iter().any(|a| a.id == target));
+    // Left sealed past the gathering window, nobody went: the child grows up below.
+    let since = w.gone_below[0].since;
+    w.meta.tick = (since + 6 * TICKS_PER_HOUR).div_ceil(200) * 200;
+    hf_sim::taken::step(&mut w);
+    assert_eq!(w.gone_below[0].stage, Stage::Below);
+    assert!(w.gone_below[0].party.is_empty());
+    for id in &party {
+        assert!(w.agents.iter().any(|a| a.id == *id), "the party stays up");
+        assert!(!w.overworld.away.iter().any(|a| a.id == *id));
+    }
+    assert!(w.overworld.away.iter().any(|a| a.id == child));
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::WentDownAfter { .. })));
+    assert!(w.grid.caverns[k].sealed && w.grid.get(b).shape.is_solid());
+}
+
+#[test]
+fn sealed_while_below_pauses_the_return_until_reopened() {
+    let (mut w, target, _child, _friend) = party_set_out();
+    go_down(&mut w);
+    assert_eq!(w.gone_below[0].stage, Stage::Down);
+    let (k, b) = seal_breach(&mut w);
+    w.events.pending.clear();
+    w.meta.tick = w.gone_below[0].back_at.div_ceil(200) * 200;
+    hf_sim::taken::step(&mut w);
+    // A direct settle honours the seal too.
+    hf_sim::taken::settle(&mut w, 0, Outcome::BroughtBack);
+    assert_eq!(w.gone_below[0].stage, Stage::Down);
+    assert!(w.overworld.away.iter().any(|a| a.id == target));
+    assert!(!w.agents.iter().any(|a| a.id == target));
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::CameUpFromBelow { .. })));
+    assert!(w.grid.caverns[k].sealed && w.grid.get(b).shape.is_solid());
+    // Reopened, the party due below comes up at once, as the roll always said.
+    reopen_breach(&mut w, k, b);
+    hf_sim::taken::step(&mut w);
+    assert_ne!(w.gone_below[0].stage, Stage::Down);
+    assert!(w.agents.iter().any(|a| a.id == target));
+    assert!(w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::CameUpFromBelow { .. })));
+}
+
+#[test]
+fn a_sealed_breach_bars_the_grown_seeker() {
+    let (mut w, _mother, child, _keeper, _opener) = grown_below();
+    let (k, b) = seal_breach(&mut w);
+    w.events.pending.clear();
+    // The daily seek reaches the breach only through come_up, so the guard there is the gate.
+    hf_sim::taken::come_up(&mut w, 0);
+    assert_eq!(w.gone_below[0].stage, Stage::Below);
+    assert!(w.overworld.away.iter().any(|a| a.id == child));
+    assert!(!w.agents.iter().any(|a| a.id == child));
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::SoughtKin { .. })));
+    assert!(w.grid.caverns[k].sealed && w.grid.get(b).shape.is_solid());
+    reopen_breach(&mut w, k, b);
+    hf_sim::taken::come_up(&mut w, 0);
+    assert_eq!(w.gone_below[0].stage, Stage::Seeking);
+    assert!(w.agents.iter().any(|a| a.id == child));
+}
+
+#[test]
+fn a_turned_back_seeker_cannot_reenter_a_sealed_breach() {
+    let (mut w, mother, child, _keeper, _opener) = grown_below();
+    hf_sim::taken::come_up(&mut w, 0);
+    hf_sim::taken::meet(
+        &mut w,
+        0,
+        Some(mother),
+        hf_sim::taken::Meeting::KnownTurnedBack,
+    );
+    assert!(w.gone_below[0].going_back);
+    let (k, b) = seal_breach(&mut w);
+    let stand = w.gone_below[0].stand;
+    let ci = w.agents.iter().position(|a| a.id == child).unwrap();
+    w.agents[ci].pos = stand;
+    w.meta.tick += 1;
+    hf_sim::taken::step(&mut w);
+    assert_eq!(w.gone_below[0].stage, Stage::Seeking);
+    assert!(w.agents.iter().any(|a| a.id == child));
+    // Nor does the day running out put them through the stone.
+    w.meta.tick = w.gone_below[0].back_at + TICKS_PER_DAY;
+    hf_sim::taken::step(&mut w);
+    assert_eq!(w.gone_below[0].stage, Stage::Seeking);
+    assert!(w.agents.iter().any(|a| a.id == child));
+    assert!(!w.overworld.away.iter().any(|a| a.id == child));
+    assert!(w.grid.caverns[k].sealed && w.grid.get(b).shape.is_solid());
+    reopen_breach(&mut w, k, b);
+    w.meta.tick += 1;
+    hf_sim::taken::step(&mut w);
+    assert_eq!(w.gone_below[0].stage, Stage::Done);
+    assert!(w.overworld.away.iter().any(|a| a.id == child));
+}
