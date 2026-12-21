@@ -18,6 +18,14 @@
   `each_settlement_orders_a_taming_whichever_is_planned_first` and
   `two_settlements_do_not_post_two_orders_for_one_goat` fail on the old code and pass now;
   `the_nearest_reachable_goat_and_a_lone_far_one_are_tamed_as_before` passes on both.
+## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
+
+A shrub stays on the plot until a worker reaches it and pulls it up.
+If a sowing offer is still waiting after six hours and food is short,
+the survival order and its Chronicle entry name the clearing job.
+An adopter or two days of food still prevent the fallback. A later
+planning pass can order sowing once the ground is clear.
+
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in

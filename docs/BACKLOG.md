@@ -4560,15 +4560,17 @@ A future agent must not undo the rhythms as a regression of a related item. Trac
 
 ### OST-268 · Find out whether there is any work to take: open and takeable orders per idle adult per daylight hour
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1555](https://github.com/danhicks96/ostrog-public-ci/pull/1555)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1555](https://github.com/danhicks96/ostrog-public-ci/pull/1555)
 
 Inner life. If there is no work to take, the fix is in the planner and in people wanting their own projects (a related group of items). If there is work going untaken, the fix is in `decide.rs`. Tracking issue: [#432](https://github.com/danhicks96/ostrog-public-ci/issues/432).
 
 **Acceptance:** Test: `tests/work.rs::takeable_matches_the_work_loop`. In a scenario with five orders, one reserved, one of another community and one on cooldown, `takeable` returns exactly the other two, and the decision only ever picks from them. Done when the answer is written in OST-267 and docs/FIXLOG.md: "takeable orders per idle adult per daylight hour: X; the kinds that wait longest: ...".
 
+**Verification:** #1555 merged at `69c5de89`. The [daylight census](https://github.com/danhicks96/ostrog-public-ci/issues/429#issuecomment-7865794002) and the OST-268 entry in `docs/history/FIXLOG.md` record 27,222 startable observations in 5,512 idle adult daylight hours over 60 days on seeds 5–8. The work-loop parity and busy cooking controls passed again on `8f8b53b0`. OST-269 still needs to separate admission from scoring.
+
 ### OST-269 · When a work order is ready to take, nobody can see which gate shuts it or which goal beats it
 
-**Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
 Inner life. This tells whether a related item (a personal work window) or a score change is the right fix. Tracking issue: [#434](https://github.com/danhicks96/ostrog-public-ci/issues/434).
 
