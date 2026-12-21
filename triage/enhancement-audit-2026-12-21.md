@@ -2,15 +2,15 @@
 
 ## Summary
 
-- Progress: pri:high 72 of 72, pri:med 154 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
+- Progress: pri:high 72 of 72, pri:med 200 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
 - Report only: no labels, comments or closing.
 - Spot-checked by a second read: #298 and #388 (fix code present, fix commits on main; tests not run). Other calls are a single read.
-- Looks done on main (14): #62 [medium], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high], #398 [high], #412 [high], #422 [high], #441 [high], #490 [high], #568 [high].
+- Looks done on main (15): #62 [medium], #70 [high], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high], #398 [high], #412 [high], #422 [high], #441 [high], #490 [high], #568 [high].
 - Duplicates (0): none so far.
 - Restated by an epic (0): none so far.
 - Made obsolete by a decision (0): none so far.
-- Partly done (49): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #273 [medium], #290 [medium], #293 [high], #297 [medium], #311 [high], #320 [medium], #334 [high], #350 [high], #365 [high], #384 [high], #396 [high], #402 [high], #407 [medium], #414 [high], #416 [high], #425 [high], #428 [medium], #429 [high], #440 [high], #448 [medium], #449 [medium], #487 [high], #492 [medium], #496 [high], #512 [medium], #513 [medium], #514 [medium], #567 [medium], #872 [high], #1090 [medium].
-- Still open: 163. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
+- Partly done (61): #19 [medium], #27 [high], #39 [high], #40 [high], #48 [medium], #52 [high], #58 [high], #69 [medium], #72 [high], #74 [medium], #76 [medium], #77 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #100 [high], #102 [high], #114 [high], #147 [high], #149 [high], #154 [high], #159 [high], #160 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #273 [medium], #290 [medium], #293 [high], #297 [medium], #311 [high], #320 [medium], #334 [high], #350 [high], #365 [high], #384 [high], #396 [high], #402 [high], #407 [medium], #414 [high], #416 [high], #425 [high], #428 [medium], #429 [high], #440 [high], #448 [medium], #449 [medium], #487 [high], #492 [medium], #496 [high], #512 [medium], #513 [medium], #514 [medium], #567 [medium], #872 [high], #1090 [medium].
+- Still open: 196. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
 
 ## pri:high: findings other than plain open
 
@@ -255,6 +255,83 @@
 
 ## pri:med: findings other than plain open
 
+### #19 [OST-102] Wants met and lost would read as machinery if every one hits the feed: narrate them and compress repeats
+
+- **partly** [medium]. Epic: none. Related: none. Open PR: none.
+- Evidence: AimTaken narrated (crates/hf-sim/src/view/narrate.rs:999; aims.rs:390-405). No AimMet/AimThwarted/AimGivenUp/LetItGo events; only a deadline+1 day repeat guard under policy.ambitions; neither named test exists.
+- Remaining: Met/thwarted/given-up/let-go events and lines, 10-day repeat suppression, two tests, <=5% Notable measure
+
+### #40 [OST-123] The sim never notes when a crisis is over, so nothing can give the valley a breather after one
+
+- **partly** [high]. Epic: #833. Related: #39. Open PR: none.
+- Evidence: crates/hf-sim/src/storyteller.rs:196-233 sets last_crisis_end on a costly hostile BandLeft and SiegeLifted/HostSated; test crates/hf-sim/tests/storyteller.rs:326 a_crisis_end_is_recorded covers the acceptance. D184 sets the loss threshold.
+- Remaining: Only the proposal trigger "third non-old-age death within 3 days" is absent (deaths feed tension only); Routed has no arm of its own. Add it or narrow the issue, then close
+
+### #52 [OST-135] The dead vanish from every list, and no one's life story is ever shown
+
+- **partly** [high]. Epic: #834. Related: #53, #56, #57. Open PR: none.
+- Evidence: crates/hf-sim/src/view/biography.rs:58 biography() with fold (line 111) and chapters (bd01c6c4); crates/hf-sim/examples/biography_census.rs exists. No the_dead() or biography bridge/Life section in crates/hf-godot or godot/scripts.
+- Remaining: the_dead() read and Remembered tab (#53), Life section (#56), grave link (#57), seeds 1-8 census result
+
+### #70 [OST-153] A long-run check prints PASS with no word about whether the people are alive
+
+- **done** [high]. Epic: none. Related: #1185, #14. Open PR: none.
+- Evidence: --alive on soak (crates/hf-cli/src/main.rs:111-114), alive_observe (main.rs:1806), ALIVE lines with target ok/below (hf-cli/src/alive_output.rs:27-42), ALIVE_TARGETS (view/alive.rs:735), test soak_alive_prints_every_key (main.rs:2306), README.md:65 and docs/REFERENCE.md:204.
+
+### #72 [OST-156] The tool that found the mood pin is never built by CI so it will rot, and long runs cannot pick a deity
+
+- **partly** [high]. Epic: none. Related: #14. Open PR: none.
+- Evidence: soak --engine done (hf-cli/src/main.rs:108-109); run4.sh takes SEEDS and writes alive.txt (tools/soak/run4.sh). No examples/alive_probe.rs and no tools/soak/life.sh.
+- Remaining: alive_probe.rs with its CSVs, life.sh, the 5 600 size/equality check
+
+### #74 [OST-158] A change that pins everyone at +1.00 again or brings back standing about would pass CI
+
+- **partly** [medium]. Epic: none. Related: #76. Open PR: none.
+- Evidence: crates/hf-sim/tests/alive_lint.rs: three 30-day runs with ALIVE_GATES on standing/unreadable/work (lines 43-64, test at 105) and thread-independence test (151). No repeat7/quiet_max/routine_memory or traits_shown gates.
+- Remaining: Those extra gates, the ratchet rule (#76), the deliberate-regression check
+
+### #76 [OST-160] Nothing says when an alive gate must tighten, so each gate keeps guarding only today's bad numbers
+
+- **partly** [medium]. Epic: none. Related: #74, #71. Open PR: none.
+- Evidence: crates/hf-sim/tests/alive_lint.rs:3-7 header says an improving change should lower the table. No rubric file, no loosening/dating/review rule, no project-rules line (no hit for ALIVE_GATES outside the test).
+- Remaining: Full three-part rule written in rubric/test header/project rules
+
+### #77 [OST-161] Nobody can tell how often the camera is looking where something notable just happened
+
+- **partly** [medium]. Epic: none. Related: none. Open PR: none.
+- Evidence: glance_eventful and test glance_sees_a_fresh_event on main (crates/hf-sim/src/view/alive.rs:1295-1310; crates/hf-sim/tests/alive_report.rs:2816; 43e90d14, #1485). The named acceptance test exists, but the denominator counts every sample (alive.rs:1309; hf-cli/src/main.rs:1828-1832), not samples with someone awake in frame.
+- Remaining: Count only samples with an awake person in frame, with a paired test; or narrow the issue and close
+
+### #100 [OST-503] Hunters chase deer nobody has seen, miners dig for veins nobody found, and people leave alone for no reason
+
+- **partly** [high]. Epic: none. Related: #236. Open PR: none.
+- Evidence: examples/planner_census.rs exists; "be alone" now comes from what weighs on the person (crates/hf-sim/src/journeys.rs:20-28,80-93). Hunts still take any animal within 60 tiles (crates/hf-sim/src/systems/settlement.rs:1477-1500); nearest_face_of (2227) ignores explored; WHY still holds "to ask after the ones still missing" and the 1/120 roll (journeys.rs:21,94-108).
+- Remaining: Seen-only hunts and mining, companion-loss-only asking, trade with a load, retire the roll (#236), done-when census
+
+### #102 [OST-504] Nobody feels the ground underfoot or improves it: a ford waded daily is never bridged, and a wader is drawn dry
+
+- **partly** [high]. Epic: none. Related: #428, #431. Open PR: none.
+- Evidence: Crossing census (examples/crossing_census.rs) and wading thoughts WadedCold/SplashedThrough (crates/hf-sim/src/mind/thoughts.rs:138-139; systems/movement.rs:117-124) on main. No snow/mud feeling, no mud churn, no crossing structure, no water depth on the drawn person (only inspector, crates/hf-godot/src/lib.rs:2949).
+- Remaining: Mud/snow feelings, churn, crossing build and planner, plank way, sunk wader, flood washout, 300-day check
+
+### #114 [OST-600] Chairs, shelves, crates, cooking pots, fence posts and furnaces are never built, while food rots on the ground
+
+- **partly** [high]. Epic: none. Related: #733. Open PR: none.
+- Evidence: CookingPot is now posted (crates/hf-sim/src/systems/settlement.rs:~1596-1635); spoil.rs:31 reads Crate. No rule posts Crate, Shelf or Chair; FITTINGS still maps Chair to Stool (items.rs:92); FencePost/Furnace not retired. D193 (proposed) keeps four and retires two.
+- Remaining: Crate, shelf and chair rules, pot meal quality, retire fence post/furnace, census
+
+### #147 [OST-359] A lean-to someone built for themselves would go to whoever reaches it first that night: make it theirs
+
+- **partly** [high]. Epic: none. Related: #160. Open PR: none.
+- Evidence: crates/hf-sim/src/systems/work.rs:1653-1668 gives a finished sleeping place its order owner; decide.rs:~3590 weights own bed 1.3. Nothing lowers the score of another's bed; test a_lean_to_is_its_builders_bed_and_others_do_not_take_it absent.
+- Remaining: Others avoiding the owned bed (#160), named test
+
+### #160 [OST-362] People pass their own bed for a nearer free one, and lie in others' beds
+
+- **partly** [high]. Epic: none. Related: #147, #156, #152. Open PR: none.
+- Evidence: crates/hf-sim/src/systems/decide.rs:3570-3595: own bed x1.3 and kept in the shortlist; no 0.25 for another living owner's bed; named tests absent. D199 (proposed) sets 1.5 / 0.25.
+- Remaining: 1.5 weight, 0.25 last-resort for others, two tests, census
+
 ### #187 [OST-469] People stand about in the rain until they are cold enough to need a fire
 
 - **partly** [medium]. Epic: #185. Related: none. Open PR: none.
@@ -430,6 +507,39 @@
 
 | Issue | Confidence | Epic | Note |
 |---|---|---|---|
+| #14 | high | none | No docs/soak/ directory on main; no alive-<date> table anywhere. tools/soak/run4.sh now takes SEEDS and collects ALIVE lines, so the tooling prerequisites exist. |
+| #18 | medium | none | No a_hard_life_does_not_flatten_a_person in crates/hf-sim/tests/dispositions.rs; no recorded tuning table or D-row for disposition shift caps found. |
+| #21 | high | none | No TookUp event in crates/hf-sim/src/events.rs; adopting a suggestion pushes no line (only SurvivalOrder on fallback, systems/settlement.rs:3960-3990; projects give a "Proposed" line, narrate.rs:1141). Named test absent. |
+| #22 | medium | none | Planner sections still post without a proposer (e.g. hunts crates/hf-sim/src/systems/settlement.rs:1455-1505). D137 covers building suggestions only (suggest_building, settlement.rs:136). No per-section follow-up slices found among open issues. |
+| #24 | high | none | No TieFormed/TieEnded in crates/hf-sim/src/events.rs; test a_close_friendship_is_told_once absent. |
+| #25 | high | none | No romance value, Courting or CourtshipEnded anywhere in hf-sim/src (grep); test absent. |
+| #26 | high | none | crates/hf-sim/src/justice.rs:702 still liked = judge.opinion_of(acc.of) >= 0.0; no standing(); social.rs:22 reputation() is used only for quartiles (social.rs:91). Test absent. |
+| #37 | high | #833 | No TributeDemanded/Paid/Refused or Band demand field in hf-sim/src; test a_tribute_envoy_asks_and_is_answered absent. |
+| #57 | high | #834 | No grave_of in crates/hf-godot/src or "Read their life" in godot/scripts; neither named test exists. |
+| #68 | high | #834 | godot/scripts/main.gd:3406-3414 only sets ending_shown; it is reset only on world reset (main.gd:762). No branch for ending() returning "" and no test_ending_resets_when_people_return. |
+| #71 | medium | none | No docs/reviews/ directory and no rubric_lists_every_key_with_the_same_target in crates/hf-sim/tests/alive_report.rs; nothing include_str!s a doc to compare with ALIVE_TARGETS. The targets document is now docs/NORTH-STAR.md (view/alive.rs:728), so the test should point there. |
+| #81 | medium | none | crates/hf-sim/src/expedition.rs:386-390 still has the inline 0.25/0.12/0.06 danger; no road_roughness_is_one_table test and no DECISIONS/FIXLOG entry on roughness found. |
+| #85 | high | none | accounts::Grave (crates/hf-sim/src/accounts.rs:172-184) has no tended field; no UntendedGrave trigger in deity.rs; neither test exists. D189 (accepted) confirms Aun should notice the untended dead. |
+| #90 | high | none | No romance value in hf-sim/src (grep); tests/romance.rs absent. |
+| #92 | high | none | Parted::Separated exists (crates/hf-sim/src/agents.rs:61-66) but nothing produces it (only view/legends.rs:466 reads it); no partings step, no Parted event; test absent. |
+| #93 | high | none | No affair/secret courting or Jealousy/Betrayed thought (events.rs:1131 Betrayed is the secret-society one); test absent. |
+| #94 | high | none | No partings/jealousy/affair keys in crates/hf-sim/src/view/alive.rs; the systems it measures do not exist. |
+| #99 | high | none | crates/hf-sim/src/justice.rs:~747-775: only a wrong verdict turns people on the judge; a non-pardon cools kin toward the accuser only (#1807). No Torn thought; test absent. |
+| #101 | high | none | No WentIntoExileWith/StayedBehind events; justice::exile moves only the sentenced; test a_partner_may_follow_into_exile absent. |
+| #105 | high | none | No exile-reaction keys (re-pair delay, followers, grudge vs judge) in crates/hf-sim/src/view/alive.rs; depends on unbuilt #99/#101. |
+| #113 | high | none | No "child of our own" AimKind (crates/hf-sim/src/aims.rs:27-50); no Childless thought; test absent. wants_children exists (systems/life.rs:558). |
+| #118 | high | none | No mind/regard.rs, Deed or Regard in hf-sim/src; test absent. |
+| #122 | high | none | No tell_regard in crates/hf-sim/src/social.rs; no regard store (see #118); test absent. |
+| #126 | high | none | No regard store or deed_of mapping; test seen_idling_while_others_work_becomes_regard absent. |
+| #133 | high | none | crates/hf-sim/src/systems/projects.rs:783-786 still allows one open home per community, proposer = best builder among rough sleepers (~843-862); no house_owners; tests absent. D137 (accepted) asks one per household; D196 (proposed) caps at two. |
+| #135 | high | none | No BondKind::Inherited; crates/hf-sim/src/systems/childhood.rs has no relate_as at coming of age; test absent. |
+| #138 | high | none | accounts::Said (crates/hf-sim/src/accounts.rs:35-59) has no CarriedOff; capture writes no witness account; test a_mother_far_off_hears_her_child_was_taken absent. |
+| #143 | high | #838 | expedition::Purpose (crates/hf-sim/src/expedition.rs:89-104) has no Ransom; siege.rs Ransomed is the other direction (own people ransoming a prisoner); tests absent. D188 (accepted) approves the journey, kin or close friend, party of 2-4. |
+| #162 | high | #840 | crates/hf-sim/src/systems/decide.rs:3971-3987 still tests survivor_pool truth (found: false) and any community's search; opening::Rumour has no agent field; test absent. |
+| #164 | high | none | No house_owners in hf-sim/src; projects.rs home() proposer gets no claim on the house; test the_proposers_household_owns_the_house_and_sleeps_in_it absent. |
+| #165 | high | #838 | No ThoughtKind::Reunited or EventKind::Reunited in hf-sim/src; test the_taken_come_home_to_their_own absent. |
+| #173 | high | none | act_of exists (crates/hf-sim/src/mind/acts.rs:45) but nothing calls it; no seen_acts/SeenAct/LookOut.acts (perceive.rs:419); tests absent. Draft PR #1074 covers it. |
+| #174 | high | none | No opinion_delta in crates/hf-sim/src/mind/acts.rs and no seen-act ring to drive it; test absent. |
 | #175 | high | none | No SawFriendSuffer anywhere in crates/hf-sim/src; crates/hf-sim/src/mind/acts.rs says nothing calls act_of yet, so perceive::apply sees no acts. |
 | #176 | high | none | crates/hf-sim/src/mind/acts.rs: act_of has no caller; perceive.rs:383 pushes only expert-cue percepts. |
 | #177 | high | none | Seen acts are not wired (crates/hf-sim/src/mind/acts.rs header), so there is nothing to measure; no ACTS_PER_LOOK in crates/hf-sim/src. |
