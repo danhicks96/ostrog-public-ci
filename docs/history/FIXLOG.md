@@ -92,6 +92,22 @@
   `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
   `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
   the near-witness and dissolved-neighbour tests are controls and pass on both.
+## 2026-12-21 — A retold epitaph does not stand in for how they died (#1766, D243)
+
+- Symptom: a newcomer read a grave marker that named the dead but gave no cause and passed that
+  name on to a third settler; after 128 conversations with an eyewitness who held the cause the
+  third still knew only the epitaph. Controls with an unmarked grave and with no grave learned
+  the cause from the same witness.
+- Cause: `accounts::on_talk` skipped telling a death to any listener who held a named account
+  of it, so a retold name-only epitaph counted as a full account.
+- Fix: a listener who was only *told* a name-only epitaph (not one who read the grave) is told an
+  account that says how, which goes first among the teller's accounts of the death; the epitaph
+  stays beside it. `Said::carries_cause` names the accounts that say how.
+- Guard test (`accounts.rs`): `a_third_who_was_told_only_the_epitaph_still_learns_how_from_the_eyewitness`
+  fails on the old filter; the no-grave and unmarked-grave controls, and the controls that a
+  third holding the cause or an epitaph is not told the epitaph, pass on both. The existing
+  direct-reader test (`a_grave_is_read_by_one_who_came_after_and_the_reading_can_be_wrong`) is
+  unchanged and passes.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
