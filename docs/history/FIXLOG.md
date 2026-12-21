@@ -64,6 +64,20 @@
 - Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
   on the old code (the settler who could not see names the offender) and pass now; the open view, the
   one-eyed settler and the blind victim's report pass on both.
+## 2026-12-21 — Firewood nobody can fetch no longer blocks splitting logs (#1794, D236)
+
+- Symptom (#1794, staged at seed 433): one worker, a dark lamp, a usable bench and two known logs.
+  With no firewood one split was ordered; with one unknown stick sealed in granite 15 tiles away, no
+  split appeared at hours 22, 23, 46 or 70, the lamp stayed dark and its fuel order had no plan. An
+  open but unknown stick, and a known but sealed one, each reproduced it.
+- Cause: `fuel::request` held the split back whenever any firewood lay on the settlement's ground,
+  while the worker who fuels a lamp is given only stacks they know of and can reach.
+- Fix: the reserve is the firewood the settlement could send for: on its ground, reachable from its
+  home or from one of its living people, and known to one of them (`fuel::firewood_to_hand`). Workers
+  are given nothing new.
+- Tests (`tests/lamp_fuel.rs`): `firewood_nobody_knows_of_does_not_stand_in_for_a_split` and
+  `firewood_shut_in_rock_does_not_stand_in_for_a_split` fail on the old code and pass now; the
+  no-firewood, known-and-reachable and beyond-45-tiles controls pass on both.
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

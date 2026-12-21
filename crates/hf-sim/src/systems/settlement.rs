@@ -224,7 +224,12 @@ fn open_orders(w: &World, cid: crate::ids::CommunityId) -> impl Iterator<Item = 
 /// members where they stand (the navigation regions; with none built there is nothing to judge
 /// by, and every place counts). A home shut in by a house whose door is not yet hung does not
 /// make every ground outside it unreachable to the people standing there.
-fn reachable_from(w: &World, cid: crate::ids::CommunityId, home: TilePos, p: TilePos) -> bool {
+pub(super) fn reachable_from(
+    w: &World,
+    cid: crate::ids::CommunityId,
+    home: TilePos,
+    p: TilePos,
+) -> bool {
     let Some(nav) = w.nav.as_ref() else {
         return true;
     };
@@ -3677,7 +3682,7 @@ fn item_kind(w: &World, id: crate::ids::ItemId) -> ItemKind {
 /// Where a community's things are: on the ground within reach of its home (45 tiles, as far as
 /// work looks for tools and stock), and no nearer any other standing community's home.
 pub struct Here {
-    home: TilePos,
+    pub(super) home: TilePos,
     others: Vec<TilePos>,
 }
 
