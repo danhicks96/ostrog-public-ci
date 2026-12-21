@@ -423,6 +423,21 @@ pub fn site_name_of(w: &World, id: u32) -> String {
     site_name(w, id)
 }
 
+/// How many scorched tiles near a ruin a settler reads as a fire there: one scorch is a
+/// campfire, not a burned hamlet.
+pub const SCORCH_READ: usize = 3;
+
+/// Scorched ground within six tiles of `c` that a person standing at the ruin sees: on its
+/// level or the floor below it (`hazards` marks the tile under the flame).
+fn scorched_near(w: &World, c: crate::ids::TilePos) -> usize {
+    w.scorched
+        .keys()
+        .filter(|p| {
+            (p.z == c.z || p.z + 1 == c.z) && p.dist(crate::ids::TilePos::new(c.x, c.y, p.z)) <= 6
+        })
+        .count()
+}
+
 /// Hourly: settlers standing in a ruin nobody has explained to them wonder how it ended; a band
 /// passing the ruins of a hamlet whose people went to their home stops at its graves.
 pub fn step(w: &mut World) {
@@ -455,7 +470,7 @@ pub fn step(w: &mut World) {
         {
             continue;
         }
-        for (id, c, name, why) in &sites {
+        for (id, c, name, _) in &sites {
             if a.pos.z != c.z
                 || a.pos.dist(*c) > 6
                 || a.tales
@@ -467,7 +482,6 @@ pub fn step(w: &mut World) {
             // A guess: the fearful see a curse, others read what they can from the place.
             let fearful = a.traits.has(crate::mind::Trait::Cautious)
                 || a.beliefs.lean(crate::mind::beliefs::Topic::Death) > 0.3;
-            let truth = Claim::truth(why);
             let graves = w
                 .history
                 .graves
@@ -475,14 +489,15 @@ pub fn step(w: &mut World) {
                 .filter(|g| g.pos.z == c.z && g.pos.dist(*c) <= 6)
                 .count();
             // #1817: a hillside of graves reads as sickness before anything else, rightly
-            // or wrongly; burned timbers are read next; otherwise the settler guesses the
-            // young simply left.
+            // or wrongly; scorched ground is read next, as it is at a left site
+            // (`left_sites::read_site`), from what stands there and not from how the place
+            // ended (#1704); otherwise the settler guesses the young simply left.
             let (guess, how) = if fearful {
                 (Claim::Curse, "their own guess")
             } else if graves >= 3 {
                 (Claim::Fever, "the graves there")
-            } else if matches!(truth, Claim::Fire) {
-                (Claim::Fire, "the burned timbers")
+            } else if scorched_near(w, *c) >= SCORCH_READ {
+                (Claim::Fire, "the scorched ground there")
             } else {
                 (Claim::YoungLeft, "their own guess")
             };
