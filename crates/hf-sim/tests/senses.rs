@@ -158,6 +158,13 @@ fn a_fire_behind_a_wall_is_not_seen() {
         since: 0,
     });
     w.meta.tick = 0;
+    // A clear, moonless night, on purpose: this test is about the wall, not the weather
+    // (#1741 made the sky part of the range, and a fogged new-moon sky leaves 3 tiles).
+    w.force_weather = Some(hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: 0.0,
+        ..Default::default()
+    });
     hf_sim::systems::hazards::step(&mut w);
     let saw_fire = |w: &World, i: usize| {
         w.agents[i]
@@ -685,5 +692,120 @@ fn a_wall_costs_a_meals_smell_a_tile() {
     assert!(
         !knows(&w, i, Known::Item(above)),
         "not from the level above"
+    );
+}
+
+/// #1741: surface sight follows the weather and the daylight curve, not the night clock.
+fn radius_at(
+    w: &mut World,
+    i: usize,
+    tick: u64,
+    sky: hf_sim::systems::weather::Sky,
+    daylight: f32,
+) -> i32 {
+    let wx = hf_sim::systems::weather::Weather {
+        sky,
+        daylight,
+        ..Default::default()
+    };
+    w.force_weather = Some(wx);
+    w.weather = wx;
+    w.meta.tick = tick;
+    hf_sim::systems::perceive::sight_radius(w, &w.agents[i], tick)
+}
+
+#[test]
+fn surface_sight_answers_to_fog_storm_and_the_dim_sky() {
+    let mut w = flat(4311);
+    let h = person(&mut w, SpeciesId::HUMAN, TilePos::new(30, 30, 2));
+    let noon = 30 * TICKS_PER_DAY + 13 * TICKS_PER_HOUR;
+    use hf_sim::systems::weather::Sky;
+    let clear = radius_at(&mut w, h, noon, Sky::Clear, 1.0);
+    assert_eq!(clear, 12);
+    let overcast = radius_at(&mut w, h, noon, Sky::Overcast, 0.7);
+    assert_eq!(overcast, 8, "an overcast noon dims sight");
+    let fog = radius_at(&mut w, h, noon, Sky::Fog, 0.45);
+    assert_eq!(fog, 5, "fog at noon, not a clear day");
+    let storm = radius_at(&mut w, h, noon, Sky::Storm, 0.45);
+    assert_eq!(storm, fog);
+    // A dark-sky lean over a clear noon: the daylight it leaves (0.5) is what is seen by.
+    let dark = radius_at(&mut w, h, noon, Sky::Overcast, 0.5);
+    assert_eq!(dark, 6);
+    assert!(dark < clear && fog < clear && overcast < clear);
+    // One eye lost still costs sight under the new light.
+    w.agents[h]
+        .body
+        .parts
+        .insert(hf_sim::body::Part::EYE_L, hf_sim::body::PartState::Lost);
+    assert!(radius_at(&mut w, h, noon, Sky::Clear, 1.0) < clear);
+}
+
+#[test]
+fn surface_sight_fades_through_dusk_and_the_moon_floor_stays_under_the_sky() {
+    let mut w = flat(4311);
+    let h = person(&mut w, SpeciesId::HUMAN, TilePos::new(30, 30, 2));
+    // A clear day by the real weather curve: no force, the helper reads the curve itself.
+    w.force_weather = None;
+    let mut day = None;
+    for d in 20..60u64 {
+        let t = d * TICKS_PER_DAY + 13 * TICKS_PER_HOUR;
+        if hf_sim::systems::weather::Weather::at(w.meta.seed, t).sky
+            == hf_sim::systems::weather::Sky::Clear
+        {
+            day = Some(d);
+            break;
+        }
+    }
+    let d = day.expect("a clear noon in forty days");
+    let radii: Vec<i32> = [
+        13 * TICKS_PER_HOUR,
+        19 * TICKS_PER_HOUR,
+        20 * TICKS_PER_HOUR + 600,
+        21 * TICKS_PER_HOUR + 1180,
+        22 * TICKS_PER_HOUR,
+        23 * TICKS_PER_HOUR,
+    ]
+    .iter()
+    .map(|&off| {
+        let t = d * TICKS_PER_DAY + off;
+        w.meta.tick = t;
+        w.weather = hf_sim::systems::weather::Weather::at(w.meta.seed, t);
+        hf_sim::systems::perceive::sight_radius(&w, &w.agents[h], t)
+    })
+    .collect();
+    assert!(
+        radii.windows(2).all(|p| p[0] >= p[1]),
+        "sight only fades from noon to late night: {radii:?}"
+    );
+    assert_eq!(radii[3], radii[4], "no cliff at 22:00: {radii:?}");
+    assert!(radii[4] < radii[0], "night is shorter than noon: {radii:?}");
+
+    // A full-moon foggy night: the moon floor is scaled by the fog, so it cannot lift the
+    // fog to clear-night light.
+    let mut full = None;
+    for d in 20..80u64 {
+        let t = d * TICKS_PER_DAY + 23 * TICKS_PER_HOUR;
+        if Calendar::moon(t) > 0.95 {
+            full = Some(t);
+            break;
+        }
+    }
+    let t = full.expect("a full moon in sixty days");
+    use hf_sim::systems::weather::Sky;
+    let foggy = radius_at(&mut w, h, t, Sky::Fog, 0.0);
+    let clear_night = radius_at(&mut w, h, t, Sky::Clear, 0.0);
+    assert!(
+        foggy < clear_night,
+        "fog {foggy} under clear night {clear_night}"
+    );
+    assert_eq!(clear_night, 8, "the clear full-moon range is the old one");
+
+    // Below ground the sky is nothing: unlit rock is the species' dark floor at any hour.
+    let u = person(&mut w, SpeciesId::HUMAN, TilePos::new(30, 30, 1));
+    w.force_weather = None;
+    w.meta.tick = t;
+    assert_eq!(
+        hf_sim::systems::perceive::sight_radius(&w, &w.agents[u], t),
+        3
     );
 }

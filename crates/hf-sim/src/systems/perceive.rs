@@ -397,11 +397,45 @@ fn expert_look(
 /// This person's current sight radius under the same daylight, moonlight and lamp rules as a
 /// striped perception pass.
 pub fn sight_radius(w: &World, a: &crate::agents::Agent, tick: u64) -> i32 {
-    let lit = crate::underground::light_at(w, a.pos);
-    let light = if lit >= 1.0 && crate::time::Calendar::is_night(tick) {
-        0.4 + 0.3 * crate::time::Calendar::moon(tick)
+    // Below ground the lamps and the dark are the whole story, at any hour: a lit tile at
+    // night is lit (#1824). Above ground the weather is: the daylight curve already carries
+    // the sky's dimming and the dark-sky lean, and it reaches nothing well before the night
+    // clock flips at 22:00, so dusk fades instead of falling off a cliff (#1741). The
+    // moonlight floor is scaled by the same sky and lean, or a full moon would clamp a foggy
+    // or darkened noon UP to clear-night light.
+    let light = if crate::underground::below(w, a.pos) {
+        crate::underground::light_at(w, a.pos)
     } else {
-        lit
+        // The weather at `tick` itself, worked out the way weather::current works it out
+        // for the world's own tick: the cached weather is only as fresh as the last weather
+        // step, and a caller who jumps the clock (a test, a striped look) would otherwise
+        // read whatever sky the world was generated with.
+        let wx = if let Some(f) = w.force_weather {
+            f
+        } else {
+            let mut wx = crate::systems::weather::Weather::at(w.meta.seed, tick);
+            wx.temperature_c += w.lean(crate::deity::Lever::Cold, crate::deity::Scope::Valley);
+            crate::spells::lean(w, &mut wx);
+            if wx.sky.wet() && wx.temperature_c < 0.0 {
+                wx.sky = crate::systems::weather::Sky::Snow;
+            }
+            wx
+        };
+        let sky_vis = match wx.sky {
+            crate::systems::weather::Sky::Clear => 1.0,
+            crate::systems::weather::Sky::Fog | crate::systems::weather::Sky::Storm => 0.45,
+            _ => 0.7,
+        };
+        let dim = if matches!(
+            crate::spells::now(w),
+            Some(crate::spells::SpellKind::DarkSky)
+        ) {
+            0.5
+        } else {
+            1.0
+        };
+        let night_floor = (0.4 + 0.3 * crate::time::Calendar::moon(tick)) * sky_vis * dim;
+        wx.daylight.max(night_floor)
     };
     use crate::body::Part;
     (a.species_def().sight_radius(light) as f32 * a.body.sensory_share([Part::EYE_L, Part::EYE_R]))
