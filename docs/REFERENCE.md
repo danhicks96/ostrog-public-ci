@@ -1540,35 +1540,35 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | archives.rs:256 | a succession of failed harvests |
 | archives.rs:259 | earthquake |
 | archives.rs:326 | From the archives of {} |
-| archives.rs:407 | the settlement |
-| archives.rs:408 | {} of {site} |
-| archives.rs:444 | paused at a warning seal |
-| archives.rs:445 | the crystal answered from within |
-| archives.rs:450 | The Echo of {} |
-| archives.rs:469 | released {name} |
-| archives.rs:471 | finished deciphering a sealed crystal without understanding the crossing |
-| archives.rs:555 | tablet |
-| archives.rs:559 | Recorded from personal practice |
-| archives.rs:566 | inscribed {} |
-| archives.rs:567 | wanted to preserve {} successful trials |
-| archives.rs:582 | [b]Earlier ages[/b]   ·   {} years   ·   {} recorded works /  /  |
-| archives.rs:587 | work: |
-| archives.rs:593 | [b]{}[/b] / {} / {} |
-| archives.rs:598 | {} · {} years before arrival |
-| archives.rs:602 | Written since arrival |
-| archives.rs:605 | Based on [url=work:{k}]{}[/url] |
-| archives.rs:608 | The seal is open. |
-| archives.rs:610 | The author left a warning seal. |
-| archives.rs:616 | The observer can read this history. Inhabitants must find and study each surviving copy. /  / [b]Local collection[/b] /  |
-| archives.rs:620 | survives |
-| archives.rs:622 | lost |
-| archives.rs:624 | [url=work:{k}]{}[/url] · {state} |
-| archives.rs:626 |  / [b]Earlier societies[/b]   ·   years before arrival /  |
-| archives.rs:628 | archives: |
-| archives.rs:636 | {year} · {cause} |
-| archives.rs:637 | survived into the annual record |
-| archives.rs:640 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
-| archives.rs:645 | [url=archives:{}]More societies[/url] |
+| archives.rs:432 | the settlement |
+| archives.rs:433 | {} of {site} |
+| archives.rs:469 | paused at a warning seal |
+| archives.rs:470 | the crystal answered from within |
+| archives.rs:475 | The Echo of {} |
+| archives.rs:494 | released {name} |
+| archives.rs:496 | finished deciphering a sealed crystal without understanding the crossing |
+| archives.rs:580 | tablet |
+| archives.rs:584 | Recorded from personal practice |
+| archives.rs:591 | inscribed {} |
+| archives.rs:592 | wanted to preserve {} successful trials |
+| archives.rs:607 | [b]Earlier ages[/b]   ·   {} years   ·   {} recorded works /  /  |
+| archives.rs:612 | work: |
+| archives.rs:618 | [b]{}[/b] / {} / {} |
+| archives.rs:623 | {} · {} years before arrival |
+| archives.rs:627 | Written since arrival |
+| archives.rs:630 | Based on [url=work:{k}]{}[/url] |
+| archives.rs:633 | The seal is open. |
+| archives.rs:635 | The author left a warning seal. |
+| archives.rs:641 | The observer can read this history. Inhabitants must find and study each surviving copy. /  / [b]Local collection[/b] /  |
+| archives.rs:645 | survives |
+| archives.rs:647 | lost |
+| archives.rs:649 | [url=work:{k}]{}[/url] · {state} |
+| archives.rs:651 |  / [b]Earlier societies[/b]   ·   years before arrival /  |
+| archives.rs:653 | archives: |
+| archives.rs:661 | {year} · {cause} |
+| archives.rs:662 | survived into the annual record |
+| archives.rs:665 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
+| archives.rs:670 | [url=archives:{}]More societies[/url] |
 | arcs.rs:29 | strangers camped near |
 | arcs.rs:30 | fever in the houses |
 | arcs.rs:31 | a hard cold |
