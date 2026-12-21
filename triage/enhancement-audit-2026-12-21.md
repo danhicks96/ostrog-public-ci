@@ -2,15 +2,15 @@
 
 ## Summary
 
-- Progress: pri:high 72 of 72, pri:med 78 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
+- Progress: pri:high 72 of 72, pri:med 154 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
 - Report only: no labels, comments or closing.
 - Spot-checked by a second read: #298 and #388 (fix code present, fix commits on main; tests not run). Other calls are a single read.
-- Looks done on main (12): #62 [medium], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high], #398 [high], #412 [high], #422 [high], #441 [high].
+- Looks done on main (14): #62 [medium], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high], #398 [high], #412 [high], #422 [high], #441 [high], #490 [high], #568 [high].
 - Duplicates (0): none so far.
 - Restated by an epic (0): none so far.
 - Made obsolete by a decision (0): none so far.
-- Partly done (40): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #396 [high], #402 [high], #407 [medium], #414 [high], #416 [high], #425 [high], #428 [medium], #429 [high], #440 [high], #448 [medium], #449 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
-- Still open: 98. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
+- Partly done (49): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #273 [medium], #290 [medium], #293 [high], #297 [medium], #311 [high], #320 [medium], #334 [high], #350 [high], #365 [high], #384 [high], #396 [high], #402 [high], #407 [medium], #414 [high], #416 [high], #425 [high], #428 [medium], #429 [high], #440 [high], #448 [medium], #449 [medium], #487 [high], #492 [medium], #496 [high], #512 [medium], #513 [medium], #514 [medium], #567 [medium], #872 [high], #1090 [medium].
+- Still open: 163. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
 
 ## pri:high: findings other than plain open
 
@@ -300,6 +300,30 @@
 - Evidence: crates/hf-sim/src/mind/thoughts.rs routine() :221, held_since :357, habituation :394-410; tests/mood.rs:605 a_good_meal_every_day_wears_off and :640 the_first_bed_after_rough_nights_feels_good; c9f9d747; FIXLOG 2026-12-08 records before/after thoughts term (-0.001 to -0.124, seeds 1-8).
 - Remaining: Balance follow-up is #248.
 
+### #273 [OST-382] Treasured things barely matter: an heirloom from a dead partner is loved no more than a store tool
+
+- **partly** [medium]. Epic: #424. Related: #364. Open PR: none.
+- Evidence: Slices are in the code and their issues are no longer open: legend.rs:264-308 (heir's keepsake stays cherished, own fine work cherished), life.rs:506-516 (gift ring cherished), OST-383 coat (tests/legend.rs:774-1062), legend.rs:443-470 lost_treasure weighting, moods.rs:358-374 (maker keeps figure), decide.rs:300-320 fetch_treasure (D163, D169), view/items.rs:10 'treasured' label, examples/possessions_census.rs.
+- Remaining: Acceptance probe not found recorded: seeds 1-8, 600 days, >=60% of heirlooms still with an heir after 50 days and >=1 heirloom LostTreasure per seed (FIXLOG 'nothing counted what becomes of heirlooms' adds the census, gives no result). Inspect says it is treasured/heirloom but only partly says why.
+
+### #290 [OST-220] A feeling can only be about a person, and choices ignore whom it is about
+
+- **partly** [medium]. Epic: #424. Related: #293, #297. Open PR: none.
+- Evidence: crates/hf-sim/src/mind/feelings.rs:51-61 still `about: Option<AgentId>`, cap 8; mind/memory.rs Subject has only Person/Place/Food/None. One piece exists: decide.rs lean reduces Talk by anger toward that person (OST-252, D127), and OST-251 shared-grief Talk arm.
+- Remaining: Item/Community subjects, object field, producers filling it, contagion passing it, fear of a place; 80% object-carrying measure on seeds 1-8.
+
+### #293 [OST-221] Anger at one neighbour makes a person less willing to talk to everyone
+
+- **partly** [high]. Epic: #290. Related: none. Open PR: none.
+- Evidence: Anger-at-that-person on Talk is done: decide.rs lean, `Goal::Talk(o,_)` uses feelings.toward(Anger,o) (D127); general anger does not touch Talk. But decide.rs:2781 Confront/Avenge still use anger/fear of any object, Wander uses general fear, Talk has no fear_of(with).
+- Remaining: Confront/Avenge keyed on target, fear_of partner, place fear on destinations, the two named tests, 15% talk/quarrel measure.
+
+### #320 [OST-400] When someone comes home after weeks away, nobody who missed them is glad
+
+- **partly** [medium]. Epic: #311, #424. Related: none. Open PR: none.
+- Evidence: The headline is partly answered by OST-275: decide.rs:3721-3735 and ~841-865 send those who hold them dear to greet a returner ('went to greet X, back from the road'). No ThoughtKind/EventKind Reunited; strain.rs:126-136 PartyHome still for community members; Longing (social.rs longing()) is not removed on return, only expires.
+- Remaining: Reunited thought and event, removal of Longing, met stamp, test a_return_is_greeted_by_those_who_missed_them.
+
 ### #396 [OST-255] On raid days people wander off almost as much as on calm days: fear and awe never pull them anywhere
 
 - **partly** [high]. Epic: none. Related: #398, #400, #290. Open PR: none.
@@ -362,6 +386,46 @@
 - Evidence: docs/DECISIONS.md:186 D192 picks option A (weather is saved state) but is 'proposed' by 'issue review', not the maintainer's answer; D190 does not accept it.
 - Remaining: Maintainer acceptance of D192 and the change log entry.
 
+### #490 [OST-314] Sitting down rests no one: comfort only comes from a bed and a good meal
+
+- **done** [high]. Epic: #829. Related: none. Open PR: none.
+- Evidence: systems/needs.rs:15-45 seat_hours (Stool 12h, Chair 8h; Eating, AtHearth, Warming) replaces awake decay; tests/furniture.rs:340 sitting_on_a_stool_restores_comfort; commit d04b5a8d; FIXLOG 2026-12-15 (OST-314, #490). Leisure arm deferred by the issue's own review note
+
+### #512 [OST-336] The Why? view of a choice never shows what the person themselves wants
+
+- **partly** [medium]. Epic: #831. Related: #513, #514, #567. Open PR: none.
+- Evidence: Opt-in enhanced policy already adds a bounded per-option aim term (systems/decide/deliberation.rs evaluate, terms[0]) shown in Why? (decide.rs ~763, rules.gd:619). Baseline default has none
+- Remaining: No aims::lean stub or why_lens aim column; tests absent. Rescope against the deliberation term
+
+### #513 [OST-337] Someone who wants a bed of their own spends their spare hours like everyone else
+
+- **partly** [medium]. Epic: #831. Related: #512, #507. Open PR: none.
+- Evidence: deliberation.rs relevance(): (OwnBed, Work) lifts sleeping-place builds, bed frame, planks, chop/haul; Household lifts any roof/wall. Only with policy.ambitions (opt-in, D128)
+- Remaining: Household-house walls only, the named tests, lifted-goal hours in alive report; nothing under default policy
+
+### #514 [OST-338] Nobody seeks out the one they are sweet on
+
+- **partly** [medium]. Epic: #831. Related: #512. Open PR: none.
+- Evidence: deliberation.rs: (Win(x), Talk\|Tend x) +0.7; decide.rs ~3761 lets Win holders seek x. Only with policy.ambitions (D128)
+- Remaining: Gather x1.3 near x, named tests, seeds 1-4 Talked ratio
+
+### #567 [OST-558] A grudge holder tends and chats with the one they mean to get even with
+
+- **partly** [medium]. Epic: #831. Related: #568. Open PR: none.
+- Evidence: deliberation.rs: (GetEven(x), Talk x) is -0.85 when opinion<0, only under policy.ambitions (D128); no term for Goal::Tend
+- Remaining: Damp Tend, apply under default policy or decide not to, named test
+
+### #568 [OST-559] Two who bear a grudge against each other talk as amiably as anyone and quarrel no more often
+
+- **done** [high]. Epic: #831. Related: none. Open PR: none.
+- Evidence: systems/act.rs ~604-618 adds 0.3 per side holding GetEven before quarrel_chance (cap 0.8, same stream); tests/aims_pursuit.rs:181; FIXLOG 2026-12-18 records seeds 1-4 census (examples/get_even_census.rs): no GetEven wants formed
+
+### #1090 [OST-1569] A hurt arm, a bandage or a scorched coat is not shown as the same event on the map and in the portrait
+
+- **partly** [medium]. Epic: #733. Related: #197, #837. Open PR: none.
+- Evidence: crates/hf-godot/src/character.rs:200-220 projects part-keyed wounded/treated/lost/replaced/scarred; godot illustrated_person.gd state()/_mark/_arm draw side-aware wrap and absent arm; same figure for map (entity_layer.gd:635) and portrait (portrait.gd:74)
+- Remaining: Garment/item damage (tear vs wear, scorch) stored per item and surviving transfer; incident/history link; internal-injury view; acceptance fixtures and captures
+
 ## pri:med: still open
 
 | Issue | Confidence | Epic | Note |
@@ -397,6 +461,40 @@
 | #262 | high | #249 | crates/hf-godot/src/lib.rs agent_row emits a.facing unchanged; no hearth_sitters_face_the_hearth test. |
 | #268 | high | #260 | No SetAside goal or event in crates/hf-sim/src. |
 | #272 | high | none | crates/hf-sim/src/mind/leisure.rs:10-15 Pastime has only Stroll (PastimeKind::Play exists but unused); no children_play_together_near_camp in tests/childhood.rs. |
+| #275 | high | #424 | No toy or child-takes-figurine path: ItemKind::Figurine appears only in items.rs and systems/moods.rs:358; no Play goal in systems/decide.rs; no test a_whittled_figure_becomes_a_childs_toy. |
+| #291 | high | #308, #424 | crates/hf-sim/src/agents.rs relate(): familiarity only added (min 1.0); social.rs fade_ties (~517-560) fades opinion only; no known_well field, no familiarity_fades test. |
+| #294 | high | #308, #424 | crates/hf-sim/src/social.rs:~503-509 constants still 'a guess until OST-390 measures it' (FADE_PER_DAY 0.985, KIN_BASE 0.3). Tie census exists (view/alive.rs observe_ties) but no tuning run or D-row. |
+| #299 | high | #296 | crates/hf-sim/src/agents.rs relate() adds delta straight into opinion; mind/memory.rs Relation = opinion, familiarity, last_contact, met. No BondKind/relate_as anywhere. |
+| #300 | high | #297 | crates/hf-sim/src/systems/strain.rs:464 break_cause and the Broke event's explanation exist, but view/alive.rs has no breaks section and no example reports mood/stress at break. |
+| #302 | high | #296 | crates/hf-sim/src/systems/act.rs:723-724 relate(v*0.12) per talk, never expiring; no BondKind, no daily recompute. |
+| #303 | high | #297 | crates/hf-sim/src/systems/strain.rs:1245-1247 threshold = 0.55 + calm*0.35, no mood term; build has no low-mood addition (mood only scales ease). No test the_content_hold_on_longer. |
+| #304 | high | #296 | crates/hf-sim/src/systems/culture.rs:196, 382-384, 1226 still plain relate(+0.03/+0.02); no SharedHearth bond or cap. |
+| #306 | high | #297 | crates/hf-sim/src/agents.rs has no sulking_at; strain.rs Stay::Sulking is only the post-break standing state with nobody in mind; decide.rs has no avoidance term for it. OST-226 tantrum aim is a different thing. |
+| #307 | high | #296 | Plain one-off relate at act.rs:627 (-0.15), strain.rs:1034 (-0.3), feuds.rs:182 (-0.15), justice.rs:753; no timed bonds; none of the two named tests. |
+| #310 | high | #296 | crates/hf-sim/src/social.rs observe: Tended/Taught only call owe(); repay +0.2 (~458), make_up +0.45 (~404), threat.rs:1607-1608 welcome; all into the one opinion sum. |
+| #312 | high | #296 | No Relation::recompute; Memories::attitude is not added to opinion (social.rs fade_ties uses only the kin base). |
+| #315 | high | #296 | No BondKind::shape table exists to tune (no bonds in mind/memory.rs). |
+| #321 | high | #370 | No mind/interactions.rs, no Court interaction, no Courted/Rebuffed, no romance field use or tests/romance.rs. |
+| #322 | high | #319 | crates/hf-sim/src/view/alive.rs has disposition quartiles (disposition_values ~157) but no character/shift section; no core_born anywhere. |
+| #323 | high | #311, #424 | crates/hf-sim/src/journeys.rs step(): reasons are the WHY list, or (OST-523) solitary 'to be alone'; nothing reads Longing. justice.rs:790-815 exile puts the site name only in the event; no went_to. |
+| #326 | high | #319 | No dispositions::shift, CoreShift, core_born or EventKind::Changed in crates/hf-sim/src/; nothing writes Agent::dispositions after creation. |
+| #328 | high | #325 | No TieKind, kinds/kind_since fields or label_ties in crates/hf-sim/src/mind/memory.rs or social.rs. |
+| #329 | high | #319 | No shift() exists (#326); mind/bereavement.rs writes no disposition. |
+| #330 | high | #327 | The data now exists (OST-835: agents.rs:393-396 repute; justice.rs:111-150), but no known_for helper, no inspect key in crates/hf-godot/src/lib.rs, no BecameKnownFor event. |
+| #333 | high | #325 | crates/hf-sim/src/systems/decide.rs:~3817-3821 fondness = opinion, attitude, familiarity only; no tie-kind multipliers or rival skip. |
+| #335 | high | #319 | No shift() (#326); no disposition change on masterwork, kill or move in strain observe. |
+| #339 | high | none | No mind/episodes.rs, Episode, Recalled or EpisodeTold. One input fix from the proposal is in: systems/health.rs:175-196 wound memory carries the event and the striker. |
+| #341 | high | #338 | No mind/interactions.rs or weights(); talk end is still only the chat/quarrel roll in systems/act.rs; neither named test exists. |
+| #342 | high | #339 | No mind/episodes.rs or Agent.episodes; mind/memory.rs consolidate only protects vivid groups (salience>=0.9) from being outvoted and still merges them. |
+| #343 | high | #185 | crates/hf-godot/src/lib.rs inspect (from :2060) sets no 'wet'; no 'damp'/'soaked to the skin' words in view/ or godot/. Dependency a.wet exists. |
+| #344 | high | #338 | No interactions::received, Rebuffed bond or EventKind::Interacted. |
+| #345 | high | #339 | view/alive.rs has no episodes section; episodes do not exist. |
+| #346 | high | #338 | crates/hf-sim/src/systems/decide.rs has no Goal::Approach and Activity::Talking no intent; only special-case visits (birth visit, greeting, Tell, Tend). |
+| #348 | high | #339 | No recall(), ThoughtKind::Recalled or EventKind::Recalled. |
+| #352 | high | #339 | No episodes::on_talk or EventKind::EpisodeTold. |
+| #354 | high | #349 | No Insult interaction or resolver; anger only leans against talking (decide.rs, D127) and steers breaks. |
+| #359 | high | #349 | No Apologise interaction; regret only multiplies Tend/Talk weight (decide.rs `learned`, conscience.help_toward); social.rs make_up is still the 1-in-5 chance. |
+| #364 | high | #349 | Only gifts are life.rs:470 give_ring (now cherished, :516) and food (GaveFood); no Gift interaction, resolver or Gifted bond. |
 | #367 | high | #349 | No Interaction enum, mind/interactions.rs or verb_tally anywhere in crates/*/src (grep). |
 | #368 | high | #365 | No mood_fifth or mood_behaviour_gap keys; view/alive.rs activity_table groups children/adults/disposition quartiles only, not mood; no mood example. |
 | #371 | high | #365 | crates/hf-sim/src/systems/decide.rs lean: Talk is 1+0.3joy-0.3grief-0.3shame; no term on a.mood high; spirits closure returns 1.0 (~:2856). |
@@ -425,4 +523,35 @@
 | #460 | high | #466, #836 | Activity (mind/activity.rs:9-70) has no Leisure variant; mind/leisure.rs has only Pastime::Stroll definition and tolerance. BACKLOG commit abcf64c4 claims it. |
 | #461 | high | #466, #836 | No Goal::Pastime in crates/hf-sim/src/systems/decide.rs:59-104, no purpose::LEISURE use; no stroll tests. |
 | #462 | high | #466, #836 | mind/thoughts.rs has no Restless or WellOccupied ThoughtKind (EventKind::Restless is unrelated); no test. |
+| #464 | high | #836 | No EventKind::Pastime anywhere in crates/hf-sim/src; only Pastime::Stroll exists (crates/hf-sim/src/mind/leisure.rs, data/peoples/leisure.toml); no Activity::Leisure in mind/activity.rs |
+| #468 | high | #836 | No Pastime::Explore; only Pastime::Stroll exists (crates/hf-sim/src/mind/leisure.rs, data/peoples/leisure.toml); no Activity::Leisure in mind/activity.rs; experience::investigation (experience.rs:669) only follows noises and observations |
+| #470 | high | #836 | No WatchTheSky; only Pastime::Stroll exists (crates/hf-sim/src/mind/leisure.rs, data/peoples/leisure.toml); no Activity::Leisure in mind/activity.rs |
+| #473 | high | #836 | No invite() in src; no WalkTogether; only Pastime::Stroll exists (crates/hf-sim/src/mind/leisure.rs, data/peoples/leisure.toml); no Activity::Leisure in mind/activity.rs |
+| #474 | high | #836 | hearth_evening (systems/culture.rs) sets no teller activity; no TellTale pastime |
+| #475 | high | #836 | No Song pastime or singing branch in systems/culture.rs hearth_evening |
+| #476 | high | #836 | No Game pastime; only Pastime::Stroll exists (crates/hf-sim/src/mind/leisure.rs, data/peoples/leisure.toml); no Activity::Leisure in mind/activity.rs; no shared quarrel_chance fn (inline in systems/act.rs ~618) |
+| #477 | high | none | No Goal::Visit or Pastime::Visit (only Goal::VisitGrave and the newborn visit) |
+| #478 | high | none | Social pastimes it would tune do not exist (leisure.toml has only Stroll) |
+| #480 | high | #836 | systems/childhood.rs 'Playing with another child near': any awake child within 4 tiles gets +0.02, no activity or sight check; both loops credit the pair |
+| #485 | medium | #733 | No before/after chore table in docs; BACKLOG OST-310 'Waiting on dependencies'; docs/BACKLOG.md OST-1530 (#997) keeps the wider measurement here |
+| #497 | high | none | No LeisureClass/leisure_class in src; examples/normal_person.rs:81-87 still matches variants |
+| #498 | high | none | No no_pastime_or_chore_while_unsecured test in tests/normal_person.rs |
+| #506 | high | #831 | journeys.rs:95-110 still 1-in-120 roll, random known site and random WHY; no SeePlace or heard_of. OST-523 gave only solitary 'alone' trips a cause (journeys.rs:75-92) |
+| #507 | medium | #831 | No home_for_household or keep_safe rule in aims.rs; opt-in CareFor fires only when the child needs_care, Household only for independent bed-wanters (aims.rs additional()) |
+| #517 | high | #831 | No WantMet/WantThwarted/GaveUpOnIt/AspirationStep in src; aims.rs step ends wants with no thought |
+| #519 | high | #831 | aims::slip_chance (aims.rs:763) is called only by its unit tests; AimState has no Forgot |
+| #520 | high | #831 | social.rs make_up touches no want; no LetItGo event. Under ambitions, aims::progress may close GetEven as Met after a non-negative meeting, which is not this |
+| #521 | high | #831 | No ThoughtKind::Jealous; aims.rs has no ripple on end; tests/aims_outcomes.rs absent |
+| #522 | high | #831 | aims.rs has no remember() call on a want's end; no Win/MakeFine chance changes |
+| #529 | high | none | No drift_h or up_late anywhere in crates/hf-sim/src; genetics::Rhythm is fixed (genetics.rs:20); only rest_time_for offset (time.rs:105) |
+| #564 | high | none | view/alive.rs:192 folds Staying into LOITERING; no Stay-reason or pastime shares; no day_section_shares_sum_to_one test |
+| #570 | high | #831 | No KeepSafe AimKind (aims.rs:27-50); consider_bed (decide.rs ~3560-3590) has no nearness to child or partner |
+| #571 | high | #832 | fears.rs has no RoofFell or Dark handling; fears::lean_for_order acts only on ice Fish orders |
+| #573 | high | #832 | systems/movement.rs forms no Heights fear; FearOf::Heights exists only as an enum value (mind/fears.rs) |
+| #575 | high | none | No partner bed logic: no claims step; consider_bed only weights own bed 1.3; act.rs ~510 'the bed was taken' has no partner exception |
+| #576 | high | none | consider_bed (decide.rs) has no parent preference and no code claims beds (structures.rs:162 'no claiming yet') |
+| #577 | high | none | No code ever releases Structure.owner; no claims step. D199 only makes an away/dead owner's bed count as free when choosing |
+| #582 | high | none | AskForHelp is only a problem intervention (mind/problems.rs:81); no resolve_ask_for_help, interactions.rs or regard store |
+| #583 | high | none | systems/society.rs judge_newcomers (:400) reads no standing or regard; no exile-return path found |
+| #1811 | high | none | rules.gd:580 'Show the full decision' is ungated; rules.gd:586-650 prints scores and unnoticed percepts; choice_summary prints exact food days; no developer switch or provenance. No open PR |
 
