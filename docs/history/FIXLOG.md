@@ -70,6 +70,19 @@
   `a_field_is_not_sited_on_ground_nobody_can_reach` and
   `a_pocket_too_small_for_a_field_does_not_end_the_search` fail on the old code (the store and the
   field in the walled room, no field at all) and pass now; their open-meadow halves pass on both.
+## 2026-12-21 — Trade counts only sound food as stock (#1743, D220)
+
+- Symptom (#1743, staged at seed 433): an empty stock priced the community's meat at 1.0 and offered
+  nothing to carry; sixty fresh units two tiles from home priced it at 0.169 and offered sixty; the
+  same stack at rot 0.60 or 0.95 gave exactly the fresh result.
+- Cause: `trade::price_home` and `trade::stock_to_carry` counted every stack of the kind within
+  reach whatever its condition, and `society::take_items` loaded such stacks onto a caravan.
+- Fix: `trade::sound` (not food that has gone off, rot 0.6 and over: the midden's line) is applied
+  in the three places; spoiled food counts for nothing. Fresh stock, the distance radii and every
+  kind that is not food are as before.
+- Tests (`tests/trade.rs`): `spoiled_food_is_not_stock_to_price_or_to_carry` and
+  `a_caravan_does_not_load_spoiled_food` fail on the old code and pass now;
+  `rot_is_only_a_matter_for_food` and the fresh and distance halves pass on both.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one

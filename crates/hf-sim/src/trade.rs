@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::expedition::{Site, SiteKind};
 use crate::ids::{CommunityId, TilePos};
-use crate::items::{ItemKind, ItemPlace};
+use crate::items::{Item, ItemKind, ItemPlace};
 use crate::world::Material;
 use crate::world_state::World;
 
@@ -230,6 +230,17 @@ pub fn carried_material(w: &World, home: TilePos, kind: ItemKind) -> Material {
         .unwrap_or(Material::AIR)
 }
 
+/// Food at or past this rot has gone off, as the midden and the fouling of water count it
+/// (`systems/midden.rs`, `systems/water_quality.rs`).
+pub const GONE_OFF: f32 = 0.6;
+
+/// Whether a stack counts as stock in trade (#1743): anything but food that has gone off.
+/// Spoiled food is not stock to price against or to carry; it counts for nothing, as it does
+/// for the larder (D220).
+pub fn sound(it: &Item) -> bool {
+    !it.kind.is_food() || it.rot < GONE_OFF
+}
+
 /// How much the valley's community at `home` wants one of a kind: its worth times how short
 /// the community is of it, by what lies within reach of home and how many there are.
 pub fn price_home(w: &World, home: TilePos, people: u32, kind: ItemKind, m: Material) -> f32 {
@@ -237,7 +248,9 @@ pub fn price_home(w: &World, home: TilePos, people: u32, kind: ItemKind, m: Mate
         .items
         .iter()
         .filter(|it| {
-            it.kind == kind && matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 45)
+            it.kind == kind
+                && sound(it)
+                && matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 45)
         })
         .map(|it| it.count)
         .sum();
@@ -598,7 +611,7 @@ pub fn lost_on(w: &World, community: CommunityId, site: u32) -> usize {
 pub fn stock_to_carry(w: &World, home: TilePos) -> BTreeMap<ItemKind, u32> {
     let mut stock: BTreeMap<ItemKind, u32> = BTreeMap::new();
     for it in &w.items {
-        if it.story.is_none() && tradeable(it.kind) {
+        if it.story.is_none() && tradeable(it.kind) && sound(it) {
             if let ItemPlace::Ground(p) = it.place {
                 if p.dist(home) <= 18 {
                     *stock.entry(it.kind).or_default() += it.count;

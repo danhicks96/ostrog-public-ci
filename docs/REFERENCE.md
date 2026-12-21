@@ -3064,7 +3064,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:1660 | Strangers from {} are camped to the {dir}, {here} of them |
 | threat.rs:1664 | , told they may eat |
 | threat.rs:1666 | , and have taken {} from the stores |
-| trade.rs:590 | was lost on the road |
+| trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
 | traditions.rs:276 | learning it from another teacher |
@@ -4275,7 +4275,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:883 | trade |
 | systems/society.rs:885 | {back} {} |
 | systems/society.rs:913 | {moved} {} |
-| systems/society.rs:977 | trade |
+| systems/society.rs:978 | trade |
 | systems/spoil.rs:92 | rotted |
 | systems/spoil.rs:104 | {n} {k} |
 | systems/strain.rs:491 | hunger |
