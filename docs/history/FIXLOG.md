@@ -1,5 +1,51 @@
 # Fix log
 
+## 2026-12-17 — Keep watch and closing whole at evening hearings (OST-521, #1386)
+
+Pre-merge review and CI (run 50149606820) found three defects in the evening
+gathering and one brittle single-seed grief fixture:
+
+- **Watch abandonment (`the_watch_passes_round`, seed 7).** `Stay::KeepingWatch`
+  counts as `is_free()`, so `hearing_gather` overwrote a named watcher's pause
+  at the stores with a walk to the hearth whenever the watcher was a principal
+  or witness. `hearing_gather` now skips `Stay::KeepingWatch`, and
+  `tests/threats.rs` keeps `main`'s strict per-seed bar (at least three
+  watchers on four or more choice nights). On seed 7 all four choice nights now
+  pass to four different people (`1, 9, 5, 110`), where pulling watchers off
+  the stores had left only two (`0, 4, 4, 0`).
+- **21:00 `CLOSE` deadlock.** A case could only close in absentia with an awake
+  judge within four tiles at 21:00. With personal mornings (#1295), an
+  early-rising social leader sleeps at 20:00, re-queuing every case forever.
+  A sitting opened on an earlier evening (`first_sitting < day`) now closes at
+  21:00 on a second-evening no-show: another awake adult at the hearth closes
+  it, or the seated judge's court records the absence if nobody is awake there.
+  A judge who never opened a sitting still cannot convict or count a missed
+  evening (`an_absent_judge_cannot_convict_or_count_a_missed_evening`).
+- **Incapacitated presence.** `at_hearing` only excluded `Sleeping`, so someone
+  needing urgent care (`body.needs_care()`, whom `hearing_gather` will not call
+  out), walking out (`leaving`), or in a breakdown (`Dazed`, `Withdrawn`,
+  `Smashing`) counted as an awake judge or attendee beside the hearth. Those
+  states are now excluded, leaving a seam for #1506's `Activity::Down`.
+- **Bereaved-partner fixture (`a_bereaved_partner_is_measured`, seed 5101).**
+  The grieving survivor (`mood` -1.0) started a fight on day 2 and was hurt. On
+  `main` the 18:05 judgement pardoned them (`judge_op` +0.01) and they stayed
+  until day 11. Under OST-521 the hearing let the injured survivor rest; the
+  case sat on day 5 (`judge_op` -0.04, "to make amends"), and two more fights
+  led to exile on day 9 under the unchanged repeat-fighter rule, ending their
+  grief curve before day 10. The test now runs seeds 1-6 in scoped threads
+  (bit-identical under D55), checks the scene, first-hour grief and first look
+  in every world, requires a day-ten look in the pooled curves, and prints the
+  median figures (`main` `a1b23afb`: `grief_drop_2d` 0.800, `grief_drop_10d`
+  0.043, `grief_days` 2.90).
+
+| seed | grief_drop_2d | grief_drop_10d | grief_days |
+|---|---|---|---|
+| 1 | 0.065 | 0.096 | 0.00 |
+| 2 | 1.020 | 0.544 | 7.08 |
+| 3 | 1.036 | -0.158 | 3.79 |
+| 4 | 0.580 | -0.020 | 2.00 |
+| 5 | 0.063 | -0.010 | 0.00 |
+| 6 | 1.041 | 0.509 | 8.79 |
 ## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
 
 - Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped
@@ -1692,6 +1738,25 @@ waking loss continues. This is separate from enjoying the meal.
 A loaded world keeps the comfort people had when it was saved. Sitting
 can change comfort and later choices from the next needs update onward.
 The save format and mood formula are unchanged.
+## 2026-12-15 — Wait for the evening hearing (OST-521, #204)
+
+Under D140, a pending charge calls people to the hearth or, without
+one, the community home. From six in the evening the judge and accused
+can walk there when work and personal needs allow. The accuser and
+recorded witnesses can join when food and shelter are secure. Someone
+finishing work late gets another chance each quarter hour.
+
+The judge can rule from 18:30 through 21:00. Both people must be awake
+on the same level within four tiles. The hearing records people present
+within six. A missing judge cannot convict anyone. If the accused stays
+away through a second evening, the judge can rule at closing and the
+verdict says who did not come. That absence counts for forty days without
+creating a second grievance against the accuser's family.
+
+Old pending cases begin without a recorded sitting or witness list.
+The new walks, timing and attendance records can change subsequent choices
+and history. The verdict rules and the separate work on making amends
+are unchanged here.
 
 ## 2026-12-15 — Seeing a breakdown requires a view of it (OST-1527, #313)
 
