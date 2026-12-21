@@ -54,6 +54,21 @@
   hearth still counting), `someone_with_no_hearing_shares_the_drink_but_is_told_nothing` (with a
   hearing control that takes the custom up); all three fail on the old code.
 - Left: the wider hearth scene (#472), seats, the two-tile reach.
+## 2026-12-21 — Only those who saw a starvation learn hunger from it (#1677, D211)
+
+- Symptom (from review of #1677): one starvation death moved the Hunger belief of every living
+  member of the community by the same amount on the same tick: an awake adult two tiles off, a
+  sleeper fifty tiles away, a traveller, someone underground, a newborn; and the same when the
+  person starved alone away from home and nobody held an account of it.
+- Cause: the observer in `systems/beliefs.rs` filtered on alive and community only.
+- Fix: the same filter plus holding an account of that death (`a.accounts`, which
+  `accounts::witnessed` writes for those who saw it, with the death event's id). Fever deaths
+  and people of no community are as before: nothing.
+- Guard tests (`beliefs.rs`): `only_those_who_saw_a_starvation_learn_hunger_from_it` (a seer
+  and a member standing by learn; a sleeper and one thirty tiles off do not; fails on the old
+  code), `a_starvation_taught_nothing_to_someone_outside_the_community_or_by_another_cause`
+  (control, passes on both).
+- Left: the lesson reaching others only through talk later; no change to its strength.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
