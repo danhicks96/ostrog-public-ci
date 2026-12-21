@@ -2068,13 +2068,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | fate.rs:52 | slipped |
 | fate.rs:53 | {n} {c} |
 | fate.rs:55 | {n} of {c} |
-| fate.rs:98 | {n} left of {} |
-| fate.rs:100 | {n} left of {} |
-| fate.rs:102 | almost nothing left to eat |
-| fate.rs:104 | little in store |
-| fate.rs:106 | fed and holding |
-| fate.rs:129 | #last |
-| fate.rs:130 | #last |
+| fate.rs:102 | {n} left of {} |
+| fate.rs:104 | {n} left of {} |
+| fate.rs:106 | almost nothing left to eat |
+| fate.rs:108 | little in store |
+| fate.rs:110 | fed and holding |
+| fate.rs:133 | #last |
+| fate.rs:134 | #last |
 | feuds.rs:205 | to make amends |
 | feuds.rs:212 | a reckoning: each side has made amends to the other |
 | feuds.rs:234 | settled by the judgement of |
