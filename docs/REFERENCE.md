@@ -2218,15 +2218,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:797 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
-| left_sites.rs:262 | their own fear |
-| left_sites.rs:271 | the graves there |
-| left_sites.rs:279 | the burned timbers |
-| left_sites.rs:283 | the {dir} |
-| left_sites.rs:284 | a worn path leading out |
-| left_sites.rs:287 | nothing left to read |
-| left_sites.rs:380 | food |
-| left_sites.rs:389 | took {take} {label} for the road |
-| left_sites.rs:390 | the stores were theirs to carry |
+| left_sites.rs:268 | their own fear |
+| left_sites.rs:277 | the graves there |
+| left_sites.rs:285 | the burned timbers |
+| left_sites.rs:289 | the {dir} |
+| left_sites.rs:290 | a worn path leading out |
+| left_sites.rs:293 | nothing left to read |
+| left_sites.rs:386 | food |
+| left_sites.rs:395 | took {take} {label} for the road |
+| left_sites.rs:396 | the stores were theirs to carry |
 | legend.rs:112 | {:?} of year {} |
 | legend.rs:122 | iron tool |
 | legend.rs:123 | copper tool |
