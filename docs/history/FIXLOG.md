@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-21 — A goat of a dissolved settlement is let go and can starve (#1750, D224)
+
+- Symptom (#1750, staged no-browse fixture at seed 2851): a wild goat with an expired fed clock died
+  on the first eligible daily pass; an otherwise identical kept goat survived 100 days with no
+  feed, even with both owners dead and the community dissolved.
+- Cause: `ecology::starving` returns for any kept animal, and `livestock::graze` cleared ownership
+  only when the community record was absent, not when it survived as dissolved.
+- Fix: `graze` lets the goat go (not kept, hunger clock set to now) when its community is absent or
+  dissolved; a goat of a standing settlement is unchanged.
+- Test (`tests/livestock.rs`): `a_goat_of_a_dissolved_settlement_goes_wild_and_can_starve` fails on
+  the old code (still kept) and passes now; its standing-settlement control passes on both.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
