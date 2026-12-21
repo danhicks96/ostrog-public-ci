@@ -2,15 +2,15 @@
 
 ## Summary
 
-- Progress: pri:high 72 of 72, pri:med 39 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
+- Progress: pri:high 72 of 72, pri:med 78 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
 - Report only: no labels, comments or closing.
 - Spot-checked by a second read: #298 and #388 (fix code present, fix commits on main; tests not run). Other calls are a single read.
-- Looks done on main (8): #62 [medium], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high].
+- Looks done on main (12): #62 [medium], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high], #398 [high], #412 [high], #422 [high], #441 [high].
 - Duplicates (0): none so far.
 - Restated by an epic (0): none so far.
 - Made obsolete by a decision (0): none so far.
-- Partly done (33): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #402 [high], #407 [medium], #440 [high], #448 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
-- Still open: 70. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
+- Partly done (40): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #396 [high], #402 [high], #407 [medium], #414 [high], #416 [high], #425 [high], #428 [medium], #429 [high], #440 [high], #448 [medium], #449 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
+- Still open: 98. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
 
 ## pri:high: findings other than plain open
 
@@ -300,6 +300,68 @@
 - Evidence: crates/hf-sim/src/mind/thoughts.rs routine() :221, held_since :357, habituation :394-410; tests/mood.rs:605 a_good_meal_every_day_wears_off and :640 the_first_bed_after_rough_nights_feels_good; c9f9d747; FIXLOG 2026-12-08 records before/after thoughts term (-0.001 to -0.124, seeds 1-8).
 - Remaining: Balance follow-up is #248.
 
+### #396 [OST-255] On raid days people wander off almost as much as on calm days: fear and awe never pull them anywhere
+
+- **partly** [high]. Epic: none. Related: #398, #400, #290. Open PR: none.
+- Evidence: Only the census slice landed (examples/fear_census.rs, table on 8 seeds in comment). feelings.rs:56 about is still Option<AgentId> (no place subject); crates/hf-sim/src/systems/decide.rs lean only Wander 1-0.3fear, Study +0.4awe; Goal::Revisit is the old-camp aim, not awe.
+- Remaining: Place subjects (OST-220), fear pull home/company/shelter, place_multiplier, awe revisit, OST-257, two scenario tests, raid-day metric.
+
+### #398 [OST-256] No census measures how far people stray from home on raid days
+
+- **done** [high]. Epic: #396. Related: none. Open PR: none.
+- Evidence: crates/hf-sim/examples/fear_census.rs:1-90 (threat vs other days, distance, wandering, alone); tests/pipeline.rs:93 fear_census_runs; 5a3c1aff; 8 seeds x 300 days table posted as a comment on OST-255 (#396).
+
+### #412 [OST-262] An early riser cannot get up before 06:00: the wake rule uses one clock for all
+
+- **done** [high]. Epic: #406. Related: #416, #425. Open PR: none.
+- Evidence: time.rs:105 rest_time_for; agents.rs:531 rest_time_at used by act.rs ~:518 wake rule; tests/night_sleep.rs:429 early_riser_is_up_before_the_rest; train 7 (#1641, 217a612f); D174 accepted by D190. The successor row is D174.
+
+### #414 [OST-866] Nobody can tell without watching footage how many people in a glance are visibly busy
+
+- **partly** [high]. Epic: none. Related: #14, #77. Open PR: none.
+- Evidence: Done: READABLE (view/alive.rs:221, OST-867), soak director (OST-868, hf-cli main.rs ~:1831), observe_glance with glance_eventful (alive.rs:1295, OST-161). No glance_readable/glance_standing keys (FIXLOG 2026-11-24 says they come later).
+- Remaining: Classify people in the director's frame: glance_readable, glance_standing, and include in OST-154 baseline.
+
+### #416 [OST-263] A late sitter still leaves the hearth at 21:00 and lies down with everyone else
+
+- **partly** [high]. Epic: #406. Related: #412. Open PR: none.
+- Evidence: choose and secured use the sleeper's own night (crates/hf-sim/src/systems/decide.rs:2247-2251; 7d85b960). Hearth still gated by HEARTH_HOURS 18..21 (crates/hf-sim/src/systems/decide.rs:3850; culture.rs:52); no late_sitter_stays_at_the_hearth test.
+- Remaining: Extend the hearth hours by a positive offset and add the test.
+
+### #422 [OST-265] Nobody is ever described as an early riser or one who keeps late
+
+- **done** [high]. Epic: #406. Related: none. Open PR: none.
+- Evidence: mind/dispositions.rs:132-143 adds 'early riser'/'keeps late' at \|offset\|>=1 with salience \|offset\|/2, sorted and truncated to 5; tests/dispositions.rs:242 rhythm_shows_as_a_surface_trait; bdb9ed44.
+
+### #425 [OST-266] The written rules still say everyone rests at one rate and sleeps until 06:00, though people now have their own rhythms
+
+- **partly** [high]. Epic: #406. Related: #416, #419. Open PR: none.
+- Evidence: docs/TIME.md Rest row already states the personal -2..+1.5 h window; D174 (accepted via D190) supersedes D73's 06:00. No tuning table, per-person need still unused (#419).
+- Remaining: night_awake run on seeds 1-8, tune offset/need ranges, TIME.md 6.5-9 h, FIXLOG; waits on #416, #419.
+
+### #428 [OST-534] Wading a cold ford is nothing to anyone, child or grown
+
+- **partly** [medium]. Epic: none. Related: #431. Open PR: none.
+- Evidence: underfoot_liking (mind/dispositions.rs:47), WadedCold/SplashedThrough (mind/thoughts.rs), systems/movement.rs:116-124, tests/feelings.rs:832, FIXLOG 2026-12-15, #1428. No traits_shown before/after or share-of-waders figures found; examples/crossing_census.rs counts no thoughts; BACKLOG still 'In review'.
+- Remaining: Only the measurement: traits_shown before/after and share of waders holding each thought.
+
+### #429 [OST-267] People spend 1% of their hours working and 1% talking, and nobody knows which of four causes it is
+
+- **partly** [high]. Epic: none. Related: #434, #402. Open PR: #1793.
+- Evidence: Slices done: OST-268 (view/day_shape, examples/day_shape/orders.rs), OST-270 and OST-271 (FIXLOG; examples/day_shape/talks.rs); day_shape #926. OST-269 census absent; talk length still fixed 6 min (crates/hf-sim/src/systems/decide.rs:1047). Dominant cause not named.
+- Remaining: OST-269 gate/winner table (#434), talk-length slice, name the dominant cause and file follow-ups.
+
+### #441 [OST-876] Nobody goes after someone carried off; kin can only wait for the captor to let them go
+
+- **done** [high]. Epic: none. Related: #143. Open PR: none.
+- Evidence: docs/DECISIONS.md:182 D188 (maintainer, accepted, 2026-12-21) records option 1 amending D47 for #441; this slice has no code. Build is tracked as OST-516 (#143).
+
+### #449 [OST-882] The weather has no memory: a dry week makes the next day no likelier to be dry
+
+- **partly** [medium]. Epic: none. Related: none. Open PR: none.
+- Evidence: docs/DECISIONS.md:186 D192 picks option A (weather is saved state) but is 'proposed' by 'issue review', not the maintainer's answer; D190 does not accept it.
+- Remaining: Maintainer acceptance of D192 and the change log entry.
+
 ## pri:med: still open
 
 | Issue | Confidence | Epic | Note |
@@ -335,4 +397,32 @@
 | #262 | high | #249 | crates/hf-godot/src/lib.rs agent_row emits a.facing unchanged; no hearth_sitters_face_the_hearth test. |
 | #268 | high | #260 | No SetAside goal or event in crates/hf-sim/src. |
 | #272 | high | none | crates/hf-sim/src/mind/leisure.rs:10-15 Pastime has only Stroll (PastimeKind::Play exists but unused); no children_play_together_near_camp in tests/childhood.rs. |
+| #367 | high | #349 | No Interaction enum, mind/interactions.rs or verb_tally anywhere in crates/*/src (grep). |
+| #368 | high | #365 | No mood_fifth or mood_behaviour_gap keys; view/alive.rs activity_table groups children/adults/disposition quartiles only, not mood; no mood example. |
+| #371 | high | #365 | crates/hf-sim/src/systems/decide.rs lean: Talk is 1+0.3joy-0.3grief-0.3shame; no term on a.mood high; spirits closure returns 1.0 (~:2856). |
+| #374 | high | #365 | Goal enum (crates/hf-sim/src/systems/decide.rs:59-104) has no Withdraw; Stay::Withdrawn is produced only by the breakdown in systems/strain.rs:920-945. |
+| #375 | high | #370 | No romance/attraction/romantic field or mind/attraction.rs, no tests/romance.rs (grep). |
+| #377 | high | #370 | No Interaction::Propose or Rebuffed; the daily matcher in systems/life.rs (~:407) still pairs. |
+| #378 | high | #365 | crates/hf-sim/src/systems/decide.rs lean/talk weighting reads neither cheerfulness nor warmth-scaled low mood; no warm_low_turns_to_a_friend test. (underfoot_liking reads cheerfulness for fords only.) |
+| #379 | high | none | No view/intent.rs, no cue_share; agent_row still 27 ints with work emote only (crates/hf-godot/src/lib.rs:259,3880-3890). The Stay split exists (mind/activity.rs:91-113) but adds no icon. |
+| #380 | high | #370 | No courtship: no romance or Propose code; daily matcher still in systems/life.rs; no tuning D row. |
+| #382 | high | #379 | view/alive.rs has standing_share/unreadable_share (~:1588) but no cue_share key. |
+| #385 | high | #379 | No crates/hf-sim/src/view/intent.rs (src/intent.rs is the unrelated tactic store); no intent_names_where_a_walk_is_going test. |
+| #387 | high | #379 | hf-godot/src/lib.rs:259 agent_row -> [i32;27]; last fields emote, mood cue, thought; no intent; no agent_row_carries_intent. |
+| #392 | high | #384 | No Goal::HaveItOut; Activity::Talking has no heated field (mind/activity.rs:32-35); systems/act.rs ~:618 quarrel_chance has no heated term. |
+| #394 | high | #384 | No OST-254 FIXLOG entry or D row for leans beyond the band; D127/D172 cite a table still to be made under OST-254. design-feelings.md §5 already records the two below/above-band arms (D127, OST-251). |
+| #395 | high | #379 | No view/intent.rs; no each_leisure_activity_has_its_own_intent test. Stay reasons exist (mind/activity.rs:91-113) so that prerequisite has landed. |
+| #400 | high | #396 | systems/feel.rs writes no MemKind::Discovery place memory (writers are crafts/expedition/learn/society/work); no a_favourite_place_outlasts_the_feeling test; feelings cannot be about a place. |
+| #419 | high | #406 | mind/needs.rs:53-54,113-116 fixed REST_HOURS_AWAKE/REST_HOURS_TO_RECOVER; need_h exists only in genetics.rs:23,282 and is never read; wake deadlines still a.traits.sleep_hours() (crates/hf-sim/src/systems/decide.rs ~:1028). |
+| #434 | high | #429 | examples/day_shape has only orders.rs and talks.rs; no gate/winner breakdown; no decision_log_carries_every_work_option test in tests/debuglog.rs. |
+| #437 | high | none | why.rs:109-116 Percept has no position, WhyTrace no path/target; hf-godot sends text only (lib.rs:2644-2665); no roll helper in rng.rs. |
+| #442 | high | #440 | No examples/missed_moments.rs; no missed_moments_census_runs in tests/pipeline.rs. |
+| #444 | high | #440 | decide.rs has no re-decision trigger on Fought (only critical need/cold interrupts ~:560-580); Fought is read only by feel.rs and strain.rs. Goal::Watch is the night watch (OST-539), not watching a fight. |
+| #452 | high | #437 | No why_sources in hf-godot or gd_test; overlay_layer.gd draws no traced-person lines. |
+| #453 | high | #437 | rng.rs has no pick/frac/roll helper; debuglog.rs writes no roll line or bare_rolls; no tools/rolls.py. |
+| #456 | high | #836 | No mind/likes.rs or Likes struct; MadeSomething only from engrave.rs:269 and strain.rs; no reconsider function or tests. |
+| #457 | high | none | person_pose still in crates/hf-godot/src/lib.rs:138; no pose_of in hf-sim view and no pose-0 key in view/alive.rs. |
+| #460 | high | #466, #836 | Activity (mind/activity.rs:9-70) has no Leisure variant; mind/leisure.rs has only Pastime::Stroll definition and tolerance. BACKLOG commit abcf64c4 claims it. |
+| #461 | high | #466, #836 | No Goal::Pastime in crates/hf-sim/src/systems/decide.rs:59-104, no purpose::LEISURE use; no stroll tests. |
+| #462 | high | #466, #836 | mind/thoughts.rs has no Restless or WellOccupied ThoughtKind (EventKind::Restless is unrelated); no test. |
 
