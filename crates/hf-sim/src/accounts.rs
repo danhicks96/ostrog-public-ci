@@ -566,9 +566,9 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
     }
 }
 
-/// The dead were buried where they lay (systems/rites.rs): a grave on that tile if it is open
-/// ground with nothing standing on it and no roof over it, else on the nearest such tile within
-/// two; none if there is none.
+/// The dead were buried where they lay (systems/rites.rs): a grave on that tile if it is dry open
+/// ground with nothing standing on it, no roof over it and no door in it, else on the nearest
+/// such tile within two; none if there is none (#1796).
 pub fn buried(w: &mut World, dead: AgentId, death: EventId, rite: EventId, by: Option<AgentId>) {
     let tick = w.meta.tick;
     let Some(d) = w.agents.iter().find(|a| a.id == dead) else {
@@ -582,8 +582,13 @@ pub fn buried(w: &mut World, dead: AgentId, death: EventId, rite: EventId, by: O
         Some(phrase) => format!("{}, {phrase}", name(w, dead)),
         None => name(w, dead),
     });
+    // Walkable is not ground to dig in: a grave is not dug in water, nor in a doorway.
     let open = |q: TilePos| {
+        let t = w.grid.get(q);
         w.grid.walkable(q)
+            && !t.is_water()
+            && !w.grid.get(q.offset(0, 0, -1)).is_water()
+            && !t.flags.has(crate::world::TileFlags::DOOR)
             && !w.roofs.contains_key(&q)
             && !w.structures.iter().any(|s| s.pos == q)
             && !w.graves.iter().any(|g| g.pos == q)

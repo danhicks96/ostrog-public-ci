@@ -1446,17 +1446,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:210 | who minded the animals |
 | accounts.rs:219 | someone |
 | accounts.rs:582 | {}, {phrase} |
-| accounts.rs:667 | someone |
-| accounts.rs:706 | someone |
-| accounts.rs:708 | saw it |
-| accounts.rs:709 | told by {} |
-| accounts.rs:710 | told |
-| accounts.rs:711 | read from a grave |
-| accounts.rs:713 | {} ({how}) |
-| accounts.rs:730 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:738 | someone |
-| accounts.rs:748 | {} and {} more |
-| accounts.rs:752 |  Said: {words} ({by}). |
+| accounts.rs:672 | someone |
+| accounts.rs:711 | someone |
+| accounts.rs:713 | saw it |
+| accounts.rs:714 | told by {} |
+| accounts.rs:715 | told |
+| accounts.rs:716 | read from a grave |
+| accounts.rs:718 | {} ({how}) |
+| accounts.rs:735 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:743 | someone |
+| accounts.rs:753 | {} and {} more |
+| accounts.rs:757 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
@@ -1657,16 +1657,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:366 | the stone that was {name} |
 | conditions.rs:367 | {name}, who touched the underworld's rock in {} |
 | conditions.rs:375 | turned to stone, since they touched the underworld's rock in {} |
-| conditions.rs:477 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
-| conditions.rs:510 | burned by the sun |
-| conditions.rs:577 | torn apart in the night |
-| conditions.rs:580 | they were gone on the night of the full moon |
-| conditions.rs:593 | a sleeper woke weak, with two small wounds |
-| conditions.rs:627 | for sleeping within the thin place's reach |
-| conditions.rs:667 | {} walking, unrested |
-| conditions.rs:668 | the stone that should not be |
-| conditions.rs:687 | they cry out in their sleep of things no one told them |
-| conditions.rs:730 | bitten in the night |
+| conditions.rs:474 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
+| conditions.rs:507 | burned by the sun |
+| conditions.rs:574 | torn apart in the night |
+| conditions.rs:577 | they were gone on the night of the full moon |
+| conditions.rs:590 | a sleeper woke weak, with two small wounds |
+| conditions.rs:624 | for sleeping within the thin place's reach |
+| conditions.rs:664 | {} walking, unrested |
+| conditions.rs:665 | the stone that should not be |
+| conditions.rs:684 | they cry out in their sleep of things no one told them |
+| conditions.rs:727 | bitten in the night |
 | cooperation.rs:86 | occupied elsewhere |
 | cooperation.rs:87 | more pressing needs |
 | cooperation.rs:88 | another promise to keep |
@@ -3711,57 +3711,57 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:359 | brought down by wolves |
 | systems/animals.rs:374 | taken by a wolf |
 | systems/animals.rs:376 | taken by a fox |
-| systems/animals.rs:627 | engulfed by {name} |
-| systems/animals.rs:695 | squeezed through |
-| systems/animals.rs:704 | climbed up |
-| systems/animals.rs:708 | climbed down |
-| systems/animals.rs:720 | squeezed through |
-| systems/animals.rs:983 | mauled by a bear |
-| systems/animals.rs:985 | torn by the beast from below |
-| systems/animals.rs:987 | bitten by the pale crawler |
-| systems/animals.rs:989 | mauled by the blind bear of the deep |
-| systems/animals.rs:992 | seized by the cave crocodile |
-| systems/animals.rs:993 | bitten by a wolf |
-| systems/animals.rs:1103 | after it went for {who} |
-| systems/animals.rs:1114 | Great |
-| systems/animals.rs:1114 | Big |
-| systems/animals.rs:1114 | Broad |
-| systems/animals.rs:1114 | Tall |
-| systems/animals.rs:1114 | Huge |
-| systems/animals.rs:1114 | Old |
-| systems/animals.rs:1117 | Grey |
-| systems/animals.rs:1117 | Black |
-| systems/animals.rs:1117 | Old |
-| systems/animals.rs:1117 | Torn |
-| systems/animals.rs:1117 | Red |
-| systems/animals.rs:1117 | Lame |
-| systems/animals.rs:1117 | Scar |
-| systems/animals.rs:1117 | Long |
-| systems/animals.rs:1117 | White |
-| systems/animals.rs:1117 | Hollow |
-| systems/animals.rs:1121 | paw |
-| systems/animals.rs:1121 | back |
-| systems/animals.rs:1121 | hide |
-| systems/animals.rs:1121 | claw |
-| systems/animals.rs:1121 | maw |
-| systems/animals.rs:1122 | paw |
-| systems/animals.rs:1122 | back |
-| systems/animals.rs:1122 | maw |
-| systems/animals.rs:1122 | claw |
-| systems/animals.rs:1123 | maw |
-| systems/animals.rs:1123 | tail |
-| systems/animals.rs:1123 | scale |
-| systems/animals.rs:1123 | jaw |
-| systems/animals.rs:1124 | jaw |
-| systems/animals.rs:1124 | fang |
-| systems/animals.rs:1124 | tooth |
-| systems/animals.rs:1124 | coat |
-| systems/animals.rs:1124 | ear |
-| systems/animals.rs:1124 | flank |
-| systems/animals.rs:1172 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1241 | old age |
-| systems/animals.rs:1262 | old age |
-| systems/animals.rs:1550 | taken by a centipede |
+| systems/animals.rs:665 | engulfed by {name} |
+| systems/animals.rs:733 | squeezed through |
+| systems/animals.rs:742 | climbed up |
+| systems/animals.rs:746 | climbed down |
+| systems/animals.rs:758 | squeezed through |
+| systems/animals.rs:1021 | mauled by a bear |
+| systems/animals.rs:1023 | torn by the beast from below |
+| systems/animals.rs:1025 | bitten by the pale crawler |
+| systems/animals.rs:1027 | mauled by the blind bear of the deep |
+| systems/animals.rs:1030 | seized by the cave crocodile |
+| systems/animals.rs:1031 | bitten by a wolf |
+| systems/animals.rs:1141 | after it went for {who} |
+| systems/animals.rs:1152 | Great |
+| systems/animals.rs:1152 | Big |
+| systems/animals.rs:1152 | Broad |
+| systems/animals.rs:1152 | Tall |
+| systems/animals.rs:1152 | Huge |
+| systems/animals.rs:1152 | Old |
+| systems/animals.rs:1155 | Grey |
+| systems/animals.rs:1155 | Black |
+| systems/animals.rs:1155 | Old |
+| systems/animals.rs:1155 | Torn |
+| systems/animals.rs:1155 | Red |
+| systems/animals.rs:1155 | Lame |
+| systems/animals.rs:1155 | Scar |
+| systems/animals.rs:1155 | Long |
+| systems/animals.rs:1155 | White |
+| systems/animals.rs:1155 | Hollow |
+| systems/animals.rs:1159 | paw |
+| systems/animals.rs:1159 | back |
+| systems/animals.rs:1159 | hide |
+| systems/animals.rs:1159 | claw |
+| systems/animals.rs:1159 | maw |
+| systems/animals.rs:1160 | paw |
+| systems/animals.rs:1160 | back |
+| systems/animals.rs:1160 | maw |
+| systems/animals.rs:1160 | claw |
+| systems/animals.rs:1161 | maw |
+| systems/animals.rs:1161 | tail |
+| systems/animals.rs:1161 | scale |
+| systems/animals.rs:1161 | jaw |
+| systems/animals.rs:1162 | jaw |
+| systems/animals.rs:1162 | fang |
+| systems/animals.rs:1162 | tooth |
+| systems/animals.rs:1162 | coat |
+| systems/animals.rs:1162 | ear |
+| systems/animals.rs:1162 | flank |
+| systems/animals.rs:1210 | a {kind} bigger than any {seen_by} had seen |
+| systems/animals.rs:1279 | old age |
+| systems/animals.rs:1300 | old age |
+| systems/animals.rs:1588 | taken by a centipede |
 | systems/arms.rs:114 | of unknown make |
 | systems/arms.rs:170 | brought down game |
 | systems/arms.rs:171 | fed its people through a winter of hunts |
