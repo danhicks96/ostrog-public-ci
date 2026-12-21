@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-21 — Sweep the dirt a settler can see (#1820)
+
+- The personal sweep option measures dirt within the settler's existing sight range
+  and line of sight, not hidden floor state elsewhere in the house.
+- Keep the cleanup trigger, scoring, normal execution and known-order path unchanged.
+- A paired room fixture distinguishes visible dirt, hidden dirt with a reachable
+  detour, and an already posted order.
+
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
