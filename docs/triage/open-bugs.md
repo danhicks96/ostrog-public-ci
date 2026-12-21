@@ -1,6 +1,6 @@
 # Open bug triage
 
-Covered 149 of 149 issues in scope. Status was checked by reading code on origin/main; nothing was built or run. No comments posted and nothing closed.
+Covered 150 of 150 issues in scope. Status was checked by reading code on origin/main; nothing was built or run. No comments posted and nothing closed.
 
 ## Duplicates (0)
 
@@ -98,11 +98,17 @@ Covered 149 of 149 issues in scope. Status was checked by reading code on origin
 
 #1857 #1834 #1783 #1732 #1731 #1695 #1682 #1681 #1676 #1675 #1667 #1657 #1655 #1649 #1643 #1642 #1640 #1638 #1634 #1632 #1630 #1623 #1622 #1619 #1618 #1617 #1613 #1612 #1611 #1607 #1606 #1605 #1604 #1603 #1602 #1452
 
-### pri:low (53)
+### pri:low (54)
 
-#1845 #1844 #1837 #1836 #1835 #1786 #1774 #1726 #1724 #1720 #1706 #1697 #1696 #1694 #1692 #1691 #1680 #1679 #1674 #1673 #1672 #1670 #1669 #1668 #1665 #1664 #1663 #1662 #1661 #1659 #1658 #1656 #1654 #1653 #1652 #1651 #1650 #1648 #1647 #1646 #1645 #1644 #1635 #1631 #1625 #1624 #1620 #1616 #1615 #1614 #1610 #1609 #1608
+#1858 #1845 #1844 #1837 #1836 #1835 #1786 #1774 #1726 #1724 #1720 #1706 #1697 #1696 #1694 #1692 #1691 #1680 #1679 #1674 #1673 #1672 #1670 #1669 #1668 #1665 #1664 #1663 #1662 #1661 #1659 #1658 #1656 #1654 #1653 #1652 #1651 #1650 #1648 #1647 #1646 #1645 #1644 #1635 #1631 #1625 #1624 #1620 #1616 #1615 #1614 #1610 #1609 #1608
 
 ## Repro notes
+
+### #1858 The soak CLI returns exit 0 after reporting SOAK FAIL
+pri:low | status: open | dup: none | related: none
+Repro: run a soak that trips a threshold (e.g. overall stall >= 1%): it prints `SOAK FAIL` and exits 0, so `tools/soak/run4.sh` cannot see the failure.
+Fault: `soak()` in crates/hf-cli/src/main.rs computes `ok`, prints the verdict, then returns `Ok(())` on both branches (read on origin/main 3cd915e). Fix: return an error / nonzero exit when `!ok`, after the diagnostics.
+The report says implementation waits for the maintainer's approval (changes how the gate signals failure).
 
 ### #1857 A blocked settlement marker hides reachable timber, canals, livestock and building sites
 pri:med | status: open | dup: none | related: #1836, #1787 (PR #1799), #1678
