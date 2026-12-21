@@ -214,7 +214,17 @@ pub fn observe(w: &mut World) {
             // Water on a fire, and it went out: fire is something you fight. Most for the one
             // who threw it, some for those who saw.
             EventKind::Doused { agent, at } => {
-                for k in near(w, *at, 8) {
+                // Those who could see it, and the one who threw the water, who needs no line
+                // to the fire they stand at (#1754).
+                let mut who = crate::mind::perception::witnesses(w, *at, 8, false);
+                who.extend(
+                    near(w, *at, 8)
+                        .into_iter()
+                        .filter(|&k| w.agents[k].id == *agent),
+                );
+                who.sort_unstable();
+                who.dedup();
+                for k in who {
                     let force = if w.agents[k].id == *agent { 0.3 } else { 0.12 };
                     w.agents[k]
                         .beliefs
@@ -223,7 +233,9 @@ pub fn observe(w: &mut World) {
             }
             // A building lost to fire: fire is something you run from.
             EventKind::Burned { at, .. } => {
-                for k in near(w, *at, 10) {
+                // Those who could see it burn (#1754), not whoever stood within ten tiles with
+                // stone between.
+                for k in crate::mind::perception::witnesses(w, *at, 10, false) {
                     w.agents[k]
                         .beliefs
                         .experience(Topic::Fire, 1.0, 0.15, src, tick);
