@@ -228,20 +228,28 @@ pub const RAID_SHARE: u32 = 20;
 
 /// Whether a band that has taken `taken` portions of food has taken a real loss (D184): at least
 /// `RAID_FLOOR` of them, and at least one part in `RAID_SHARE` of what the valley held before
-/// (what is held now, in the ground and in hands that are not the band's, and what they took).
-/// What a raid costs is read against the store; a band that took one berry cost nothing.
+/// (what is held now, on the ground of a settlement's own reach and in hands that are not the
+/// band's, and what they took). What a raid costs is read against the store; a band that took
+/// one berry cost nothing. Food lying outside every standing settlement's reach is nobody's
+/// store and does not stand in for one (#1781).
 pub fn raid_weighs(w: &World, taken: u32) -> bool {
     if taken < RAID_FLOOR {
         return false;
     }
     let band_carried = |id: AgentId| w.agents.iter().any(|a| a.id == id && a.band.is_some());
+    let reaches: Vec<crate::systems::settlement::Here> = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .map(|c| crate::systems::settlement::Here::of(w, c.id, c.home))
+        .collect();
     let held: u32 = w
         .items
         .iter()
         .filter(|it| it.kind.is_food())
         .filter(|it| match it.place {
             ItemPlace::Carried(id) | ItemPlace::Held(id) => !band_carried(id),
-            ItemPlace::Ground(_) => true,
+            ItemPlace::Ground(p) => reaches.iter().any(|h| h.holds(p)),
         })
         .map(|it| it.count)
         .sum();

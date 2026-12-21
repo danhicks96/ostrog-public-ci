@@ -1195,3 +1195,55 @@ fn a_bereaved_partner_stays_for_the_grave() {
         )
     );
 }
+
+// ---- #1781: food outside every settlement's reach is nobody's store ----
+
+mod unheld_food {
+    use super::*;
+    use hf_sim::items::ItemKind;
+
+    /// Whether a band that has taken ten portions has taken a real loss when the valley's
+    /// only settlement holds no food and `meals` lie `away` tiles east of its home.
+    fn weighs(away: i32, meals: u32, with_second_settlement_at: Option<i32>) -> bool {
+        let (mut w, _) = valley(6007);
+        w.items.retain(|it| !it.kind.is_food());
+        let home = TilePos::new(60, 60, 2);
+        if let Some(x) = with_second_settlement_at {
+            w.found_community(TilePos::new(x, 60, 2));
+        }
+        if meals > 0 {
+            w.drop_item(ItemKind::Meal, meals, home.offset(away, 0, 0));
+        }
+        hf_sim::threat::raid_weighs(&w, 10)
+    }
+
+    #[test]
+    fn an_empty_store_makes_ten_portions_a_loss() {
+        assert!(weighs(0, 0, None));
+    }
+
+    #[test]
+    fn a_pile_outside_any_settlements_reach_does_not_hide_the_loss() {
+        // 191 meals 48 tiles from home, as staged in the issue: out of reach, so not a store.
+        assert!(weighs(48, 191, None));
+    }
+
+    #[test]
+    fn the_same_food_in_reach_is_a_store_and_does_hide_it() {
+        assert!(!weighs(0, 191, None), "at home");
+        assert!(!weighs(40, 191, None), "forty tiles off");
+    }
+
+    #[test]
+    fn reach_ends_at_forty_five_tiles() {
+        assert!(!weighs(45, 191, None), "at the edge it is held");
+        assert!(weighs(46, 191, None), "a step past it is not");
+    }
+
+    #[test]
+    fn food_beside_another_standing_settlement_is_its_store() {
+        // The same pile 48 tiles from the first home but at the door of a second settlement:
+        // the valley holds it, as before.
+        assert!(!weighs(48, 191, Some(108)));
+    }
+}

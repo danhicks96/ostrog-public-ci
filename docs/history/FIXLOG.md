@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-21 — Food outside any settlement's reach no longer hides a raid's loss (#1781, D246)
+
+- Symptom (#1781, staged after train 12): with the only settlement's store empty, a raid that
+  took ten portions counted as a loss; 191 discarded meals 48 tiles from its home made it count
+  for nothing, though the settlement had no food. Meals stored at home suppressed it, as
+  expected, and distant logs and band-carried food did not.
+- Cause: `threat::raid_weighs` counted every food lot on the ground as held by the valley,
+  wherever it lay.
+- Fix: ground food counts only within a standing settlement's reach (`Here::holds`: 45 tiles of
+  its home and no nearer another's). Hands, the floor and the share are unchanged.
+- Guard tests (`moving.rs`, `unheld_food`):
+  `a_pile_outside_any_settlements_reach_does_not_hide_the_loss` and `reach_ends_at_forty_five_tiles`
+  fail on the old count; the empty-store, in-reach and second-settlement tests are controls and
+  pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
