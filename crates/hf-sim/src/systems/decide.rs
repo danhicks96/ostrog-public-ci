@@ -1803,15 +1803,17 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
         } else {
             a.beliefs.weight(Topic::Strangers, 1.0) * a.beliefs.weight(Topic::Violence, 1.0)
         };
-        // A raider out among the stores, close enough to see.
+        // A raider out among the stores, close enough to see: one in sight now, or where this
+        // person themselves remember one (see `known_agent`). Someone else's glance at the band
+        // does not put a raider's live tile in their head (#1817).
         let out = b
             .raiders
             .iter()
-            .filter_map(|(r, _)| w.agents.iter().find(|x| x.id == *r && x.alive))
-            .filter(|x| x.pos.z == me.z && x.pos.dist(me) <= 14)
-            .min_by_key(|x| x.pos.dist(me));
-        if let Some(x) = out {
-            consider(1.6 * hostile, Goal::Confront(x.id, x.pos));
+            .filter_map(|(r, _)| Some((*r, known_agent(w, a, me, *r)?)))
+            .filter(|(_, at)| at.z == me.z && at.dist(me) <= 14)
+            .min_by_key(|(_, at)| at.dist(me));
+        if let Some((id, at)) = out {
+            consider(1.6 * hostile, Goal::Confront(id, at));
         } else if b.taken > 0 && !b.welcomed && a.beliefs.lean(Topic::Violence) > 0.15 {
             // They have taken from us: someone who believes force settles it goes after one
             // they themselves know of (see `known_band_member`).
@@ -1846,16 +1848,21 @@ fn known_band_member(
 ) -> Option<(AgentId, TilePos)> {
     b.members
         .iter()
-        .filter_map(|m| {
-            let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
-            let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
-                x.pos
-            } else {
-                a.knowledge.get(Known::Agent(*m))?.pos
-            };
-            (at.dist(me) <= reach).then_some((x.id, at))
-        })
+        .filter_map(|m| Some((*m, known_agent(w, a, me, *m)?)))
+        .filter(|(_, at)| at.dist(me) <= reach)
         .min_by_key(|(_, at)| at.dist(me))
+}
+
+/// Where `a` themselves take the living person `id` to be: the tile they stand on if `a` can
+/// see it from `me`, otherwise the place `a` remembers (or was told of) them, if any. Never the
+/// live position of someone `a` cannot see (#173, #1817).
+fn known_agent(w: &World, a: &crate::agents::Agent, me: TilePos, id: AgentId) -> Option<TilePos> {
+    let x = w.agents.iter().find(|x| x.id == id && x.alive)?;
+    if crate::mind::perception::can_see(&w.grid, me, x.pos) {
+        Some(x.pos)
+    } else {
+        Some(a.knowledge.get(Known::Agent(id))?.pos)
+    }
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {

@@ -92,6 +92,24 @@
   `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
   `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
   the near-witness and dissolved-neighbour tests are controls and pass on both.
+## 2026-12-21 — A settler goes after a raider only where they know it is (#1817, D254)
+
+- Symptom (#1817, staged at seeds 2901-2905): with a camped band sighted by someone else and a raider
+  eight tiles off behind a wall, and no glimpse, memory or word of it, the settler set out for the
+  raider's exact tile. With the raider moved to another tile behind the wall, the walk followed it to
+  the new tile; with the settler remembering it twenty tiles off, the raider eight tiles away was
+  gone after all the same. A raider in plain sight, and one remembered where it stood, were gone
+  after as they should be.
+- Cause: the nearby-raider branch of `decide::consider_bands` read each raider's live position and
+  took the nearest within fourteen tiles, with no question of whether the settler knew of it.
+- Fix: the raider's tile is the one the settler can see from where they stand, else the place they
+  remember (or were told of) the raider (`known_agent`, which `known_band_member` now uses too).
+  Where nothing is known nothing is offered. The fourteen-tile and same-level limits, the weights,
+  who is alerted and the pursuit itself are unchanged.
+- Tests (`tests/raider_knowledge.rs`): `a_raider_only_someone_else_has_seen_is_not_gone_after`,
+  `moving_an_unseen_raider_does_not_move_the_settlers_target` and
+  `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
+  the in-sight and remembered-where-it-stood cases pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
