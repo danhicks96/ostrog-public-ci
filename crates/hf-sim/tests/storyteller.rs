@@ -413,7 +413,7 @@ fn guests_end_no_crisis_but_a_siege_over_does() {
     }
 }
 
-/// OST-113 (#30, D188): the same twenty people under each deity for forty daily reads. Hask holds
+/// OST-113 (#30, D205): the same twenty people under each deity for forty daily reads. Hask holds
 /// more threat points than Aun; Mirre's daily gains differ from one day to the next while Aun's
 /// are the same each day; each stays within its cap every day.
 #[test]
