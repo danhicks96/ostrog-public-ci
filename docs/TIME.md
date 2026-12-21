@@ -59,7 +59,7 @@ walker is a feel question left open for the maintainer (WP-05 5.5); D90 records 
 | Need | Rate | Meaning |
 |---|---|---|
 | Hunger | full → empty in ~6 game-hours of activity | about four meals a day, each a visible event |
-| Rest | ~16 h awake, ~8 h asleep | night is an 8-real-minute lull at 1× |
+| Rest | ~16 h awake, ~8 h asleep | Someone who sleeps at night and has a saved rhythm keeps a personal rest window shifted by −2 to +1.5 hours (morning 04:00–07:30, nightfall 20:00–23:30). Waking, going to bed, dusk shelter, and night gates on work, chores, investigations and proposals all read that window; without a rhythm they keep 06:00 and 22:00. Nocturnal people keep 08:00–18:00, and daylight is unchanged. |
 | Warmth | driven by season, shelter, fire | |
 | Safety | event-driven | |
 | Social | decays over a day | |

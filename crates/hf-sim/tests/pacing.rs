@@ -224,6 +224,61 @@ fn hask_presses_plenty_and_lets_go_of_the_broken() {
     });
 }
 
+/// Identical stores, mood and hunger. An otherwise prosperous settlement
+/// with two sick residents out of seven qualifies for neither response.
+#[test]
+fn sickness_interrupts_plenty_before_it_reaches_hardship() {
+    fn morning(w: &mut World, sick: usize) -> (u32, u32, usize) {
+        w.meta.tick += TICKS_PER_DAY;
+        for (index, a) in w
+            .agents
+            .iter_mut()
+            .filter(|a| a.alive && a.community.is_some())
+            .enumerate()
+        {
+            a.body.illness = (index < sick).then_some(hf_sim::body::Illness {
+                severity: 0.5,
+                since: w.meta.tick,
+                kind: Default::default(),
+                treated: None,
+            });
+        }
+        hf_sim::deity::step(w);
+        let pressure = w
+            .deity_answers
+            .iter()
+            .filter(|a| {
+                a.trigger == Trigger::Plenty
+                    && a.lever == Lever::Harvest
+                    && a.strength < 1.0
+                    && a.until > w.meta.tick
+            })
+            .count();
+        (w.deity_watch.plenty_days, w.deity_watch.hard_days, pressure)
+    }
+
+    let mut w = World::generate(7, hf_sim::world::gen::GenParams::small());
+    w.found_party(7);
+    w.meta.engine = Engine::Relentless;
+    w.drop_item(ItemKind::Meal, 400, w.communities[0].home);
+    assert_eq!(
+        w.agents
+            .iter()
+            .filter(|a| a.alive && a.community.is_some())
+            .count(),
+        7
+    );
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + 11;
+    assert_eq!(morning(&mut w, 0), (1, 0, 0));
+    let mut sick = w.clone();
+    assert_eq!(morning(&mut sick, 2), (0, 0, 0));
+    assert_eq!(morning(&mut w, 0), (2, 0, 0));
+    assert_eq!(morning(&mut sick, 0), (1, 0, 0));
+    assert_eq!(morning(&mut w, 0), (3, 0, 1));
+    assert_eq!(morning(&mut w, 3), (0, 1, 1));
+    assert_eq!(morning(&mut w, 3), (0, 2, 0));
+}
+
 fn troubles_run(seed: u64) -> (Vec<(Event, String)>, World) {
     let mut w = opened(seed, Engine::Steady);
     run(&mut w, 4, &mut Vec::new());
@@ -500,6 +555,83 @@ fn mirre_turns_a_neighbours_luck_in_turn() {
         2,
         "four days after an answer there is none"
     );
+}
+
+/// OST-168 (#83): a site is left alone for ten days after an answer whichever way its luck then
+/// turns, and the next answer turns from the last lean, not from the kind of trigger. Staged: the
+/// nearest inhabited site hungry until Mirre leans its harvest up; then its stores full for four
+/// days (no answer); then full until it is answered, which is the other way (down), ten or more
+/// days after the first.
+#[test]
+fn mirre_leaves_a_site_alone_for_ten_days_whichever_way_its_luck_turns() {
+    let mut w = opened(5, Engine::Whimsical);
+    run(&mut w, 4, &mut Vec::new());
+    let id = w
+        .overworld
+        .sites
+        .iter()
+        .filter(|s| s.people > 0)
+        .min_by_key(|s| (s.days, s.id))
+        .unwrap()
+        .id;
+    let answers = |w: &World| -> Vec<(u64, f32, Trigger)> {
+        let mut a: Vec<(u64, f32, Trigger)> = w
+            .deity_answers
+            .iter()
+            .filter(|a| {
+                matches!(a.trigger, Trigger::SiteHunger | Trigger::SiteFat)
+                    && a.scope == Scope::Site(id)
+                    && a.lever == Lever::Harvest
+            })
+            .map(|a| (a.from, a.strength, a.trigger))
+            .collect();
+        a.sort_by_key(|x| x.0);
+        a
+    };
+    // A day at a time, with the site hungry or full each day, until it has been answered `n`
+    // times or `limit` days have passed.
+    let stage_until = |w: &mut World, hungry: bool, n: usize, limit: u64| {
+        for _ in 0..limit {
+            let s = w.overworld.sites.iter_mut().find(|s| s.id == id).unwrap();
+            if hungry {
+                s.food = -(s.people as f32) * 4.0;
+                s.hungry_days = 3;
+            } else {
+                s.food = s.people as f32 * 40.0;
+                s.hungry_days = 0;
+            }
+            run(w, 1, &mut Vec::new());
+            if answers(w).len() >= n {
+                return;
+            }
+        }
+    };
+    stage_until(&mut w, true, 1, 12);
+    let first = answers(&w);
+    assert_eq!(first.len(), 1, "the hungry site is answered: {first:?}");
+    assert!(
+        first[0].1 > 1.0 && first[0].2 == Trigger::SiteHunger,
+        "{first:?}"
+    );
+
+    // Full stores within four days of that: the other trigger, and still no answer.
+    stage_until(&mut w, false, 2, 4);
+    assert_eq!(
+        answers(&w).len(),
+        1,
+        "a site that turned full four days after an answer is left alone"
+    );
+
+    // Full still, ten days on: answered, and down, the other way from the last lean.
+    stage_until(&mut w, false, 2, 12);
+    let both = answers(&w);
+    assert_eq!(both.len(), 2, "a full site is answered in time: {both:?}");
+    assert!(
+        both[1].1 < 1.0 && both[1].2 == Trigger::SiteFat,
+        "turned down, the other way from last time: {both:?}"
+    );
+    let gap = (both[1].0 - both[0].0) / TICKS_PER_DAY;
+    assert!(gap >= 10, "ten days or more after the first: {gap}");
 }
 
 #[test]

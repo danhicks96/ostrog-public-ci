@@ -98,6 +98,18 @@ impl Calendar {
             Self::is_night(tick)
         }
     }
+
+    /// Nocturnal people keep their daytime rest window. For those
+    /// sleeping at night, move both boundaries by the same whole ticks.
+    /// The daylight clock itself never moves (OST-262).
+    pub fn rest_time_for(tick: u64, nocturnal: bool, offset_h: f32) -> bool {
+        if nocturnal || offset_h == 0.0 {
+            return Self::rest_time(tick, nocturnal);
+        }
+        let shift = (offset_h.clamp(-2.0, 1.5) * TICKS_PER_HOUR as f32).round() as i64;
+        let local = (tick % TICKS_PER_DAY) as i64 - shift;
+        Self::is_night(local.rem_euclid(TICKS_PER_DAY as i64) as u64)
+    }
 }
 
 /// Days in the moon's cycle (P11).

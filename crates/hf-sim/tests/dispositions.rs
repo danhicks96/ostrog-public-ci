@@ -134,6 +134,71 @@ fn many_small_wounds_irritate_like_one_big_one() {
     assert!(!labels(&w, i).contains(&"irritable"), "healed");
 }
 
+/// Four 0.2 muscle cuts (pain 0.8 by `Body::pain`), none bad on its own.
+fn four_small_cuts() -> Vec<Wound> {
+    [Part::ARM_L, Part::ARM_R, Part::LEG_L, Part::LEG_R]
+        .into_iter()
+        .map(|part| wound(part, WoundKind::Cut, Tissue::Muscle, 0.2))
+        .collect()
+}
+
+/// OST-476 (#196): what weighs a person's choices is the same agreed pain as what shows, not
+/// their worst single wound. A body of four small cuts is less sociable and less warm than one
+/// with a single skin cut, though no one of the four is worse than it.
+#[test]
+fn many_small_wounds_weigh_the_choices_like_one_big_one() {
+    let (mut w, i) = person();
+    let well = w.agents[i].talk_weight();
+    w.agents[i].body.wounds = vec![wound(Part::ARM_L, WoundKind::Cut, Tissue::Skin, 0.2)];
+    let graze = w.agents[i].talk_weight();
+    w.agents[i].body.wounds = four_small_cuts();
+    assert!(w.agents[i].body.worst_wound() < 0.25);
+    let cuts = w.agents[i].talk_weight();
+    w.agents[i].body.wounds = vec![wound(Part::LEG_L, WoundKind::Break, Tissue::Bone, 0.6)];
+    let broken = w.agents[i].talk_weight();
+    assert!(
+        graze < well && cuts < graze - 0.1,
+        "a graze {graze}, four cuts {cuts}, unhurt {well}"
+    );
+    assert!(
+        (cuts - broken).abs() < 0.1,
+        "four cuts {cuts} weigh as one break {broken}"
+    );
+}
+
+/// OST-476 (#196): a healer's tending takes a third off the pain they show and weigh, while it
+/// lasts, and the health step clears it the tick it runs out: four small cuts make an
+/// irritable, less sociable person, untended; tended, they are neither.
+#[test]
+fn tending_eases_what_shows_and_what_is_weighed_until_it_runs_out() {
+    let (mut w, i) = person();
+    w.agents[i].body.wounds = four_small_cuts();
+    let untended = w.agents[i].talk_weight();
+    assert!(labels(&w, i).contains(&"irritable"), "untended");
+    let pain = w.agents[i].felt_pain();
+
+    let now = w.meta.tick;
+    w.agents[i].tended_until = now + TICKS_PER_DAY;
+    assert!((w.agents[i].felt_pain() - 0.7 * pain).abs() < 1e-5);
+    assert!(
+        !labels(&w, i).contains(&"irritable"),
+        "tended: {:?}",
+        labels(&w, i)
+    );
+    assert!(w.agents[i].talk_weight() > untended + 0.05);
+
+    // The day before it runs out, still tended; the tick it does, back to the full pain.
+    w.meta.tick = now + TICKS_PER_DAY - 1;
+    hf_sim::systems::health::step(&mut w);
+    assert!(w.agents[i].tended_until > 0);
+    assert!((w.agents[i].felt_pain() - 0.7 * pain).abs() < 1e-5);
+    w.meta.tick = now + TICKS_PER_DAY;
+    hf_sim::systems::health::step(&mut w);
+    assert_eq!(w.agents[i].tended_until, 0);
+    assert!((w.agents[i].felt_pain() - pain).abs() < 1e-5);
+    assert!(labels(&w, i).contains(&"irritable"), "tending over");
+}
+
 #[test]
 fn relevant_axes_change_choice_weights_and_unrelated_axes_do_not() {
     let (mut w, i) = person();

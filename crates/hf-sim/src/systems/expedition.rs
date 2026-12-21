@@ -267,7 +267,7 @@ fn forming(w: &mut World) {
                 w.reservations.release_all(*m);
                 for it in w.items.iter_mut() {
                     if it.place == ItemPlace::Carried(*m) {
-                        it.place = ItemPlace::Ground(depart);
+                        crate::legend::lay_down(it, depart, tick);
                     }
                 }
                 let mut a: Agent = w.agents.remove(i);

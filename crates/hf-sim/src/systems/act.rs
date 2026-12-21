@@ -514,15 +514,15 @@ pub fn step(w: &mut World) {
                         continue;
                     }
                 }
-                let night =
-                    crate::time::Calendar::rest_time(tick, w.agents[i].species_def().nocturnal());
+                let a = &w.agents[i];
+                let night = a.rest_time_at(tick);
                 let rested = w.agents[i].needs.rest >= 0.99;
                 let slept = w.agents[i].activity_ticks as u64;
                 // Nobody gets up in the dark for nothing (#587, rule 7, FIXLOG 2026-11-02):
                 // before this a rested sleeper rose after eight hours whatever the hour, so
                 // one who lay down tired at 19:00 was up at 03:00 to loiter and eat in the
                 // dark, tired again by 19:00 the next day, and the day stayed three hours
-                // off the clock. At night they stay abed until it ends, unless real hunger or
+                // off the clock. They stay abed until their own night ends, unless hunger or
                 // thirst gets them up: asleep, thirst falls a quarter as fast, so a night's
                 // sleep from 20:00 leaves most people below 0.3 by 04:00, which is not yet a
                 // reason to get up in the dark.
@@ -534,7 +534,6 @@ pub fn step(w: &mut World) {
                 // for the watch. Decide then chooses a way to the post.
                 // A shower can break an exposed sleep. Recheck periodically, not
                 // every tick, and do not keep waking someone with nowhere to go.
-                let a = &w.agents[i];
                 let soaked = crate::houses::individual_plans(w)
                     && w.weather.sky.wet()
                     && a.species == crate::agents::Species::Person

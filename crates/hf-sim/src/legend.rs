@@ -354,6 +354,16 @@ pub fn fetchable(a: &crate::agents::Agent, it: &crate::items::Item) -> bool {
         }
 }
 
+/// Lay `it` on the ground at `at` (OST-387): a thing with a story notes the tick, so the haul
+/// ban on a keeper's treasure (`kept_treasure`) runs from now however it came to be set down:
+/// by its keeper leaving on a journey or a caravan, by a break, by an heir taking up another tool.
+pub fn lay_down(it: &mut crate::items::Item, at: TilePos, tick: u64) {
+    it.place = ItemPlace::Ground(at);
+    if let Some(s) = it.story.as_mut() {
+        s.set_down = tick;
+    }
+}
+
 /// When a keeper's treasure was last laid on the ground, or failing that when they took it up:
 /// the start of its haul ban.
 fn held_back_since(it: &crate::items::Item) -> u64 {
@@ -865,10 +875,7 @@ pub fn step(w: &mut World) {
                     let hp = w.agents[hi].pos;
                     let tick = w.meta.tick;
                     if let Some(it) = w.items.iter_mut().find(|it| it.id == old) {
-                        it.place = ItemPlace::Ground(hp);
-                        if let Some(s) = it.story.as_mut() {
-                            s.set_down = tick;
-                        }
+                        lay_down(it, hp, tick);
                     }
                 }
                 if let Some(s) = w

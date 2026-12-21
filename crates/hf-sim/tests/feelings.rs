@@ -816,9 +816,10 @@ fn relief_follows_the_beast_that_was_slain_not_its_namesake() {
 /// A tie goes to whoever they met first, so `kin_first` says whether that is the fellow griever.
 /// Each hour starts afresh (everyone back in place and idle, no memory of last hour's talk) so
 /// that what is counted is the choice and not what the last conversation left behind, and only
-/// hours when the mourner weighed both neighbours count. Returns those hours: the ones they chose
-/// the fellow griever and the ones they chose the other.
-fn mourner_chooses(kin_first: bool) -> (u32, u32) {
+/// hours when the mourner weighed both neighbours count. `knows` is whether the mourner was told
+/// of the death, and so knows whose child the fellow griever is. Returns those hours: the ones they
+/// chose the fellow griever and the ones they chose the other.
+fn mourner_chooses(kin_first: bool, knows: bool) -> (u32, u32) {
     use hf_sim::mind::Activity as A;
     let (mut w, p) = party(4);
     let (m, lost) = (p[0], p[3]);
@@ -832,6 +833,22 @@ fn mourner_chooses(kin_first: bool) -> (u32, u32) {
     let (kin_id, other_id, m_id) = (w.agents[kin].id, w.agents[other].id, w.agents[m].id);
     let places = [(m, 30), (kin, 24), (other, 36)];
     w.agents[lost].alive = false;
+    // The fellow griever is the dead's own child; the mourner has been told of the death only
+    // when `knows` (in talk, so they are not set to carry the news to kin: `accounts::carried`),
+    // so otherwise they hold no word of who else lost them.
+    w.agents[kin].mother = Some(dead);
+    if knows {
+        let at = w.agents[lost].pos;
+        w.agents[m].accounts.push(hf_sim::accounts::Account {
+            death: hf_sim::ids::EventId(u32::MAX),
+            of: Some(dead),
+            at,
+            said: hf_sim::accounts::Said::Sickness,
+            teller: Some(other_id),
+            how: hf_sim::accounts::How::Told,
+            heard: t,
+        });
+    }
     for (me, who) in [(m, kin_id), (m, other_id), (kin, m_id), (other, m_id)] {
         w.agents[me].relate(who, 0.3, 0.5, t);
     }
@@ -893,13 +910,14 @@ fn mourner_chooses(kin_first: bool) -> (u32, u32) {
 
 /// OST-251 (#388): grief is shared. A mourner with two neighbours they like the same sets out to
 /// talk with the one who also grieves the dead at least twice as often over twelve hours, whichever
-/// of the two they met first.
+/// of the two they met first, when they were told of the death and so know whose child that
+/// neighbour is.
 #[test]
 fn griever_seeks_one_who_also_grieves() {
     // Once with the fellow griever the first they met of the two and once the second, so a tie
     // between them cannot pass for a preference.
-    let (a1, b1) = mourner_chooses(true);
-    let (a2, b2) = mourner_chooses(false);
+    let (a1, b1) = mourner_chooses(true, true);
+    let (a2, b2) = mourner_chooses(false, true);
     eprintln!("fellow griever met first: {a1} / {b1}; met second: {a2} / {b2}");
     let (kin, other) = (a1 + a2, b1 + b2);
     assert!(
@@ -910,5 +928,26 @@ fn griever_seeks_one_who_also_grieves() {
     assert!(
         kin >= 2 * other,
         "{kin} times to the fellow griever against {other}"
+    );
+}
+
+/// The same mourner and neighbours, but the mourner never saw or was told of the death: nothing they
+/// know says the one neighbour grieves it, however much the neighbour does, so the arm is not
+/// raised and a tie goes to whoever they met first.
+#[test]
+fn a_mourner_who_knows_nothing_of_the_neighbours_grief_is_not_drawn_to_it() {
+    let (a1, b1) = mourner_chooses(true, false);
+    let (a2, b2) = mourner_chooses(false, false);
+    eprintln!("knows nothing; fellow griever met first: {a1} / {b1}; met second: {a2} / {b2}");
+    let (kin, other) = (a1 + a2, b1 + b2);
+    assert!(
+        kin + other >= 12,
+        "the mourner weighed both neighbours in only {} of 24 hours",
+        kin + other
+    );
+    assert!(
+        kin < 2 * other + 1 && other < 2 * kin + 1,
+        "{kin} times to the neighbour whose grief they know nothing of against {other}: \
+         a preference between two they like the same"
     );
 }
