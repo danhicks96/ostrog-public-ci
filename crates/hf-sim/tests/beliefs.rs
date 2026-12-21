@@ -159,3 +159,72 @@ fn ideology_is_beliefs_not_rules() {
     }
     assert!(w.agents[k].beliefs.get(Topic::Strangers).unwrap().stance > 0.0);
 }
+
+/// #1677: a starvation death teaches the hunger lesson to the community members who saw it,
+/// not to every member wherever they are and whatever they know.
+fn hunger_after(cause: &str, other_community: bool) -> (f32, f32, f32, f32) {
+    use hf_sim::ids::TilePos;
+    use hf_sim::mind::Activity;
+    use hf_sim::time::TICKS_PER_YEAR;
+    let mut w = World::opening_world(7);
+    let cid = w.communities[0].id;
+    let members: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| w.agents[i].alive && w.agents[i].species == Species::Person)
+        .take(5)
+        .collect();
+    assert_eq!(members.len(), 5, "five people for the staging");
+    for &k in &members {
+        w.agents[k].community = Some(cid);
+        w.agents[k].band = None;
+    }
+    let (dead, seer, sleeper, remote, stranger) =
+        (members[0], members[1], members[2], members[3], members[4]);
+    let at = w.agents[dead].pos;
+    for &k in &[seer, sleeper, remote, stranger] {
+        let a = &mut w.agents[k];
+        a.beliefs = Default::default();
+        a.accounts.clear();
+        a.born = -30 * TICKS_PER_YEAR as i64;
+        a.activity = Activity::Idle;
+    }
+    w.agents[seer].pos = TilePos::new(at.x + 2, at.y, at.z);
+    w.agents[sleeper].pos = TilePos::new(at.x, at.y + 2, at.z);
+    w.agents[sleeper].activity = Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + 1000,
+    };
+    w.agents[remote].pos = TilePos::new(at.x + 30, at.y + 30, at.z);
+    w.agents[stranger].pos = TilePos::new(at.x - 2, at.y, at.z);
+    if other_community {
+        w.agents[stranger].community = None;
+    }
+    let id = w.agents[dead].id;
+    hf_sim::systems::life::die(&mut w, id, cause.to_string());
+    w.last_events = w.events.drain();
+    hf_sim::systems::beliefs::observe(&mut w);
+    let lean = |k: usize| w.agents[k].beliefs.lean(Topic::Hunger);
+    (lean(seer), lean(sleeper), lean(remote), lean(stranger))
+}
+
+#[test]
+fn only_those_who_saw_a_starvation_learn_hunger_from_it() {
+    let (seer, sleeper, remote, member) = hunger_after("starvation", false);
+    assert!(seer > 0.0, "the one who saw it learns: {seer}");
+    assert_eq!(sleeper, 0.0, "a sleeper did not see it");
+    assert_eq!(remote, 0.0, "someone thirty tiles off did not see it");
+    // The fourth, awake and two tiles off with the same eyes as the first, saw it too.
+    assert!(member > 0.0, "a member standing by saw it: {member}");
+}
+
+#[test]
+fn a_starvation_taught_nothing_to_someone_outside_the_community_or_by_another_cause() {
+    let (seer, _, _, stranger) = hunger_after("starvation", true);
+    assert!(seer > 0.0, "control: the member who saw it learns");
+    assert_eq!(stranger, 0.0, "not of their community: no lesson");
+    let (seer, sleeper, remote, member) = hunger_after("fever", false);
+    assert_eq!(
+        (seer, sleeper, remote, member),
+        (0.0, 0.0, 0.0, 0.0),
+        "a fever death teaches no hunger"
+    );
+}
