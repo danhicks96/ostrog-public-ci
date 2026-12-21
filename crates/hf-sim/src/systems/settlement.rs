@@ -1427,16 +1427,12 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     None => {}
                     Some(pl) if pl.kind.is_tree() => post(w, DesignationKind::Chop, p, 4),
                     Some(pl) if pl.kind.is_weed() && pl.mature() && weed_presses(w, p) => {
-                        // A weed pressing a neighbouring crop is pulled, not sown over
-                        // (#286); on a tile being sown the weed is cleared as before.
+                        // A pressing weed is pulled even on fallow ground (#286).
                         post(w, DesignationKind::Uproot, p, 6)
                     }
                     Some(pl) if !pl.kind.is_crop() && sow => {
-                        // Clear shrubs and the like by sowing over them.
-                        let _ = pl;
-                        if post_if_due(w, DesignationKind::Sow, p, 3) {
-                            w.plants.retain(|q| q.pos != p);
-                        }
+                        // Only a worker clears the field. A later pass sees bare soil.
+                        post_for(w, DesignationKind::Sow, DesignationKind::Uproot, p, 3);
                     }
                     Some(pl) if pl.kind.is_crop() && pl.mature() => {
                         post(w, DesignationKind::Harvest, p, 5)
@@ -3951,21 +3947,29 @@ fn fallback(w: &World, cid: crate::ids::CommunityId, s: Suggestion) -> bool {
 }
 
 pub(crate) fn post(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) {
-    post_if_due(w, kind, pos, priority);
+    post_for(w, kind, kind, pos, priority);
 }
 
-fn post_if_due(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) -> bool {
+// A blocked sowing offer keeps its original deadline and need. The order
+// and Chronicle entry describe the work that can actually be done first.
+fn post_for(
+    w: &mut World,
+    offered: DesignationKind,
+    kind: DesignationKind,
+    pos: TilePos,
+    priority: u8,
+) {
     let offer = w.meta.planning_for.and_then(|cid| {
         let i = w.communities.iter().position(|c| c.id == cid)?;
         let s = w.communities[i]
             .suggestions
             .iter()
-            .find(|s| s.awaiting_adoption && s.kind == kind && s.pos == pos)?;
+            .find(|s| s.awaiting_adoption && s.kind == offered && s.pos == pos)?;
         Some((i, cid, *s))
     });
     if let Some((_, cid, s)) = offer {
         if !fallback(w, cid, s) {
-            return false;
+            return;
         }
     }
     let d = make(w, kind, pos, priority);
@@ -3989,7 +3993,6 @@ fn post_if_due(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8)
         }
     }
     w.designations.push(d);
-    true
 }
 
 /// A rectangle of flat, walkable, unoccupied ground near `near` (search outward).

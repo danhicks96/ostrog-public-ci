@@ -13,6 +13,14 @@
   `a_distant_settlements_order_for_blocks_does_not_cut_stone_here` fail on the old code (the other
   settlement's sixty-log and sixty-block orders send this one out) and pass now; their baseline,
   own-order, finished-order and plank-order assertions pass on both.
+## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
+
+A shrub stays on the plot until a worker reaches it and pulls it up.
+If a sowing offer is still waiting after six hours and food is short,
+the survival order and its Chronicle entry name the clearing job.
+An adopter or two days of food still prevent the fallback. A later
+planning pass can order sowing once the ground is clear.
+
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
