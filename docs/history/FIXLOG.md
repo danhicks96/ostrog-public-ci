@@ -92,6 +92,20 @@
   `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
   `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
   the near-witness and dissolved-neighbour tests are controls and pass on both.
+## 2026-12-21 — A resident sweeps a room only for dirt they can see (#1820, D257)
+
+- Symptom (#1820, staged at seeds 2931-2934): an orderly resident with a house of their community
+  twelve tiles off behind a wall, its floor at 0.7 of dirt that they could not see, was offered
+  "sweep the floor of the house"; at 0.0 and 0.3 of hidden dirt it was not, at 0.9 it was, so the
+  offer followed the hidden total. The room in plain view at 0.7 was offered, and at 0.2 not.
+- Cause: the personal sweep option in `decide.rs` summed the world's floor-dirt map over each house
+  plan's floor with no question of whether the resident could see any of it.
+- Fix: only the dirt on floor tiles in sight from where they stand counts toward the sweeping
+  threshold. A sweeping order posted for a room, the weight of the chore, the thirty-tile reach and
+  the dirt itself are unchanged.
+- Tests (`tests/sweep_knowledge.rs`): `dirt_in_a_room_they_cannot_see_into_offers_nothing` and
+  `a_rise_in_the_hidden_dirt_changes_nothing_for_them` fail on the old code and pass now; the
+  in-view dirty and in-view clean cases pass on both, as does `chores::a_dirty_floor_is_swept`.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
