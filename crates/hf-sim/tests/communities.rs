@@ -294,3 +294,116 @@ fn a_neighbours_queue_cannot_meet_local_needs() {
     assert_eq!(plan(w.clone(), Some(first), false), free);
     assert_eq!(plan(w, Some(second), false), [free[0], 0, 0, 0]);
 }
+
+/// An order posted by `owner` with nothing to do but want `n` of `kind` (anything else a
+/// settlement posts is left out of the picture), so only who owns the want is changed.
+fn want_of(
+    w: &mut World,
+    owner: CommunityId,
+    kind: hf_sim::items::ItemKind,
+    n: u32,
+    delivered: u32,
+    at: TilePos,
+) {
+    let mut d = hf_sim::systems::settlement::make(w, DesignationKind::Cook, at, 3);
+    d.requirements = vec![hf_sim::work::Requirement {
+        kind,
+        needed: n,
+        delivered,
+        material: hf_sim::world::Material::AIR,
+        want: None,
+        quality: 0.,
+        lots: Vec::new(),
+    }];
+    d.community = Some(owner);
+    w.designations.push(d);
+}
+
+/// #1784: another settlement's order for logs is its own to supply. The first settlement holds
+/// twenty and has trees to fell; the same sixty-log order sends it for timber when it is its
+/// own, and not when it is the other's, or finished, or wants planks.
+#[test]
+fn a_distant_settlements_order_for_logs_does_not_fell_trees_here() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    use hf_sim::plants::{Plant, PlantKind};
+    let (mut w, first, second, theirs) = split_homes();
+    let home = w.communities.iter().find(|c| c.id == first).unwrap().home;
+    w.create_item(
+        ItemKind::Log,
+        20,
+        ItemPlace::Ground(home.offset(2, 0, 0)),
+        0.5,
+        "test",
+    );
+    for y in -3..3 {
+        w.plants
+            .push(Plant::new(home.offset(6, y, 0), PlantKind::Tree, 1., 3));
+    }
+    w.meta.autoplan = true;
+    w.meta.tick += TICKS_PER_HOUR;
+    w.rebuild_caches();
+    w.ensure_nav();
+    let there = theirs.offset(3, 3, 0);
+    let chops = |owner: Option<(CommunityId, ItemKind, u32)>| {
+        let mut w = w.clone();
+        if let Some((cid, kind, delivered)) = owner {
+            want_of(&mut w, cid, kind, 60, delivered, there);
+        }
+        hf_sim::systems::settlement::step(&mut w);
+        w.designations
+            .iter()
+            .filter(|d| d.community == Some(first) && d.kind == DesignationKind::Chop)
+            .count()
+    };
+    assert_eq!(chops(None), 0, "twenty logs is enough");
+    assert!(
+        chops(Some((first, ItemKind::Log, 0))) > 0,
+        "its own order for sixty sends it for timber"
+    );
+    assert_eq!(
+        chops(Some((second, ItemKind::Log, 0))),
+        0,
+        "the other settlement's order does not"
+    );
+    assert_eq!(chops(Some((second, ItemKind::Log, 60))), 0, "finished");
+    assert_eq!(chops(Some((second, ItemKind::Plank, 0))), 0, "planks");
+}
+
+/// #1784: and the same for stone. A rock face lies near the first settlement, which has its
+/// hearth; sixty blocks wanted by itself send it to the face, wanted by the other they do not.
+#[test]
+fn a_distant_settlements_order_for_blocks_does_not_cut_stone_here() {
+    use hf_sim::items::ItemKind;
+    use hf_sim::world::{Material, Tile};
+    let (mut w, first, second, theirs) = split_homes();
+    let home = w.communities.iter().find(|c| c.id == first).unwrap().home;
+    w.grid
+        .set(home.offset(8, 0, 0), Tile::solid(Material::GRANITE));
+    w.meta.autoplan = true;
+    w.meta.tick += TICKS_PER_HOUR;
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(hf_sim::systems::settlement::nearest_rock_face(&w, home, 45).is_some());
+    let there = theirs.offset(3, 3, 0);
+    let cuts = |owner: Option<(CommunityId, u32)>| {
+        let mut w = w.clone();
+        if let Some((cid, delivered)) = owner {
+            want_of(&mut w, cid, ItemKind::StoneBlock, 60, delivered, there);
+        }
+        hf_sim::systems::settlement::step(&mut w);
+        w.designations
+            .iter()
+            .filter(|d| {
+                d.community == Some(first)
+                    && matches!(d.kind, DesignationKind::Mine | DesignationKind::DigStairs)
+            })
+            .count()
+    };
+    assert_eq!(cuts(None), 0, "no blocks wanted");
+    assert!(
+        cuts(Some((first, 0))) > 0,
+        "its own order sends it to the face"
+    );
+    assert_eq!(cuts(Some((second, 0))), 0, "the other's does not");
+    assert_eq!(cuts(Some((second, 60))), 0, "finished");
+}

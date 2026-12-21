@@ -395,3 +395,54 @@ fn sitting_on_a_stool_restores_comfort() {
     };
     assert_eq!(after(asleep.clone(), chair, 0.5), after(asleep, None, 0.5));
 }
+
+/// #1785: one hungry person with a meal at their feet at (20, 20). A seat with a table beside it
+/// two tiles east, and/or one four tiles west; with `wall`, a long granite wall between the
+/// eastern seat and the meal, so that the way round is far over the walk taken to a meal.
+/// Returns where the meal ends and the two stools' tiles.
+fn two_seats(seed: u64, near: bool, open: bool, wall: bool) -> (Option<TilePos>, TilePos, TilePos) {
+    let (mut w, i, food, _) = a_meal_and_a_table(seed, 0.4);
+    w.structures
+        .retain(|s| !matches!(s.kind, StructureKind::Table | StructureKind::Stool));
+    let (behind, beside) = (food.offset(2, 0, 0), food.offset(-4, 0, 0));
+    for (on, stool) in [(near, behind), (open, beside)] {
+        if on {
+            put_seat_piece(&mut w, StructureKind::Table, stool.offset(0, -1, 0));
+            put_seat_piece(&mut w, StructureKind::Stool, stool);
+        }
+    }
+    if wall {
+        for y in 4..=40 {
+            for z in 2..=3 {
+                w.grid.set(
+                    TilePos::new(food.x + 1, y, z),
+                    Tile::solid(Material::GRANITE),
+                );
+            }
+        }
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    (until_fed(&mut w, i), behind, beside)
+}
+
+/// The nearer seat is behind a wall, eighteen or more steps round; the other is four steps off in
+/// the open. The meal is taken at the one that can be walked to, not on the ground.
+#[test]
+fn a_seat_too_far_round_a_wall_gives_way_to_the_next_one() {
+    let (at, behind, beside) = two_seats(3141, true, true, true);
+    assert_eq!(at, Some(beside), "at the open seat, not at {behind:?}");
+}
+
+/// The controls: with only the walled seat the meal is eaten where it lay; with only the open one,
+/// or the wall gone, the nearer seat is used as before.
+#[test]
+fn the_nearest_seat_in_reach_is_still_the_one_and_a_far_one_alone_is_not() {
+    let food = TilePos::new(20, 20, 2);
+    let (at, _, _) = two_seats(3141, true, false, true);
+    assert_eq!(at, Some(food), "only a seat too far round: no table");
+    let (at, _, beside) = two_seats(3141, false, true, false);
+    assert_eq!(at, Some(beside), "only the open seat");
+    let (at, behind, _) = two_seats(3141, true, true, false);
+    assert_eq!(at, Some(behind), "the wall gone: the nearer seat");
+}
