@@ -3702,9 +3702,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1067 | food moved |
 | systems/act.rs:1088 | they had gone on |
 | systems/act.rs:1093 | food gone |
-| systems/act.rs:1324 | recognized a poisonous plant |
-| systems/act.rs:1325 | conversation declined |
-| systems/act.rs:1326 | conversation interrupted |
+| systems/act.rs:1335 | recognized a poisonous plant |
+| systems/act.rs:1336 | conversation declined |
+| systems/act.rs:1337 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
