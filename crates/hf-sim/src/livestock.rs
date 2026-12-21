@@ -18,8 +18,17 @@ fn herd(w: &World, cid: CommunityId) -> Vec<usize> {
 
 /// A kept animal's turn: back toward home if it has strayed, else a few steps about.
 pub fn graze(w: &mut World, i: usize, cid: CommunityId, r: &mut impl Rng) {
-    let Some(home) = w.communities.iter().find(|c| c.id == cid).map(|c| c.home) else {
+    // A herd belongs to a settlement that still stands (#1750): once its record is gone or it
+    // has dissolved, nobody is left to feed it, and the goat goes wild, its hunger clock
+    // starting afresh as any beast's does when it is let go.
+    let Some(home) = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid && !c.dissolved)
+        .map(|c| c.home)
+    else {
         w.agents[i].kept = None;
+        w.agents[i].fed = w.meta.tick;
         return;
     };
     let me = w.agents[i].pos;
