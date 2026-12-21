@@ -85,15 +85,19 @@ pub fn step(w: &mut World) {
             })
             .map(|a| a.id)
             .collect();
-        let n = members.len() as u32;
-        if n == 0 {
+        let local = members.len() as u32;
+        if local == 0 {
             continue;
         }
+        // Those alive and expected back from the road are still the community's people (#1714):
+        // a journey is not a loss. The captive, the lost and those gone for good are not counted,
+        // as `Overworld::on_the_road` leaves them out. The store is still shared among those here.
+        let n = local + w.overworld.on_the_road(cid).count() as u32;
         let settled = w.since_party() >= 10 * TICKS_PER_DAY;
         let c = w.communities.iter_mut().find(|c| c.id == cid).unwrap();
         let was_more = c.peak > 1;
         c.peak = c.peak.max(n);
-        let per = food as f32 / n as f32;
+        let per = food as f32 / local as f32;
         let (stage, why) = if c.peak >= 4 && n * 4 <= c.peak {
             (3, format!("{n} left of {}", c.peak))
         } else if c.peak >= 2 && n * 2 <= c.peak {
