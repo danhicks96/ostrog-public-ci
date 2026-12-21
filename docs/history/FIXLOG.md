@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-21 — A journey is not a population loss in how a community is faring (#1714, D252)
+
+- Symptom (#1714, staged at seed 3531): eight living members with a peak of eight and 200 meals, five of
+  them on a journey off the map: the evening's fate step made the community failing and put out a Major
+  "3 left of 8", though nobody had died. With the five back it was thriving again.
+- Cause: `fate::step` counted only the living who were here, against the peak.
+- Fix: the headcount adds those alive and expected back from the road (`Overworld::on_the_road`: a
+  journey of their own or a caravan still under way). The captive, the lost and the dead are not
+  counted. The store is still divided among those here, and the last-one record needs a headcount of one.
+- Tests (`tests/fate_journey.rs`): `people_on_a_journey_are_not_a_population_loss`,
+  `the_dead_do_not_come_back_with_the_travellers`, `the_store_is_still_shared_among_those_who_are_here`
+  and `the_last_one_is_not_the_last_while_the_rest_are_on_the_road` fail on the old code and pass now;
+  `an_all_present_community_stays_thriving`, `five_dead_are_still_a_population_loss` and
+  `people_off_the_map_with_no_journey_are_still_a_loss` pass on both.
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
