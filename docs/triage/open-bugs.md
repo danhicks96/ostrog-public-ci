@@ -1,6 +1,6 @@
 # Open bug triage
 
-Covered 121 of 142 issues in scope. Status was checked by reading code on origin/main; nothing was built or run. No comments posted and nothing closed.
+Covered 142 of 142 issues in scope. Status was checked by reading code on origin/main; nothing was built or run. No comments posted and nothing closed.
 
 ## Duplicates (0)
 
@@ -84,21 +84,17 @@ Covered 121 of 142 issues in scope. Status was checked by reading code on origin
 
 ## Still open, by priority
 
-### pri:high (5)
+### pri:high (7)
 
-#1660 #1599 #362 #171 #168
+#1660 #1628 #1627 #1599 #362 #171 #168
 
-### pri:med (24)
+### pri:med (35)
 
-#1834 #1783 #1732 #1731 #1695 #1682 #1681 #1676 #1675 #1667 #1657 #1655 #1649 #1643 #1642 #1640 #1638 #1607 #1606 #1605 #1604 #1603 #1602 #1452
+#1834 #1783 #1732 #1731 #1695 #1682 #1681 #1676 #1675 #1667 #1657 #1655 #1649 #1643 #1642 #1640 #1638 #1634 #1632 #1630 #1623 #1622 #1619 #1618 #1617 #1613 #1612 #1611 #1607 #1606 #1605 #1604 #1603 #1602 #1452
 
-### pri:low (45)
+### pri:low (53)
 
-#1845 #1844 #1837 #1836 #1835 #1786 #1774 #1726 #1724 #1720 #1706 #1697 #1696 #1694 #1692 #1691 #1680 #1679 #1674 #1673 #1672 #1670 #1669 #1668 #1665 #1664 #1663 #1662 #1661 #1659 #1658 #1656 #1654 #1653 #1652 #1651 #1650 #1648 #1647 #1646 #1645 #1644 #1635 #1609 #1608
-
-## Not yet triaged
-
-#1634 #1632 #1631 #1630 #1628 #1627 #1625 #1624 #1623 #1622 #1620 #1619 #1618 #1617 #1616 #1615 #1614 #1613 #1612 #1611 #1610
+#1845 #1844 #1837 #1836 #1835 #1786 #1774 #1726 #1724 #1720 #1706 #1697 #1696 #1694 #1692 #1691 #1680 #1679 #1674 #1673 #1672 #1670 #1669 #1668 #1665 #1664 #1663 #1662 #1661 #1659 #1658 #1656 #1654 #1653 #1652 #1651 #1650 #1648 #1647 #1646 #1645 #1644 #1635 #1631 #1625 #1624 #1620 #1616 #1615 #1614 #1610 #1609 #1608
 
 ## Repro notes
 
@@ -589,6 +585,132 @@ Valley 22 C, settler 6+ levels below founding datum -> lapse gives 31 C, thirst 
 pri:low | status: open | dup: none | related: #1631 #1606
 Wooden wall fire 6 levels down: dry lasts 1000 ticks and spreads; surface rain -> 200 ticks, no spread.
 `systems/hazards.rs:453` global `raining` used for spread (~516) and fuel drain (~539) with no exposure test. Comment adds `cover.rs snow_lies` treating an unroofed cavern as snowy (ground fuel 0): still present, only `roofed` is checked.
+
+### #1634 A defensive wolf kill draws divine punishment, but a person killed by a known attacker who bled out does not
+pri:med | status: open | dup: none | related: none
+Setup: defensive wolf kill vs a person who bleeds out from a known attacker. Observed: only the first counts as a killing for the deity; expected eligibility from participants, not wording.
+Fault: `deity.rs:209` matches `cause.contains("fight"/"killed"/"stranger")`; `health.rs:626` writes "bled out", `combat.rs:216-217` writes "killed by X" (form-specific endings use other words).
+Test: same death and attacker with different cause strings must give the same `last_killing`.
+
+### #1632 A weathered ruin is recorded as burned and teaches nearby settlers a false fire lesson
+pri:med | status: open | dup: none | related: none
+Setup: abandoned timber wall decays with no fire. Observed: `Burned` event, Chronicle says it burned, witnesses learn fire; expected a decay record only.
+Fault: `left_sites.rs:229-237` emits `EventKind::Burned`; `systems/beliefs.rs:235-242` teaches fire; `view/narrate.rs:1244` prints "The {what} burned." (here it reads "The a wall of the old camp, ... burned.").
+Test: force a decay fall; assert no `Burned`, fire lean unchanged.
+
+### #1631 Surface rain speeds food spoilage inside a sheltered cavern and while carried underground
+pri:low | status: open | dup: none | related: #1630, #1635
+Setup: food under a rock ceiling two levels up, or carried underground, during surface rain. Observed: 1.5x rot; expected no rain penalty.
+Fault: `systems/spoil.rs:55-71` (carried food has `p=None`, so always gets global rain); `building.rs:136-138` `roofed` looks only one level up.
+Test: fixed temperature, clear vs rain, tall-cavern and carried-underground arms.
+
+### #1630 Rain after a roof loss bypasses containers' food protection
+pri:med | status: open | dup: none | related: #1631, #1679
+Setup: grain in barrel/chest/crate/pots, roof lost, rain. Observed: spoils as fast as open meat; expected container protection to remain.
+Fault: `cascade.rs:318-340` adds flat `1/RAIN_HOURS` with no storage or food-kind check (the `kept` set exists only in `spoil.rs:24-41`), on top of ordinary spoilage.
+Test: unroofed tile with and without a barrel, 24 wet hours.
+
+### #1628 A fully rewarmed settler dies at the first zero-warmth check after going back out with an old frostbite wound
+pri:high | status: open | dup: none | related: #199
+Setup: get frostbite, rewarm fully at a hearth, go out again while the wound remains. Observed: dies at the first zero-warmth check; expected a fresh exposure window.
+Fault: `systems/hazards.rs:1351-1362` uses the age of the oldest Frostbite wound (>= 8 h) as time spent frozen.
+Test: wound aged 10 h, warmth 1.0 then 0.0 once; assert alive. Sustained cold must still kill.
+
+### #1627 A cold settler can ignore usable hearths when the nearest hearth is blocked or unlit
+pri:high | status: open | dup: none | related: #1680, #1682, #353
+Setup: cold settler knows two hearths; the nearest has its south tile walled, or is unlit. Observed: wanders or picks a dead fire; expected the nearest usable warm spot.
+Fault: `systems/decide.rs:3324-3336` takes the nearest hearth first, then checks only its south tile; no lit/condition/flood filter.
+Test: wall the near hearth's south tile; a farther clear lit hearth must be chosen.
+
+### #1625 Snow accumulates on a roof beneath a finished upper floor and collapses it indoors
+pri:low | status: open | dup: none | related: none
+Setup: low roof under a finished upper floor, snowfall. Observed: buried roof accrues snow, collapses, hurts the occupant, space reads unroofed; expected no load.
+Fault: `building.rs:241-262` `step_roofs` loads every roof record; `building.rs:136-138` `roofed` ignores a finished floor above.
+Test: stacked roof/floor/roof, 24 snow hours; lower roof stays.
+
+### #1624 Immature hazel retains harvestable nuts out of season while mature hazel sheds them
+pri:low | status: open | dup: none | related: none
+Setup: hazel with growth 0.4-0.59 in winter. Observed: keeps nuts above the harvest threshold indefinitely; expected them to fall.
+Fault: `plants.rs:733` sets fruit = growth at construction; `plants.rs:748` gates both gain and fall on growth >= 0.6; `systems/act.rs:355` checks only fruit > 0.3; `world/gen/flora.rs:176` spawns growth from 0.4.
+Test: `grow` a 0.5 hazel through 5 winter days; fruit should reach 0.
+
+### #1623 A nearby saltwater shore suppresses the freshwater well proposal
+pri:med | status: open | dup: none | related: #1676, #1622
+Setup: salt body within 12 tiles, no fresh water. Observed: no well proposed; expected a well.
+Fault: `wells.rs:55-85` `reachable_water_within` has no quality filter; used at `systems/projects.rs:1177`. The issue's and comment's citations are stale: the planner now has its own helper (its only caller), so filtering there leaves `moving.rs:162,264` and `water.rs:510` (`water_within`) unchanged.
+Test: salt at 6 plus fresh at 20 must still propose a well.
+
+### #1622 An irrigation ditch keeps watering crops after its source stream dries
+pri:med | status: open | dup: none | related: #1676 (same function; consider fixing together), #1136
+Setup: ditch from a shallow stream, then drought dries the stream. Observed: field stays watered and gets drought relief; expected none until the source returns.
+Fault: `channels.rs:66-72` `waters` reads only cut tiles; `systems/plants.rs:265-269` accepts it.
+Test: dry the source tiles; `watered` false, then true again on refill.
+
+### #1620 A neighboring settlement's carvings can block a village that has never carved anything
+pri:low | status: open | dup: none | related: #1774
+Setup: one own stone house, three neighbour engravings about 22 tiles away. Observed: never carves; a recent neighbour carving also starts the 5-day cooldown.
+Fault: `systems/projects.rs:263-271` counts every engraving within 45 of home; `Engraving` (`engrave.rs:17-34`) stores no community.
+Test: neighbour engravings must not change the own quota (attribution needs save compatibility).
+
+### #1619 The Chronicle blames a fever on hunger in another settlement, and a fall on a fire far away
+pri:med | status: open | dup: none | related: none
+Setup: hunger in settlement A, fever in fed settlement B; or a distant fire plus fall wounds. Observed: Chronicle says hunger caused the fever / fire caught people; expected no false cause.
+Fault: `arcs.rs:169-208` pools all communities and any fire; `arcs.rs:212-226` picks a cause from co-occurring trouble kinds only.
+Test: two-community fixture; `because` must be None.
+
+### #1618 An unreachable cliff pond prevents the settlement from ordering fishing at a reachable pond
+pri:med | status: open | dup: none | related: #1612, #1616
+Setup: near pond on an unreachable plateau, farther reachable pond. Observed: the single Fish order sits at the cliff pond; expected it at the reachable bank.
+Fault: `fish.rs:104-130` `surface_spot_where` checks the bank is walkable but not `nav.reach` (`cave_spot` does, `fish.rs:70-73`); `systems/settlement.rs:1511-1530` allows one open order. The order now goes through `open_spot` (same helper), so the cave fallback is shadowed too.
+Test: both ponds; order lands on the reachable one.
+
+### #1617 A distant settlement's palisade makes an unwalled settlement's siege end with "the wall held"
+pri:med | status: open | dup: none | related: #1603, #1613
+Setup: unwalled town besieged 3 days; a distant community has a closed palisade. Observed: siege lifts with "the wall held"; expected the host to stay.
+Fault: `siege.rs:357-364` `lifts` asks whether any live community has a closed palisade. Per the issue comment, use the attacked community (`threat.rs:511` `home()`), not nearest-to-camp (`siege.rs:320`); `siege.rs:199-211` battering also crosses owners.
+Test: three communities, only an unrelated one walled.
+
+### #1616 Fishing in a cave pool depletes an isolated surface lake above it
+pri:low | status: open | dup: none | related: #1612, #1618
+Setup: cave pool and surface lake in one 16x16 square. Observed: fishing one depletes the other; a connected pond across x=32 has two stocks.
+Fault: `fish.rs:18-20` key is (x/16, y/16). Adding z is not enough (see issue comment): needs connected-water identity plus save migration for `w.fish`.
+Test: two disconnected same-level ponds in one square.
+
+### #1615 The initial aquifer strike floods sealed chambers through solid rock
+pri:low | status: open | dup: none | related: #1614, #1724
+Setup: mine into wet rock near a sealed pocket behind 2 solid tiles. Observed: pocket floods; expected only connected space.
+Fault: `aquifer.rs:140-157` fills every open below-ground tile in a 7x7x2 box, with no connectivity check.
+Test: connected tunnel, sealed chamber, distant control.
+
+### #1614 Water from an aquifer strike stops after a few tiles and never reaches the rest of a connected dry tunnel
+pri:low | status: open | dup: none | related: #1615 (same function; fix together)
+Setup: 12-tile dry tunnel off a wet-rock cut; strike then hourly flow. Observed: only the box floods and the seep (24) is dropped on the first step; expected water to advance.
+Fault: `aquifer.rs:160` queues the seep at the cut, whose neighbours are already wet; `aquifer.rs:368-388` drops any seep with no dry neighbour despite the "it stands" comment.
+Test: mined event then 48 flow steps; far tiles wet.
+
+### #1613 Siege rout credits defenders for losses caused by thirst
+pri:med | status: open | dup: none | related: #1599, #1603, #1116
+Setup: band loses half to thirst or fever. Observed: "lost their nerve after N were hurt", grudge +1 (can trigger a later host), host site gets a beaten entry; expected no combat credit.
+Fault: `threat.rs:900-904` counts any missing member as lost; `threat.rs:1532-1554` `rout` aggrieves and credits on that count; `threat.rs:972-975` DrivenOff likewise; text at `view/narrate.rs:1273`. The comment's non-host fever case follows from the same code.
+Test: kill members by fever only; grudge and `beaten` unchanged.
+
+### #1612 A queued fishing order can produce a catch after its water disappears
+pri:med | status: open | dup: none | related: #1618, #1616
+Setup: Fish order posted on water that then drains. Observed: still planned and completes on dry ground; on a cold tile can roll a drowning. Expected cancel.
+Fault: stale sweep `systems/settlement.rs:66-102` has no Fish case; `work/planner.rs:685-700` checks bank reach only; `systems/work.rs:2578` -> `fish.rs:141` `caught` has no water check.
+Test: drain before admission, and between admission and catch.
+
+### #1611 Finishing a sow order turns sand, peat, stone, or ore into ordinary soil
+pri:med | status: open | dup: none | related: #433, #1674
+Setup: complete a Sow order over sand/peat/granite/ore. Observed: the tile below becomes SOIL; expected material kept, rock refused.
+Fault: `systems/work.rs:2070-2075` sets `Material::SOIL` on any solid tile below (a seed is now required and consumed first).
+Test: sow over sand and iron ore with a carried seed; material unchanged or order rejected.
+
+### #1610 Off-map barter hands over a unit of goods for next to nothing, but only when the settlements are paired one way round
+pri:low | status: open | dup: none | related: none
+Setup: `trade::between_sites`, 1 leather (worth 12) vs grain at 0.1 with only 2 wanted. Observed: the whole unit goes for 2 sheaves in one list order, no trade when reversed.
+Fault: `trade.rs:363-368`: `round(back*pb/pa)` can be 0 but `.clamp(1, na)` forces 1; roles follow list order (`trade.rs:334-336`).
+Test: same pair in both orders; no exchange when payment is below one unit.
 
 ### #1609 [OST-1587] Kept animals and wildlife get no early escape from rising floods
 pri:low | status: open | dup: none | related: #1607, #1608, #154
