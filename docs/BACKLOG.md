@@ -308,7 +308,7 @@ Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Sta
 
 ### OST-1547 · Deliver the actual carried lot to a site that can accept it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** None
 
 Part of [#1333](https://github.com/danhicks96/ostrog-public-ci/issues/1333). Staged seed 1333, tick 9626 at `1bdf48c9`. A carpenter brought oak item 1 to a bench at (36,31,2). DropAt took pine item 0 already in hand and left the oak with the worker. Requiring oak prevented the transfer but still recorded a haul to a stockpile. In separate staged runs a full requirement recorded a haul, moving the order ten tiles away still consumed the log and a worker one floor down still delivered it. The inventory balanced and the same outcomes survived a snapshot before the drop.
 
