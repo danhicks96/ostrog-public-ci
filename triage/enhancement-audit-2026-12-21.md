@@ -2,15 +2,15 @@
 
 ## Summary
 
-- Progress: pri:high 72 of 72, pri:med 0 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
+- Progress: pri:high 72 of 72, pri:med 39 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
 - Report only: no labels, comments or closing.
 - Spot-checked by a second read: #298 and #388 (fix code present, fix commits on main; tests not run). Other calls are a single read.
-- Looks done on main (3): #62 [medium], #298 [high], #388 [high].
+- Looks done on main (8): #62 [medium], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high].
 - Duplicates (0): none so far.
 - Restated by an epic (0): none so far.
 - Made obsolete by a decision (0): none so far.
-- Partly done (30): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #207 [high], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #402 [high], #407 [medium], #440 [high], #448 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
-- Still open: 39. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
+- Partly done (33): #27 [high], #39 [high], #48 [medium], #58 [high], #69 [medium], #79 [high], #80 [high], #86 [high], #98 [high], #149 [high], #154 [high], #159 [high], #187 [medium], #207 [high], #225 [high], #240 [medium], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #402 [high], #407 [medium], #440 [high], #448 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
+- Still open: 70. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
 
 ## pri:high: findings other than plain open
 
@@ -252,4 +252,87 @@
 | #578 | high | none | No house_owners field and no claims.rs anywhere in crates/hf-sim; Inherited is used for items only (legend.rs). The prerequisite ownership list is not on main. |
 | #984 | high | none | docs/BACKLOG.md:3929-3933 (OST-544) still says 'Unchanged or lower on seeds 1-4' is not met and tracks it here; no newer per-seed measurement or restated criterion in BACKLOG, DECISIONS or docs/history; issue has no comments. |
 | #985 | high | none | docs/BACKLOG.md:3951-3957 (OST-547) still says 'neither worse' is not established and tracks it here; no newer measurement or owner restatement in BACKLOG, DECISIONS (D103 is the mechanism only) or docs/history; issue has no comments. |
+
+## pri:med: findings other than plain open
+
+### #187 [OST-469] People stand about in the rain until they are cold enough to need a fire
+
+- **partly** [medium]. Epic: #185. Related: none. Open PR: none.
+- Evidence: Generic cover-seeking exists: crates/hf-sim/src/systems/decide.rs:3238-3255 sends a wet, exposed person to nearby_cover (decide.rs:2201) as Goal::Warm, under policy-v5 worlds (houses.rs:584). No rain_liking anywhere, so no personality split.
+- Remaining: Rain block weighted by rain_liking (OST-468), named test weather_events.rs::those_who_mind_the_rain_go_under_a_roof, census check. Maintainer may want to retitle: the headline complaint is partly answered.
+
+### #196 [OST-476] Someone covered in small wounds is no shorter-tempered than someone with a single scratch
+
+- **done** [high]. Epic: none. Related: none. Open PR: none.
+- Evidence: crates/hf-sim/src/mind/dispositions.rs:157-182 felt_pain reads Body::pain_tended in expressed and surface_traits; crates/hf-sim/src/body.rs:421-435; tests/dispositions.rs:106 many_small_wounds_irritate_like_one_big_one; 9d6c7835; D177; FIXLOG 2026-12-20. The comment's ask to count departures/deaths is in qa_1026.rs (229d919c).
+- Remaining: Only the comment's optional multi-seed first-week retention comparison was not found recorded.
+
+### #210 [OST-486] A person's strongest thought is never shown: not over their head and not in the inspect panel
+
+- **done** [high]. Epic: #207. Related: #214. Open PR: none.
+- Evidence: crates/hf-godot/src/lib.rs agent_row appends thought_cue (field 26, \|weight\|>=0.25, doc at :3886); test agent_row_carries_strongest_thought :4958; godot/scripts/world_view.gd:9 AGENT_STRIDE 27; main.gd:2858 shows thoughts in inspect; 6742d0e9 (PR #1438).
+
+### #213 [OST-488] From any distance the colony is a crowd of identical figures: nothing under them shows how they feel
+
+- **done** [high]. Epic: #207. Related: none. Open PR: none.
+- Evidence: godot/scripts/render/entity_layer.gd:225-241 mood mark with 4 colours and band-5 pulse; persist.gd:18 mood_cues; main.gd:4021-4024 checkbox; tools/gd_test.gd:363 test_mood_pip_colour_by_band (covers hide); ca270495 (PR #1441); FIXLOG 2026-12-15. The 1x shot was not checked.
+
+### #225 [OST-496] Curious people wander and sociable people talk, but six of eight dispositions change nothing a watcher sees
+
+- **partly** [high]. Epic: none. Related: #224, #14. Open PR: none.
+- Evidence: OST-497 answered (docs/history/FIXLOG.md 2026-12-07, examples/work_supply.rs: cause is decision, not supply); read map in docs/design-dispositions.md:74-165. But no traits_shown or mood_behaviour_gap anywhere in crates/, although that slice is ticked.
+- Remaining: traits_shown and mood_behaviour_gap keys, baseline reporting them per seed/deity (#14); tick the OST-497 slice.
+
+### #240 [OST-525] Six people put on new clothes at 05:00 at six places, one of them two levels down: walk to the set and put it on where it lies
+
+- **partly** [medium]. Epic: none. Related: none. Open PR: none.
+- Evidence: Behaviour is on main: crates/hf-sim/src/systems/life.rs:39-200 posts TakeUp and dresses at the set; tests/legend.rs:1132 new_clothes_are_put_on_where_the_set_lies; 793285ce; FIXLOG 2026-12-15. No far_hands metric exists in the code.
+- Remaining: Only the measured point far_hands['clothes']=0 on seeds 1-3 (unrecorded). Drop it and this is done.
+
+### #246 [OST-810] People in an observance ring, at a shrine, at a meeting or on high ground in a flood read 'resting a moment'
+
+- **done** [high]. Epic: #837. Related: none. Open PR: none.
+- Evidence: Stay reasons set at observances.rs:170, pilgrimage.rs:234, heresy.rs:244/268, societies.rs:117, systems/hazards.rs:953, opening.rs:327, threat.rs:869, siege.rs:29, nemesis.rs:208; Activity::Loitering is built only at decide.rs:1275; tests/activity_reasons.rs:243 an_observance_ring_reads_at_observance; 65f9bcd3 (PR #1318).
+
+### #258 [OST-210] A good meal every day feels as good on the hundredth day as on the first
+
+- **done** [high]. Epic: #179. Related: #248. Open PR: none.
+- Evidence: crates/hf-sim/src/mind/thoughts.rs routine() :221, held_since :357, habituation :394-410; tests/mood.rs:605 a_good_meal_every_day_wears_off and :640 the_first_bed_after_rough_nights_feels_good; c9f9d747; FIXLOG 2026-12-08 records before/after thoughts term (-0.001 to -0.124, seeds 1-8).
+- Remaining: Balance follow-up is #248.
+
+## pri:med: still open
+
+| Issue | Confidence | Epic | Note |
+|---|---|---|---|
+| #175 | high | none | No SawFriendSuffer anywhere in crates/hf-sim/src; crates/hf-sim/src/mind/acts.rs says nothing calls act_of yet, so perceive::apply sees no acts. |
+| #176 | high | none | crates/hf-sim/src/mind/acts.rs: act_of has no caller; perceive.rs:383 pushes only expert-cue percepts. |
+| #177 | high | none | Seen acts are not wired (crates/hf-sim/src/mind/acts.rs header), so there is nothing to measure; no ACTS_PER_LOOK in crates/hf-sim/src. |
+| #197 | high | none | No InPain/Agony in crates/hf-sim/src/mind/thoughts.rs; crates/hf-sim/src/systems/strain.rs:552 still adds Hurt on worst_wound() >= 0.3. PR #1590 not merged (FIXLOG: waits on a maintainer question about a pain). |
+| #200 | high | none | No ThoughtKind::Maimed; crates/hf-sim/src/systems/health.rs pushes LimbTaken (:709) and LimbMade (:861) with no such thought. |
+| #202 | high | none | No scarred_for_others in crates/hf-sim/src/justice.rs or anywhere. |
+| #205 | high | none | No visitors.rs, VisitorCame or Agent.visit in crates/hf-sim/src; journeys.rs only returns overworld.away members. |
+| #206 | high | none | No MarriedIn or visitor pairing; crates/hf-sim/src/systems/life.rs:374 pairing, and there are no visitors (#205). |
+| #208 | high | #167 | No HomeProud/HomePoor/home_worth; crates/hf-sim/src/systems/strain.rs:63-71 still adds FineHouse and notes it is left to OST-366. Related: SleptCramped/SleptInAFineRoom (OST-317) give some room mood. |
+| #214 | high | #207 | No THOUGHT_ICON, Rules.over_head or test_thought_bubble_priority_and_zoom under godot/ or tools/gd_test.gd. Field 26 (#210) is ready. |
+| #217 | high | none | No Amends/MakeAmends/AmendsMade in crates/hf-sim/src; justice.rs verdict still applies relate() only. |
+| #218 | medium | none | docs/reviews/ does not exist on main and no alive-rubric.md is tracked; only docs/BACKLOG.md:1925 names it. The issue's ticked slices are therefore not in this tree. |
+| #222 | high | #74 | crates/hf-sim/tests/alive_lint.rs has only the standing-about and thread-independence tests; no no_loops_no_long_silences_no_meal_only_memory. |
+| #223 | high | #167 | No Envious/envies in crates/hf-sim/src; no claims.rs. |
+| #224 | high | #225 | No personality_still_shows in crates/hf-sim/tests/alive_lint.rs; no traits_shown key in crates/hf-sim/src/view/alive.rs. |
+| #233 | high | #167 | crates/hf-sim/src/aims.rs has OwnBed and MakeFine kinds but no envy input; there is no envy state at all. |
+| #234 | high | none | No small_hours or is_night condition on Wander/Talk in crates/hf-sim/src/systems/decide.rs; no nobody_loiters_in_the_small_hours in tests/night_sleep.rs. |
+| #235 | high | none | No PlaceTaboo or place_factor in crates/hf-sim/src. |
+| #236 | high | #831 | crates/hf-sim/src/journeys.rs keeps the WHY list and the gen_bool(1.0/120.0) roll; only the alone-after-hurt branch (OST-523) is cause-led. |
+| #238 | high | #167 | No HadRound event or house-table Gather target in crates/hf-sim/src; decide.rs Gather is the hearth. |
+| #239 | high | none | No 'work they love' line or 'loves <family>' label in crates/hf-sim/src; surface labels in mind/dispositions.rs have no likes. |
+| #248 | high | #179, #1185 | No a_settled_person_is_mildly_content in tests/mood.rs; no OST-207 census or DECISIONS row for mood constants. FIXLOG OST-210 entry records median mood +0.061 and 18.9% below -0.3, unretuned. |
+| #249 | high | none | crates/hf-godot/src/lib.rs:138-190 person_pose has no Staying arm and no poses 13-16; rules.gd music_activity counts 10/11 only. Sim-side Stay reasons exist (mind/activity.rs:92). |
+| #250 | high | #242 | No rough.rs or rough::answer in crates/hf-sim/src. |
+| #252 | high | #242 | No AskedToShare or guest_of in crates/hf-sim/src. |
+| #255 | high | #242 | No TookBed or TakeBed branch in crates/hf-sim/src. |
+| #257 | high | #242 | No WalkedOut in crates/hf-sim/src; D198 (proposed) records this individual walk-out beside D30, so it is wanted. |
+| #259 | high | #249 | godot/scripts/rules.gd music_activity counts only pose 10 or 11 as together; no test_a_seated_hearth_circle_is_a_gathering. |
+| #262 | high | #249 | crates/hf-godot/src/lib.rs agent_row emits a.facing unchanged; no hearth_sitters_face_the_hearth test. |
+| #268 | high | #260 | No SetAside goal or event in crates/hf-sim/src. |
+| #272 | high | none | crates/hf-sim/src/mind/leisure.rs:10-15 Pastime has only Stroll (PastimeKind::Play exists but unused); no children_play_together_near_camp in tests/childhood.rs. |
 
