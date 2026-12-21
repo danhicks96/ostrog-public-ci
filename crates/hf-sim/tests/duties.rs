@@ -294,3 +294,109 @@ fn an_older_save_without_the_challenger_counter_loads() {
     assert_eq!(d.held, old.held);
     assert_eq!(d.challenger, None);
 }
+
+// ---- #1776: a duty's own chores are scored as its own work ----
+
+mod own_chores {
+    use super::*;
+    use hf_sim::ids::{AgentId, StructureId};
+    use hf_sim::structures::StructureKind;
+    use hf_sim::world::Material;
+
+    /// Every kind of work the tally credits to a duty (`duties::kind_of`), with the duty it
+    /// makes. A kind added to the tally without a matching keenness in `fit` shows up here.
+    fn credited() -> Vec<(DesignationKind, Role)> {
+        use DesignationKind as K;
+        let (m, s, a) = (Material::STONE_BLOCK, StructureId(0), AgentId(0));
+        vec![
+            (K::BuildWall(m), Role::Builder),
+            (K::BuildDoor, Role::Builder),
+            (K::BuildFloor(m), Role::Builder),
+            (K::BuildRoof(m), Role::Builder),
+            (K::BuildStructure(StructureKind::Bed, m), Role::Builder),
+            (K::BuildStairs(m), Role::Builder),
+            (K::ClearRoof, Role::Builder),
+            (K::Chop, Role::Builder),
+            (K::Sow, Role::Farmer),
+            (K::Harvest, Role::Farmer),
+            (K::Cook, Role::Cook),
+            (K::Mine, Role::Miner),
+            (K::DigStairs, Role::Miner),
+            (K::DigEarth, Role::Miner),
+            (K::DigChannel, Role::Miner),
+            (K::Haul, Role::Hauler),
+            (K::FuelHearth(s), Role::Hauler),
+            (K::FuelLamp(s), Role::Hauler),
+            (K::FetchWater, Role::Hauler),
+            (K::Tend(a), Role::Healer),
+            (K::TakeLimb(a), Role::Healer),
+        ]
+    }
+
+    #[test]
+    fn every_kind_of_work_that_earns_a_duty_is_keener_work_for_one_who_holds_it() {
+        for (kind, role) in credited() {
+            assert_eq!(duties::kind_of(kind), Some(role), "{kind:?} earns {role:?}");
+            assert!(
+                duties::fit(&[role], kind) > 1.0,
+                "{kind:?} is not scored as {role:?}'s own work: {}",
+                duties::fit(&[role], kind)
+            );
+        }
+    }
+
+    #[test]
+    fn the_six_chores_that_were_scored_as_strangers_work_are_now_their_specialists_own() {
+        use DesignationKind as K;
+        let s = StructureId(0);
+        for (kind, role) in [
+            (K::ClearRoof, Role::Builder),
+            (K::DigEarth, Role::Miner),
+            (K::DigChannel, Role::Miner),
+            (K::FuelHearth(s), Role::Hauler),
+            (K::FuelLamp(s), Role::Hauler),
+            (K::FetchWater, Role::Hauler),
+        ] {
+            assert_eq!(duties::fit(&[role], kind), 1.5, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn a_duty_earned_by_a_channel_water_or_a_roof_scores_that_work_as_its_own() {
+        let mut w = party(4541);
+        let p = people(&w);
+        work(&mut w, p[0], DesignationKind::DigChannel, 400);
+        work(&mut w, p[1], DesignationKind::FetchWater, 400);
+        work(&mut w, p[2], DesignationKind::ClearRoof, 400);
+        duties::daily(&mut w);
+        for (i, kind, role) in [
+            (p[0], DesignationKind::DigChannel, Role::Miner),
+            (p[1], DesignationKind::FetchWater, Role::Hauler),
+            (p[2], DesignationKind::ClearRoof, Role::Builder),
+        ] {
+            let held = &w.agents[i].duties.held;
+            assert!(held.contains(&role), "{role:?} earned: {held:?}");
+            assert!(duties::fit(held, kind) > 1.0, "{kind:?} for {held:?}");
+        }
+    }
+
+    #[test]
+    fn unrelated_work_keeps_its_penalty_and_the_untrained_are_unchanged() {
+        use DesignationKind as K;
+        // Another duty's chore, or an unlisted one, is still a stranger's work to a specialist.
+        assert_eq!(duties::fit(&[Role::Miner], K::Cook), 0.8);
+        assert_eq!(duties::fit(&[Role::Miner], K::FetchWater), 0.8);
+        assert_eq!(duties::fit(&[Role::Hauler], K::DigChannel), 0.8);
+        assert_eq!(duties::fit(&[Role::Builder], K::DigEarth), 0.8);
+        // Nobody who holds nothing is keener or less keen on anything.
+        for kind in [
+            K::ClearRoof,
+            K::DigEarth,
+            K::DigChannel,
+            K::FetchWater,
+            K::Cook,
+        ] {
+            assert_eq!(duties::fit(&[], kind), 1.0, "{kind:?}");
+        }
+    }
+}

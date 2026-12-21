@@ -1974,14 +1974,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | development.rs:87 |  / Last investment · {} |
 | development.rs:92 |  / {name} +{:.2} · {:.0}% conditioning |
 | development.rs:102 |  / {s:?} +{:.1} · {:.0}% readiness |
-| duties.rs:241 | {} ({} hours lately) |
-| duties.rs:252 | building |
-| duties.rs:253 | farming |
-| duties.rs:254 | cooking |
-| duties.rs:255 | mining |
-| duties.rs:256 | hauling |
-| duties.rs:257 | tending the hurt |
-| duties.rs:258 | foraging |
+| duties.rs:242 | {} ({} hours lately) |
+| duties.rs:253 | building |
+| duties.rs:254 | farming |
+| duties.rs:255 | cooking |
+| duties.rs:256 | mining |
+| duties.rs:257 | hauling |
+| duties.rs:258 | tending the hurt |
+| duties.rs:259 | foraging |
 | ecology.rs:96 | starved, the grazing gone |
 | ecology.rs:98 | starved, the game gone |
 | economy.rs:20 | +{cause} |
