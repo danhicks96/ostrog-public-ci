@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-21 — Another settlement's orders no longer send this one for timber or stone (#1784, D237)
+
+- Symptom (#1784, staged at `d0360a9f`): a settlement holding 20 logs placed no chops at baseline; a
+  local order short 60 logs gave four chops; the same order owned by a settlement 48 tiles away gave
+  the same four chops here. A finished foreign order and a foreign plank order gave none.
+- Cause: `wanted_logs_for_sites` (and the stone-block helper of the same shape) summed what every
+  posted site still lacked, whichever settlement owned it.
+- Fix: both sum over the asking community's own open orders; the quarry rule in `projects::lacking`
+  reads the block figure the same way.
+- Tests (`tests/communities.rs`): `a_distant_settlements_order_for_logs_does_not_fell_trees_here` and
+  `a_distant_settlements_order_for_blocks_does_not_cut_stone_here` fail on the old code (the other
+  settlement's sixty-log and sixty-block orders send this one out) and pass now; their baseline,
+  own-order, finished-order and plank-order assertions pass on both.
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in

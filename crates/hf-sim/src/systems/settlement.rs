@@ -445,7 +445,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // 3. Wood: keep a few logs on hand; fell nearby trees when short.
     let logs = count_kind(w, &here, ItemKind::Log);
     let chain = chain_needs(w, cid, &here);
-    let logs_wanted = 6 + wanted_logs_for_sites(w) + chain.logs;
+    let logs_wanted = 6 + wanted_logs_for_sites(w, cid) + chain.logs;
     let chops_open = open_orders(w, cid)
         .filter(|d| d.kind == DesignationKind::Chop)
         .count() as u32;
@@ -461,7 +461,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // Rough or dressed (C67): rough stone is dressed at a bench as the work wants it.
     let blocks =
         count_kind(w, &here, ItemKind::StoneBlock) + count_kind(w, &here, ItemKind::RoughStone);
-    let blocks_wanted = wanted_blocks_for_sites(w)
+    let blocks_wanted = wanted_blocks_for_sites(w, cid)
         + if w
             .structures
             .iter()
@@ -3751,18 +3751,19 @@ pub(crate) fn count_of(w: &World, here: &Here, kind: ItemKind, m: Material) -> u
         .sum()
 }
 
-fn wanted_logs_for_sites(w: &World) -> u32 {
-    w.designations
-        .iter()
+/// The logs this community's own open orders still want. Another settlement's order is its own
+/// to supply: it is no shortage here (#1784).
+fn wanted_logs_for_sites(w: &World, cid: crate::ids::CommunityId) -> u32 {
+    open_orders(w, cid)
         .flat_map(|d| d.missing())
         .filter(|(k, _)| *k == ItemKind::Log)
         .map(|(_, n)| n)
         .sum()
 }
 
-pub(crate) fn wanted_blocks_for_sites(w: &World) -> u32 {
-    w.designations
-        .iter()
+/// The stone blocks this community's own open orders still want (#1784).
+pub(crate) fn wanted_blocks_for_sites(w: &World, cid: crate::ids::CommunityId) -> u32 {
+    open_orders(w, cid)
         .flat_map(|d| d.missing())
         .filter(|(k, _)| *k == ItemKind::StoneBlock)
         .map(|(_, n)| n)

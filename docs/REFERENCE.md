@@ -4256,9 +4256,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:3191 | west |
 | systems/settlement.rs:3192 | south |
 | systems/settlement.rs:3193 | north |
-| systems/settlement.rs:4626 | a need for another room |
-| systems/settlement.rs:4628 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4695 | We {label}, as our first house was built. |
+| systems/settlement.rs:4627 | a need for another room |
+| systems/settlement.rs:4629 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4696 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
