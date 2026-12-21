@@ -133,3 +133,85 @@ fn an_old_saves_engravings_load_with_craft_none() {
     let e: hf_sim::engrave::Engraving = serde_json::from_str(old).expect("old shape still loads");
     assert_eq!(e.craft, None);
 }
+
+/// #1671: a death in the culture log, of a member of the carver's community, that nobody has any
+/// memory or account of. Returns the death's event id and who died.
+fn log_a_death_nobody_learned(w: &mut World) -> (hf_sim::ids::EventId, hf_sim::ids::AgentId) {
+    use hf_sim::events::EventKind;
+    let dead = w.agents[3].id;
+    let id = hf_sim::ids::EventId(900_001);
+    for a in w.agents.iter_mut() {
+        a.memories = Default::default();
+        a.accounts.clear();
+    }
+    w.culture_log.clear();
+    w.culture_log.push((
+        id,
+        10,
+        EventKind::Died {
+            agent: dead,
+            cause: "a gored throat".into(),
+        },
+    ));
+    (id, dead)
+}
+
+#[test]
+fn a_death_nobody_learned_is_not_carved_from_the_raw_log() {
+    let mut w = village(9102, 4);
+    let (id, _) = log_a_death_nobody_learned(&mut w);
+    // About the carver's own people, and weighed highest of anything in the log, yet nobody
+    // remembers it or was told: there is nothing to carve, and no cause to give.
+    assert_eq!(hf_sim::engrave::choose(&w, 0), None);
+    assert!(!hf_sim::engrave::can_carve(&w, 0));
+    // Controls: the same death, remembered by the carver, or held by them as an account.
+    let (dead, teller, here) = (w.agents[3].id, w.agents[1].id, w.agents[0].pos);
+    w.agents[0].remember(
+        10,
+        hf_sim::mind::MemKind::Hardship,
+        hf_sim::mind::Subject::Person(dead),
+        -0.6,
+        0.8,
+        Some(id),
+    );
+    let (got, _, line) = hf_sim::engrave::choose(&w, 0).expect("a remembered death is carved");
+    assert_eq!(got, id);
+    assert!(!line.is_empty());
+    w.agents[0].memories = Default::default();
+    w.agents[0].accounts.push(hf_sim::accounts::Account {
+        death: id,
+        of: Some(dead),
+        at: here,
+        said: hf_sim::accounts::Said::Other("a gored throat".into()),
+        teller: Some(teller),
+        how: hf_sim::accounts::How::Told,
+        heard: 11,
+    });
+    let (got, _, _) = hf_sim::engrave::choose(&w, 0).expect("a death one was told of is carved");
+    assert_eq!(got, id);
+}
+
+#[test]
+fn an_unlearned_death_does_not_beat_a_fight_everyone_remembers() {
+    use hf_sim::events::EventKind;
+    let mut w = village(9103, 4);
+    let (death, _) = log_a_death_nobody_learned(&mut w);
+    let fight = hf_sim::ids::EventId(900_002);
+    let (fa, fb) = (w.agents[1].id, w.agents[2].id);
+    w.culture_log
+        .push((fight, 12, EventKind::Fought { a: fa, b: fb }));
+    for k in 0..3 {
+        let other = w.agents[(k + 1) % 3].id;
+        w.agents[k].remember(
+            12,
+            hf_sim::mind::MemKind::Hardship,
+            hf_sim::mind::Subject::Person(other),
+            -0.3,
+            0.6,
+            Some(fight),
+        );
+    }
+    let (got, _, _) = hf_sim::engrave::choose(&w, 0).expect("the remembered fight is carved");
+    assert_eq!(got, fight, "the death nobody knew of is not what is carved");
+    assert_ne!(got, death);
+}

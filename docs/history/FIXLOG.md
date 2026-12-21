@@ -1,5 +1,26 @@
 # Fix log
 
+## 2026-12-21 — A carver carves only what they know of (#1671, D213)
+
+- Symptom (from review of #1671): a death of a community member, nobody alive remembering it, was
+  chosen by a carver born five years after it, and the finished engraving gave its cause verbatim;
+  it also beat a fight all three living members remembered. Take the member out of the community,
+  or empty the culture log, and it was no longer a candidate.
+- Cause: `engrave::choose` admitted any event of the culture log that was about the community
+  (`about_us`) and scored a death highest, whether or not anyone remembered it or was told of it.
+- Fix: a candidate needs a memory of it (the carver's, or a living member's), an account of the
+  death held by the carver (`a.accounts`), or the dead's own unrest. Being about the community still
+  adds a point to the score but no longer admits the event. The weights and the haunting rule
+  are as before.
+- Guard tests (`engrave.rs`): `a_death_nobody_learned_is_not_carved_from_the_raw_log` (with the
+  remembered and the told controls), `an_unlearned_death_does_not_beat_a_fight_everyone_remembers`;
+  both fail on the old code.
+- Staging repaired in four existing tests that put a bare event in the log and expected it to be
+  carved by someone who knew nothing of it: `masterworks::happen` now gives those the event
+  happened to a memory of it, and `projects::a_carving_is_proposed_by_one_who_remembers` does the
+  same for the two of the pairing. Their assertions are unchanged.
+- Left: a told account that drifted is not yet carved in the teller's words; the haunting rule when
+  its log entry ages out (#1664).
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
