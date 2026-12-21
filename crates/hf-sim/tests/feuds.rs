@@ -564,3 +564,107 @@ fn a_feud_survives_a_journey() {
     assert_eq!(w.feuds.len(), 1);
     assert_eq!(w.feuds[0].heads[w.feuds[0].side_of(a).unwrap()], a);
 }
+
+// ---- #1767: kin who are travelling when a feud begins are on their family's side ----
+
+mod travelling_kin {
+    use super::*;
+
+    /// `id` leaves on a six-day journey, moved whole out of `agents` into `overworld.away`, as
+    /// journeys.rs does.
+    fn go_away(w: &mut World, id: AgentId) {
+        let i = w.agents.iter().position(|x| x.id == id).unwrap();
+        let mut agent = w.agents.remove(i);
+        let until = w.meta.tick + 6 * TICKS_PER_DAY;
+        agent.journey = Some((until, "Greywater".to_string(), "to see it".to_string()));
+        w.overworld.away.push(agent);
+    }
+
+    fn come_back(w: &mut World, id: AgentId) {
+        let i = w.overworld.away.iter().position(|x| x.id == id).unwrap();
+        let agent = w.overworld.away.remove(i);
+        w.agents.push(agent);
+    }
+
+    /// A parent (p0) with their partner (p1) and child (p2), and the other family's head (p3).
+    /// Returns the world and the ids (parent, partner, child, rival).
+    fn families(seed: u64) -> (World, [AgentId; 4]) {
+        let (mut w, p) = meadow(seed, 6);
+        parent_of(&mut w, p[0], p[2]);
+        let (a, b) = (w.agents[p[0]].id, w.agents[p[1]].id);
+        w.agents[p[0]].partner = Some(b);
+        w.agents[p[1]].partner = Some(a);
+        let ids = [a, b, w.agents[p[2]].id, w.agents[p[3]].id];
+        (w, ids)
+    }
+
+    #[test]
+    fn kin_at_home_when_the_feud_begins_are_on_their_familys_side() {
+        let (mut w, [parent, partner, child, rival]) = families(4041);
+        hf_sim::feuds::begin(&mut w, parent, rival);
+        let f = &w.feuds[0];
+        let s = f.side_of(parent).unwrap();
+        assert_eq!(f.side_of(partner), Some(s));
+        assert_eq!(f.side_of(child), Some(s));
+        assert_eq!(f.side_of(rival), Some(1 - s));
+    }
+
+    #[test]
+    fn kin_who_are_travelling_when_the_feud_begins_are_on_their_familys_side() {
+        let (mut w, [parent, partner, child, rival]) = families(4041);
+        go_away(&mut w, partner);
+        go_away(&mut w, child);
+        hf_sim::feuds::begin(&mut w, parent, rival);
+        let f = &w.feuds[0];
+        let s = f.side_of(parent).unwrap();
+        assert_eq!(f.side_of(partner), Some(s), "the parent's partner");
+        assert_eq!(f.side_of(child), Some(s), "the parent's child");
+    }
+
+    #[test]
+    fn the_feud_goes_to_the_child_who_was_away_when_it_began_and_does_not_end_for_want_of_one() {
+        let (mut w, [parent, partner, child, rival]) = families(4041);
+        go_away(&mut w, partner);
+        go_away(&mut w, child);
+        hf_sim::feuds::begin(&mut w, parent, rival);
+        let s = w.feuds[0].side_of(parent).unwrap();
+        come_back(&mut w, partner);
+        come_back(&mut w, child);
+        let pi = w.agents.iter().position(|a| a.id == parent).unwrap();
+        w.agents[pi].alive = false;
+        w.agents[pi].death = Some("old age".into());
+        morning(&mut w, 2);
+        assert_eq!(count(&w, |k| matches!(k, EventKind::FeudEnded { .. })), 0);
+        assert_eq!(w.feuds.len(), 1, "the feud outlives the parent");
+        assert_eq!(w.feuds[0].heads[s], child, "the child takes it up");
+        assert_eq!(
+            count(&w, |k| matches!(k, EventKind::FeudInherited { .. })),
+            1
+        );
+    }
+
+    #[test]
+    fn kin_who_leave_after_it_began_stay_on_their_side_and_the_dead_are_not_on_one() {
+        let (mut w, [parent, partner, child, rival]) = families(4041);
+        // A second child of the parent, dead before it begins.
+        let gone = w
+            .agents
+            .iter()
+            .position(|a| ![parent, partner, child, rival].contains(&a.id));
+        let gone = gone.unwrap();
+        let (pi, gid) = (
+            w.agents.iter().position(|a| a.id == parent).unwrap(),
+            w.agents[gone].id,
+        );
+        parent_of(&mut w, pi, gone);
+        w.agents[gone].alive = false;
+        hf_sim::feuds::begin(&mut w, parent, rival);
+        let s = w.feuds[0].side_of(parent).unwrap();
+        assert_eq!(w.feuds[0].side_of(gid), None, "the dead are on no side");
+        go_away(&mut w, child);
+        morning(&mut w, 2);
+        assert_eq!(w.feuds.len(), 1);
+        assert_eq!(w.feuds[0].side_of(child), Some(s));
+        assert_eq!(w.feuds[0].side_of(partner), Some(s));
+    }
+}

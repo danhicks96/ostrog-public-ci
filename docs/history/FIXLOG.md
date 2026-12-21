@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-21 — A feud counts the kin who are travelling when it begins (#1767, D234)
+
+- Symptom (#1767, staged at seed 4041): with a parent and the other family starting a feud while the
+  child and the parent's partner were on a journey, neither was on their family's side after they
+  came back; when the parent died the feud ended "nobody of one side is left in the region" with
+  both of them present. A home-at-start control inherited it; kin who left after it began stayed.
+- Cause: `feuds::kin` searched only `agents`, the people on the map; those away are held whole in
+  `overworld.away`. The daily check already counts travellers but can only keep whoever was added
+  to a side at the start.
+- Fix: `kin` looks the subject, the siblings and each relative up among both the people on the map
+  and those away. The dead are still left out; nothing about exiles changes.
+- Tests (`tests/feuds.rs`, `mod travelling_kin`): the travelling partner and child on the family's
+  side, and the feud passing to the child instead of ending, fail on the old code; kin at home,
+  kin who leave afterwards and the dead on no side pass on both.
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
