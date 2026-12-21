@@ -60,11 +60,21 @@ fn living(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
     w.agents.iter().find(|a| a.id == id && a.alive)
 }
 
-/// `id` and their living kin: partner, parents, children, brothers and sisters. The dead have
-/// kin too (a killing sets the dead's family against the killer's, #404).
+/// Anyone of the valley's people, wherever they are: on the map, or away on a journey, when
+/// `overworld.away` holds them whole (#1767).
+fn anyone(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
+    w.agents
+        .iter()
+        .find(|a| a.id == id)
+        .or_else(|| w.overworld.away.iter().find(|a| a.id == id))
+}
+
+/// `id` and their living kin: partner, parents, children, brothers and sisters, on the map or
+/// away on a journey (#1767: a family is not short of whoever is travelling when its feud
+/// begins). The dead have kin too (a killing sets the dead's family against the killer's, #404).
 pub fn kin(w: &World, id: AgentId) -> Vec<AgentId> {
     let mut out = vec![id];
-    let Some(a) = w.agents.iter().find(|a| a.id == id) else {
+    let Some(a) = anyone(w, id) else {
         return out;
     };
     let mut near: Vec<AgentId> = Vec::new();
@@ -72,7 +82,12 @@ pub fn kin(w: &World, id: AgentId) -> Vec<AgentId> {
     near.extend(a.mother);
     near.extend(a.father);
     near.extend(a.children.iter().copied());
-    for o in w.agents.iter().filter(|o| o.alive && o.id != id) {
+    for o in w
+        .agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .filter(|o| o.alive && o.id != id)
+    {
         let sibling = (a.mother.is_some() && o.mother == a.mother)
             || (a.father.is_some() && o.father == a.father);
         if sibling {
@@ -80,7 +95,7 @@ pub fn kin(w: &World, id: AgentId) -> Vec<AgentId> {
         }
     }
     for k in near {
-        if !out.contains(&k) && living(w, k).is_some() {
+        if !out.contains(&k) && anyone(w, k).is_some_and(|x| x.alive) {
             out.push(k);
         }
     }

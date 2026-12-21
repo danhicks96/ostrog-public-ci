@@ -2075,12 +2075,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | fate.rs:106 | fed and holding |
 | fate.rs:129 | #last |
 | fate.rs:130 | #last |
-| feuds.rs:190 | to make amends |
-| feuds.rs:197 | a reckoning: each side has made amends to the other |
-| feuds.rs:219 | settled by the judgement of |
-| feuds.rs:270 | a marriage between the two families |
-| feuds.rs:326 | nobody of one side is left in the region |
-| feuds.rs:330 | five years without a new grievance, and let go |
+| feuds.rs:205 | to make amends |
+| feuds.rs:212 | a reckoning: each side has made amends to the other |
+| feuds.rs:234 | settled by the judgement of |
+| feuds.rs:285 | a marriage between the two families |
+| feuds.rs:341 | nobody of one side is left in the region |
+| feuds.rs:345 | five years without a new grievance, and let go |
 | fish.rs:162 | drowned through the ice |
 | fish.rs:171 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
