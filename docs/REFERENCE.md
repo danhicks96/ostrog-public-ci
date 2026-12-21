@@ -2391,8 +2391,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | nemesis.rs:55 | the Scarred |
 | nemesis.rs:57 | who keeps coming back |
 | nemesis.rs:59 | who came back |
-| nemesis.rs:208 | by an old enemy |
-| nemesis.rs:209 | fighting an old enemy |
+| nemesis.rs:217 | by an old enemy |
+| nemesis.rs:218 | fighting an old enemy |
 | observances.rs:29 | spring |
 | observances.rs:30 | summer |
 | observances.rs:31 | autumn |
