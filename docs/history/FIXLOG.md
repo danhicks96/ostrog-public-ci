@@ -1,5 +1,49 @@
 # Fix log
 
+## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
+
+- Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
+  marker was placed in the water; with the body in deep water and a shallow ring round it, in the ring
+  rather than on the dry bank two tiles off; with the body in an unroofed doorway, in the doorway. A
+  dry body, and a roofed one (the marker moves), behaved as they should.
+- Cause: `accounts::buried` took the nearest walkable tile with no roof, structure or grave, and
+  walkable includes shallow water and a door.
+- Fix: the tile must also not be water (nor stand on water) and must carry no door; with nothing
+  fit within two tiles no grave is made.
+- Tests (`tests/accounts.rs`): `a_body_in_shallow_water_is_buried_on_the_dry_bank`,
+  `a_body_in_deep_water_is_buried_on_the_bank_beyond_the_shallows`,
+  `a_body_in_a_doorway_is_buried_beside_it` and
+  `no_grave_is_made_in_the_water_when_there_is_no_dry_ground_in_range` fail on the old code and pass
+  now; `a_grave_is_dug_where_the_body_lies_on_dry_ground_and_not_under_a_roof` passes on both.
+## 2026-12-21 — A starving person eats only of a body they can reach, awake, in sight of those it troubles (#1797, D240)
+
+- Symptom (#1797, staged at seed 7333): a starving eater beside a body in the open ate it (one
+  `AteDead`, hunger to 0.60, one serving). The same happened with the body sealed in granite, with the
+  eater asleep, and a witness behind granite took a `SawTheDeadEaten` thought and a drop in opinion
+  from 0.00 to -0.40. The 11-tile, abhorrent-eater and used-up-body controls gave no meal.
+- Cause: `conditions::starving` had no gate on the eater's activity, took a body by distance on the
+  same level rather than by reach, and took witnesses by distance rather than by perception.
+- Fix: the eater must be awake; the body must be reachable from the eater; the witnesses are
+  `perception::witnesses` of the eater's tile (awake, same level, within ten, with a line of sight).
+- Tests (`tests/conditions.rs`): `a_body_shut_in_stone_is_not_eaten_but_one_behind_a_door_is`,
+  `a_starving_sleeper_does_not_eat_the_dead` and `a_witness_shut_in_stone_is_not_troubled_by_the_meal`
+  fail on the old code and pass now; their open-body, door-open, awake and in-view halves pass on both.
+## 2026-12-21 — A beast breaks only a door that leads to the people it wants (#1800, D241)
+
+- Symptom: a risen crawler smashed a pine door that belonged to another building while the
+  person it was after stood sealed in granite a few tiles off, and the breaking cooldown was
+  spent on it.
+- Cause: `animals::break_in` pooled every door within six tiles of anyone under a roof, with no
+  question of whether the door opened on the space they were in.
+- Fix: `animals::doors_into` floods outward from the person over walkable ground, taking each
+  door met; a door ends the flood unless the tile past it is roofed too (a corridor), and open
+  ground counts only within six tiles of the person. Only those doors are eligible. Mass and
+  outdoor controls are unchanged.
+- Guard tests (`size.rs`): `a_sealed_person_gives_a_beast_no_door_to_break` and
+  `a_door_at_the_end_of_a_roofed_corridor_is_eligible` fail on the old code;
+  `a_door_into_the_persons_own_room_is_still_broken`,
+  `an_outdoor_person_or_nobody_indoors_still_gives_no_door` and the existing break-in tests are
+  controls and pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
@@ -100,50 +144,6 @@
   old code (ends on the ground at the meal) and passes now;
   `the_nearest_seat_in_reach_is_still_the_one_and_a_far_one_alone_is_not` (far seat alone: no table;
   open seat alone; wall gone: nearer seat) passes on both.
-## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
-
-- Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
-  marker was placed in the water; with the body in deep water and a shallow ring round it, in the ring
-  rather than on the dry bank two tiles off; with the body in an unroofed doorway, in the doorway. A
-  dry body, and a roofed one (the marker moves), behaved as they should.
-- Cause: `accounts::buried` took the nearest walkable tile with no roof, structure or grave, and
-  walkable includes shallow water and a door.
-- Fix: the tile must also not be water (nor stand on water) and must carry no door; with nothing
-  fit within two tiles no grave is made.
-- Tests (`tests/accounts.rs`): `a_body_in_shallow_water_is_buried_on_the_dry_bank`,
-  `a_body_in_deep_water_is_buried_on_the_bank_beyond_the_shallows`,
-  `a_body_in_a_doorway_is_buried_beside_it` and
-  `no_grave_is_made_in_the_water_when_there_is_no_dry_ground_in_range` fail on the old code and pass
-  now; `a_grave_is_dug_where_the_body_lies_on_dry_ground_and_not_under_a_roof` passes on both.
-## 2026-12-21 — A starving person eats only of a body they can reach, awake, in sight of those it troubles (#1797, D240)
-
-- Symptom (#1797, staged at seed 7333): a starving eater beside a body in the open ate it (one
-  `AteDead`, hunger to 0.60, one serving). The same happened with the body sealed in granite, with the
-  eater asleep, and a witness behind granite took a `SawTheDeadEaten` thought and a drop in opinion
-  from 0.00 to -0.40. The 11-tile, abhorrent-eater and used-up-body controls gave no meal.
-- Cause: `conditions::starving` had no gate on the eater's activity, took a body by distance on the
-  same level rather than by reach, and took witnesses by distance rather than by perception.
-- Fix: the eater must be awake; the body must be reachable from the eater; the witnesses are
-  `perception::witnesses` of the eater's tile (awake, same level, within ten, with a line of sight).
-- Tests (`tests/conditions.rs`): `a_body_shut_in_stone_is_not_eaten_but_one_behind_a_door_is`,
-  `a_starving_sleeper_does_not_eat_the_dead` and `a_witness_shut_in_stone_is_not_troubled_by_the_meal`
-  fail on the old code and pass now; their open-body, door-open, awake and in-view halves pass on both.
-## 2026-12-21 — A beast breaks only a door that leads to the people it wants (#1800, D241)
-
-- Symptom: a risen crawler smashed a pine door that belonged to another building while the
-  person it was after stood sealed in granite a few tiles off, and the breaking cooldown was
-  spent on it.
-- Cause: `animals::break_in` pooled every door within six tiles of anyone under a roof, with no
-  question of whether the door opened on the space they were in.
-- Fix: `animals::doors_into` floods outward from the person over walkable ground, taking each
-  door met; a door ends the flood unless the tile past it is roofed too (a corridor), and open
-  ground counts only within six tiles of the person. Only those doors are eligible. Mass and
-  outdoor controls are unchanged.
-- Guard tests (`size.rs`): `a_sealed_person_gives_a_beast_no_door_to_break` and
-  `a_door_at_the_end_of_a_roofed_corridor_is_eligible` fail on the old code;
-  `a_door_into_the_persons_own_room_is_still_broken`,
-  `an_outdoor_person_or_nobody_indoors_still_gives_no_door` and the existing break-in tests are
-  controls and pass on both.
 ## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
 
 - Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off
