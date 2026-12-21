@@ -1,5 +1,105 @@
 # Fix log
 
+## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
+
+- Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
+  to six muddy steps; water over grass washed existing mud off; ordinary exposed mud loaded six
+  steps and left a track on dry ground.
+- Cause: `movement::carry_mud` read the bed under the step before it read whether the step was
+  water, so a muddy bed took precedence over the water branch its own comment describes.
+- Fix: the bed counts as mud only where the step is not water; the water branch then clears the
+  mud on the feet. Exposed mud, water over other ground and the one-step wear on dry ground are
+  unchanged; the frozen-soil and rain-wet cases are left as they were.
+- Tests (`tests/movement.rs`, `mod mud_and_water`): water over a muddy bed taking no mud onto clean
+  feet and washing the mud already there fail on the old code (6 where 0 is wanted) and pass now;
+  exposed mud, water over stone and dry stone ground pass on both.
+## 2026-12-21 — A duty's six own chores are scored as its own work (#1776, D232)
+
+- Symptom (#1776, staged at seed 4541): agents earned Miner from digging channels, Hauler from
+  fetching water and Builder from clearing a roof, yet on fresh orders their own chores scored 0.8
+  (baseline policy) or 0.9 (enhanced), below the 1.0 of an untrained settler; recognised same-duty
+  work scored above 1.0 and unrelated cooking kept its penalty.
+- Cause: `duties::kind_of` credited `ClearRoof`, `DigEarth`, `DigChannel`, `FuelHearth`, `FuelLamp`
+  and `FetchWater` to a duty, but the keen arms of `duties::fit` did not list them, so they fell to
+  the stranger's 0.8.
+- Fix: the six kinds join the Builder, Miner and Hauler arms of `fit` (1.5, like the rest of each
+  duty). The penalty for another duty's work, the 1.0 for no duty, the policy taper, vocation
+  scoring and job eligibility are unchanged.
+- Tests (`tests/duties.rs`, `mod own_chores`): every kind the tally credits to a duty is keener work
+  for its holder, the six are exactly 1.5, and a duty earned in the tally by a channel, water or a
+  roof scores that work above 1.0 (these fail on the old code); other duties' chores keep 0.8 and
+  no duty keeps 1.0 (these pass on both).
+## 2026-12-21 — A pilgrim goes over a warning only if they heard it (#1775, D233)
+
+- Symptom (#1775, staged at seed 2973): the real warning and pilgrimage steps sent a devout settler
+  to the shrine whether they heard the reading, stood beyond hearing range, or slept through it;
+  all three set out "afraid of the warning read to them", though only the first took a belief
+  source from the reader.
+- Cause: `pilgrimage::hard_times` took any open bad sign of the community for any member; the
+  hearing step (`faith::hear_signs`) leaves who heard no record.
+- Fix: each open sign now keeps who heard it (`Faith::heard`: the reader and those awake within
+  fifteen tiles on its level; dropped when the sign settles), and the warning arm of `hard_times`
+  asks `Faith::heard`. A sign with no hearing on record counts as heard by all, as before. No later
+  telling is added; the other hard times and the arrival checks are unchanged.
+- Tests (`tests/relics.rs`, `mod warning_heard`): the beyond-hearing and asleep settlers no longer
+  go (they go on the old code), while the listener does, the hearing is on record and dropped with
+  the sign, and a sign with no record still sends the far settler.
+## 2026-12-21 — A feud counts the kin who are travelling when it begins (#1767, D234)
+
+- Symptom (#1767, staged at seed 4041): with a parent and the other family starting a feud while the
+  child and the parent's partner were on a journey, neither was on their family's side after they
+  came back; when the parent died the feud ended "nobody of one side is left in the region" with
+  both of them present. A home-at-start control inherited it; kin who left after it began stayed.
+- Cause: `feuds::kin` searched only `agents`, the people on the map; those away are held whole in
+  `overworld.away`. The daily check already counts travellers but can only keep whoever was added
+  to a side at the start.
+- Fix: `kin` looks the subject, the siblings and each relative up among both the people on the map
+  and those away. The dead are still left out; nothing about exiles changes.
+- Tests (`tests/feuds.rs`, `mod travelling_kin`): the travelling partner and child on the family's
+  side, and the feud passing to the child instead of ending, fail on the old code; kin at home,
+  kin who leave afterwards and the dead on no side pass on both.
+## 2026-12-21 — Firewood nobody can fetch no longer blocks splitting logs (#1794, D236)
+
+- Symptom (#1794, staged at seed 433): one worker, a dark lamp, a usable bench and two known logs.
+  With no firewood one split was ordered; with one unknown stick sealed in granite 15 tiles away, no
+  split appeared at hours 22, 23, 46 or 70, the lamp stayed dark and its fuel order had no plan. An
+  open but unknown stick, and a known but sealed one, each reproduced it.
+- Cause: `fuel::request` held the split back whenever any firewood lay on the settlement's ground,
+  while the worker who fuels a lamp is given only stacks they know of and can reach.
+- Fix: the reserve is the firewood the settlement could send for: on its ground, reachable from its
+  home or from one of its living people, and known to one of them (`fuel::firewood_to_hand`). Workers
+  are given nothing new.
+- Tests (`tests/lamp_fuel.rs`): `firewood_nobody_knows_of_does_not_stand_in_for_a_split` and
+  `firewood_shut_in_rock_does_not_stand_in_for_a_split` fail on the old code and pass now; the
+  no-firewood, known-and-reachable and beyond-45-tiles controls pass on both.
+## 2026-12-21 — Another settlement's orders no longer send this one for timber or stone (#1784, D237)
+
+- Symptom (#1784, staged at `d0360a9f`): a settlement holding 20 logs placed no chops at baseline; a
+  local order short 60 logs gave four chops; the same order owned by a settlement 48 tiles away gave
+  the same four chops here. A finished foreign order and a foreign plank order gave none.
+- Cause: `wanted_logs_for_sites` (and the stone-block helper of the same shape) summed what every
+  posted site still lacked, whichever settlement owned it.
+- Fix: both sum over the asking community's own open orders; the quarry rule in `projects::lacking`
+  reads the block figure the same way.
+- Tests (`tests/communities.rs`): `a_distant_settlements_order_for_logs_does_not_fell_trees_here` and
+  `a_distant_settlements_order_for_blocks_does_not_cut_stone_here` fail on the old code (the other
+  settlement's sixty-log and sixty-block orders send this one out) and pass now; their baseline,
+  own-order, finished-order and plank-order assertions pass on both.
+## 2026-12-21 — A seat too far round a wall gives way to the next one (#1785, D238)
+
+- Symptom (#1785, staged at `d0360a9f`): a seat two tiles off behind a wall, an eighteen-step walk
+  round, and an open seat four steps off. The settler refused the detour and ate on the ground with
+  the "ate without a table" thought. With only the open seat, no wall, or the near seat held by
+  another, they ate at a table.
+- Cause: `free_seat` returned the one nearest seat by straight-line distance and `to_the_table`
+  gave up when its way was over the walk, without trying another.
+- Fix: `houses::free_seats` lists the seats nearest first; `to_the_table` tries up to four in turn
+  and takes the first whose way fits the walk and keeps off unsafe ground. `free_seat` is the first
+  of them.
+- Tests (`tests/furniture.rs`): `a_seat_too_far_round_a_wall_gives_way_to_the_next_one` fails on the
+  old code (ends on the ground at the meal) and passes now;
+  `the_nearest_seat_in_reach_is_still_the_one_and_a_far_one_alone_is_not` (far seat alone: no table;
+  open seat alone; wall gone: nearer seat) passes on both.
 ## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
 
 - Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off

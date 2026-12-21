@@ -123,3 +123,80 @@ fn a_wider_ford_counts_entry_and_each_step_along_but_not_the_exit() {
     );
     assert_eq!(wading_kind(at(11), at(11), &w.grid), None, "standing still");
 }
+
+// ---- #1761: water over a muddy bed washes the feet; it does not load them ----
+
+mod mud_and_water {
+    use hf_sim::ids::TilePos;
+    use hf_sim::systems::movement::MUD_STEPS;
+    use hf_sim::world::{Material, Shape, Tile, TileFlags};
+    use hf_sim::World;
+
+    fn water() -> Tile {
+        Tile {
+            material: Material::WATER,
+            shape: Shape::Floor,
+            flags: TileFlags(TileFlags::WATER),
+        }
+    }
+
+    /// One person with `mud` steps of mud on their feet, standing at (20, 20) on flat ground
+    /// with the next tile east prepared by `bed` (what lies under the next step, z 1) and
+    /// `cover` (what lies on it, z 2, if anything). Walks the one step and returns the mud
+    /// still on their feet.
+    fn one_step(mud: u8, bed: Material, cover: Option<Tile>) -> u8 {
+        use hf_sim::setup::WorldSetup;
+        let mut w = World::from_setup(&WorldSetup::new(1));
+        w.flatten(2, 2, 60, 60, 1);
+        w.structures.clear();
+        w.items.clear();
+        let (start, next) = (TilePos::new(20, 20, 2), TilePos::new(21, 20, 2));
+        w.grid.set(next.offset(0, 0, -1), Tile::solid(bed));
+        if let Some(t) = cover {
+            w.grid.set(next, t);
+        }
+        let a = &mut w.agents[0];
+        a.pos = start;
+        a.from = start;
+        a.move_ticks = 0;
+        a.move_total = 0;
+        a.mud_on_feet = mud;
+        a.path = vec![next];
+        for _ in 0..50 {
+            hf_sim::systems::movement::step(&mut w);
+            if w.agents[0].path.is_empty() && !w.agents[0].is_moving() {
+                break;
+            }
+        }
+        assert_eq!(w.agents[0].pos, next, "the step was taken");
+        w.agents[0].mud_on_feet
+    }
+
+    #[test]
+    fn shallow_water_over_a_muddy_bed_takes_no_mud_onto_clean_feet() {
+        assert_eq!(one_step(0, Material::MUD, Some(water())), 0);
+    }
+
+    #[test]
+    fn shallow_water_over_a_muddy_bed_washes_the_mud_already_on_the_feet() {
+        assert_eq!(one_step(MUD_STEPS, Material::MUD, Some(water())), 0);
+    }
+
+    #[test]
+    fn exposed_mud_still_loads_the_feet() {
+        assert_eq!(one_step(0, Material::MUD, None), MUD_STEPS);
+    }
+
+    #[test]
+    fn water_over_ground_that_is_not_mud_still_washes_the_feet() {
+        assert_eq!(one_step(MUD_STEPS, Material::STONE_BLOCK, Some(water())), 0);
+    }
+
+    #[test]
+    fn dry_ground_that_is_not_mud_still_wears_one_step_off() {
+        assert_eq!(
+            one_step(MUD_STEPS, Material::STONE_BLOCK, None),
+            MUD_STEPS - 1
+        );
+    }
+}

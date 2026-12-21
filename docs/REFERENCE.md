@@ -1974,14 +1974,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | development.rs:87 |  / Last investment · {} |
 | development.rs:92 |  / {name} +{:.2} · {:.0}% conditioning |
 | development.rs:102 |  / {s:?} +{:.1} · {:.0}% readiness |
-| duties.rs:241 | {} ({} hours lately) |
-| duties.rs:252 | building |
-| duties.rs:253 | farming |
-| duties.rs:254 | cooking |
-| duties.rs:255 | mining |
-| duties.rs:256 | hauling |
-| duties.rs:257 | tending the hurt |
-| duties.rs:258 | foraging |
+| duties.rs:242 | {} ({} hours lately) |
+| duties.rs:253 | building |
+| duties.rs:254 | farming |
+| duties.rs:255 | cooking |
+| duties.rs:256 | mining |
+| duties.rs:257 | hauling |
+| duties.rs:258 | tending the hurt |
+| duties.rs:259 | foraging |
 | ecology.rs:96 | starved, the grazing gone |
 | ecology.rs:98 | starved, the game gone |
 | economy.rs:20 | +{cause} |
@@ -2036,17 +2036,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | experience.rs:641 | check the report |
 | experience.rs:642 | look toward the cry out of curiosity |
 | experience.rs:643 | check whether someone needs help |
-| faith.rs:117 | has seen our hard days and is easing them |
-| faith.rs:118 | thinks we have more than our share |
-| faith.rs:119 | has turned cold to us for the killing |
-| faith.rs:120 | has seen how well we do and means to test us |
-| faith.rs:121 | has let us be, now that we are low |
-| faith.rs:122 | has cursed the killing and those who allow it |
-| faith.rs:123 | is playing with us, and kindly this time |
-| faith.rs:124 | is bored with us and means to stir things |
-| faith.rs:125 | is pleased with us |
-| faith.rs:126 | is displeased with us |
-| faith.rs:128 | {name} {s} |
+| faith.rs:139 | has seen our hard days and is easing them |
+| faith.rs:140 | thinks we have more than our share |
+| faith.rs:141 | has turned cold to us for the killing |
+| faith.rs:142 | has seen how well we do and means to test us |
+| faith.rs:143 | has let us be, now that we are low |
+| faith.rs:144 | has cursed the killing and those who allow it |
+| faith.rs:145 | is playing with us, and kindly this time |
+| faith.rs:146 | is bored with us and means to stir things |
+| faith.rs:147 | is pleased with us |
+| faith.rs:148 | is displeased with us |
+| faith.rs:150 | {name} {s} |
 | families.rs:123 | screeling |
 | families.rs:158 | clan |
 | families.rs:158 | band |
@@ -2075,12 +2075,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | fate.rs:106 | fed and holding |
 | fate.rs:129 | #last |
 | fate.rs:130 | #last |
-| feuds.rs:190 | to make amends |
-| feuds.rs:197 | a reckoning: each side has made amends to the other |
-| feuds.rs:219 | settled by the judgement of |
-| feuds.rs:270 | a marriage between the two families |
-| feuds.rs:326 | nobody of one side is left in the region |
-| feuds.rs:330 | five years without a new grievance, and let go |
+| feuds.rs:205 | to make amends |
+| feuds.rs:212 | a reckoning: each side has made amends to the other |
+| feuds.rs:234 | settled by the judgement of |
+| feuds.rs:285 | a marriage between the two families |
+| feuds.rs:341 | nobody of one side is left in the region |
+| feuds.rs:345 | five years without a new grievance, and let go |
 | fish.rs:162 | drowned through the ice |
 | fish.rs:171 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
@@ -3702,9 +3702,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1067 | food moved |
 | systems/act.rs:1088 | they had gone on |
 | systems/act.rs:1093 | food gone |
-| systems/act.rs:1324 | recognized a poisonous plant |
-| systems/act.rs:1325 | conversation declined |
-| systems/act.rs:1326 | conversation interrupted |
+| systems/act.rs:1335 | recognized a poisonous plant |
+| systems/act.rs:1336 | conversation declined |
+| systems/act.rs:1337 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
@@ -4035,8 +4035,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:365 | breached |
 | systems/feel.rs:365 | cavern_found |
 | systems/feel.rs:365 | shifted |
-| systems/fuel.rs:122 | hearth fuel |
-| systems/fuel.rs:154 | lamp fuel |
+| systems/fuel.rs:149 | hearth fuel |
+| systems/fuel.rs:181 | lamp fuel |
 | systems/hazards.rs:246 | spread |
 | systems/hazards.rs:269 | spreading to the houses |
 | systems/hazards.rs:397 | roof |
@@ -4095,9 +4095,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:104 | remembering {name}, who died of {cause} |
 | systems/moods.rs:347 | made in a fey mood, {} |
 | systems/moods.rs:349 | a figure of {}, made in a fey mood, {} |
-| systems/movement.rs:173 | fell through the floor |
-| systems/movement.rs:250 | slipped going down and fell |
-| systems/movement.rs:335 | fell |
+| systems/movement.rs:175 | fell through the floor |
+| systems/movement.rs:252 | slipped going down and fell |
+| systems/movement.rs:337 | fell |
 | systems/moving.rs:31 | old age |
 | systems/moving.rs:59 | strangers from {} took from the store |
 | systems/moving.rs:64 | the rock came down |
@@ -4240,25 +4240,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:358 | {} stood with them |
 | systems/rites.rs:360 | plain |
 | systems/rites.rs:362 | plain |
-| systems/settlement.rs:590 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:613 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:735 | added to |
-| systems/settlement.rs:747 | marked out |
-| systems/settlement.rs:1789 | gave up on the {} |
-| systems/settlement.rs:1792 | found no place for it on their own ground |
-| systems/settlement.rs:2460 | upper room for {} |
-| systems/settlement.rs:2846 | walls up |
-| systems/settlement.rs:2847 | mended |
-| systems/settlement.rs:2848 | roofed |
-| systems/settlement.rs:2863 | roofed |
-| systems/settlement.rs:2886 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3186 | east |
-| systems/settlement.rs:3187 | west |
-| systems/settlement.rs:3188 | south |
-| systems/settlement.rs:3189 | north |
-| systems/settlement.rs:4629 | a need for another room |
-| systems/settlement.rs:4631 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4698 | We {label}, as our first house was built. |
+| systems/settlement.rs:595 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:618 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:740 | added to |
+| systems/settlement.rs:752 | marked out |
+| systems/settlement.rs:1794 | gave up on the {} |
+| systems/settlement.rs:1797 | found no place for it on their own ground |
+| systems/settlement.rs:2465 | upper room for {} |
+| systems/settlement.rs:2851 | walls up |
+| systems/settlement.rs:2852 | mended |
+| systems/settlement.rs:2853 | roofed |
+| systems/settlement.rs:2868 | roofed |
+| systems/settlement.rs:2891 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3191 | east |
+| systems/settlement.rs:3192 | west |
+| systems/settlement.rs:3193 | south |
+| systems/settlement.rs:3194 | north |
+| systems/settlement.rs:4635 | a need for another room |
+| systems/settlement.rs:4637 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4704 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

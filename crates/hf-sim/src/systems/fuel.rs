@@ -48,6 +48,33 @@ pub(crate) fn needed(w: &World, id: StructureId, at: TilePos) -> bool {
     })
 }
 
+/// Firewood the settlement could send for: on its ground, somewhere its people can walk to, and
+/// in the mind of one of them. The worker who fuels a lamp is given only the stacks they know of
+/// and can reach (planner.rs `find_known_item`), so a stick nobody has seen or one shut in rock is
+/// no reserve, and does not stand in for a split (#1794).
+fn firewood_to_hand(w: &World, cid: CommunityId, here: &Here) -> u32 {
+    let mind = |id| {
+        w.agents.iter().any(|a| {
+            a.alive
+                && a.community == Some(cid)
+                && a.knowledge
+                    .get(crate::mind::knowledge::Known::Item(id))
+                    .is_some_and(|b| b.confidence > 0.)
+        })
+    };
+    w.items
+        .iter()
+        .filter(|it| {
+            it.kind == ItemKind::Firewood
+                && here.holds_item(it)
+                && matches!(it.place, crate::items::ItemPlace::Ground(p)
+                    if super::settlement::reachable_from(w, cid, here.home, p))
+                && mind(it.id)
+        })
+        .map(|it| it.count)
+        .sum()
+}
+
 pub(super) fn request(w: &mut World, cid: CommunityId, here: &Here) {
     // A fire in a small camp needs wood before the larger workshop economy opens.
     let batch = DesignationKind::Craft(crate::work::recipes::SPLIT_FIREWOOD);
@@ -63,7 +90,7 @@ pub(super) fn request(w: &mut World, cid: CommunityId, here: &Here) {
         .iter()
         .any(|d| d.community == Some(cid) && d.kind == batch && !d.done)
         && super::settlement::count_kind(w, here, ItemKind::Log) > 0
-        && super::settlement::count_kind(w, here, ItemKind::Firewood) == 0
+        && firewood_to_hand(w, cid, here) == 0
     {
         if let Some(at) = w
             .structures
