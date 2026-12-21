@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
+
+- Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
+  the open and one sealed in stone, both gained +0.0949 fire lean; with a Doused event both gained
+  -0.0818. The shared witness helper excluded the sealed settler; sleepers, distant and other-level
+  settlers gained nothing.
+- Cause: the two fire branches of `beliefs::observe` took the awake people within range on the
+  level, with no check for sight.
+- Fix: both go through `perception::witnesses`; the one who threw the water stays eligible whether
+  or not a line runs to the fire.
+- Tests (`tests/beliefs.rs`): `a_fire_put_out_teaches_the_one_who_threw_the_water_and_those_who_can_see`
+  and `a_fire_that_burned_a_house_teaches_only_those_who_can_see_it` fail on the old code (the
+  sealed settler takes +0.0949 and -0.0818) and pass now; their actor and open-ground assertions
+  pass on both.
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
