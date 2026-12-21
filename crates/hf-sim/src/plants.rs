@@ -807,6 +807,32 @@ pub fn ground_factor(ground: Material) -> f32 {
     }
 }
 
+/// Whether seed can lodge and root in this ground at all: the soils, sands, gravels, mosses and
+/// frozen or snowed ground the valley's surfaces are made of, each with its own row in
+/// `ground_factor`. Bare rock and laid stone take none, so a wild shrub does not sprout on them
+/// (#1710). Rock colonisation, if it is ever wanted, is a separate rule with its own growth rate.
+pub fn takes_root(ground: Material) -> bool {
+    use Material as M;
+    matches!(
+        ground,
+        M::MEADOW
+            | M::SOIL
+            | M::GRASS
+            | M::PEAT
+            | M::WET_SOIL
+            | M::MOSS
+            | M::MUD
+            | M::CLAY
+            | M::PACKED_EARTH
+            | M::SAND
+            | M::GRAVEL
+            | M::SCREE
+            | M::FROZEN_SOIL
+            | M::SNOW
+            | M::BONE_MOSS
+    )
+}
+
 /// How well a crop grows in the material beneath its surface tile, 0..1.2.
 /// Guards the local-material behavior in FIXLOG 2026-10-30, M6/#493.
 ///
