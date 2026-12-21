@@ -86,6 +86,23 @@
   famine site reads as fire; two scorched tiles do not); both fail on the old code.
 - Left: scorch does not age (#1681), so an old campfire's marks can be read as a fire; history
   generation leaves no scorch at the sites it ends by fire.
+## 2026-12-21 — A hungry settlement culls a goat it can reach, and its own (#1678, D214)
+
+- Symptom: a food-short settlement picked the first kept goat without checking it could be
+  reached, so a goat sealed behind rock held the only order through every later planning call;
+  and one kept-animal hunt anywhere in the valley stopped every other food-short settlement
+  from asking for its own cull, so planning order decided who got meat.
+- Cause: `livestock::plan` took `kept[0]` outright, and counted any open hunt of any kept
+  animal as "already culling".
+- Fix: the open-hunt test counts only a hunt of this community's own herd, and the target is
+  the first goat of the herd that the home's navigation region reaches; none reachable, no
+  order. No shortage still posts nothing, and a reachable herd still gives its first goat.
+- Guard tests (`livestock.rs`): `the_cull_skips_a_goat_sealed_off_and_takes_one_that_can_be_reached`,
+  `no_cull_is_ordered_when_no_goat_can_be_reached` and
+  `each_hungry_settlement_orders_a_cull_whichever_is_planned_first` fail on the old planner;
+  `a_reachable_herd_gives_its_first_goat_and_no_shortage_gives_none` passes on both.
+- Left: age and breeding-value preferences, an order already posted on a goat later cut off, and
+  the taming order's own valley-wide open-order test.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
