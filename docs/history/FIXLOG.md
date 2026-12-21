@@ -1,6 +1,6 @@
 # Fix log
 
-## 2026-12-21 — A flood nobody saw is not on the high-water line (#1711, D189)
+## 2026-12-21 — A flood nobody saw is not on the high-water line (#1711, D206)
 
 - Symptom (from review of #1711): in the flat stream fixture, an eight-hour storm with no people
   in the valley marked 437 columns; after the flood had drained, a party of three founded there
