@@ -1418,45 +1418,45 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:83 | fallen rock |
 | accounts.rs:85 | fell |
 | accounts.rs:87 | lost |
-| accounts.rs:118 | {who} died of a sickness |
-| accounts.rs:119 | {who} died of something they ate |
-| accounts.rs:120 | {who} starved |
-| accounts.rs:121 | {who} died of thirst |
-| accounts.rs:122 | {who} froze |
-| accounts.rs:123 | {who} died of their wounds |
-| accounts.rs:124 | a beast killed {who} |
-| accounts.rs:125 | {who} fell to their death |
-| accounts.rs:126 | {who} drowned |
-| accounts.rs:127 | the rock came down on {who} |
-| accounts.rs:128 | {who} was lost |
-| accounts.rs:129 | {who} died old |
-| accounts.rs:130 | {who} died: {c} |
-| accounts.rs:131 | {who} was cursed |
-| accounts.rs:132 | someone killed {who} |
-| accounts.rs:133 | something took {who} |
-| accounts.rs:134 | {who} was put in the ground here, nobody can say how |
-| accounts.rs:196 | who gathered the region's food |
-| accounts.rs:197 | who tended the fields |
-| accounts.rs:198 | who fed the table |
-| accounts.rs:199 | who raised the walls |
-| accounts.rs:200 | who dug the stone |
-| accounts.rs:201 | who made things last |
-| accounts.rs:202 | who kept the people together |
-| accounts.rs:203 | who carried the load |
-| accounts.rs:204 | who minded the animals |
-| accounts.rs:213 | someone |
-| accounts.rs:568 | {}, {phrase} |
-| accounts.rs:653 | someone |
-| accounts.rs:692 | someone |
-| accounts.rs:694 | saw it |
-| accounts.rs:695 | told by {} |
-| accounts.rs:696 | told |
-| accounts.rs:697 | read from a grave |
-| accounts.rs:699 | {} ({how}) |
-| accounts.rs:716 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:724 | someone |
-| accounts.rs:734 | {} and {} more |
-| accounts.rs:738 |  Said: {words} ({by}). |
+| accounts.rs:124 | {who} died of a sickness |
+| accounts.rs:125 | {who} died of something they ate |
+| accounts.rs:126 | {who} starved |
+| accounts.rs:127 | {who} died of thirst |
+| accounts.rs:128 | {who} froze |
+| accounts.rs:129 | {who} died of their wounds |
+| accounts.rs:130 | a beast killed {who} |
+| accounts.rs:131 | {who} fell to their death |
+| accounts.rs:132 | {who} drowned |
+| accounts.rs:133 | the rock came down on {who} |
+| accounts.rs:134 | {who} was lost |
+| accounts.rs:135 | {who} died old |
+| accounts.rs:136 | {who} died: {c} |
+| accounts.rs:137 | {who} was cursed |
+| accounts.rs:138 | someone killed {who} |
+| accounts.rs:139 | something took {who} |
+| accounts.rs:140 | {who} was put in the ground here, nobody can say how |
+| accounts.rs:202 | who gathered the region's food |
+| accounts.rs:203 | who tended the fields |
+| accounts.rs:204 | who fed the table |
+| accounts.rs:205 | who raised the walls |
+| accounts.rs:206 | who dug the stone |
+| accounts.rs:207 | who made things last |
+| accounts.rs:208 | who kept the people together |
+| accounts.rs:209 | who carried the load |
+| accounts.rs:210 | who minded the animals |
+| accounts.rs:219 | someone |
+| accounts.rs:582 | {}, {phrase} |
+| accounts.rs:672 | someone |
+| accounts.rs:711 | someone |
+| accounts.rs:713 | saw it |
+| accounts.rs:714 | told by {} |
+| accounts.rs:715 | told |
+| accounts.rs:716 | read from a grave |
+| accounts.rs:718 | {} ({how}) |
+| accounts.rs:735 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:743 | someone |
+| accounts.rs:753 | {} and {} more |
+| accounts.rs:757 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
@@ -1540,35 +1540,35 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | archives.rs:256 | a succession of failed harvests |
 | archives.rs:259 | earthquake |
 | archives.rs:326 | From the archives of {} |
-| archives.rs:407 | the settlement |
-| archives.rs:408 | {} of {site} |
-| archives.rs:444 | paused at a warning seal |
-| archives.rs:445 | the crystal answered from within |
-| archives.rs:450 | The Echo of {} |
-| archives.rs:469 | released {name} |
-| archives.rs:471 | finished deciphering a sealed crystal without understanding the crossing |
-| archives.rs:555 | tablet |
-| archives.rs:559 | Recorded from personal practice |
-| archives.rs:566 | inscribed {} |
-| archives.rs:567 | wanted to preserve {} successful trials |
-| archives.rs:582 | [b]Earlier ages[/b]   ·   {} years   ·   {} recorded works /  /  |
-| archives.rs:587 | work: |
-| archives.rs:593 | [b]{}[/b] / {} / {} |
-| archives.rs:598 | {} · {} years before arrival |
-| archives.rs:602 | Written since arrival |
-| archives.rs:605 | Based on [url=work:{k}]{}[/url] |
-| archives.rs:608 | The seal is open. |
-| archives.rs:610 | The author left a warning seal. |
-| archives.rs:616 | The observer can read this history. Inhabitants must find and study each surviving copy. /  / [b]Local collection[/b] /  |
-| archives.rs:620 | survives |
-| archives.rs:622 | lost |
-| archives.rs:624 | [url=work:{k}]{}[/url] · {state} |
-| archives.rs:626 |  / [b]Earlier societies[/b]   ·   years before arrival /  |
-| archives.rs:628 | archives: |
-| archives.rs:636 | {year} · {cause} |
-| archives.rs:637 | survived into the annual record |
-| archives.rs:640 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
-| archives.rs:645 | [url=archives:{}]More societies[/url] |
+| archives.rs:432 | the settlement |
+| archives.rs:433 | {} of {site} |
+| archives.rs:469 | paused at a warning seal |
+| archives.rs:470 | the crystal answered from within |
+| archives.rs:475 | The Echo of {} |
+| archives.rs:494 | released {name} |
+| archives.rs:496 | finished deciphering a sealed crystal without understanding the crossing |
+| archives.rs:580 | tablet |
+| archives.rs:584 | Recorded from personal practice |
+| archives.rs:591 | inscribed {} |
+| archives.rs:592 | wanted to preserve {} successful trials |
+| archives.rs:607 | [b]Earlier ages[/b]   ·   {} years   ·   {} recorded works /  /  |
+| archives.rs:612 | work: |
+| archives.rs:618 | [b]{}[/b] / {} / {} |
+| archives.rs:623 | {} · {} years before arrival |
+| archives.rs:627 | Written since arrival |
+| archives.rs:630 | Based on [url=work:{k}]{}[/url] |
+| archives.rs:633 | The seal is open. |
+| archives.rs:635 | The author left a warning seal. |
+| archives.rs:641 | The observer can read this history. Inhabitants must find and study each surviving copy. /  / [b]Local collection[/b] /  |
+| archives.rs:645 | survives |
+| archives.rs:647 | lost |
+| archives.rs:649 | [url=work:{k}]{}[/url] · {state} |
+| archives.rs:651 |  / [b]Earlier societies[/b]   ·   years before arrival /  |
+| archives.rs:653 | archives: |
+| archives.rs:661 | {year} · {cause} |
+| archives.rs:662 | survived into the annual record |
+| archives.rs:665 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
+| archives.rs:670 | [url=archives:{}]More societies[/url] |
 | arcs.rs:29 | strangers camped near |
 | arcs.rs:30 | fever in the houses |
 | arcs.rs:31 | a hard cold |
@@ -1657,16 +1657,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:366 | the stone that was {name} |
 | conditions.rs:367 | {name}, who touched the underworld's rock in {} |
 | conditions.rs:375 | turned to stone, since they touched the underworld's rock in {} |
-| conditions.rs:477 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
-| conditions.rs:510 | burned by the sun |
-| conditions.rs:577 | torn apart in the night |
-| conditions.rs:580 | they were gone on the night of the full moon |
-| conditions.rs:593 | a sleeper woke weak, with two small wounds |
-| conditions.rs:627 | for sleeping within the thin place's reach |
-| conditions.rs:667 | {} walking, unrested |
-| conditions.rs:668 | the stone that should not be |
-| conditions.rs:687 | they cry out in their sleep of things no one told them |
-| conditions.rs:730 | bitten in the night |
+| conditions.rs:474 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
+| conditions.rs:507 | burned by the sun |
+| conditions.rs:574 | torn apart in the night |
+| conditions.rs:577 | they were gone on the night of the full moon |
+| conditions.rs:590 | a sleeper woke weak, with two small wounds |
+| conditions.rs:624 | for sleeping within the thin place's reach |
+| conditions.rs:664 | {} walking, unrested |
+| conditions.rs:665 | the stone that should not be |
+| conditions.rs:684 | they cry out in their sleep of things no one told them |
+| conditions.rs:727 | bitten in the night |
 | cooperation.rs:86 | occupied elsewhere |
 | cooperation.rs:87 | more pressing needs |
 | cooperation.rs:88 | another promise to keep |
@@ -1974,14 +1974,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | development.rs:87 |  / Last investment · {} |
 | development.rs:92 |  / {name} +{:.2} · {:.0}% conditioning |
 | development.rs:102 |  / {s:?} +{:.1} · {:.0}% readiness |
-| duties.rs:241 | {} ({} hours lately) |
-| duties.rs:252 | building |
-| duties.rs:253 | farming |
-| duties.rs:254 | cooking |
-| duties.rs:255 | mining |
-| duties.rs:256 | hauling |
-| duties.rs:257 | tending the hurt |
-| duties.rs:258 | foraging |
+| duties.rs:242 | {} ({} hours lately) |
+| duties.rs:253 | building |
+| duties.rs:254 | farming |
+| duties.rs:255 | cooking |
+| duties.rs:256 | mining |
+| duties.rs:257 | hauling |
+| duties.rs:258 | tending the hurt |
+| duties.rs:259 | foraging |
 | ecology.rs:96 | starved, the grazing gone |
 | ecology.rs:98 | starved, the game gone |
 | economy.rs:20 | +{cause} |
@@ -2036,17 +2036,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | experience.rs:641 | check the report |
 | experience.rs:642 | look toward the cry out of curiosity |
 | experience.rs:643 | check whether someone needs help |
-| faith.rs:117 | has seen our hard days and is easing them |
-| faith.rs:118 | thinks we have more than our share |
-| faith.rs:119 | has turned cold to us for the killing |
-| faith.rs:120 | has seen how well we do and means to test us |
-| faith.rs:121 | has let us be, now that we are low |
-| faith.rs:122 | has cursed the killing and those who allow it |
-| faith.rs:123 | is playing with us, and kindly this time |
-| faith.rs:124 | is bored with us and means to stir things |
-| faith.rs:125 | is pleased with us |
-| faith.rs:126 | is displeased with us |
-| faith.rs:128 | {name} {s} |
+| faith.rs:139 | has seen our hard days and is easing them |
+| faith.rs:140 | thinks we have more than our share |
+| faith.rs:141 | has turned cold to us for the killing |
+| faith.rs:142 | has seen how well we do and means to test us |
+| faith.rs:143 | has let us be, now that we are low |
+| faith.rs:144 | has cursed the killing and those who allow it |
+| faith.rs:145 | is playing with us, and kindly this time |
+| faith.rs:146 | is bored with us and means to stir things |
+| faith.rs:147 | is pleased with us |
+| faith.rs:148 | is displeased with us |
+| faith.rs:150 | {name} {s} |
 | families.rs:123 | screeling |
 | families.rs:158 | clan |
 | families.rs:158 | band |
@@ -2075,12 +2075,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | fate.rs:106 | fed and holding |
 | fate.rs:129 | #last |
 | fate.rs:130 | #last |
-| feuds.rs:190 | to make amends |
-| feuds.rs:197 | a reckoning: each side has made amends to the other |
-| feuds.rs:219 | settled by the judgement of |
-| feuds.rs:270 | a marriage between the two families |
-| feuds.rs:326 | nobody of one side is left in the region |
-| feuds.rs:330 | five years without a new grievance, and let go |
+| feuds.rs:205 | to make amends |
+| feuds.rs:212 | a reckoning: each side has made amends to the other |
+| feuds.rs:234 | settled by the judgement of |
+| feuds.rs:285 | a marriage between the two families |
+| feuds.rs:341 | nobody of one side is left in the region |
+| feuds.rs:345 | five years without a new grievance, and let go |
 | fish.rs:162 | drowned through the ice |
 | fish.rs:171 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
@@ -2201,21 +2201,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:267 | fight |
-| justice.rs:420 | missing food |
-| justice.rs:433 | let the deep's people up |
-| justice.rs:435 | setting a fire |
-| justice.rs:439 | a killing |
-| justice.rs:441 | maiming |
-| justice.rs:694 | fight |
-| justice.rs:699 | exiled |
-| justice.rs:701 | pardoned |
-| justice.rs:703 | to make amends |
-| justice.rs:723 | to make amends |
-| justice.rs:730 | exiled |
-| justice.rs:759 | pardoned |
-| justice.rs:771 | exiled |
-| justice.rs:797 | the wilds |
+| justice.rs:278 | fight |
+| justice.rs:431 | missing food |
+| justice.rs:444 | let the deep's people up |
+| justice.rs:446 | setting a fire |
+| justice.rs:450 | a killing |
+| justice.rs:452 | maiming |
+| justice.rs:705 | fight |
+| justice.rs:710 | exiled |
+| justice.rs:712 | pardoned |
+| justice.rs:714 | to make amends |
+| justice.rs:734 | to make amends |
+| justice.rs:741 | exiled |
+| justice.rs:770 | pardoned |
+| justice.rs:782 | exiled |
+| justice.rs:808 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:268 | their own fear |
@@ -2391,8 +2391,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | nemesis.rs:55 | the Scarred |
 | nemesis.rs:57 | who keeps coming back |
 | nemesis.rs:59 | who came back |
-| nemesis.rs:208 | by an old enemy |
-| nemesis.rs:209 | fighting an old enemy |
+| nemesis.rs:217 | by an old enemy |
+| nemesis.rs:218 | fighting an old enemy |
 | observances.rs:29 | spring |
 | observances.rs:30 | summer |
 | observances.rs:31 | autumn |
@@ -3007,63 +3007,63 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | taken.rs:635 | taken back |
 | taken.rs:636 | known, and turned back below |
 | taken.rs:637 | not known, and turned back below |
-| thin.rs:297 | known again by {} |
-| thin.rs:388 | the famine winter in {home} |
-| thin.rs:389 | {home} burning |
-| thin.rs:390 | the raiders coming into {home} |
-| thin.rs:391 | the fever in {home} |
-| thin.rs:392 | the water rising in {home} |
-| thin.rs:393 | {parent}, dead in {home} |
-| thin.rs:394 | {sibling}, dead in {home} |
-| thin.rs:395 | {child}, who died in {home} |
-| thin.rs:396 | {by}, in {home} |
-| thin.rs:397 | the road out of {home} |
-| thin.rs:425 | the smith |
-| thin.rs:426 | the carpenter |
-| thin.rs:427 | the quarry |
-| thin.rs:428 | the herb-woman |
-| thin.rs:429 | the baker |
-| thin.rs:432 | {craft} of {} |
-| thin.rs:437 | their partner in {} |
-| thin.rs:442 | left behind in {} |
-| thin.rs:447 | an elder of {} |
-| thin.rs:466 | thin place |
-| thin.rs:472 | {maker}, {who} |
-| thin.rs:475 | from {}, come through the thin place |
-| thin.rs:699 | chose to set warding stones about the portal stone |
-| thin.rs:701 | because what comes through there is not theirs to let in |
-| thin.rs:703 | because the hollow is spreading toward the houses |
-| thin.rs:708 | chose to leave the thin place open |
-| thin.rs:709 | because whatever is on the other side has something to tell them |
-| thin.rs:796 | The stone where the ten came through. |
-| thin.rs:799 |  The air about it is still again. |
-| thin.rs:803 | a little thin |
-| thin.rs:804 | thin |
-| thin.rs:805 | very thin |
-| thin.rs:806 | worn almost through |
-| thin.rs:809 |  For {days} days the air about it has been {how}. |
-| threat.rs:467 | a stranger |
-| threat.rs:699 | the last of them went to {} |
-| threat.rs:709 | their family's memory in {} |
-| threat.rs:995 | raided |
-| threat.rs:995 | carried off |
-| threat.rs:1141 | raided |
-| threat.rs:1439 | in a fight with a stranger |
-| threat.rs:1459 | in a fight with a stranger |
-| threat.rs:1633 | here |
-| threat.rs:1637 | east |
-| threat.rs:1638 | north-east |
-| threat.rs:1639 | north |
-| threat.rs:1640 | north-west |
-| threat.rs:1641 | west |
-| threat.rs:1642 | south-west |
-| threat.rs:1643 | south |
-| threat.rs:1644 | south-east |
-| threat.rs:1655 | near |
-| threat.rs:1657 | The strangers from {} are leaving. |
-| threat.rs:1660 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1664 | , told they may eat |
-| threat.rs:1666 | , and have taken {} from the stores |
+| thin.rs:309 | known again by {} |
+| thin.rs:400 | the famine winter in {home} |
+| thin.rs:401 | {home} burning |
+| thin.rs:402 | the raiders coming into {home} |
+| thin.rs:403 | the fever in {home} |
+| thin.rs:404 | the water rising in {home} |
+| thin.rs:405 | {parent}, dead in {home} |
+| thin.rs:406 | {sibling}, dead in {home} |
+| thin.rs:407 | {child}, who died in {home} |
+| thin.rs:408 | {by}, in {home} |
+| thin.rs:409 | the road out of {home} |
+| thin.rs:437 | the smith |
+| thin.rs:438 | the carpenter |
+| thin.rs:439 | the quarry |
+| thin.rs:440 | the herb-woman |
+| thin.rs:441 | the baker |
+| thin.rs:444 | {craft} of {} |
+| thin.rs:449 | their partner in {} |
+| thin.rs:454 | left behind in {} |
+| thin.rs:459 | an elder of {} |
+| thin.rs:478 | thin place |
+| thin.rs:484 | {maker}, {who} |
+| thin.rs:487 | from {}, come through the thin place |
+| thin.rs:711 | chose to set warding stones about the portal stone |
+| thin.rs:713 | because what comes through there is not theirs to let in |
+| thin.rs:715 | because the hollow is spreading toward the houses |
+| thin.rs:720 | chose to leave the thin place open |
+| thin.rs:721 | because whatever is on the other side has something to tell them |
+| thin.rs:879 | The stone where the ten came through. |
+| thin.rs:882 |  The air about it is still again. |
+| thin.rs:886 | a little thin |
+| thin.rs:887 | thin |
+| thin.rs:888 | very thin |
+| thin.rs:889 | worn almost through |
+| thin.rs:892 |  For {days} days the air about it has been {how}. |
+| threat.rs:475 | a stranger |
+| threat.rs:707 | the last of them went to {} |
+| threat.rs:717 | their family's memory in {} |
+| threat.rs:1003 | raided |
+| threat.rs:1003 | carried off |
+| threat.rs:1151 | raided |
+| threat.rs:1458 | in a fight with a stranger |
+| threat.rs:1478 | in a fight with a stranger |
+| threat.rs:1652 | here |
+| threat.rs:1656 | east |
+| threat.rs:1657 | north-east |
+| threat.rs:1658 | north |
+| threat.rs:1659 | north-west |
+| threat.rs:1660 | west |
+| threat.rs:1661 | south-west |
+| threat.rs:1662 | south |
+| threat.rs:1663 | south-east |
+| threat.rs:1674 | near |
+| threat.rs:1676 | The strangers from {} are leaving. |
+| threat.rs:1679 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1683 | , told they may eat |
+| threat.rs:1685 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3087,10 +3087,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:128 | caught in a snare |
 | traps.rs:164 | snared |
 | traps.rs:165 | snare |
-| underground.rs:234 | under the fallen rock |
-| underground.rs:257 | buried under the fallen rock |
-| underground.rs:610 | since they touched the underworld's rock in {} |
-| underground.rs:659 | deep_caverns |
+| underground.rs:237 | under the fallen rock |
+| underground.rs:260 | buried under the fallen rock |
+| underground.rs:613 | since they touched the underworld's rock in {} |
+| underground.rs:662 | deep_caverns |
 | vocation.rs:29 | Mason |
 | vocation.rs:30 | Framer |
 | vocation.rs:31 | Joiner |
@@ -3188,11 +3188,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:499 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
 | vocation.rs:508 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:96 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:488 | the flux from foul water |
-| wells.rs:96 | found no place by home to dig it |
-| wells.rs:134 | dug {MAX_DEPTH} levels down and found no water |
-| wells.rs:150 | dug {depth} levels down to the hard rock and found it dry |
-| wells.rs:258 | gave up on the well |
+| water.rs:499 | the flux from foul water |
+| wells.rs:134 | found no place by home to dig it |
+| wells.rs:172 | dug {MAX_DEPTH} levels down and found no water |
+| wells.rs:188 | dug {depth} levels down to the hard rock and found it dry |
+| wells.rs:296 | gave up on the well |
 | why.rs:190 | nothing (rest a moment) |
 | why.rs:193 | {by}, so they stopped {was} |
 | why.rs:197 | hunger |
@@ -3702,77 +3702,77 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1067 | food moved |
 | systems/act.rs:1088 | they had gone on |
 | systems/act.rs:1093 | food gone |
-| systems/act.rs:1324 | recognized a poisonous plant |
-| systems/act.rs:1325 | conversation declined |
-| systems/act.rs:1326 | conversation interrupted |
+| systems/act.rs:1335 | recognized a poisonous plant |
+| systems/act.rs:1336 | conversation declined |
+| systems/act.rs:1337 | conversation interrupted |
 | systems/animals.rs:309 | nearby person |
 | systems/animals.rs:312 | carrion |
 | systems/animals.rs:352 | brought down by wolves |
 | systems/animals.rs:359 | brought down by wolves |
 | systems/animals.rs:374 | taken by a wolf |
 | systems/animals.rs:376 | taken by a fox |
-| systems/animals.rs:627 | engulfed by {name} |
-| systems/animals.rs:695 | squeezed through |
-| systems/animals.rs:704 | climbed up |
-| systems/animals.rs:708 | climbed down |
-| systems/animals.rs:720 | squeezed through |
-| systems/animals.rs:983 | mauled by a bear |
-| systems/animals.rs:985 | torn by the beast from below |
-| systems/animals.rs:987 | bitten by the pale crawler |
-| systems/animals.rs:989 | mauled by the blind bear of the deep |
-| systems/animals.rs:992 | seized by the cave crocodile |
-| systems/animals.rs:993 | bitten by a wolf |
-| systems/animals.rs:1103 | after it went for {who} |
-| systems/animals.rs:1114 | Great |
-| systems/animals.rs:1114 | Big |
-| systems/animals.rs:1114 | Broad |
-| systems/animals.rs:1114 | Tall |
-| systems/animals.rs:1114 | Huge |
-| systems/animals.rs:1114 | Old |
-| systems/animals.rs:1117 | Grey |
-| systems/animals.rs:1117 | Black |
-| systems/animals.rs:1117 | Old |
-| systems/animals.rs:1117 | Torn |
-| systems/animals.rs:1117 | Red |
-| systems/animals.rs:1117 | Lame |
-| systems/animals.rs:1117 | Scar |
-| systems/animals.rs:1117 | Long |
-| systems/animals.rs:1117 | White |
-| systems/animals.rs:1117 | Hollow |
-| systems/animals.rs:1121 | paw |
-| systems/animals.rs:1121 | back |
-| systems/animals.rs:1121 | hide |
-| systems/animals.rs:1121 | claw |
-| systems/animals.rs:1121 | maw |
-| systems/animals.rs:1122 | paw |
-| systems/animals.rs:1122 | back |
-| systems/animals.rs:1122 | maw |
-| systems/animals.rs:1122 | claw |
-| systems/animals.rs:1123 | maw |
-| systems/animals.rs:1123 | tail |
-| systems/animals.rs:1123 | scale |
-| systems/animals.rs:1123 | jaw |
-| systems/animals.rs:1124 | jaw |
-| systems/animals.rs:1124 | fang |
-| systems/animals.rs:1124 | tooth |
-| systems/animals.rs:1124 | coat |
-| systems/animals.rs:1124 | ear |
-| systems/animals.rs:1124 | flank |
-| systems/animals.rs:1172 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1241 | old age |
-| systems/animals.rs:1262 | old age |
-| systems/animals.rs:1550 | taken by a centipede |
-| systems/arms.rs:114 | of unknown make |
-| systems/arms.rs:170 | brought down game |
-| systems/arms.rs:171 | fed its people through a winter of hunts |
-| systems/arms.rs:172 | was a hunter's spear twenty times over |
-| systems/arms.rs:176 | drew a stranger's blood |
-| systems/arms.rs:177 | was raised against strangers five times |
-| systems/arms.rs:178 | held off raiders ten times |
-| systems/arms.rs:194 | turned a blow meant for its wearer |
-| systems/arms.rs:195 | took five blows and held |
-| systems/arms.rs:196 | took ten blows and held |
-| systems/arms.rs:250 | worn out |
+| systems/animals.rs:665 | engulfed by {name} |
+| systems/animals.rs:733 | squeezed through |
+| systems/animals.rs:742 | climbed up |
+| systems/animals.rs:746 | climbed down |
+| systems/animals.rs:758 | squeezed through |
+| systems/animals.rs:1021 | mauled by a bear |
+| systems/animals.rs:1023 | torn by the beast from below |
+| systems/animals.rs:1025 | bitten by the pale crawler |
+| systems/animals.rs:1027 | mauled by the blind bear of the deep |
+| systems/animals.rs:1030 | seized by the cave crocodile |
+| systems/animals.rs:1031 | bitten by a wolf |
+| systems/animals.rs:1141 | after it went for {who} |
+| systems/animals.rs:1152 | Great |
+| systems/animals.rs:1152 | Big |
+| systems/animals.rs:1152 | Broad |
+| systems/animals.rs:1152 | Tall |
+| systems/animals.rs:1152 | Huge |
+| systems/animals.rs:1152 | Old |
+| systems/animals.rs:1155 | Grey |
+| systems/animals.rs:1155 | Black |
+| systems/animals.rs:1155 | Old |
+| systems/animals.rs:1155 | Torn |
+| systems/animals.rs:1155 | Red |
+| systems/animals.rs:1155 | Lame |
+| systems/animals.rs:1155 | Scar |
+| systems/animals.rs:1155 | Long |
+| systems/animals.rs:1155 | White |
+| systems/animals.rs:1155 | Hollow |
+| systems/animals.rs:1159 | paw |
+| systems/animals.rs:1159 | back |
+| systems/animals.rs:1159 | hide |
+| systems/animals.rs:1159 | claw |
+| systems/animals.rs:1159 | maw |
+| systems/animals.rs:1160 | paw |
+| systems/animals.rs:1160 | back |
+| systems/animals.rs:1160 | maw |
+| systems/animals.rs:1160 | claw |
+| systems/animals.rs:1161 | maw |
+| systems/animals.rs:1161 | tail |
+| systems/animals.rs:1161 | scale |
+| systems/animals.rs:1161 | jaw |
+| systems/animals.rs:1162 | jaw |
+| systems/animals.rs:1162 | fang |
+| systems/animals.rs:1162 | tooth |
+| systems/animals.rs:1162 | coat |
+| systems/animals.rs:1162 | ear |
+| systems/animals.rs:1162 | flank |
+| systems/animals.rs:1210 | a {kind} bigger than any {seen_by} had seen |
+| systems/animals.rs:1279 | old age |
+| systems/animals.rs:1300 | old age |
+| systems/animals.rs:1588 | taken by a centipede |
+| systems/arms.rs:125 | of unknown make |
+| systems/arms.rs:181 | brought down game |
+| systems/arms.rs:182 | fed its people through a winter of hunts |
+| systems/arms.rs:183 | was a hunter's spear twenty times over |
+| systems/arms.rs:187 | drew a stranger's blood |
+| systems/arms.rs:188 | was raised against strangers five times |
+| systems/arms.rs:189 | held off raiders ten times |
+| systems/arms.rs:205 | turned a blow meant for its wearer |
+| systems/arms.rs:206 | took five blows and held |
+| systems/arms.rs:207 | took ten blows and held |
+| systems/arms.rs:261 | worn out |
 | systems/beliefs.rs:248 | starvation |
 | systems/combat.rs:43 | on the hunt |
 | systems/combat.rs:156 | by a spear {why} |
@@ -4035,8 +4035,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:365 | breached |
 | systems/feel.rs:365 | cavern_found |
 | systems/feel.rs:365 | shifted |
-| systems/fuel.rs:122 | hearth fuel |
-| systems/fuel.rs:154 | lamp fuel |
+| systems/fuel.rs:149 | hearth fuel |
+| systems/fuel.rs:181 | lamp fuel |
 | systems/hazards.rs:246 | spread |
 | systems/hazards.rs:269 | spreading to the houses |
 | systems/hazards.rs:397 | roof |
@@ -4095,9 +4095,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:104 | remembering {name}, who died of {cause} |
 | systems/moods.rs:347 | made in a fey mood, {} |
 | systems/moods.rs:349 | a figure of {}, made in a fey mood, {} |
-| systems/movement.rs:173 | fell through the floor |
-| systems/movement.rs:250 | slipped going down and fell |
-| systems/movement.rs:335 | fell |
+| systems/movement.rs:175 | fell through the floor |
+| systems/movement.rs:252 | slipped going down and fell |
+| systems/movement.rs:337 | fell |
 | systems/moving.rs:31 | old age |
 | systems/moving.rs:59 | strangers from {} took from the store |
 | systems/moving.rs:64 | the rock came down |
@@ -4232,33 +4232,33 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:128 | there was no other way home |
 | systems/rites.rs:77 | nobody of their people was left |
 | systems/rites.rs:81 | nobody came to them in a day |
-| systems/rites.rs:331 | the rain put out the fire |
-| systems/rites.rs:333 | nobody came to stand with them |
-| systems/rites.rs:335 | a word was said wrong |
-| systems/rites.rs:351 | marred |
-| systems/rites.rs:358 | fitting |
-| systems/rites.rs:358 | {} stood with them |
-| systems/rites.rs:360 | plain |
-| systems/rites.rs:362 | plain |
-| systems/settlement.rs:590 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:613 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:735 | added to |
-| systems/settlement.rs:747 | marked out |
-| systems/settlement.rs:1789 | gave up on the {} |
-| systems/settlement.rs:1792 | found no place for it on their own ground |
-| systems/settlement.rs:2460 | upper room for {} |
-| systems/settlement.rs:2846 | walls up |
-| systems/settlement.rs:2847 | mended |
-| systems/settlement.rs:2848 | roofed |
-| systems/settlement.rs:2863 | roofed |
-| systems/settlement.rs:2886 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3186 | east |
-| systems/settlement.rs:3187 | west |
-| systems/settlement.rs:3188 | south |
-| systems/settlement.rs:3189 | north |
-| systems/settlement.rs:4629 | a need for another room |
-| systems/settlement.rs:4631 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4698 | We {label}, as our first house was built. |
+| systems/rites.rs:346 | the rain put out the fire |
+| systems/rites.rs:348 | nobody came to stand with them |
+| systems/rites.rs:350 | a word was said wrong |
+| systems/rites.rs:366 | marred |
+| systems/rites.rs:373 | fitting |
+| systems/rites.rs:373 | {} stood with them |
+| systems/rites.rs:375 | plain |
+| systems/rites.rs:377 | plain |
+| systems/settlement.rs:595 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:618 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:740 | added to |
+| systems/settlement.rs:752 | marked out |
+| systems/settlement.rs:1794 | gave up on the {} |
+| systems/settlement.rs:1797 | found no place for it on their own ground |
+| systems/settlement.rs:2465 | upper room for {} |
+| systems/settlement.rs:2851 | walls up |
+| systems/settlement.rs:2852 | mended |
+| systems/settlement.rs:2853 | roofed |
+| systems/settlement.rs:2868 | roofed |
+| systems/settlement.rs:2891 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3191 | east |
+| systems/settlement.rs:3192 | west |
+| systems/settlement.rs:3193 | south |
+| systems/settlement.rs:3194 | north |
+| systems/settlement.rs:4635 | a need for another room |
+| systems/settlement.rs:4637 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4704 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -4370,54 +4370,54 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:938 | digging |
 | systems/work.rs:1032 | the old region |
 | systems/work.rs:1058 | studying the {what} left at {site} |
-| systems/work.rs:1280 | cannot reach |
-| systems/work.rs:1280 | cannot reach the prey |
-| systems/work.rs:1280 | path blocked |
-| systems/work.rs:1288 | the site or need has changed |
-| systems/work.rs:1299 | failed |
-| systems/work.rs:1341 | from a boar's tusk |
-| systems/work.rs:1342 | from a wolf's bite |
-| systems/work.rs:1343 | from a bear |
-| systems/work.rs:1352 | boar |
-| systems/work.rs:1352 | wolf |
-| systems/work.rs:1352 | bear |
-| systems/work.rs:1374 | tend cycle |
-| systems/work.rs:1374 | poultice |
-| systems/work.rs:1741 | chop |
-| systems/work.rs:1825 | mine |
-| systems/work.rs:1827 | iron ore |
-| systems/work.rs:1836 | mine |
-| systems/work.rs:1838 | copper ore |
-| systems/work.rs:1841 | mine |
-| systems/work.rs:1851 | mine |
-| systems/work.rs:1853 | coal |
-| systems/work.rs:1873 | mine |
-| systems/work.rs:1881 | mine |
-| systems/work.rs:1883 | rough gems |
-| systems/work.rs:1894 | mine |
-| systems/work.rs:1923 | {f} here |
-| systems/work.rs:1942 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1944 |  around a still pool |
-| systems/work.rs:1947 | a cave |
-| systems/work.rs:2022 | dig |
-| systems/work.rs:2038 | a way down |
-| systems/work.rs:2049 | sown |
-| systems/work.rs:2080 | dig |
-| systems/work.rs:2137 | harvest |
-| systems/work.rs:2241 | beating at a fire |
-| systems/work.rs:2257 | poultice |
-| systems/work.rs:2375 | {n} {} |
-| systems/work.rs:2377 |  and  |
-| systems/work.rs:2455 | craft |
-| systems/work.rs:2464 | craft |
-| systems/work.rs:2491 | set with a {gem_name} |
-| systems/work.rs:2524 | cook |
-| systems/work.rs:2537 | cook |
-| systems/work.rs:2607 | hunted |
-| systems/work.rs:2631 | hunt |
-| systems/work.rs:2639 | hunt |
-| systems/work.rs:2789 | set about putting a lamp where they work below |
-| systems/work.rs:2790 | because it is too dark down there to see the rock |
+| systems/work.rs:1326 | cannot reach |
+| systems/work.rs:1326 | cannot reach the prey |
+| systems/work.rs:1326 | path blocked |
+| systems/work.rs:1334 | the site or need has changed |
+| systems/work.rs:1345 | failed |
+| systems/work.rs:1387 | from a boar's tusk |
+| systems/work.rs:1388 | from a wolf's bite |
+| systems/work.rs:1389 | from a bear |
+| systems/work.rs:1398 | boar |
+| systems/work.rs:1398 | wolf |
+| systems/work.rs:1398 | bear |
+| systems/work.rs:1420 | tend cycle |
+| systems/work.rs:1420 | poultice |
+| systems/work.rs:1787 | chop |
+| systems/work.rs:1837 | mine |
+| systems/work.rs:1839 | iron ore |
+| systems/work.rs:1848 | mine |
+| systems/work.rs:1850 | copper ore |
+| systems/work.rs:1853 | mine |
+| systems/work.rs:1863 | mine |
+| systems/work.rs:1865 | coal |
+| systems/work.rs:1885 | mine |
+| systems/work.rs:1893 | mine |
+| systems/work.rs:1895 | rough gems |
+| systems/work.rs:1906 | mine |
+| systems/work.rs:1935 | {f} here |
+| systems/work.rs:1954 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:1956 |  around a still pool |
+| systems/work.rs:1959 | a cave |
+| systems/work.rs:2039 | dig |
+| systems/work.rs:2055 | a way down |
+| systems/work.rs:2066 | sown |
+| systems/work.rs:2097 | dig |
+| systems/work.rs:2154 | harvest |
+| systems/work.rs:2258 | beating at a fire |
+| systems/work.rs:2274 | poultice |
+| systems/work.rs:2392 | {n} {} |
+| systems/work.rs:2394 |  and  |
+| systems/work.rs:2472 | craft |
+| systems/work.rs:2481 | craft |
+| systems/work.rs:2508 | set with a {gem_name} |
+| systems/work.rs:2541 | cook |
+| systems/work.rs:2554 | cook |
+| systems/work.rs:2624 | hunted |
+| systems/work.rs:2648 | hunt |
+| systems/work.rs:2656 | hunt |
+| systems/work.rs:2806 | set about putting a lamp where they work below |
+| systems/work.rs:2807 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |

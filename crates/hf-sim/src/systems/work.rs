@@ -1214,6 +1214,52 @@ fn carried_ingredient(w: &World, i: usize) -> Option<usize> {
     carried_pickup(w, i).filter(|&ix| w.items[ix].kind.is_cookable())
 }
 
+/// The roof over a cut at `pos` (a rock about to be dug out, for a hole or for stairs): whether
+/// the cut may go ahead. It may if the excavation about it stays held. If not, one whose
+/// rock-sense has woken will not make it (#308); one who knows shoring props first and comes back
+/// to it, or leaves it where there is nowhere to set a prop; and anyone else brings the roof down
+/// over what it held, in about a third of tries, or goes on. False when the cut was not made.
+fn roof_allows_cut(w: &mut World, i: usize, dix: usize, pos: crate::ids::TilePos) -> bool {
+    let tick = w.meta.tick;
+    let unheld = crate::underground::unheld_if_opened(w, pos);
+    // #308: one whose rock-sense has woken will not cut a face that would bring the roof down,
+    // and cannot say why (resonance.rs).
+    if crate::resonance::balks(w, i, pos, &unheld) {
+        let d = &mut w.designations[dix];
+        d.work_left = d.work_total;
+        d.failures += 3;
+        return false;
+    }
+    if unheld.is_empty() {
+        return true;
+    }
+    if w.agents[i]
+        .techniques
+        .knows(crate::mind::Technique::Shoring)
+    {
+        // Prop first and come back to this cut when the roof is held; with nowhere to set a
+        // prop, leave the cut alone.
+        let can = crate::underground::prop_first(w, i, &unheld);
+        let d = &mut w.designations[dix];
+        d.work_left = d.work_total;
+        d.failures += if can { 1 } else { 3 };
+        return false;
+    }
+    let who = w.agents[i].id;
+    let mut r = crate::rng::stream(
+        w.meta.seed,
+        &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xCA7E],
+    );
+    if r.gen::<f32>() < 0.35 {
+        let fall: Vec<_> = unheld.into_iter().filter(|q| *q != pos).collect();
+        if !fall.is_empty() {
+            crate::underground::collapse(w, i, pos, &fall);
+            return false;
+        }
+    }
+    true
+}
+
 fn carried_seed(w: &World, i: usize, pos: crate::ids::TilePos) -> Option<usize> {
     let (kind, want) = crate::work::planner::seed_for(w, pos)?;
     carried_pickup(w, i).filter(|&ix| {
@@ -1766,42 +1812,8 @@ fn apply_effect(
                 return false;
             }
             // The roof: would this cut leave part of the excavation unheld?
-            if t.shape == Shape::Wall {
-                let unheld = crate::underground::unheld_if_opened(w, pos);
-                // #308: one whose rock-sense has woken will not cut a face that would bring the
-                // roof down, and cannot say why (resonance.rs).
-                if crate::resonance::balks(w, i, pos, &unheld) {
-                    let d = &mut w.designations[dix];
-                    d.work_left = d.work_total;
-                    d.failures += 3;
-                    return false;
-                }
-                if !unheld.is_empty() {
-                    if w.agents[i]
-                        .techniques
-                        .knows(crate::mind::Technique::Shoring)
-                    {
-                        // Prop first and come back to this cut when the roof is held; with
-                        // nowhere to set a prop, leave the cut alone.
-                        let can = crate::underground::prop_first(w, i, &unheld);
-                        let d = &mut w.designations[dix];
-                        d.work_left = d.work_total;
-                        d.failures += if can { 1 } else { 3 };
-                        return false;
-                    }
-                    let who = w.agents[i].id;
-                    let mut r = crate::rng::stream(
-                        w.meta.seed,
-                        &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xCA7E],
-                    );
-                    if r.gen::<f32>() < 0.35 {
-                        let fall: Vec<_> = unheld.into_iter().filter(|q| *q != pos).collect();
-                        if !fall.is_empty() {
-                            crate::underground::collapse(w, i, pos, &fall);
-                            return false;
-                        }
-                    }
-                }
+            if t.shape == Shape::Wall && !roof_allows_cut(w, i, dix, pos) {
+                return false;
             }
             if t.shape == Shape::Wall {
                 let yields = w.grid.materials.get(t.material).yields;
@@ -1981,6 +1993,11 @@ fn apply_effect(
         DesignationKind::DigStairs => {
             let t = w.grid.get(pos);
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
+                return false;
+            }
+            // Cutting stairs through a rock that holds up a gallery's roof is a cut like any
+            // other (#1758).
+            if t.shape == Shape::Wall && !roof_allows_cut(w, i, dix, pos) {
                 return false;
             }
             if t.shape == Shape::Wall {

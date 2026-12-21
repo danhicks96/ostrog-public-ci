@@ -228,20 +228,28 @@ pub const RAID_SHARE: u32 = 20;
 
 /// Whether a band that has taken `taken` portions of food has taken a real loss (D184): at least
 /// `RAID_FLOOR` of them, and at least one part in `RAID_SHARE` of what the valley held before
-/// (what is held now, in the ground and in hands that are not the band's, and what they took).
-/// What a raid costs is read against the store; a band that took one berry cost nothing.
+/// (what is held now, on the ground of a settlement's own reach and in hands that are not the
+/// band's, and what they took). What a raid costs is read against the store; a band that took
+/// one berry cost nothing. Food lying outside every standing settlement's reach is nobody's
+/// store and does not stand in for one (#1781).
 pub fn raid_weighs(w: &World, taken: u32) -> bool {
     if taken < RAID_FLOOR {
         return false;
     }
     let band_carried = |id: AgentId| w.agents.iter().any(|a| a.id == id && a.band.is_some());
+    let reaches: Vec<crate::systems::settlement::Here> = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved)
+        .map(|c| crate::systems::settlement::Here::of(w, c.id, c.home))
+        .collect();
     let held: u32 = w
         .items
         .iter()
         .filter(|it| it.kind.is_food())
         .filter(|it| match it.place {
             ItemPlace::Carried(id) | ItemPlace::Held(id) => !band_carried(id),
-            ItemPlace::Ground(_) => true,
+            ItemPlace::Ground(p) => reaches.iter().any(|h| h.holds(p)),
         })
         .map(|it| it.count)
         .sum();
@@ -1098,10 +1106,12 @@ fn sightings(w: &mut World, k: usize) {
                     && o.pos.dist(p) <= 12
                     && !o.activity.is_asleep()
             })
-            .map(|o| o.id);
-        if let Some(s) = seer {
+            .map(|o| (o.id, o.community));
+        if let Some((s, seen_by)) = seer {
             w.bands[k].sighted = true;
-            crate::systems::arms::threatened(w, p);
+            // The community of the one who saw them is alerted, beside the nearest to the band
+            // (#1719).
+            crate::systems::arms::threatened_in(w, seen_by, p);
             let (id, size) = (w.bands[k].id, w.bands[k].size);
             w.events.push(
                 tick,
@@ -1160,7 +1170,14 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                     continue;
                 }
                 w.bands[k].taken += it.count;
-                crate::systems::arms::threatened(w, band.camp);
+                // The raided settlement is the one whose home the band is at (#1719), beside
+                // the community nearest the camp.
+                let raided = w
+                    .communities
+                    .iter()
+                    .find(|c| !c.dissolved && c.home == home)
+                    .map(|c| c.id);
+                crate::systems::arms::threatened_in(w, raided, band.camp);
                 let first = w.bands[k].night_taken == 0;
                 w.bands[k].night_taken += it.count;
                 // Recorded where it was taken (#210): the hardship falls on the community
@@ -1428,7 +1445,9 @@ fn resolve_pursuits(w: &mut World, k: usize) {
         }
         w.bands[k].raiders.retain(|x| x.0 != r);
         if raider_fights {
-            crate::systems::arms::threatened(w, sp);
+            // The settler's own community fought them, wherever it was (#1719).
+            let fighter = w.agents[si].community;
+            crate::systems::arms::threatened_in(w, fighter, sp);
             w.agents[si].fought_at = tick;
             w.agents[ri].fought_at = tick;
             // `y` strikes at `x` (systems/combat.rs: a spear lands more often and cuts deeper,

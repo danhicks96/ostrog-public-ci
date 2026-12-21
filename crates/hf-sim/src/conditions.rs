@@ -397,15 +397,17 @@ fn stone(w: &mut World) {
 /// so eight feed one person for most of a week or eight of them for a day. A first guess.
 pub const BODY_MEALS: u32 = 8;
 
-/// Starving, someone who does not hold eating the dead abhorrent eats of an unburied body near;
-/// those who hold it abhorrent and see it are troubled. If the dead was kin and their own
-/// people hold it abhorrent, the deity who presses the strong curses them with the Thirst.
+/// Starving and awake, someone who does not hold eating the dead abhorrent eats of an unburied
+/// body near that they can walk to; those who hold it abhorrent and see it (with a line to it)
+/// are troubled (#1797). If the dead was kin and their own people hold it abhorrent, the deity
+/// who presses the strong curses them with the Thirst.
 fn starving(w: &mut World) {
     let tick = w.meta.tick;
     for i in 0..w.agents.len() {
         let a = &w.agents[i];
         if !a.alive
             || a.species != crate::agents::Species::Person
+            || a.activity.is_asleep()
             || a.needs.hunger > 0.05
             || a.starving_ticks < TICKS_PER_DAY as u32
             || a.beliefs.lean(Topic::EatDead) < -0.2
@@ -425,6 +427,7 @@ fn starving(w: &mut World) {
                     && d.eaten_from < BODY_MEALS
                     && d.pos.z == me.z
                     && d.pos.dist(me) <= 10
+                    && w.nav.as_ref().is_none_or(|n| n.reach(me, d.pos))
             })
             .min_by_key(|&j| (w.agents[j].pos.dist(me), w.agents[j].id))
         else {
@@ -449,15 +452,9 @@ fn starving(w: &mut World) {
             Severity::Major,
             EventKind::AteDead { agent: who, of },
         );
-        for k in 0..w.agents.len() {
+        for k in crate::mind::perception::witnesses(w, me, 10, false) {
             let o = &w.agents[k];
-            if k != i
-                && o.alive
-                && !o.activity.is_asleep()
-                && o.pos.z == me.z
-                && o.pos.dist(me) <= 10
-                && o.beliefs.lean(Topic::EatDead) <= -0.4
-            {
+            if k != i && o.beliefs.lean(Topic::EatDead) <= -0.4 {
                 w.agents[k]
                     .thoughts
                     .add(crate::mind::ThoughtKind::SawTheDeadEaten, tick, Some(ev));
