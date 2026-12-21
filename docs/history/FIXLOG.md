@@ -64,6 +64,14 @@
 - Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
   on the old code (the settler who could not see names the offender) and pass now; the open view, the
   one-eyed settler and the blind victim's report pass on both.
+## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
+
+A shrub stays on the plot until a worker reaches it and pulls it up.
+If a sowing offer is still waiting after six hours and food is short,
+the survival order and its Chronicle entry name the clearing job.
+An adopter or two days of food still prevent the fallback. A later
+planning pass can order sowing once the ground is clear.
+
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
