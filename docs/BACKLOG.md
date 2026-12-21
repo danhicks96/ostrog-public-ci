@@ -3254,7 +3254,7 @@ Story engine. RimWorld's storytellers adapt to recent losses. Here, tension is t
 
 ### OST-113 · Aun, Hask and Mirre differ only in what they lean, not in how much trouble they let a valley see
 
-**Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
+**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
 
 Story engine. In RimWorld the storyteller's personality *is* its threat curve. The three deities should be readable as three curves. Tracking issue: [#30](https://github.com/danhicks96/ostrog-public-ci/issues/30).
 
@@ -3342,13 +3342,15 @@ Story engine. In RimWorld, points set the size of a raid, not only its timing. A
 
 ### OST-123 · The sim never notes when a crisis is over, so nothing can give the valley a breather after one
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1595](https://github.com/danhicks96/ostrog-public-ci/pull/1595)
 
 Story engine. This is the anchor for every recovery rule in OST-122. Tracking issue: [#40](https://github.com/danhicks96/ostrog-public-ci/issues/40).
 
 **Depends on:** OST-111
 
 **Acceptance:** Test `crates/hf-sim/tests/storyteller.rs::a_crisis_end_is_recorded`: a staged band leaves having taken 6 portions, and `last_crisis_end` equals that tick. A band that leaves having taken nothing and lost nobody does not move it. Done when that test passes.
+
+**Verification:** #1595 merged in train 6 (#1601, `9ebc40bc`), with its repair #1637 (a siege over counts, guests do not) in train 7 (#1641, `217a612f`). `storyteller.rs::a_crisis_end_is_recorded` passes on main, with `guests_end_no_crisis_but_a_siege_over_does` beside it.
 
 ### OST-124 · Nineteen bands in ninety-five days after the first exodus: no band should come inside a recovery window
 
@@ -3586,13 +3588,15 @@ Story engine. Mirre is "amused": what amuses is what is new. Chosen from the val
 
 ### OST-168 · Mirre answers a starving neighbour on a 3-in-10 roll with a harvest strength drawn from 0.4 to 1.6: let it answer a neighbour it has left alone lately, turning the other way from its last answer there
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1589](https://github.com/danhicks96/ostrog-public-ci/pull/1589)
 
 Story engine. A neighbour that Mirre fattens one year and starves the next is a pattern its people, and the valley's traders, can come to notice and talk about (design-organic.md section 8). A die drawn each time leaves nothing to notice. Tracking issue: [#83](https://github.com/danhicks96/ostrog-public-ci/issues/83).
 
 **Depends on:** OST-167
 
 **Acceptance:** Test `crates/hf-sim/tests/pacing.rs::mirre_turns_a_neighbours_luck_in_turn`: Whimsical, a staged hungry site: Mirre leans its harvest up; the same site hungry again 12 days later is leaned down; again 4 days later, no answer. Measured: probe seed 5 at 700 days, Mirre's site answers by direction before and after. docs/history/FIXLOG.md entry.
+
+**Verification:** #1589 merged in train 5 (#1594, `f5ceb286`), with the opposite-trigger test #1636 in train 7 (#1641, `217a612f`). `pacing.rs::mirre_turns_a_neighbours_luck_in_turn` passes on main. **Measured:** seed 5, Whimsical, 700 days, a probe printing every harvest answer to hunger (built outside the tree). Before (main at the time of the probe): 84 answers to hunger at 4 sites, 39 up and 45 down; the next answer at a site turned the other way 42 times and went the same way 38 times. After: 139 answers at 3 sites, 71 up and 68 down; the next answer turned the other way 136 times and the same way 0 times. The FIXLOG entry is in.
 
 ### OST-169 · A community can keep every rite or let them all lapse and the deity behaves the same: make offerings, kept observances and lapsed ones things a deity notices
 
@@ -4436,11 +4440,13 @@ Inner life. OST-217 to OST-253 need a before number. Tracking issue: [#386](http
 
 ### OST-251 · Grief makes people talk less to everyone alike, instead of seeking those who share the loss
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1591](https://github.com/danhicks96/ostrog-public-ci/pull/1591)
 
 Inner life. Grief is shared: people sit with whoever else loved the dead. Today grief only makes everyone a little quieter. Tracking issue: [#388](https://github.com/danhicks96/ostrog-public-ci/issues/388).
 
 **Acceptance:** Test: `tests/feelings.rs::griever_seeks_one_who_also_grieves`. A mourner with two equally liked neighbours, one of whom also grieves the dead: over 12 hours the mourner talks with that one at least 2x as often. Done when it passes.
+
+**Verification:** #1591 merged in train 5 (#1594, `f5ceb286`), its follow-up #1621 in train 7 (#1641, `217a612f`; D175 amends D172). `feelings.rs::griever_seeks_one_who_also_grieves` passes on main. The issue (#388) stays open for review.
 
 ### OST-252 · After a quarrel, anger does not keep the two apart; only the general aversion filter does
 
@@ -4504,11 +4510,13 @@ Inner life and the watcher. OST-262 to a related item need these as the before n
 
 ### OST-262 · An early riser cannot get up before 06:00: the wake rule uses one clock for all
 
-**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1295](https://github.com/danhicks96/ostrog-public-ci/pull/1295)
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#1295](https://github.com/danhicks96/ostrog-public-ci/pull/1295)
 
 Inner life and the watcher. A few people up at 04:30 lighting the fire is the first sign of a personality in the morning. Tracking issue: [#412](https://github.com/danhicks96/ostrog-public-ci/issues/412).
 
 **Acceptance:** Test: `tests/night_sleep.rs::early_riser_is_up_before_the_rest`. Two adults in beds, offsets -2 and 0, fed. On day 3 the early one's `Slept` row is between 04:00 and 04:30 and the other's at 06:00. Test: `tests/night_sleep.rs` (a related item's guards) stays green. Done when both pass.
+
+**Verification:** #1295 merged in train 7 (#1641, `217a612f`). `night_sleep.rs::early_riser_is_up_before_the_rest` and the rest of that file passed on the train's four required checks.
 
 ### OST-263 · A late sitter still leaves the hearth at 21:00 and lies down with everyone else
 
@@ -5677,11 +5685,13 @@ What would a normal person do here? Someone on a broken leg does not walk a long
 
 ### OST-476 · A body covered in wounds is no more irritable than one with a single cut: read `pain()` in dispositions
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1633](https://github.com/danhicks96/ostrog-public-ci/pull/1633)
 
 The "irritable" surface trait (`dispositions.rs:92-99`) is one of the few ways pain shows today; it should follow real pain. Tracking issue: [#196](https://github.com/danhicks96/ostrog-public-ci/issues/196).
 
 **Acceptance:** New test `crates/hf-sim/tests/dispositions.rs::many_small_wounds_irritate_like_one_big_one`: a person with four 0.2 muscle cuts and a person with one 0.6 bone break both surface "irritable" at rest 1.0 and stress 0; a person with one 0.2 skin cut does not. Done when the test passes.
+
+**Verification:** #1633 merged in train 7 (#1641, `217a612f`; D177). `dispositions.rs::many_small_wounds_irritate_like_one_big_one` passes on main.
 
 ### OST-477 · A shattered leg and a 0.3 cut give the same half-day thought: make pain thoughts come in bands
 
