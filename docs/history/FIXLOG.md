@@ -83,6 +83,19 @@
 - Tests (`tests/trade.rs`): `spoiled_food_is_not_stock_to_price_or_to_carry` and
   `a_caravan_does_not_load_spoiled_food` fail on the old code and pass now;
   `rot_is_only_a_matter_for_food` and the fresh and distance halves pass on both.
+## 2026-12-21 — A feeling is caught only by one who has a line to the person feeling it (#1742, D221)
+
+- Symptom (#1742, staged at seed 4317): two awake settlers of one community five tiles apart; the
+  recipient took 0.21 fear of the same named person as the source (0.18 shame in a separate arm),
+  and the same when sealed in stone with no path or line of sight. Seven tiles, asleep and another
+  level gave zero.
+- Cause: `feel::contagion` copied the feeling and whom it concerned on distance, level, community
+  and opinion alone, with no cue that anything could be seen.
+- Fix: a clear line (`line_of_sight`) between the two is required too. The sound-driven reaction,
+  the witnessing of events and disease are separate and unchanged.
+- Tests (`tests/feelings.rs`): `a_feeling_is_not_caught_through_stone_with_no_way_to_see` (fear and
+  shame; open, doorway and sealed) fails on the old code (0.20 fear through stone) and passes now;
+  the open and doorway arms pass on both.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one

@@ -418,9 +418,11 @@ pub fn heard(w: &mut World, i: usize, o: &crate::mind::Observation) {
     w.agents[i].feelings.feel(k, None, s, tick, o.event);
 }
 
-/// Step 2 (docs/design-feelings.md section 4): each hour, someone awake within six tiles who
-/// thinks well of a person (above 0.2) takes a fifth of that person's strongest feeling, about
-/// the same thing, by their own temperament.
+/// Step 2 (docs/design-feelings.md section 4): each hour, someone awake within six tiles with
+/// a clear line to a person they think well of (above 0.2) takes a fifth of that person's
+/// strongest feeling, about the same thing, by their own temperament. With stone between them
+/// there is nothing to see, and the feeling stays where it is (#1742); what a sound carries
+/// through a wall is the heard reaction, not this.
 fn contagion(w: &mut World) {
     let tick = w.meta.tick;
     let mut catch: Vec<(usize, F, Option<AgentId>, f32)> = Vec::new();
@@ -443,6 +445,7 @@ fn contagion(w: &mut World) {
                 || o.pos.z != a.pos.z
                 || o.pos.dist(a.pos) > 6
                 || o.opinion_of(a.id) <= 0.2
+                || !crate::mind::perception::line_of_sight(&w.grid, a.pos, o.pos)
             {
                 continue;
             }
