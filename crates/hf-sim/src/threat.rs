@@ -1098,10 +1098,12 @@ fn sightings(w: &mut World, k: usize) {
                     && o.pos.dist(p) <= 12
                     && !o.activity.is_asleep()
             })
-            .map(|o| o.id);
-        if let Some(s) = seer {
+            .map(|o| (o.id, o.community));
+        if let Some((s, seen_by)) = seer {
             w.bands[k].sighted = true;
-            crate::systems::arms::threatened(w, p);
+            // The community of the one who saw them is alerted, beside the nearest to the band
+            // (#1719).
+            crate::systems::arms::threatened_in(w, seen_by, p);
             let (id, size) = (w.bands[k].id, w.bands[k].size);
             w.events.push(
                 tick,
@@ -1160,7 +1162,14 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                     continue;
                 }
                 w.bands[k].taken += it.count;
-                crate::systems::arms::threatened(w, band.camp);
+                // The raided settlement is the one whose home the band is at (#1719), beside
+                // the community nearest the camp.
+                let raided = w
+                    .communities
+                    .iter()
+                    .find(|c| !c.dissolved && c.home == home)
+                    .map(|c| c.id);
+                crate::systems::arms::threatened_in(w, raided, band.camp);
                 let first = w.bands[k].night_taken == 0;
                 w.bands[k].night_taken += it.count;
                 // Recorded where it was taken (#210): the hardship falls on the community
@@ -1428,7 +1437,9 @@ fn resolve_pursuits(w: &mut World, k: usize) {
         }
         w.bands[k].raiders.retain(|x| x.0 != r);
         if raider_fights {
-            crate::systems::arms::threatened(w, sp);
+            // The settler's own community fought them, wherever it was (#1719).
+            let fighter = w.agents[si].community;
+            crate::systems::arms::threatened_in(w, fighter, sp);
             w.agents[si].fought_at = tick;
             w.agents[ri].fought_at = tick;
             // `y` strikes at `x` (systems/combat.rs: a spear lands more often and cuts deeper,
