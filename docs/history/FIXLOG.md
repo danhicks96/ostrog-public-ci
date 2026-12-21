@@ -1,6 +1,6 @@
 # Fix log
 
-## 2026-12-21 — Grazers come over the edge only to browse they could reach (#1712, D190)
+## 2026-12-21 — Grazers come over the edge only to browse they could reach (#1712, D207)
 
 - Symptom (from review of #1712, staged at seed 48620): sixty mature shrubs in an open meadow,
   walled in with granite, and in a room cut underground at level -2 all totalled 54 units of
