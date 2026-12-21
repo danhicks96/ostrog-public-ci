@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-21 — A shrine is tended only where someone could see or reach it (#1705, D251)
+
+- Symptom (#1705, staged at seed 2853, noon of a season's first day): with a granite ring round a stone
+  shrine worn to 0.05 and four settlers twenty tiles off, the observance was recorded with three
+  attendees at the shrine and the shrine was restored to 1.00. With the group a few tiles from the
+  shrine in the open it was restored too, as it should be; with everyone 21 tiles off, or only the
+  leader in range, there was no observance and the shrine stayed worn.
+- Cause: `observances::keep` set `at_shrine` and called `shrines::tended` on the shrine's existence
+  alone, once the gathered group was within twenty tiles of it.
+- Fix: the shrine is tended, and the rite recorded as kept at it, only if the leader or one who came
+  can see it or has a way on foot to it (`observances::attends`). A shrine walled off from all of them
+  is not; the rite itself is kept as before.
+- Tests (`tests/shrine_attendance.rs`): `a_shrine_walled_off_from_all_of_them_is_not_tended_nor_kept_at`
+  and `a_shrine_walled_off_close_by_is_not_tended_either` fail on the old code and pass now;
+  `a_group_beside_the_shrine_keeps_it_there_and_tends_it`,
+  `a_group_twenty_tiles_off_with_a_way_to_it_still_keeps_it_there`,
+  `one_who_is_with_the_walled_shrine_attends_it_for_the_rest` and
+  `nobody_in_range_still_means_no_observance_and_no_tending` pass on both.
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the

@@ -2397,8 +2397,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | observances.rs:30 | summer |
 | observances.rs:31 | autumn |
 | observances.rs:32 | winter |
-| observances.rs:228 | nobody led it |
-| observances.rs:230 | nobody came |
+| observances.rs:236 | nobody led it |
+| observances.rs:238 | nobody came |
 | omens.rs:76 | crows coming in over the horizon |
 | omens.rs:132 | a kind season |
 | omens.rs:133 | the host from {site} |
