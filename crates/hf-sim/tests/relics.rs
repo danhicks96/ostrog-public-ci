@@ -554,3 +554,131 @@ fn an_incapacitated_or_lost_pilgrim_releases_their_slot() {
         w.faith.pilgrims
     );
 }
+
+/// A pilgrim staged at the end of the road, beside the shrine, grief on them, and the hour of
+/// their arrival: what `arm` does to the world or to them, then the step. Returns the grief
+/// it left, whether a Prayed thought came, and whether the pilgrim still holds a place.
+fn arrival(arm: impl FnOnce(&mut World, usize, TilePos)) -> (f32, f32, bool, bool) {
+    use hf_sim::pilgrimage::Pilgrim;
+    let (mut w, ids, shrine) = valley(2975, 3);
+    let k = idx(&w, ids[1]);
+    let tick = w.meta.tick;
+    w.agents[k].pos = w.grid.surface(shrine.x + 1, shrine.y + 1);
+    w.agents[k]
+        .feelings
+        .feel(FeelingKind::Grief, Some(ids[2]), 0.8, tick, None);
+    w.agents[k]
+        .feelings
+        .feel(FeelingKind::Fear, None, 0.5, tick, None);
+    let event = w.events.push(
+        tick,
+        Some(w.agents[k].pos),
+        hf_sim::events::Severity::Notable,
+        EventKind::Pilgrimage {
+            agent: ids[1],
+            to: "the shrine".into(),
+            why: "in grief".into(),
+        },
+    );
+    w.faith.pilgrims.push(Pilgrim {
+        agent: ids[1],
+        community: w.communities[0].id,
+        to: shrine,
+        since: tick,
+        event,
+    });
+    let signs = |w: &World| {
+        w.agents[k]
+            .beliefs
+            .get(Topic::DeitySigns)
+            .map_or(0.0, |b| b.confidence)
+    };
+    let signs0 = signs(&w);
+    arm(&mut w, k, shrine);
+    w.ensure_nav();
+    w.meta.tick = (tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR + 29;
+    hf_sim::pilgrimage::step(&mut w);
+    let grief = w.agents[k]
+        .feelings
+        .list
+        .iter()
+        .find(|f| f.kind == FeelingKind::Grief)
+        .map_or(0.0, |f| f.strength);
+    (
+        grief,
+        signs(&w) - signs0,
+        w.agents[k].thoughts.has(ThoughtKind::Prayed),
+        !w.faith.pilgrims.is_empty(),
+    )
+}
+
+#[test]
+fn a_pilgrim_at_a_standing_shrine_prays_and_is_eased() {
+    // The control for #1735: awake, come to a standing shrine, nothing in the way.
+    let (grief, signs, prayed, waiting) = arrival(|_, _, _| {});
+    assert!(prayed, "the awake pilgrim at the standing shrine prays");
+    assert!(grief < 0.8 * 0.7, "and is eased: {grief}");
+    assert!(signs > 0.0, "and holds the signs surer");
+    assert!(!waiting, "and no longer holds a place on the road");
+    // Three tiles off, in the open, is come to it as well.
+    let (grief, _, prayed, _) = arrival(|w, k, shrine| {
+        w.agents[k].pos = w.grid.surface(shrine.x + 3, shrine.y);
+    });
+    assert!(
+        prayed && grief < 0.8,
+        "three tiles in the open is come to it"
+    );
+}
+
+#[test]
+fn a_pilgrim_asleep_at_the_shrine_is_not_eased() {
+    // #1735: arrival resolved on distance alone, so a sleeper was eased as the rest.
+    let (grief, signs, prayed, waiting) = arrival(|w, k, _| {
+        w.agents[k].activity = hf_sim::mind::Activity::Sleeping {
+            bed: None,
+            until: u64::MAX,
+        };
+    });
+    assert!(!prayed && grief == 0.8 && signs == 0.0, "no ease asleep");
+    assert!(waiting, "an hour asleep is not the road given up");
+}
+
+#[test]
+fn a_pilgrim_walled_off_from_the_shrine_is_not_eased() {
+    // #1735: sealed in stone three tiles from the shrine, near enough to count as come and
+    // with no way there.
+    let (grief, signs, prayed, waiting) = arrival(|w, k, shrine| {
+        w.agents[k].pos = w.grid.surface(shrine.x + 3, shrine.y);
+        let p = w.agents[k].pos;
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                if (dx, dy) != (0, 0) {
+                    let q = TilePos::new(p.x + dx, p.y + dy, p.z);
+                    w.grid.set(q, hf_sim::world::Tile::solid(Material::GRANITE));
+                }
+            }
+        }
+        w.rebuild_caches();
+    });
+    assert!(
+        !prayed && grief == 0.8 && signs == 0.0,
+        "no ease behind stone"
+    );
+    assert!(!waiting, "one who cannot get there gives the road up");
+}
+
+#[test]
+fn a_pilgrim_come_to_a_fallen_shrine_finds_nothing_to_pray_at() {
+    // #1735: the shrine burned or fallen, and no relic: an empty place is not a shrine.
+    let (grief, signs, prayed, waiting) = arrival(|w, _, shrine| {
+        w.faith.shrines.clear();
+        w.structures
+            .retain(|s| !(s.pos == shrine && s.kind == StructureKind::Shrine));
+        w.rebuild_caches();
+    });
+    assert!(
+        !prayed && grief == 0.8 && signs == 0.0,
+        "no ease at an empty place"
+    );
+    assert!(!waiting, "and the road is given up");
+}

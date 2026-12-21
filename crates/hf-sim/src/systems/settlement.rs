@@ -220,6 +220,24 @@ fn open_orders(w: &World, cid: crate::ids::CommunityId) -> impl Iterator<Item = 
         .filter(move |d| !d.done && d.community == Some(cid))
 }
 
+/// Whether the community's people could walk to `p`: someone at its home, or any of its living
+/// members where they stand (the navigation regions; with none built there is nothing to judge
+/// by, and every place counts). A home shut in by a house whose door is not yet hung does not
+/// make every ground outside it unreachable to the people standing there.
+fn reachable_from(w: &World, cid: crate::ids::CommunityId, home: TilePos, p: TilePos) -> bool {
+    let Some(nav) = w.nav.as_ref() else {
+        return true;
+    };
+    nav.reach(home, p)
+        || w.communities.iter().find(|c| c.id == cid).is_some_and(|c| {
+            c.members.iter().any(|m| {
+                w.agents
+                    .iter()
+                    .any(|a| a.id == *m && a.alive && nav.reach(a.pos, p))
+            })
+        })
+}
+
 fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return;
@@ -287,7 +305,11 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         ]
         .into_iter()
         .map(|(dx, dy)| w.grid.surface(home.x + dx, home.y + dy))
-        .find(|p| crate::grounds::open_ground(w, *p, &taken, false));
+        // The first of the places that a person could walk to (#1745): a store sealed in
+        // granite, or on a ledge nobody can climb to, is no store.
+        .find(|p| {
+            crate::grounds::open_ground(w, *p, &taken, false) && reachable_from(w, cid, home, *p)
+        });
         if let Some(seed) = seed {
             for p in crate::grounds::grow(w, &[seed], want, &taken, false, true) {
                 post(
@@ -1321,7 +1343,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         let taken = occupied(w, false);
         // The nearest open ground to a spot a little off home, on whatever level it lies
         // (the ground falls and rises; a seed held at home's level found nothing near).
-        let seed = (0..30i32)
+        let candidates = (0..30i32)
             .flat_map(|r| {
                 (-r..=r).flat_map(move |dy: i32| {
                     (-r..=r)
@@ -1329,18 +1351,29 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                         .map(move |dx| (dx, dy))
                 })
             })
-            .map(|(dx, dy)| w.grid.surface(home.x + 4 + dx, home.y + 6 + dy))
-            .find(|p| crate::grounds::open_ground(w, *p, &taken, true));
-        if let Some(seed) = seed {
-            let want = (people as usize * 6).clamp(12, 48);
-            field_tiles = crate::grounds::grow(w, &[seed], want, &taken, true, true);
-            if field_tiles.len() >= 8 {
+            .map(|(dx, dy)| w.grid.surface(home.x + 4 + dx, home.y + 6 + dy));
+        // The first ground a person could walk to that grows a field of eight tiles or more
+        // (#1744): a patch shut into a pocket too small for one is not the end of the search,
+        // and neither is ground behind a wall. A pocket tried is not tried again from each
+        // of its tiles.
+        let want = (people as usize * 6).clamp(12, 48);
+        let mut pocket: std::collections::BTreeSet<TilePos> = Default::default();
+        for seed in candidates {
+            if pocket.contains(&seed)
+                || !crate::grounds::open_ground(w, seed, &taken, true)
+                || !reachable_from(w, cid, home, seed)
+            {
+                continue;
+            }
+            let grown = crate::grounds::grow(w, &[seed], want, &taken, true, true);
+            if grown.len() >= 8 {
+                field_tiles = grown;
                 if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
                     c.field_site = Some(seed);
                 }
-            } else {
-                field_tiles.clear();
+                break;
             }
+            pocket.extend(grown);
         }
     }
     // More plots as the community grows. A plot of 24 grain plants ripens in five days and

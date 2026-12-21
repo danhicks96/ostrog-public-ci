@@ -2514,7 +2514,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | pilgrimage.rs:65 | in grief |
 | pilgrimage.rs:73 | afraid of the warning read to them |
 | pilgrimage.rs:82 | troubled by what was lost |
-| pilgrimage.rs:139 | the shrine |
+| pilgrimage.rs:160 | the shrine |
 | plan.rs:69 | body |
 | plan.rs:94 | a part id or an old part name |
 | plan.rs:99 | part id out of range |
@@ -3064,7 +3064,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:1660 | Strangers from {} are camped to the {dir}, {here} of them |
 | threat.rs:1664 | , told they may eat |
 | threat.rs:1666 | , and have taken {} from the stores |
-| trade.rs:590 | was lost on the road |
+| trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
 | traditions.rs:276 | learning it from another teacher |
@@ -4240,25 +4240,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:358 | {} stood with them |
 | systems/rites.rs:360 | plain |
 | systems/rites.rs:362 | plain |
-| systems/settlement.rs:568 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:591 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:713 | added to |
-| systems/settlement.rs:725 | marked out |
-| systems/settlement.rs:1756 | gave up on the {} |
-| systems/settlement.rs:1759 | found no place for it on their own ground |
-| systems/settlement.rs:2427 | upper room for {} |
-| systems/settlement.rs:2813 | walls up |
-| systems/settlement.rs:2814 | mended |
-| systems/settlement.rs:2815 | roofed |
-| systems/settlement.rs:2830 | roofed |
-| systems/settlement.rs:2853 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3153 | east |
-| systems/settlement.rs:3154 | west |
-| systems/settlement.rs:3155 | south |
-| systems/settlement.rs:3156 | north |
-| systems/settlement.rs:4596 | a need for another room |
-| systems/settlement.rs:4598 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4665 | We {label}, as our first house was built. |
+| systems/settlement.rs:590 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:613 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:735 | added to |
+| systems/settlement.rs:747 | marked out |
+| systems/settlement.rs:1789 | gave up on the {} |
+| systems/settlement.rs:1792 | found no place for it on their own ground |
+| systems/settlement.rs:2460 | upper room for {} |
+| systems/settlement.rs:2846 | walls up |
+| systems/settlement.rs:2847 | mended |
+| systems/settlement.rs:2848 | roofed |
+| systems/settlement.rs:2863 | roofed |
+| systems/settlement.rs:2886 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3186 | east |
+| systems/settlement.rs:3187 | west |
+| systems/settlement.rs:3188 | south |
+| systems/settlement.rs:3189 | north |
+| systems/settlement.rs:4629 | a need for another room |
+| systems/settlement.rs:4631 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4698 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -4275,7 +4275,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:883 | trade |
 | systems/society.rs:885 | {back} {} |
 | systems/society.rs:913 | {moved} {} |
-| systems/society.rs:977 | trade |
+| systems/society.rs:978 | trade |
 | systems/spoil.rs:92 | rotted |
 | systems/spoil.rs:104 | {n} {k} |
 | systems/strain.rs:491 | hunger |
