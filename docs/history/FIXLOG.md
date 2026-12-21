@@ -37,6 +37,23 @@
   `someone_with_no_eyes_does_not_know_a_thing_from_home_across_open_ground` (with a sighted
   control on the same row and the own-hands path kept); all three fail on the old code.
 - Left: the six-tile reach is unchanged; no new ways for a keepsake to come into view.
+## 2026-12-21 — The hearth circle is those who can sit at it, and tellings go to those who can hear (#1700, D210)
+
+- Symptom (from review of #1700): with a finished hearth, ale and two grown people, the evening
+  step recorded a shared drink and a telling when the second stood behind a solid wall two tiles
+  away, while they walked off, while they smashed something or were dazed, and when they had
+  lost both ears (who then took up a custom told to them).
+- Cause: `sitting_at` asked for wakefulness, level and distance only, and the tellings used the
+  same list as the drink.
+- Fix: `sitting_at` also needs a clear line to the hearth and drops anyone going or wandering to
+  a place more than two tiles from it, smashing, or dazed. The drink uses that circle; the
+  tellings (tales, stories, lived beliefs, a dead person's repute, customs and proposals) use
+  `hearers`, the circle without those who have lost both ears.
+- Guard tests (`culture.rs`): `a_wall_between_a_person_and_the_hearth_keeps_them_out_of_its_circle`,
+  `someone_walking_away_or_in_a_tantrum_or_dazed_is_not_at_the_circle` (with arriving at the
+  hearth still counting), `someone_with_no_hearing_shares_the_drink_but_is_told_nothing` (with a
+  hearing control that takes the custom up); all three fail on the old code.
+- Left: the wider hearth scene (#472), seats, the two-tile reach.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let

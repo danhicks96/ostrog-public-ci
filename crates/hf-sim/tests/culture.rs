@@ -967,6 +967,140 @@ fn a_custom_spreads_through_trusted_tellers() {
     assert_eq!(adopted, 2, "two adoptions recorded");
 }
 
+/// Four units of ale on the ground at the community's home.
+fn ale_at_home(w: &mut hf_sim::World, cid: hf_sim::ids::CommunityId) {
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    w.create_lone_item(
+        hf_sim::items::ItemKind::Ale,
+        4,
+        hf_sim::items::ItemPlace::Ground(home),
+        0.6,
+        "stores",
+    );
+}
+
+/// The half hour of an evening at the hearth, with the events of it cleared first.
+fn the_evening(w: &mut hf_sim::World) {
+    w.meta.tick = TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    w.events.pending.clear();
+    hf_sim::systems::culture::step(w);
+}
+
+/// Who drank together in the events since the last clear, if anyone did.
+fn drank_together(w: &hf_sim::World) -> Option<Vec<hf_sim::ids::AgentId>> {
+    w.events.pending.iter().find_map(|e| match &e.kind {
+        EventKind::DrankTogether { drinkers, .. } => Some(drinkers.clone()),
+        _ => None,
+    })
+}
+
+/// #1700: two grown people within two tiles of a finished hearth with ale to share. The second
+/// is `variant`ed (put behind a wall, sent off, and so on) before the evening.
+fn drink_with(variant: impl Fn(&mut hf_sim::World, TilePos)) -> Option<Vec<hf_sim::ids::AgentId>> {
+    let (mut w, cid, h) = hearth_circle(2);
+    ale_at_home(&mut w, cid);
+    variant(&mut w, h);
+    the_evening(&mut w);
+    drank_together(&w)
+}
+
+#[test]
+fn a_wall_between_a_person_and_the_hearth_keeps_them_out_of_its_circle() {
+    use hf_sim::world::{Material, Tile};
+    // Both in the open: the two share the ale.
+    let open = drink_with(|w, h| w.agents[1].pos = h.offset(-2, 0, 0));
+    assert_eq!(open.map(|d| d.len()), Some(2), "open ground, two tiles");
+    // The same places with granite between the second and the fire: one alone does not drink.
+    let walled = drink_with(|w, h| {
+        w.agents[1].pos = h.offset(-2, 0, 0);
+        w.grid
+            .set(h.offset(-1, 0, 0), Tile::solid(Material::GRANITE));
+        w.rebuild_caches();
+    });
+    assert!(
+        walled.is_none(),
+        "drank together through a wall: {walled:?}"
+    );
+}
+
+#[test]
+fn someone_walking_away_or_in_a_tantrum_or_dazed_is_not_at_the_circle() {
+    use hf_sim::mind::Stay;
+    for what in ["walking away", "in a tantrum", "dazed"] {
+        let drank = drink_with(|w, h| {
+            w.agents[1].pos = h.offset(-1, 0, 0);
+            w.agents[1].activity = match what {
+                "walking away" => Activity::Going {
+                    to: h.offset(20, 0, 0),
+                    then: Box::new(Activity::Idle),
+                },
+                "in a tantrum" => Activity::Smashing {
+                    at: h.offset(1, 1, 0),
+                    over: w.agents[0].id,
+                },
+                _ => Activity::Staying {
+                    ticks_left: 30,
+                    why: Stay::Dazed,
+                },
+            };
+        });
+        assert!(
+            drank.is_none(),
+            "{what}, yet drank with the circle: {drank:?}"
+        );
+    }
+    // Heading for the hearth itself still counts, as does standing about by it.
+    let arriving = drink_with(|w, h| {
+        w.agents[1].pos = h.offset(-1, 0, 0);
+        w.agents[1].activity = Activity::Going {
+            to: h.offset(-1, 0, 0),
+            then: Box::new(Activity::Idle),
+        };
+    });
+    assert_eq!(arriving.map(|d| d.len()), Some(2), "arriving at the hearth");
+}
+
+#[test]
+fn someone_with_no_hearing_shares_the_drink_but_is_told_nothing() {
+    use hf_sim::body::{Part, PartState};
+    for deaf in [false, true] {
+        let (mut w, cid, _) = hearth_circle(2);
+        let (teller, listener) = (w.agents[0].id, w.agents[1].id);
+        w.customs
+            .push(staged_custom(cid, 1, CustomKind::StoreFood, vec![teller]));
+        w.agents[1].relate(teller, 0.5, 0.5, 0);
+        if deaf {
+            for ear in [Part::EAR_L, Part::EAR_R] {
+                w.agents[1].body.parts.insert(ear, PartState::Lost);
+            }
+        }
+        ale_at_home(&mut w, cid);
+        the_evening(&mut w);
+        assert_eq!(
+            drank_together(&w).map(|d| d.len()),
+            Some(2),
+            "the drink is shared (deaf: {deaf})"
+        );
+        let c = w
+            .customs
+            .iter()
+            .find(|c| c.kind == CustomKind::StoreFood)
+            .unwrap();
+        if deaf {
+            assert!(
+                !c.adopted_by.contains(&listener)
+                    && c.heard_not_taken.iter().all(|x| x.0 != listener),
+                "a custom was told to one who cannot hear"
+            );
+        } else {
+            assert!(
+                c.adopted_by.contains(&listener),
+                "the one who hears, and thinks well of the teller, takes it up"
+            );
+        }
+    }
+}
+
 /// OST-536: a newcomer who knows everyone well but never sits at the hearth takes up no custom.
 #[test]
 fn nobody_adopts_without_hearing_it() {
