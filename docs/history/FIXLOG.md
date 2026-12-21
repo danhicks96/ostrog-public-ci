@@ -92,6 +92,21 @@
   `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
   `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
   the near-witness and dissolved-neighbour tests are controls and pass on both.
+## 2026-12-21 — The bereaved go to a grave only where they know it is (#1819, D256)
+
+- Symptom (#1819, staged at seeds 2921-2925): a widow, fed and rested and holding a recent loss, was
+  offered "stand at their grave" at the grave's exact tile when it lay eight tiles off behind a wall
+  and she had seen no marker and been told of none. A grave in sight, one whose marker she had
+  noticed before, and a grave with a visit already made that day behaved as they should; with no
+  grave nothing was offered.
+- Cause: the visit option in `decide.rs` joined the person's losses to the world's list of graves and
+  took the grave's coordinates, with no question of whether the person knew the grave.
+- Fix: a grave is offered only if its tile is in sight from where they stand, or they hold the grave
+  marker in their knowledge (noticed, or told of). Grief, the once-a-day cooldown, the leisure gates
+  and the weight are unchanged; a body mourned away from home is untouched, as it has no grave.
+- Tests (`tests/grave_knowledge.rs`): `knowing_of_a_death_does_not_reveal_a_grave_out_of_sight` fails
+  on the old code and passes now; the in-sight, noticed-marker, no-grave and cooldown cases pass on
+  both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

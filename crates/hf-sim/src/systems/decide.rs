@@ -1858,6 +1858,17 @@ fn known_band_member(
         .min_by_key(|(_, at)| at.dist(me))
 }
 
+/// Whether `a` knows of the grave at `at`: its marker is in sight from `me`, or `a` has noticed
+/// the marker (or been told of it) before (#1819).
+fn knows_grave(w: &World, a: &crate::agents::Agent, me: TilePos, at: TilePos) -> bool {
+    crate::mind::perception::can_see(&w.grid, me, at)
+        || w.structures.iter().any(|s| {
+            s.kind == crate::structures::StructureKind::Grave
+                && s.pos == at
+                && a.knowledge.get(Known::Structure(s.id)).is_some()
+        })
+}
+
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
     crate::plants::food_memories(a).next().is_some()
         || w.items.iter().any(|it| {
@@ -3894,7 +3905,13 @@ fn choose(
             if a.work_cooldowns.get(&key).is_some_and(|u| *u > w.meta.tick) {
                 continue;
             }
-            if let Some(g) = w.graves.iter().find(|g| g.dead == b.who) {
+            // Only to a grave they know: its marker in sight now, or one they have noticed or
+            // been told of. Knowing that someone has died is not knowing where they lie (#1819).
+            if let Some(g) = w
+                .graves
+                .iter()
+                .find(|g| g.dead == b.who && knows_grave(w, a, me, g.pos))
+            {
                 consider(
                     0.6 * weight * dist_discount(g.pos),
                     Goal::VisitGrave(g.pos, b.who),
