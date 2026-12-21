@@ -1233,10 +1233,23 @@ pub fn free_seat(
     at_table: bool,
     who: crate::ids::AgentId,
 ) -> Option<(crate::ids::StructureId, TilePos)> {
+    free_seats(w, near, within, at_table, who).next()
+}
+
+/// Every seat `free_seat` would take, nearest first and the lower id first among equals (#1785):
+/// when the nearest cannot be got to within the walk someone will make, the next is tried.
+pub fn free_seats(
+    w: &World,
+    near: TilePos,
+    within: i32,
+    at_table: bool,
+    who: crate::ids::AgentId,
+) -> impl Iterator<Item = (crate::ids::StructureId, TilePos)> {
     use crate::structures::StructureKind as K;
     use crate::work::ResKey;
     let done = |k: &crate::structures::Structure| k.progress >= 1.0;
-    w.structures
+    let mut seats: Vec<_> = w
+        .structures
         .iter()
         .filter(|s| done(s) && matches!(s.kind, K::Stool | K::Chair))
         .filter(|s| s.pos.z == near.z)
@@ -1253,8 +1266,16 @@ pub fn free_seat(
                 })
         })
         .filter(|s| w.nav.as_ref().is_some_and(|n| n.reach(near, s.pos)))
-        .min_by_key(|s| ((s.pos.x - near.x).abs().max((s.pos.y - near.y).abs()), s.id))
-        .map(|s| (s.id, s.pos))
+        .map(|s| {
+            (
+                (s.pos.x - near.x).abs().max((s.pos.y - near.y).abs()),
+                s.id,
+                s.pos,
+            )
+        })
+        .collect();
+    seats.sort_unstable_by_key(|&(d, id, _)| (d, id));
+    seats.into_iter().map(|(_, id, at)| (id, at))
 }
 
 #[cfg(test)]

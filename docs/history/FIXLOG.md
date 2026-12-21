@@ -12,6 +12,178 @@
   places nobody while she is ill and places the child with her the morning she is up, and
   `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
   (`tests/fostering.rs`); both fail on the old step. No change to the game.
+## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
+
+- Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
+  to six muddy steps; water over grass washed existing mud off; ordinary exposed mud loaded six
+  steps and left a track on dry ground.
+- Cause: `movement::carry_mud` read the bed under the step before it read whether the step was
+  water, so a muddy bed took precedence over the water branch its own comment describes.
+- Fix: the bed counts as mud only where the step is not water; the water branch then clears the
+  mud on the feet. Exposed mud, water over other ground and the one-step wear on dry ground are
+  unchanged; the frozen-soil and rain-wet cases are left as they were.
+- Tests (`tests/movement.rs`, `mod mud_and_water`): water over a muddy bed taking no mud onto clean
+  feet and washing the mud already there fail on the old code (6 where 0 is wanted) and pass now;
+  exposed mud, water over stone and dry stone ground pass on both.
+## 2026-12-21 — A duty's six own chores are scored as its own work (#1776, D232)
+
+- Symptom (#1776, staged at seed 4541): agents earned Miner from digging channels, Hauler from
+  fetching water and Builder from clearing a roof, yet on fresh orders their own chores scored 0.8
+  (baseline policy) or 0.9 (enhanced), below the 1.0 of an untrained settler; recognised same-duty
+  work scored above 1.0 and unrelated cooking kept its penalty.
+- Cause: `duties::kind_of` credited `ClearRoof`, `DigEarth`, `DigChannel`, `FuelHearth`, `FuelLamp`
+  and `FetchWater` to a duty, but the keen arms of `duties::fit` did not list them, so they fell to
+  the stranger's 0.8.
+- Fix: the six kinds join the Builder, Miner and Hauler arms of `fit` (1.5, like the rest of each
+  duty). The penalty for another duty's work, the 1.0 for no duty, the policy taper, vocation
+  scoring and job eligibility are unchanged.
+- Tests (`tests/duties.rs`, `mod own_chores`): every kind the tally credits to a duty is keener work
+  for its holder, the six are exactly 1.5, and a duty earned in the tally by a channel, water or a
+  roof scores that work above 1.0 (these fail on the old code); other duties' chores keep 0.8 and
+  no duty keeps 1.0 (these pass on both).
+## 2026-12-21 — A pilgrim goes over a warning only if they heard it (#1775, D233)
+
+- Symptom (#1775, staged at seed 2973): the real warning and pilgrimage steps sent a devout settler
+  to the shrine whether they heard the reading, stood beyond hearing range, or slept through it;
+  all three set out "afraid of the warning read to them", though only the first took a belief
+  source from the reader.
+- Cause: `pilgrimage::hard_times` took any open bad sign of the community for any member; the
+  hearing step (`faith::hear_signs`) leaves who heard no record.
+- Fix: each open sign now keeps who heard it (`Faith::heard`: the reader and those awake within
+  fifteen tiles on its level; dropped when the sign settles), and the warning arm of `hard_times`
+  asks `Faith::heard`. A sign with no hearing on record counts as heard by all, as before. No later
+  telling is added; the other hard times and the arrival checks are unchanged.
+- Tests (`tests/relics.rs`, `mod warning_heard`): the beyond-hearing and asleep settlers no longer
+  go (they go on the old code), while the listener does, the hearing is on record and dropped with
+  the sign, and a sign with no record still sends the far settler.
+## 2026-12-21 — A feud counts the kin who are travelling when it begins (#1767, D234)
+
+- Symptom (#1767, staged at seed 4041): with a parent and the other family starting a feud while the
+  child and the parent's partner were on a journey, neither was on their family's side after they
+  came back; when the parent died the feud ended "nobody of one side is left in the region" with
+  both of them present. A home-at-start control inherited it; kin who left after it began stayed.
+- Cause: `feuds::kin` searched only `agents`, the people on the map; those away are held whole in
+  `overworld.away`. The daily check already counts travellers but can only keep whoever was added
+  to a side at the start.
+- Fix: `kin` looks the subject, the siblings and each relative up among both the people on the map
+  and those away. The dead are still left out; nothing about exiles changes.
+- Tests (`tests/feuds.rs`, `mod travelling_kin`): the travelling partner and child on the family's
+  side, and the feud passing to the child instead of ending, fail on the old code; kin at home,
+  kin who leave afterwards and the dead on no side pass on both.
+## 2026-12-21 — Firewood nobody can fetch no longer blocks splitting logs (#1794, D236)
+
+- Symptom (#1794, staged at seed 433): one worker, a dark lamp, a usable bench and two known logs.
+  With no firewood one split was ordered; with one unknown stick sealed in granite 15 tiles away, no
+  split appeared at hours 22, 23, 46 or 70, the lamp stayed dark and its fuel order had no plan. An
+  open but unknown stick, and a known but sealed one, each reproduced it.
+- Cause: `fuel::request` held the split back whenever any firewood lay on the settlement's ground,
+  while the worker who fuels a lamp is given only stacks they know of and can reach.
+- Fix: the reserve is the firewood the settlement could send for: on its ground, reachable from its
+  home or from one of its living people, and known to one of them (`fuel::firewood_to_hand`). Workers
+  are given nothing new.
+- Tests (`tests/lamp_fuel.rs`): `firewood_nobody_knows_of_does_not_stand_in_for_a_split` and
+  `firewood_shut_in_rock_does_not_stand_in_for_a_split` fail on the old code and pass now; the
+  no-firewood, known-and-reachable and beyond-45-tiles controls pass on both.
+## 2026-12-21 — Another settlement's orders no longer send this one for timber or stone (#1784, D237)
+
+- Symptom (#1784, staged at `d0360a9f`): a settlement holding 20 logs placed no chops at baseline; a
+  local order short 60 logs gave four chops; the same order owned by a settlement 48 tiles away gave
+  the same four chops here. A finished foreign order and a foreign plank order gave none.
+- Cause: `wanted_logs_for_sites` (and the stone-block helper of the same shape) summed what every
+  posted site still lacked, whichever settlement owned it.
+- Fix: both sum over the asking community's own open orders; the quarry rule in `projects::lacking`
+  reads the block figure the same way.
+- Tests (`tests/communities.rs`): `a_distant_settlements_order_for_logs_does_not_fell_trees_here` and
+  `a_distant_settlements_order_for_blocks_does_not_cut_stone_here` fail on the old code (the other
+  settlement's sixty-log and sixty-block orders send this one out) and pass now; their baseline,
+  own-order, finished-order and plank-order assertions pass on both.
+## 2026-12-21 — A seat too far round a wall gives way to the next one (#1785, D238)
+
+- Symptom (#1785, staged at `d0360a9f`): a seat two tiles off behind a wall, an eighteen-step walk
+  round, and an open seat four steps off. The settler refused the detour and ate on the ground with
+  the "ate without a table" thought. With only the open seat, no wall, or the near seat held by
+  another, they ate at a table.
+- Cause: `free_seat` returned the one nearest seat by straight-line distance and `to_the_table`
+  gave up when its way was over the walk, without trying another.
+- Fix: `houses::free_seats` lists the seats nearest first; `to_the_table` tries up to four in turn
+  and takes the first whose way fits the walk and keeps off unsafe ground. `free_seat` is the first
+  of them.
+- Tests (`tests/furniture.rs`): `a_seat_too_far_round_a_wall_gives_way_to_the_next_one` fails on the
+  old code (ends on the ground at the meal) and passes now;
+  `the_nearest_seat_in_reach_is_still_the_one_and_a_far_one_alone_is_not` (far seat alone: no table;
+  open seat alone; wall gone: nearer seat) passes on both.
+## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
+
+- Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off
+  behind a granite wall, was sent to the foe's exact tile and, when the foe moved unseen, to the
+  new tile; a visible foe and the 31-tile case behaved as they should.
+- Cause: `nemesis::seek` pathed to the foe's live position whenever distance, level, indoor and
+  path gates allowed, with no sighting, report or remembered place needed.
+- Fix: the search needs a clear line of sight (`perception::line_of_sight`) to the foe, within
+  thirty tiles on the same level, before it reads anything else about them; unseen, it does nothing
+  new, and a pursuit under way keeps its last destination.
+- Guard tests (`nemesis.rs`): `a_rival_does_not_go_to_the_tile_of_a_foe_they_cannot_see` and
+  `a_foe_who_moves_out_of_sight_does_not_move_the_rivals_destination` fail on the old search;
+  `a_rival_sets_out_for_a_foe_they_can_see` and
+  `a_rival_does_not_start_for_a_foe_beyond_thirty_tiles_even_in_sight` are the controls and pass on both.
+- Left: no remembered place is kept, so a rival who never sees their foe never starts a hunt
+  (noted in D227 for the maintainer).
+## 2026-12-21 — A ward blocked on the day of the choice is ordered once there is ground (#1759, D228)
+
+- Symptom (staged, seed 48622): a settler chose to ward the thin place while one quarter was
+  blocked and three orders went up; after the quarter cleared and the study was repeated the
+  fourth was never ordered, and 220 daily steps with the three stones built ended at strength 1.0.
+  The open control got four orders and quieted to 0.0.
+- Cause: `thin::choose` recorded the decision once, skipped a quarter with no candidate tile and
+  nothing looked at that quarter again.
+- Fix: `ThinState::ordered` (serde default) keeps the quarters a ward has been ordered in; the
+  four o'clock step orders any quarter not in it, from the chooser's reach (or any living person of
+  their settlement if they are gone), once. A quarter already holding a ward stone or an open order
+  counts as ordered, so old saves are not doubled; a ward ordered and later lost is not ordered
+  again. The ordering is one function now (`order_wards`), shared by the choice and the retry.
+- Guard tests (`thin.rs`, `wards::`): `a_blocked_quarter_gets_its_ward_once_it_clears` and
+  `a_ward_that_stood_and_was_lost_is_not_ordered_again` fail on the old code (three, not four);
+  `four_open_quarters_get_four_wards_at_the_choice` and
+  `leaving_the_thin_place_open_orders_no_wards` are the controls.
+- Left: a ward ordered but never built is not touched, nor one destroyed after it stood.
+## 2026-12-21 — Stairs cut through a pillar honour the roof it holds (#1758, D229)
+
+- Symptom (staged, seed 3): mining the central pillar of a dug limestone gallery gave the usual
+  outcome (a refusal, shoring or a fall); cutting stairs down through the same pillar finished
+  with none of them, and eight dug tiles stood unheld.
+- Cause: `DigStairs` completion never ran the roof check that `Mine` runs; and the check's first
+  line returned no hazard for a tile at the top of its column's rock, which a pillar under an open
+  shaft is (stairs are cut from the tile above, so that shaft is how they are reached).
+- Fix: the roof check is one function (`work::roof_allows_cut`) used by both cuts; the shortcut in
+  `underground::unheld_if_opened` is for a tile above the rock only (`>`, not `>=`).
+- Guard tests (`cave_in.rs`): `a_miner_who_knows_shores_the_roof_before_cutting_stairs_through_its_pillar`,
+  `stairs_through_a_pillar_bring_the_roof_down_sometimes_on_a_miner_who_does_not_know` and
+  `an_open_shaft_above_a_pillar_does_not_hide_the_roof_it_holds` fail on the old code; the held-roof
+  stairs, the virgin-rock shaft start (`a_shaft_begun_in_virgin_rock_is_cut_as_before`) and the
+  existing mine tests are the controls and pass on both.
+- Left: the tile above the stairs, opened by the same cut, is not checked for the roof of a gallery
+  on its own level.
+## 2026-12-21 — Only a settler who could see an arson names the one who set it (#1765, D230)
+
+- Symptom (#1765, staged at seed 7717): the real victimless arson path let an awake settler six
+  tiles away name the offender in the open, behind solid stone with no line of sight, and with sight
+  at zero; the distant and asleep controls named nobody.
+- Cause: `justice::offence` took every awake settler of the community within eight tiles on the
+  level as an eyewitness, with no check for eyes or for a line to the deed.
+- Fix: a witness must also pass `could_see` (a people that sees, with at least one eye left, and
+  `perception::line_of_sight` to the spot). Those who do not fall into the nobody-saw branch of D48,
+  which is unchanged; a victim's own report is unchanged; the dark is not weighed.
+- Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
+  on the old code (the settler who could not see names the offender) and pass now; the open view, the
+  one-eyed settler and the blind victim's report pass on both.
+## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
+
+A shrub stays on the plot until a worker reaches it and pulls it up.
+If a sowing offer is still waiting after six hours and food is short,
+the survival order and its Chronicle entry name the clearing job.
+An adopter or two days of food still prevent the fallback. A later
+planning pass can order sowing once the ground is clear.
+
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in

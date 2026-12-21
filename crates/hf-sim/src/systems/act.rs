@@ -1188,6 +1188,9 @@ const STARVING: f32 = 0.08;
 /// a seat to one getting hungry.
 const TABLE_WALK: usize = 12;
 
+/// How many seats are tried, nearest first, for one whose way fits `TABLE_WALK`.
+const SEATS_TRIED: usize = 4;
+
 /// Is the activity a meal, or the walk to one?
 pub fn at_a_meal(act: &Activity) -> bool {
     match act {
@@ -1260,25 +1263,33 @@ fn to_the_table(w: &mut World, i: usize, ix: usize) -> bool {
     if seated {
         return false;
     }
-    let Some((seat, at)) = crate::houses::free_seat(w, here, 8, true, who) else {
+    // The nearest seat first; if the way to it is over the walk or crosses unsafe ground, the next
+    // nearest, up to a few (each is a path search), and a seat none of whose ways will do is no
+    // seat (#1785).
+    let mut chosen = None;
+    for (seat, at) in crate::houses::free_seats(w, here, 8, true, who).take(SEATS_TRIED) {
+        let key = crate::work::ResKey::Station(seat);
+        let until = w.meta.tick + TICKS_PER_HOUR;
+        if !w.reservations.acquire_all(who, &[key], until) {
+            continue;
+        }
+        if !w.path_agent_to(i, at)
+            || w.agents[i].path.len() > TABLE_WALK
+            || w.agents[i]
+                .path
+                .iter()
+                .any(|p| crate::systems::decide::unsafe_ground(w, *p))
+        {
+            w.agents[i].path.clear();
+            w.reservations.release(who, key);
+            continue;
+        }
+        chosen = Some(at);
+        break;
+    }
+    let Some(at) = chosen else {
         return false;
     };
-    let key = crate::work::ResKey::Station(seat);
-    let until = w.meta.tick + TICKS_PER_HOUR;
-    if !w.reservations.acquire_all(who, &[key], until) {
-        return false;
-    }
-    if !w.path_agent_to(i, at)
-        || w.agents[i].path.len() > TABLE_WALK
-        || w.agents[i]
-            .path
-            .iter()
-            .any(|p| crate::systems::decide::unsafe_ground(w, *p))
-    {
-        w.agents[i].path.clear();
-        w.reservations.release(who, key);
-        return false;
-    }
     // One portion goes with them; the rest stays where it was.
     let item = if w.items[ix].count > 1 && !matches!(w.items[ix].place, ItemPlace::Carried(_)) {
         w.items[ix].count -= 1;

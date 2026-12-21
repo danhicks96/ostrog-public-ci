@@ -224,7 +224,12 @@ fn open_orders(w: &World, cid: crate::ids::CommunityId) -> impl Iterator<Item = 
 /// members where they stand (the navigation regions; with none built there is nothing to judge
 /// by, and every place counts). A home shut in by a house whose door is not yet hung does not
 /// make every ground outside it unreachable to the people standing there.
-fn reachable_from(w: &World, cid: crate::ids::CommunityId, home: TilePos, p: TilePos) -> bool {
+pub(super) fn reachable_from(
+    w: &World,
+    cid: crate::ids::CommunityId,
+    home: TilePos,
+    p: TilePos,
+) -> bool {
     let Some(nav) = w.nav.as_ref() else {
         return true;
     };
@@ -445,7 +450,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // 3. Wood: keep a few logs on hand; fell nearby trees when short.
     let logs = count_kind(w, &here, ItemKind::Log);
     let chain = chain_needs(w, cid, &here);
-    let logs_wanted = 6 + wanted_logs_for_sites(w) + chain.logs;
+    let logs_wanted = 6 + wanted_logs_for_sites(w, cid) + chain.logs;
     let chops_open = open_orders(w, cid)
         .filter(|d| d.kind == DesignationKind::Chop)
         .count() as u32;
@@ -461,7 +466,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // Rough or dressed (C67): rough stone is dressed at a bench as the work wants it.
     let blocks =
         count_kind(w, &here, ItemKind::StoneBlock) + count_kind(w, &here, ItemKind::RoughStone);
-    let blocks_wanted = wanted_blocks_for_sites(w)
+    let blocks_wanted = wanted_blocks_for_sites(w, cid)
         + if w
             .structures
             .iter()
@@ -1427,16 +1432,12 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     None => {}
                     Some(pl) if pl.kind.is_tree() => post(w, DesignationKind::Chop, p, 4),
                     Some(pl) if pl.kind.is_weed() && pl.mature() && weed_presses(w, p) => {
-                        // A weed pressing a neighbouring crop is pulled, not sown over
-                        // (#286); on a tile being sown the weed is cleared as before.
+                        // A pressing weed is pulled even on fallow ground (#286).
                         post(w, DesignationKind::Uproot, p, 6)
                     }
                     Some(pl) if !pl.kind.is_crop() && sow => {
-                        // Clear shrubs and the like by sowing over them.
-                        let _ = pl;
-                        if post_if_due(w, DesignationKind::Sow, p, 3) {
-                            w.plants.retain(|q| q.pos != p);
-                        }
+                        // Only a worker clears the field. A later pass sees bare soil.
+                        post_for(w, DesignationKind::Sow, DesignationKind::Uproot, p, 3);
                     }
                     Some(pl) if pl.kind.is_crop() && pl.mature() => {
                         post(w, DesignationKind::Harvest, p, 5)
@@ -3681,7 +3682,7 @@ fn item_kind(w: &World, id: crate::ids::ItemId) -> ItemKind {
 /// Where a community's things are: on the ground within reach of its home (45 tiles, as far as
 /// work looks for tools and stock), and no nearer any other standing community's home.
 pub struct Here {
-    home: TilePos,
+    pub(super) home: TilePos,
     others: Vec<TilePos>,
 }
 
@@ -3751,18 +3752,19 @@ pub(crate) fn count_of(w: &World, here: &Here, kind: ItemKind, m: Material) -> u
         .sum()
 }
 
-fn wanted_logs_for_sites(w: &World) -> u32 {
-    w.designations
-        .iter()
+/// The logs this community's own open orders still want. Another settlement's order is its own
+/// to supply: it is no shortage here (#1784).
+fn wanted_logs_for_sites(w: &World, cid: crate::ids::CommunityId) -> u32 {
+    open_orders(w, cid)
         .flat_map(|d| d.missing())
         .filter(|(k, _)| *k == ItemKind::Log)
         .map(|(_, n)| n)
         .sum()
 }
 
-pub(crate) fn wanted_blocks_for_sites(w: &World) -> u32 {
-    w.designations
-        .iter()
+/// The stone blocks this community's own open orders still want (#1784).
+pub(crate) fn wanted_blocks_for_sites(w: &World, cid: crate::ids::CommunityId) -> u32 {
+    open_orders(w, cid)
         .flat_map(|d| d.missing())
         .filter(|(k, _)| *k == ItemKind::StoneBlock)
         .map(|(_, n)| n)
@@ -3950,21 +3952,29 @@ fn fallback(w: &World, cid: crate::ids::CommunityId, s: Suggestion) -> bool {
 }
 
 pub(crate) fn post(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) {
-    post_if_due(w, kind, pos, priority);
+    post_for(w, kind, kind, pos, priority);
 }
 
-fn post_if_due(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) -> bool {
+// A blocked sowing offer keeps its original deadline and need. The order
+// and Chronicle entry describe the work that can actually be done first.
+fn post_for(
+    w: &mut World,
+    offered: DesignationKind,
+    kind: DesignationKind,
+    pos: TilePos,
+    priority: u8,
+) {
     let offer = w.meta.planning_for.and_then(|cid| {
         let i = w.communities.iter().position(|c| c.id == cid)?;
         let s = w.communities[i]
             .suggestions
             .iter()
-            .find(|s| s.awaiting_adoption && s.kind == kind && s.pos == pos)?;
+            .find(|s| s.awaiting_adoption && s.kind == offered && s.pos == pos)?;
         Some((i, cid, *s))
     });
     if let Some((_, cid, s)) = offer {
         if !fallback(w, cid, s) {
-            return false;
+            return;
         }
     }
     let d = make(w, kind, pos, priority);
@@ -3988,7 +3998,6 @@ fn post_if_due(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8)
         }
     }
     w.designations.push(d);
-    true
 }
 
 /// A rectangle of flat, walkable, unoccupied ground near `near` (search outward).

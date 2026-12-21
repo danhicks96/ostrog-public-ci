@@ -64,12 +64,12 @@ fn hard_times(w: &World, k: usize, cid: CommunityId) -> Option<(&'static str, Op
     {
         return Some(("in grief", None));
     }
-    if let Some(sign) = w
-        .faith
-        .signs
-        .iter()
-        .find(|s| s.community == cid && !s.good && !a.prayed_over.contains(&s.event))
-    {
+    if let Some(sign) = w.faith.signs.iter().find(|s| {
+        s.community == cid
+            && !s.good
+            && !a.prayed_over.contains(&s.event)
+            && w.faith.heard(s.event, a.id)
+    }) {
         return Some(("afraid of the warning read to them", Some(sign.event)));
     }
     if let Some(ev) = a.thoughts.list.iter().find_map(|t| {
