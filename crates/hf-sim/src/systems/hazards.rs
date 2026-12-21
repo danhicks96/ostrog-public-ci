@@ -43,6 +43,11 @@ pub const BREATH_TICKS: u32 = 60;
 pub const DROWN_STEP: u64 = 5;
 /// How often people look at the flood water round them, in ticks (five minutes).
 pub const FLEE_STEP: u64 = 100;
+/// Tiles from a fire at which flight is offered (#192). Safety is being farther
+/// than this from every fire, so the tile that prompted the flight cannot also
+/// complete it. One constant for the offer in decide.rs and the judgement here,
+/// so the two cannot drift apart again.
+pub(super) const FIRE_WARY: i32 = 4;
 /// Tiles from flood water at which someone awake gets out of its way (#418). A flood spreads a
 /// ring of tiles an hour (floods.rs), so this is about two hours' warning. Asleep, only water
 /// at their side wakes them.
@@ -869,10 +874,10 @@ fn reaction_step(w: &mut World) {
             crate::mind::ProblemKind::WaterHazard => {
                 water_problem(w, here).is_none() && !in_floods_way(w, here)
             }
-            // Fleeing is safe once four tiles clear of every fire; responding is safe once
-            // the fire they chose to fight is out.
+            // Fleeing is safe once farther from every fire than the distance that
+            // prompted it; responding is safe once the fire they chose to fight is out.
             crate::mind::ProblemKind::Fire if fleeing => {
-                !w.fires.iter().any(|f| f.pos.dist(here) <= 3)
+                !w.fires.iter().any(|f| f.pos.dist(here) <= FIRE_WARY)
             }
             crate::mind::ProblemKind::Fire => !w.fires.iter().any(|f| f.pos == problem_pos),
             _ => false,

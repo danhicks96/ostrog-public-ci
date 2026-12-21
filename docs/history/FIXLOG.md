@@ -1137,6 +1137,22 @@
 - Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
   on the old code (the settler who could not see names the offender) and pass now; the open view, the
   one-eyed settler and the blind victim's report pass on both.
+## 2026-12-21 — The tile flight was offered on is not safety (#192)
+
+- Symptom: flight is offered four tiles from a fire, and a pending flight judged
+  from that same tile completed as Safety with its lesson, zero tiles moved.
+  Ordinary movement usually carries a person a tile the tick they choose, so the
+  free lesson was for whoever had not moved yet or could not: safety was checked
+  before a blocked path.
+- Cause: decide.rs offered Flee at distance 4 or less, while hazards.rs called
+  fleeing safe with no fire within 3. Two literals, one tile of overlap.
+- Fix: one `hazards::FIRE_WARY` constant for both. Flight is offered at 4 or less;
+  safety is farther than 4 from every fire. Destination, scoring and the
+  responding arm are unchanged.
+- Test (`tests/hazards.rs`): `standing_where_flight_was_offered_teaches_no_safety`
+  fails on the old code (Safety from the starting tile) and passes now; one tile
+  farther still teaches safety in the same fixture.
+
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

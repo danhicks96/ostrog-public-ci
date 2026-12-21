@@ -3459,7 +3459,7 @@ fn choose(
             let fight = a.beliefs.weight(Topic::Fire, -1.0);
             let knows_beat = a.techniques.knows(Technique::BeatFlames);
             let knows_water = a.techniques.knows(Technique::CarryWater);
-            if fp.dist(me) <= 4 {
+            if fp.dist(me) <= super::hazards::FIRE_WARY {
                 let (mut dx, mut dy) = ((me.x - fp.x).signum(), (me.y - fp.y).signum());
                 if dx == 0 && dy == 0 {
                     dx = 1;
