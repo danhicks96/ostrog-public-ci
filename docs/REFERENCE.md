@@ -1460,9 +1460,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:600 | fur |
-| agents.rs:601 | feathers |
-| agents.rs:602 | scales |
+| agents.rs:604 | fur |
+| agents.rs:605 | feathers |
+| agents.rs:606 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -1622,20 +1622,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | building.rs:228 | lean-to struck |
 | building.rs:260 | with nothing left to hold it |
 | building.rs:262 | under the weight of the snow |
-| building.rs:300 | when the roof came down |
-| building.rs:316 | roof fell |
-| building.rs:446 | when the upper room came down |
-| building.rs:458 | when its lower support gave way |
-| building.rs:535 | stone |
-| building.rs:535 | timber |
-| building.rs:537 | An |
-| building.rs:542 | {a} {built} house |
-| building.rs:543 | {a} {built} house with thatch |
-| building.rs:544 | {a} {built} house with shingles |
-| building.rs:547 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:551 | {kind}: walls up, roof {} of {}. |
-| building.rs:560 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:564 | {kind}, roofed. |
+| building.rs:338 | when the roof came down |
+| building.rs:354 | roof fell |
+| building.rs:485 | when the upper room came down |
+| building.rs:497 | when its lower support gave way |
+| building.rs:574 | stone |
+| building.rs:574 | timber |
+| building.rs:576 | An |
+| building.rs:581 | {a} {built} house |
+| building.rs:582 | {a} {built} house with thatch |
+| building.rs:583 | {a} {built} house with shingles |
+| building.rs:586 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:590 | {kind}: walls up, roof {} of {}. |
+| building.rs:599 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:603 | {kind}, roofed. |
 | cascade.rs:140 | {n} {} |
 | cascade.rs:142 |  and  |
 | cascade.rs:222 | drenched |
@@ -1657,16 +1657,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:366 | the stone that was {name} |
 | conditions.rs:367 | {name}, who touched the underworld's rock in {} |
 | conditions.rs:375 | turned to stone, since they touched the underworld's rock in {} |
-| conditions.rs:471 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
-| conditions.rs:504 | burned by the sun |
-| conditions.rs:571 | torn apart in the night |
-| conditions.rs:574 | they were gone on the night of the full moon |
-| conditions.rs:587 | a sleeper woke weak, with two small wounds |
-| conditions.rs:621 | for sleeping within the thin place's reach |
-| conditions.rs:661 | {} walking, unrested |
-| conditions.rs:662 | the stone that should not be |
-| conditions.rs:681 | they cry out in their sleep of things no one told them |
-| conditions.rs:724 | bitten in the night |
+| conditions.rs:477 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
+| conditions.rs:510 | burned by the sun |
+| conditions.rs:577 | torn apart in the night |
+| conditions.rs:580 | they were gone on the night of the full moon |
+| conditions.rs:593 | a sleeper woke weak, with two small wounds |
+| conditions.rs:627 | for sleeping within the thin place's reach |
+| conditions.rs:667 | {} walking, unrested |
+| conditions.rs:668 | the stone that should not be |
+| conditions.rs:687 | they cry out in their sleep of things no one told them |
+| conditions.rs:730 | bitten in the night |
 | cooperation.rs:86 | occupied elsewhere |
 | cooperation.rs:87 | more pressing needs |
 | cooperation.rs:88 | another promise to keep |
@@ -2218,15 +2218,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:797 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
-| left_sites.rs:262 | their own fear |
-| left_sites.rs:271 | the graves there |
-| left_sites.rs:279 | the burned timbers |
-| left_sites.rs:283 | the {dir} |
-| left_sites.rs:284 | a worn path leading out |
-| left_sites.rs:287 | nothing left to read |
-| left_sites.rs:380 | food |
-| left_sites.rs:389 | took {take} {label} for the road |
-| left_sites.rs:390 | the stores were theirs to carry |
+| left_sites.rs:268 | their own fear |
+| left_sites.rs:277 | the graves there |
+| left_sites.rs:285 | the burned timbers |
+| left_sites.rs:289 | the {dir} |
+| left_sites.rs:290 | a worn path leading out |
+| left_sites.rs:293 | nothing left to read |
+| left_sites.rs:386 | food |
+| left_sites.rs:395 | took {take} {label} for the road |
+| left_sites.rs:396 | the stores were theirs to carry |
 | legend.rs:112 | {:?} of year {} |
 | legend.rs:122 | iron tool |
 | legend.rs:123 | copper tool |
@@ -2429,24 +2429,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:613 | {name} is already back with the others |
-| opening.rs:614 | what became of {name} is already known |
-| opening.rs:626 | no sign of {who} here |
-| opening.rs:637 | {who} was alive, and is coming back |
-| opening.rs:644 | something |
-| opening.rs:648 | {who} had died there, of {cause} |
-| opening.rs:829 | coming through the portal |
-| opening.rs:987 | the herb-woman |
-| opening.rs:990 | apprenticed to {master} |
-| opening.rs:999 | the carpenter |
-| opening.rs:1000 | apprenticed to {master} |
-| opening.rs:1009 | the smith |
-| opening.rs:1010 | apprenticed to {master} |
-| opening.rs:1026 | the quarry |
-| opening.rs:1027 | apprenticed to {master} |
-| opening.rs:1031 | the baker |
-| opening.rs:1032 | apprenticed to {master} |
-| opening.rs:1144 | brought through the portal |
+| opening.rs:614 | {name} is already back with the others |
+| opening.rs:615 | what became of {name} is already known |
+| opening.rs:627 | no sign of {who} here |
+| opening.rs:638 | {who} was alive, and is coming back |
+| opening.rs:645 | something |
+| opening.rs:649 | {who} had died there, of {cause} |
+| opening.rs:830 | coming through the portal |
+| opening.rs:988 | the herb-woman |
+| opening.rs:991 | apprenticed to {master} |
+| opening.rs:1000 | the carpenter |
+| opening.rs:1001 | apprenticed to {master} |
+| opening.rs:1010 | the smith |
+| opening.rs:1011 | apprenticed to {master} |
+| opening.rs:1027 | the quarry |
+| opening.rs:1028 | apprenticed to {master} |
+| opening.rs:1032 | the baker |
+| opening.rs:1033 | apprenticed to {master} |
+| opening.rs:1145 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2693,14 +2693,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:521 | scenario |
-| scenario.rs:562 | brought by the founders |
-| scenario.rs:943 | scenario |
-| scenario.rs:950 | scenario |
-| scenario.rs:958 | scenario |
-| scenario.rs:977 | scenario |
-| scenario.rs:997 | scenario |
-| scenario.rs:1167 | scenario |
+| scenario.rs:523 | scenario |
+| scenario.rs:564 | brought by the founders |
+| scenario.rs:945 | scenario |
+| scenario.rs:952 | scenario |
+| scenario.rs:960 | scenario |
+| scenario.rs:979 | scenario |
+| scenario.rs:999 | scenario |
+| scenario.rs:1169 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
