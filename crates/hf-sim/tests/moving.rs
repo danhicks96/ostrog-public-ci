@@ -216,6 +216,48 @@ fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
     assert!(end.contains("left the region for"), "{end}");
 }
 
+/// A realm with no room for them takes nobody: with nowhere to settle, a community that would
+/// have left the valley stays, and no one is sent out "to the world beyond" bound for no place.
+/// Control: the same community with a realm to settle in leaves.
+#[test]
+fn nobody_leaves_the_valley_when_the_world_has_no_room() {
+    let mut w = World::opening_world(6004);
+    let cid = w.communities[0].id;
+    w.meta.tick += TICKS_PER_DAY * 30;
+    hard_times(&mut w, cid);
+    regard_all(&mut w, cid, 0.6);
+    w.nav = None;
+    for st in w.overworld.sites.iter_mut() {
+        st.known_by.retain(|c| *c != cid);
+    }
+    w.overworld.sites[0].known_by.push(cid);
+    let mut crowded = w.clone();
+    crowded.realm.peoples.clear();
+    hf_sim::systems::moving::consider(&mut crowded, cid);
+    assert!(
+        events_of(&mut crowded, |k| matches!(
+            k,
+            EventKind::LeftTheValley { .. }
+        ))
+        .is_empty(),
+        "they set out for a world with no place for them"
+    );
+    assert!(
+        !crowded.agents.iter().any(|a| a.leaving),
+        "someone walks out bound for nowhere"
+    );
+    assert!(
+        crowded
+            .agents
+            .iter()
+            .any(|a| a.alive && a.community == Some(cid)),
+        "the community is still in the valley"
+    );
+    hf_sim::systems::moving::consider(&mut w, cid);
+    let left = events_of(&mut w, |k| matches!(k, EventKind::LeftTheValley { .. }));
+    assert_eq!(left.len(), 1, "with a realm to settle in they leave");
+}
+
 #[test]
 fn dying_out_is_recorded() {
     let (mut w, cid) = valley(6005);
@@ -265,6 +307,81 @@ fn a_bands_raids_are_one_hardship() {
     }
     let c = w.communities.iter().find(|c| c.id == cid).unwrap();
     assert_eq!(c.hardships.len(), 1, "{:?}", c.hardships);
+}
+
+/// D184: what a band's raid took is weighed against what the valley held. A band that has taken
+/// a berry, or two portions, has cost the stores nothing; six portions out of an empty store are
+/// a hardship, and out of a thousand are not; and a treasure carried off always is.
+#[test]
+fn a_few_portions_taken_are_no_hardship() {
+    assert!(hf_sim::items::FOODS.iter().all(|k| k.is_food()));
+    let (mut base, cid) = valley(6007);
+    base.items.retain(|it| !it.kind.is_food());
+    let home = base.communities.iter().find(|c| c.id == cid).unwrap().home;
+    // A band of the valley's neighbours that has taken `taken` portions so far, the latest
+    // armful just now.
+    let hardships = |taken: u32, stored: u32, what: &str| -> usize {
+        let mut w = base.clone();
+        if stored > 0 {
+            w.drop_item(hf_sim::items::ItemKind::Meal, stored, home);
+        }
+        let tick = w.meta.tick;
+        w.bands.push(hf_sim::threat::Band {
+            id: 7,
+            site: w.overworld.sites[0].id,
+            site_name: "Tollmoor".into(),
+            members: Vec::new(),
+            size: 3,
+            camp: home.offset(20, 0, 0),
+            state: hf_sim::threat::BandState::Camped(tick),
+            formed: tick,
+            want: 18,
+            taken,
+            lost: 0,
+            sighted: true,
+            welcomed: false,
+            pursuits: Vec::new(),
+            raiders: Vec::new(),
+            envoys: Vec::new(),
+            eaten: 0,
+            night: 0,
+            night_taken: taken,
+            remembered: false,
+            seen: Vec::new(),
+            heard: Vec::new(),
+            host: false,
+            captives: Vec::new(),
+        });
+        w.events.push(
+            tick,
+            Some(home.offset(10, 0, 0)),
+            hf_sim::events::Severity::Minor,
+            EventKind::Raided {
+                band: 7,
+                what: what.into(),
+                count: taken.min(4),
+                open: false,
+            },
+        );
+        w.last_events = w.events.drain();
+        hf_sim::systems::moving::observe(&mut w);
+        w.communities
+            .iter()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .hardships
+            .len()
+    };
+    assert_eq!(hardships(1, 0, "berries"), 0, "a berry");
+    assert_eq!(hardships(2, 0, "berries"), 0, "two portions");
+    assert_eq!(hardships(6, 0, "berries"), 1, "six out of an empty store");
+    assert_eq!(hardships(6, 1000, "berries"), 0, "six out of a thousand");
+    assert_eq!(hardships(60, 1000, "berries"), 1, "sixty out of a thousand");
+    assert_eq!(
+        hardships(1, 1000, "the Heron Cup"),
+        1,
+        "a treasure carried off is not weighed in portions"
+    );
 }
 
 /// #403 (M5 review 2026-10-26: seed 3's Holtwick kept its first camp's wall through three moves

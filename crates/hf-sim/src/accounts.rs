@@ -293,13 +293,16 @@ fn carried(x: &Account) -> bool {
 
 /// Whether `a` knows that `o` has lost someone they themselves mourn (OST-251): `a` grieves a
 /// person whose death they saw or were told of (an account of it, however it came to them), and
-/// `o` was that person's kin. What `a` knows is the death and who the dead's own people were, not
-/// what `o` feels, so a neighbour who also grieves but whose loss `a` never heard of is not known
-/// to share it.
+/// `o` was that person's kin, as `a` can know it: `o` told them of the death, or they live in the
+/// same community, where who is whose kin is common knowledge. What `a` knows is the death and who
+/// the dead's own people were, not what `o` feels, so a neighbour who also grieves but whose loss
+/// `a` never heard of is not known to share it, and nor is a stranger to the valley, whose tie to
+/// the dead `a` has no way to have learned.
 pub fn knows_fellow_mourner(w: &World, a: &crate::agents::Agent, o: AgentId) -> bool {
     let Some(other) = w.agents.iter().find(|x| x.id == o) else {
         return false;
     };
+    let neighbours = a.community.is_some() && a.community == other.community;
     a.accounts.iter().any(|x| {
         matches!(x.how, How::Saw | How::Told)
             && x.of.is_some_and(|dead| {
@@ -310,6 +313,10 @@ pub fn knows_fellow_mourner(w: &World, a: &crate::agents::Agent, o: AgentId) -> 
                         .iter()
                         .find(|d| d.id == dead)
                         .is_some_and(|d| kin_of(d, other))
+                    && (neighbours
+                        || a.accounts
+                            .iter()
+                            .any(|y| y.of == Some(dead) && y.teller == Some(o)))
             })
     })
 }
