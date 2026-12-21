@@ -378,6 +378,136 @@ fn a_thing_from_home_is_known_in_someone_s_hands_too() {
     assert!(recognised(&w, own), "known in their own hands");
 }
 
+/// A survivor awake and idle in the opening world, with the open tiles five and three to
+/// the east of them (the thing, and a spot for a wall between). Returns the survivor's index,
+/// where they stand, and the two tiles.
+fn watcher(
+    w: &mut World,
+) -> (
+    usize,
+    hf_sim::ids::TilePos,
+    hf_sim::ids::TilePos,
+    hf_sim::ids::TilePos,
+) {
+    use hf_sim::ids::TilePos;
+    let oi = (0..w.agents.len())
+        .find(|&i| w.agents[i].alive && w.agents[i].community.is_some())
+        .unwrap();
+    w.agents[oi].activity = hf_sim::mind::Activity::Idle;
+    let at = w.agents[oi].pos;
+    let wall = TilePos::new(at.x + 3, at.y, at.z);
+    let there = TilePos::new(at.x + 5, at.y, at.z);
+    for x in at.x..=at.x + 5 {
+        let t = w.grid.get(TilePos::new(x, at.y, at.z));
+        assert!(!t.blocks_sight(), "the fixture row is open at x={x}");
+    }
+    (oi, at, wall, there)
+}
+
+fn recognitions(w: &World, item: hf_sim::ids::ItemId) -> usize {
+    w.events
+        .pending
+        .iter()
+        .filter(|e| matches!(e.kind, EventKind::Recognised { item: x, .. } if x == item))
+        .count()
+}
+
+#[test]
+fn a_thing_from_home_lying_behind_a_wall_is_not_known_until_the_wall_is_gone() {
+    use hf_sim::items::ItemPlace;
+    use hf_sim::world::{Material, Tile};
+    let mut w = World::opening_world(3);
+    let (oi, _, wall, there) = watcher(&mut w);
+    let owner = w.agents[oi].id;
+    let item = from_home(&mut w, owner, "Hadric", ItemPlace::Ground(there));
+    let open = w.grid.get(wall);
+    w.grid.set(wall, Tile::solid(Material::GRANITE));
+    w.rebuild_caches();
+    // Five tiles off, awake, on the same level, with granite between: not seen.
+    look_hourly(&mut w, 1);
+    assert_eq!(recognitions(&w, item), 0, "known through a wall");
+    assert!(
+        w.thin.from_home.iter().any(|x| x.0 == item),
+        "the thing is still waiting to be known"
+    );
+    let discovered = |w: &World| {
+        w.agents[oi].memories.short.iter().any(|r| {
+            r.kind == hf_sim::mind::MemKind::Discovery
+                && r.subject == hf_sim::mind::Subject::Place(there)
+        })
+    };
+    assert!(!discovered(&w), "a discovery was remembered through a wall");
+    // The wall comes down and the same look finds it: the one discovery, once.
+    w.grid.set(wall, open);
+    w.rebuild_caches();
+    look_hourly(&mut w, 2);
+    assert_eq!(recognitions(&w, item), 1, "known when it can be seen");
+    assert!(
+        discovered(&w),
+        "the discovery is remembered when it is seen"
+    );
+    assert!(w.thin.from_home.iter().all(|x| x.0 != item));
+    let s = w.items.iter().find(|it| it.id == item).unwrap();
+    assert_eq!(s.story.as_ref().unwrap().deeds.len(), 1);
+    look_hourly(&mut w, 3);
+    assert_eq!(recognitions(&w, item), 1, "not known twice");
+}
+
+#[test]
+fn a_thing_from_home_carried_behind_a_wall_is_not_known_until_its_holder_is_seen() {
+    use hf_sim::items::ItemPlace;
+    use hf_sim::world::{Material, Tile};
+    let mut w = World::opening_world(3);
+    let (oi, at, wall, there) = watcher(&mut w);
+    let hi = (0..w.agents.len())
+        .find(|&i| i != oi && w.agents[i].alive && w.agents[i].community.is_some())
+        .unwrap();
+    let (owner, holder) = (w.agents[oi].id, w.agents[hi].id);
+    w.agents[hi].pos = there;
+    let item = from_home(&mut w, owner, "Hadric", ItemPlace::Carried(holder));
+    let open = w.grid.get(wall);
+    w.grid.set(wall, Tile::solid(Material::GRANITE));
+    w.rebuild_caches();
+    look_hourly(&mut w, 1);
+    assert_eq!(recognitions(&w, item), 0, "known on someone behind a wall");
+    assert!(w.thin.from_home.iter().any(|x| x.0 == item));
+    // The holder walks round into the open, still five tiles from the survivor.
+    w.grid.set(wall, open);
+    w.rebuild_caches();
+    w.agents[hi].pos = hf_sim::ids::TilePos::new(at.x + 5, at.y, at.z);
+    look_hourly(&mut w, 2);
+    assert_eq!(recognitions(&w, item), 1);
+}
+
+#[test]
+fn someone_with_no_eyes_does_not_know_a_thing_from_home_across_open_ground() {
+    use hf_sim::body::{Part, PartState};
+    use hf_sim::items::ItemPlace;
+    let mut w = World::opening_world(3);
+    let (oi, _, _, there) = watcher(&mut w);
+    let owner = w.agents[oi].id;
+    // The control: the same open row, sighted, five tiles: known at the first look.
+    let seen = from_home(&mut w, owner, "Hadric", ItemPlace::Ground(there));
+    look_hourly(&mut w, 1);
+    assert_eq!(
+        recognitions(&w, seen),
+        1,
+        "sighted, open ground, five tiles"
+    );
+    // Both eyes lost: the next thing lying there is not.
+    for eye in [Part::EYE_L, Part::EYE_R] {
+        w.agents[oi].body.parts.insert(eye, PartState::Lost);
+    }
+    let unseen = from_home(&mut w, owner, "Hadric", ItemPlace::Ground(there));
+    look_hourly(&mut w, 2);
+    assert_eq!(recognitions(&w, unseen), 0, "known with no eyes");
+    assert!(w.thin.from_home.iter().any(|x| x.0 == unseen));
+    // What they hold themselves is still theirs to know, eyes or not.
+    let own = from_home(&mut w, owner, "Hadric", ItemPlace::Held(owner));
+    look_hourly(&mut w, 3);
+    assert_eq!(recognitions(&w, own), 1, "known in their own hands");
+}
+
 #[test]
 fn a_small_child_does_not_go_to_study_the_stone() {
     // OST-509: with the stone awake and everyone curious, a baby never sits by it; a grown
