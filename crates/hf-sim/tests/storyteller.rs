@@ -353,6 +353,31 @@ fn a_crisis_end_is_recorded() {
     );
 }
 
+/// D184: a band that left with one berry ended no crisis (and two portions are under the floor
+/// too); six portions end one, as `a_crisis_end_is_recorded` has it. With the valley's stores
+/// swollen to a thousand portions, six are under one part in twenty and end none either.
+#[test]
+fn a_band_that_took_next_to_nothing_ends_no_crisis() {
+    let (mut w, _, home, _) = valley(1117, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    for (id, taken) in [(51u32, 1u32), (52, 2)] {
+        leaving_band(&mut w, id, taken, 0);
+        until_left(&mut w, id);
+        assert_eq!(
+            w.storyteller.last_crisis_end, 0,
+            "a band that took {taken} ended a crisis"
+        );
+        w.meta.tick += TICKS_PER_DAY;
+    }
+    w.drop_item(hf_sim::items::ItemKind::Meal, 1000, home);
+    leaving_band(&mut w, 53, 6, 0);
+    until_left(&mut w, 53);
+    assert_eq!(
+        w.storyteller.last_crisis_end, 0,
+        "six portions out of a thousand ended a crisis"
+    );
+}
+
 /// OST-123 (#40): a band that was let eat and lost nobody came as guests and ends no crisis,
 /// though it took portions; a siege ending does, whether the host went home sated or gave it up.
 #[test]

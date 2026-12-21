@@ -15,6 +15,163 @@
   three deities: Hask holds more than Aun; Aun's first six daily gains are one amount and Mirre's
   differ; all within their caps every day; nobody grown, nothing given). Checked to fail with
   Hask's lean made equal to Aun's and with Mirre's draw made constant.
+## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
+
+- Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped
+  band the moment anyone had glanced at it, wherever they stood in the valley and whether or not
+  they had seen any of the strangers; they walked to the camp's true position.
+- Cause: `consider_bands` in `decide.rs` gated `Goal::Welcome` on the band-wide `sighted` flag
+  and the camp's true tile. The confront arm beside it already asked for a member the person
+  sees now or remembers (#173).
+- Fix: one helper, `known_band_member`, used by both arms: the nearest member of the band that
+  the person sees, or remembers at a place within reach (40 for confronting, 45 for welcoming).
+  The welcome walks to where that member is known to be.
+- Guard test: `autonomy_choices::nobody_goes_out_to_a_camp_they_have_not_seen` (a camp 32 tiles
+  off, flagged sighted by someone else, with nothing known of it: no welcome among the options;
+  on the old rule it was offered). Controls in the same test: a remembered member and a member
+  in sight are offered.
+## 2026-12-20 — A mourner counts someone kin to the dead only as they can know it (OST-251, #388, D181)
+
+- Symptom: the lean toward a talk with a fellow mourner (D175) still read the true family tie
+  between the dead and the other person, so a stranger to the valley whose parent had died
+  drew a mourner who had no way to know whose child they were.
+- Cause: `knows_fellow_mourner` took the other as kin from `kin_of(dead, other)`, the objective
+  links, whoever the other was and however far off.
+- Fix: the other counts only when the mourner and they are of one community, where who is
+  whose kin is known, or when the other is the one who told the mourner of the death. The rest
+  of D175 is as it was.
+- Guard test: `feelings::a_mourner_has_no_way_to_know_a_strangers_tie_to_the_dead` (the dead's
+  child a stranger to the valley, the mourner told of the death by the other neighbour: no
+  preference between two they like the same; on the old rule they chose the stranger 16 times
+  to 0). Control in the same test: the stranger who was the one to tell them is preferred.
+  `griever_seeks_one_who_also_grieves` is the neighbour control.
+## 2026-12-20 — A work order with nowhere to stand is set aside at the choice (D182)
+
+- Symptom: a mining order on a face buried in rock, with no open tile beside it, kept its place
+  among the options, was taken up, failed at the plan, and came back as the choice again.
+- Cause: the check that sets a walking goal aside when no way there is known (`unreachable` in
+  `decide.rs`) had no arm for `Goal::Work`; the planner alone found out, after the order was taken.
+- Fix: `Goal::Work` joins the check for the orders worked from beside the ground (chop, mine,
+  harvest, dig earth, dig channel, engrave, clear roof, uproot): with no reachable place to stand
+  (`work::planner::stand_tile`, as the planner asks) the order is set aside with "no way there
+  they know of". The `job` cell the choice loop reads is declared above the check.
+- Guard test: `autonomy_choices::an_order_on_a_face_with_nowhere_to_stand_is_set_aside` (a face
+  in a block of granite with no lane to it: rejected with that reason; on the old code it was
+  not rejected). Control in the same test: the same face with a lane to it is offered.
+## 2026-12-20 — A community does not set out for a world with no room for it (D183)
+
+- Symptom: when the realm found no free land to settle a departure (no peoples, no map, or
+  none in reach), the community still left: its people left the community, walked to the edge
+  "to the world beyond" bound for no settlement, and the realm never held them.
+- Cause: `moving::consider` reserved the settlement only after the proposal, the answers and
+  the choice of who goes; `reserve_settle_from_valley` returning `None` was turned into a name
+  and the departure went on without a pending site.
+- Fix: `realm::live::settle_spot_free` asks the same question without reserving
+  (`departure_spot`, now shared with the reservation), and `consider` returns before proposing
+  if there is no place. The departure code treats a failed reservation as no departure. The
+  spot is looked for as it was.
+- Guard test: `moving::nobody_leaves_the_valley_when_the_world_has_no_room` (the opening
+  world's community with a leader everyone trusts, knowing a site, with the realm's peoples
+  cleared: no `LeftTheValley`, nobody marked as leaving, the community still in the valley; on
+  the old code they set out). Control in the same test: with a realm they leave.
+## 2026-12-20 — A raid that took next to nothing is no hardship and ends no crisis (D184)
+
+- Symptom: a band that took one berry from the stores was a hardship for the valley, counted
+  as much as one that emptied them, and its leaving set `last_crisis_end` as if a crisis had
+  passed. The move proposals and the storyteller's tension fed on it.
+- Cause: `moving::observe` took every raid of a band (not told to eat) as one hardship, whatever
+  it took; `storyteller::observe` took any band leaving with `took > 0` as the end of a crisis.
+- Fix: `threat::raid_weighs(w, taken)` (D184, numbers proposed): a band's raid weighs only if it
+  has taken at least `RAID_FLOOR` (3) portions and at least one part in `RAID_SHARE` (20) of what
+  the valley held before (the food in the ground and in hands that are not the band's, and what
+  they took). `moving::observe` skips a food raid below that, reading the band's running total;
+  a raid of anything that is not food (a treasure carried off), and a raid by a band the world
+  no longer holds, are taken as before. `storyteller::observe` marks the end of a crisis for a
+  band that lost members or took what weighs. `items::FOODS` lists the kinds `is_food` holds for.
+- Guard tests: `moving::a_few_portions_taken_are_no_hardship` (one and two portions, none; six
+  out of an empty store, one; six out of a thousand, none; sixty out of a thousand, one; a
+  treasure, one) and `storyteller::a_band_that_took_next_to_nothing_ends_no_crisis` (one and two
+  portions end no crisis; six out of a thousand end none); on the old rules each failed at its
+  first case. `a_crisis_end_is_recorded` and `a_bands_raids_are_one_hardship` stand as they were.
+## 2026-12-20 — A birth gladdens the family who see the child, not the whole community at once (OST-543, D185)
+
+- Symptom: the moment a child was born, every grandparent, sibling and close friend of the mother
+  in the community felt joy about it, wherever they were: a grandmother on the far side of the
+  valley was glad of a birth she had no way to know of.
+- Cause: `feel::observe` gave the joy of `Born` to everyone of the mother's community who stood
+  in the kin or friend list, with no sight of the birth and no telling.
+- Fix: the joy of a birth is given at once only to those kin and friends who are awake and can see
+  the birth place (`perception::can_see`); each is marked as having met the child
+  (`Agent::met` and a first relationship). `feel::meet_the_newborn`, in the hourly step, gives the
+  same joy once to the rest when they first see a child under two days old: a person with no
+  relationship with the child has not met them, and the gladness makes one. The amounts (0.6 and
+  0.35) and who is counted (`glad_of_birth`) are as before. There is no telling of a birth (only
+  deaths are told, by `BrokeTheNews`): a grandmother who hears of a birth without seeing the
+  child is not glad until she sees them. Residual, in D185.
+- Guard test: `feelings::a_birth_is_gladness_only_to_those_who_see_the_child` (a brother at the
+  birth is glad at once; a grandmother and a friend far out of sight feel nothing at the birth or an
+  hour on; brought within sight of the child, the grandmother is glad at the next hourly step,
+  and not again at the next); on the old code she was glad at the birth. `a_birth_gladdens_the_family`
+  stands as it was.
+## 2026-12-20 — A beast rising or a shape-shift is read as an omen only where someone saw it (D186)
+
+- Symptom: the one a community follows in the spirit read every great event as a sign, wherever
+  it happened: a beast came up from the deep in an empty cavern and the valley felt fear of it
+  in the same tick, though nobody had seen it.
+- Cause: `omens::observe` took each great event as public and gave every community a reading.
+- Fix: a beast rising (`Rose`), a shape-shift (`Shifted`) and a breach into the deep (`Breached`)
+  are read only by a witness: for each community, the first person of it who is awake, on the
+  same level and in sight of the place (`perception::can_see`), named as the reader, as the crows
+  are (OST-1312). The one who broke into the cavern is their community's witness; the one who
+  shifted is not their own. A siege, a season spell and a rival's return stay public. Residual:
+  nothing carries the news of a sign to those who did not see it (D186).
+- Guard tests: `omens::a_beast_rising_where_nobody_is_gives_no_omen`,
+  `a_shape_shifted_neighbour_is_read_only_where_someone_else_saw` and
+  `the_one_who_broke_into_the_deep_saw_it_themselves`; each failed on the old reading.
+  `a_siege_is_read_by_the_whole_valley_even_when_nobody_saw_the_host` is the control that
+  passes before and after, beside the stand-alone `a_warning_read_by_the_one_followed...`.
+## 2026-12-20 — An heirloom's hold on the ground runs from the new keeper, not an old stamp (OST-387, #286, D187)
+
+- Symptom (from review of #286): a storied piece that comes to an heir by a death and is set
+  on the ground beside them could carry a `set_down` stamp from an earlier laying down; the
+  three-day haul hold then read that stamp and was spent before the heir could take it up, so a
+  hauler could carry it to the store.
+- Cause: `held_back_since` used any non-zero `set_down`, however old; the inheritance of the
+  dead one's loose pieces (`pieces_of_the_dead`) and the no-heir drops put things on the ground
+  without `lay_down`, so they wrote no new stamp.
+- Fix: the hold runs from the later of the stamp and the present keeper's taking it up
+  (`held_back_since`); the pieces left to an heir, and what lies where the dead fell, are laid
+  down by `lay_down` like every other drop (D187, amending D176).
+- Guard tests: `legend::an_heirloom_left_to_an_heir_is_held_off_from_the_day_of_the_death` (a
+  storied tool and figure left to a child by a death, with and without an old stamp: held off the
+  store, and another hand taking a tool leaves the heir's for the heir; on the old code the
+  stamped case failed and the unstamped control passed) and
+  `a_stamp_from_an_earlier_keeper_is_not_the_new_keepers_clock` (the clock from the keeper's
+  taking it up; a later laying down by them restarts it).
+## 2026-12-20 — A survivor's Legends page still links the partner who died (OST-145, #62)
+
+- Symptom (from review of #62): the person page listed only the current partner, so once a
+  death had unpaired a couple the survivor's page had no link to the deceased; the page for the
+  dead alone was not reachable through kin.
+- Cause: `view::legends::person_page` built its kin section from `Agent::partner`, which a death
+  clears for the survivor (`World::unpair`) while recording the pairing in `Agent::former`.
+- Fix: the kin section gains a "Former partner" row (several: "Former partners", newest first,
+  each once) from `Agent::former`, each a link with how the pairing ended (died, left the valley,
+  sent away, parted); the current partner is not repeated.
+- Guard test: `legends::a_survivor_still_links_the_partner_who_died` (a living couple, the real
+  death `life::die`, then the survivor's page links the deceased and says "died", and the deceased's
+  page links the survivor; a never-paired person's page has no such row); on the old page the
+  survivor's page had no link.
+## 2026-12-20 — The arrival-shock week counts who left or died, apart from the shock (OST-476, #196)
+
+- Symptom (from review of #196): the arrival test measures the shock only in the living, which
+  is right for a shock, but made a founder who walked out in the first week invisible to it.
+- Fix: `qa_1026::the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster` keeps its
+  living-only checks and also collects the deaths and the departures (left, sent away) of the
+  camp through the week from the events of each step, and asserts that every member who is not
+  living in a community by day seven is on record as having died or gone. No threshold is added or
+  moved; the counts appear in the failure message. Checked to fire by making a member vanish
+  with no event.
 
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 

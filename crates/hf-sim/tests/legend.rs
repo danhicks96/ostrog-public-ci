@@ -1838,3 +1838,158 @@ fn taking_a_tool_from_the_ground_skips_a_living_keepers_treasure() {
         "their own is theirs to take up"
     );
 }
+
+/// A valley where agent 0 has died leaving a storied tool and a storied figure, neither in
+/// hand, to their child, agent 1; agent 2 is any other hand. `stale` is the `set_down` stamp the
+/// pieces carry from an earlier laying down (0: none), 20 days before. Runs the death.
+fn heirlooms_left(stale: u64) -> (World, [hf_sim::ids::ItemId; 3], usize, usize) {
+    use hf_sim::events::Severity;
+    use hf_sim::mind::Known;
+    let (mut w, p, home) = founded(394, 3);
+    w.meta.autoplan = false;
+    w.meta.tick = 20 * TICKS_PER_DAY + 8 * hf_sim::time::TICKS_PER_HOUR;
+    let (dead, heir, other) = (p[0], p[1], p[2]);
+    let (did, hid) = (w.agents[dead].id, w.agents[heir].id);
+    w.agents[dead].children = vec![hid];
+    w.agents[heir].mother = Some(did);
+    let mut ids = Vec::new();
+    for (kind, q) in [(ItemKind::Tool, 0.9), (ItemKind::Figurine, 0.6)] {
+        let id = w.create_item(kind, 1, ItemPlace::Held(did), q, "test");
+        w.items.iter_mut().find(|it| it.id == id).unwrap().story =
+            Some(Box::new(hf_sim::legend::Story {
+                cherished: true,
+                owners: vec![(did, "keeper".into(), 5)],
+                set_down: stale,
+                ..Default::default()
+            }));
+        ids.push(id);
+    }
+    // A plain tool lying about, for a hand that is free to take one.
+    let plain = w.create_item(
+        ItemKind::Tool,
+        1,
+        ItemPlace::Ground(home.offset(0, 2, 0)),
+        0.3,
+        "test",
+    );
+    for i in [heir, other] {
+        w.agents[i].tool = None;
+        w.agents[i].tool_quality = 0.0;
+    }
+    let tick = w.meta.tick;
+    let at = w.agents[dead].pos;
+    let eid = w.events.push(
+        tick,
+        Some(at),
+        Severity::Major,
+        EventKind::Died {
+            agent: did,
+            cause: "test".into(),
+        },
+    );
+    let e = w
+        .events
+        .pending
+        .iter()
+        .find(|e| e.id == eid)
+        .unwrap()
+        .clone();
+    w.last_events = vec![e];
+    w.agents[dead].alive = false;
+    hf_sim::legend::step(&mut w);
+    // The heir knows where they lie, beside them.
+    let hpos = w.agents[heir].pos;
+    for (id, kind) in [(ids[0], ItemKind::Tool), (ids[1], ItemKind::Figurine)] {
+        w.agents[heir]
+            .knowledge
+            .note(Known::Item(id), hpos, tick, kind as u16);
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    (w, [ids[0], ids[1], plain], heir, other)
+}
+
+/// OST-387 (#286): what is left to an heir, set down beside them, is held off the store from
+/// the day of the death, whether or not it carries a stamp from an earlier laying down; with no
+/// stamp it already was (the control).
+#[test]
+fn an_heirloom_left_to_an_heir_is_held_off_from_the_day_of_the_death() {
+    for stale in [0, 1] {
+        let (mut w, [tool, fig, plain], heir, other) = heirlooms_left(stale);
+        let hpos = w.agents[heir].pos;
+        assert_eq!(
+            item(&w, tool).place,
+            ItemPlace::Ground(hpos),
+            "stamp {stale}"
+        );
+        assert_eq!(
+            item(&w, fig).place,
+            ItemPlace::Ground(hpos),
+            "stamp {stale}"
+        );
+        assert!(
+            hf_sim::legend::kept_treasure(&w, item(&w, tool)),
+            "the tool, old stamp {stale}"
+        );
+        assert!(
+            hf_sim::legend::kept_treasure(&w, item(&w, fig)),
+            "the figure, old stamp {stale}"
+        );
+        // A hand reaching for a tool from the ground leaves the heir's for them.
+        assert!(hf_sim::systems::work::take_tool(&mut w, other));
+        assert_eq!(w.agents[other].tool, Some(plain), "old stamp {stale}");
+    }
+}
+
+/// OST-387 (#286): the hold on a treasure runs from the present keeper's taking it up, or from
+/// their laying it down if that is later, never from an earlier keeper's stamp.
+#[test]
+fn a_stamp_from_an_earlier_keeper_is_not_the_new_keepers_clock() {
+    use hf_sim::mind::Known;
+    let (mut w, p, home) = founded(395, 1);
+    let keeper = p[0];
+    let kid = w.agents[keeper].id;
+    let at = home.offset(3, 3, 0);
+    let day = TICKS_PER_DAY;
+    let hold = hf_sim::legend::TREASURE_HOLD_DAYS * day;
+    w.meta.tick = 20 * day;
+    let taken = w.meta.tick;
+    let fig = w.create_item(ItemKind::Figurine, 1, ItemPlace::Ground(at), 0.6, "test");
+    w.items.iter_mut().find(|it| it.id == fig).unwrap().story =
+        Some(Box::new(hf_sim::legend::Story {
+            cherished: true,
+            owners: vec![(kid, "keeper".into(), taken)],
+            // Laid down by someone before them, long ago.
+            set_down: 1,
+            ..Default::default()
+        }));
+    w.agents[keeper]
+        .knowledge
+        .note(Known::Item(fig), at, taken, ItemKind::Figurine as u16);
+    w.agents[keeper].tool = None;
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(
+        hf_sim::legend::kept_treasure(&w, item(&w, fig)),
+        "held from the day it came to them"
+    );
+    w.meta.tick = taken + hold - 1;
+    assert!(hf_sim::legend::kept_treasure(&w, item(&w, fig)));
+    w.meta.tick = taken + hold;
+    assert!(
+        !hf_sim::legend::kept_treasure(&w, item(&w, fig)),
+        "and lapsing three days on"
+    );
+    // Laid down again later by this keeper, it runs from then.
+    w.items
+        .iter_mut()
+        .find(|it| it.id == fig)
+        .unwrap()
+        .story
+        .as_mut()
+        .unwrap()
+        .set_down = taken + day;
+    assert!(hf_sim::legend::kept_treasure(&w, item(&w, fig)));
+    w.meta.tick = taken + day + hold;
+    assert!(!hf_sim::legend::kept_treasure(&w, item(&w, fig)));
+}
