@@ -334,3 +334,46 @@ fn each_hungry_settlement_orders_a_cull_whichever_is_planned_first() {
         assert!(ordered.iter().any(|g| yours.contains(g)), "{ordered:?}");
     }
 }
+
+/// #1750: a goat kept by a settlement that stands is fed for by it; once the settlement has
+/// dissolved nobody is left to, and the goat goes wild with a fresh hunger clock, so it can
+/// starve as any other when there is nothing to browse.
+#[test]
+fn a_goat_of_a_dissolved_settlement_goes_wild_and_can_starve() {
+    use rand::SeedableRng;
+    let setup = |dissolved: bool| {
+        let (mut w, home, cid) = staged(2851);
+        let goats = herd_of(&mut w, home, cid, 2);
+        w.communities[0].dissolved = dissolved;
+        // Long after the goat last ate.
+        w.meta.tick += 40 * hf_sim::time::TICKS_PER_DAY;
+        let i = w.agents.iter().position(|a| a.id == goats[0]).unwrap();
+        let mut r = rand::rngs::StdRng::seed_from_u64(1);
+        hf_sim::livestock::graze(&mut w, i, cid, &mut r);
+        (w, i)
+    };
+    let starves = |w: &World, i: usize, days: u64| {
+        let t = w.meta.tick + days * hf_sim::time::TICKS_PER_DAY;
+        hf_sim::ecology::starving(&w.agents[i], t, w.calendar().season).is_some()
+    };
+    // The control: the settlement stands, the goat stays kept and cannot starve however long.
+    let (w, i) = setup(false);
+    assert!(
+        w.agents[i].kept.is_some(),
+        "kept by a settlement that stands"
+    );
+    assert!(!starves(&w, i, 100));
+    // Dissolved: let go, hunger clock fresh (not starving today), starving when it has had
+    // nothing for as long as a wild goat can.
+    let (w, i) = setup(true);
+    assert!(w.agents[i].kept.is_none(), "nobody left to keep it");
+    assert_eq!(
+        w.agents[i].fed, w.meta.tick,
+        "its hunger clock starts afresh"
+    );
+    assert!(!starves(&w, i, 0), "not starved the day it is let go");
+    assert!(
+        starves(&w, i, 20),
+        "starving when nothing is browsed for weeks"
+    );
+}
