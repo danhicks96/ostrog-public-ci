@@ -122,6 +122,21 @@
   `a_pile_outside_any_settlements_reach_does_not_hide_the_loss` and `reach_ends_at_forty_five_tiles`
   fail on the old count; the empty-store, in-reach and second-settlement tests are controls and
   pass on both.
+## 2026-12-21 — An unreachable pond no longer suppresses a settlement's well (#1708, D248)
+
+- Symptom (#1708, seed 4334): a fresh pond six tiles from home with its banks inside a granite
+  ring; the drink selector found no reachable stand but the well planner proposed no well in
+  twenty mornings. With reachable water twenty tiles off the selector chose it and the planner
+  still proposed nothing.
+- Cause: the planner took `wells::water_within`, tile distance to any surveyed water, without
+  asking whether a bank of it could be walked to.
+- Fix: `wells::reachable_water_within` counts a finished well, or a surveyed body with a bank
+  reachable from home (`water::bank_of` and the navigation regions, as the drink shortlist does),
+  and the planner uses it. `water_within` is unchanged for its other callers.
+- Guard tests (`wells.rs`, `unreachable_water`):
+  `a_pond_six_tiles_off_inside_a_granite_ring_wants_a_well_all_the_same` and
+  `an_unreachable_near_pond_does_not_mask_reachable_water_farther_off` fail on the old planner;
+  the open-bank, far-only/no-water and reachable-short-walk tests are controls and pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
