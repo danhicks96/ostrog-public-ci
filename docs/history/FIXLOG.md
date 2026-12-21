@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-21 — A shrub springs up only on ground it can root in (#1710, D250)
+
+- Symptom (#1710, staged at seed 2851): beside a felled tree's stump a shrub took root on bare granite,
+  on a laid stone block and under a lot of logs, and grew there as fast as on grass (0.05 to about 0.45
+  in five days). Grass, a barrel and an existing plant behaved as they should.
+- Cause: `ecology::open_ground` looked for a walkable surface with no plant, structure or designation,
+  but not at what the ground was made of nor at items; and `plants::ground_factor` gives any material it
+  has no row for the grass rate.
+- Fix: the tile must also hold no item lot and no laid floor, and the ground under it must be one a seed
+  can root in (`plants::takes_root`: the valley's soils, mosses, sands, gravels, scree, peat, frozen
+  ground and snow). Rock colonisation is not added, and `ground_factor` is unchanged.
+- Tests (`tests/shrub_ground.rs`): `no_shrub_sprouts_on_bare_granite`,
+  `no_shrub_sprouts_on_the_other_bare_rocks`, `no_shrub_sprouts_on_a_laid_stone_floor` and
+  `no_shrub_sprouts_under_a_lot_of_logs` fail on the old rule and pass now;
+  `shrubs_sprout_on_grass_beside_a_stump`, `shrubs_sprout_on_the_surface_grounds_of_the_valley` and
+  `a_structure_or_a_plant_still_keeps_a_shrub_off` pass on both.
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
