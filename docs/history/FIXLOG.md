@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-21 — A seat too far round a wall gives way to the next one (#1785, D238)
+
+- Symptom (#1785, staged at `d0360a9f`): a seat two tiles off behind a wall, an eighteen-step walk
+  round, and an open seat four steps off. The settler refused the detour and ate on the ground with
+  the "ate without a table" thought. With only the open seat, no wall, or the near seat held by
+  another, they ate at a table.
+- Cause: `free_seat` returned the one nearest seat by straight-line distance and `to_the_table`
+  gave up when its way was over the walk, without trying another.
+- Fix: `houses::free_seats` lists the seats nearest first; `to_the_table` tries up to four in turn
+  and takes the first whose way fits the walk and keeps off unsafe ground. `free_seat` is the first
+  of them.
+- Tests (`tests/furniture.rs`): `a_seat_too_far_round_a_wall_gives_way_to_the_next_one` fails on the
+  old code (ends on the ground at the meal) and passes now;
+  `the_nearest_seat_in_reach_is_still_the_one_and_a_far_one_alone_is_not` (far seat alone: no table;
+  open seat alone; wall gone: nearer seat) passes on both.
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
