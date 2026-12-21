@@ -441,3 +441,112 @@ fn built_things_say_what_they_are_made_of() {
     w.structures.last_mut().unwrap().material = M::WOOD;
     assert_eq!(hf_sim::structures::note(&w, p), None);
 }
+
+fn selection_fixture() -> (World, usize) {
+    let mut w = workshop(4311);
+    w.meta.tick += 41;
+    let tick = w.meta.tick;
+    let who = w
+        .agents
+        .iter()
+        .position(|a| a.community.is_some() && a.of_age(tick))
+        .unwrap();
+    for (i, a) in w.agents.iter_mut().enumerate() {
+        if i != who {
+            a.community = None;
+        }
+    }
+    let a = &mut w.agents[who];
+    a.beliefs.hold(
+        Topic::Violence,
+        0.6,
+        1.0,
+        Source::Event(hf_sim::ids::EventId(0)),
+        tick,
+    );
+    let home = w.communities[0].home;
+    arms::threatened(&mut w, home);
+    (w, who)
+}
+
+fn gear(
+    w: &mut World,
+    kind: K,
+    material: M,
+    quality: f32,
+    wear: Option<f32>,
+) -> hf_sim::ids::ItemId {
+    let home = w.communities[0].home;
+    let id = w.create_lone_item(kind, 1, ItemPlace::Ground(home), quality, "test");
+    w.items.iter_mut().find(|it| it.id == id).unwrap().material = material;
+    if let Some(wear) = wear {
+        hf_sim::legend::ensure(w, id, None, "test");
+        w.items
+            .iter_mut()
+            .find(|it| it.id == id)
+            .unwrap()
+            .story
+            .as_mut()
+            .unwrap()
+            .wear = wear;
+    }
+    id
+}
+
+fn equipped(w: &World, who: usize, kind: K) -> Option<hf_sim::ids::ItemId> {
+    match kind {
+        K::Weapon => w.agents[who].weapon,
+        K::Armour => w.agents[who].armour,
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn take_up_prefers_effective_gear_over_higher_quality_weaker_material() {
+    for kind in [K::Weapon, K::Armour] {
+        let (mut w, who) = selection_fixture();
+        gear(&mut w, kind, M::OAK, 0.95, None);
+        let iron = gear(&mut w, kind, M::IRON, 0.50, None);
+        arms::step(&mut w);
+        assert_eq!(equipped(&w, who, kind), Some(iron), "{kind:?}");
+    }
+}
+
+#[test]
+fn take_up_prefers_sound_gear_over_a_nearly_broken_peer() {
+    for kind in [K::Weapon, K::Armour] {
+        let (mut w, who) = selection_fixture();
+        let worn = gear(&mut w, kind, M::IRON, 0.7, Some(0.04));
+        let sound = gear(&mut w, kind, M::IRON, 0.6, Some(1.0));
+        arms::step(&mut w);
+        assert_eq!(equipped(&w, who, kind), Some(sound), "{kind:?}");
+        match kind {
+            K::Weapon => arms::struck_with(&mut w, who, false),
+            _ => arms::took_blow(&mut w, who),
+        }
+        assert_eq!(equipped(&w, who, kind), Some(sound));
+        assert!(w
+            .items
+            .iter()
+            .any(|it| it.id == worn && matches!(it.place, ItemPlace::Ground(_))));
+    }
+}
+
+#[test]
+fn take_up_keeps_single_eligible_gear_and_breaks_equal_ties_by_id() {
+    for kind in [K::Weapon, K::Armour] {
+        for (material, wear) in [(M::OAK, None), (M::IRON, Some(0.04))] {
+            let (mut w, who) = selection_fixture();
+            let only = gear(&mut w, kind, material, 0.6, wear);
+            arms::step(&mut w);
+            assert_eq!(equipped(&w, who, kind), Some(only), "{kind:?}");
+        }
+        let (mut w, who) = selection_fixture();
+        let first = gear(&mut w, kind, M::IRON, 0.6, Some(0.8));
+        let second = gear(&mut w, kind, M::IRON, 0.6, Some(0.8));
+        assert!(first < second);
+        w.items.reverse();
+        arms::step(&mut w);
+        assert_eq!(equipped(&w, who, kind), Some(first), "{kind:?}");
+    }
+}

@@ -3765,17 +3765,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1290 | old age |
 | systems/animals.rs:1311 | old age |
 | systems/animals.rs:1599 | taken by a centipede |
-| systems/arms.rs:125 | of unknown make |
-| systems/arms.rs:181 | brought down game |
-| systems/arms.rs:182 | fed its people through a winter of hunts |
-| systems/arms.rs:183 | was a hunter's spear twenty times over |
-| systems/arms.rs:187 | drew a stranger's blood |
-| systems/arms.rs:188 | was raised against strangers five times |
-| systems/arms.rs:189 | held off raiders ten times |
-| systems/arms.rs:205 | turned a blow meant for its wearer |
-| systems/arms.rs:206 | took five blows and held |
-| systems/arms.rs:207 | took ten blows and held |
-| systems/arms.rs:261 | worn out |
+| systems/arms.rs:137 | of unknown make |
+| systems/arms.rs:197 | brought down game |
+| systems/arms.rs:198 | fed its people through a winter of hunts |
+| systems/arms.rs:199 | was a hunter's spear twenty times over |
+| systems/arms.rs:203 | drew a stranger's blood |
+| systems/arms.rs:204 | was raised against strangers five times |
+| systems/arms.rs:205 | held off raiders ten times |
+| systems/arms.rs:221 | turned a blow meant for its wearer |
+| systems/arms.rs:222 | took five blows and held |
+| systems/arms.rs:223 | took ten blows and held |
+| systems/arms.rs:277 | worn out |
 | systems/beliefs.rs:248 | starvation |
 | systems/combat.rs:43 | on the hunt |
 | systems/combat.rs:156 | by a spear {why} |
