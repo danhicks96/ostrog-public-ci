@@ -543,9 +543,53 @@ pub fn try_break(w: &mut World, i: usize, q: TilePos) -> bool {
     true
 }
 
-/// A beast that wants someone indoors (#422): the door nearest it among those within six tiles
-/// of someone under a roof, if it can break that door. Beside it, it breaks it; else it goes
-/// to it. Returns true if it took its turn.
+/// The doors that lead into the space `p` stands in (#1800): flood outward from `p` over
+/// walkable ground, taking each door met on the way. A door ends the flood on its own side
+/// unless the tile past it is roofed too (a corridor), so the room's own doors, and a roofed
+/// passage's, are found, and a door of some other building that merely stands near is not.
+/// Open ground counts only within six tiles of `p`, as before; a roofed tile as far as the
+/// walls let it run.
+fn doors_into(w: &World, p: TilePos) -> Vec<TilePos> {
+    const OPEN_REACH: i32 = 6;
+    const TILES: usize = 800;
+    let mut seen: Vec<TilePos> = vec![p];
+    let mut doors: Vec<TilePos> = Vec::new();
+    let mut at = 0;
+    while at < seen.len() && seen.len() < TILES {
+        let t = seen[at];
+        at += 1;
+        for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+            let n = t.offset(dx, dy, 0);
+            if !w.grid.in_bounds(n) || seen.contains(&n) {
+                continue;
+            }
+            if w.grid.get(n).flags.has(crate::world::TileFlags::DOOR) {
+                if !doors.contains(&n) {
+                    doors.push(n);
+                }
+                let far = n.offset(dx, dy, 0);
+                if w.grid.in_bounds(far)
+                    && w.grid.walkable(far)
+                    && crate::building::roofed(w, far)
+                    && !seen.contains(&far)
+                {
+                    seen.push(n);
+                    seen.push(far);
+                }
+            } else if w.grid.walkable(n)
+                && (n.dist(p) <= OPEN_REACH || crate::building::roofed(w, n))
+            {
+                seen.push(n);
+            }
+        }
+    }
+    doors
+}
+
+/// A beast that wants someone indoors (#422): the door nearest it among those that lead into
+/// the space of someone under a roof (#1800: not a door of some other building that happens
+/// to stand near them), if it can break that door. Beside it, it breaks it; else it goes to
+/// it. Returns true if it took its turn.
 pub fn break_in(w: &mut World, i: usize) -> bool {
     let me = w.agents[i].pos;
     let inside: Vec<TilePos> = w
@@ -562,15 +606,9 @@ pub fn break_in(w: &mut World, i: usize) -> bool {
         .collect();
     let mut doors: Vec<TilePos> = Vec::new();
     for p in &inside {
-        for dy in -6..=6 {
-            for dx in -6..=6 {
-                let q = p.offset(dx, dy, 0);
-                if w.grid.in_bounds(q)
-                    && w.grid.get(q).flags.has(crate::world::TileFlags::DOOR)
-                    && !doors.contains(&q)
-                {
-                    doors.push(q);
-                }
+        for q in doors_into(w, *p) {
+            if !doors.contains(&q) {
+                doors.push(q);
             }
         }
     }
