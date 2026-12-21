@@ -537,3 +537,148 @@ fn a_small_child_does_not_go_to_study_the_stone() {
     assert!(!baby_sat, "a baby sat by the stone");
     let _ = adult_sat;
 }
+
+// #1759: the warding stones about the portal stone, one to a quarter. A quarter with nowhere to
+// put one on the day of the choice is looked to again, once there is ground.
+
+mod wards {
+    use hf_sim::ids::TilePos;
+    use hf_sim::mind::techniques::{Learned, Technique};
+    use hf_sim::mind::Trait;
+    use hf_sim::structures::StructureKind;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    use hf_sim::work::DesignationKind;
+    use hf_sim::world::{Material, Tile};
+    use hf_sim::World;
+
+    /// Wards ordered or standing about the stone.
+    fn warded(w: &World) -> usize {
+        let orders = w.designations.iter().filter(|d| {
+            !d.done
+                && matches!(
+                    d.kind,
+                    DesignationKind::BuildStructure(StructureKind::WardStone, _)
+                )
+        });
+        orders.count()
+            + w.structures
+                .iter()
+                .filter(|s| s.kind == StructureKind::WardStone)
+                .count()
+    }
+
+    /// The world a day on from the choice's morning: the next four o'clock.
+    fn next_morning(w: &mut World) {
+        let day = w.meta.tick / TICKS_PER_DAY + 1;
+        w.meta.tick = day * TICKS_PER_DAY + 4 * TICKS_PER_HOUR;
+        hf_sim::thin::step(w);
+    }
+
+    /// One of the people stands by the stone knowing enough of it to choose, at an hour: they
+    /// ward it, or (`curious`) leave it open. The south-east quarter's tiles are rock when
+    /// `blocked`; their originals are returned.
+    fn chosen(curious: bool, blocked: bool) -> (World, Vec<(TilePos, Tile)>) {
+        let mut w = World::opening_world(48622);
+        for a in &mut w.agents {
+            a.traits
+                .list
+                .retain(|t| !matches!(t, Trait::Curious | Trait::Cautious));
+        }
+        let s = hf_sim::thin::stone(&w).expect("the stone stands");
+        let now = (w.meta.tick / TICKS_PER_HOUR + 1) * TICKS_PER_HOUR;
+        w.meta.tick = now;
+        w.thin.woke = Some(now);
+        w.thin.strength = 0.3;
+        let who = w
+            .agents
+            .iter()
+            .position(|a| a.alive && a.community.is_some())
+            .expect("one of the people");
+        w.agents[who].pos = s.offset(-1, 0, 0);
+        if curious {
+            w.agents[who].traits.list.push(Trait::Curious);
+        }
+        w.agents[who]
+            .techniques
+            .learn(Technique::ThinLore, Learned::Studied, 0.5, now);
+        let id = w.agents[who].id;
+        w.thin.studying.push((id, now - 2 * TICKS_PER_HOUR));
+        let mut was = Vec::new();
+        if blocked {
+            for dx in 1..=5 {
+                for dy in 1..=5 {
+                    let p = s.offset(dx, dy, 0);
+                    was.push((p, w.grid.get(p)));
+                    w.grid.set(p, Tile::solid(Material::GRANITE));
+                }
+            }
+        }
+        w.rebuild_caches();
+        w.ensure_nav();
+        hf_sim::thin::step(&mut w);
+        assert_eq!(w.thin.chosen.map(|c| c.0), Some(id), "they chose");
+        (w, was)
+    }
+
+    fn clear(w: &mut World, was: &[(TilePos, Tile)]) {
+        for (p, t) in was {
+            w.grid.set(*p, *t);
+        }
+        w.rebuild_caches();
+        w.ensure_nav();
+    }
+
+    #[test]
+    fn four_open_quarters_get_four_wards_at_the_choice() {
+        let (w, _) = chosen(false, false);
+        assert_eq!(w.thin.chosen.map(|c| c.1), Some(true));
+        assert_eq!(warded(&w), 4);
+    }
+
+    #[test]
+    fn a_blocked_quarter_gets_its_ward_once_it_clears() {
+        let (mut w, was) = chosen(false, true);
+        assert_eq!(warded(&w), 3, "three quarters had ground on the day");
+        next_morning(&mut w);
+        assert_eq!(warded(&w), 3, "while it is rock, still three");
+        clear(&mut w, &was);
+        next_morning(&mut w);
+        assert_eq!(warded(&w), 4, "the missing ward is ordered once");
+        for _ in 0..3 {
+            next_morning(&mut w);
+        }
+        assert_eq!(warded(&w), 4, "and not again");
+    }
+
+    #[test]
+    fn a_ward_that_stood_and_was_lost_is_not_ordered_again() {
+        let (mut w, was) = chosen(false, true);
+        clear(&mut w, &was);
+        next_morning(&mut w);
+        assert_eq!(warded(&w), 4);
+        // All four gone, by whatever took them: orders cancelled, stones razed.
+        w.designations.retain(|d| {
+            !matches!(
+                d.kind,
+                DesignationKind::BuildStructure(StructureKind::WardStone, _)
+            )
+        });
+        w.structures.retain(|s| s.kind != StructureKind::WardStone);
+        for _ in 0..3 {
+            next_morning(&mut w);
+        }
+        assert_eq!(warded(&w), 0, "a lost ward is not a ward never ordered");
+    }
+
+    #[test]
+    fn leaving_the_thin_place_open_orders_no_wards() {
+        let (mut w, was) = chosen(true, true);
+        assert_eq!(w.thin.chosen.map(|c| c.1), Some(false));
+        assert_eq!(warded(&w), 0);
+        clear(&mut w, &was);
+        for _ in 0..3 {
+            next_morning(&mut w);
+        }
+        assert_eq!(warded(&w), 0);
+    }
+}
