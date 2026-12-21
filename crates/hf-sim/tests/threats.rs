@@ -1282,6 +1282,14 @@ struct Night {
     relief_pool: Vec<(hf_sim::ids::AgentId, u64)>,
 }
 
+/// A night sampled at nightfall, waiting for its relief: its community, its first
+/// shift, and the nightfall pool keys (see `Night`).
+type PendingNight = (
+    hf_sim::ids::CommunityId,
+    Option<hf_sim::ids::AgentId>,
+    Vec<(hf_sim::ids::AgentId, u64)>,
+);
+
 /// The pool a watch call in `hour` will choose from for every community, with recency keys.
 fn watch_pools(
     w: &World,
@@ -1317,11 +1325,7 @@ fn nights_with_strangers(seed: u64) -> (Vec<Night>, usize) {
     let mut pools = std::collections::BTreeMap::new();
     let mut relief_pools = std::collections::BTreeMap::new();
     // A night sampled at nightfall, waiting for its relief: the community, and the first shift.
-    let mut pending: Option<(
-        hf_sim::ids::CommunityId,
-        Option<hf_sim::ids::AgentId>,
-        Vec<(hf_sim::ids::AgentId, u64)>,
-    )> = None;
+    let mut pending: Option<PendingNight> = None;
     for _ in 0..30 * TICKS_PER_DAY {
         // The pipeline runs at the tick `step` moves to, so read the pool a call will choose
         // from just before that step, with the watcher coming off as `prev`: the nightfall
