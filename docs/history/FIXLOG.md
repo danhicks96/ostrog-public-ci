@@ -1,5 +1,60 @@
 # Fix log
 
+## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
+
+- Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
+  the open and one sealed in stone, both gained +0.0949 fire lean; with a Doused event both gained
+  -0.0818. The shared witness helper excluded the sealed settler; sleepers, distant and other-level
+  settlers gained nothing.
+- Cause: the two fire branches of `beliefs::observe` took the awake people within range on the
+  level, with no check for sight.
+- Fix: both go through `perception::witnesses`; the one who threw the water stays eligible whether
+  or not a line runs to the fire.
+- Tests (`tests/beliefs.rs`): `a_fire_put_out_teaches_the_one_who_threw_the_water_and_those_who_can_see`
+  and `a_fire_that_burned_a_house_teaches_only_those_who_can_see_it` fail on the old code (the
+  sealed settler takes +0.0949 and -0.0818) and pass now; their actor and open-ground assertions
+  pass on both.
+## 2026-12-21 — A goat of a dissolved settlement is let go and can starve (#1750, D224)
+
+- Symptom (#1750, staged no-browse fixture at seed 2851): a wild goat with an expired fed clock died
+  on the first eligible daily pass; an otherwise identical kept goat survived 100 days with no
+  feed, even with both owners dead and the community dissolved.
+- Cause: `ecology::starving` returns for any kept animal, and `livestock::graze` cleared ownership
+  only when the community record was absent, not when it survived as dissolved.
+- Fix: `graze` lets the goat go (not kept, hunger clock set to now) when its community is absent or
+  dissolved; a goat of a standing settlement is unchanged.
+- Test (`tests/livestock.rs`): `a_goat_of_a_dissolved_settlement_goes_wild_and_can_starve` fails on
+  the old code (still kept) and passes now; its standing-settlement control passes on both.
+## 2026-12-21 — A child is placed only with an adult who can take them in (#1756, D225)
+
+- Symptom: a parentless child was recorded as fostered by a grandmother sealed in rock, one cut
+  off from the child by water or wall, or one lying gravely ill, and by nobody else after that:
+  kin rank and liking were the only things the choice looked at.
+- Cause: `fostering::step` filtered the carers on alive, same community, grown, not the child,
+  then ranked by kin and opinion.
+- Fix: two more terms in that filter: the child can reach the carer (`nav.reach`, open when no nav
+  is built) and the carer is not in need of care (`Body::needs_care`). The ranking is unchanged;
+  with nobody eligible the child is not placed that morning and the daily step tries again.
+- Guard tests (`fostering.rs`): `an_aunt_walled_in_rock_is_passed_over_for_a_neighbour_the_child_can_reach`
+  and `an_aunt_in_need_of_care_herself_is_passed_over_for_a_well_neighbour` fail on the old step;
+  `an_aunt_who_can_be_reached_and_is_well_takes_the_child_in` is the control and passes on both.
+- Left: a child kept unplaced for days has no other help yet (design question, noted in D225).
+## 2026-12-21 — Wolves and foxes come only for game they could walk to (#1755, D226)
+
+- Symptom (staged, seed 48620): the same twelve deer in the open, walled in granite and in a
+  disconnected room underground drew the same wolves and foxes over the edge on the same days;
+  navigation reached prey only in the open arm.
+- Cause: `ecology::incomers` gave grazers a reach-filtered browse count (#1712) but counted every
+  living unkept browser for the wolf's and the fox's food gate.
+- Fix: a new `ecology::reachable_game`, the unkept browsers on ground joined to the valley's edge
+  (the edge components shared with `reachable_browse`, now one helper); the wolf's gate (12) and
+  the fox's (8) read it. The crow's gate keeps the raw count: it flies, and carrion is out of scope.
+- Guard tests (`ecology.rs`): `wolves_and_foxes_do_not_come_for_game_they_could_not_reach` (open,
+  walled and underground arms; the open arm is the control) and
+  `game_a_hunter_can_reach_counts_beside_game_it_cannot` (12 walled plus 8 open: a fox, no wolf) fail
+  on the old gate; `a_kind_gone_from_the_valley_comes_back_when_there_is_food` still passes.
+- Left: only arrivals are judged; whether predators already in the valley hunt prey they cannot
+  reach was not tested (the issue says so too).
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
