@@ -190,8 +190,9 @@ pub struct Waters {
     /// Ponds a flood left in hollows as it fell, and the body that left each.
     #[serde(default)]
     pub left: BTreeMap<TilePos, u16>,
-    /// The high-water line: every column a flood has covered. The planners keep homes and
-    /// fields off it.
+    /// The high-water line: every column a flood has covered while someone was there to see
+    /// the water (`seen`, #1711). The planners keep homes and fields off it; water nobody saw
+    /// leaves nothing on it.
     #[serde(default)]
     pub high_water: BTreeSet<(i32, i32)>,
     /// Tiles whose water is foul, and the hours of fouling left on each (part 2 of #453,
@@ -213,7 +214,8 @@ impl Waters {
         })
     }
 
-    /// Whether a flood has been seen over this column.
+    /// Whether a flood has been seen over this column (on the line `seen` keeps, not merely
+    /// whether water has stood there).
     pub fn flooded_once(&self, x: i32, y: i32) -> bool {
         self.high_water.contains(&(x, y))
     }
@@ -469,6 +471,7 @@ pub fn hour(w: &mut World) {
     }
     rise(w);
     spate(w);
+    seen(w);
     fall(w);
     drought(w);
     high_water(w, fed);
@@ -496,6 +499,44 @@ fn high_water(w: &mut World, fed: f32) {
             );
         }
     }
+}
+
+/// Flood water goes on the high-water line only where a person has seen it standing: someone
+/// alive and awake, on its level and in sight of the tile (#1711). A flood that came and went
+/// with nobody by, before anyone was in the valley, leaves the ground as it was, so a party
+/// that arrives later is not shown a line it never saw. Water standing when someone comes by,
+/// or rising by day under their eyes, goes on at the next hour. Current water and a dry channel
+/// are kept off by their own checks, not by this line.
+fn seen(w: &mut World) {
+    if w.flooded.is_empty() {
+        return;
+    }
+    let people: Vec<TilePos> = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive && a.species == crate::agents::Species::Person && !a.activity.is_asleep()
+        })
+        .map(|a| a.pos)
+        .collect();
+    if people.is_empty() {
+        return;
+    }
+    let sight = crate::mind::perception::SIGHT_RADIUS;
+    let marked: Vec<(i32, i32)> = w
+        .flooded
+        .iter()
+        .filter(|q| !w.waters.high_water.contains(&(q.x, q.y)))
+        .filter(|q| {
+            people.iter().any(|p| {
+                p.z == q.z
+                    && p.dist(**q) <= sight
+                    && crate::mind::perception::line_of_sight(&w.grid, *p, **q)
+            })
+        })
+        .map(|q| (q.x, q.y))
+        .collect();
+    w.waters.high_water.extend(marked);
 }
 
 /// A stream fallen to `DRY` loses its shallows (the tiles one level deep: a channel cut
@@ -762,7 +803,6 @@ fn rise(w: &mut World) {
         w.grid.set(q, t);
         w.flooded.insert(q);
         w.waters.flood_of.insert(q, bi);
-        w.waters.high_water.insert((q.x, q.y));
         w.plants
             .retain(|pl| !(pl.pos == q && (pl.kind == PlantKind::Root || pl.kind.is_crop())));
         n += 1;

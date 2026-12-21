@@ -15,6 +15,28 @@
   three deities: Hask holds more than Aun; Aun's first six daily gains are one amount and Mirre's
   differ; all within their caps every day; nobody grown, nothing given). Checked to fail with
   Hask's lean made equal to Aun's and with Mirre's draw made constant.
+## 2026-12-21 — A flood nobody saw is not on the high-water line (#1711, D206)
+
+- Symptom (from review of #1711): in the flat stream fixture, an eight-hour storm with no people
+  in the valley marked 437 columns; after the flood had drained, a party of three founded there
+  was refused the dry bank for a 12-tile plot and its house moved off the mark. With no storm the
+  plot took the bank.
+- Cause: `floods::rise` wrote every column the water covered into `Waters::high_water`, the line
+  the planners keep homes and fields off ("a flood has shown them", `grounds::open_ground`,
+  `houses`), the unsafe-ground gate while a body is in spate, the drink-source choice and the
+  water store. Nothing asked whether anyone was there to see it.
+- Fix: `rise` no longer writes the line. Each hour `floods::seen` puts a column under flood water
+  on the line if a living person, awake, on its level and within `SIGHT_RADIUS` with a clear
+  line of sight can see it. Water that comes and goes unseen leaves nothing; water still standing
+  when someone arrives is seen then. Current water and dry-channel exclusions are untouched.
+- Guard tests (`floods.rs`): `a_flood_nobody_saw_leaves_nothing_on_the_high_water_line` (empty
+  valley: no columns on the line, the bank is open ground, a house plan is the same as with no
+  storm), `water_still_standing_when_someone_comes_by_goes_on_the_line`,
+  `a_flood_out_of_sight_of_the_one_person_there_is_does_not_go_on_the_line`; all three fail on
+  the old code. `people_keep_homes_and_fields_off_ground_they_have_seen_flooded` now stages the
+  person who sees it (it had no one in the valley, which is what the old code let pass).
+- Left: no telling of a flood by someone who saw it, and no marks it leaves on the ground (#1688,
+  #154 are outside this change).
 ## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
 
 - Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped
