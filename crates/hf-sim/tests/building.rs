@@ -409,3 +409,153 @@ fn nothing_is_built_over_home() {
         assert!(w.grid.walkable(home), "seed {seed}: home is open ground");
     }
 }
+
+// #1701: roofs that come down in the same hour are one event only if they touch and fell for the
+// same reason; a roof far off, or one that fell another way, is its own event.
+
+fn bare_roof(w: &mut World, at: TilePos) {
+    w.roofs.insert(
+        at,
+        Roof {
+            material: Material::WOOD,
+            quality: 0.7,
+            built: 0,
+            snow: 0.0,
+        },
+    );
+}
+
+/// The falls of the next hourly step: (where, tiles, who was hurt, why), in the order pushed.
+fn falls_this_hour(w: &mut World) -> Vec<(TilePos, u32, Vec<hf_sim::ids::AgentId>, String)> {
+    w.meta.tick = 3 * TICKS_PER_DAY + 9 * TICKS_PER_HOUR + 41;
+    w.events.pending.clear();
+    hf_sim::building::step(w);
+    w.events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::RoofFell {
+                at,
+                tiles,
+                hurt,
+                because,
+            } => Some((*at, *tiles, hurt.clone(), because.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A house at `x` whose whole roof is under more snow than it bears: it holds, and gives way
+/// under the weight. Its roof tiles, for counting.
+fn overloaded_house(w: &mut World, x: i32) -> usize {
+    w.build_house(x, 20, 7, 7, 1, Material::WOOD, Material::WOOD);
+    let mine: Vec<TilePos> = w.roofs.keys().copied().filter(|p| p.x >= x).collect();
+    for p in &mine {
+        w.roofs.get_mut(p).unwrap().snow = 1000.0;
+    }
+    mine.len()
+}
+
+#[test]
+fn two_roofs_far_apart_that_fall_together_are_two_events_with_their_own_hurt() {
+    let mut w = World::generate(2852, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.agents.retain(|a| a.species == Species::Person);
+    w.rebuild_caches();
+    for at in [(10, 10), (11, 10), (50, 10), (50, 11)] {
+        bare_roof(&mut w, TilePos::new(at.0, at.1, 2));
+    }
+    let who = w.spawn_agent(Species::Person, TilePos::new(50, 11, 2));
+    let falls = falls_this_hour(&mut w);
+    assert_eq!(falls.len(), 2, "two events: {falls:?}");
+    let west = falls.iter().find(|f| f.0 == TilePos::new(10, 10, 2));
+    let east = falls.iter().find(|f| f.0 == TilePos::new(50, 10, 2));
+    let (west, east) = (
+        west.expect("an event at the west roof"),
+        east.expect("an event at the east roof"),
+    );
+    assert_eq!((west.1, east.1), (2, 2), "two tiles each");
+    assert!(west.2.is_empty(), "nobody was under the west roof");
+    assert_eq!(
+        east.2,
+        vec![who],
+        "the person under the east roof is its own"
+    );
+    // The rain comes in where each fell, and is traced to its own event.
+    let row_of = |p: TilePos| w.cascades.unroofed.get(&p).map(|r| r.0);
+    assert_eq!(
+        row_of(TilePos::new(10, 10, 2)),
+        row_of(TilePos::new(11, 10, 2))
+    );
+    assert_eq!(
+        row_of(TilePos::new(50, 10, 2)),
+        row_of(TilePos::new(50, 11, 2))
+    );
+    assert_ne!(
+        row_of(TilePos::new(10, 10, 2)),
+        row_of(TilePos::new(50, 10, 2))
+    );
+}
+
+#[test]
+fn roofs_that_fall_for_different_reasons_keep_their_own_cause_whichever_side_they_are_on() {
+    for snow_in_the_east in [true, false] {
+        let mut w = World::generate(2852, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.agents.retain(|a| a.species == Species::Person);
+        w.rebuild_caches();
+        let house_x = if snow_in_the_east { 44 } else { 8 };
+        let bare = if snow_in_the_east { 10 } else { 50 };
+        let tiles = overloaded_house(&mut w, house_x);
+        bare_roof(&mut w, TilePos::new(bare, 10, 2));
+        bare_roof(&mut w, TilePos::new(bare + 1, 10, 2));
+        let falls = falls_this_hour(&mut w);
+        assert_eq!(falls.len(), 2, "east {snow_in_the_east}: {falls:?}");
+        let bare_fall = falls
+            .iter()
+            .find(|f| f.0 == TilePos::new(bare, 10, 2))
+            .expect("the unheld roof is its own event");
+        assert!(
+            bare_fall.3.contains("nothing left to hold it"),
+            "{bare_fall:?}"
+        );
+        assert_eq!(bare_fall.1, 2);
+        let snow_fall = falls
+            .iter()
+            .find(|f| f.0.x >= house_x)
+            .expect("the overloaded house is its own event");
+        assert!(snow_fall.3.contains("weight of the snow"), "{snow_fall:?}");
+        assert_eq!(snow_fall.1 as usize, tiles);
+    }
+}
+
+/// The controls: a stretch that touches, even corner to corner, and fell for one reason stays
+/// one event; and a single roof falling alone keeps its own cause and place.
+#[test]
+fn a_stretch_of_roof_that_comes_down_together_stays_one_event() {
+    let mut w = World::generate(2852, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.agents.retain(|a| a.species == Species::Person);
+    w.rebuild_caches();
+    // A row of three, and a fourth that touches it only at a corner.
+    for at in [(20, 10), (21, 10), (22, 10), (23, 11)] {
+        bare_roof(&mut w, TilePos::new(at.0, at.1, 2));
+    }
+    let falls = falls_this_hour(&mut w);
+    assert_eq!(falls.len(), 1, "{falls:?}");
+    assert_eq!((falls[0].0, falls[0].1), (TilePos::new(20, 10, 2), 4));
+
+    let mut w = World::generate(2852, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.agents.retain(|a| a.species == Species::Person);
+    w.rebuild_caches();
+    bare_roof(&mut w, TilePos::new(33, 40, 2));
+    let falls = falls_this_hour(&mut w);
+    assert_eq!(falls.len(), 1);
+    assert_eq!((falls[0].0, falls[0].1), (TilePos::new(33, 40, 2), 1));
+    assert!(falls[0].3.contains("nothing left to hold it"));
+}
