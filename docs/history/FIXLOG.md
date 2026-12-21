@@ -153,6 +153,72 @@
   `no_shrub_sprouts_under_a_lot_of_logs` fail on the old rule and pass now;
   `shrubs_sprout_on_grass_beside_a_stump`, `shrubs_sprout_on_the_surface_grounds_of_the_valley` and
   `a_structure_or_a_plant_still_keeps_a_shrub_off` pass on both.
+## 2026-12-21 — A shrine is tended only where someone could see or reach it (#1705, D251)
+
+- Symptom (#1705, staged at seed 2853, noon of a season's first day): with a granite ring round a stone
+  shrine worn to 0.05 and four settlers twenty tiles off, the observance was recorded with three
+  attendees at the shrine and the shrine was restored to 1.00. With the group a few tiles from the
+  shrine in the open it was restored too, as it should be; with everyone 21 tiles off, or only the
+  leader in range, there was no observance and the shrine stayed worn.
+- Cause: `observances::keep` set `at_shrine` and called `shrines::tended` on the shrine's existence
+  alone, once the gathered group was within twenty tiles of it.
+- Fix: the shrine is tended, and the rite recorded as kept at it, only if the leader or one who came
+  can see it or has a way on foot to it (`observances::attends`). A shrine walled off from all of them
+  is not; the rite itself is kept as before.
+- Tests (`tests/shrine_attendance.rs`): `a_shrine_walled_off_from_all_of_them_is_not_tended_nor_kept_at`
+  and `a_shrine_walled_off_close_by_is_not_tended_either` fail on the old code and pass now;
+  `a_group_beside_the_shrine_keeps_it_there_and_tends_it`,
+  `a_group_twenty_tiles_off_with_a_way_to_it_still_keeps_it_there`,
+  `one_who_is_with_the_walled_shrine_attends_it_for_the_rest` and
+  `nobody_in_range_still_means_no_observance_and_no_tending` pass on both.
+## 2026-12-21 — A journey is not a population loss in how a community is faring (#1714, D252)
+
+- Symptom (#1714, staged at seed 3531): eight living members with a peak of eight and 200 meals, five of
+  them on a journey off the map: the evening's fate step made the community failing and put out a Major
+  "3 left of 8", though nobody had died. With the five back it was thriving again.
+- Cause: `fate::step` counted only the living who were here, against the peak.
+- Fix: the headcount adds those alive and expected back from the road (`Overworld::on_the_road`: a
+  journey of their own or a caravan still under way). The captive, the lost and the dead are not
+  counted. The store is still divided among those here, and the last-one record needs a headcount of one.
+- Tests (`tests/fate_journey.rs`): `people_on_a_journey_are_not_a_population_loss`,
+  `the_dead_do_not_come_back_with_the_travellers`, `the_store_is_still_shared_among_those_who_are_here`
+  and `the_last_one_is_not_the_last_while_the_rest_are_on_the_road` fail on the old code and pass now;
+  `an_all_present_community_stays_thriving`, `five_dead_are_still_a_population_loss` and
+  `people_off_the_map_with_no_journey_are_still_a_loss` pass on both.
+## 2026-12-21 — A regret over a quarrel dates the harm it found (#1715, D253)
+
+- Symptom (#1715, staged at seed 5681): a wound six hours before the quarrel gave the intended regret
+  and help lean. A wound the judge struck at the quarrel, a wound half an hour after it and a sickness
+  half an hour after it all gave the same judgement and the same words: the other "was hurt (or sick)
+  all along". The healthy control gave none.
+- Cause: the conscience step read only whether the other was hurt or sick when seen, not when it began.
+- Fix: the wound's or the sickness's start is set against the quarrel's. Before it, the account reads
+  as it did; at or after it, "after the quarrel"; a wound the judge struck, "by their own blow". What the
+  judgement does to opinion, help and amends is not changed, nor when someone is judged.
+- Tests (`tests/conscience_timing.rs`): `a_sickness_from_a_while_after_the_quarrel_is_not_old_harm`,
+  `a_wound_from_a_while_after_the_quarrel_is_not_old_harm`,
+  `a_wound_the_judge_struck_at_the_quarrel_is_their_own_blow_not_old_harm` and
+  `one_who_rationalises_is_told_when_it_began_too` fail on the old code and pass now;
+  `a_wound_from_before_the_quarrel_is_old_harm`, `an_old_wound_still_counts_when_a_new_one_lies_beside_it`,
+  `what_it_does_to_them_does_not_depend_on_when_it_began` and `a_healthy_other_is_not_judged` pass on both.
+## 2026-12-21 — A settler goes after a raider only where they know it is (#1817, D254)
+
+- Symptom (#1817, staged at seeds 2901-2905): with a camped band sighted by someone else and a raider
+  eight tiles off behind a wall, and no glimpse, memory or word of it, the settler set out for the
+  raider's exact tile. With the raider moved to another tile behind the wall, the walk followed it to
+  the new tile; with the settler remembering it twenty tiles off, the raider eight tiles away was
+  gone after all the same. A raider in plain sight, and one remembered where it stood, were gone
+  after as they should be.
+- Cause: the nearby-raider branch of `decide::consider_bands` read each raider's live position and
+  took the nearest within fourteen tiles, with no question of whether the settler knew of it.
+- Fix: the raider's tile is the one the settler can see from where they stand, else the place they
+  remember (or were told of) the raider (`known_agent`, which `known_band_member` now uses too).
+  Where nothing is known nothing is offered. The fourteen-tile and same-level limits, the weights,
+  who is alerted and the pursuit itself are unchanged.
+- Tests (`tests/raider_knowledge.rs`): `a_raider_only_someone_else_has_seen_is_not_gone_after`,
+  `moving_an_unseen_raider_does_not_move_the_settlers_target` and
+  `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
+  the in-sight and remembered-where-it-stood cases pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

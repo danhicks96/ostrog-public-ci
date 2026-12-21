@@ -26,6 +26,45 @@ fn found(o: &crate::agents::Agent, now: u64) -> Option<Found> {
     }
 }
 
+/// When what was found began, against the quarrel (#1715).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Began {
+    /// Already so at the quarrel (or it cannot be dated: grief, and a hurt with no wound to date).
+    Before,
+    /// At or after it: the quarrel did not find the other so.
+    After,
+    /// A wound struck by the one judging, at or after the quarrel.
+    ByThem,
+}
+
+/// When `found` began in `o`, from the wound or the sickness that shows it: a wound or a sickness
+/// that was there before the quarrel at `quarrel` is old harm; one that began at or after it is
+/// new, and one the judging person (`me`) struck is their own. Grief keeps no start, so it is
+/// read as it always was.
+fn began(o: &crate::agents::Agent, found: Found, me: crate::ids::AgentId, quarrel: u64) -> Began {
+    match found {
+        Found::Sick => match o.body.illness {
+            Some(i) if i.since >= quarrel => Began::After,
+            _ => Began::Before,
+        },
+        Found::Hurt => {
+            // Wounds that show, as `Body::hurt` takes them.
+            let shows = |w: &&crate::body::Wound| w.severity >= 0.2;
+            let wounds = &o.body.wounds;
+            if wounds.iter().filter(shows).any(|w| w.since < quarrel) {
+                Began::Before
+            } else if wounds.iter().filter(shows).any(|w| w.by == Some(me)) {
+                Began::ByThem
+            } else if wounds.iter().filter(shows).any(|w| w.since >= quarrel) {
+                Began::After
+            } else {
+                Began::Before
+            }
+        }
+        Found::Grieving => Began::Before,
+    }
+}
+
 pub fn step(w: &mut World) {
     let now = w.meta.tick;
     if !now.is_multiple_of(TICKS_PER_HOUR) {
@@ -36,8 +75,12 @@ pub fn step(w: &mut World) {
             continue;
         }
         w.agents[i].conscience.lapse(now);
-        let pending: Vec<_> = w.agents[i].conscience.pending().map(|j| j.other).collect();
-        for other in pending {
+        let pending: Vec<_> = w.agents[i]
+            .conscience
+            .pending()
+            .map(|j| (j.other, j.at))
+            .collect();
+        for (other, quarrel) in pending {
             let me = w.agents[i].pos;
             let Some(j) = w.agents.iter().position(|o| o.id == other) else {
                 continue;
@@ -53,6 +96,11 @@ pub fn step(w: &mut World) {
             let Some(found) = found(o, now) else {
                 continue;
             };
+            let when = match began(o, found, w.agents[i].id, quarrel) {
+                Began::Before => None,
+                Began::After => Some("after the quarrel"),
+                Began::ByThem => Some("by their own blow"),
+            };
             let name = o.name.clone();
             let a = &mut w.agents[i];
             let stance = stance_of(a);
@@ -66,13 +114,18 @@ pub fn step(w: &mut World) {
             let (what, because) = match stance {
                 Stance::Regret => (
                     format!("regretted quarrelling with {name}"),
-                    format!("{name} was {} all along", found.words()),
+                    format!(
+                        "{name} was {} {}",
+                        found.words(),
+                        when.unwrap_or("all along")
+                    ),
                 ),
                 Stance::Rationalise => (
                     format!("told themselves {name} had it coming"),
                     format!(
-                        "{name} was {}, but they would not own the quarrel",
-                        found.words()
+                        "{name} was {}{}, but they would not own the quarrel",
+                        found.words(),
+                        when.map(|t| format!(" {t}")).unwrap_or_default()
                     ),
                 ),
             };
