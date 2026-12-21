@@ -1,5 +1,69 @@
 # Fix log
 
+## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
+
+- Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off
+  behind a granite wall, was sent to the foe's exact tile and, when the foe moved unseen, to the
+  new tile; a visible foe and the 31-tile case behaved as they should.
+- Cause: `nemesis::seek` pathed to the foe's live position whenever distance, level, indoor and
+  path gates allowed, with no sighting, report or remembered place needed.
+- Fix: the search needs a clear line of sight (`perception::line_of_sight`) to the foe, within
+  thirty tiles on the same level, before it reads anything else about them; unseen, it does nothing
+  new, and a pursuit under way keeps its last destination.
+- Guard tests (`nemesis.rs`): `a_rival_does_not_go_to_the_tile_of_a_foe_they_cannot_see` and
+  `a_foe_who_moves_out_of_sight_does_not_move_the_rivals_destination` fail on the old search;
+  `a_rival_sets_out_for_a_foe_they_can_see` and
+  `a_rival_does_not_start_for_a_foe_beyond_thirty_tiles_even_in_sight` are the controls and pass on both.
+- Left: no remembered place is kept, so a rival who never sees their foe never starts a hunt
+  (noted in D227 for the maintainer).
+## 2026-12-21 — A ward blocked on the day of the choice is ordered once there is ground (#1759, D228)
+
+- Symptom (staged, seed 48622): a settler chose to ward the thin place while one quarter was
+  blocked and three orders went up; after the quarter cleared and the study was repeated the
+  fourth was never ordered, and 220 daily steps with the three stones built ended at strength 1.0.
+  The open control got four orders and quieted to 0.0.
+- Cause: `thin::choose` recorded the decision once, skipped a quarter with no candidate tile and
+  nothing looked at that quarter again.
+- Fix: `ThinState::ordered` (serde default) keeps the quarters a ward has been ordered in; the
+  four o'clock step orders any quarter not in it, from the chooser's reach (or any living person of
+  their settlement if they are gone), once. A quarter already holding a ward stone or an open order
+  counts as ordered, so old saves are not doubled; a ward ordered and later lost is not ordered
+  again. The ordering is one function now (`order_wards`), shared by the choice and the retry.
+- Guard tests (`thin.rs`, `wards::`): `a_blocked_quarter_gets_its_ward_once_it_clears` and
+  `a_ward_that_stood_and_was_lost_is_not_ordered_again` fail on the old code (three, not four);
+  `four_open_quarters_get_four_wards_at_the_choice` and
+  `leaving_the_thin_place_open_orders_no_wards` are the controls.
+- Left: a ward ordered but never built is not touched, nor one destroyed after it stood.
+## 2026-12-21 — Stairs cut through a pillar honour the roof it holds (#1758, D229)
+
+- Symptom (staged, seed 3): mining the central pillar of a dug limestone gallery gave the usual
+  outcome (a refusal, shoring or a fall); cutting stairs down through the same pillar finished
+  with none of them, and eight dug tiles stood unheld.
+- Cause: `DigStairs` completion never ran the roof check that `Mine` runs; and the check's first
+  line returned no hazard for a tile at the top of its column's rock, which a pillar under an open
+  shaft is (stairs are cut from the tile above, so that shaft is how they are reached).
+- Fix: the roof check is one function (`work::roof_allows_cut`) used by both cuts; the shortcut in
+  `underground::unheld_if_opened` is for a tile above the rock only (`>`, not `>=`).
+- Guard tests (`cave_in.rs`): `a_miner_who_knows_shores_the_roof_before_cutting_stairs_through_its_pillar`,
+  `stairs_through_a_pillar_bring_the_roof_down_sometimes_on_a_miner_who_does_not_know` and
+  `an_open_shaft_above_a_pillar_does_not_hide_the_roof_it_holds` fail on the old code; the held-roof
+  stairs, the virgin-rock shaft start (`a_shaft_begun_in_virgin_rock_is_cut_as_before`) and the
+  existing mine tests are the controls and pass on both.
+- Left: the tile above the stairs, opened by the same cut, is not checked for the roof of a gallery
+  on its own level.
+## 2026-12-21 — Only a settler who could see an arson names the one who set it (#1765, D230)
+
+- Symptom (#1765, staged at seed 7717): the real victimless arson path let an awake settler six
+  tiles away name the offender in the open, behind solid stone with no line of sight, and with sight
+  at zero; the distant and asleep controls named nobody.
+- Cause: `justice::offence` took every awake settler of the community within eight tiles on the
+  level as an eyewitness, with no check for eyes or for a line to the deed.
+- Fix: a witness must also pass `could_see` (a people that sees, with at least one eye left, and
+  `perception::line_of_sight` to the spot). Those who do not fall into the nobody-saw branch of D48,
+  which is unchanged; a victim's own report is unchanged; the dark is not weighed.
+- Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
+  on the old code (the settler who could not see names the offender) and pass now; the open view, the
+  one-eyed settler and the blind victim's report pass on both.
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

@@ -67,7 +67,10 @@ pub fn held(w: &World, p: TilePos, opening: Option<TilePos>) -> bool {
 /// The part of the excavation around `p` (same level, connected through dug tiles, within
 /// eight) that would stand unheld if `p` were cut.
 pub fn unheld_if_opened(w: &World, p: TilePos) -> Vec<TilePos> {
-    if p.z >= w.grid.ground_z(p.x, p.y) {
+    // Only a tile above the column's rock has no roof of its own to lose. One at the top of the
+    // rock still can: with a shaft open above it, the column's ground is this tile, and the
+    // dug tiles beside it are held by it all the same (#1758).
+    if p.z > w.grid.ground_z(p.x, p.y) {
         return Vec::new();
     }
     let mut seen = std::collections::BTreeSet::new();
