@@ -228,3 +228,104 @@ fn a_starvation_taught_nothing_to_someone_outside_the_community_or_by_another_ca
         "a fever death teaches no hunger"
     );
 }
+
+/// #1754: a fire burned or put out teaches the awake who could see it, not whoever is near with
+/// stone between. Fire leans of: the one who threw the water (if any), one in the open six
+/// tiles off, one sealed in stone six tiles off, a sleeper, one thirty tiles off, and one on
+/// another level.
+fn fire_lessons(doused: bool) -> [f32; 6] {
+    use hf_sim::ids::TilePos;
+    use hf_sim::mind::Activity;
+    use hf_sim::time::TICKS_PER_YEAR;
+    use hf_sim::world::{Material, Tile};
+    let mut w = World::opening_world(7);
+    let who: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| w.agents[i].alive && w.agents[i].species == Species::Person)
+        .take(6)
+        .collect();
+    assert_eq!(who.len(), 6, "six people for the staging");
+    let at = w.agents[who[0]].pos;
+    for &k in &who {
+        let a = &mut w.agents[k];
+        a.beliefs = Default::default();
+        a.band = None;
+        a.born = -30 * TICKS_PER_YEAR as i64;
+        a.activity = Activity::Idle;
+    }
+    let [actor, open, sealed, sleeper, remote, upstairs] =
+        [who[0], who[1], who[2], who[3], who[4], who[5]];
+    w.agents[actor].pos = at;
+    w.agents[open].pos = TilePos::new(at.x + 6, at.y, at.z);
+    w.agents[sealed].pos = TilePos::new(at.x, at.y + 6, at.z);
+    w.agents[sleeper].pos = TilePos::new(at.x - 6, at.y, at.z);
+    w.agents[sleeper].activity = Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + 1000,
+    };
+    w.agents[remote].pos = TilePos::new(at.x + 30, at.y + 30, at.z);
+    w.agents[upstairs].pos = TilePos::new(at.x, at.y - 6, at.z + 1);
+    // A wall of stone across the way to the sealed one, three tiles from them and three from the fire.
+    for dx in -1..=1 {
+        w.grid.set(
+            TilePos::new(at.x + dx, at.y + 3, at.z),
+            Tile::solid(Material::GRANITE),
+        );
+    }
+    w.rebuild_caches();
+    let tick = w.meta.tick;
+    let kind = if doused {
+        EventKind::Doused {
+            agent: w.agents[actor].id,
+            at,
+        }
+    } else {
+        EventKind::Burned {
+            at,
+            what: "a house".into(),
+        }
+    };
+    w.events
+        .push(tick, Some(at), hf_sim::events::Severity::Major, kind);
+    w.last_events = w.events.drain();
+    hf_sim::systems::beliefs::observe(&mut w);
+    let lean = |k: usize| w.agents[k].beliefs.lean(Topic::Fire);
+    [
+        lean(actor),
+        lean(open),
+        lean(sealed),
+        lean(sleeper),
+        lean(remote),
+        lean(upstairs),
+    ]
+}
+
+#[test]
+fn a_fire_put_out_teaches_the_one_who_threw_the_water_and_those_who_can_see() {
+    let [actor, open, sealed, sleeper, remote, upstairs] = fire_lessons(true);
+    assert!(
+        actor < 0.0,
+        "the one who threw the water learns most: {actor}"
+    );
+    assert!(
+        open < 0.0 && open > actor,
+        "one in the open learns some: {open}"
+    );
+    assert_eq!(sealed, 0.0, "sealed in stone, they saw nothing");
+    assert_eq!(sleeper, 0.0, "a sleeper saw nothing");
+    assert_eq!(remote, 0.0, "thirty tiles off saw nothing");
+    assert_eq!(upstairs, 0.0, "another level saw nothing");
+}
+
+#[test]
+fn a_fire_that_burned_a_house_teaches_only_those_who_can_see_it() {
+    let [actor, open, sealed, sleeper, remote, upstairs] = fire_lessons(false);
+    assert!(
+        actor > 0.0,
+        "one at the fire learns to run from it: {actor}"
+    );
+    assert!(open > 0.0, "one in the open learns it: {open}");
+    assert_eq!(sealed, 0.0, "sealed in stone, they saw nothing");
+    assert_eq!(sleeper, 0.0, "a sleeper saw nothing");
+    assert_eq!(remote, 0.0, "thirty tiles off saw nothing");
+    assert_eq!(upstairs, 0.0, "another level saw nothing");
+}

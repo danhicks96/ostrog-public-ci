@@ -60,10 +60,20 @@ pub fn step(w: &mut World) {
             }
             0
         };
+        // Kin and the one who thinks best are ranked among the adults who can take a child in
+        // (#1756): one the child can walk to, who is not themselves in need of care. Someone
+        // laid up is not placed with today and is looked to again tomorrow; with no such adult
+        // the child is not placed at all that morning.
+        let at = w.agents[i].pos;
         let carer = (0..w.agents.len())
             .filter(|&k| {
                 let o = &w.agents[k];
-                o.alive && o.community == Some(cid) && !o.is_child(tick) && o.id != child
+                o.alive
+                    && o.community == Some(cid)
+                    && !o.is_child(tick)
+                    && o.id != child
+                    && !o.body.needs_care()
+                    && w.nav.as_ref().is_none_or(|n| n.reach(at, o.pos))
             })
             .max_by(|&x, &y| {
                 let rank = |k: usize| match kin_rank(&w.agents[k]) {

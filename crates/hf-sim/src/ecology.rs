@@ -157,6 +157,35 @@ pub fn reachable_browse(w: &World) -> f32 {
     let Some(nav) = w.nav.as_ref() else {
         return browse(w);
     };
+    let open = edge_components(w, nav);
+    let floor = crate::systems::animals::GRAZED_DOWN;
+    w.plants
+        .iter()
+        .filter(|p| p.alive && crate::systems::animals::browsed(p.kind))
+        .filter(|p| nav.component_of(p.pos).is_some_and(|c| open.contains(&c)))
+        .map(|p| (p.growth - floor).max(0.0))
+        .sum()
+}
+
+/// The wild browsers (unkept) a wolf or fox coming over the valley's edge could walk to
+/// (#1755): standing on ground that joins a tile of the edge the incomers appear on. Deer
+/// walled in rock or in a pocket with no way out to the edge are game nobody arrives for. With
+/// no navigation built yet there is nothing to judge by, and all of them count.
+pub fn reachable_game(w: &World) -> usize {
+    let wild = |a: &&crate::agents::Agent| a.alive && browser(a.species) && a.kept.is_none();
+    let Some(nav) = w.nav.as_ref() else {
+        return w.agents.iter().filter(wild).count();
+    };
+    let open = edge_components(w, nav);
+    w.agents
+        .iter()
+        .filter(wild)
+        .filter(|a| nav.component_of(a.pos).is_some_and(|c| open.contains(&c)))
+        .count()
+}
+
+/// The connected components of walkable ground that touch the edge the incomers appear on.
+fn edge_components(w: &World, nav: &crate::nav::Nav) -> std::collections::BTreeSet<u32> {
     let (wd, ht) = (w.grid.width, w.grid.height);
     let mut open: std::collections::BTreeSet<u32> = Default::default();
     let mut join = |x: i32, y: i32| {
@@ -175,13 +204,7 @@ pub fn reachable_browse(w: &World) -> f32 {
         join(3, y);
         join(wd - 4, y);
     }
-    let floor = crate::systems::animals::GRAZED_DOWN;
-    w.plants
-        .iter()
-        .filter(|p| p.alive && crate::systems::animals::browsed(p.kind))
-        .filter(|p| nav.component_of(p.pos).is_some_and(|c| open.contains(&c)))
-        .map(|p| (p.growth - floor).max(0.0))
-        .sum()
+    open
 }
 
 /// A carcass picked over and gone (creatures.rs) greens the low growth about it.
@@ -279,17 +302,19 @@ fn incomers(w: &mut World) {
             .count()
     };
     let browse = reachable_browse(w);
+    // Wolves and foxes come for game they could walk to; a crow flies, so for it all of it counts.
     let game = w
         .agents
         .iter()
         .filter(|a| a.alive && browser(a.species) && a.kept.is_none())
         .count();
+    let reach = reachable_game(w);
     let carrion = !w.creatures.carrion.is_empty();
     let wanted: [(Species, bool); 5] = [
         (Species::Deer, browse >= 40.0),
         (Species::Hare, browse >= 20.0),
-        (Species::Wolf, game >= 12),
-        (Species::Fox, game >= 8),
+        (Species::Wolf, reach >= 12),
+        (Species::Fox, reach >= 8),
         (Species::Crow, carrion || game >= 8),
     ];
     for (k, (species, food)) in wanted.into_iter().enumerate() {
