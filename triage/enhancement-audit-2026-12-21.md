@@ -4,7 +4,10 @@
 
 - Progress: pri:high 72 of 72, pri:med 200 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
 - Report only: no labels, comments or closing.
-- Spot-checked by a second read: #298 and #388 (fix code present, fix commits on main; tests not run). Other calls are a single read.
+- For all 15 `done` calls, the cited files, test names and commits were confirmed to exist on main; the fix code for #298 and #388 was also read a second time. No tests were run.
+- No duplicates, epic restatements or obsolete issues were found. The check covered open issues only.
+- Check before closing: #441 is done as a decision only (D188; the build is #143). #448 and #449 rest on decisions still marked proposed. #492 and #407 lack only a recorded measurement. #568's effect rests on a planted test.
+- Outside this audit's scope but seen in passing: #309 also looks implemented on main; check it separately.
 - Looks done on main (15): #62 [medium], #70 [high], #196 [high], #210 [high], #213 [high], #246 [high], #258 [high], #298 [high], #388 [high], #398 [high], #412 [high], #422 [high], #441 [high], #490 [high], #568 [high].
 - Duplicates (0): none so far.
 - Restated by an epic (0): none so far.
