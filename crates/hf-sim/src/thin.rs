@@ -58,6 +58,11 @@ pub struct ThinState {
     pub guiding: Option<AgentId>,
     /// Quiet again after the warding.
     pub quieted: bool,
+    /// The quarters about the stone (north-west, north-east, south-west, south-east: bits 0 to
+    /// 3) a ward has been ordered in, ever. A ward that stood and was later lost is not ordered
+    /// again; one that never could be ordered is looked to each morning (#1759).
+    #[serde(default)]
+    pub ordered: u8,
     /// The valley's own dead whose echo has stood by the stone (C68, #229).
     #[serde(default)]
     pub echoed: Vec<AgentId>,
@@ -143,6 +148,13 @@ pub fn step(w: &mut World) {
             );
         }
         return;
+    }
+    // A ward that could not be ordered when the choice was made is ordered once there is ground
+    // for it (#1759).
+    if let Some((who, true)) = w.thin.chosen {
+        if w.thin.ordered != 0b1111 {
+            order_missing_wards(w, who, s);
+        }
     }
     let mirre = w.meta.engine == crate::engine::Engine::Whimsical;
     let open = matches!(w.thin.chosen, Some((_, false)));
@@ -720,38 +732,109 @@ fn choose(w: &mut World, i: usize, s: TilePos) {
         },
     );
     if ward {
-        // One in each quarter about the stone, as near as there is open ground they can reach.
         let me = w.agents[i].pos;
-        for (sx, sy) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] {
-            let at = (2..=5)
-                .flat_map(|d| {
-                    // Strictly inside the quarter, so no two stones share a side.
-                    (1..=d)
-                        .map(move |k| (sx * d, sy * k))
-                        .chain((1..d).map(move |k| (sx * k, sy * d)))
-                })
-                .map(|(dx, dy)| s.offset(dx, dy, 0))
-                .find(|q| {
-                    w.grid.walkable(*q)
-                        && !w.structures.iter().any(|x| x.pos == *q)
-                        && !w.designations.iter().any(|d| !d.done && d.pos == *q)
-                        && w.nav.as_ref().is_some_and(|n| n.reach(me, *q))
-                });
-            let Some(at) = at else { continue };
-            let mut d = crate::systems::settlement::make(
-                w,
-                crate::work::DesignationKind::BuildStructure(
-                    StructureKind::WardStone,
-                    crate::world::Material::GRANITE,
-                ),
-                at,
-                8,
-            );
-            // Their decision; the people's work: anyone may help raise them.
-            d.community = w.agents[i].community;
-            w.designations.push(d);
-        }
+        let community = w.agents[i].community;
+        order_wards(w, s, &[me], community);
     }
+}
+
+/// The four quarters about the stone, as steps from it, in the order of `ThinState::ordered`.
+const QUARTERS: [(i32, i32); 4] = [(-1, -1), (1, -1), (-1, 1), (1, 1)];
+
+/// Whether `p` is in the quarter (`sx`, `sy`) about the stone `s`, within the five tiles a ward
+/// is set in.
+fn in_quarter(s: TilePos, p: TilePos, sx: i32, sy: i32) -> bool {
+    let (dx, dy) = (p.x - s.x, p.y - s.y);
+    p.z == s.z && dx.signum() == sx && dy.signum() == sy && dx.abs() <= 5 && dy.abs() <= 5
+}
+
+/// One ward in each quarter about the stone that has none ordered, as near as there is open
+/// ground that one of `from` can reach. A quarter with nowhere to put one is left for another
+/// day.
+fn order_wards(
+    w: &mut World,
+    s: TilePos,
+    from: &[TilePos],
+    community: Option<crate::ids::CommunityId>,
+) {
+    for (k, (sx, sy)) in QUARTERS.into_iter().enumerate() {
+        let bit = 1u8 << k;
+        // Already ordered, or a ward (a stone or an order for one) is there from before this
+        // record was kept.
+        let held = w
+            .structures
+            .iter()
+            .any(|x| x.kind == StructureKind::WardStone && in_quarter(s, x.pos, sx, sy))
+            || w.designations.iter().any(|d| {
+                !d.done
+                    && matches!(
+                        d.kind,
+                        crate::work::DesignationKind::BuildStructure(StructureKind::WardStone, _)
+                    )
+                    && in_quarter(s, d.pos, sx, sy)
+            });
+        if w.thin.ordered & bit != 0 || held {
+            w.thin.ordered |= bit;
+            continue;
+        }
+        let at = (2..=5)
+            .flat_map(|d| {
+                // Strictly inside the quarter, so no two stones share a side.
+                (1..=d)
+                    .map(move |k| (sx * d, sy * k))
+                    .chain((1..d).map(move |k| (sx * k, sy * d)))
+            })
+            .map(|(dx, dy)| s.offset(dx, dy, 0))
+            .find(|q| {
+                w.grid.walkable(*q)
+                    && !w.structures.iter().any(|x| x.pos == *q)
+                    && !w.designations.iter().any(|d| !d.done && d.pos == *q)
+                    && w.nav
+                        .as_ref()
+                        .is_some_and(|n| from.iter().any(|f| n.reach(*f, *q)))
+            });
+        let Some(at) = at else { continue };
+        let mut d = crate::systems::settlement::make(
+            w,
+            crate::work::DesignationKind::BuildStructure(
+                StructureKind::WardStone,
+                crate::world::Material::GRANITE,
+            ),
+            at,
+            8,
+        );
+        // Their decision; the people's work: anyone may help raise them.
+        d.community = community;
+        w.designations.push(d);
+        w.thin.ordered |= bit;
+    }
+}
+
+/// The chooser, or if they are gone anyone of their people who lives, looks again for ground
+/// for the wards that could not be ordered when the choice was made.
+fn order_missing_wards(w: &mut World, who: AgentId, s: TilePos) {
+    let Some(c) = w.agents.iter().find(|a| a.id == who) else {
+        return;
+    };
+    let community = c.community;
+    let from: Vec<TilePos> = if c.alive {
+        vec![c.pos]
+    } else {
+        w.agents
+            .iter()
+            .filter(|a| {
+                a.alive
+                    && a.species == crate::agents::Species::Person
+                    && community.is_some()
+                    && a.community == community
+            })
+            .map(|a| a.pos)
+            .collect()
+    };
+    if from.is_empty() {
+        return;
+    }
+    order_wards(w, s, &from, community);
 }
 
 /// The lost it leads walk toward the stone, where the others will find them.
