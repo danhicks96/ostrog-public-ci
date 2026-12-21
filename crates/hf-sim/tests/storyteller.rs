@@ -412,3 +412,60 @@ fn guests_end_no_crisis_but_a_siege_over_does() {
         );
     }
 }
+
+/// OST-113 (#30, D205): the same twenty people under each deity for forty daily reads. Hask holds
+/// more threat points than Aun; Mirre's daily gains differ from one day to the next while Aun's
+/// are the same each day; each stays within its cap every day.
+#[test]
+fn points_accrue_by_deity() {
+    use hf_sim::engine::Engine;
+    use hf_sim::storyteller::{accrual, POINTS_PER_GROWN};
+    let run = |engine: Engine| -> Vec<f32> {
+        let (mut w, _, _, day) = valley(5113, 20);
+        w.meta.engine = engine;
+        let mut held = Vec::new();
+        for d in 0..40 {
+            read_on(&mut w, day + d);
+            assert_eq!(w.storyteller.grown, 20);
+            let (_, cap) = accrual(engine, w.meta.seed, day + d, 20);
+            assert!(
+                w.storyteller.points <= cap + 1e-3,
+                "{engine}: {} over its cap {cap} on day {d}",
+                w.storyteller.points
+            );
+            held.push(w.storyteller.points);
+        }
+        held
+    };
+    let (aun, hask, mirre) = (
+        run(Engine::Steady),
+        run(Engine::Relentless),
+        run(Engine::Whimsical),
+    );
+    assert!(
+        hask[39] > aun[39],
+        "Hask {} against Aun {} after forty days",
+        hask[39],
+        aun[39]
+    );
+    assert!(mirre[39] > 0.0);
+    // The gains of the days before any cap bites: Aun's are one amount, Mirre's are not.
+    let gains = |v: &[f32]| -> Vec<f32> {
+        (0..6)
+            .map(|d| v[d] - if d == 0 { 0.0 } else { v[d - 1] })
+            .collect()
+    };
+    let sd = |g: &[f32]| {
+        let m = g.iter().sum::<f32>() / g.len() as f32;
+        (g.iter().map(|x| (x - m).powi(2)).sum::<f32>() / g.len() as f32).sqrt()
+    };
+    let (ga, gm) = (gains(&aun), gains(&mirre));
+    assert!(sd(&ga) < 1e-3, "Aun gives the same each day: {ga:?}");
+    assert!((ga[0] - POINTS_PER_GROWN * 20.0).abs() < 1e-3, "{ga:?}");
+    assert!(sd(&gm) > 0.1, "Mirre's days differ: {gm:?}");
+    // Nobody grown, nothing given.
+    let (mut w, _, _, day) = valley(5114, 0);
+    w.meta.engine = Engine::Relentless;
+    read_on(&mut w, day);
+    assert_eq!(w.storyteller.points, 0.0);
+}
