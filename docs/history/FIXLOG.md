@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-21 — A pilgrim goes over a warning only if they heard it (#1775, D233)
+
+- Symptom (#1775, staged at seed 2973): the real warning and pilgrimage steps sent a devout settler
+  to the shrine whether they heard the reading, stood beyond hearing range, or slept through it;
+  all three set out "afraid of the warning read to them", though only the first took a belief
+  source from the reader.
+- Cause: `pilgrimage::hard_times` took any open bad sign of the community for any member; the
+  hearing step (`faith::hear_signs`) leaves who heard no record.
+- Fix: each open sign now keeps who heard it (`Faith::heard`: the reader and those awake within
+  fifteen tiles on its level; dropped when the sign settles), and the warning arm of `hard_times`
+  asks `Faith::heard`. A sign with no hearing on record counts as heard by all, as before. No later
+  telling is added; the other hard times and the arrival checks are unchanged.
+- Tests (`tests/relics.rs`, `mod warning_heard`): the beyond-hearing and asleep settlers no longer
+  go (they go on the old code), while the listener does, the hearing is on record and dropped with
+  the sign, and a sign with no record still sends the far settler.
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people

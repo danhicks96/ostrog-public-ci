@@ -682,3 +682,124 @@ fn a_pilgrim_come_to_a_fallen_shrine_finds_nothing_to_pray_at() {
     );
     assert!(!waiting, "and the road is given up");
 }
+
+// ---- #1775: a pilgrim sets out over a warning only if they heard it ----
+
+mod warning_heard {
+    use super::*;
+    use hf_sim::events::Severity;
+    use hf_sim::mind::Activity;
+
+    const WHY: &str = "afraid of the warning read to them";
+
+    /// A reading of a bad omen by `reader`, through the real hearing step.
+    fn read_warning(w: &mut World, reader: AgentId) -> EventId {
+        let tick = w.meta.tick;
+        let ev = w.events.push(
+            tick,
+            None,
+            Severity::Notable,
+            EventKind::Omen {
+                reader,
+                of: "a bad omen".into(),
+                good: false,
+            },
+        );
+        let e = w
+            .events
+            .pending
+            .iter()
+            .find(|e| e.id == ev)
+            .unwrap()
+            .clone();
+        w.last_events = vec![e];
+        hf_sim::faith::observe(w);
+        w.last_events.clear();
+        ev
+    }
+
+    /// Reader at (30, 30), a listener beside them, one far beyond hearing at (56, 30), one
+    /// asleep at the reading who is up again afterwards, and one spare. Returns the world and
+    /// the ids (reader, listener, far, sleeper, spare).
+    fn staged(seed: u64) -> (World, [AgentId; 5]) {
+        let (mut w, ids, _) = valley(seed, 5);
+        let far = idx(&w, ids[2]);
+        w.agents[far].pos = w.grid.surface(56, 30);
+        w.agents[far].needs.hunger = 1.0;
+        let a: [AgentId; 5] = [ids[0], ids[1], ids[2], ids[3], ids[4]];
+        (w, a)
+    }
+
+    /// Who set out for the warning over the next six days.
+    fn who_goes(w: &mut World) -> Vec<AgentId> {
+        let mut going = Vec::new();
+        hours(w, 6, |w| {
+            count_pilgrimages(w, WHY, &mut going);
+            false
+        });
+        going
+    }
+
+    #[test]
+    fn the_hearing_of_a_reading_is_on_record_and_gone_when_the_sign_is_settled() {
+        let (mut w, ids) = staged(2973);
+        let sleeper = idx(&w, ids[3]);
+        w.agents[sleeper].activity = Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_HOUR,
+        };
+        let ev = read_warning(&mut w, ids[0]);
+        assert!(w.faith.heard(ev, ids[0]), "the reader");
+        assert!(w.faith.heard(ev, ids[1]), "beside the reader, awake");
+        assert!(w.faith.heard(ev, ids[4]), "beside the reader, awake");
+        assert!(!w.faith.heard(ev, ids[2]), "beyond hearing");
+        assert!(!w.faith.heard(ev, ids[3]), "asleep");
+        // Five days pass quietly: the sign is settled and its hearing is dropped.
+        w.meta.tick += 6 * TICKS_PER_DAY;
+        hf_sim::faith::observe(&mut w);
+        assert!(w.faith.signs.is_empty());
+        assert!(w.faith.heard.is_empty());
+    }
+
+    #[test]
+    fn a_listener_goes_to_pray_over_the_warning_one_beyond_hearing_does_not() {
+        let (mut w, ids) = staged(2973);
+        read_warning(&mut w, ids[0]);
+        let going = who_goes(&mut w);
+        assert!(going.contains(&ids[1]), "the listener goes: {going:?}");
+        assert!(
+            !going.contains(&ids[2]),
+            "one beyond hearing does not: {going:?}"
+        );
+    }
+
+    #[test]
+    fn a_sign_with_no_hearing_on_record_still_sends_the_whole_community() {
+        // The same far settler, over a sign with no hearing on record (an older save), is sent
+        // as before: nothing but not having heard keeps them home above.
+        let (mut w, ids) = staged(2973);
+        let cid = w.communities[0].id;
+        warn(&mut w, cid, ids[0], 900_001);
+        let going = who_goes(&mut w);
+        assert!(going.contains(&ids[2]), "{going:?}");
+    }
+
+    #[test]
+    fn one_asleep_during_the_reading_does_not_go_for_that_warning() {
+        let (mut w, ids) = staged(2973);
+        let sleeper = idx(&w, ids[3]);
+        w.agents[sleeper].activity = Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_HOUR,
+        };
+        read_warning(&mut w, ids[0]);
+        // Up again afterwards.
+        w.agents[sleeper].activity = Activity::Idle;
+        let going = who_goes(&mut w);
+        assert!(going.contains(&ids[1]), "the listener goes: {going:?}");
+        assert!(
+            !going.contains(&ids[3]),
+            "one who slept through it does not: {going:?}"
+        );
+    }
+}
