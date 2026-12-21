@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-21 — Wolves and foxes come only for game they could walk to (#1755, D226)
+
+- Symptom (staged, seed 48620): the same twelve deer in the open, walled in granite and in a
+  disconnected room underground drew the same wolves and foxes over the edge on the same days;
+  navigation reached prey only in the open arm.
+- Cause: `ecology::incomers` gave grazers a reach-filtered browse count (#1712) but counted every
+  living unkept browser for the wolf's and the fox's food gate.
+- Fix: a new `ecology::reachable_game`, the unkept browsers on ground joined to the valley's edge
+  (the edge components shared with `reachable_browse`, now one helper); the wolf's gate (12) and
+  the fox's (8) read it. The crow's gate keeps the raw count: it flies, and carrion is out of scope.
+- Guard tests (`ecology.rs`): `wolves_and_foxes_do_not_come_for_game_they_could_not_reach` (open,
+  walled and underground arms; the open arm is the control) and
+  `game_a_hunter_can_reach_counts_beside_game_it_cannot` (12 walled plus 8 open: a fox, no wolf) fail
+  on the old gate; `a_kind_gone_from_the_valley_comes_back_when_there_is_food` still passes.
+- Left: only arrivals are judged; whether predators already in the valley hunt prey they cannot
+  reach was not tested (the issue says so too).
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
