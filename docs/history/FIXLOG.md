@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-21 — A duty's six own chores are scored as its own work (#1776, D232)
+
+- Symptom (#1776, staged at seed 4541): agents earned Miner from digging channels, Hauler from
+  fetching water and Builder from clearing a roof, yet on fresh orders their own chores scored 0.8
+  (baseline policy) or 0.9 (enhanced), below the 1.0 of an untrained settler; recognised same-duty
+  work scored above 1.0 and unrelated cooking kept its penalty.
+- Cause: `duties::kind_of` credited `ClearRoof`, `DigEarth`, `DigChannel`, `FuelHearth`, `FuelLamp`
+  and `FetchWater` to a duty, but the keen arms of `duties::fit` did not list them, so they fell to
+  the stranger's 0.8.
+- Fix: the six kinds join the Builder, Miner and Hauler arms of `fit` (1.5, like the rest of each
+  duty). The penalty for another duty's work, the 1.0 for no duty, the policy taper, vocation
+  scoring and job eligibility are unchanged.
+- Tests (`tests/duties.rs`, `mod own_chores`): every kind the tally credits to a duty is keener work
+  for its holder, the six are exactly 1.5, and a duty earned in the tally by a channel, water or a
+  roof scores that work above 1.0 (these fail on the old code); other duties' chores keep 0.8 and
+  no duty keeps 1.0 (these pass on both).
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
