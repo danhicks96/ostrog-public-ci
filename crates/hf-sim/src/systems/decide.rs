@@ -4195,6 +4195,7 @@ fn choose(
         }
         if let Some(c) = own.filter(|_| !w.floor_dirt.is_empty() && !sweeping()) {
             let keen = w.policy.sweeping * a.sweep_weight();
+            let sight = super::perceive::sight_radius(w, a, now);
             for h in &c.house_plans {
                 let Some(heart) = crate::houses::heart(&h.floor) else {
                     continue;
@@ -4202,7 +4203,21 @@ fn choose(
                 if me.dist(heart) > 30 {
                     continue;
                 }
-                let dirt: f32 = h.floor.iter().filter_map(|p| w.floor_dirt.get(p)).sum();
+                // Seeing the room does not reveal the dirt on tiles behind a wall.
+                // Test sight only for dirty tiles in range, not every floor in the plan.
+                let dirt: f32 = h
+                    .floor
+                    .iter()
+                    .filter_map(|p| {
+                        let amount = *w.floor_dirt.get(p)?;
+                        (amount > 0.0
+                            && sight > 0
+                            && p.z == me.z
+                            && me.dist(*p) <= sight
+                            && crate::mind::perception::line_of_sight(&w.grid, me, *p))
+                        .then_some(amount)
+                    })
+                    .sum();
                 if dirt <= SWEEP_ABOVE
                     || w.designations
                         .iter()
