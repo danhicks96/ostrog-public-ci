@@ -26,6 +26,12 @@ pub struct Faith {
     /// Readings and omens still waiting to be borne out or belied.
     #[serde(default)]
     pub signs: Vec<SignRead>,
+    /// Who heard each open sign (#1775): (the Omen or DeityRead event, the hearer), the reader
+    /// and everyone of the community awake within `HEARD_WITHIN` tiles on the reading's level.
+    /// Dropped when the sign is settled. A sign with none on record (one from an older save)
+    /// counts as heard by its whole community, as before.
+    #[serde(default)]
+    pub heard: Vec<(EventId, AgentId)>,
     /// Communities that kept the last observance, and when (observances.rs).
     #[serde(default)]
     pub kept: Vec<(CommunityId, u64)>,
@@ -56,6 +62,22 @@ pub struct Faith {
 }
 
 impl Faith {
+    /// Whether `who` heard the sign read at `ev` (#1775): they were its reader, or awake within
+    /// `HEARD_WITHIN` tiles of the reading. A sign with no hearing on record is taken as heard
+    /// by everyone of its community.
+    pub fn heard(&self, ev: EventId, who: AgentId) -> bool {
+        let mut recorded = false;
+        for (e, a) in &self.heard {
+            if *e == ev {
+                if *a == who {
+                    return true;
+                }
+                recorded = true;
+            }
+        }
+        !recorded
+    }
+
     /// (borne out, belied) of the signs `reader` has read.
     pub fn record_of(&self, reader: AgentId) -> (u32, u32) {
         self.record
@@ -190,6 +212,7 @@ fn settle_signs(w: &mut World) {
 
 fn settle(w: &mut World, s: &SignRead, dead: Option<AgentId>) {
     let tick = w.meta.tick;
+    w.faith.heard.retain(|(e, _)| *e != s.event);
     // Toward heeding when a warning is borne out or a blessing kept.
     let heed = s.good == dead.is_none();
     let force = match (dead.is_some(), s.good) {
@@ -362,6 +385,10 @@ fn hear_signs(w: &mut World) {
                     && !a.activity.is_asleep()
             })
             .collect();
+        w.faith.heard.push((ev, reader));
+        w.faith
+            .heard
+            .extend(hearers.iter().map(|&k| (ev, w.agents[k].id)));
         // The reader holds that signs are to be heeded, at least as much as they read them.
         let rs = w.agents[ri].beliefs.lean(Topic::DeitySigns).max(0.6);
         let mut doubters: Vec<(f32, AgentId, usize)> = Vec::new();

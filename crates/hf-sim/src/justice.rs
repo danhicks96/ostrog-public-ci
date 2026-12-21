@@ -244,6 +244,17 @@ pub fn observe(w: &mut World) {
     }
 }
 
+/// Whether `k` could have seen what was done at `at` (#1765): eyes that work (a people that
+/// sees, with at least one eye left) and a clear line to the spot. A settler who is blind, or
+/// who stood behind stone, was near but did not see it. The dark is not weighed here.
+fn could_see(w: &World, k: usize, at: TilePos) -> bool {
+    use crate::body::Part;
+    let a = &w.agents[k];
+    a.species_def().sight_radius(1.0) > 0
+        && a.body.sensory_share([Part::EYE_L, Part::EYE_R]) > 0.0
+        && crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
+}
+
 /// An offence: `offender` did `what` at `at`, to `victim` if anyone. Called where it happens
 /// (systems/strain.rs: a fight, a tantrum).
 pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &str, at: TilePos) {
@@ -281,7 +292,7 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
     };
     let seen: Vec<usize> = near(w, 8)
         .into_iter()
-        .filter(|&k| !w.agents[k].activity.is_asleep())
+        .filter(|&k| !w.agents[k].activity.is_asleep() && could_see(w, k, at))
         .collect();
     let (by, of) = if let Some(v) = victim {
         (v, truly)

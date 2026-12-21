@@ -92,7 +92,9 @@ fn carry_mud(
     roofs: &std::collections::BTreeMap<crate::ids::TilePos, crate::building::Roof>,
     tracked: &mut Vec<crate::ids::TilePos>,
 ) {
-    let mud = grid.get(next.offset(0, 0, -1)).material == crate::world::Material::MUD;
+    // Water over a muddy bed is water first (#1761): it washes the feet and loads nothing.
+    let mud = !grid.get(next).is_water()
+        && grid.get(next.offset(0, 0, -1)).material == crate::world::Material::MUD;
     if a.mud_on_feet == 0 && !mud {
         return;
     }

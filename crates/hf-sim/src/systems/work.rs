@@ -704,6 +704,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 return finish_failure(w, i, "no workbench for splitting wood");
             }
 
+            if w.designations[dix].kind == DesignationKind::Uproot {
+                if uproot_target(w, &w.designations[dix]).is_none() {
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the patch no longer needs clearing");
+                }
+                if here.z != dpos.z || w.reservations.holder(ResKey::Plant(dpos)) != Some(who) {
+                    return abort(w, i, "the patch is no longer available");
+                }
+            }
             if w.designations[dix].kind == DesignationKind::Sow
                 && (here.z != dpos.z
                     || w.plants.iter().any(|p| p.alive && p.pos == dpos)
@@ -1205,6 +1214,52 @@ fn carried_ingredient(w: &World, i: usize) -> Option<usize> {
     carried_pickup(w, i).filter(|&ix| w.items[ix].kind.is_cookable())
 }
 
+/// The roof over a cut at `pos` (a rock about to be dug out, for a hole or for stairs): whether
+/// the cut may go ahead. It may if the excavation about it stays held. If not, one whose
+/// rock-sense has woken will not make it (#308); one who knows shoring props first and comes back
+/// to it, or leaves it where there is nowhere to set a prop; and anyone else brings the roof down
+/// over what it held, in about a third of tries, or goes on. False when the cut was not made.
+fn roof_allows_cut(w: &mut World, i: usize, dix: usize, pos: crate::ids::TilePos) -> bool {
+    let tick = w.meta.tick;
+    let unheld = crate::underground::unheld_if_opened(w, pos);
+    // #308: one whose rock-sense has woken will not cut a face that would bring the roof down,
+    // and cannot say why (resonance.rs).
+    if crate::resonance::balks(w, i, pos, &unheld) {
+        let d = &mut w.designations[dix];
+        d.work_left = d.work_total;
+        d.failures += 3;
+        return false;
+    }
+    if unheld.is_empty() {
+        return true;
+    }
+    if w.agents[i]
+        .techniques
+        .knows(crate::mind::Technique::Shoring)
+    {
+        // Prop first and come back to this cut when the roof is held; with nowhere to set a
+        // prop, leave the cut alone.
+        let can = crate::underground::prop_first(w, i, &unheld);
+        let d = &mut w.designations[dix];
+        d.work_left = d.work_total;
+        d.failures += if can { 1 } else { 3 };
+        return false;
+    }
+    let who = w.agents[i].id;
+    let mut r = crate::rng::stream(
+        w.meta.seed,
+        &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xCA7E],
+    );
+    if r.gen::<f32>() < 0.35 {
+        let fall: Vec<_> = unheld.into_iter().filter(|q| *q != pos).collect();
+        if !fall.is_empty() {
+            crate::underground::collapse(w, i, pos, &fall);
+            return false;
+        }
+    }
+    true
+}
+
 fn carried_seed(w: &World, i: usize, pos: crate::ids::TilePos) -> Option<usize> {
     let (kind, want) = crate::work::planner::seed_for(w, pos)?;
     carried_pickup(w, i).filter(|&ix| {
@@ -1368,6 +1423,20 @@ fn take_limb_uses_healing_skill_and_label() {
     let d = crate::systems::settlement::make(&mut w, kind, crate::ids::TilePos::new(30, 30, 2), 9);
     assert_eq!(d.label(), "taking a limb");
     assert_eq!(d.work_total, 120 * TICKS_PER_MINUTE as u32);
+}
+
+/// A field can be cleared of wild growth. Elsewhere only weeds may be pulled.
+/// Recheck before work so a replacement crop or tree earns no clearing credit.
+fn uproot_target(w: &World, d: &crate::work::Designation) -> Option<usize> {
+    let field = w
+        .communities
+        .iter()
+        .any(|c| Some(c.id) == d.community && !c.dissolved && c.field_tiles.contains(&d.pos));
+    w.plants.iter().position(|p| {
+        p.pos == d.pos
+            && p.alive
+            && (p.kind.is_weed() || (field && !p.kind.is_crop() && !p.kind.is_tree()))
+    })
 }
 
 fn apply_effect(
@@ -1678,9 +1747,10 @@ fn apply_effect(
             }
         }
         DesignationKind::Uproot => {
-            // Pulled out by the root: the weed is gone and nothing of it is kept (#286).
-            w.plants
-                .retain(|p| !(p.pos == pos && p.alive && p.kind.is_weed()));
+            let Some(ix) = uproot_target(w, &d) else {
+                return false;
+            };
+            w.plants.remove(ix);
         }
         DesignationKind::Chop => {
             if let Some(px) = crate::plants::wood_source(w, pos) {
@@ -1742,42 +1812,8 @@ fn apply_effect(
                 return false;
             }
             // The roof: would this cut leave part of the excavation unheld?
-            if t.shape == Shape::Wall {
-                let unheld = crate::underground::unheld_if_opened(w, pos);
-                // #308: one whose rock-sense has woken will not cut a face that would bring the
-                // roof down, and cannot say why (resonance.rs).
-                if crate::resonance::balks(w, i, pos, &unheld) {
-                    let d = &mut w.designations[dix];
-                    d.work_left = d.work_total;
-                    d.failures += 3;
-                    return false;
-                }
-                if !unheld.is_empty() {
-                    if w.agents[i]
-                        .techniques
-                        .knows(crate::mind::Technique::Shoring)
-                    {
-                        // Prop first and come back to this cut when the roof is held; with
-                        // nowhere to set a prop, leave the cut alone.
-                        let can = crate::underground::prop_first(w, i, &unheld);
-                        let d = &mut w.designations[dix];
-                        d.work_left = d.work_total;
-                        d.failures += if can { 1 } else { 3 };
-                        return false;
-                    }
-                    let who = w.agents[i].id;
-                    let mut r = crate::rng::stream(
-                        w.meta.seed,
-                        &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xCA7E],
-                    );
-                    if r.gen::<f32>() < 0.35 {
-                        let fall: Vec<_> = unheld.into_iter().filter(|q| *q != pos).collect();
-                        if !fall.is_empty() {
-                            crate::underground::collapse(w, i, pos, &fall);
-                            return false;
-                        }
-                    }
-                }
+            if t.shape == Shape::Wall && !roof_allows_cut(w, i, dix, pos) {
+                return false;
             }
             if t.shape == Shape::Wall {
                 let yields = w.grid.materials.get(t.material).yields;
@@ -1957,6 +1993,11 @@ fn apply_effect(
         DesignationKind::DigStairs => {
             let t = w.grid.get(pos);
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
+                return false;
+            }
+            // Cutting stairs through a rock that holds up a gallery's roof is a cut like any
+            // other (#1758).
+            if t.shape == Shape::Wall && !roof_allows_cut(w, i, dix, pos) {
                 return false;
             }
             if t.shape == Shape::Wall {

@@ -1174,7 +1174,7 @@ fn well(w: &mut World, cid: CommunityId) {
         return;
     }
     let home = c.home;
-    let far = crate::wells::water_within(w, home, 60);
+    let far = crate::wells::reachable_water_within(w, home, 60);
     if far.is_some_and(|d| d <= crate::wells::SHORT_WALK) {
         return;
     }
@@ -1274,7 +1274,7 @@ fn lacking(
         .iter()
         .any(|s| s.kind == crate::structures::StructureKind::Hearth && here.holds(s.pos));
     let wanted =
-        crate::systems::settlement::wanted_blocks_for_sites(w) + if hearth { 0 } else { 4 };
+        crate::systems::settlement::wanted_blocks_for_sites(w, cid) + if hearth { 0 } else { 4 };
     // Reach is the paths' to judge: without them, nothing is known to be out of reach.
     w.nav.as_ref()?;
     // Out of reach as the planner judges it (#164): no face it would cut and no cut or quarry

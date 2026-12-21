@@ -729,7 +729,10 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             if !nav.reach(from, stand) {
                 return None;
             }
-            if matches!(d.kind, DesignationKind::Chop | DesignationKind::Harvest) {
+            if matches!(
+                d.kind,
+                DesignationKind::Chop | DesignationKind::Harvest | DesignationKind::Uproot
+            ) {
                 keys.push(ResKey::Plant(d.pos));
             }
             steps.push(Step::GoTo {
@@ -905,7 +908,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         (k, _, _) => match k {
             DesignationKind::Chop => "felling a tree".into(),
             DesignationKind::ClearRoof => "clearing snow off the roof".into(),
-            DesignationKind::Uproot => "pulling a weed".into(),
+            DesignationKind::Uproot => "clearing the field".into(),
             DesignationKind::Study(_) => "studying something from the old region".into(),
             DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Mend(_) => "mending".into(),

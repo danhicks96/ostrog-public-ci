@@ -502,3 +502,129 @@ fn an_exiled_leader_has_no_vote_in_the_next_case() {
         assert!(!c.members.contains(&id));
     }
 }
+
+// ---- #1765: a settler is a witness to arson only if they could have seen it ----
+
+mod arson_eyes {
+    use super::*;
+    use hf_sim::body::{Part, PartState};
+
+    /// An offender at (30, 30), a watcher six tiles east, a decoy eleven tiles north (beyond
+    /// eight tiles, so no witness, but within fourteen, so a suspect) whom the watcher likes
+    /// least, and a fourth settler well away. Returns (world, offender, watcher, decoy).
+    fn staged(seed: u64) -> (World, usize, usize, usize) {
+        let (mut w, p) = meadow(seed, 4);
+        let (off, watcher, decoy, far) = (p[0], p[1], p[2], p[3]);
+        w.agents[off].pos = w.grid.surface(30, 30);
+        w.agents[watcher].pos = w.grid.surface(36, 30);
+        w.agents[decoy].pos = w.grid.surface(30, 41);
+        w.agents[far].pos = w.grid.surface(56, 56);
+        let (d, tick) = (w.agents[decoy].id, w.meta.tick);
+        w.agents[watcher].relate(d, -0.8, 0.5, tick);
+        (w, off, watcher, decoy)
+    }
+
+    fn wall_between(w: &mut World, off: usize) {
+        let z = w.agents[off].pos.z;
+        w.grid
+            .set(TilePos::new(33, 30, z), Tile::solid(Material::GRANITE));
+    }
+
+    fn blind(w: &mut World, i: usize, eyes: &[Part]) {
+        for &e in eyes {
+            w.agents[i].body.parts.insert(e, PartState::Lost);
+        }
+    }
+
+    /// The accusations one arson lays, over `ticks` different moments (what a nobody-saw
+    /// offence does half the time depends on the moment, so one moment shows only half of it).
+    fn accusations(w: &mut World, off: usize, ticks: u64) -> Vec<Vec<justice::Accusation>> {
+        let at = w.agents[off].pos;
+        (0..ticks)
+            .map(|t| {
+                w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR + t;
+                w.communities[0].accused.clear();
+                justice::offence(w, off, None, justice::ARSON, at);
+                w.communities[0].accused.clone()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_sighted_settler_with_a_clear_view_names_the_one_who_set_the_fire() {
+        let (mut w, off, watcher, _) = staged(7717);
+        let (o, wid) = (w.agents[off].id, w.agents[watcher].id);
+        for acc in accusations(&mut w, off, 8) {
+            assert_eq!(acc.len(), 1);
+            assert_eq!((acc[0].by, acc[0].of, acc[0].truly), (wid, o, o));
+        }
+    }
+
+    #[test]
+    fn a_settler_with_one_eye_left_still_sees_it() {
+        let (mut w, off, watcher, _) = staged(7717);
+        blind(&mut w, watcher, &[Part::EYE_L]);
+        let (o, wid) = (w.agents[off].id, w.agents[watcher].id);
+        for acc in accusations(&mut w, off, 8) {
+            assert_eq!(acc.len(), 1);
+            assert_eq!((acc[0].by, acc[0].of), (wid, o));
+        }
+    }
+
+    #[test]
+    fn a_settler_behind_stone_does_not_name_the_one_who_set_the_fire() {
+        let (mut w, off, watcher, decoy) = staged(7717);
+        wall_between(&mut w, off);
+        let (o, wid, did) = (w.agents[off].id, w.agents[watcher].id, w.agents[decoy].id);
+        let runs = accusations(&mut w, off, 40);
+        for acc in &runs {
+            assert!(acc.iter().all(|a| a.of != o), "nobody saw it: {acc:?}");
+            // What is left is the uncertain branch: the finder lays it on the one they like least.
+            assert!(acc.iter().all(|a| a.by == wid && a.of == did));
+        }
+        assert!(
+            runs.iter().any(|acc| !acc.is_empty()),
+            "the uncertain-blame branch is still reached"
+        );
+    }
+
+    #[test]
+    fn a_blind_settler_does_not_name_the_one_who_set_the_fire() {
+        let (mut w, off, watcher, decoy) = staged(7717);
+        blind(&mut w, watcher, &[Part::EYE_L, Part::EYE_R]);
+        let (o, wid, did) = (w.agents[off].id, w.agents[watcher].id, w.agents[decoy].id);
+        let runs = accusations(&mut w, off, 40);
+        for acc in &runs {
+            assert!(acc.iter().all(|a| a.of != o), "nobody saw it: {acc:?}");
+            assert!(acc.iter().all(|a| a.by == wid && a.of == did));
+        }
+        assert!(runs.iter().any(|acc| !acc.is_empty()));
+    }
+
+    #[test]
+    fn a_nearer_settler_who_cannot_see_does_not_stand_in_for_a_farther_one_who_can() {
+        let (mut w, off, _, decoy) = staged(7717);
+        // The watcher, six tiles off, is walled away; the decoy is moved in to seven tiles on
+        // the other side, in the open.
+        wall_between(&mut w, off);
+        w.agents[decoy].pos = w.grid.surface(23, 30);
+        let (o, did) = (w.agents[off].id, w.agents[decoy].id);
+        for acc in accusations(&mut w, off, 8) {
+            assert_eq!(acc.len(), 1);
+            assert_eq!((acc[0].by, acc[0].of), (did, o));
+        }
+    }
+
+    #[test]
+    fn a_victim_who_cannot_see_still_reports_a_fight() {
+        let (mut w, off, watcher, _) = staged(7717);
+        blind(&mut w, watcher, &[Part::EYE_L, Part::EYE_R]);
+        let (o, wid) = (w.agents[off].id, w.agents[watcher].id);
+        let at = w.agents[off].pos;
+        w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+        justice::offence(&mut w, off, Some(wid), "starting a fight", at);
+        let acc = &w.communities[0].accused;
+        assert_eq!(acc.len(), 1);
+        assert_eq!((acc[0].by, acc[0].of), (wid, o));
+    }
+}

@@ -112,6 +112,12 @@ impl Said {
         matches!(self, Said::Marked(_))
     }
 
+    /// Whether this says anything of how they died: not words on a marker, which name the dead
+    /// and what they were known for, nor a grave read by someone who cannot tell how (#1766).
+    pub fn carries_cause(&self) -> bool {
+        !matches!(self, Said::Marked(_) | Said::Unknown)
+    }
+
     /// The telling, of `who`.
     pub fn telling(&self, who: &str) -> String {
         match self {
@@ -483,17 +489,25 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
         if !w.agents[l].old_enough_for(crate::agents::Childhood::Older, tick) {
             continue;
         }
+        // What the teller holds that the listener does not: a death they hold no named account
+        // of. One who was only told a name-only epitaph (not one who read the grave, whose
+        // reading stands) is still told how, when the teller's account says how (#1766); the
+        // account that says how is told before one that only names them.
         let Some(acc) = w.agents[t]
             .accounts
             .iter()
-            .find(|x| {
+            .filter(|x| {
                 x.of.is_some()
                     && x.of != Some(listener)
-                    && !w.agents[l]
-                        .accounts
-                        .iter()
-                        .any(|y| y.death == x.death && y.of.is_some())
+                    && !w.agents[l].accounts.iter().any(|y| {
+                        y.death == x.death
+                            && y.of.is_some()
+                            && !(y.how == How::Told
+                                && !y.said.carries_cause()
+                                && x.said.carries_cause())
+                    })
             })
+            .min_by_key(|x| !x.said.carries_cause())
             .cloned()
         else {
             continue;
@@ -552,9 +566,9 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
     }
 }
 
-/// The dead were buried where they lay (systems/rites.rs): a grave on that tile if it is open
-/// ground with nothing standing on it and no roof over it, else on the nearest such tile within
-/// two; none if there is none.
+/// The dead were buried where they lay (systems/rites.rs): a grave on that tile if it is dry open
+/// ground with nothing standing on it, no roof over it and no door in it, else on the nearest
+/// such tile within two; none if there is none (#1796).
 pub fn buried(w: &mut World, dead: AgentId, death: EventId, rite: EventId, by: Option<AgentId>) {
     let tick = w.meta.tick;
     let Some(d) = w.agents.iter().find(|a| a.id == dead) else {
@@ -568,8 +582,13 @@ pub fn buried(w: &mut World, dead: AgentId, death: EventId, rite: EventId, by: O
         Some(phrase) => format!("{}, {phrase}", name(w, dead)),
         None => name(w, dead),
     });
+    // Walkable is not ground to dig in: a grave is not dug in water, nor in a doorway.
     let open = |q: TilePos| {
+        let t = w.grid.get(q);
         w.grid.walkable(q)
+            && !t.is_water()
+            && !w.grid.get(q.offset(0, 0, -1)).is_water()
+            && !t.flags.has(crate::world::TileFlags::DOOR)
             && !w.roofs.contains_key(&q)
             && !w.structures.iter().any(|s| s.pos == q)
             && !w.graves.iter().any(|g| g.pos == q)

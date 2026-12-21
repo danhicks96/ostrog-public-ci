@@ -2,8 +2,10 @@
 
 use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
+use hf_sim::mind::Activity;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
+use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
 fn pending(w: &World, f: impl Fn(&EventKind) -> bool) -> usize {
@@ -56,4 +58,103 @@ fn a_rival_is_made_comes_back_meets_their_foe_and_falls() {
     assert!(!w.rivals[0].alive);
     assert_eq!(pending(&w, |k| matches!(k, EventKind::RivalFell { .. })), 1);
     let _ = foe;
+}
+
+/// #1757: a rival of the foe's, come back with a band and standing at (8, 30) on a flat meadow,
+/// a day after the last meeting; the foe is at (`foe_x`, 30). Returns the world, the rival's index
+/// and the foe's.
+fn returned_rival(foe_x: i32) -> (World, usize, usize) {
+    let mut w = World::generate(48721, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = TICKS_PER_HOUR * 2;
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    w.meta.autoplan = false;
+    let si = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    w.agents[si].pos = w.grid.surface(45, 45);
+    let raider = w.spawn_agent(hf_sim::agents::Species::Person, w.grid.surface(46, 45));
+    let ri = w.agents.iter().position(|a| a.id == raider).unwrap();
+    w.agents[ri].name = "Brask Holloway".into();
+    hf_sim::nemesis::fought(&mut w, si, ri, 7);
+    w.agents[ri].alive = false;
+    let newcomer = w.spawn_agent(hf_sim::agents::Species::Person, w.grid.surface(8, 30));
+    hf_sim::nemesis::joins_band(&mut w, 7, &[newcomer]);
+    let ni = w.agents.iter().position(|a| a.id == newcomer).unwrap();
+    w.agents[si].pos = w.grid.surface(foe_x, 30);
+    w.meta.tick += TICKS_PER_DAY + 1;
+    w.ensure_nav();
+    (w, ni, si)
+}
+
+/// A wall of granite three levels high on x = 24 from y = 20 to y = 40: a way round it at either
+/// end, and no sight through it.
+fn wall_between(w: &mut World) {
+    for z in 2..=4 {
+        for y in 20..=40 {
+            w.grid
+                .set(TilePos::new(24, y, z), Tile::solid(Material::GRANITE));
+        }
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+}
+
+fn going_to(w: &World, i: usize, to: TilePos) -> bool {
+    matches!(w.agents[i].activity, Activity::Going { to: t, .. } if t.dist(to) <= 1)
+}
+
+#[test]
+fn a_rival_sets_out_for_a_foe_they_can_see() {
+    let (mut w, ni, si) = returned_rival(38);
+    let id = w.agents[ni].id;
+    hf_sim::nemesis::seek(&mut w, &[id], 7);
+    assert!(
+        going_to(&w, ni, w.agents[si].pos),
+        "a foe in sight is gone after"
+    );
+}
+
+#[test]
+fn a_rival_does_not_go_to_the_tile_of_a_foe_they_cannot_see() {
+    // The same foe, 28 tiles off behind a wall, with a way round it for anyone who knew.
+    let (mut w, ni, si) = returned_rival(38);
+    wall_between(&mut w);
+    let id = w.agents[ni].id;
+    hf_sim::nemesis::seek(&mut w, &[id], 7);
+    assert!(
+        !matches!(w.agents[ni].activity, Activity::Going { .. }),
+        "no pursuit of a foe behind rock: {:?}",
+        w.agents[ni].activity
+    );
+    let _ = si;
+}
+
+#[test]
+fn a_foe_who_moves_out_of_sight_does_not_move_the_rivals_destination() {
+    // In sight the rival sets out for where the foe stands; the wall goes up and the foe moves
+    // on: the next search does not follow them.
+    let (mut w, ni, si) = returned_rival(38);
+    let id = w.agents[ni].id;
+    let first = w.agents[si].pos;
+    hf_sim::nemesis::seek(&mut w, &[id], 7);
+    assert!(going_to(&w, ni, first));
+    wall_between(&mut w);
+    w.agents[si].pos = w.grid.surface(38, 36);
+    w.meta.tick += TICKS_PER_DAY + 1;
+    hf_sim::nemesis::seek(&mut w, &[id], 7);
+    assert!(
+        going_to(&w, ni, first),
+        "still bound for where the foe was last seen: {:?}",
+        w.agents[ni].activity
+    );
+    assert!(!going_to(&w, ni, w.agents[si].pos));
+}
+
+#[test]
+fn a_rival_does_not_start_for_a_foe_beyond_thirty_tiles_even_in_sight() {
+    let (mut w, ni, _) = returned_rival(39);
+    let id = w.agents[ni].id;
+    hf_sim::nemesis::seek(&mut w, &[id], 7);
+    assert!(!matches!(w.agents[ni].activity, Activity::Going { .. }));
 }
