@@ -72,6 +72,19 @@ the survival order and its Chronicle entry name the clearing job.
 An adopter or two days of food still prevent the fallback. A later
 planning pass can order sowing once the ground is clear.
 
+## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
+
+- Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
+  to six muddy steps; water over grass washed existing mud off; ordinary exposed mud loaded six
+  steps and left a track on dry ground.
+- Cause: `movement::carry_mud` read the bed under the step before it read whether the step was
+  water, so a muddy bed took precedence over the water branch its own comment describes.
+- Fix: the bed counts as mud only where the step is not water; the water branch then clears the
+  mud on the feet. Exposed mud, water over other ground and the one-step wear on dry ground are
+  unchanged; the frozen-soil and rain-wet cases are left as they were.
+- Tests (`tests/movement.rs`, `mod mud_and_water`): water over a muddy bed taking no mud onto clean
+  feet and washing the mud already there fail on the old code (6 where 0 is wanted) and pass now;
+  exposed mud, water over stone and dry stone ground pass on both.
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
