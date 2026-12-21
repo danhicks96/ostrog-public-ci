@@ -501,8 +501,19 @@ fn thing_from_home(w: &mut World, s: TilePos, r: &mut impl Rng) {
     );
 }
 
-/// At dusk an echo may stand by the stone, seen by someone awake within twelve tiles. It is
-/// one of the seven who died alone; whoever sees it knows then how they died.
+/// Whether `a` could see the stone and what stands by it (#1832): eyes that work (a people that
+/// sees, with at least one eye left) and a clear line to the stone. A settler who is blind, or
+/// who stands behind stone, is near but does not see the echo, so it is not credited to them and
+/// does not use up the evening's echo on their behalf. The dark is not weighed here.
+fn could_see(a: &crate::agents::Agent, grid: &crate::world::WorldGrid, stone: TilePos) -> bool {
+    use crate::body::Part;
+    a.species_def().sight_radius(1.0) > 0
+        && a.body.sensory_share([Part::EYE_L, Part::EYE_R]) > 0.0
+        && crate::mind::perception::line_of_sight(grid, a.pos, stone)
+}
+
+/// At dusk an echo may stand by the stone, seen by someone awake within twelve tiles who can see
+/// it. It is one of the seven who died alone; whoever sees it knows then how they died.
 fn echo(w: &mut World, s: TilePos) {
     let tick = w.meta.tick;
     let mut r = stream(w.meta.seed, &[purpose::THIN, 0xEC40, tick]);
@@ -558,6 +569,7 @@ fn echo(w: &mut World, s: TilePos) {
                 && !a.activity.is_asleep()
                 && a.pos.z == s.z
                 && a.pos.dist(s) <= 12
+                && could_see(a, &w.grid, s)
                 && !w
                     .thin
                     .seen
