@@ -2,16 +2,57 @@
 
 ## Summary
 
-- Progress: pri:high 34 of 72, pri:med 0 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
+- Progress: pri:high 51 of 72, pri:med 0 of 200. Checked against main `3cd915e` by reading code and docs; nothing was run.
 - Report only: no labels, comments or closing.
-- Looks done on main (1): #388 [high].
+- Looks done on main (2): #298 [high], #388 [high].
 - Duplicates (0): none so far.
 - Restated by an epic (0): none so far.
 - Made obsolete by a decision (0): none so far.
-- Partly done (12): #334 [high], #350 [high], #365 [high], #384 [high], #402 [high], #407 [medium], #440 [high], #448 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
-- Still open: 21. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
+- Partly done (18): #207 [high], #251 [high], #260 [high], #265 [high], #297 [medium], #311 [high], #334 [high], #350 [high], #365 [high], #384 [high], #402 [high], #407 [medium], #440 [high], #448 [medium], #487 [high], #492 [medium], #496 [high], #872 [high].
+- Still open: 31. Confidence is shown in brackets; treat anything below high as needing a second look before closing.
 
 ## pri:high: findings other than plain open
+
+### #207 [OST-484] Nobody on the map looks happy or unhappy: sprites carry no mood, and stress and thoughts are never drawn
+
+- **partly** [high]. Epic: #424. Related: #210, #213, #214. Open PR: none.
+- Evidence: Done: view::why::mood_word/mood_band and crates/hf-godot/src/lib.rs:327-377 (mood_cue, thought_cue row fields); entity_layer.gd:99,230-245 mood pip; main.gd:4021 toggle; main.gd:2814-2858 stress bar and moodlets; illustrated_person.gd:65-69 slump (b0479b12, PR #1502). No file in godot/scripts reads thought_cue.
+- Remaining: OST-487 thought icon sheet, OST-489 thought bubble (#214), and the crisis/calm shots plus 500-person frame-cost review.
+
+### #251 [OST-208] Thoughts do not drive mood: good meals never wear off, grief weighs what a meal does, quarrels stack in full
+
+- **partly** [high]. Epic: #424, #830. Related: #258, #261, #264. Open PR: none.
+- Evidence: Landed slices: subject on Thought (crates/hf-sim/src/mind/thoughts.rs about field), stacking limit/falloff (thoughts.rs stacking(), falloff_after), routine wear-off (Thought::habituation; 99bd5f9d), strength-weighted feeling thoughts with subject (systems/feel.rs:492-510), Why panel names the person (view/why.rs:76 label_about). Not done: table retune; THOUGHTS_IN_MOOD still 0.8 (systems/needs.rs:250).
+- Remaining: OST-212 retune (#264) and the umbrella census/soak acceptance (thoughts term largest in >=60% of moving person-days; breaks and quarrels within 30%). Open issues #258 and #261 look implemented and need their own check.
+
+### #260 [OST-377] Colonists never give, share, hoard or steal: in a famine 31 starve and nobody hands anyone a meal
+
+- **partly** [high]. Epic: #424. Related: #265, #268, #270, #579. Open PR: none.
+- Evidence: Slices done: census (crates/hf-sim/examples/sharing_census.rs), keeper (items kept_by; systems/work.rs:547), food gifts (Goal::GiveFood decide.rs:113,2529; EventKind::GaveFood; social.rs:118; D124). No set-aside goal, no hoard observer, no taking verb or Stole event.
+- Remaining: Set aside (OST-380 #268), hoard souring (#270), theft with accusation (OST-570 #579 covers it), and the 600-day probe.
+
+### #265 [OST-379] Food gifts now happen, but nobody has checked they reach someone who is starving
+
+- **partly** [high]. Epic: #260. Related: #260. Open PR: none.
+- Evidence: Goal::GiveFood (decide.rs:113,2529), act.rs:1004-1120, tests sharing.rs:564 a_fed_parent_carries_a_meal_to_a_starving_child and :667 nobody_gives_food_across_a_feud_unless_kin. examples/sharing_census.rs counts gifts per adult-days over all adults and starving-beside-food separately; no matched opportunity/transfer count.
+- Remaining: Census criterion: >=1 gift per 100 adult-days where a starving member stands beside carried food, matched opportunity by transfer, per seed (the issue says keep open).
+
+### #297 [OST-222] Breakdowns hit nothing in particular: Ulounor quarrels with Huflio seven times, then smashes a lamp
+
+- **partly** [medium]. Epic: #424. Related: #290, #300, #303, #306, #309. Open PR: none.
+- Evidence: Landed: break cause finder and recorded explanation (crates/hf-sim/src/systems/strain.rs:453-505, 743-759; events.rs Broke.explanation), cause leans the kind (strain.rs:605-715), aimed tantrum with victim (strain.rs:1115-1200; FIXLOG 2026-12-08 OST-226). Not landed: threshold ignores mood (strain.rs threshold() = 0.55+0.35*calm); no sulk aimed at a person; no flight-from-feared-place kind in enum Break.
+- Remaining: OST-223 measurement (#300), OST-224 mood threshold (#303), OST-225 sulk at someone (#306), fear flight, tuning and the 8x3 soak acceptance. #309 (OST-226) looks implemented.
+
+### #298 [OST-826] Nothing guarantees the first field or shelter gets built if no one volunteers for it
+
+- **done** [high]. Epic: none. Related: none. Open PR: none.
+- Evidence: crates/hf-sim/src/systems/settlement.rs:3934-3960 fallback (6 h wait; Food needs secured().short, shelter/sleep need roofless), post_for posts with owner None and records one Chose a day; tests/suggestions.rs:274 a_short_store_gets_its_field_within_six_hours and :340 the_first_shelter_is_built_before_the_first_night_even_unadopted; merged 335c23ac (PR #1550); FIXLOG 2026-12-19. Tests read, not run. The BACKLOG 'Claimed' comment is stale.
+
+### #311 [OST-830] A partner sent into exile or away for weeks on a caravan is never missed by anyone who stayed
+
+- **partly** [high]. Epic: #424. Related: #320, #323, #308. Open PR: none.
+- Evidence: Daily Longing thought for absent partner/kin/close friend: crates/hf-sim/src/social.rs:561-622, named in thoughts.rs:339; exile felt (strain.rs:138, LovedOneExiled). No Reunited thought or event; journeys.rs:16-20 reasons never name a person to see.
+- Remaining: Reunion greeting (OST-400 #320), longing-driven journeys (OST-401 #323), and the 8x3 probe.
 
 ### #334 [OST-837] People cannot hear: a scream, a fight or a roof falling in next door goes unheard by everyone
 
@@ -94,6 +135,16 @@
 
 | Issue | Confidence | Epic | Note |
 |---|---|---|---|
+| #198 | high | none | crates/hf-sim/src/systems/decide.rs ~3470-3525: tend patients still require p.body.needs_care() && p.tended_until < now; no Activity::Down anywhere in src; no bodies::kin_come_to_one_who_is_down on main. PR #1506 is open and unmerged. |
+| #201 | high | #319 | No core_shifts/CoreShift/EventKind::Changed in crates/hf-sim/src; docs/design-dispositions.md:43 'Long-term change to a core value is not implemented'. |
+| #204 | high | #838 | crates/hf-sim/src/justice.rs:573-575 still calls judge_all at 18:15; no EventKind::Hearing / judge_ready. D140 (accepted) amends D48 along the same lines. PR #1386 is open. |
+| #231 | high | #832 | No flux_foul / flux_foul_repeat metric in crates (only ice_* keys in crates/hf-sim/src/view/alive.rs:502,1623); no DECISIONS row or table for the lesson factors. |
+| #264 | high | #251, #830 | crates/hf-sim/src/mind/thoughts.rs:147-192 still LostSomeone -0.6/7d, SawDeath -0.2/2d, Masterwork 0.5/15d, BroughtBack -0.3/30d, AteWell 0.15, SleptInBed 0.1, Hungry flat -0.25 (strain.rs:540); needs.rs:250 THOUGHTS_IN_MOOD = 0.8; no partner_loss_outweighs_a_week_of_good_meals test. |
+| #270 | high | #260 | No SetAside event or goal and no hoard observer in crates/hf-sim/src/social.rs (only the unrelated GrudgeSetAside); no test a_hungry_neighbour_who_sees_food_set_aside_thinks_worse_of_them. |
+| #271 | high | #830 | crates/hf-sim/src/view/alive.rs has only grief_drop_2d/10d/days; no repair_gap_days, grave_visits_40d or close-friend curve; no alive_scenarios::mourning_keys_on_partner_dies. |
+| #317 | high | none | No mind/interactions.rs, EventKind::Interacted or because field on main. PR #1514 is open and unmerged; the issue comment describes the branch, not main. |
+| #319 | high | #424 | No core_born / CoreShift / Changed in crates/hf-sim/src/; docs/design-dispositions.md:43 says long-term core change is not implemented. |
+| #332 | high | #319 | No core shift function or Changed event in crates/hf-sim/src/; systems/strain.rs observe applies no disposition change; no dispositions::the_night_the_wolf_came_leaves_them_warier. |
 | #336 | high | #325 | crates/hf-sim/src/systems/feel.rs:129-135 grieve() still gives 0.3+0.5*opinion to anyone with opinion > 0.3, with no tie-kind branch; no tests/feelings.rs::a_friend_grieves_more_than_an_acquaintance. BACKLOG says Claimed (OX), PR pending; no open PR. |
 | #351 | high | #349 | No Comfort interaction, Consoled bond or resolve_comfort anywhere in crates/hf-sim/src/ (no mind/interactions.rs; grep of social.rs, act.rs, thoughts.rs); no tests/social.rs::a_friend_comforts_the_grieving. |
 | #357 | high | #349 | No Interaction::Joke, resolve_joke or Laughed bond in crates/hf-sim/src/; no a_joke_lands test. Cheerfulness only weights how readily a Talk is chosen (decide.rs temperament, cheer_weight, #1760), not what happens in it. |
