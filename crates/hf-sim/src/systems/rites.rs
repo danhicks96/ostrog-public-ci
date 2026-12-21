@@ -278,7 +278,35 @@ pub(crate) fn hold_rite(
             a.thoughts.add(ThoughtKind::RiteBroken, tick, Some(ev));
         }
     }
-    outcome(w, dead, by, &living, at, in_absence, ev)
+    outcome(w, dead, by, &living, (rite, at), in_absence, ev)
+}
+
+/// Extra risk and its account for an exposed rite. A hall rite is not an
+/// outdoor pyre, and a roof (including solid rock) shields the place of the rite.
+fn weather_risk(w: &World, rite: Rite, at: TilePos) -> Option<(f32, &'static str)> {
+    use crate::systems::weather::Sky;
+
+    if rite == Rite::Hall || crate::building::roofed(w, at) {
+        return None;
+    }
+    let (exposure, reason) = match (w.weather.sky, rite) {
+        (Sky::Snow, Rite::Burn) => (1.0, "snow spoiled the pyre"),
+        (Sky::Snow, Rite::Bury) => (1.0, "snow hampered the burial"),
+        (Sky::Snow, Rite::Expose) => (1.0, "snow marred the rite"),
+        (Sky::Rain | Sky::Storm, rite) => {
+            // Keep the steady-rain ceiling on the penalty; drizzle contributes less.
+            let exposure = w.weather.rainfall().min(1.0);
+            let reason = match rite {
+                Rite::Burn => "the rain put out the fire",
+                Rite::Bury => "rain hampered the burial",
+                Rite::Expose => "rain marred the rite",
+                Rite::Hall => return None,
+            };
+            (exposure, reason)
+        }
+        _ => return None,
+    };
+    Some((0.06 * exposure, reason))
 }
 
 /// #338: a rite does not simply happen. Who gathers, whether the one who leads it keeps the
@@ -289,7 +317,7 @@ fn outcome(
     dead: AgentId,
     by: usize,
     living: &[usize],
-    at: TilePos,
+    (rite, at): (Rite, TilePos),
     in_absence: bool,
     ev: crate::ids::EventId,
 ) -> RiteResult {
@@ -305,15 +333,11 @@ fn outcome(
         .collect();
     let m = mourners.len().min(6) as f32;
     let lean = w.agents[by].beliefs.lean(Topic::Burial).max(0.0);
-    let wet = matches!(
-        w.weather.sky,
-        crate::systems::weather::Sky::Rain | crate::systems::weather::Sky::Snow
-    );
+    let weather = weather_risk(w, rite, at);
     let p_fit = 0.2 + 0.06 * m + 0.25 * lean;
-    let p_mar = 0.06
-        + if wet { 0.06 } else { 0.0 }
-        + if mourners.is_empty() { 0.08 } else { 0.0 }
-        + if in_absence { 0.05 } else { 0.0 };
+    let base_mar =
+        0.06 + if mourners.is_empty() { 0.08 } else { 0.0 } + if in_absence { 0.05 } else { 0.0 };
+    let p_mar = base_mar + weather.map_or(0.0, |(risk, _)| risk);
     let mut r = crate::rng::stream(
         w.meta.seed,
         &[
@@ -327,8 +351,9 @@ fn outcome(
     let by_id = w.agents[by].id;
     let marred = roll < p_mar;
     let (word, how) = if marred {
-        let why = if wet {
-            "the rain put out the fire"
+        // Don't blame the weather when the rite would have been marred anyway.
+        let why = if let Some((_, reason)) = weather.filter(|_| roll >= base_mar) {
+            reason
         } else if mourners.is_empty() {
             "nobody came to stand with them"
         } else {
