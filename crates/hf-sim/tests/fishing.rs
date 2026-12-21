@@ -2,7 +2,10 @@
 
 use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
-use hf_sim::time::TICKS_PER_DAY;
+use hf_sim::items::{ItemKind, ItemPlace};
+use hf_sim::systems::settlement::food_days;
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::work::DesignationKind;
 use hf_sim::World;
 
 #[test]
@@ -242,4 +245,136 @@ fn those_who_saw_the_ice_give_way_learn_it() {
         .observations
         .iter()
         .any(|o| o.kind == ObservationKind::Cold));
+}
+
+/// A valley with a pond near its landing (`fish::spot`) and the day's weather as it would be,
+/// but with the cold held at `c` C or colder before every step (`hold_weather`).
+fn pond_valley() -> (World, TilePos) {
+    for seed in 0..20u64 {
+        let w = World::opening_world(seed);
+        let home = w.communities[0].home;
+        if let Some(spot) = hf_sim::fish::spot(&w, home) {
+            return (w, spot);
+        }
+    }
+    panic!("no pond near a landing in twenty seeds");
+}
+
+/// The weather as it would be, no warmer than `c` C when `cold`, no colder than `c` C when not,
+/// re-forced before each step (the weather system writes it every step).
+fn hold_weather(w: &mut World, c: f32, cold: bool) {
+    w.force_weather = None;
+    let mut wx = hf_sim::systems::weather::current(w);
+    wx.temperature_c = if cold {
+        wx.temperature_c.min(c)
+    } else {
+        wx.temperature_c.max(c)
+    };
+    w.force_weather = Some(wx);
+    w.weather = wx;
+}
+
+/// The community's larder reset to `days` of eating: every food stack counted to nothing and
+/// meals on the ground at home put in their place (a meal is six hours of eating; a day is
+/// eighteen). What the people gathered in the hour is gone, so the stores stay short of the
+/// hunting line and above the starving one.
+fn reset_larder_to(w: &mut World, days: f32) {
+    empty_the_larder(w);
+    let home = w.communities[0].home;
+    let people = w.communities[0].members.len().max(1) as f32;
+    let meals = (days * people * 3.0).ceil() as u32;
+    w.create_item(ItemKind::Meal, meals, ItemPlace::Ground(home), 1.0, "meal");
+}
+
+/// Nothing in the larder: every food stack counted to nothing.
+fn empty_the_larder(w: &mut World) {
+    for it in w.items.iter_mut().filter(|it| it.kind.is_food()) {
+        it.count = 0;
+    }
+}
+
+/// Run `days` days with the weather held and the larder reset to `food` days of eating each hour
+/// (None: left as it is), and say where the planner posted Fish orders.
+fn fish_orders_posted(
+    w: &mut World,
+    cold: Option<bool>,
+    food: Option<f32>,
+    days: u64,
+) -> Vec<TilePos> {
+    let mut at: Vec<TilePos> = Vec::new();
+    for t in 0..days * TICKS_PER_DAY {
+        if let Some(c) = cold {
+            hold_weather(w, if c { -8.0 } else { 15.0 }, c);
+        }
+        if let (Some(f), true) = (food, t % TICKS_PER_HOUR == 0) {
+            reset_larder_to(w, f);
+        }
+        w.step();
+        for d in w
+            .designations
+            .iter()
+            .filter(|d| matches!(d.kind, DesignationKind::Fish))
+        {
+            if !at.contains(&d.pos) {
+                at.push(d.pos);
+            }
+        }
+    }
+    at
+}
+
+/// A valley short of food but with a day and a fifth of it in hand: in summer, with open water,
+/// the planner still sends someone to the bank.
+#[test]
+fn the_planner_still_orders_fishing_in_summer_when_food_runs_short() {
+    let (mut w, spot) = pond_valley();
+    hold_weather(&mut w, 15.0, false);
+    assert!(!hf_sim::fish::is_ice(&w, spot), "open water in summer");
+    assert_eq!(
+        hf_sim::fish::open_spot(&w, w.communities[0].home),
+        Some(spot)
+    );
+    let at = fish_orders_posted(&mut w, Some(false), Some(1.5), 2);
+    assert!(!at.is_empty(), "a Fish order was posted");
+    assert!(at.iter().all(|p| w.grid.get(*p).is_water()));
+}
+
+/// #120, #161: with the pond frozen over and the larder short (under the hunting line) but
+/// holding more than a day, no order goes out onto the ice.
+#[test]
+fn nobody_is_ordered_onto_the_ice_while_there_is_a_day_of_food() {
+    let (mut w, spot) = pond_valley();
+    hold_weather(&mut w, -8.0, true);
+    assert!(
+        hf_sim::fish::is_ice(&w, spot),
+        "ice at {:.1} C",
+        w.temp_at(spot)
+    );
+    let home = w.communities[0].home;
+    assert_eq!(
+        hf_sim::fish::open_spot(&w, home),
+        None,
+        "no open water in the hard cold"
+    );
+    let at = fish_orders_posted(&mut w, Some(true), Some(2.0), 3);
+    assert!(
+        at.is_empty(),
+        "two days of food in hand and an order went out: {at:?}"
+    );
+}
+
+/// The same frozen pond, the larder under a day: the order goes out onto the ice as it did.
+#[test]
+fn the_starving_are_still_ordered_onto_the_ice() {
+    let (mut w, spot) = pond_valley();
+    hold_weather(&mut w, -8.0, true);
+    assert!(hf_sim::fish::is_ice(&w, spot));
+    empty_the_larder(&mut w);
+    let cid = w.communities[0].id;
+    assert!(food_days(&w, cid) < 1.0, "nothing in the larder");
+    let at = fish_orders_posted(&mut w, Some(true), None, 1);
+    assert!(
+        at.iter().any(|p| hf_sim::fish::is_ice(&w, *p)),
+        "an order went out onto the ice: {at:?}"
+    );
 }
