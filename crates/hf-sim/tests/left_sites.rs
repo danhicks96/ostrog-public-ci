@@ -131,7 +131,11 @@ fn a_newcomer_among_the_left_houses_wonders_at_them() {
     // A worn path leads away from the houses (#1816): what a stranger can actually read.
     let s = &w.left_sites[0];
     let out = s.home.offset(12, 0, 0);
+    // Worn in by the real daily step into a path of packed earth, which is what is there to read.
     w.wear.insert((out.x, out.y), 90);
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + 2 * TICKS_PER_HOUR + 77;
+    hf_sim::paths::step(&mut w);
+    assert!(w.paths.contains_key(&(out.x, out.y)), "the path formed");
     // Someone who joined after the move, standing among the old houses.
     let id = w.spawn_agent(hf_sim::agents::Species::Person, home.offset(-7, -5, 0));
     w.join_community(id, cid);
@@ -426,5 +430,81 @@ fn the_tools_left_at_the_old_camp_teach_their_craft() {
     assert!(
         learned,
         "a curious member of another community studies the smith's tool and learns smithing"
+    );
+}
+
+/// A stranger who joined after the move reads the ruin on the day they walk among it.
+fn stranger_reads(
+    w: &mut World,
+    cid: hf_sim::ids::CommunityId,
+    home: TilePos,
+    site_id: u32,
+) -> hf_sim::lore::Claim {
+    let id = w.spawn_agent(hf_sim::agents::Species::Person, home.offset(-7, -5, 0));
+    w.join_community(id, cid);
+    {
+        let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+        a.came = w.meta.tick + 1;
+        a.needs.rest = 1.0;
+        a.traits = hf_sim::mind::Traits::default();
+    }
+    w.meta.tick += TICKS_PER_DAY;
+    hf_sim::left_sites::wonder(w);
+    let a = w.agents.iter().find(|a| a.id == id).unwrap();
+    a.tales
+        .iter()
+        .find(|t| t.site == site_id)
+        .unwrap()
+        .claim
+        .clone()
+}
+
+/// The next daily path update, as the world takes it.
+fn path_day(w: &mut World) {
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + 2 * TICKS_PER_HOUR + 77;
+    hf_sim::paths::step(w);
+}
+
+#[test]
+fn a_formed_path_is_read_while_it_lasts_and_footfall_alone_is_not() {
+    // #1703: a path is evidence once it has formed and while it lies there as packed earth;
+    // heavy footfall that has not worn into one is not, and neither is one grown back.
+    let (mut w, cid) = big_valley(7424);
+    let home = ready_to_move(&mut w, cid);
+    hf_sim::systems::moving::consider(&mut w, cid);
+    assert_eq!(w.left_sites.len(), 1);
+    let site_id = w.left_sites[0].id;
+    let out = w.left_sites[0].home.offset(12, 0, 0);
+    let key = (out.x, out.y);
+    // Footfall of 200, no path yet: nothing to read.
+    w.wear.insert(key, 200);
+    assert!(!w.paths.contains_key(&key));
+    assert_eq!(
+        stranger_reads(&mut w, cid, home, site_id),
+        hf_sim::lore::Claim::Unknown,
+        "traffic that has not made a path is not a trail"
+    );
+    // One daily update wears it in: now there is a path, and it is read.
+    w.wear.insert(key, 200);
+    path_day(&mut w);
+    assert!(w.paths.contains_key(&key), "the path formed");
+    assert!(matches!(
+        stranger_reads(&mut w, cid, home, site_id),
+        hf_sim::lore::Claim::MovedTo(_)
+    ));
+    // The traffic fades below the formation line: the path still lies there, and is still read.
+    w.wear.insert(key, 45);
+    assert!(w.paths.contains_key(&key));
+    assert!(matches!(
+        stranger_reads(&mut w, cid, home, site_id),
+        hf_sim::lore::Claim::MovedTo(_)
+    ));
+    // Left alone it grows back, and then there is nothing to read.
+    w.wear.insert(key, 7);
+    path_day(&mut w);
+    assert!(!w.paths.contains_key(&key), "the path grew back");
+    assert_eq!(
+        stranger_reads(&mut w, cid, home, site_id),
+        hf_sim::lore::Claim::Unknown
     );
 }

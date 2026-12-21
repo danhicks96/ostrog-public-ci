@@ -11,6 +11,58 @@
   dissolved; a goat of a standing settlement is unchanged.
 - Test (`tests/livestock.rs`): `a_goat_of_a_dissolved_settlement_goes_wild_and_can_starve` fails on
   the old code (still kept) and passes now; its standing-settlement control passes on both.
+## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
+
+- Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
+  came back to the same body for 31 steps over 61 game days and ate 620 meals of it; it never
+  ran out.
+- Cause: `conditions::starving` reset the eater's hunger and starvation clock and recorded the
+  meal but took nothing from the body.
+- Fix: each meal adds one to the new `Agent::eaten_from` of the body; a body at
+  `BODY_MEALS` (8) is not eaten of, and the next nearest one in reach is. Who eats, how near, the
+  refusal of those who hold it abhorrent and what a meal gives are as they were. Older saves load
+  with every body at nought (`#[serde(default)]`).
+- Guard tests (`conditions.rs`): `a_body_gives_the_starving_a_few_meals_and_then_no_more` (one
+  serving left: the first meal is eaten, the next day's is not), `one_body_does_not_feed_a_famine_for_ever`
+  (forty starving days, one body, eight meals) and `a_second_body_is_eaten_when_the_first_is_used_up`
+  fail on the old code; `a_far_body_and_an_abhorred_meal_are_still_refused` holds the distance
+  and refusal controls on both.
+- Left: eight is a first guess; nothing sizes a body by the person; the body does not rot with
+  each meal; burial and morality are untouched.
+## 2026-12-21 — Roofs that fall in one hour are one event only if they touch and fell alike (#1701, D217)
+
+- Symptom (#1701, staged at seed 2852): two unsupported tiles at x=10 and two snow-overloaded
+  tiles at x=50 fell in the same hour and were written as one four-tile event at x=10 with the
+  cause "with nothing left to hold it", including the injury of the person under the east roof;
+  all four unroofed entries pointed at it. Swapping the causes made the west event take the snow.
+- Cause: `step_roofs` took the place and cause of `falls[0]` for every tile that fell and
+  pooled everyone hurt under them into one event.
+- Fix: the falls are grouped by touching (same level, within one tile, corners included, with
+  a bridging tile joining two stretches) and by cause; each group is its own event with its place
+  (first tile), count, hurt and cause, and its tiles' `unroofed` rows point at it. The wounds, the
+  logs left, and their order are as before, so one stretch falling alone is recorded exactly as it was.
+- Guard tests (`building.rs`): `two_roofs_far_apart_that_fall_together_are_two_events_with_their_own_hurt`
+  and `roofs_that_fall_for_different_reasons_keep_their_own_cause_whichever_side_they_are_on`
+  (both sides) fail on the old code; `a_stretch_of_roof_that_comes_down_together_stays_one_event`
+  (a row and a corner-touching tile, and one roof alone) passes on both.
+- Left: where snow loads (#1625), and houses as units.
+## 2026-12-21 — A ruin's trail is read from a formed path, not from footfall (#1703, D218)
+
+- Symptom (#1703, staged at seed 7424): with wear of 200 and no path, a stranger already read an
+  eastbound worn path; after the daily update the path existed and was read; at day 15 the path
+  was still recorded and its tile still packed earth, but wear 45 read as "nothing left to read";
+  at day 40 it had grown back.
+- Cause: `left_sites::worn_way_out` tested current `wear` against `paths::WORN` (the line at
+  which grass becomes a path) instead of looking for the path.
+- Fix: it looks for tiles in `World::paths` that are still packed earth on the ground, within
+  fifteen tiles of the site and outside its houses, and reads the direction of the farthest.
+  Footfall alone reads as nothing; a path whose traffic has faded is read until it grows back.
+- Guard test (`left_sites.rs`): `a_formed_path_is_read_while_it_lasts_and_footfall_alone_is_not`
+  (footfall 200 and no path: nothing; one daily update: read; wear 45 with the path standing:
+  read; wear 7 and one update, path gone: nothing) fails on the old code.
+- Staging repair: `a_newcomer_among_the_left_houses_wonders_at_them` set wear 90 and expected the
+  reading; it now wears the path in with the real daily step first. Its assertions are unchanged.
+- Left: the claim that they moved to that side stands on the path alone; who walked it is not known.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
