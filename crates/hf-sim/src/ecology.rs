@@ -271,17 +271,25 @@ fn clearings(w: &mut World) {
     }
 }
 
-/// Ground a wild shrub can take: walkable surface on soil, with no plant, structure, item or
-/// designation on it and outside every community's field.
+/// Ground a wild shrub can take: walkable surface on soil (not bare rock or laid stone, #1710),
+/// with no plant, structure, item or designation on it and outside every community's field.
 fn open_ground(w: &World, q: TilePos) -> bool {
     if !w.grid.in_bounds(q) || !w.grid.walkable(q) || w.grid.surface(q.x, q.y) != q {
         return false;
     }
-    if w.grid.get(q).is_water() {
+    let here = w.grid.get(q);
+    if here.is_water() || here.shape == crate::world::Shape::Floor {
+        return false;
+    }
+    if !crate::plants::takes_root(w.grid.get(q.offset(0, 0, -1)).material) {
         return false;
     }
     !w.plants.iter().any(|p| p.alive && p.pos == q)
         && !w.structures.iter().any(|s| s.pos == q)
+        && !w
+            .items
+            .iter()
+            .any(|it| it.place == crate::items::ItemPlace::Ground(q))
         && !w.designations.iter().any(|d| d.pos == q)
         && !w
             .communities

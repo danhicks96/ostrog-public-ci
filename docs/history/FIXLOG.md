@@ -1,5 +1,142 @@
 # Fix log
 
+## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
+
+- Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
+  marker was placed in the water; with the body in deep water and a shallow ring round it, in the ring
+  rather than on the dry bank two tiles off; with the body in an unroofed doorway, in the doorway. A
+  dry body, and a roofed one (the marker moves), behaved as they should.
+- Cause: `accounts::buried` took the nearest walkable tile with no roof, structure or grave, and
+  walkable includes shallow water and a door.
+- Fix: the tile must also not be water (nor stand on water) and must carry no door; with nothing
+  fit within two tiles no grave is made.
+- Tests (`tests/accounts.rs`): `a_body_in_shallow_water_is_buried_on_the_dry_bank`,
+  `a_body_in_deep_water_is_buried_on_the_bank_beyond_the_shallows`,
+  `a_body_in_a_doorway_is_buried_beside_it` and
+  `no_grave_is_made_in_the_water_when_there_is_no_dry_ground_in_range` fail on the old code and pass
+  now; `a_grave_is_dug_where_the_body_lies_on_dry_ground_and_not_under_a_roof` passes on both.
+## 2026-12-21 — A starving person eats only of a body they can reach, awake, in sight of those it troubles (#1797, D240)
+
+- Symptom (#1797, staged at seed 7333): a starving eater beside a body in the open ate it (one
+  `AteDead`, hunger to 0.60, one serving). The same happened with the body sealed in granite, with the
+  eater asleep, and a witness behind granite took a `SawTheDeadEaten` thought and a drop in opinion
+  from 0.00 to -0.40. The 11-tile, abhorrent-eater and used-up-body controls gave no meal.
+- Cause: `conditions::starving` had no gate on the eater's activity, took a body by distance on the
+  same level rather than by reach, and took witnesses by distance rather than by perception.
+- Fix: the eater must be awake; the body must be reachable from the eater; the witnesses are
+  `perception::witnesses` of the eater's tile (awake, same level, within ten, with a line of sight).
+- Tests (`tests/conditions.rs`): `a_body_shut_in_stone_is_not_eaten_but_one_behind_a_door_is`,
+  `a_starving_sleeper_does_not_eat_the_dead` and `a_witness_shut_in_stone_is_not_troubled_by_the_meal`
+  fail on the old code and pass now; their open-body, door-open, awake and in-view halves pass on both.
+## 2026-12-21 — A beast breaks only a door that leads to the people it wants (#1800, D241)
+
+- Symptom: a risen crawler smashed a pine door that belonged to another building while the
+  person it was after stood sealed in granite a few tiles off, and the breaking cooldown was
+  spent on it.
+- Cause: `animals::break_in` pooled every door within six tiles of anyone under a roof, with no
+  question of whether the door opened on the space they were in.
+- Fix: `animals::doors_into` floods outward from the person over walkable ground, taking each
+  door met; a door ends the flood unless the tile past it is roofed too (a corridor), and open
+  ground counts only within six tiles of the person. Only those doors are eligible. Mass and
+  outdoor controls are unchanged.
+- Guard tests (`size.rs`): `a_sealed_person_gives_a_beast_no_door_to_break` and
+  `a_door_at_the_end_of_a_roofed_corridor_is_eligible` fail on the old code;
+  `a_door_into_the_persons_own_room_is_still_broken`,
+  `an_outdoor_person_or_nobody_indoors_still_gives_no_door` and the existing break-in tests are
+  controls and pass on both.
+## 2026-12-21 — The dead are laid to rest by someone old enough, and the widowed partner is kin (#1725, D242)
+
+- Symptom: a two-year-old one tile from a body was credited alone with its burial while the
+  surviving partner eight tiles off and a grown neighbour stayed where they were; with the child
+  asleep the neighbour came instead of the partner.
+- Cause: `rites::step` ranked the awake, reachable people who keep the rite by kin, distance and
+  id, with no regard to age; and read kin off the current partnership, which the death had
+  already cleared.
+- Fix: the key puts someone old enough (an older child or grown) first, then kin, where kin now
+  includes a partner whose pairing ended by this death (`Agent::former`, `Parted::Died`); a person
+  already sent who is too young is replaced when someone old enough can come. A small child is
+  still sent when nobody else can.
+- Guard tests (`rite_outcomes.rs`): `a_small_child_is_not_sent_to_bury_when_an_adult_can_come`,
+  `the_partner_the_death_parted_is_kin_for_the_rite` and
+  `a_small_child_of_the_dead_does_not_take_the_rite_from_an_adult` fail on the old step;
+  `an_older_child_of_the_dead_still_gives_the_rite`,
+  `a_small_child_alone_is_still_sent_when_nobody_else_can_come` and
+  `an_adult_in_the_childs_place_is_sent_as_before` are controls and pass on both.
+- Left: what a camp with no one old enough to come should do is a separate ruling.
+## 2026-12-21 — A retold epitaph does not stand in for how they died (#1766, D243)
+
+- Symptom: a newcomer read a grave marker that named the dead but gave no cause and passed that
+  name on to a third settler; after 128 conversations with an eyewitness who held the cause the
+  third still knew only the epitaph. Controls with an unmarked grave and with no grave learned
+  the cause from the same witness.
+- Cause: `accounts::on_talk` skipped telling a death to any listener who held a named account
+  of it, so a retold name-only epitaph counted as a full account.
+- Fix: a listener who was only *told* a name-only epitaph (not one who read the grave) is told an
+  account that says how, which goes first among the teller's accounts of the death; the epitaph
+  stays beside it. `Said::carries_cause` names the accounts that say how.
+- Guard test (`accounts.rs`): `a_third_who_was_told_only_the_epitaph_still_learns_how_from_the_eyewitness`
+  fails on the old filter; the no-grave and unmarked-grave controls, and the controls that a
+  third holding the cause or an epitaph is not told the epitaph, pass on both. The existing
+  direct-reader test (`a_grave_is_read_by_one_who_came_after_and_the_reading_can_be_wrong`) is
+  unchanged and passes.
+## 2026-12-21 — A bound book is read by eye and by light (#1772, D244)
+
+- Symptom: the same unsealed bound book taught masonry on the first read to a sighted reader in
+  daylight, to a reader with no sight, and to a sighted reader underground with no light.
+- Cause: `archives::read` checked the item, the distance and, for a book on the ground, the line,
+  but not whether the reader could see writing; holding the book skipped even the line.
+- Fix: for a bound book the reader needs eyes to read with (a people that sees, one eye at least)
+  and must not be in the dark below ground; one who cannot learns nothing, counts no reading and
+  leaves the book for six hours. A reader with no eyes does not choose to study a book
+  (`archives::appetite`). Other media are unchanged.
+- Guard tests (`earlier_ages.rs`): `a_reader_with_no_eyes_learns_nothing_from_a_book_and_counts_no_reading`
+  and `a_book_is_not_read_in_the_dark_and_is_read_once_there_is_light` (the dark-then-lit
+  recovery) fail on the old reader; the sighted-reader, one-eye and crystal tests are controls
+  and pass on both.
+## 2026-12-21 — A threat alerts the community that saw it, was raided or fought (#1719, D245)
+
+- Symptom (#1719, staged at seed 7417): two settlements 47 tiles apart, a band camped five tiles
+  from one; a person of the other, standing beside the camp, saw them and only the near
+  settlement took up arms. A raid on the far settlement's stores by a band camped near the
+  other, and a far settler's fight with a raider, alerted the near one likewise.
+- Cause: `arms::threatened` stamped the single community whose home was nearest the incident;
+  the sighting, the raid and the fight each passed only a tile.
+- Fix: `arms::threatened_in` stamps that nearest community and the one the event concerns (the
+  seer's, the one whose home the band is raiding, the fighter's); the sighting, raid and fight
+  calls pass it. A dissolved community is never stamped; the old alert is kept.
+- Guard tests (`threats.rs`, `threat_stamp`): `a_witness_of_a_far_settlement_beside_the_band_alerts_their_own_settlement`,
+  `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
+  `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
+  the near-witness and dissolved-neighbour tests are controls and pass on both.
+## 2026-12-21 — Food outside any settlement's reach no longer hides a raid's loss (#1781, D246)
+
+- Symptom (#1781, staged after train 12): with the only settlement's store empty, a raid that
+  took ten portions counted as a loss; 191 discarded meals 48 tiles from its home made it count
+  for nothing, though the settlement had no food. Meals stored at home suppressed it, as
+  expected, and distant logs and band-carried food did not.
+- Cause: `threat::raid_weighs` counted every food lot on the ground as held by the valley,
+  wherever it lay.
+- Fix: ground food counts only within a standing settlement's reach (`Here::holds`: 45 tiles of
+  its home and no nearer another's). Hands, the floor and the share are unchanged.
+- Guard tests (`moving.rs`, `unheld_food`):
+  `a_pile_outside_any_settlements_reach_does_not_hide_the_loss` and `reach_ends_at_forty_five_tiles`
+  fail on the old count; the empty-store, in-reach and second-settlement tests are controls and
+  pass on both.
+## 2026-12-21 — An unreachable pond no longer suppresses a settlement's well (#1708, D248)
+
+- Symptom (#1708, seed 4334): a fresh pond six tiles from home with its banks inside a granite
+  ring; the drink selector found no reachable stand but the well planner proposed no well in
+  twenty mornings. With reachable water twenty tiles off the selector chose it and the planner
+  still proposed nothing.
+- Cause: the planner took `wells::water_within`, tile distance to any surveyed water, without
+  asking whether a bank of it could be walked to.
+- Fix: `wells::reachable_water_within` counts a finished well, or a surveyed body with a bank
+  reachable from home (`water::bank_of` and the navigation regions, as the drink shortlist does),
+  and the planner uses it. `water_within` is unchanged for its other callers.
+- Guard tests (`wells.rs`, `unreachable_water`):
+  `a_pond_six_tiles_off_inside_a_granite_ring_wants_a_well_all_the_same` and
+  `an_unreachable_near_pond_does_not_mask_reachable_water_farther_off` fail on the old planner;
+  the open-bank, far-only/no-water and reachable-short-walk tests are controls and pass on both.
 ## 2026-12-21 — A moved midden keeps its old rubbish out of the haul pool (#1706, D249)
 
 - Symptom (#1706, seed 1, pond chore fixture): five berries at rot 0.7 were carried to the
@@ -13,6 +150,88 @@
 - Guard test (`chores.rs`): `a_midden_that_moves_leaves_the_old_rubbish_out_of_the_haul_pool`
   fails on the old check ("no haul for the old rubbish") and also holds that a fresh lot at the
   old site is hauled.
+## 2026-12-21 — A shrub springs up only on ground it can root in (#1710, D250)
+
+- Symptom (#1710, staged at seed 2851): beside a felled tree's stump a shrub took root on bare granite,
+  on a laid stone block and under a lot of logs, and grew there as fast as on grass (0.05 to about 0.45
+  in five days). Grass, a barrel and an existing plant behaved as they should.
+- Cause: `ecology::open_ground` looked for a walkable surface with no plant, structure or designation,
+  but not at what the ground was made of nor at items; and `plants::ground_factor` gives any material it
+  has no row for the grass rate.
+- Fix: the tile must also hold no item lot and no laid floor, and the ground under it must be one a seed
+  can root in (`plants::takes_root`: the valley's soils, mosses, sands, gravels, scree, peat, frozen
+  ground and snow). Rock colonisation is not added, and `ground_factor` is unchanged.
+- Tests (`tests/shrub_ground.rs`): `no_shrub_sprouts_on_bare_granite`,
+  `no_shrub_sprouts_on_the_other_bare_rocks`, `no_shrub_sprouts_on_a_laid_stone_floor` and
+  `no_shrub_sprouts_under_a_lot_of_logs` fail on the old rule and pass now;
+  `shrubs_sprout_on_grass_beside_a_stump`, `shrubs_sprout_on_the_surface_grounds_of_the_valley` and
+  `a_structure_or_a_plant_still_keeps_a_shrub_off` pass on both.
+## 2026-12-21 — A shrine is tended only where someone could see or reach it (#1705, D251)
+
+- Symptom (#1705, staged at seed 2853, noon of a season's first day): with a granite ring round a stone
+  shrine worn to 0.05 and four settlers twenty tiles off, the observance was recorded with three
+  attendees at the shrine and the shrine was restored to 1.00. With the group a few tiles from the
+  shrine in the open it was restored too, as it should be; with everyone 21 tiles off, or only the
+  leader in range, there was no observance and the shrine stayed worn.
+- Cause: `observances::keep` set `at_shrine` and called `shrines::tended` on the shrine's existence
+  alone, once the gathered group was within twenty tiles of it.
+- Fix: the shrine is tended, and the rite recorded as kept at it, only if the leader or one who came
+  can see it or has a way on foot to it (`observances::attends`). A shrine walled off from all of them
+  is not; the rite itself is kept as before.
+- Tests (`tests/shrine_attendance.rs`): `a_shrine_walled_off_from_all_of_them_is_not_tended_nor_kept_at`
+  and `a_shrine_walled_off_close_by_is_not_tended_either` fail on the old code and pass now;
+  `a_group_beside_the_shrine_keeps_it_there_and_tends_it`,
+  `a_group_twenty_tiles_off_with_a_way_to_it_still_keeps_it_there`,
+  `one_who_is_with_the_walled_shrine_attends_it_for_the_rest` and
+  `nobody_in_range_still_means_no_observance_and_no_tending` pass on both.
+## 2026-12-21 — A journey is not a population loss in how a community is faring (#1714, D252)
+
+- Symptom (#1714, staged at seed 3531): eight living members with a peak of eight and 200 meals, five of
+  them on a journey off the map: the evening's fate step made the community failing and put out a Major
+  "3 left of 8", though nobody had died. With the five back it was thriving again.
+- Cause: `fate::step` counted only the living who were here, against the peak.
+- Fix: the headcount adds those alive and expected back from the road (`Overworld::on_the_road`: a
+  journey of their own or a caravan still under way). The captive, the lost and the dead are not
+  counted. The store is still divided among those here, and the last-one record needs a headcount of one.
+- Tests (`tests/fate_journey.rs`): `people_on_a_journey_are_not_a_population_loss`,
+  `the_dead_do_not_come_back_with_the_travellers`, `the_store_is_still_shared_among_those_who_are_here`
+  and `the_last_one_is_not_the_last_while_the_rest_are_on_the_road` fail on the old code and pass now;
+  `an_all_present_community_stays_thriving`, `five_dead_are_still_a_population_loss` and
+  `people_off_the_map_with_no_journey_are_still_a_loss` pass on both.
+## 2026-12-21 — A regret over a quarrel dates the harm it found (#1715, D253)
+
+- Symptom (#1715, staged at seed 5681): a wound six hours before the quarrel gave the intended regret
+  and help lean. A wound the judge struck at the quarrel, a wound half an hour after it and a sickness
+  half an hour after it all gave the same judgement and the same words: the other "was hurt (or sick)
+  all along". The healthy control gave none.
+- Cause: the conscience step read only whether the other was hurt or sick when seen, not when it began.
+- Fix: the wound's or the sickness's start is set against the quarrel's. Before it, the account reads
+  as it did; at or after it, "after the quarrel"; a wound the judge struck, "by their own blow". What the
+  judgement does to opinion, help and amends is not changed, nor when someone is judged.
+- Tests (`tests/conscience_timing.rs`): `a_sickness_from_a_while_after_the_quarrel_is_not_old_harm`,
+  `a_wound_from_a_while_after_the_quarrel_is_not_old_harm`,
+  `a_wound_the_judge_struck_at_the_quarrel_is_their_own_blow_not_old_harm` and
+  `one_who_rationalises_is_told_when_it_began_too` fail on the old code and pass now;
+  `a_wound_from_before_the_quarrel_is_old_harm`, `an_old_wound_still_counts_when_a_new_one_lies_beside_it`,
+  `what_it_does_to_them_does_not_depend_on_when_it_began` and `a_healthy_other_is_not_judged` pass on both.
+## 2026-12-21 — A settler goes after a raider only where they know it is (#1817, D254)
+
+- Symptom (#1817, staged at seeds 2901-2905): with a camped band sighted by someone else and a raider
+  eight tiles off behind a wall, and no glimpse, memory or word of it, the settler set out for the
+  raider's exact tile. With the raider moved to another tile behind the wall, the walk followed it to
+  the new tile; with the settler remembering it twenty tiles off, the raider eight tiles away was
+  gone after all the same. A raider in plain sight, and one remembered where it stood, were gone
+  after as they should be.
+- Cause: the nearby-raider branch of `decide::consider_bands` read each raider's live position and
+  took the nearest within fourteen tiles, with no question of whether the settler knew of it.
+- Fix: the raider's tile is the one the settler can see from where they stand, else the place they
+  remember (or were told of) the raider (`known_agent`, which `known_band_member` now uses too).
+  Where nothing is known nothing is offered. The fourteen-tile and same-level limits, the weights,
+  who is alerted and the pursuit itself are unchanged.
+- Tests (`tests/raider_knowledge.rs`): `a_raider_only_someone_else_has_seen_is_not_gone_after`,
+  `moving_an_unseen_raider_does_not_move_the_settlers_target` and
+  `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
+  the in-sight and remembered-where-it-stood cases pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

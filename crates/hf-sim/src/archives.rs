@@ -336,6 +336,10 @@ pub fn appetite(w: &World, a: &Agent, id: ItemId) -> f32 {
     let Some(&k) = h.copies.get(&id) else {
         return 1.0;
     };
+    // One with no eyes to read with does not go to a book (#1772).
+    if h.works[k].medium == Medium::Book && !has_eyes_to_read(a) {
+        return 0.0;
+    }
     let attempts = h
         .readings
         .get(&a.id)
@@ -357,8 +361,23 @@ pub fn appetite(w: &World, a: &Agent, id: ItemId) -> f32 {
     }
 }
 
+/// Whether `a` has eyes to read with (#1772): a people that sees, with at least one eye left.
+fn has_eyes_to_read(a: &Agent) -> bool {
+    use crate::body::Part;
+    a.species_def().sight_radius(1.0) > 0 && a.body.sensory_share([Part::EYE_L, Part::EYE_R]) > 0.0
+}
+
 // Called only at the completion of a real, reserved study action.
 pub fn read(w: &mut World, i: usize, item: ItemId) -> Option<bool> {
+    // A bound book is read by eye, and by light enough to see by (#1772). The other media are
+    // read on their own terms.
+    let by_eye = {
+        let h = &w.meta.lives.as_ref()?.archives;
+        let &index = h.copies.get(&item)?;
+        h.works[index].medium == Medium::Book
+    };
+    let sees = !by_eye
+        || (has_eyes_to_read(&w.agents[i]) && !crate::underground::dark(w, w.agents[i].pos));
     let h = &mut w.meta.lives.as_mut()?.archives;
     let &index = h.copies.get(&item)?;
     let b = &mut h.works[index];
@@ -375,6 +394,12 @@ pub fn read(w: &mut World, i: usize, item: ItemId) -> Option<bool> {
         ItemPlace::Held(id) | ItemPlace::Carried(id) => id == who,
     };
     let key = 0x5700_0000 | (item.0 & 0x00ff_ffff);
+    // Nothing is learned from a page one cannot see: no attempt is counted, and they leave it for
+    // some hours (as one who failed does) rather than try again at once.
+    if present && !sees && a.alive && !a.is_child(tick) {
+        a.work_cooldowns.insert(key, tick + 6 * TICKS_PER_HOUR);
+        return Some(false);
+    }
     if !present
         || a.work_cooldowns
             .get(&key)

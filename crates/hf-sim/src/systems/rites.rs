@@ -95,28 +95,43 @@ pub fn step(w: &mut World) {
             let from = w.agents[i].pos;
             !away && from.z == body.z && w.nav.as_ref().is_some_and(|n| n.reach(from, body))
         };
+        // Someone old enough to do the work first, then kin, then the nearest (#1725): an infant
+        // or a small child is credited with a burial only when nobody older can come.
+        let able =
+            |w: &World, i: usize| w.agents[i].old_enough_for(crate::agents::Childhood::Older, tick);
+        let best = living
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let a = &w.agents[i];
+                a.rite == rite && !a.activity.is_asleep() && can_reach(w, i)
+            })
+            .min_by_key(|&i| {
+                let a = &w.agents[i];
+                // A partner the death has just parted from is kin still: the pairing is cleared
+                // by the death and noted as ended by it.
+                let kin = a.partner == Some(r.dead)
+                    || a.former
+                        .iter()
+                        .any(|f| f.0 == r.dead && f.2 == crate::agents::Parted::Died)
+                    || a.children.contains(&r.dead)
+                    || a.mother == Some(r.dead)
+                    || a.father == Some(r.dead);
+                (
+                    u8::from(!able(w, i)),
+                    u8::from(!kin),
+                    a.pos.dist(body),
+                    a.id,
+                )
+            });
+        let best_able = best.is_some_and(|b| able(w, b));
         let doer = r
             .doer
             .filter(|_| !away)
             .and_then(|id| living.iter().copied().find(|&i| w.agents[i].id == id))
             .filter(|&i| !w.agents[i].activity.is_asleep())
-            .or_else(|| {
-                living
-                    .iter()
-                    .copied()
-                    .filter(|&i| {
-                        let a = &w.agents[i];
-                        a.rite == rite && !a.activity.is_asleep() && can_reach(w, i)
-                    })
-                    .min_by_key(|&i| {
-                        let a = &w.agents[i];
-                        let kin = a.partner == Some(r.dead)
-                            || a.children.contains(&r.dead)
-                            || a.mother == Some(r.dead)
-                            || a.father == Some(r.dead);
-                        (u8::from(!kin), a.pos.dist(body), a.id)
-                    })
-            });
+            .filter(|&i| able(w, i) || !best_able)
+            .or(best);
         let Some(i) = doer else {
             // Nobody can get there: mourned at home, by the nearest who keeps the rite.
             let reachable = living.iter().any(|&i| can_reach(w, i));
