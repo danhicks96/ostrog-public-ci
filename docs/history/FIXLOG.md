@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-21 — A taming order goes to a goat the settlement can reach (#1787, D235)
+
+- Symptom (#1787, staged at seed 2851): with goats 5 and 12 tiles from home, both reachable, the
+  nearer got the order. Sealed in granite, 31 planner passes kept exactly one order, for the sealed
+  goat, which no one could be sent to; the farther goat alone got a valid plan. Two settlements 40
+  tiles apart, a reachable goat by each: only the one planned first got an order, and reversing the
+  order reversed the result.
+- Cause: `livestock::plan` posted the tame order only when no taming order stood anywhere in the
+  valley, and chose the nearest wild goat by distance and id with no reach check (the cull path got
+  one in #1678).
+- Fix: the one-order limit is per settlement (the order records who posted it); the goat is the
+  nearest unkept one within 40 tiles that the settlement's navigation reaches and no open taming
+  order already names. No reachable goat means no order.
+- Tests (`tests/livestock.rs`): `a_sealed_nearer_goat_does_not_displace_a_reachable_one_to_tame`,
+  `no_taming_is_ordered_when_no_wild_goat_can_be_reached`,
+  `each_settlement_orders_a_taming_whichever_is_planned_first` and
+  `two_settlements_do_not_post_two_orders_for_one_goat` fail on the old code and pass now;
+  `the_nearest_reachable_goat_and_a_lone_far_one_are_tamed_as_before` passes on both.
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in

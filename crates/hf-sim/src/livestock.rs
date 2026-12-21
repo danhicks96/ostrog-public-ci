@@ -46,8 +46,8 @@ pub fn graze(w: &mut World, i: usize, cid: CommunityId, r: &mut impl Rng) {
     }
 }
 
-/// The settlement's say (settlement.rs 7e): tame the nearest wild goat while the herd is under
-/// six; when `short` of food and the herd is more than two, kill one.
+/// The settlement's say (settlement.rs 7e): tame the nearest wild goat it can walk to while the
+/// herd is under six; when `short` of food and the herd is more than two, kill one.
 pub fn plan(w: &mut World, home: TilePos, short: bool) {
     let Some(cid) = w
         .communities
@@ -57,21 +57,40 @@ pub fn plan(w: &mut World, home: TilePos, short: bool) {
     else {
         return;
     };
-    let open =
-        |w: &World, f: &dyn Fn(&DesignationKind) -> bool| w.designations.iter().any(|d| f(&d.kind));
     let kept = herd(w, cid);
-    if kept.len() < 6 && !open(w, &|k| matches!(k, DesignationKind::Tame(_))) {
+    // One open taming order to a settlement, its own: another settlement's order is no answer to
+    // this one's small herd, and a stuck one must not hold every other settlement back (#1787).
+    let ordered = w
+        .designations
+        .iter()
+        .any(|d| !d.done && d.community == Some(cid) && matches!(d.kind, DesignationKind::Tame(_)));
+    if kept.len() < 6 && !ordered {
+        // The nearest wild goat the settlement can walk to, and nobody has been sent for: a goat
+        // sealed in or cut off is not to be tamed while another can be reached, and when none can
+        // be, no order is posted.
+        let reachable = |p: TilePos| w.nav.as_ref().is_none_or(|n| n.reach(home, p));
+        let sought = |id: AgentId| {
+            w.designations
+                .iter()
+                .any(|d| !d.done && d.kind == DesignationKind::Tame(id))
+        };
         if let Some((id, at)) = w
             .agents
             .iter()
             .filter(|a| {
-                a.alive && a.species == Species::Goat && a.kept.is_none() && a.pos.dist(home) <= 40
+                a.alive
+                    && a.species == Species::Goat
+                    && a.kept.is_none()
+                    && a.pos.dist(home) <= 40
+                    && !sought(a.id)
+                    && reachable(a.pos)
             })
             .min_by_key(|a| (a.pos.dist(home), a.id))
             .map(|a| (a.id, a.pos))
         {
             let mut d = crate::systems::settlement::make(w, DesignationKind::Tame(id), at, 5);
             d.requirements = vec![];
+            d.community = Some(cid);
             w.designations.push(d);
         }
     }
