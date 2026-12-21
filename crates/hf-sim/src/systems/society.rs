@@ -941,8 +941,8 @@ pub(crate) struct Load {
 }
 
 /// Remove up to `amount` units of `kind` from ground stacks within 18 tiles of `home`. Never a
-/// thing with a story (the White Hart's hide is no trade good) nor a stack someone holds a lease
-/// on (FIXLOG 2026-10-20 #169, C62).
+/// thing with a story (the White Hart's hide is no trade good), nor a stack someone holds a lease
+/// on (FIXLOG 2026-10-20 #169, C62), nor food that has gone off (#1743).
 pub(crate) fn take_items(w: &mut World, home: TilePos, kind: ItemKind, amount: u32) -> Load {
     let mut left = amount;
     let ids: Vec<_> = w
@@ -951,6 +951,7 @@ pub(crate) fn take_items(w: &mut World, home: TilePos, kind: ItemKind, amount: u
         .filter(|it| {
             it.kind == kind
                 && it.story.is_none()
+                && crate::trade::sound(it)
                 && matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 18)
                 && w.reservations
                     .holder(crate::work::ResKey::Item(it.id))

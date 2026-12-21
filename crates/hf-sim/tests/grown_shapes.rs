@@ -154,6 +154,138 @@ fn the_field_is_grown_to_the_mouths_and_sown() {
     assert_ne!(big, 24, "not a 6 by 4 plot");
 }
 
+/// Stone round the rectangle `lo..=hi` (offsets from `home`, on its level), leaving the inside open
+/// and, if given, one gap in the wall.
+fn wall_round(
+    w: &mut World,
+    home: TilePos,
+    lo: (i32, i32),
+    hi: (i32, i32),
+    gap: Option<(i32, i32)>,
+) {
+    for dy in lo.1..=hi.1 {
+        for dx in lo.0..=hi.0 {
+            if (dx == lo.0 || dx == hi.0 || dy == lo.1 || dy == hi.1) && Some((dx, dy)) != gap {
+                let p = w.grid.surface(home.x + dx, home.y + dy);
+                w.grid.set(p, Tile::solid(Material::GRANITE));
+            }
+        }
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+}
+
+fn reachable(w: &World, from: TilePos, p: TilePos) -> bool {
+    w.nav.as_ref().is_none_or(|n| n.reach(from, p))
+}
+
+#[test]
+fn the_first_store_is_not_sealed_away() {
+    // #1745: the stockpile took the first open ground of its eight candidates whether or not
+    // anyone could walk there; one shut in stone got the whole store.
+    let stores = |sealed: bool| {
+        let (mut w, cid) = meadow(7102, 3);
+        let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+        if sealed {
+            // A room of stone round the first two candidates' side of home, the (3, 3) corner.
+            wall_round(&mut w, home, (2, 2), (6, 6), None);
+        }
+        hf_sim::systems::settlement::step(&mut w);
+        let tiles = orders(&w, |k| {
+            matches!(
+                k,
+                DesignationKind::BuildStructure(StructureKind::Stockpile, _)
+            )
+        });
+        (w, home, tiles)
+    };
+    let (_, home, open) = stores(false);
+    assert!(
+        open.len() >= 6 && open.contains(&TilePos::new(home.x + 3, home.y + 3, home.z)),
+        "on open ground the store begins at the first candidate: {open:?}"
+    );
+    let (w, home, shut) = stores(true);
+    assert!(shut.len() >= 6, "a store is still laid out: {shut:?}");
+    assert!(
+        shut.iter().all(|p| reachable(&w, home, *p)),
+        "every tile of the store can be walked to: {shut:?}"
+    );
+    assert!(
+        shut.iter()
+            .all(|p| !(home.x + 2..=home.x + 6).contains(&p.x)
+                || !(home.y + 2..=home.y + 6).contains(&p.y)),
+        "none of it is in the walled room: {shut:?}"
+    );
+}
+
+#[test]
+fn a_field_is_not_sited_on_ground_nobody_can_reach() {
+    // #1744: the field's seed was the nearest open ground, walled off or not.
+    let field = |sealed: bool| {
+        let (mut w, cid) = meadow(7103, 4);
+        let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+        if sealed {
+            // The nearest ground to the spot a little off home, 4 east and 6 south, is a
+            // walled room of ten tiles: a field's worth, but no one can walk in.
+            wall_round(&mut w, home, (2, 4), (7, 9), None);
+        }
+        for a in w.agents.iter_mut() {
+            a.needs.hunger = 1.0;
+        }
+        w.items.retain(|it| !it.kind.is_food());
+        hf_sim::systems::settlement::step(&mut w);
+        let c = w.communities.iter().find(|c| c.id == cid).unwrap().clone();
+        (w, home, c)
+    };
+    let (_, home, open) = field(false);
+    assert!(open.field_tiles.len() >= 12, "a field on open ground");
+    assert!(
+        open.field_tiles
+            .iter()
+            .any(|p| (home.x + 2..=home.x + 7).contains(&p.x)
+                && (home.y + 4..=home.y + 9).contains(&p.y)),
+        "the open ground's field begins where the walled room is"
+    );
+    let (w, home, shut) = field(true);
+    assert!(
+        shut.field_tiles.len() >= 8,
+        "the search goes on past the room: {} tiles",
+        shut.field_tiles.len()
+    );
+    assert!(
+        shut.field_tiles.iter().all(|p| reachable(&w, home, *p)),
+        "every tile of the field can be walked to"
+    );
+    assert!(
+        shut.field_site.is_some_and(|s| reachable(&w, home, s)),
+        "the site is on ground that can be reached"
+    );
+}
+
+#[test]
+fn a_pocket_too_small_for_a_field_does_not_end_the_search() {
+    // #1744: a seed whose patch came to fewer than eight tiles cleared the field and left the
+    // community fieldless for good, though open meadow lay a few tiles on.
+    let (mut w, cid) = meadow(7103, 4);
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    // A pocket of six open tiles, reachable (a gap in its wall) but too small: the room is
+    // 3 by 2 inside, its door on the north side.
+    wall_round(&mut w, home, (2, 4), (6, 7), Some((4, 4)));
+    for a in w.agents.iter_mut() {
+        a.needs.hunger = 1.0;
+    }
+    w.items.retain(|it| !it.kind.is_food());
+    hf_sim::systems::settlement::step(&mut w);
+    let c = w.communities.iter().find(|c| c.id == cid).unwrap();
+    assert!(
+        c.field_tiles.len() >= 8,
+        "a field is found beyond the little room: {} tiles",
+        c.field_tiles.len()
+    );
+    assert!(c.field_site.is_some());
+    assert!(contiguous(&c.field_tiles), "one field");
+}
+
 #[test]
 fn an_old_saves_plots_are_read_into_the_field() {
     let (mut w, cid) = meadow(7104, 4);

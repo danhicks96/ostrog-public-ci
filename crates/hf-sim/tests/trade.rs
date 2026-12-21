@@ -384,3 +384,113 @@ fn a_trade_shows_on_the_map_and_the_settlements_page() {
         "{page}"
     );
 }
+
+/// A stack of `n` on the ground at `at`, gone off by `rot`.
+fn lay(w: &mut World, kind: ItemKind, n: u32, at: TilePos, rot: f32) {
+    let id = w.create_item(kind, n, ItemPlace::Ground(at), 0.5, "test");
+    w.items.iter_mut().find(|it| it.id == id).unwrap().rot = rot;
+}
+
+#[test]
+fn spoiled_food_is_not_stock_to_price_or_to_carry() {
+    // #1743: sixty units of raw meat at rot 0.6 or 0.95 priced and loaded exactly as fresh.
+    let state = |rot: Option<f32>, at: i32| {
+        let w0 = founded(3643);
+        let mut w = w0;
+        let home = w.communities[0].home;
+        if let Some(r) = rot {
+            lay(&mut w, ItemKind::RawMeat, 60, home.offset(at, 0, 0), r);
+        }
+        let price = trade::price_home(&w, home, 10, ItemKind::RawMeat, Material::AIR);
+        let carry = trade::stock_to_carry(&w, home)
+            .get(&ItemKind::RawMeat)
+            .copied()
+            .unwrap_or(0);
+        (price, carry)
+    };
+    let (empty_price, empty_carry) = state(None, 2);
+    assert_eq!(empty_carry, 0);
+    let (fresh_price, fresh_carry) = state(Some(0.0), 2);
+    assert_eq!(fresh_carry, 60, "fresh meat is stock to carry");
+    assert!(
+        fresh_price < empty_price / 2.0,
+        "fresh meat holds the price down: {fresh_price} against {empty_price}"
+    );
+    for rot in [0.6, 0.95] {
+        let (price, carry) = state(Some(rot), 2);
+        assert_eq!(carry, 0, "meat at rot {rot} is not surplus to carry");
+        assert!(
+            (price - empty_price).abs() < 1e-6,
+            "meat at rot {rot} priced as none: {price} against {empty_price}"
+        );
+    }
+    // Just under the line it is still food.
+    let (_, carry) = state(Some(0.59), 2);
+    assert_eq!(carry, 60);
+    // The distance controls hold for the fresh stack: far from home it counts for nothing.
+    let (far_price, far_carry) = state(Some(0.0), 50);
+    assert_eq!(far_carry, 0);
+    assert!((far_price - empty_price).abs() < 1e-6);
+}
+
+#[test]
+fn rot_is_only_a_matter_for_food() {
+    // The control: what is not food counts whatever its rot reads.
+    let mut w = founded(3644);
+    let home = w.communities[0].home;
+    let bare = trade::price_home(&w, home, 10, ItemKind::Log, Material::OAK);
+    let had = trade::stock_to_carry(&w, home)
+        .get(&ItemKind::Log)
+        .copied()
+        .unwrap_or(0);
+    lay(&mut w, ItemKind::Log, 60, home.offset(2, 0, 0), 0.9);
+    let held = trade::price_home(&w, home, 10, ItemKind::Log, Material::OAK);
+    assert!(
+        held < bare,
+        "logs hold the price down: {held} against {bare}"
+    );
+    assert_eq!(
+        trade::stock_to_carry(&w, home).get(&ItemKind::Log).copied(),
+        Some(had + 60)
+    );
+}
+
+#[test]
+fn a_caravan_does_not_load_spoiled_food() {
+    // #1743, the loading itself: a party never goes out with meat that has gone off.
+    let mut w = founded(3645);
+    let home = w.communities[0].home;
+    let cid = w.communities[0].id;
+    let k = peopled(&w);
+    let site = w.overworld.sites[k].id;
+    lay(&mut w, ItemKind::RawMeat, 40, home.offset(2, 0, 0), 0.9);
+    let trade_meat = Purpose::Trade {
+        site,
+        carry: ItemKind::RawMeat,
+    };
+    assert!(
+        form_caravan(&mut w, cid, trade_meat.clone()).is_none(),
+        "nothing sound to carry, nobody walks out"
+    );
+    assert_eq!(
+        w.items
+            .iter()
+            .filter(|it| it.kind == ItemKind::RawMeat)
+            .map(|it| it.count)
+            .sum::<u32>(),
+        40,
+        "the spoiled meat is left where it lay"
+    );
+    // Fresh meat beside it is what goes.
+    lay(&mut w, ItemKind::RawMeat, 20, home.offset(3, 0, 0), 0.1);
+    let id = form_caravan(&mut w, cid, trade_meat).expect("a caravan forms");
+    let c = w.overworld.caravans.iter().find(|c| c.id == id).unwrap();
+    assert_eq!(c.cargo, vec![(ItemKind::RawMeat, 12)]);
+    let left: u32 = w
+        .items
+        .iter()
+        .filter(|it| it.kind == ItemKind::RawMeat && it.rot >= 0.6)
+        .map(|it| it.count)
+        .sum();
+    assert_eq!(left, 40, "all of the spoiled stack still lies there");
+}

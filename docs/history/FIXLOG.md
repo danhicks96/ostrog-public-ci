@@ -69,6 +69,65 @@
 - Staging repair: `a_newcomer_among_the_left_houses_wonders_at_them` set wear 90 and expected the
   reading; it now wears the path in with the real daily step first. Its assertions are unchanged.
 - Left: the claim that they moved to that side stands on the path alone; who walked it is not known.
+## 2026-12-21 — The first store and the field are sited on ground that can be walked to (#1745, #1744, D219)
+
+- Symptom (#1745): the first stockpile took the first open spot of its eight candidates, so with that
+  corner walled in stone the whole store (seven tiles at seed 7102) was laid out in the room and
+  nobody could haul to it. (#1744): the field took the nearest open ground to a spot a little off
+  home, so the same room got the field, and a seed whose patch came to fewer than eight tiles left
+  the community with no field at all, though open meadow lay a few tiles on.
+- Cause: `settlement::plan_community` chose both seeds by open ground alone and the field's search
+  stopped at its first seed.
+- Fix: both seeds also need to be reachable by the navigation regions from the community's home
+  or from any of its living members (`reachable_from`; a home shut in by a house with no door
+  hung yet, as the `suggestions` fixture has it, does not cut the people off from the ground
+  outside), and the field's search goes on past a patch of fewer than eight tiles. Ground that
+  is open and reachable is chosen as before.
+- Tests (`tests/grown_shapes.rs`): `the_first_store_is_not_sealed_away`,
+  `a_field_is_not_sited_on_ground_nobody_can_reach` and
+  `a_pocket_too_small_for_a_field_does_not_end_the_search` fail on the old code (the store and the
+  field in the walled room, no field at all) and pass now; their open-meadow halves pass on both.
+## 2026-12-21 — Trade counts only sound food as stock (#1743, D220)
+
+- Symptom (#1743, staged at seed 433): an empty stock priced the community's meat at 1.0 and offered
+  nothing to carry; sixty fresh units two tiles from home priced it at 0.169 and offered sixty; the
+  same stack at rot 0.60 or 0.95 gave exactly the fresh result.
+- Cause: `trade::price_home` and `trade::stock_to_carry` counted every stack of the kind within
+  reach whatever its condition, and `society::take_items` loaded such stacks onto a caravan.
+- Fix: `trade::sound` (not food that has gone off, rot 0.6 and over: the midden's line) is applied
+  in the three places; spoiled food counts for nothing. Fresh stock, the distance radii and every
+  kind that is not food are as before.
+- Tests (`tests/trade.rs`): `spoiled_food_is_not_stock_to_price_or_to_carry` and
+  `a_caravan_does_not_load_spoiled_food` fail on the old code and pass now;
+  `rot_is_only_a_matter_for_food` and the fresh and distance halves pass on both.
+## 2026-12-21 — A feeling is caught only by one who has a line to the person feeling it (#1742, D221)
+
+- Symptom (#1742, staged at seed 4317): two awake settlers of one community five tiles apart; the
+  recipient took 0.21 fear of the same named person as the source (0.18 shame in a separate arm),
+  and the same when sealed in stone with no path or line of sight. Seven tiles, asleep and another
+  level gave zero.
+- Cause: `feel::contagion` copied the feeling and whom it concerned on distance, level, community
+  and opinion alone, with no cue that anything could be seen.
+- Fix: a clear line (`line_of_sight`) between the two is required too. The sound-driven reaction,
+  the witnessing of events and disease are separate and unchanged.
+- Tests (`tests/feelings.rs`): `a_feeling_is_not_caught_through_stone_with_no_way_to_see` (fear and
+  shame; open, doorway and sealed) fails on the old code (0.20 fear through stone) and passes now;
+  the open and doorway arms pass on both.
+## 2026-12-21 — A pilgrim prays only at a place that stands, awake and within reach (#1735, D222)
+
+- Symptom (#1735, staged at seed 4208): the real pilgrimage step eased a staged pilgrim near a
+  standing shrine, near a shrine recorded as burned, with no destination at all, asleep, and
+  separated from it by a sealed granite ring: each had grief and fear cut (0.80 to 0.48, 0.50 to
+  0.30), a Prayed thought and a surer belief in signs.
+- Cause: `pilgrimage::arrive` credited the prayer on distance alone (within three tiles of where
+  the pilgrim had been headed).
+- Fix: the place must still be the community's goal (shrine, else relic) within three tiles of
+  where they were headed, the pilgrim awake, and the place reachable by the navigation regions.
+  A sleeper keeps their place on the road; the other two give it up unprayed.
+- Tests (`tests/relics.rs`): `a_pilgrim_asleep_at_the_shrine_is_not_eased`,
+  `a_pilgrim_walled_off_from_the_shrine_is_not_eased` and
+  `a_pilgrim_come_to_a_fallen_shrine_finds_nothing_to_pray_at` each fail on the old code and pass
+  now; `a_pilgrim_at_a_standing_shrine_prays_and_is_eased` (the open control) passes on both.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
