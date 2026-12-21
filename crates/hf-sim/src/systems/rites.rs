@@ -278,12 +278,13 @@ pub(crate) fn hold_rite(
             a.thoughts.add(ThoughtKind::RiteBroken, tick, Some(ev));
         }
     }
-    outcome(w, dead, by, &living, at, in_absence, ev)
+    outcome(w, dead, by, &living, at, in_absence, ev, rite)
 }
 
 /// #338: a rite does not simply happen. Who gathers, whether the one who leads it keeps the
 /// rite and holds the old ways, and the weather weigh whether it is fitting, plain, or marred;
 /// a marred rite leaves the dead unrested for all that, on record.
+#[allow(clippy::too_many_arguments)]
 fn outcome(
     w: &mut World,
     dead: AgentId,
@@ -292,6 +293,7 @@ fn outcome(
     at: TilePos,
     in_absence: bool,
     ev: crate::ids::EventId,
+    rite: Rite,
 ) -> RiteResult {
     use rand::Rng;
     let tick = w.meta.tick;
@@ -305,10 +307,17 @@ fn outcome(
         .collect();
     let m = mourners.len().min(6) as f32;
     let lean = w.agents[by].beliefs.lean(Topic::Burial).max(0.0);
-    let wet = matches!(
-        w.weather.sky,
-        crate::systems::weather::Sky::Rain | crate::systems::weather::Sky::Snow
-    );
+    // Only a pyre in the open can be put out (#1795): a burial, an exposure or a hall rite has
+    // no fire for the weather to quench, and a pyre under a roof or rock is sheltered from it.
+    // A storm is as wet as rain.
+    let wet = rite == Rite::Burn
+        && !crate::building::roofed(w, at)
+        && matches!(
+            w.weather.sky,
+            crate::systems::weather::Sky::Rain
+                | crate::systems::weather::Sky::Snow
+                | crate::systems::weather::Sky::Storm
+        );
     let p_fit = 0.2 + 0.06 * m + 0.25 * lean;
     let p_mar = 0.06
         + if wet { 0.06 } else { 0.0 }

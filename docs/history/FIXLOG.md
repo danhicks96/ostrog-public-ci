@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-21 — The weather puts out only a pyre in the open (#1795, D247)
+
+- Symptom (#1795, seed 4207, the roll fixed between the unpenalised and the penalised chance):
+  an outdoor pyre was marred in rain but fitting in a storm and in fog; a roofed burial in snow,
+  a hall rite in drizzle and a burial under rock in rain were all marred "the rain put out the
+  fire" and left the dead unrested.
+- Cause: `rites::outcome` knew neither the rite nor any cover; its wet test matched only rain and
+  snow.
+- Fix: the weather counts only against `Rite::Burn` held where nothing roofs it, and a storm now
+  counts with rain and snow. Other rites and a pyre under a roof or rock take no weather penalty.
+- Guard tests (`funeral_weather.rs`): `a_pyre_in_the_open_is_put_out_by_rain_snow_and_a_storm`,
+  `a_pyre_under_rock_is_sheltered_from_the_rain` and
+  `a_burial_a_hall_rite_or_an_exposure_has_no_fire_for_the_rain_to_put_out` fail on the old
+  outcome; `a_pyre_in_clear_weather_or_fog_is_not_marred_by_it` is a control and passes on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
