@@ -84,6 +84,55 @@
   code), `a_starvation_taught_nothing_to_someone_outside_the_community_or_by_another_cause`
   (control, passes on both).
 - Left: the lesson reaching others only through talk later; no change to its strength.
+## 2026-12-21 — A bare ruin is not read as burned from how it ended (#1704, D212)
+
+- Symptom (from review of #1704): a settler at a ruin with no solid tiles, items or scorch near it
+  reported "the burned timbers" when the site's hidden history said it ended in a fire, and the
+  young left when it said famine; 49 scorched tiles beside a famine site changed nothing.
+- Cause: the first-hand guess in `lore::step` chose Fire from `Claim::truth(why)`, the record of
+  how the place ended, and cited timbers nobody could see.
+- Fix: the fire reading rests on what is there: three or more scorched tiles (`World::scorched`)
+  within six tiles of the centre, on its level or the floor below, read as "the scorched ground
+  there". The hidden history no longer feeds the guess; the order (fear, graves, scorch, young
+  left) and tales told by others are as before.
+- Guard tests (`lore.rs`): `a_bare_ruin_is_not_read_as_burned_from_how_it_ended` (a place that
+  ended in fire and one that ended in famine, both bare, give the same guess),
+  `scorched_ground_is_what_a_settler_reads_a_fire_from_and_it_may_be_wrong` (scorch beside a
+  famine site reads as fire; two scorched tiles do not); both fail on the old code.
+- Left: scorch does not age (#1681), so an old campfire's marks can be read as a fire; history
+  generation leaves no scorch at the sites it ends by fire.
+## 2026-12-21 — A hungry settlement culls a goat it can reach, and its own (#1678, D214)
+
+- Symptom: a food-short settlement picked the first kept goat without checking it could be
+  reached, so a goat sealed behind rock held the only order through every later planning call;
+  and one kept-animal hunt anywhere in the valley stopped every other food-short settlement
+  from asking for its own cull, so planning order decided who got meat.
+- Cause: `livestock::plan` took `kept[0]` outright, and counted any open hunt of any kept
+  animal as "already culling".
+- Fix: the open-hunt test counts only a hunt of this community's own herd, and the target is
+  the first goat of the herd that the home's navigation region reaches; none reachable, no
+  order. No shortage still posts nothing, and a reachable herd still gives its first goat.
+- Guard tests (`livestock.rs`): `the_cull_skips_a_goat_sealed_off_and_takes_one_that_can_be_reached`,
+  `no_cull_is_ordered_when_no_goat_can_be_reached` and
+  `each_hungry_settlement_orders_a_cull_whichever_is_planned_first` fail on the old planner;
+  `a_reachable_herd_gives_its_first_goat_and_no_shortage_gives_none` passes on both.
+- Left: age and breeding-value preferences, an order already posted on a goat later cut off, and
+  the taming order's own valley-wide open-order test.
+## 2026-12-21 — A snare is laid against the band that raided this settlement, and no other (#1702, D215)
+
+- Symptom: any settlement's raid in the last ten days made the snare planner of every settlement
+  lay a snare toward the first band in the world list, which could be a guest band, welcomed and
+  leaving in peace, that nobody had sighted.
+- Cause: `traps::spot` read all communities' hardships, then took `bands.first()`.
+- Fix: only the hardships of the community whose home it is planning for; the band must be one
+  the hardship names (the raiders' home place), sighted, not welcomed and not leaving, nearest
+  first and then lowest id, so the list order cannot change the answer. With none, the defensive
+  order is not made; the hunting order is as before.
+- Guard tests (`traps.rs`): `a_snare_order_toward_the_raiders_needs_this_settlements_own_raid`,
+  `the_raiders_are_the_ones_snared_for_whichever_way_the_bands_are_listed` and
+  `no_order_is_made_for_a_band_that_is_unknown_welcomed_leaving_or_gone` fail on the old planner.
+- Left: the snare's trigger still catches a welcomed guest standing on it (`traps::step`
+  checks band membership, not welcome); that is the capture-policy question the issue keeps apart.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
