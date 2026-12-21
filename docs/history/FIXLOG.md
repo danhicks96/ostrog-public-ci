@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
+
+- Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
+  marker was placed in the water; with the body in deep water and a shallow ring round it, in the ring
+  rather than on the dry bank two tiles off; with the body in an unroofed doorway, in the doorway. A
+  dry body, and a roofed one (the marker moves), behaved as they should.
+- Cause: `accounts::buried` took the nearest walkable tile with no roof, structure or grave, and
+  walkable includes shallow water and a door.
+- Fix: the tile must also not be water (nor stand on water) and must carry no door; with nothing
+  fit within two tiles no grave is made.
+- Tests (`tests/accounts.rs`): `a_body_in_shallow_water_is_buried_on_the_dry_bank`,
+  `a_body_in_deep_water_is_buried_on_the_bank_beyond_the_shallows`,
+  `a_body_in_a_doorway_is_buried_beside_it` and
+  `no_grave_is_made_in_the_water_when_there_is_no_dry_ground_in_range` fail on the old code and pass
+  now; `a_grave_is_dug_where_the_body_lies_on_dry_ground_and_not_under_a_roof` passes on both.
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.
