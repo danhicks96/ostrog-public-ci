@@ -38,6 +38,20 @@ pub fn observe(w: &mut World) {
             // Food guests were told they could take is no hardship (#213): a hospitable
             // village broke up over its own hospitality.
             EventKind::Raided { open: true, .. } => None,
+            // What a night's raid took, against what the valley held (D184): a berry from the
+            // stores is no hardship. A raid of something that is not food (a treasure carried
+            // off) always is, and so is one by a band the world no longer holds.
+            EventKind::Raided { band, what, .. }
+                if crate::items::FOODS
+                    .iter()
+                    .any(|k| k.label() == what.as_str())
+                    && w.bands
+                        .iter()
+                        .find(|b| b.id == *band)
+                        .is_some_and(|b| !crate::threat::raid_weighs(w, b.taken)) =>
+            {
+                None
+            }
             EventKind::Raided { band, .. } => {
                 e.at.and_then(|p| nearest_community(w, p, 60)).map(|c| {
                     (
@@ -261,6 +275,14 @@ pub fn consider(w: &mut World, cid: CommunityId) {
     // the 500-person profile, a valley with no realm known, the whole mixed party walked out.)
     if to.is_none() && !w.overworld.sites.iter().any(|s| s.known_by.contains(&cid)) {
         return;
+    }
+    // Nor with nowhere to settle there: a realm with no free land in reach takes nobody, and a
+    // party walking out to "the world beyond" was bound for no place at all.
+    if to.is_none() {
+        let species = w.agents[lead].people;
+        if !crate::realm::live::settle_spot_free(w, species) {
+            return;
+        }
     }
     // The proposal answers the hardships it names (#208): the next one needs new ones. Before
     // this the same three raids drove three proposals twenty days apart, each tearing a party
@@ -507,12 +529,11 @@ pub fn consider(w: &mut World, cid: CommunityId) {
             // them actually arrives (#1322: the realm should hold who arrived, not who set
             // out). The site is named and spotted now so the departure line can say where.
             let species = w.agents[lead].people;
-            let reserved = crate::realm::live::reserve_settle_from_valley(w, species);
-            let name = reserved
-                .as_ref()
-                .map(|s| s.1.clone())
-                .unwrap_or_else(|| "the world beyond".into());
-            let pending = reserved.map(|s| s.0);
+            let Some((pending, name)) = crate::realm::live::reserve_settle_from_valley(w, species)
+            else {
+                return;
+            };
+            let pending = Some(pending);
             // Only a community that went as one "left the region" (#210): a party of seven
             // leaving forty-one does not make the forty-one's ending a departure.
             if stay_grown <= 1 {

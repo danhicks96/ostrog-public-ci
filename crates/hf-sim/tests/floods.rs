@@ -335,6 +335,28 @@ fn a_creek_runs_dry_in_a_long_dry_spell_and_comes_back_after_rain() {
     assert_eq!(said, ["dry", "again"]);
 }
 
+/// One person standing awake in the open at `at` for `day_hours` hours, so they see what the
+/// water does within sight of them.
+fn look_on(w: &mut World, at: TilePos, day_hours: u32) {
+    w.meta.autoplan = false;
+    // Their camp is where they stand, so they have no reason to walk off to the valley's
+    // usual founding ground.
+    w.meta.founding_site = at;
+    let ids = w.found_party(1);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    w.agents[i].pos = at;
+    w.agents[i].from = at;
+    w.agents[i].path.clear();
+    // Fed, watered and rested, so nothing takes them from the spot.
+    w.agents[i].needs.hunger = 1.0;
+    w.agents[i].needs.thirst = 1.0;
+    w.agents[i].needs.rest = 1.0;
+    w.agents[i].activity = hf_sim::mind::Activity::Loitering {
+        ticks_left: day_hours * TICKS_PER_HOUR as u32,
+    };
+    w.rebuild_caches();
+}
+
 #[test]
 fn people_keep_homes_and_fields_off_ground_they_have_seen_flooded() {
     let mut w = valley(3936);
@@ -342,6 +364,8 @@ fn people_keep_homes_and_fields_off_ground_they_have_seen_flooded() {
     let far = TilePos::new(45, 50, 2);
     let none = std::collections::BTreeSet::new();
     assert!(hf_sim::grounds::open_ground(&w, bank, &none, true));
+    // Someone is by the stream, in sight of the bank, while the storm breaks over it.
+    look_on(&mut w, TilePos::new(30, 20, 2), 20);
     weather(&mut w, Sky::Storm, 20.0);
     hours(&mut w, 8);
     assert!(w.grid.get(bank).is_water(), "the storm flooded the bank");
@@ -357,6 +381,82 @@ fn people_keep_homes_and_fields_off_ground_they_have_seen_flooded() {
     assert!(
         plan.floor.iter().all(|p| !w.waters.flooded_once(p.x, p.y)),
         "the new house stands above the high-water line"
+    );
+}
+
+#[test]
+fn a_flood_nobody_saw_leaves_nothing_on_the_high_water_line() {
+    // #1711: the same storm and the same drain as above, with nobody in the valley to watch it.
+    // A party that comes later is shown no line it never saw: the bank is open ground and a
+    // house goes where it would have.
+    let bank = TilePos::new(30, 28, 2);
+    let far = TilePos::new(45, 50, 2);
+    let none = std::collections::BTreeSet::new();
+    let storm_then_drain = |w: &mut World| {
+        weather(w, Sky::Storm, 20.0);
+        hours(w, 8);
+        assert!(w.grid.get(bank).is_water(), "the storm flooded the bank");
+        weather(w, Sky::Clear, 20.0);
+        hours(w, 72);
+        assert!(!w.grid.get(bank).is_water(), "and it drained");
+    };
+    // Control: the same hours with no storm.
+    let mut calm = valley(3936);
+    weather(&mut calm, Sky::Clear, 20.0);
+    hours(&mut calm, 80);
+    let plan = hf_sim::houses::new_house(&calm, bank, far, 3, 1).expect("a house somewhere");
+
+    let mut empty = valley(3936);
+    storm_then_drain(&mut empty);
+    assert!(
+        empty.waters.high_water.is_empty(),
+        "nobody was there: {} columns on the line",
+        empty.waters.high_water.len()
+    );
+    assert!(!empty.waters.flooded_once(bank.x, bank.y));
+    assert!(hf_sim::grounds::open_ground(&empty, bank, &none, true));
+    let after = hf_sim::houses::new_house(&empty, bank, far, 3, 1).expect("a house somewhere");
+    assert_eq!(after.floor, plan.floor, "a house goes where it would have");
+}
+
+#[test]
+fn water_still_standing_when_someone_comes_by_goes_on_the_line() {
+    // #1711: a flood that nobody saw rise is seen if it is still there when a person is in
+    // sight of it: they have seen it flooded, and the line takes it from that hour.
+    let mut w = valley(3936);
+    let bank = TilePos::new(30, 28, 2);
+    weather(&mut w, Sky::Storm, 20.0);
+    hours(&mut w, 8);
+    assert!(w.grid.get(bank).is_water(), "the storm flooded the bank");
+    assert!(
+        w.waters.high_water.is_empty(),
+        "nobody has seen it yet: {} columns on the line",
+        w.waters.high_water.len()
+    );
+    look_on(&mut w, TilePos::new(30, 20, 2), 20);
+    hours(&mut w, 2);
+    assert!(
+        w.waters.flooded_once(bank.x, bank.y),
+        "someone came by and saw the bank under water"
+    );
+}
+
+#[test]
+fn a_flood_out_of_sight_of_the_one_person_there_is_does_not_go_on_the_line() {
+    // #1711: seeing is by sight: someone twenty-odd tiles from the water, with the whole of it
+    // out of their reach to see, has not seen it flooded.
+    let mut w = valley(3936);
+    let bank = TilePos::new(30, 28, 2);
+    weather(&mut w, Sky::Storm, 20.0);
+    hours(&mut w, 8);
+    assert!(w.grid.get(bank).is_water(), "the storm flooded the bank");
+    look_on(&mut w, TilePos::new(45, 6, 2), 20);
+    hours(&mut w, 1);
+    assert!(w.grid.get(bank).is_water(), "the water is still standing");
+    assert!(
+        w.waters.high_water.is_empty(),
+        "nobody in sight of it: {} columns on the line",
+        w.waters.high_water.len()
     );
 }
 

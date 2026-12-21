@@ -272,3 +272,200 @@ fn deaths_of_old_age_raise_no_tension() {
         w.storyteller.tension
     );
 }
+
+/// A band camped nowhere, with nobody left in it, leaving: the next band step takes it off the
+/// books and says so.
+fn leaving_band(w: &mut World, id: u32, taken: u32, lost: u32) {
+    use hf_sim::threat::{Band, BandState};
+    let tick = w.meta.tick;
+    w.bands.push(Band {
+        id,
+        site: w.overworld.sites[0].id,
+        site_name: "Tollmoor".into(),
+        members: Vec::new(),
+        size: 3,
+        camp: TilePos::new(8, 8, 2),
+        state: BandState::Leaving,
+        formed: tick,
+        want: 18,
+        taken,
+        lost,
+        sighted: true,
+        welcomed: false,
+        pursuits: Vec::new(),
+        raiders: Vec::new(),
+        envoys: Vec::new(),
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: Vec::new(),
+        heard: Vec::new(),
+        host: false,
+        captives: Vec::new(),
+    });
+}
+
+/// Step until the band has left, and say at which tick it was told.
+fn until_left(w: &mut World, band: u32) -> u64 {
+    for _ in 0..hf_sim::threat::BAND_STEP * 2 {
+        w.step();
+        if let Some(e) = w.last_events.iter().find(
+            |e| matches!(e.kind, hf_sim::events::EventKind::BandLeft { band: b, .. } if b == band),
+        ) {
+            return e.tick;
+        }
+    }
+    panic!("band {band} never left");
+}
+
+/// OST-123 (#40): the end of a crisis is noted. A band that leaves having taken six portions
+/// sets `last_crisis_end` to that tick; one that leaves having taken nothing and lost nobody
+/// leaves it where it was; one that left with members lost sets it again.
+#[test]
+fn a_crisis_end_is_recorded() {
+    let (mut w, _, _, _) = valley(1117, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    assert_eq!(w.storyteller.last_crisis_end, 0);
+
+    leaving_band(&mut w, 41, 6, 0);
+    let left = until_left(&mut w, 41);
+    assert_eq!(
+        w.storyteller.last_crisis_end, left,
+        "a band that took six portions ends a crisis the tick it leaves"
+    );
+
+    w.meta.tick = 5 * TICKS_PER_DAY;
+    leaving_band(&mut w, 42, 0, 0);
+    until_left(&mut w, 42);
+    assert_eq!(
+        w.storyteller.last_crisis_end, left,
+        "a band that took nothing and lost nobody moves nothing"
+    );
+
+    w.meta.tick = 7 * TICKS_PER_DAY;
+    leaving_band(&mut w, 43, 0, 2);
+    let later = until_left(&mut w, 43);
+    assert!(later > left);
+    assert_eq!(
+        w.storyteller.last_crisis_end, later,
+        "a band that lost members to the valley's defence ends one too"
+    );
+}
+
+/// D184: a band that left with one berry ended no crisis (and two portions are under the floor
+/// too); six portions end one, as `a_crisis_end_is_recorded` has it. With the valley's stores
+/// swollen to a thousand portions, six are under one part in twenty and end none either.
+#[test]
+fn a_band_that_took_next_to_nothing_ends_no_crisis() {
+    let (mut w, _, home, _) = valley(1117, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    for (id, taken) in [(51u32, 1u32), (52, 2)] {
+        leaving_band(&mut w, id, taken, 0);
+        until_left(&mut w, id);
+        assert_eq!(
+            w.storyteller.last_crisis_end, 0,
+            "a band that took {taken} ended a crisis"
+        );
+        w.meta.tick += TICKS_PER_DAY;
+    }
+    w.drop_item(hf_sim::items::ItemKind::Meal, 1000, home);
+    leaving_band(&mut w, 53, 6, 0);
+    until_left(&mut w, 53);
+    assert_eq!(
+        w.storyteller.last_crisis_end, 0,
+        "six portions out of a thousand ended a crisis"
+    );
+}
+
+/// OST-123 (#40): a band that was let eat and lost nobody came as guests and ends no crisis,
+/// though it took portions; a siege ending does, whether the host went home sated or gave it up.
+#[test]
+fn guests_end_no_crisis_but_a_siege_over_does() {
+    use hf_sim::siege::Ending;
+    let (mut w, _, _, _) = valley(1118, 6);
+    w.meta.tick = 3 * TICKS_PER_DAY;
+    leaving_band(&mut w, 51, 6, 0);
+    w.bands.last_mut().unwrap().welcomed = true;
+    until_left(&mut w, 51);
+    assert_eq!(
+        w.storyteller.last_crisis_end, 0,
+        "a welcomed band that took portions and lost nobody moves nothing"
+    );
+
+    for (id, day, why) in [
+        (52u32, 5u64, Ending::Sated),
+        (53, 7, Ending::DrivenOff),
+        (54, 9, Ending::WallHeld),
+        (55, 11, Ending::Tired),
+    ] {
+        w.meta.tick = day * TICKS_PER_DAY;
+        leaving_band(&mut w, id, 0, 0);
+        let k = w.bands.iter().position(|b| b.id == id).unwrap();
+        let ended = w.meta.tick;
+        hf_sim::siege::ended(&mut w, k, ended - 2 * TICKS_PER_DAY, why);
+        w.bands.remove(k);
+        w.step();
+        assert_eq!(
+            w.storyteller.last_crisis_end, ended,
+            "a siege ending {why:?} ends a crisis"
+        );
+    }
+}
+
+/// OST-113 (#30, D205): the same twenty people under each deity for forty daily reads. Hask holds
+/// more threat points than Aun; Mirre's daily gains differ from one day to the next while Aun's
+/// are the same each day; each stays within its cap every day.
+#[test]
+fn points_accrue_by_deity() {
+    use hf_sim::engine::Engine;
+    use hf_sim::storyteller::{accrual, POINTS_PER_GROWN};
+    let run = |engine: Engine| -> Vec<f32> {
+        let (mut w, _, _, day) = valley(5113, 20);
+        w.meta.engine = engine;
+        let mut held = Vec::new();
+        for d in 0..40 {
+            read_on(&mut w, day + d);
+            assert_eq!(w.storyteller.grown, 20);
+            let (_, cap) = accrual(engine, w.meta.seed, day + d, 20);
+            assert!(
+                w.storyteller.points <= cap + 1e-3,
+                "{engine}: {} over its cap {cap} on day {d}",
+                w.storyteller.points
+            );
+            held.push(w.storyteller.points);
+        }
+        held
+    };
+    let (aun, hask, mirre) = (
+        run(Engine::Steady),
+        run(Engine::Relentless),
+        run(Engine::Whimsical),
+    );
+    assert!(
+        hask[39] > aun[39],
+        "Hask {} against Aun {} after forty days",
+        hask[39],
+        aun[39]
+    );
+    assert!(mirre[39] > 0.0);
+    // The gains of the days before any cap bites: Aun's are one amount, Mirre's are not.
+    let gains = |v: &[f32]| -> Vec<f32> {
+        (0..6)
+            .map(|d| v[d] - if d == 0 { 0.0 } else { v[d - 1] })
+            .collect()
+    };
+    let sd = |g: &[f32]| {
+        let m = g.iter().sum::<f32>() / g.len() as f32;
+        (g.iter().map(|x| (x - m).powi(2)).sum::<f32>() / g.len() as f32).sqrt()
+    };
+    let (ga, gm) = (gains(&aun), gains(&mirre));
+    assert!(sd(&ga) < 1e-3, "Aun gives the same each day: {ga:?}");
+    assert!((ga[0] - POINTS_PER_GROWN * 20.0).abs() < 1e-3, "{ga:?}");
+    assert!(sd(&gm) > 0.1, "Mirre's days differ: {gm:?}");
+    // Nobody grown, nothing given.
+    let (mut w, _, _, day) = valley(5114, 0);
+    w.meta.engine = Engine::Relentless;
+    read_on(&mut w, day);
+    assert_eq!(w.storyteller.points, 0.0);
+}

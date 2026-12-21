@@ -1750,7 +1750,7 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
     if me.dist(camp) > 5 {
         return Some(Goal::Wander(camp));
     }
-    if Calendar::rest_time(w.meta.tick, a.species_def().nocturnal()) || needs_rest {
+    if a.rest_time_at(w.meta.tick) || needs_rest {
         return Some(Goal::SleepHere);
     }
     if r.gen_bool(0.4) {
@@ -1814,37 +1814,48 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
             consider(1.6 * hostile, Goal::Confront(x.id, x.pos));
         } else if b.taken > 0 && !b.welcomed && a.beliefs.lean(Topic::Violence) > 0.15 {
             // They have taken from us: someone who believes force settles it goes after one
-            // they themselves know of — in sight now, or where they remember them being; the
-            // band-level `sighted` flag is anyone's glance, not theirs, and the true position
-            // is nobody's knowledge (#173; FIXLOG 2026-10-28 fix-173-pursuit-sight).
-            if let Some((id, at)) = b
-                .members
-                .iter()
-                .filter_map(|m| {
-                    let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
-                    let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
-                        x.pos
-                    } else {
-                        a.knowledge.get(Known::Agent(*m))?.pos
-                    };
-                    (at.dist(me) <= 40).then_some((x.id, at))
-                })
-                .min_by_key(|(_, at)| at.dist(me))
-            {
+            // they themselves know of (see `known_band_member`).
+            if let Some((id, at)) = known_band_member(w, a, me, b, 40) {
                 consider(0.9 * hostile, Goal::Confront(id, at));
             }
         }
-        if !b.welcomed
-            && !b.envoys.contains(&a.id)
-            && a.beliefs.lean(Topic::Strangers) < -0.1
-            && me.dist(b.camp) <= 45
-        {
-            // "Strangers are welcome" and "in hunger you share" are the negative stances.
-            let kind =
-                a.beliefs.weight(Topic::Strangers, -1.0) * a.beliefs.weight(Topic::Hunger, -1.0);
-            consider(0.75 * kind, Goal::Welcome(b.id, b.camp));
+        // Going out to the strangers takes knowing where they are: a member in sight now or
+        // remembered, as with confronting. The band's `sighted` flag is anyone's glance, so a
+        // person who has seen none of them has nothing to walk out to.
+        if !b.welcomed && !b.envoys.contains(&a.id) && a.beliefs.lean(Topic::Strangers) < -0.1 {
+            if let Some((_, at)) = known_band_member(w, a, me, b, 45) {
+                // "Strangers are welcome" and "in hunger you share" are the negative stances.
+                let kind = a.beliefs.weight(Topic::Strangers, -1.0)
+                    * a.beliefs.weight(Topic::Hunger, -1.0);
+                consider(0.75 * kind, Goal::Welcome(b.id, at));
+            }
         }
     }
+}
+
+/// The nearest member of band `b` that `a` themselves know of within `reach` tiles: one in sight
+/// now, or where they remember them being. The band-level `sighted` flag is anyone's glance, not
+/// theirs, and a member's true position is nobody's knowledge (#173; FIXLOG 2026-10-28
+/// fix-173-pursuit-sight).
+fn known_band_member(
+    w: &World,
+    a: &crate::agents::Agent,
+    me: TilePos,
+    b: &crate::threat::Band,
+    reach: i32,
+) -> Option<(AgentId, TilePos)> {
+    b.members
+        .iter()
+        .filter_map(|m| {
+            let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
+            let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
+                x.pos
+            } else {
+                a.knowledge.get(Known::Agent(*m))?.pos
+            };
+            (at.dist(me) <= reach).then_some((x.id, at))
+        })
+        .min_by_key(|(_, at)| at.dist(me))
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
@@ -2053,9 +2064,10 @@ fn leave_work(w: &mut World, i: usize) {
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
         let here = w.agents[i].pos;
+        let tick = w.meta.tick;
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(me) && !it.kind.is_food() {
-                it.place = ItemPlace::Ground(here);
+                crate::legend::lay_down(it, here, tick);
             }
         }
         w.reservations.release_all(me);
@@ -2232,12 +2244,11 @@ pub(crate) fn nearby_cover(w: &World, a: &crate::agents::Agent) -> Option<TilePo
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
     let now = w.meta.tick;
-    let nocturnal = a.species_def().nocturnal();
-    let night = Calendar::rest_time(now, nocturnal);
+    let night = a.rest_time_at(now);
     // A child's stores are their parents' to see to.
     let short = !a.is_child(now) && days.is_some_and(|d| d < SECURE_DAYS);
     // Night is near: from two hours before their rest time until it ends.
-    let dusk = night || Calendar::rest_time(now + 2 * TICKS_PER_HOUR, nocturnal);
+    let dusk = night || a.rest_time_at(now + 2 * TICKS_PER_HOUR);
     let knows_bed = a
         .knowledge
         .iter_kind(|k| matches!(k, Known::Structure(_)))
@@ -2628,10 +2639,10 @@ fn choose(
     let hunger_p = 1.0 - a.needs.hunger;
     let rest_p = 1.0 - a.needs.rest;
     let social_p = 1.0 - a.needs.social;
-    let night = Calendar::rest_time(w.meta.tick, a.species_def().nocturnal());
+    let night = a.rest_time_at(now);
     // Named for the night watch (OST-539): they stay up beside the stores unless worn out.
     if let Some(at) = crate::threat::watch_post(w, a, now) {
-        if a.needs.rest >= 0.15 && a.needs.thirst > 0.3 && nav.reach(me, at) {
+        if crate::threat::able_to_watch(a) && nav.reach(me, at) {
             return Some(Goal::Watch(at));
         }
     }
@@ -2670,8 +2681,36 @@ fn choose(
     // turns an unreachable target into a short loiter, and the same choice comes back after
     // it, so a goal that skipped the check could hold someone in place for days. Some goals
     // check for themselves (eating does); this is where every goal passes, so none can miss it.
+    //
+    // Work is enumerated in designation order. Pass its context along without a second linear
+    // lookup per candidate or a change to the logged goal.
+    let job = std::cell::Cell::<Option<&crate::work::Designation>>::new(None);
     let unreachable = |g: &Goal| -> Option<&'static str> {
         match g {
+            Goal::Work(_) => {
+                // An order on ground to be worked from beside it (a face of rock, a tree, a
+                // patch to dig) is a choice only if somewhere to stand there can be reached,
+                // as the planner will ask; a face buried in the rock has none, and the order
+                // would be taken up and failed again and again.
+                use crate::work::DesignationKind as K;
+                let d = job.get()?;
+                let beside = matches!(
+                    d.kind,
+                    K::Chop
+                        | K::Mine
+                        | K::Harvest
+                        | K::DigEarth
+                        | K::DigChannel
+                        | K::Engrave
+                        | K::ClearRoof
+                        | K::Uproot
+                );
+                if beside && crate::work::planner::stand_tile(w, me, d.pos).is_none() {
+                    Some("no way there they know of")
+                } else {
+                    None
+                }
+            }
             Goal::Search(_, t)
             | Goal::EatItem(_, t)
             | Goal::Forage(t)
@@ -2729,11 +2768,24 @@ fn choose(
             f.of(F::Shame),
         ]
     };
+    // What the mourner can know of another's grief, not what that person feels (they cannot
+    // read it): they think well of them, or saw or were told of the death of someone they
+    // both lost (`accounts::knows_fellow_mourner`).
+    let shares_grief = |o: crate::ids::AgentId| {
+        a.opinion_of(o) > 0.6 || crate::accounts::knows_fellow_mourner(w, a, o)
+    };
     let lean = |g: &Goal| -> f32 {
         let [fear, grief, anger, joy, awe, shame] = feels;
         let m = match g {
             Goal::Flee { .. } => 1.0 + 0.4 * fear,
             Goal::Confront { .. } | Goal::Avenge { .. } => 1.0 + 0.4 * anger - 0.3 * fear,
+            // OST-251: grief is shared. A mourner is drawn to one they know lost the same dead
+            // (they saw or were told of the death, and the other was the dead's kin), or whom
+            // they think well of (opinion over 0.6), where grief otherwise quietens every talk
+            // alike. That one arm may reach 1.6 (docs/design-feelings.md section 5).
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => {
+                1.0 + 0.3 * joy + 0.6 * grief - 0.3 * shame
+            }
             Goal::Talk { .. } => 1.0 + 0.3 * joy - 0.3 * grief - 0.3 * shame,
             Goal::SleepBed { .. } | Goal::Warm { .. } => 1.0 + 0.2 * grief + 0.1 * fear,
             Goal::StudyThin { .. } | Goal::Study { .. } => 1.0 + 0.4 * awe - 0.2 * fear,
@@ -2741,7 +2793,11 @@ fn choose(
             Goal::Work { .. } | Goal::Chore { .. } => 1.0 - 0.15 * grief - 0.15 * shame,
             _ => 1.0,
         };
-        let m = m.clamp(0.7, 1.4);
+        let top = match g {
+            Goal::Talk(o, _) if grief > 0.0 && shares_grief(*o) => 1.6,
+            _ => 1.4,
+        };
+        let m = m.clamp(0.7, top);
         // OST-252: anger at the very person keeps one from seeking them out, below the band
         // above. A quarrel's anger (0.4 by temperament, so 0.2 to 0.6) starts at the floor,
         // 0.3; as it fades the lean lets go, and they come round within about a day.
@@ -2807,9 +2863,6 @@ fn choose(
     } else {
         a.work_weight()
     };
-    // Work is enumerated in designation order. Pass its context along without
-    // a second linear lookup per candidate or a change to the logged goal.
-    let job = std::cell::Cell::<Option<&crate::work::Designation>>::new(None);
     let expressed = a.current_dispositions().unwrap_or_default();
     let temperament = |g: &Goal| -> f32 {
         match g {
@@ -3336,6 +3389,11 @@ fn choose(
     // Fire: whoever sees it decides what to do by what they know and what they believe.
     // Nobody is sent; taking it up is their own undertaking (design-organic.md section 3).
     let owns_something = w.designations.iter().any(|x| {
+        // A pending change of clothes should not stand in the way of
+        // putting out a fire or helping someone.
+        if matches!(x.kind, DesignationKind::TakeUp(_)) {
+            return false;
+        }
         !x.done && x.owner == Some(a.id) && !(w.policy.projects && crate::initiative::is_project(x))
     });
     {
@@ -4176,8 +4234,42 @@ fn choose(
         && hunger_p < 0.4
         && !thirsty
         && (roofless || a.needs.warmth < 0.5 || short);
+    // Changing one's own clothes is also open to children and on rest days.
+    // The order grants neither a claim on the set nor knowledge of a new location.
+    // A lone person cannot get company. That can hold back a shift at
+    // work, but should not keep them in rags after eating and drinking.
+    if a.clothes_wear <= 0.25 && !night && !thirsty && rest_p < 0.75 && hunger_p < 0.55 {
+        for d in &w.designations {
+            let DesignationKind::TakeUp(id) = d.kind else {
+                continue;
+            };
+            if d.done
+                || d.owner != Some(a.id)
+                || d.community != a.community
+                || a.work_cooldowns.get(&d.id.0).is_some_and(|u| *u > now)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Item(id), a.id)
+                || !w
+                    .reservations
+                    .is_free_for(crate::work::ResKey::Designation(d.id), a.id)
+                || unsafe_ground(w, d.pos)
+            {
+                continue;
+            }
+            job.set(Some(d));
+            consider(
+                (1.0 - a.clothes_wear) * dist_discount(d.pos),
+                Goal::Work(d.id),
+            );
+            job.set(None);
+        }
+    }
     if !child && ((at_work && (ordinary_hours || extra_shift)) || (ordinary_hours && starving)) {
         for d in &w.designations {
+            if matches!(d.kind, DesignationKind::TakeUp(_)) {
+                continue;
+            }
             if !at_work && !matches!(d.kind, crate::work::DesignationKind::Fish) {
                 continue;
             }

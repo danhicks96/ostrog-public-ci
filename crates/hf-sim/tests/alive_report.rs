@@ -2793,6 +2793,7 @@ fn every_kind_of_order_has_a_family() {
         (K::Douse, F::Haul),
         (K::BeatOut, F::Haul),
         (K::Sweep(hf_sim::ids::TilePos::new(1, 1, 1)), F::Haul),
+        (K::TakeUp(ItemId(1)), F::Haul),
         (K::Hunt(who), F::HuntFish),
         (K::Fish, F::HuntFish),
         (K::Snare, F::HuntFish),

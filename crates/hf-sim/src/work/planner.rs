@@ -88,7 +88,7 @@ fn find_known_item(
         // locked by its roof orders, timber for the roof included). What a bench has made lies
         // on the bench's tile, under its next order, and is free too: an order's own inputs
         // are used up as they are brought (C67: the planks sawn for the walls sat at the bench).
-        if exclude_sites && on_work_site(w, p) {
+        if exclude_sites && locked_by_work(w, p, true) {
             continue;
         }
         if !nav.reach(from, p) {
@@ -103,21 +103,32 @@ fn find_known_item(
 }
 
 pub(crate) fn on_work_site(w: &World, p: TilePos) -> bool {
+    locked_by_work(w, p, false)
+}
+
+/// Whether an order other than the free kinds stands on `p`. With `clothes_free` a `TakeUp` order
+/// is one of the free kinds too (OST-525): what lies where someone is going to pick up a set of
+/// clothes is not material locked to that order.
+fn locked_by_work(w: &World, p: TilePos, clothes_free: bool) -> bool {
     w.designations.iter().any(|d| {
-        d.pos == p
-            && !d.done
-            && !matches!(
-                d.kind,
-                DesignationKind::Haul
-                    | DesignationKind::BuildRoof(_)
-                    | DesignationKind::ClearRoof
-                    | DesignationKind::Craft(_)
-                    // A worn stockpile is mended where the planks lie (OST-308): what
-                    // is on it is the store, not material locked to the mending.
-                    | DesignationKind::Mend(_)
-                    // Nor is anything lying on a floor being swept (OST-820).
-                    | DesignationKind::Sweep(_)
-            )
+        if d.pos != p || d.done {
+            return false;
+        }
+        if clothes_free && matches!(d.kind, DesignationKind::TakeUp(_)) {
+            return false;
+        }
+        !matches!(
+            d.kind,
+            DesignationKind::Haul
+                | DesignationKind::BuildRoof(_)
+                | DesignationKind::ClearRoof
+                | DesignationKind::Craft(_)
+                // A worn stockpile is mended where the planks lie (OST-308): what
+                // is on it is the store, not material locked to the mending.
+                | DesignationKind::Mend(_)
+                // Nor is anything lying on a floor being swept (OST-820).
+                | DesignationKind::Sweep(_)
+        )
     })
 }
 
@@ -427,6 +438,25 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 for_site: Some(d.id),
             });
             estimate = (from.dist(p) + p.dist(stand)) as u32 * 6 + 200;
+        }
+        DesignationKind::TakeUp(id) => {
+            // The destination is the remembered tile. A moved set must not
+            // silently redirect the wearer to its new position.
+            if d.owner != Some(who)
+                || a.clothes_wear > 0.25
+                || !w.reservations.is_free_for(ResKey::Item(id), who)
+                || !w.grid.walkable(d.pos)
+                || !nav.reach(from, d.pos)
+                || !pickup_possible(w, a, d.pos)
+            {
+                return None;
+            }
+            keys.push(ResKey::Item(id));
+            steps.push(Step::GoTo {
+                to: d.pos,
+                adjacent: false,
+            });
+            estimate = from.dist(d.pos) as u32 * 6 + 200;
         }
         DesignationKind::Haul => {
             // The stack at d.pos goes to the nearest stockpile tile with room.
@@ -880,6 +910,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::Sweep(_) => "sweeping the floor".into(),
+            DesignationKind::TakeUp(_) => "going to change clothes".into(),
             DesignationKind::Mine => "quarrying stone".into(),
             DesignationKind::DigStairs => "digging the shaft".into(),
             DesignationKind::Hunt(_) => "hunting".into(),

@@ -9,6 +9,7 @@ use hf_sim::ids::TilePos;
 use hf_sim::plants::{Plant, PlantKind};
 use hf_sim::time::{Season, TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
+use hf_sim::world::{Material, Shape, Tile, TileFlags};
 use hf_sim::World;
 
 /// A flat empty meadow, no people, no animals, no plants, at dawn on day 0 (spring).
@@ -311,6 +312,129 @@ fn a_kind_gone_from_the_valley_comes_back_when_there_is_food() {
         t.came.is_empty(),
         "nothing came to a bare valley: {:?}",
         t.came
+    );
+}
+
+/// Sixty grown shrubs every third tile over a block of the meadow from (22, 22), on level `z`:
+/// 54 units of growth above what grazing leaves, past the deer's gate of 40 and the hares' of 20.
+fn shrubs_in_block(w: &mut World, z: i32) {
+    for n in 0..60 {
+        w.plants.push(Plant::new(
+            TilePos::new(22 + (n % 8) * 3, 22 + (n / 8) * 3, z),
+            PlantKind::Shrub,
+            1.0,
+            n as u32,
+        ));
+    }
+}
+
+/// Thirty more, 27 units of growth, in the open at the foot of the meadow, clear of the block.
+fn thirty_shrubs_in_the_open(w: &mut World) {
+    for n in 0..30 {
+        w.plants.push(Plant::new(
+            TilePos::new(6 + (n % 6) * 3, 50 + (n / 6) * 2, 2),
+            PlantKind::Shrub,
+            1.0,
+            100 + n as u32,
+        ));
+    }
+}
+
+/// A ring of granite three levels high about the block, no gap: nobody walks in.
+fn wall_the_block_in(w: &mut World) {
+    for z in 2..=4 {
+        for i in 19..=44 {
+            for (x, y) in [(i, 19), (i, 44), (19, i), (44, i)] {
+                w.grid
+                    .set(TilePos::new(x, y, z), Tile::solid(Material::GRANITE));
+            }
+        }
+    }
+    w.rebuild_caches();
+}
+
+/// A room cut at level -2 under the whole block, with no way to it from the surface.
+fn dig_the_block_under(w: &mut World) {
+    for y in 22..=43 {
+        for x in 22..=43 {
+            w.grid.set(
+                TilePos::new(x, y, -2),
+                Tile {
+                    material: Material::AIR,
+                    shape: Shape::Open,
+                    flags: TileFlags::NONE,
+                },
+            );
+        }
+    }
+    w.rebuild_caches();
+}
+
+/// The kinds that came over the hills in `days`, in order, and how many of them were deer and
+/// hares. (Not `run`: its count of the young reads an arrival with the first agent id as no
+/// newcomer in a valley that starts with no animals.)
+fn arrivals(w: &mut World, days: u64) -> (Vec<Species>, usize, usize) {
+    let mut came = Vec::new();
+    for _ in 0..days * TICKS_PER_DAY {
+        w.step();
+        for e in &w.last_events {
+            if let EventKind::CameOver { agent } = &e.kind {
+                came.push(w.agents.iter().find(|a| a.id == *agent).unwrap().species);
+            }
+        }
+    }
+    let n = |s: Species| came.iter().filter(|c| **c == s).count();
+    let (deer, hares) = (n(Species::Deer), n(Species::Hare));
+    (came, deer, hares)
+}
+
+#[test]
+fn grazers_do_not_come_to_browse_they_could_not_reach() {
+    // #1712: the same sixty shrubs, in the open, walled in with granite, and in a room cut
+    // underground. The open valley draws deer and hares over the edge; the other two have the
+    // same growth and draw none.
+    let seed = 48620;
+    let mut open = meadow(seed);
+    shrubs_in_block(&mut open, 2);
+    let (came, deer, hares) = arrivals(&mut open, 60);
+    assert!(
+        deer >= 1 && hares >= 1,
+        "the open browse drew deer and hares: {came:?}"
+    );
+
+    let mut walled = meadow(seed);
+    wall_the_block_in(&mut walled);
+    shrubs_in_block(&mut walled, 2);
+    let (came, ..) = arrivals(&mut walled, 60);
+    assert!(
+        came.is_empty(),
+        "browse walled in drew nothing over the edge: {came:?}"
+    );
+
+    let mut under = meadow(seed);
+    dig_the_block_under(&mut under);
+    shrubs_in_block(&mut under, -2);
+    let (came, ..) = arrivals(&mut under, 60);
+    assert!(
+        came.is_empty(),
+        "browse underground drew nothing over the edge: {came:?}"
+    );
+}
+
+#[test]
+fn browse_a_grazer_can_reach_counts_beside_browse_it_cannot() {
+    // #1712: sixty shrubs walled in (54 units) and thirty in the open (27): the old sum, 81,
+    // opened the deer's gate of 40; what a grazer can reach is 27, past the hares' 20 and short
+    // of the deer's.
+    let mut w = meadow(48620);
+    wall_the_block_in(&mut w);
+    shrubs_in_block(&mut w, 2);
+    thirty_shrubs_in_the_open(&mut w);
+    let (came, deer, hares) = arrivals(&mut w, 60);
+    assert!(hares >= 1, "the browse in reach drew hares: {came:?}");
+    assert_eq!(
+        deer, 0,
+        "27 units in reach is short of the deer's gate: {came:?}"
     );
 }
 

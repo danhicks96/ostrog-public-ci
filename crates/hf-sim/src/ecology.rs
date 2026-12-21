@@ -148,6 +148,42 @@ pub fn browse(w: &World) -> f32 {
         .sum()
 }
 
+/// `browse`, of only the growth a grazer coming over the valley's edge could walk to (#1712):
+/// on ground that joins a tile of the edge the incomers appear on. Shrubs below ground or
+/// walled in, with no way out to the edge, feed no arrival. By the walkable ground's connected
+/// components (`Nav::component_of`), so the cost is the edge's length and one lookup a plant,
+/// not a search. With no navigation built yet there is nothing to judge by, and all of it counts.
+pub fn reachable_browse(w: &World) -> f32 {
+    let Some(nav) = w.nav.as_ref() else {
+        return browse(w);
+    };
+    let (wd, ht) = (w.grid.width, w.grid.height);
+    let mut open: std::collections::BTreeSet<u32> = Default::default();
+    let mut join = |x: i32, y: i32| {
+        let p = w.grid.surface(x, y);
+        if w.grid.walkable(p) {
+            if let Some(c) = nav.component_of(p) {
+                open.insert(c);
+            }
+        }
+    };
+    for x in 3..wd - 3 {
+        join(x, 3);
+        join(x, ht - 4);
+    }
+    for y in 3..ht - 3 {
+        join(3, y);
+        join(wd - 4, y);
+    }
+    let floor = crate::systems::animals::GRAZED_DOWN;
+    w.plants
+        .iter()
+        .filter(|p| p.alive && crate::systems::animals::browsed(p.kind))
+        .filter(|p| nav.component_of(p.pos).is_some_and(|c| open.contains(&c)))
+        .map(|p| (p.growth - floor).max(0.0))
+        .sum()
+}
+
 /// A carcass picked over and gone (creatures.rs) greens the low growth about it.
 pub fn carcass_spent(w: &mut World, at: TilePos) {
     for p in w.plants.iter_mut() {
@@ -231,7 +267,7 @@ fn open_ground(w: &World, q: TilePos) -> bool {
 }
 
 /// A kind gone from the valley comes back from the hills when there is food for it: grazers
-/// when the browse has grown thick, wolves and foxes when there is game, crows when something
+/// when the browse they could reach from the edge has grown thick, wolves and foxes when there is game, crows when something
 /// has died. One at a time, at the valley's edge.
 fn incomers(w: &mut World) {
     let tick = w.meta.tick;
@@ -242,7 +278,7 @@ fn incomers(w: &mut World) {
             .filter(|a| a.alive && a.species == s && a.kept.is_none())
             .count()
     };
-    let browse = browse(w);
+    let browse = reachable_browse(w);
     let game = w
         .agents
         .iter()

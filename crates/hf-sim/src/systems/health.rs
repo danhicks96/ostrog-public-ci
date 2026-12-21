@@ -14,6 +14,13 @@ use crate::world_state::World;
 
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
+    // A tending that has run out is cleared the tick it does (`Agent::felt_pain` reads a
+    // non-zero `tended_until` as "tended now").
+    for a in w.agents.iter_mut().filter(|a| a.tended_until != 0) {
+        if a.tended_until <= tick {
+            a.tended_until = 0;
+        }
+    }
     if tick % TICKS_PER_HOUR == 600 {
         hourly(w);
         forms(w);

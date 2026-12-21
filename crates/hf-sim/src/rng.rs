@@ -144,8 +144,8 @@ pub mod purpose {
     pub const RESETTLE: u64 = 66;
     /// What a person is reaching for: wants formed from recorded causes (aims.rs, OST-324).
     pub const AIMS: u64 = 63;
-    /// The storyteller's threat budget (storyteller.rs, OST-111 to OST-116). Reserved: the
-    /// daily read of OST-111 draws nothing.
+    /// The storyteller's threat budget (storyteller.rs, OST-111 to OST-116). The daily read
+    /// of OST-111 draws nothing; Mirre's accrual (OST-113) draws one day's lean, keyed by the day.
     pub const STORYTELLER: u64 = 65;
 }
 

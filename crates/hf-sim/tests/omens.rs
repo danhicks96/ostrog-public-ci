@@ -146,3 +146,117 @@ fn birds_are_read_only_when_someone_sees_them() {
     }
     assert!(day(&mut w).is_empty());
 }
+
+/// Three people of one community stood at `at[k]`, the first the one followed in the spirit,
+/// all awake.
+fn folk(at: [(i32, i32); 3]) -> (World, Vec<hf_sim::ids::AgentId>) {
+    let mut w = World::generate(2971, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    w.meta.autoplan = false;
+    w.communities[0].leaders[Domain::Spirit as usize] = Some(ids[0]);
+    for (k, id) in ids.iter().enumerate() {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        w.agents[i].pos = w.grid.surface(at[k].0, at[k].1);
+        w.agents[i].activity = hf_sim::mind::Activity::Idle;
+    }
+    (w, ids)
+}
+
+/// Let `kind` happen at `(x, y)` (nowhere, when `at` is `None`) and read it; the readers of the
+/// omens it raised.
+fn omens_of(w: &mut World, at: Option<(i32, i32)>, kind: EventKind) -> Vec<hf_sim::ids::AgentId> {
+    let tick = w.meta.tick;
+    let p = at.map(|(x, y)| w.grid.surface(x, y));
+    let id = w.events.push(tick, p, Severity::Major, kind);
+    let e = w
+        .events
+        .pending
+        .iter()
+        .find(|e| e.id == id)
+        .unwrap()
+        .clone();
+    w.last_events = vec![e];
+    hf_sim::omens::observe(w);
+    w.events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Omen { reader, .. } => Some(*reader),
+            _ => None,
+        })
+        .collect()
+}
+
+fn rose(beast: hf_sim::ids::AgentId) -> EventKind {
+    EventKind::Rose {
+        beast,
+        cavern: "the Narrows".into(),
+    }
+}
+
+#[test]
+fn a_beast_rising_where_nobody_is_gives_no_omen() {
+    // The beast comes up through the deep far off, out of sight of the three. Nobody saw it,
+    // so nobody reads it; the same rising where one of them stands is read, and the reader is
+    // one who saw.
+    let (mut w, ids) = folk([(30, 30), (31, 30), (32, 30)]);
+    let read = omens_of(&mut w, Some((58, 58)), rose(ids[0]));
+    assert!(
+        read.is_empty(),
+        "a rising 40 tiles off, seen by nobody: {read:?}"
+    );
+    let read = omens_of(&mut w, Some((34, 30)), rose(ids[0]));
+    assert_eq!(read.len(), 1, "one reading for the one community: {read:?}");
+    assert!(ids.contains(&read[0]), "the reader is one who saw it");
+    // A rising that has no place is seen by no one.
+    let (mut w, ids) = folk([(30, 30), (31, 30), (32, 30)]);
+    assert!(omens_of(&mut w, None, rose(ids[0])).is_empty());
+}
+
+#[test]
+fn a_siege_is_read_by_the_whole_valley_even_when_nobody_saw_the_host() {
+    // A siege, like a season turning, is not a sight: it is public, and the one followed in the
+    // spirit reads it wherever it is laid.
+    let (mut w, ids) = folk([(30, 30), (31, 30), (32, 30)]);
+    let read = omens_of(
+        &mut w,
+        Some((58, 58)),
+        EventKind::Besieged {
+            site: "Ashby".into(),
+            size: 6,
+        },
+    );
+    assert_eq!(read, vec![ids[0]]);
+}
+
+#[test]
+fn the_one_who_broke_into_the_deep_saw_it_themselves() {
+    // The breach has no place on the map, and the others are far off: the one who broke through
+    // is the witness, and is the reader.
+    let (mut w, ids) = folk([(30, 30), (31, 30), (58, 58)]);
+    let read = omens_of(
+        &mut w,
+        None,
+        EventKind::Breached {
+            agent: ids[2],
+            cavern: "the Narrows".into(),
+        },
+    );
+    assert_eq!(read, vec![ids[2]]);
+}
+
+#[test]
+fn a_shape_shifted_neighbour_is_read_only_where_someone_else_saw() {
+    // The one who shifted is not their own witness: alone out of sight of the others, nobody
+    // saw it. With a neighbour in sight, the neighbour reads it.
+    let (mut w, ids) = folk([(30, 30), (31, 30), (58, 58)]);
+    let read = omens_of(&mut w, Some((58, 58)), EventKind::Shifted { agent: ids[2] });
+    assert!(read.is_empty(), "nobody saw: {read:?}");
+    let (mut w, ids) = folk([(30, 30), (31, 30), (33, 33)]);
+    let read = omens_of(&mut w, Some((33, 33)), EventKind::Shifted { agent: ids[2] });
+    assert_eq!(read.len(), 1, "{read:?}");
+    assert_ne!(read[0], ids[2], "the shifter did not read their own shape");
+}

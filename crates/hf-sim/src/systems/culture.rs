@@ -143,6 +143,11 @@ fn hearth_evening(w: &mut World) {
             .map(|c| c.home)
             .unwrap_or(h);
         share_drink(w, h, home, &sitting);
+        // The rest is spoken: it is told among those who can hear it.
+        let sitting = hearers(w, &sitting);
+        if sitting.len() < 2 {
+            continue;
+        }
         let told: Vec<AgentId> = w
             .communities
             .iter()
@@ -428,7 +433,7 @@ fn hearth_evening(w: &mut World) {
     // After the tales, a custom is told (OST-536), and open proposals are brought up (OST-171).
     for &cid in &cids {
         let Some(h) = hearth_of(w, cid) else { continue };
-        let sitting = sitting_at(w, cid, h);
+        let sitting = hearers(w, &sitting_at(w, cid, h));
         if sitting.len() >= 2 {
             tell_custom(w, cid, &sitting);
             propose_customs(w, cid, &sitting);
@@ -436,18 +441,47 @@ fn hearth_evening(w: &mut World) {
     }
 }
 
-/// Who of a community is sitting at its hearth: awake, at home, within two tiles of it.
+/// Who of a community is sitting at its hearth: awake, at home, within two tiles of it with no
+/// solid tile between (a wall is not a seat at the fire), and not off to something else: one
+/// walking away, in a tantrum or dazed is not at the circle (#1700).
 fn sitting_at(w: &World, cid: CommunityId, h: crate::ids::TilePos) -> Vec<usize> {
+    use crate::mind::{Activity, Stay};
     (0..w.agents.len())
         .filter(|&k| {
             let a = &w.agents[k];
+            let off = match &a.activity {
+                Activity::Going { to, .. } | Activity::Wandering { to } => to.dist(h) > 2,
+                Activity::Smashing { .. }
+                | Activity::Staying {
+                    why: Stay::Dazed, ..
+                } => true,
+                _ => false,
+            };
             a.alive
                 && a.community == Some(cid)
                 && a.band.is_none()
                 && !a.activity.is_asleep()
+                && !off
                 && a.pos.z == h.z
                 && a.pos.dist(h) <= 2
+                && crate::mind::perception::line_of_sight(&w.grid, a.pos, h)
         })
+        .collect()
+}
+
+/// Whether `a` can hear what is said at the hearth: at least one ear left.
+fn can_hear(a: &crate::agents::Agent) -> bool {
+    use crate::body::Part;
+    a.body.sensory_share([Part::EAR_L, Part::EAR_R]) > 0.0
+}
+
+/// Those of `sitting` who can hear a telling: the ones a tale, a belief or a custom told at
+/// the hearth reaches. Someone with no hearing still sits and shares the drink (`share_drink`).
+fn hearers(w: &World, sitting: &[usize]) -> Vec<usize> {
+    sitting
+        .iter()
+        .copied()
+        .filter(|&k| can_hear(&w.agents[k]))
         .collect()
 }
 

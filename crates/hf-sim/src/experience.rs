@@ -677,7 +677,7 @@ pub(crate) fn investigation(w: &World, i: usize) -> Option<(TilePos, f32, Respon
         || a.needs.hunger < 0.35
         || a.needs.thirst < 0.4
         || a.needs.warmth < 0.45
-        || crate::time::Calendar::rest_time(now, a.species_def().nocturnal())
+        || a.rest_time_at(now)
     {
         return None;
     }

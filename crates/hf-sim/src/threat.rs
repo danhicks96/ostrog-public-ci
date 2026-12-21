@@ -127,6 +127,16 @@ pub fn holder_pos(w: &World, it: &crate::items::Item) -> Option<TilePos> {
         .map(|a| a.pos)
 }
 
+/// How far from where the telling put it a figure's keeper may stand and it still be there
+/// (OST-385): a person moves about their own place, so the tile they stood on is not exact.
+pub const HELD_NEAR: i32 = 2;
+
+/// Whether a figure in someone's hands is where the telling put it: its keeper stands within
+/// `HELD_NEAR` of that tile. Nobody is followed to where they have gone since.
+fn held_at(w: &World, it: &crate::items::Item, told: TilePos) -> bool {
+    holder_pos(w, it).is_some_and(|p| p.z == told.z && p.dist(told) <= HELD_NEAR)
+}
+
 /// How far a thing's fame has travelled, 0 to 1: its name, being spoken of, its deeds and its
 /// age in the valley. A new-named figure is a tenth; a year-old one with deeds about a half.
 pub fn fame(s: &crate::legend::Story, tick: u64) -> f32 {
@@ -210,6 +220,34 @@ fn look_about(w: &mut World, k: usize, home: TilePos) {
     w.bands[k].seen = seen;
 }
 
+/// The least a band must have taken to have cost the valley anything (D184): portions of food.
+/// An armful is up to four.
+pub const RAID_FLOOR: u32 = 3;
+/// And it must be at least one part in this much of what the valley held before they took it.
+pub const RAID_SHARE: u32 = 20;
+
+/// Whether a band that has taken `taken` portions of food has taken a real loss (D184): at least
+/// `RAID_FLOOR` of them, and at least one part in `RAID_SHARE` of what the valley held before
+/// (what is held now, in the ground and in hands that are not the band's, and what they took).
+/// What a raid costs is read against the store; a band that took one berry cost nothing.
+pub fn raid_weighs(w: &World, taken: u32) -> bool {
+    if taken < RAID_FLOOR {
+        return false;
+    }
+    let band_carried = |id: AgentId| w.agents.iter().any(|a| a.id == id && a.band.is_some());
+    let held: u32 = w
+        .items
+        .iter()
+        .filter(|it| it.kind.is_food())
+        .filter(|it| match it.place {
+            ItemPlace::Carried(id) | ItemPlace::Held(id) => !band_carried(id),
+            ItemPlace::Ground(_) => true,
+        })
+        .map(|it| it.count)
+        .sum();
+    taken.saturating_mul(RAID_SHARE) >= held.saturating_add(taken)
+}
+
 pub const BAND_STEP: u64 = 50;
 /// After going after a band, a settler does not choose to again for this long.
 pub const CONFRONT_REST: u64 = 10 * TICKS_PER_HOUR;
@@ -287,12 +325,18 @@ fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
             w.communities[c].watch = None;
             continue;
         }
+        // Keep an active watch, but not one held by someone asleep or below the bar `decide`
+        // asks for the post: pass that shift on at this retry rather than leave it unwatched.
         if !shift_change
             && w.communities[c].watch.is_some_and(|(who, until)| {
                 tick < until
-                    && w.agents
-                        .iter()
-                        .any(|a| a.id == who && a.alive && a.community == Some(cid))
+                    && w.agents.iter().any(|a| {
+                        a.id == who
+                            && a.alive
+                            && a.community == Some(cid)
+                            && !a.activity.is_asleep()
+                            && able_to_watch(a)
+                    })
             })
         {
             continue;
@@ -356,6 +400,14 @@ pub fn watch_candidates(
         .collect();
     pool.sort_unstable_by_key(|x| (x.0, x.1));
     pool.into_iter().map(|x| x.2).collect()
+}
+
+/// The rest and thirst bars a named watcher needs to stand the post (`decide`).
+const WATCH_REST_BAR: f32 = 0.15;
+const WATCH_THIRST_BAR: f32 = 0.3;
+
+pub(crate) fn able_to_watch(a: &crate::agents::Agent) -> bool {
+    a.needs.rest >= WATCH_REST_BAR && a.needs.thirst > WATCH_THIRST_BAR
 }
 
 /// A fit sleeper has a reason to wake when they are named, before choosing the watch post.
@@ -430,7 +482,7 @@ fn alarm(w: &mut World, k: usize) {
         // The raid fails: what they held is put down where they stand, and they go back.
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(r) {
-                it.place = ItemPlace::Ground(rp);
+                crate::legend::lay_down(it, rp, tick);
             }
         }
         w.bands[k].raiders.retain(|x| x.0 != r);
@@ -1140,10 +1192,10 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         // Not carrying yet: at the food, take up to four. A treasure they came for is looked
         // for where the telling put it; if it is not there, they do not know where it is.
         if let Some(&(_, told)) = band.heard.iter().find(|h| h.0 == item) {
-            // A figure in someone's hands is looked for on them, wherever they have gone.
+            // Where the telling put it (OST-385): a figure in someone's hands is there only
+            // while they still stand on that tile. Nobody follows its maker about.
             let there = w.items.iter().any(|it| {
-                it.id == item
-                    && (it.place == ItemPlace::Ground(told) || holder_pos(w, it).is_some())
+                it.id == item && (it.place == ItemPlace::Ground(told) || held_at(w, it, told))
             });
             if !there {
                 if w.agents[i].pos.dist(told) <= 1 {
@@ -1164,9 +1216,12 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                     ItemPlace::Held(h) => Some(h),
                     _ => None,
                 };
+                // A held figure is taken only where the telling put it, and only if its keeper
+                // still stands there (the check above); it is never followed.
+                let told_at = band.heard.iter().find(|h| h.0 == item).map(|h| h.1);
                 let Some(p) = (match w.items[ti].place {
                     ItemPlace::Ground(p) => Some(p),
-                    ItemPlace::Held(_) => holder_pos(w, &w.items[ti]),
+                    ItemPlace::Held(_) => told_at.filter(|t| held_at(w, &w.items[ti], *t)),
                     _ => None,
                 }) else {
                     continue;
@@ -1272,19 +1327,12 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         .heard
         .iter()
         .copied()
-        .filter(|(id, told)| {
-            // A figure in someone's hands is where they are now, not where the telling had them.
-            let p = w
-                .items
-                .iter()
-                .find(|it| it.id == *id)
-                .and_then(|it| holder_pos(w, it))
-                .unwrap_or(*told);
+        .filter(|(id, p)| {
             !open
                 && !going_for.contains(id)
                 && free(w, *id)
-                && !crate::systems::settlement::in_shelter(w, p)
-                && (!night || !crate::systems::settlement::in_walls(w, p))
+                && !crate::systems::settlement::in_shelter(w, *p)
+                && (!night || !crate::systems::settlement::in_walls(w, *p))
         })
         .collect();
     let food: Vec<(crate::ids::ItemId, TilePos)> = w.bands[k]
@@ -1375,7 +1423,7 @@ fn resolve_pursuits(w: &mut World, k: usize) {
         // Food in a raider's hands is dropped where they stand.
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(r) {
-                it.place = ItemPlace::Ground(rp);
+                crate::legend::lay_down(it, rp, tick);
             }
         }
         w.bands[k].raiders.retain(|x| x.0 != r);
