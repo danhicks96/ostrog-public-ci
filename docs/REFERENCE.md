@@ -2036,17 +2036,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | experience.rs:641 | check the report |
 | experience.rs:642 | look toward the cry out of curiosity |
 | experience.rs:643 | check whether someone needs help |
-| faith.rs:117 | has seen our hard days and is easing them |
-| faith.rs:118 | thinks we have more than our share |
-| faith.rs:119 | has turned cold to us for the killing |
-| faith.rs:120 | has seen how well we do and means to test us |
-| faith.rs:121 | has let us be, now that we are low |
-| faith.rs:122 | has cursed the killing and those who allow it |
-| faith.rs:123 | is playing with us, and kindly this time |
-| faith.rs:124 | is bored with us and means to stir things |
-| faith.rs:125 | is pleased with us |
-| faith.rs:126 | is displeased with us |
-| faith.rs:128 | {name} {s} |
+| faith.rs:139 | has seen our hard days and is easing them |
+| faith.rs:140 | thinks we have more than our share |
+| faith.rs:141 | has turned cold to us for the killing |
+| faith.rs:142 | has seen how well we do and means to test us |
+| faith.rs:143 | has let us be, now that we are low |
+| faith.rs:144 | has cursed the killing and those who allow it |
+| faith.rs:145 | is playing with us, and kindly this time |
+| faith.rs:146 | is bored with us and means to stir things |
+| faith.rs:147 | is pleased with us |
+| faith.rs:148 | is displeased with us |
+| faith.rs:150 | {name} {s} |
 | families.rs:123 | screeling |
 | families.rs:158 | clan |
 | families.rs:158 | band |
