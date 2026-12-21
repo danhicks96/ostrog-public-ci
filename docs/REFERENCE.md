@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4571 strings (click to open)</summary>
+<details><summary>4575 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3780,10 +3780,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/combat.rs:216 | killed |
 | systems/combat.rs:217 | {how} by {name} |
 | systems/combat.rs:294 | torn by a beast in the night |
-| systems/conscience.rs:68 | regretted quarrelling with {name} |
-| systems/conscience.rs:69 | {name} was {} all along |
-| systems/conscience.rs:72 | told themselves {name} had it coming |
-| systems/conscience.rs:74 | {name} was {}, but they would not own the quarrel |
+| systems/conscience.rs:101 | after the quarrel |
+| systems/conscience.rs:102 | by their own blow |
+| systems/conscience.rs:116 | regretted quarrelling with {name} |
+| systems/conscience.rs:118 | {name} was {} {} |
+| systems/conscience.rs:120 | all along |
+| systems/conscience.rs:124 | told themselves {name} had it coming |
+| systems/conscience.rs:126 | {name} was {}{}, but they would not own the quarrel |
+| systems/conscience.rs:128 |  {t} |
 | systems/crafts.rs:132 | worked out by trying |
 | systems/crafts.rs:169 | does not trust {teacher_name} |
 | systems/crafts.rs:176 | remembers {teacher_name} too well |
