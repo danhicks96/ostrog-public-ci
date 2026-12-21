@@ -478,3 +478,71 @@ fn a_hungry_grazer_goes_to_what_it_eats() {
         w.agents[i].needs.hunger
     );
 }
+
+/// `n` grown deer in a row from (`x`, `y`) on level `z`, three years old.
+fn deer_in_a_row(w: &mut World, n: i32, x: i32, y: i32, z: i32) {
+    for k in 0..n {
+        let id = w.spawn_agent(Species::Deer, TilePos::new(x + k, y, z));
+        let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+        a.born = w.meta.tick as i64 - (hf_sim::time::TICKS_PER_YEAR * 3) as i64;
+    }
+}
+
+#[test]
+fn wolves_and_foxes_do_not_come_for_game_they_could_not_reach() {
+    // #1755: the same twelve deer, in the open, walled in with granite, and in a room cut
+    // underground. The open valley draws wolves and foxes over the edge; the other two hold the
+    // same count and draw none. (Crows fly: their gate is unchanged and is not looked at here.)
+    let seed = 48620;
+    let hunters = |came: &[Species]| {
+        came.iter()
+            .filter(|s| matches!(s, Species::Wolf | Species::Fox))
+            .count()
+    };
+    let mut open = meadow(seed);
+    deer_in_a_row(&mut open, 12, 6, 50, 2);
+    open.ensure_nav();
+    assert_eq!(hf_sim::ecology::reachable_game(&open), 12);
+    let (came, ..) = arrivals(&mut open, 60);
+    assert!(
+        hunters(&came) >= 1,
+        "game in the open drew hunters: {came:?}"
+    );
+
+    let mut walled = meadow(seed);
+    wall_the_block_in(&mut walled);
+    deer_in_a_row(&mut walled, 12, 22, 22, 2);
+    walled.ensure_nav();
+    assert_eq!(hf_sim::ecology::reachable_game(&walled), 0);
+    let (came, ..) = arrivals(&mut walled, 60);
+    assert_eq!(hunters(&came), 0, "game walled in drew hunters: {came:?}");
+
+    let mut under = meadow(seed);
+    dig_the_block_under(&mut under);
+    deer_in_a_row(&mut under, 12, 22, 22, -2);
+    under.ensure_nav();
+    assert_eq!(hf_sim::ecology::reachable_game(&under), 0);
+    let (came, ..) = arrivals(&mut under, 60);
+    assert_eq!(hunters(&came), 0, "game underground drew hunters: {came:?}");
+}
+
+#[test]
+fn game_a_hunter_can_reach_counts_beside_game_it_cannot() {
+    // #1755: twelve deer walled in and eight in the open: the old count, 20, opened the wolf's
+    // gate of 12; what a hunter can reach is 8, past the fox's gate and short of the wolf's.
+    let mut w = meadow(48620);
+    wall_the_block_in(&mut w);
+    deer_in_a_row(&mut w, 12, 22, 22, 2);
+    deer_in_a_row(&mut w, 8, 6, 50, 2);
+    w.ensure_nav();
+    assert_eq!(hf_sim::ecology::reachable_game(&w), 8);
+    let (came, ..) = arrivals(&mut w, 60);
+    assert!(
+        came.contains(&Species::Fox),
+        "the game in reach drew a fox: {came:?}"
+    );
+    assert!(
+        !came.contains(&Species::Wolf),
+        "8 in reach is short of the wolf's gate: {came:?}"
+    );
+}

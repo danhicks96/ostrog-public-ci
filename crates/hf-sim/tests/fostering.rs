@@ -4,6 +4,7 @@ use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
 use hf_sim::world::gen::GenParams;
+use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
 #[test]
@@ -228,4 +229,77 @@ fn kin_tiers_rank_grandparent_then_aunt_then_sibling_then_the_old_rule() {
     // No kin left: the best-liked adult takes them, as before.
     w.agents[c].alive = false;
     assert_eq!(fostered_after(&mut w, child, 4), Some((ids[3], 0)));
+}
+
+/// #1756: an aunt, the kin a child is placed with ahead of a well-liked neighbour, is in the given
+/// state; returns who the child is placed with over ten mornings (the placement is the same
+/// every morning it is made).
+fn placed_when_the_aunt_is(state: &str) -> Option<hf_sim::ids::AgentId> {
+    let (mut w, ix) = kin_world();
+    let (child, aunt, neighbour) = (ix[0], ix[2], ix[5]);
+    let (cid, t) = (w.agents[child].id, w.meta.tick);
+    let g = w.agents[ix[6]].id;
+    w.agents[aunt].mother = Some(g);
+    w.agents[neighbour].relate(cid, 0.9, 0.5, t);
+    let at = w.agents[child].pos;
+    w.agents[aunt].pos = TilePos::new(at.x + 8, at.y, at.z);
+    w.agents[neighbour].pos = TilePos::new(at.x + 1, at.y, at.z);
+    // `b` and `c` are not in the running here.
+    for k in [ix[3], ix[4]] {
+        w.agents[k].alive = false;
+    }
+    match state {
+        "open" => {}
+        "sealed" => {
+            // Walled in by granite on every side.
+            let a = w.agents[aunt].pos;
+            for dy in -1..=1i32 {
+                for dx in -1..=1i32 {
+                    if (dx, dy) != (0, 0) {
+                        w.grid.set(
+                            TilePos::new(a.x + dx, a.y + dy, a.z),
+                            Tile::solid(Material::GRANITE),
+                        );
+                    }
+                }
+            }
+            w.rebuild_caches();
+        }
+        "ill" => {
+            w.agents[aunt].body.illness = Some(hf_sim::body::Illness {
+                severity: 0.9,
+                since: t,
+                kind: Default::default(),
+                treated: None,
+            });
+            assert!(w.agents[aunt].body.needs_care());
+        }
+        other => panic!("{other}"),
+    }
+    w.ensure_nav();
+    let mut by = None;
+    for m in 1..11 {
+        let got = fostered_after(&mut w, child, m).map(|f| f.0);
+        assert!(by.is_none() || got == by, "{state}: morning {m} changed it");
+        by = got;
+    }
+    by
+}
+
+#[test]
+fn an_aunt_who_can_be_reached_and_is_well_takes_the_child_in() {
+    let (w, ix) = kin_world();
+    assert_eq!(placed_when_the_aunt_is("open"), Some(w.agents[ix[2]].id));
+}
+
+#[test]
+fn an_aunt_walled_in_rock_is_passed_over_for_a_neighbour_the_child_can_reach() {
+    let (w, ix) = kin_world();
+    assert_eq!(placed_when_the_aunt_is("sealed"), Some(w.agents[ix[5]].id));
+}
+
+#[test]
+fn an_aunt_in_need_of_care_herself_is_passed_over_for_a_well_neighbour() {
+    let (w, ix) = kin_world();
+    assert_eq!(placed_when_the_aunt_is("ill"), Some(w.agents[ix[5]].id));
 }
