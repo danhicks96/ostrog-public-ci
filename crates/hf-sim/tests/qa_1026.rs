@@ -1,6 +1,7 @@
 //! QA round 2026-10-26: guards for the tester's issues against c81, each against a filed issue.
 
 use hf_sim::agents::Species;
+use hf_sim::events::EventKind;
 use hf_sim::time::TICKS_PER_DAY;
 use hf_sim::World;
 
@@ -281,12 +282,27 @@ fn the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster() {
         m.iter().sum::<f32>() / m.len().max(1) as f32
     };
     let mut daily = Vec::new();
+    // Who went in the week, and how: the living-only checks below cannot see them, so they are
+    // counted apart (#196).
+    let (mut died, mut left): (Vec<hf_sim::ids::AgentId>, Vec<hf_sim::ids::AgentId>) =
+        (Vec::new(), Vec::new());
     for day in 0..7 {
         // Sampled at the hour they came through, each day.
         for _ in 0..TICKS_PER_DAY {
             w.step();
             if day == 0 {
                 calm.step();
+            }
+            for e in &w.last_events {
+                match &e.kind {
+                    EventKind::Died { agent, .. } if members.contains(agent) => died.push(*agent),
+                    EventKind::Left { agent } | EventKind::Exiled { agent, .. }
+                        if members.contains(agent) =>
+                    {
+                        left.push(*agent)
+                    }
+                    _ => {}
+                }
             }
         }
         if day == 0 {
@@ -315,10 +331,37 @@ fn the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster() {
         daily.push(m.iter().sum::<f32>() / m.len().max(1) as f32);
     }
     assert!(daily[0] < daily[5] - 0.1, "{daily:?}");
+    // Everyone of the camp who is no longer in it by day seven is accounted for by a death or
+    // a departure on record: the shock above is measured in those who stayed, and says nothing
+    // of those who did not. The counts are in the message of a failure and of nothing else:
+    // they are not a threshold.
+    let gone: Vec<&str> = members
+        .iter()
+        .filter(|id| {
+            !w.agents
+                .iter()
+                .any(|a| a.id == **id && a.alive && a.community.is_some())
+        })
+        .filter(|id| !died.contains(id) && !left.contains(id))
+        .filter_map(|id| {
+            w.agents
+                .iter()
+                .find(|a| a.id == *id)
+                .map(|a| a.name.as_str())
+        })
+        .collect();
+    assert!(
+        gone.is_empty(),
+        "gone with no death or departure on record: {gone:?} (died {}, left {})",
+        died.len(),
+        left.len()
+    );
+    // The living only: someone who walked out of the valley or died in the week is never pruned
+    // and still holds the thought they had when they went.
     assert!(
         w.agents
             .iter()
-            .all(|a| !a.thoughts.has(ThoughtKind::Arrival)),
+            .all(|a| !a.alive || !a.thoughts.has(ThoughtKind::Arrival)),
         "the shock outlasted a week"
     );
 }

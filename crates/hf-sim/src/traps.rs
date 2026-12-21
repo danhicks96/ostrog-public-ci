@@ -18,26 +18,45 @@ pub struct Trap {
 }
 
 /// Where to set the next snare: with `hungry`, by the nearest small game within forty tiles;
-/// after strangers have raided in the last ten days, at the camp side of home toward them.
+/// after strangers have raided this settlement's own store in the last ten days, at the camp side
+/// of home toward the band that did it (#1702): only a band this settlement has sighted that is
+/// still hostile (not welcomed to eat, not already on its way home), whichever order the world
+/// lists the bands in. Another settlement's raid is not a reason to lay a snare here.
 pub fn spot(w: &World, home: TilePos, hungry: bool) -> Option<TilePos> {
     let tick = w.meta.tick;
-    let raided = w.communities.iter().any(|c| {
-        c.hardships.iter().any(|h| {
-            h.1.contains("took from the store") && tick.saturating_sub(h.0) < 10 * TICKS_PER_DAY
+    let raiders: Vec<&str> = w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved && c.home == home)
+        .flat_map(|c| c.hardships.iter())
+        .filter(|h| {
+            h.1.ends_with("took from the store") && tick.saturating_sub(h.0) < 10 * TICKS_PER_DAY
         })
-    });
-    if raided {
-        if let Some(b) = w.bands.first() {
-            let c = b.camp;
-            let p = TilePos::new(
-                home.x + (c.x - home.x) / 3,
-                home.y + (c.y - home.y) / 3,
-                home.z,
-            );
-            let p = w.grid.surface(p.x, p.y);
-            if w.grid.walkable(p) && !w.traps.iter().any(|t| t.pos == p) {
-                return Some(p);
-            }
+        .map(|h| {
+            h.1.trim_start_matches("strangers from ")
+                .trim_end_matches(" took from the store")
+        })
+        .collect();
+    let band = w
+        .bands
+        .iter()
+        .filter(|b| {
+            b.sighted
+                && !b.welcomed
+                && !matches!(b.state, crate::threat::BandState::Leaving)
+                && raiders.contains(&b.site_name.as_str())
+        })
+        .min_by_key(|b| (b.camp.dist(home), b.id));
+    if let Some(b) = band {
+        let c = b.camp;
+        let p = TilePos::new(
+            home.x + (c.x - home.x) / 3,
+            home.y + (c.y - home.y) / 3,
+            home.z,
+        );
+        let p = w.grid.surface(p.x, p.y);
+        if w.grid.walkable(p) && !w.traps.iter().any(|t| t.pos == p) {
+            return Some(p);
         }
     }
     if !hungry {

@@ -151,8 +151,15 @@ impl Dispositions {
 }
 
 impl crate::agents::Agent {
+    /// How much they hurt, 0..1, for what they show and what they choose (OST-476): the body's
+    /// one agreed pain (#1344), with a healer's tending taken off while it lasts. A body covered
+    /// in small wounds hurts as much as one with a single bad break.
+    pub fn felt_pain(&self) -> f32 {
+        self.body.pain_tended(self.tended_until != 0)
+    }
+
     pub(crate) fn current_dispositions(&self) -> Option<Dispositions> {
-        let pain = self.body.worst_wound().max(self.body.ill());
+        let pain = self.felt_pain();
         self.dispositions.map(|d| {
             d.expressed(&self.needs, self.mood, self.stress, pain)
                 .into_bounded()
@@ -160,10 +167,8 @@ impl crate::agents::Agent {
     }
 
     pub fn surface_traits(&self) -> Vec<SurfaceTrait> {
-        // OST-476. What shows is the body's one agreed pain (#1344), so a body covered in small
-        // wounds is as irritable as one with a single bad break. Tending is not read: this has no
-        // clock. (`current_dispositions`, which weighs choices, still reads the worst wound.)
-        let pain = self.body.pain_untended();
+        // OST-476. What shows is the same agreed pain that weighs choices (`felt_pain`).
+        let pain = self.felt_pain();
         match self.dispositions {
             Some(d) => {
                 // No personal shift in the daytime rest of nocturnal people.

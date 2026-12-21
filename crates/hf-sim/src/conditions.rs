@@ -393,6 +393,10 @@ fn stone(w: &mut World) {
     }
 }
 
+/// How many meals one body gives the starving (#1693): each ends one person's day at zero hunger,
+/// so eight feed one person for most of a week or eight of them for a day. A first guess.
+pub const BODY_MEALS: u32 = 8;
+
 /// Starving, someone who does not hold eating the dead abhorrent eats of an unburied body near;
 /// those who hold it abhorrent and see it are troubled. If the dead was kin and their own
 /// people hold it abhorrent, the deity who presses the strong curses them with the Thirst.
@@ -418,6 +422,7 @@ fn starving(w: &mut World) {
                     && d.conditions
                         .iter()
                         .any(|c| c.kind == ConditionKind::Unrested)
+                    && d.eaten_from < BODY_MEALS
                     && d.pos.z == me.z
                     && d.pos.dist(me) <= 10
             })
@@ -437,6 +442,7 @@ fn starving(w: &mut World) {
         };
         w.agents[i].needs.hunger = 0.6;
         w.agents[i].starving_ticks = 0;
+        w.agents[j].eaten_from += 1;
         let ev = w.events.push(
             tick,
             Some(me),

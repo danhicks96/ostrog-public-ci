@@ -354,17 +354,25 @@ pub fn fetchable(a: &crate::agents::Agent, it: &crate::items::Item) -> bool {
         }
 }
 
-/// When a keeper's treasure was last laid on the ground, or failing that when they took it up:
-/// the start of its haul ban.
+/// Lay `it` on the ground at `at` (OST-387): a thing with a story notes the tick, so the haul
+/// ban on a keeper's treasure (`kept_treasure`) runs from now however it came to be set down:
+/// by its keeper leaving on a journey or a caravan, by a break, by an heir taking up another tool.
+pub fn lay_down(it: &mut crate::items::Item, at: TilePos, tick: u64) {
+    it.place = ItemPlace::Ground(at);
+    if let Some(s) = it.story.as_mut() {
+        s.set_down = tick;
+    }
+}
+
+/// When a keeper's treasure was last laid on the ground, or when they took it up if that was
+/// later: the start of its haul ban. A stamp from an earlier keeper (`set_down` older than the
+/// present keeper's taking it up) is not the new keeper's clock, so a thing that comes to a new
+/// keeper by any road starts its ban afresh.
 fn held_back_since(it: &crate::items::Item) -> u64 {
     let Some(s) = it.story.as_ref() else {
         return 0;
     };
-    if s.set_down > 0 {
-        s.set_down
-    } else {
-        s.owners.last().map_or(0, |o| o.2)
-    }
+    s.set_down.max(s.owners.last().map_or(0, |o| o.2))
 }
 
 /// OST-387: a treasure lying on the ground that its living keeper can go back for is theirs to
@@ -865,10 +873,7 @@ pub fn step(w: &mut World) {
                     let hp = w.agents[hi].pos;
                     let tick = w.meta.tick;
                     if let Some(it) = w.items.iter_mut().find(|it| it.id == old) {
-                        it.place = ItemPlace::Ground(hp);
-                        if let Some(s) = it.story.as_mut() {
-                            s.set_down = tick;
-                        }
+                        lay_down(it, hp, tick);
                     }
                 }
                 if let Some(s) = w
@@ -920,8 +925,9 @@ pub fn step(w: &mut World) {
                 );
             }
             None => {
+                let tick = w.meta.tick;
                 if let Some(it) = w.items.iter_mut().find(|it| it.id == id) {
-                    it.place = ItemPlace::Ground(pos);
+                    lay_down(it, pos, tick);
                 }
             }
         }
@@ -981,15 +987,16 @@ fn pieces_of_the_dead(w: &mut World, who: AgentId, at: Option<TilePos>) {
             continue;
         };
         let Some(hi) = heir else {
-            it.place = ItemPlace::Ground(pos);
+            lay_down(it, pos, tick);
             continue;
         };
         let (h, hname, hpos) = (w.agents[hi].id, w.agents[hi].name.clone(), w.agents[hi].pos);
-        it.place = if it.kind == ItemKind::Jewel {
-            ItemPlace::Held(h)
+        if it.kind == ItemKind::Jewel {
+            it.place = ItemPlace::Held(h);
         } else {
-            ItemPlace::Ground(hpos)
-        };
+            // Set down beside the heir: a new hold on it, not the old keeper's (OST-387).
+            lay_down(it, hpos, tick);
+        }
         let what = it
             .story
             .as_ref()

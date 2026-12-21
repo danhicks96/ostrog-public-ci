@@ -238,19 +238,25 @@ pub fn decay(w: &mut World) {
     }
 }
 
-/// A worn path at or above `paths::WORN` leading away from the site's own ground, read as the
-/// compass direction out of it (the strongest-worn tile outside the houses).
+/// A path that has formed and still lies there as packed earth (`World::paths`, `paths::step`),
+/// leading away from the site's own ground, read as the compass direction out of it (the one
+/// farthest from the houses within reach). Footfall that has not yet worn into a path is no trail
+/// to read, however much there is of it, and a path that survives its footfall is (#1703).
 fn worn_way_out(w: &World, s: &LeftSite) -> Option<&'static str> {
     let ours = |p: TilePos| s.floors.contains(&p) || s.walls.contains(&p);
-    w.wear
-        .iter()
-        .filter(|(&(x, y), &n)| {
-            n >= crate::paths::WORN
-                && !ours(TilePos::new(x, y, s.home.z))
-                && s.home.dist(TilePos::new(x, y, s.home.z)) <= 15
+    w.paths
+        .keys()
+        .filter(|&&(x, y)| {
+            let at = TilePos::new(x, y, s.home.z);
+            w.grid
+                .get(TilePos::new(x, y, w.grid.ground_z(x, y)))
+                .material
+                == crate::world::Material::PACKED_EARTH
+                && !ours(at)
+                && s.home.dist(at) <= 15
         })
-        .max_by_key(|(&(x, y), _)| s.home.dist(TilePos::new(x, y, s.home.z)))
-        .map(|(&(x, y), _)| crate::threat::compass(s.home, TilePos::new(x, y, s.home.z)))
+        .max_by_key(|&&(x, y)| s.home.dist(TilePos::new(x, y, s.home.z)))
+        .map(|&(x, y)| crate::threat::compass(s.home, TilePos::new(x, y, s.home.z)))
 }
 
 /// Fearful readers see a curse; others read the site itself (#1816, D41): graves among the

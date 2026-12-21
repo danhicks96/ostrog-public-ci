@@ -66,16 +66,22 @@ pub fn plan(w: &mut World, home: TilePos, short: bool) {
             w.designations.push(d);
         }
     }
+    // Only a hunt of this community's own herd is its cull: another settlement's order for its
+    // goat is no answer to this one's shortage (#1678).
     let hunting_kept = w.designations.iter().any(|d| match d.kind {
-        DesignationKind::Hunt(id) => w.agents.iter().any(|a| a.id == id && a.kept.is_some()),
+        DesignationKind::Hunt(id) => w.agents.iter().any(|a| a.id == id && a.kept == Some(cid)),
         _ => false,
     });
     if short && kept.len() > 2 && !hunting_kept {
-        let k = kept[0];
-        let (id, at) = (w.agents[k].id, w.agents[k].pos);
-        let mut d = crate::systems::settlement::make(w, DesignationKind::Hunt(id), at, 8);
-        d.requirements = vec![];
-        w.designations.push(d);
+        // The first kept goat the settlement can walk to: a goat sealed in or cut off is not
+        // to be hunted, and when none can be reached no order is posted.
+        let reachable = |p: TilePos| w.nav.as_ref().is_none_or(|n| n.reach(home, p));
+        if let Some(k) = kept.iter().copied().find(|&k| reachable(w.agents[k].pos)) {
+            let (id, at) = (w.agents[k].id, w.agents[k].pos);
+            let mut d = crate::systems::settlement::make(w, DesignationKind::Hunt(id), at, 8);
+            d.requirements = vec![];
+            w.designations.push(d);
+        }
     }
 }
 

@@ -264,13 +264,24 @@ fn custom_changes_behavior() {
         if cal.hour < 8 || cal.hour > 18 || w.tick() < TICKS_PER_DAY * 4 {
             continue;
         }
-        // Only people who hold the custom are bound by it; newcomers who have not yet taken
-        // it up may keep working.
+        // Only people who hold the custom in their own community are bound by it (`rest_day_for`):
+        // newcomers who have not taken it up, and factions that have split off into a community
+        // of their own, may keep working even though the old roll still names them.
         let holders: Vec<hf_sim::ids::AgentId> = w
-            .customs
+            .agents
             .iter()
-            .filter(|c| matches!(c.kind, CustomKind::RestDay { .. }))
-            .flat_map(|c| c.adopted_by.clone())
+            .filter(|a| {
+                a.alive
+                    && a.community.is_some_and(|cid| {
+                        w.customs.iter().any(|c| {
+                            c.community == cid
+                                && !c.lapsed
+                                && c.adopted_by.contains(&a.id)
+                                && matches!(c.kind, CustomKind::RestDay { .. })
+                        })
+                    })
+            })
+            .map(|a| a.id)
             .collect();
         let working = w
             .agents
@@ -294,6 +305,103 @@ fn custom_changes_behavior() {
         work_rest * 4 < work_before,
         "work drops on the rest day: rest {work_rest} vs before {work_before}"
     );
+}
+
+#[test]
+fn a_rest_day_binds_only_holders_in_its_own_community() {
+    let mut w = meadow(92);
+    let ids = w.found_party(8);
+    w.run(TICKS_PER_HOUR * 2);
+    // A rest day is proposed by someone who saw the death (OST-171): stand a companion beside
+    // the one who dies, as `custom_changes_behavior` does, and let the witnesses hold the hearing.
+    let p7 = w.agents.iter().find(|a| a.id == ids[7]).unwrap().pos;
+    let companion = w.agents.iter_mut().find(|a| a.id == ids[6]).unwrap();
+    companion.pos = p7.offset(1, 0, 0);
+    companion.activity = Activity::Idle;
+    hf_sim::systems::life::die(&mut w, ids[7], "old age".into());
+    let died_event = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::Died { .. }))
+        .map(|e| e.id)
+        .expect("death recorded");
+    let witnesses: Vec<hf_sim::ids::AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.accounts.iter().any(|x| x.death == died_event))
+        .map(|a| a.id)
+        .collect();
+    let cid = w
+        .agents
+        .iter()
+        .find(|a| a.id == ids[0])
+        .unwrap()
+        .community
+        .unwrap();
+    w.run(TICKS_PER_DAY * 2);
+    if !w
+        .customs
+        .iter()
+        .any(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+    {
+        hearth_evening_with(&mut w, cid, &witnesses);
+    }
+    let day = match w
+        .customs
+        .iter()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .map(|c| c.kind.clone())
+    {
+        Some(CustomKind::RestDay { day_of_season, .. }) => day_of_season,
+        _ => panic!("rest-day custom formed"),
+    };
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    // One person proposed it (OST-171) and the rest have yet to hear it told. This test is about
+    // whom the day binds once a faction splits off, so let a second living member take it up
+    // before the split, then divide the two.
+    let stays = w
+        .customs
+        .iter()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .unwrap()
+        .adopted_by
+        .iter()
+        .copied()
+        .find(|id| w.agents.iter().any(|a| a.id == *id && a.alive))
+        .expect("a living holder");
+    let leaves = *ids
+        .iter()
+        .find(|&&id| id != stays && w.agents.iter().any(|a| a.id == id && a.alive))
+        .unwrap();
+    w.customs
+        .iter_mut()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .unwrap()
+        .adopted_by
+        .push(leaves);
+    let new_cid = w.found_community(home.offset(20, 0, 0));
+    w.join_community(leaves, new_cid);
+
+    let keeper = w.agents.iter().find(|a| a.id == stays).unwrap();
+    let leaver = w.agents.iter().find(|a| a.id == leaves).unwrap();
+    let rest_tick = (hf_sim::time::DAYS_PER_SEASON + day - 1) * TICKS_PER_DAY + TICKS_PER_HOUR * 10;
+    w.meta.tick = rest_tick;
+    assert_eq!(Calendar::from_tick(w.meta.tick).day_of_season, day);
+    let custom = w
+        .customs
+        .iter()
+        .find(|c| matches!(c.kind, CustomKind::RestDay { .. }))
+        .unwrap();
+    assert!(
+        custom.adopted_by.contains(&leaves),
+        "the old roll still names them"
+    );
+    assert!(hf_sim::systems::culture::rest_day_for(&w, keeper));
+    assert!(!hf_sim::systems::culture::rest_day_for(&w, leaver));
+
+    w.meta.tick = rest_tick - TICKS_PER_DAY;
+    assert!(!hf_sim::systems::culture::rest_day_for(&w, keeper));
 }
 
 /// OST-907: a custom formed for a community that then leaves the valley should not be formed and
@@ -857,6 +965,140 @@ fn a_custom_spreads_through_trusted_tellers() {
         .filter(|e| matches!(e.kind, EventKind::CustomAdopted { .. }))
         .count();
     assert_eq!(adopted, 2, "two adoptions recorded");
+}
+
+/// Four units of ale on the ground at the community's home.
+fn ale_at_home(w: &mut hf_sim::World, cid: hf_sim::ids::CommunityId) {
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    w.create_lone_item(
+        hf_sim::items::ItemKind::Ale,
+        4,
+        hf_sim::items::ItemPlace::Ground(home),
+        0.6,
+        "stores",
+    );
+}
+
+/// The half hour of an evening at the hearth, with the events of it cleared first.
+fn the_evening(w: &mut hf_sim::World) {
+    w.meta.tick = TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    w.events.pending.clear();
+    hf_sim::systems::culture::step(w);
+}
+
+/// Who drank together in the events since the last clear, if anyone did.
+fn drank_together(w: &hf_sim::World) -> Option<Vec<hf_sim::ids::AgentId>> {
+    w.events.pending.iter().find_map(|e| match &e.kind {
+        EventKind::DrankTogether { drinkers, .. } => Some(drinkers.clone()),
+        _ => None,
+    })
+}
+
+/// #1700: two grown people within two tiles of a finished hearth with ale to share. The second
+/// is `variant`ed (put behind a wall, sent off, and so on) before the evening.
+fn drink_with(variant: impl Fn(&mut hf_sim::World, TilePos)) -> Option<Vec<hf_sim::ids::AgentId>> {
+    let (mut w, cid, h) = hearth_circle(2);
+    ale_at_home(&mut w, cid);
+    variant(&mut w, h);
+    the_evening(&mut w);
+    drank_together(&w)
+}
+
+#[test]
+fn a_wall_between_a_person_and_the_hearth_keeps_them_out_of_its_circle() {
+    use hf_sim::world::{Material, Tile};
+    // Both in the open: the two share the ale.
+    let open = drink_with(|w, h| w.agents[1].pos = h.offset(-2, 0, 0));
+    assert_eq!(open.map(|d| d.len()), Some(2), "open ground, two tiles");
+    // The same places with granite between the second and the fire: one alone does not drink.
+    let walled = drink_with(|w, h| {
+        w.agents[1].pos = h.offset(-2, 0, 0);
+        w.grid
+            .set(h.offset(-1, 0, 0), Tile::solid(Material::GRANITE));
+        w.rebuild_caches();
+    });
+    assert!(
+        walled.is_none(),
+        "drank together through a wall: {walled:?}"
+    );
+}
+
+#[test]
+fn someone_walking_away_or_in_a_tantrum_or_dazed_is_not_at_the_circle() {
+    use hf_sim::mind::Stay;
+    for what in ["walking away", "in a tantrum", "dazed"] {
+        let drank = drink_with(|w, h| {
+            w.agents[1].pos = h.offset(-1, 0, 0);
+            w.agents[1].activity = match what {
+                "walking away" => Activity::Going {
+                    to: h.offset(20, 0, 0),
+                    then: Box::new(Activity::Idle),
+                },
+                "in a tantrum" => Activity::Smashing {
+                    at: h.offset(1, 1, 0),
+                    over: w.agents[0].id,
+                },
+                _ => Activity::Staying {
+                    ticks_left: 30,
+                    why: Stay::Dazed,
+                },
+            };
+        });
+        assert!(
+            drank.is_none(),
+            "{what}, yet drank with the circle: {drank:?}"
+        );
+    }
+    // Heading for the hearth itself still counts, as does standing about by it.
+    let arriving = drink_with(|w, h| {
+        w.agents[1].pos = h.offset(-1, 0, 0);
+        w.agents[1].activity = Activity::Going {
+            to: h.offset(-1, 0, 0),
+            then: Box::new(Activity::Idle),
+        };
+    });
+    assert_eq!(arriving.map(|d| d.len()), Some(2), "arriving at the hearth");
+}
+
+#[test]
+fn someone_with_no_hearing_shares_the_drink_but_is_told_nothing() {
+    use hf_sim::body::{Part, PartState};
+    for deaf in [false, true] {
+        let (mut w, cid, _) = hearth_circle(2);
+        let (teller, listener) = (w.agents[0].id, w.agents[1].id);
+        w.customs
+            .push(staged_custom(cid, 1, CustomKind::StoreFood, vec![teller]));
+        w.agents[1].relate(teller, 0.5, 0.5, 0);
+        if deaf {
+            for ear in [Part::EAR_L, Part::EAR_R] {
+                w.agents[1].body.parts.insert(ear, PartState::Lost);
+            }
+        }
+        ale_at_home(&mut w, cid);
+        the_evening(&mut w);
+        assert_eq!(
+            drank_together(&w).map(|d| d.len()),
+            Some(2),
+            "the drink is shared (deaf: {deaf})"
+        );
+        let c = w
+            .customs
+            .iter()
+            .find(|c| c.kind == CustomKind::StoreFood)
+            .unwrap();
+        if deaf {
+            assert!(
+                !c.adopted_by.contains(&listener)
+                    && c.heard_not_taken.iter().all(|x| x.0 != listener),
+                "a custom was told to one who cannot hear"
+            );
+        } else {
+            assert!(
+                c.adopted_by.contains(&listener),
+                "the one who hears, and thinks well of the teller, takes it up"
+            );
+        }
+    }
 }
 
 /// OST-536: a newcomer who knows everyone well but never sits at the hearth takes up no custom.

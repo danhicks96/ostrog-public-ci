@@ -8,6 +8,541 @@ the survival order and its Chronicle entry name the clearing job.
 An adopter or two days of food still prevent the fallback. A later
 planning pass can order sowing once the ground is clear.
 
+## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
+
+- Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
+  came back to the same body for 31 steps over 61 game days and ate 620 meals of it; it never
+  ran out.
+- Cause: `conditions::starving` reset the eater's hunger and starvation clock and recorded the
+  meal but took nothing from the body.
+- Fix: each meal adds one to the new `Agent::eaten_from` of the body; a body at
+  `BODY_MEALS` (8) is not eaten of, and the next nearest one in reach is. Who eats, how near, the
+  refusal of those who hold it abhorrent and what a meal gives are as they were. Older saves load
+  with every body at nought (`#[serde(default)]`).
+- Guard tests (`conditions.rs`): `a_body_gives_the_starving_a_few_meals_and_then_no_more` (one
+  serving left: the first meal is eaten, the next day's is not), `one_body_does_not_feed_a_famine_for_ever`
+  (forty starving days, one body, eight meals) and `a_second_body_is_eaten_when_the_first_is_used_up`
+  fail on the old code; `a_far_body_and_an_abhorred_meal_are_still_refused` holds the distance
+  and refusal controls on both.
+- Left: eight is a first guess; nothing sizes a body by the person; the body does not rot with
+  each meal; burial and morality are untouched.
+## 2026-12-21 — Roofs that fall in one hour are one event only if they touch and fell alike (#1701, D217)
+
+- Symptom (#1701, staged at seed 2852): two unsupported tiles at x=10 and two snow-overloaded
+  tiles at x=50 fell in the same hour and were written as one four-tile event at x=10 with the
+  cause "with nothing left to hold it", including the injury of the person under the east roof;
+  all four unroofed entries pointed at it. Swapping the causes made the west event take the snow.
+- Cause: `step_roofs` took the place and cause of `falls[0]` for every tile that fell and
+  pooled everyone hurt under them into one event.
+- Fix: the falls are grouped by touching (same level, within one tile, corners included, with
+  a bridging tile joining two stretches) and by cause; each group is its own event with its place
+  (first tile), count, hurt and cause, and its tiles' `unroofed` rows point at it. The wounds, the
+  logs left, and their order are as before, so one stretch falling alone is recorded exactly as it was.
+- Guard tests (`building.rs`): `two_roofs_far_apart_that_fall_together_are_two_events_with_their_own_hurt`
+  and `roofs_that_fall_for_different_reasons_keep_their_own_cause_whichever_side_they_are_on`
+  (both sides) fail on the old code; `a_stretch_of_roof_that_comes_down_together_stays_one_event`
+  (a row and a corner-touching tile, and one roof alone) passes on both.
+- Left: where snow loads (#1625), and houses as units.
+## 2026-12-21 — A ruin's trail is read from a formed path, not from footfall (#1703, D218)
+
+- Symptom (#1703, staged at seed 7424): with wear of 200 and no path, a stranger already read an
+  eastbound worn path; after the daily update the path existed and was read; at day 15 the path
+  was still recorded and its tile still packed earth, but wear 45 read as "nothing left to read";
+  at day 40 it had grown back.
+- Cause: `left_sites::worn_way_out` tested current `wear` against `paths::WORN` (the line at
+  which grass becomes a path) instead of looking for the path.
+- Fix: it looks for tiles in `World::paths` that are still packed earth on the ground, within
+  fifteen tiles of the site and outside its houses, and reads the direction of the farthest.
+  Footfall alone reads as nothing; a path whose traffic has faded is read until it grows back.
+- Guard test (`left_sites.rs`): `a_formed_path_is_read_while_it_lasts_and_footfall_alone_is_not`
+  (footfall 200 and no path: nothing; one daily update: read; wear 45 with the path standing:
+  read; wear 7 and one update, path gone: nothing) fails on the old code.
+- Staging repair: `a_newcomer_among_the_left_houses_wonders_at_them` set wear 90 and expected the
+  reading; it now wears the path in with the real daily step first. Its assertions are unchanged.
+- Left: the claim that they moved to that side stands on the path alone; who walked it is not known.
+## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
+
+- Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
+  water a valley has is ice, and the planner posted a Fish order onto it whenever the larder fell
+  under the hunt line (people x 8 items in spring and summer, x 20 in autumn and winter), with
+  days of food still in hand; every trip on ice carries a flat 1% chance of death (`fish::caught`).
+- Cause: step 7c of `plan_community` called `fish::spot`, which takes the nearest water without
+  asking whether it is ice.
+- Fix: a new `fish::open_spot` (nearest surface water that is not ice, else a cavern's pool that
+  is not). 7c orders fishing there; with no open water it orders onto the ice only if the
+  community has under a day's food (`food_days` < 1.0). Nothing else changes: the catch, the
+  1% death, the ice test, and the hunt line that starts the order are as they were.
+- Guard tests (`fishing.rs`): `nobody_is_ordered_onto_the_ice_while_there_is_a_day_of_food`
+  (frozen pond, larder held at two days of food, three days: no Fish order; fails on the old
+  planner), `the_starving_are_still_ordered_onto_the_ice` (empty larder: an order on ice within
+  a day), `the_planner_still_orders_fishing_in_summer_when_food_runs_short` (open water, food
+  down to 1.2 days: an order is posted).
+- Left: an order already posted when a pond ices over is not withdrawn; the death rate, ice
+  thickness and the person's own fear of ice (#1032) are untouched. The effect on the 300-day
+  drowning count is for the test session to measure.
+## 2026-12-21 — A keepsake from home is known only when its person can see it (#1722, D209)
+
+- Symptom (from review of #1722): a keepsake lying five tiles from the survivor it came for was
+  known, with the discovery memory, the event and the item's deed, when a granite wall stood
+  between them, when the item was carried by someone behind the wall, and when the survivor had
+  lost both eyes. The pending entry was used up at once, before any sight of it.
+- Cause: for anything not in the survivor's own hands, `thin::recognise` asked for the same
+  level and a distance of six or less, and nothing about sight.
+- Fix: the same two tests plus the survivor's sight radius in the present light
+  (`perceive::sight_radius`, which is none without eyes) and `line_of_sight` from them to the
+  tile (the holder's tile, for a carried thing). A keepsake in their own hands is known as
+  before. The entry stays until a look that sees it, which makes the discovery once.
+- Guard tests (`thin.rs`): `a_thing_from_home_lying_behind_a_wall_is_not_known_until_the_wall_is_gone`,
+  `a_thing_from_home_carried_behind_a_wall_is_not_known_until_its_holder_is_seen`,
+  `someone_with_no_eyes_does_not_know_a_thing_from_home_across_open_ground` (with a sighted
+  control on the same row and the own-hands path kept); all three fail on the old code.
+- Left: the six-tile reach is unchanged; no new ways for a keepsake to come into view.
+## 2026-12-21 — The hearth circle is those who can sit at it, and tellings go to those who can hear (#1700, D210)
+
+- Symptom (from review of #1700): with a finished hearth, ale and two grown people, the evening
+  step recorded a shared drink and a telling when the second stood behind a solid wall two tiles
+  away, while they walked off, while they smashed something or were dazed, and when they had
+  lost both ears (who then took up a custom told to them).
+- Cause: `sitting_at` asked for wakefulness, level and distance only, and the tellings used the
+  same list as the drink.
+- Fix: `sitting_at` also needs a clear line to the hearth and drops anyone going or wandering to
+  a place more than two tiles from it, smashing, or dazed. The drink uses that circle; the
+  tellings (tales, stories, lived beliefs, a dead person's repute, customs and proposals) use
+  `hearers`, the circle without those who have lost both ears.
+- Guard tests (`culture.rs`): `a_wall_between_a_person_and_the_hearth_keeps_them_out_of_its_circle`,
+  `someone_walking_away_or_in_a_tantrum_or_dazed_is_not_at_the_circle` (with arriving at the
+  hearth still counting), `someone_with_no_hearing_shares_the_drink_but_is_told_nothing` (with a
+  hearing control that takes the custom up); all three fail on the old code.
+- Left: the wider hearth scene (#472), seats, the two-tile reach.
+## 2026-12-21 — Only those who saw a starvation learn hunger from it (#1677, D211)
+
+- Symptom (from review of #1677): one starvation death moved the Hunger belief of every living
+  member of the community by the same amount on the same tick: an awake adult two tiles off, a
+  sleeper fifty tiles away, a traveller, someone underground, a newborn; and the same when the
+  person starved alone away from home and nobody held an account of it.
+- Cause: the observer in `systems/beliefs.rs` filtered on alive and community only.
+- Fix: the same filter plus holding an account of that death (`a.accounts`, which
+  `accounts::witnessed` writes for those who saw it, with the death event's id). Fever deaths
+  and people of no community are as before: nothing.
+- Guard tests (`beliefs.rs`): `only_those_who_saw_a_starvation_learn_hunger_from_it` (a seer
+  and a member standing by learn; a sleeper and one thirty tiles off do not; fails on the old
+  code), `a_starvation_taught_nothing_to_someone_outside_the_community_or_by_another_cause`
+  (control, passes on both).
+- Left: the lesson reaching others only through talk later; no change to its strength.
+## 2026-12-21 — A bare ruin is not read as burned from how it ended (#1704, D212)
+
+- Symptom (from review of #1704): a settler at a ruin with no solid tiles, items or scorch near it
+  reported "the burned timbers" when the site's hidden history said it ended in a fire, and the
+  young left when it said famine; 49 scorched tiles beside a famine site changed nothing.
+- Cause: the first-hand guess in `lore::step` chose Fire from `Claim::truth(why)`, the record of
+  how the place ended, and cited timbers nobody could see.
+- Fix: the fire reading rests on what is there: three or more scorched tiles (`World::scorched`)
+  within six tiles of the centre, on its level or the floor below, read as "the scorched ground
+  there". The hidden history no longer feeds the guess; the order (fear, graves, scorch, young
+  left) and tales told by others are as before.
+- Guard tests (`lore.rs`): `a_bare_ruin_is_not_read_as_burned_from_how_it_ended` (a place that
+  ended in fire and one that ended in famine, both bare, give the same guess),
+  `scorched_ground_is_what_a_settler_reads_a_fire_from_and_it_may_be_wrong` (scorch beside a
+  famine site reads as fire; two scorched tiles do not); both fail on the old code.
+- Left: scorch does not age (#1681), so an old campfire's marks can be read as a fire; history
+  generation leaves no scorch at the sites it ends by fire.
+## 2026-12-21 — A hungry settlement culls a goat it can reach, and its own (#1678, D214)
+
+- Symptom: a food-short settlement picked the first kept goat without checking it could be
+  reached, so a goat sealed behind rock held the only order through every later planning call;
+  and one kept-animal hunt anywhere in the valley stopped every other food-short settlement
+  from asking for its own cull, so planning order decided who got meat.
+- Cause: `livestock::plan` took `kept[0]` outright, and counted any open hunt of any kept
+  animal as "already culling".
+- Fix: the open-hunt test counts only a hunt of this community's own herd, and the target is
+  the first goat of the herd that the home's navigation region reaches; none reachable, no
+  order. No shortage still posts nothing, and a reachable herd still gives its first goat.
+- Guard tests (`livestock.rs`): `the_cull_skips_a_goat_sealed_off_and_takes_one_that_can_be_reached`,
+  `no_cull_is_ordered_when_no_goat_can_be_reached` and
+  `each_hungry_settlement_orders_a_cull_whichever_is_planned_first` fail on the old planner;
+  `a_reachable_herd_gives_its_first_goat_and_no_shortage_gives_none` passes on both.
+- Left: age and breeding-value preferences, an order already posted on a goat later cut off, and
+  the taming order's own valley-wide open-order test.
+## 2026-12-21 — A snare is laid against the band that raided this settlement, and no other (#1702, D215)
+
+- Symptom: any settlement's raid in the last ten days made the snare planner of every settlement
+  lay a snare toward the first band in the world list, which could be a guest band, welcomed and
+  leaving in peace, that nobody had sighted.
+- Cause: `traps::spot` read all communities' hardships, then took `bands.first()`.
+- Fix: only the hardships of the community whose home it is planning for; the band must be one
+  the hardship names (the raiders' home place), sighted, not welcomed and not leaving, nearest
+  first and then lowest id, so the list order cannot change the answer. With none, the defensive
+  order is not made; the hunting order is as before.
+- Guard tests (`traps.rs`): `a_snare_order_toward_the_raiders_needs_this_settlements_own_raid`,
+  `the_raiders_are_the_ones_snared_for_whichever_way_the_bands_are_listed` and
+  `no_order_is_made_for_a_band_that_is_unknown_welcomed_leaving_or_gone` fail on the old planner.
+- Left: the snare's trigger still catches a welcomed guest standing on it (`traps::step`
+  checks band membership, not welcome); that is the capture-policy question the issue keeps apart.
+## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
+
+- Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
+  a valley see; the storyteller's `points` field was kept at 0 for later slices.
+- Fix: each daily read adds threat points to `Storyteller::points`: `POINTS_PER_GROWN` (0.25)
+  for every grown person of a live community, scaled by the deity's lean, up to a cap of
+  `POINTS_CAP_DAYS` (12) days of the base scaled by its cap lean (`storyteller::accrual`). Aun
+  gives the base each day; Hask 1.5 times it and holds 1.5 times the cap; Mirre 0.25 to 1.75
+  times it, drawn each day from `purpose::STORYTELLER` keyed by the day, and holds 1.25 times the
+  cap. Nothing is given with nobody grown. Nothing spends the points yet. The numbers are
+  proposed in D205 and are to be tuned with OST-116.
+- Guard test: `storyteller::points_accrue_by_deity` (twenty people, forty reads each under the
+  three deities: Hask holds more than Aun; Aun's first six daily gains are one amount and Mirre's
+  differ; all within their caps every day; nobody grown, nothing given). Checked to fail with
+  Hask's lean made equal to Aun's and with Mirre's draw made constant.
+## 2026-12-21 — A flood nobody saw is not on the high-water line (#1711, D206)
+
+- Symptom (from review of #1711): in the flat stream fixture, an eight-hour storm with no people
+  in the valley marked 437 columns; after the flood had drained, a party of three founded there
+  was refused the dry bank for a 12-tile plot and its house moved off the mark. With no storm the
+  plot took the bank.
+- Cause: `floods::rise` wrote every column the water covered into `Waters::high_water`, the line
+  the planners keep homes and fields off ("a flood has shown them", `grounds::open_ground`,
+  `houses`), the unsafe-ground gate while a body is in spate, the drink-source choice and the
+  water store. Nothing asked whether anyone was there to see it.
+- Fix: `rise` no longer writes the line. Each hour `floods::seen` puts a column under flood water
+  on the line if a living person, awake, on its level and within `SIGHT_RADIUS` with a clear
+  line of sight can see it. Water that comes and goes unseen leaves nothing; water still standing
+  when someone arrives is seen then. Current water and dry-channel exclusions are untouched.
+- Guard tests (`floods.rs`): `a_flood_nobody_saw_leaves_nothing_on_the_high_water_line` (empty
+  valley: no columns on the line, the bank is open ground, a house plan is the same as with no
+  storm), `water_still_standing_when_someone_comes_by_goes_on_the_line`,
+  `a_flood_out_of_sight_of_the_one_person_there_is_does_not_go_on_the_line`; all three fail on
+  the old code. `people_keep_homes_and_fields_off_ground_they_have_seen_flooded` now stages the
+  person who sees it (it had no one in the valley, which is what the old code let pass).
+- Left: no telling of a flood by someone who saw it, and no marks it leaves on the ground (#1688,
+  #154 are outside this change).
+## 2026-12-21 — Grazers come over the edge only to browse they could reach (#1712, D207)
+
+- Symptom (from review of #1712, staged at seed 48620): sixty mature shrubs in an open meadow,
+  walled in with granite, and in a room cut underground at level -2 all totalled 54 units of
+  growth and drew the same two deer and two hares at the same edge tiles on the same days, though
+  nothing that came could walk to the food in the second and third.
+- Cause: `ecology::incomers` gated deer (40 units) and hares (20) on `browse(w)`, the sum over
+  every browsed plant in the valley, with no check of where the plant was or whether a grazer
+  coming over the edge could get to it.
+- Fix: the gate reads `ecology::reachable_browse`: the same sum over the plants whose tile is in a
+  connected component of walkable ground (`Nav::component_of`, built for pathing) that holds a
+  walkable tile of the edge ring the arrivals appear on. One lookup per plant and the edge's
+  length, no search. `ecology::browse` still sums the whole valley (other tests use it). The
+  thresholds, the daily chance, the random draws and the arrival tile are unchanged, so an open
+  valley's arrivals are the same.
+- Guard tests (`ecology.rs`): `grazers_do_not_come_to_browse_they_could_not_reach` (open arm draws
+  deer and hares; walled and underground arms draw nothing) and
+  `browse_a_grazer_can_reach_counts_beside_browse_it_cannot` (sixty walled in and thirty in the
+  open: hares come, deer do not); both fail on the old code (the walled arm drew deer and hares,
+  the mixed arm drew deer).
+- Measured: on generated valleys, seeds 1 to 8 at the small and the default size, one step in,
+  `reachable_browse` equals `browse` (100% of the growth reachable in all sixteen), so the change
+  moves nothing there. Probe built outside the tree; the numbers were 130 to 174 units (small) and
+  518 to 681 (default).
+- Left: the arrival tile is still drawn from the whole edge ring, not from the component that
+  holds the browse (#1689 is the separate question of what brings grazers back).
+## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
+
+- Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped
+  band the moment anyone had glanced at it, wherever they stood in the valley and whether or not
+  they had seen any of the strangers; they walked to the camp's true position.
+- Cause: `consider_bands` in `decide.rs` gated `Goal::Welcome` on the band-wide `sighted` flag
+  and the camp's true tile. The confront arm beside it already asked for a member the person
+  sees now or remembers (#173).
+- Fix: one helper, `known_band_member`, used by both arms: the nearest member of the band that
+  the person sees, or remembers at a place within reach (40 for confronting, 45 for welcoming).
+  The welcome walks to where that member is known to be.
+- Guard test: `autonomy_choices::nobody_goes_out_to_a_camp_they_have_not_seen` (a camp 32 tiles
+  off, flagged sighted by someone else, with nothing known of it: no welcome among the options;
+  on the old rule it was offered). Controls in the same test: a remembered member and a member
+  in sight are offered.
+## 2026-12-20 — A mourner counts someone kin to the dead only as they can know it (OST-251, #388, D181)
+
+- Symptom: the lean toward a talk with a fellow mourner (D175) still read the true family tie
+  between the dead and the other person, so a stranger to the valley whose parent had died
+  drew a mourner who had no way to know whose child they were.
+- Cause: `knows_fellow_mourner` took the other as kin from `kin_of(dead, other)`, the objective
+  links, whoever the other was and however far off.
+- Fix: the other counts only when the mourner and they are of one community, where who is
+  whose kin is known, or when the other is the one who told the mourner of the death. The rest
+  of D175 is as it was.
+- Guard test: `feelings::a_mourner_has_no_way_to_know_a_strangers_tie_to_the_dead` (the dead's
+  child a stranger to the valley, the mourner told of the death by the other neighbour: no
+  preference between two they like the same; on the old rule they chose the stranger 16 times
+  to 0). Control in the same test: the stranger who was the one to tell them is preferred.
+  `griever_seeks_one_who_also_grieves` is the neighbour control.
+## 2026-12-20 — A work order with nowhere to stand is set aside at the choice (D182)
+
+- Symptom: a mining order on a face buried in rock, with no open tile beside it, kept its place
+  among the options, was taken up, failed at the plan, and came back as the choice again.
+- Cause: the check that sets a walking goal aside when no way there is known (`unreachable` in
+  `decide.rs`) had no arm for `Goal::Work`; the planner alone found out, after the order was taken.
+- Fix: `Goal::Work` joins the check for the orders worked from beside the ground (chop, mine,
+  harvest, dig earth, dig channel, engrave, clear roof, uproot): with no reachable place to stand
+  (`work::planner::stand_tile`, as the planner asks) the order is set aside with "no way there
+  they know of". The `job` cell the choice loop reads is declared above the check.
+- Guard test: `autonomy_choices::an_order_on_a_face_with_nowhere_to_stand_is_set_aside` (a face
+  in a block of granite with no lane to it: rejected with that reason; on the old code it was
+  not rejected). Control in the same test: the same face with a lane to it is offered.
+## 2026-12-20 — A community does not set out for a world with no room for it (D183)
+
+- Symptom: when the realm found no free land to settle a departure (no peoples, no map, or
+  none in reach), the community still left: its people left the community, walked to the edge
+  "to the world beyond" bound for no settlement, and the realm never held them.
+- Cause: `moving::consider` reserved the settlement only after the proposal, the answers and
+  the choice of who goes; `reserve_settle_from_valley` returning `None` was turned into a name
+  and the departure went on without a pending site.
+- Fix: `realm::live::settle_spot_free` asks the same question without reserving
+  (`departure_spot`, now shared with the reservation), and `consider` returns before proposing
+  if there is no place. The departure code treats a failed reservation as no departure. The
+  spot is looked for as it was.
+- Guard test: `moving::nobody_leaves_the_valley_when_the_world_has_no_room` (the opening
+  world's community with a leader everyone trusts, knowing a site, with the realm's peoples
+  cleared: no `LeftTheValley`, nobody marked as leaving, the community still in the valley; on
+  the old code they set out). Control in the same test: with a realm they leave.
+## 2026-12-20 — A raid that took next to nothing is no hardship and ends no crisis (D184)
+
+- Symptom: a band that took one berry from the stores was a hardship for the valley, counted
+  as much as one that emptied them, and its leaving set `last_crisis_end` as if a crisis had
+  passed. The move proposals and the storyteller's tension fed on it.
+- Cause: `moving::observe` took every raid of a band (not told to eat) as one hardship, whatever
+  it took; `storyteller::observe` took any band leaving with `took > 0` as the end of a crisis.
+- Fix: `threat::raid_weighs(w, taken)` (D184, numbers proposed): a band's raid weighs only if it
+  has taken at least `RAID_FLOOR` (3) portions and at least one part in `RAID_SHARE` (20) of what
+  the valley held before (the food in the ground and in hands that are not the band's, and what
+  they took). `moving::observe` skips a food raid below that, reading the band's running total;
+  a raid of anything that is not food (a treasure carried off), and a raid by a band the world
+  no longer holds, are taken as before. `storyteller::observe` marks the end of a crisis for a
+  band that lost members or took what weighs. `items::FOODS` lists the kinds `is_food` holds for.
+- Guard tests: `moving::a_few_portions_taken_are_no_hardship` (one and two portions, none; six
+  out of an empty store, one; six out of a thousand, none; sixty out of a thousand, one; a
+  treasure, one) and `storyteller::a_band_that_took_next_to_nothing_ends_no_crisis` (one and two
+  portions end no crisis; six out of a thousand end none); on the old rules each failed at its
+  first case. `a_crisis_end_is_recorded` and `a_bands_raids_are_one_hardship` stand as they were.
+## 2026-12-20 — A birth gladdens the family who see the child, not the whole community at once (OST-543, D185)
+
+- Symptom: the moment a child was born, every grandparent, sibling and close friend of the mother
+  in the community felt joy about it, wherever they were: a grandmother on the far side of the
+  valley was glad of a birth she had no way to know of.
+- Cause: `feel::observe` gave the joy of `Born` to everyone of the mother's community who stood
+  in the kin or friend list, with no sight of the birth and no telling.
+- Fix: the joy of a birth is given at once only to those kin and friends who are awake and can see
+  the birth place (`perception::can_see`); each is marked as having met the child
+  (`Agent::met` and a first relationship). `feel::meet_the_newborn`, in the hourly step, gives the
+  same joy once to the rest when they first see a child under two days old: a person with no
+  relationship with the child has not met them, and the gladness makes one. The amounts (0.6 and
+  0.35) and who is counted (`glad_of_birth`) are as before. There is no telling of a birth (only
+  deaths are told, by `BrokeTheNews`): a grandmother who hears of a birth without seeing the
+  child is not glad until she sees them. Residual, in D185.
+- Guard test: `feelings::a_birth_is_gladness_only_to_those_who_see_the_child` (a brother at the
+  birth is glad at once; a grandmother and a friend far out of sight feel nothing at the birth or an
+  hour on; brought within sight of the child, the grandmother is glad at the next hourly step,
+  and not again at the next); on the old code she was glad at the birth. `a_birth_gladdens_the_family`
+  stands as it was.
+## 2026-12-20 — A beast rising or a shape-shift is read as an omen only where someone saw it (D186)
+
+- Symptom: the one a community follows in the spirit read every great event as a sign, wherever
+  it happened: a beast came up from the deep in an empty cavern and the valley felt fear of it
+  in the same tick, though nobody had seen it.
+- Cause: `omens::observe` took each great event as public and gave every community a reading.
+- Fix: a beast rising (`Rose`), a shape-shift (`Shifted`) and a breach into the deep (`Breached`)
+  are read only by a witness: for each community, the first person of it who is awake, on the
+  same level and in sight of the place (`perception::can_see`), named as the reader, as the crows
+  are (OST-1312). The one who broke into the cavern is their community's witness; the one who
+  shifted is not their own. A siege, a season spell and a rival's return stay public. Residual:
+  nothing carries the news of a sign to those who did not see it (D186).
+- Guard tests: `omens::a_beast_rising_where_nobody_is_gives_no_omen`,
+  `a_shape_shifted_neighbour_is_read_only_where_someone_else_saw` and
+  `the_one_who_broke_into_the_deep_saw_it_themselves`; each failed on the old reading.
+  `a_siege_is_read_by_the_whole_valley_even_when_nobody_saw_the_host` is the control that
+  passes before and after, beside the stand-alone `a_warning_read_by_the_one_followed...`.
+## 2026-12-20 — An heirloom's hold on the ground runs from the new keeper, not an old stamp (OST-387, #286, D187)
+
+- Symptom (from review of #286): a storied piece that comes to an heir by a death and is set
+  on the ground beside them could carry a `set_down` stamp from an earlier laying down; the
+  three-day haul hold then read that stamp and was spent before the heir could take it up, so a
+  hauler could carry it to the store.
+- Cause: `held_back_since` used any non-zero `set_down`, however old; the inheritance of the
+  dead one's loose pieces (`pieces_of_the_dead`) and the no-heir drops put things on the ground
+  without `lay_down`, so they wrote no new stamp.
+- Fix: the hold runs from the later of the stamp and the present keeper's taking it up
+  (`held_back_since`); the pieces left to an heir, and what lies where the dead fell, are laid
+  down by `lay_down` like every other drop (D187, amending D176).
+- Guard tests: `legend::an_heirloom_left_to_an_heir_is_held_off_from_the_day_of_the_death` (a
+  storied tool and figure left to a child by a death, with and without an old stamp: held off the
+  store, and another hand taking a tool leaves the heir's for the heir; on the old code the
+  stamped case failed and the unstamped control passed) and
+  `a_stamp_from_an_earlier_keeper_is_not_the_new_keepers_clock` (the clock from the keeper's
+  taking it up; a later laying down by them restarts it).
+## 2026-12-20 — A survivor's Legends page still links the partner who died (OST-145, #62)
+
+- Symptom (from review of #62): the person page listed only the current partner, so once a
+  death had unpaired a couple the survivor's page had no link to the deceased; the page for the
+  dead alone was not reachable through kin.
+- Cause: `view::legends::person_page` built its kin section from `Agent::partner`, which a death
+  clears for the survivor (`World::unpair`) while recording the pairing in `Agent::former`.
+- Fix: the kin section gains a "Former partner" row (several: "Former partners", newest first,
+  each once) from `Agent::former`, each a link with how the pairing ended (died, left the valley,
+  sent away, parted); the current partner is not repeated.
+- Guard test: `legends::a_survivor_still_links_the_partner_who_died` (a living couple, the real
+  death `life::die`, then the survivor's page links the deceased and says "died", and the deceased's
+  page links the survivor; a never-paired person's page has no such row); on the old page the
+  survivor's page had no link.
+## 2026-12-20 — The arrival-shock week counts who left or died, apart from the shock (OST-476, #196)
+
+- Symptom (from review of #196): the arrival test measures the shock only in the living, which
+  is right for a shock, but made a founder who walked out in the first week invisible to it.
+- Fix: `qa_1026::the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster` keeps its
+  living-only checks and also collects the deaths and the departures (left, sent away) of the
+  camp through the week from the events of each step, and asserts that every member who is not
+  living in a community by day seven is on record as having died or gone. No threshold is added or
+  moved; the counts appear in the failure message. Checked to fire by making a member vanish
+  with no event.
+
+## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
+
+- Symptom: the lean toward a talk with a fellow mourner (D172) read the other person's
+  feelings (`Feelings::grieves_with`), so a mourner was drawn to a neighbour whose loss they had
+  never heard of, as if they could see it.
+- Cause: `shares_grief` in `decide.rs` compared the mourner's `Grief` with the other's own
+  feelings list.
+- Fix: the arm is raised for a partner the mourner thinks well of (opinion over 0.6), or whom
+  they know lost the same dead one: the mourner grieves that person, holds an account of the
+  death (saw it, or was told of it) and the partner is the dead's kin
+  (`accounts::knows_fellow_mourner`, using `accounts::kin_of`). What the partner feels is not
+  read; `Feelings::grieves_with` is removed. `docs/design-feelings.md` section 5 says so.
+- Guard tests: `feelings::griever_seeks_one_who_also_grieves` (as before, with the mourner told
+  of the death in talk and the fellow griever the dead's child) and the new
+  `feelings::a_mourner_who_knows_nothing_of_the_neighbours_grief_is_not_drawn_to_it` (the same
+  scene with no account: no preference between two neighbours they like the same; on the old
+  rule the mourner chose the fellow griever 13 times to 3).
+- This changes whom a grieving person talks with, and so who comforts whom, in every world with
+  a death: mourners who never heard of a neighbour's loss no longer seek them out.
+## 2026-12-20 — Raiders go where the telling put a held figure and do not follow its maker (OST-385, part of #281)
+
+- Symptom: a band that had heard of a figure in its maker's hands looked for it on them
+  wherever they had gone since, so word that put the figure at one spot led raiders to a person
+  who had walked elsewhere. Nobody tells a band where a person is now.
+- Cause: the repair that let raiders still come for a held figure read the keeper's live tile
+  (`holder_pos`) for the target check, the walk and the take, and for the shelter test on the
+  telling.
+- Fix: the telling stays where it put the figure (`heard_of` still writes the keeper's tile at the
+  time). Raiders walk to that tile; the figure is there while its keeper stands within
+  `HELD_NEAR` (2 tiles) of it, a person moving about their own place, and is taken only then.
+  If the keeper has gone, the raiders find nothing and give the telling up, as for a thing on the
+  ground that was moved. The shelter test uses the told tile again.
+- Guard tests: `qa_1020_medium::raiders_do_not_follow_a_figures_maker_about` (the maker goes
+  nine tiles off and stays; the raiders set out for the telling, find nothing, give it up, and
+  the figure stays in the maker's hands; with live tracking they took it) and
+  `raiders_come_for_a_renowned_figure_held_by_its_maker`, which now keeps the maker asleep at the
+  told tile so nobody catches the raid (an awake maker there fights the raider first).
+## 2026-12-20 — A keeper's treasure notes when it was set down on every path (OST-387, part of #286)
+
+D169 holds a living keeper's treasure off the store for three days from `Story::set_down`, and
+`legend::held_back_since` falls back to the day the keeper took it up when `set_down` is 0.
+Only the heir's old-tool drop in `legend::step` stamped it. Every other place that puts what a
+person carries on the ground left it 0: a lone traveller leaving on a journey (`journeys::step`),
+a caravan setting out (`expedition::forming`), a break (`strain::step`), leaving work
+(`decide::leave_work`), being carried off or taken (`siege::carry_off`, `societies::take`,
+`taken.rs`), a raider put down (`threat.rs`, twice) and a death (`life::die_at`). The hold then
+ran from the day the keeper first took the thing up, which for an old keepsake was long past, so
+the haulers could take it the day its keeper left.
+
+`legend::lay_down(item, at, tick)` now puts a thing on the ground and notes the tick on its
+story, and each of those paths calls it. Guard: `journeys::a_treasure_left_behind_by_a_lone_traveller_notes_when`
+(a cherished jewel carried by a solitary person who goes off alone is on the ground where they
+stood with `set_down` equal to the departure tick; it read 0 before). No thresholds changed.
+D176 records the amendment to D169.
+## 2026-12-20 — Choices read the body's agreed pain, with the tending discount (OST-476, #196)
+
+OST-476 made the "irritable" surface trait read the body's one agreed pain (`Body::pain`, #1344)
+so four small wounds weigh as one big one, but `Agent::current_dispositions`, which weighs what
+people choose, still read `max(worst wound, illness)`, and the surface read `Body::pain_untended`,
+which left out the 30 percent a healer's tending takes off. Both now read `Agent::felt_pain`:
+`Body::pain` with tending taken off while it lasts. Because the dispositions have no clock, the
+health step now clears `tended_until` to 0 the tick it runs out and `felt_pain` reads a
+non-zero value as tended; nothing else reads it other than `> now` or `< now`. `pain_untended`
+is gone.
+
+Guards in `tests/dispositions.rs`: four 0.2 cuts weigh a talk like one 0.6 break and less than a
+graze (`many_small_wounds_weigh_the_choices_like_one_big_one`; worst-wound reading made them equal
+to the graze), and a tended body is neither irritable nor as withdrawn until the tick tending
+runs out (`tending_eases_what_shows_and_what_is_weighed_until_it_runs_out`). An illness now weighs
+its pain (half its severity) in choices rather than the whole of it; D177 records that, and that
+the care urgency in `decide.rs` still reads the worse of illness and worst wound. No threshold
+changed. The pain bands of `#1590` are to read `felt_pain` too.
+## 2026-12-20 — A siege over ends a crisis, and guests do not (OST-123, part of #40)
+
+`storyteller::observe` noted the tick a crisis ended only when a band left having taken portions
+or lost members. A band that had been let eat counted all the same when it took portions
+(`BandLeft.peaceful` was not read), and a siege ending, whether the host went home with what it
+came for (`HostSated`) or gave it up (`SiegeLifted`), counted for nothing, though it is the
+crisis OST-122's recovery rules most need to follow. Now `last_crisis_end` moves for a band that
+leaves unwelcomed having taken portions or lost members, and for any `HostSated` or
+`SiegeLifted`; a welcomed band that lost nobody moves nothing, and neither does a band that took
+nothing and lost nobody. Deaths of old age still count toward nothing, and `last_crisis_end` is
+still not read, so no behaviour changes. Guard: `storyteller::guests_end_no_crisis_but_a_siege_over_does`
+(a welcomed band that took six portions leaves it at 0; each of the four ways `siege::ended` can
+finish sets it to that tick).
+
+`qa_1026::the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster` failed on this change
+at its last check ("the shock outlasted a week"): in the pinned week of seed 7 one of the ten,
+Ulric, now leaves the valley, and a person who has left is never pruned, so they still hold the
+Arrival thought they had when they went. It is not pain: they have none (0.00 on the day they
+go; a bruise of 0.08 at its worst). Hunger, a cold wade and a night on the ground, five quarrels
+in three days and a withdrawal on day 1 lead to `Broke "walking out" because they were
+quarrelled` on day 3 and `Left` a few ticks later; on `main` nobody leaves or dies that week (the
+same check passes there with every agent counted).
+The choices differ once an illness weighs half and not all of its severity, so the same week
+runs a different course. The check now reads the living only (`!a.alive ||`), as the shock
+fading is asked of those who stay; every other line of the test and its pinned week are
+unchanged.
+
+## 2026-12-20 — Hold the plenty test's staging until the deity reads (#1386, #1590)
+
+`pacing::hask_presses_plenty_and_lets_go_of_the_broken` stages good health and company once
+at the start of each of its sixteen days, but the opening world's day does not start where the
+deity reads it (04:11), so people fell sick or lonely in the hours between the staging and the
+read, and each such day sent the plenty count back to zero. On `main` seed 29 reached its third
+plenty day only on day 16, the last day of the window, so any one-day change in the path of
+that valley failed the test (`#1386`, `#1590`). The staging now repeats on the four ticks up to
+the read. The assertion, the pool of seeds (3, 7, 19, 29) and the sixteen days are unchanged.
+
+Plenty days counted at the end of each day, in the same run before and after (the test stops
+at the day the pressure first appears):
+
+| Seed | Before: plenty days by day | Pressed on day | After: plenty days by day | Pressed on day |
+|---|---|---:|---|---:|
+| 3 | 1 0 0 0 0 0 0 0 1 2 3 | 11 | 1 0 0 0 0 0 0 0 1 2 3 | 11 |
+| 7 | 0 0 0 0 1 2 3 | 7 | 0 0 0 0 0 1 2 3 | 8 |
+| 19 | 0 0 0 0 0 1 2 3 | 8 | 0 0 0 0 0 0 1 2 3 | 9 |
+| 29 | 1 0 0 0 0 0 1 2 0 0 1 2 0 1 2 3 | 16 | 1 0 0 0 0 0 0 1 2 3 | 10 |
+
+Seed 29 now has six days in hand instead of none. The settlement is broken after the pressure
+as before, and the same test still asserts that the pressure lifts.
+## 2026-12-20 — Note the tick a crisis ended (OST-123, part of #40)
+
+- Symptom: the storyteller kept a `last_crisis_end` field that nothing ever set, so a
+  recovery rule (OST-122) had no tick to count a breather from.
+- Fix: `storyteller::observe`, which already runs each tick after `moving::observe`, sets
+  `last_crisis_end` to the tick of a `BandLeft` event whose band took portions from the
+  stores or lost members. A band that came and left with nothing taken and nobody lost
+  moves nothing. The field was already in the record and in saves; nothing reads it yet,
+  so no behaviour changes and no decision row is needed. Guard test:
+  `storyteller::a_crisis_end_is_recorded` (six portions taken, nothing taken, members lost).
+## 2026-12-20 — A colonist has a page in Legends (OST-145, part of #62)
+
+- Symptom: Legends had pages for peoples, sites, kings, wars and communities, but a colonist
+  who lived thirty years in the valley had none: nowhere named their kin or told their years
+  as one story.
+- Fix: `legends::page` takes `person:<id>`: the colonist's name, the community they live or
+  lived in, their mother, father, partner and children as links to their own pages (only
+  those the world still holds), and their years in chapters from `biography::life_chapters`
+  (OST-138), closing "Still living." while no death is recorded. A community's page now lists
+  its living and its remembered dead, each a link (60 of each at most, newest first, with a
+  count of the rest). Reads the world and the chronicle only; nothing is stored, so saves and
+  digests are unchanged. Guard test: `legends::person_page_renders_life_and_kin`.
+
 ## 2026-12-19 — Keep a planting out of the pot, brew and trade (OST-872, part of #433)
 
 Set aside seed for the first plot of up to 24 tiles. A worker considers known
@@ -1274,6 +1809,79 @@ hungry neighbour, and runs sixty stepped days: a wanderer arrives, the
 neighbour sends a band only after the new-party grace, and the deity
 answers something of the valley. A guard fails the run if any long quiet
 answers before the new party's fifth day.
+
+## 2026-12-15 — Let a rested sleeper wait for their own morning (#412)
+
+Two fed people in separate beds on seed 412 both recorded sleep ending
+at 06:00 on the third day, even with one person's rhythm two hours early.
+The wake check now uses the saved offset, rounded to the nearest tick.
+The same people get up at 04:00 and 06:00. This can change later decisions
+and the replay digest from the first different wake. Daylight, when to
+lie down, sleep need, alarms and the reasons to rise early are unchanged.
+
+The original 19:00 sleeper on seed 31 now has a rhythm about 88 minutes
+early. The night sleep guards cover that person until their own morning
+and repeat the original 06:00 check without a rhythm. In a separate save
+from before rhythms, three sleepers kept the old digest and all woke at
+06:00. See D174 and `tests/night_sleep.rs`.
+
+One time-sensitive test keeps a separate check with the old shared
+morning. On seed 6707 the untrained household still makes four seats in
+three days with the old schedule. With personal mornings both attempts
+to learn carpentry failed and the household missed that deadline. Repeat
+the furnishing check with a carpenter and personal mornings. The larger
+seating census remains open. The moving-party grain test on seed 7204
+and the plenty test in `tests/pacing.rs` are as on `main` and pass with
+personal mornings.
+
+`culture::custom_changes_behavior` on seed 92 counted rest-day work from
+five founders who had split off into a community of their own before the
+rest day was kept. A split leaves the leavers on the old community's
+`adopted_by` roll, while `rest_day_for` binds only holders in their own
+community. Count work from holders in the custom's own unlapsed community,
+matching `rest_day_for`, and guard the split case directly (the guard stages the proposal as
+`custom_changes_behavior` does, with a witness beside the death, and lets a
+second member take the day up before the split); rest-day work
+is then 0 against 14,170 on seed 92 (0 against 21,578 on seed 93).
+`alive_scenarios::a_bereaved_partner_is_measured` on seed 5101 loses its
+survivor to an in-anger wound at hour 236 (day 9), before the day-10
+sample; on `main` (`0da550fa`) the same survivor dies at hour 272 (day
+11). Seeds 1 to 8 all keep their day-10 sample with personal mornings.
+
+The wake check was only the first reader of the night. Waking at 04:00
+still left `decide` treating 04:00 to 06:00 as night: an early riser was
+sent back to bed, counted as roofless at dusk, and barred from work,
+chores, investigations and proposals until 06:00, while a late riser's
+dusk still began at 20:00. All personal sleep, dusk, work and leisure
+readers now ask `Agent::rest_time_at`, which reads the same shifted
+window as the wake check (`choose_band`, `secured`, `choose`,
+`deliberation`, `experience::investigation`, `strain`'s daze,
+`view::waiting` and `initiative`). Daylight, night lighting and the
+hearth's evening hours stay on the shared clock. A named watcher who
+lies back down or runs below the watch bar after an early dawn no
+longer holds the 02:00–06:00 shift until 06:00: `set_watch`'s 15-minute
+retry passes the post to a rested, awake member (`able_to_watch`).
+Guarded by `personal_morning_agrees_with_decide_and_waiting`,
+`an_early_riser_watch_has_no_gap_before_six` and
+`waiting::a_waiting_order_ages_changes_reason_and_leaves_the_list`.
+
+Three scenes were written for the shared clock and failed once `secured` read
+the personal night. `houses::an_annexed_house_keeps_a_way_through_upstairs` and
+`houses::a_wall_already_over_the_way_through_is_given_a_door` start at 07:00,
+where a late riser is still in their own night, outdoors with no known bed, so
+the storey was not judged secured and never grew. `activity_reasons::goal_arrivals_name_their_reason`
+starts its hearth gathering at 19:00, where an early sleeper is already at
+dusk. Each now clears the colonist's rhythm, as the shared-morning checks above
+do; no assertion changed.
+
+Three more scenes failed on the same ground once `main` moved. Both new `suggestions` tests
+(`a_bed_can_wait_until_dusk_and_a_table_never_becomes_an_emergency` and
+`the_first_shelter_is_built_before_the_first_night_even_unadopted`) read the shared dusk
+and night, and now clear the colonists' rhythm as the scenes above do. In
+`strain::grief_changes_a_week` (seed 1602) the partner walked off the map's edge for a
+drink in the first week, because this meadow's water is there, so there was no one left
+to lose; the party's thirst is now held at 0.9 in both weeks, so the one difference
+between them is the loss. No assertion changed in any of the three.
 
 ## 2026-12-15 — Count waking time toward recreation (OST-1545, #466)
 

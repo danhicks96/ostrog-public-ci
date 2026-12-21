@@ -411,3 +411,129 @@ fn eating_ones_own_dead_brings_the_thirst_only_under_hask() {
         );
     }
 }
+
+/// #1693: a starving person at `at`, who holds eating the dead no worse than a bad idea, beside
+/// a body (the dead person's, at `body_at`) that nobody has buried.
+fn starving_beside(
+    w: &mut World,
+    at: TilePos,
+    body_at: TilePos,
+) -> (hf_sim::ids::AgentId, hf_sim::ids::AgentId) {
+    let eater = w.spawn_agent(hf_sim::agents::Species::Person, at);
+    let dead = w.spawn_agent(hf_sim::agents::Species::Person, body_at);
+    let t = w.meta.tick;
+    let e = w.agents.iter().position(|a| a.id == eater).unwrap();
+    w.agents[e].beliefs.hold(
+        hf_sim::mind::beliefs::Topic::EatDead,
+        0.3,
+        0.9,
+        hf_sim::mind::beliefs::Source::Event(hf_sim::ids::EventId(1)),
+        t,
+    );
+    hf_sim::systems::life::die(w, dead, "of hunger".into());
+    (eater, dead)
+}
+
+/// The eater's last meal was a day ago and they are at the end of another.
+fn starve_again(w: &mut World, eater: hf_sim::ids::AgentId) {
+    let e = w.agents.iter().position(|a| a.id == eater).unwrap();
+    w.agents[e].needs.hunger = 0.0;
+    w.agents[e].starving_ticks = 2 * TICKS_PER_DAY as u32;
+}
+
+fn meals_eaten(w: &World, eater: hf_sim::ids::AgentId, body: hf_sim::ids::AgentId) -> usize {
+    pending(
+        w,
+        |k| matches!(k, EventKind::AteDead { agent, of } if *agent == eater && *of == body),
+    )
+}
+
+#[test]
+fn a_body_gives_the_starving_a_few_meals_and_then_no_more() {
+    let mut w = World::opening_world(65);
+    let h = home(&w);
+    let (eater, dead) = starving_beside(&mut w, h.offset(15, 0, 0), h.offset(16, 0, 0));
+    let d = w.agents.iter().position(|a| a.id == dead).unwrap();
+    assert_eq!(w.agents[d].eaten_from, 0);
+    // One serving left of it.
+    w.agents[d].eaten_from = hf_sim::conditions::BODY_MEALS - 1;
+    let day = w.meta.tick / TICKS_PER_DAY + 1;
+    starve_again(&mut w, eater);
+    at(&mut w, day, 13);
+    assert_eq!(meals_eaten(&w, eater, dead), 1, "the first is eaten");
+    assert_eq!(w.agents[d].eaten_from, hf_sim::conditions::BODY_MEALS);
+    // The next day they are starving again and it is all they have: nothing is left of it.
+    starve_again(&mut w, eater);
+    at(&mut w, day + 1, 13);
+    assert_eq!(meals_eaten(&w, eater, dead), 1, "the body is used up");
+    let e = w.agents.iter().position(|a| a.id == eater).unwrap();
+    assert_eq!(w.agents[e].needs.hunger, 0.0, "and they are still hungry");
+}
+
+#[test]
+fn one_body_does_not_feed_a_famine_for_ever() {
+    let mut w = World::opening_world(65);
+    let h = home(&w);
+    let (eater, dead) = starving_beside(&mut w, h.offset(15, 0, 0), h.offset(16, 0, 0));
+    let day = w.meta.tick / TICKS_PER_DAY + 1;
+    for n in 0..40 {
+        starve_again(&mut w, eater);
+        at(&mut w, day + n, 13);
+    }
+    assert_eq!(
+        meals_eaten(&w, eater, dead),
+        hf_sim::conditions::BODY_MEALS as usize,
+        "forty starving days, one body"
+    );
+}
+
+#[test]
+fn a_second_body_is_eaten_when_the_first_is_used_up() {
+    let mut w = World::opening_world(65);
+    let h = home(&w);
+    let (eater, first) = starving_beside(&mut w, h.offset(15, 0, 0), h.offset(16, 0, 0));
+    let second = w.spawn_agent(hf_sim::agents::Species::Person, h.offset(17, 0, 0));
+    hf_sim::systems::life::die(&mut w, second, "of hunger".into());
+    let f = w.agents.iter().position(|a| a.id == first).unwrap();
+    w.agents[f].eaten_from = hf_sim::conditions::BODY_MEALS;
+    let day = w.meta.tick / TICKS_PER_DAY + 1;
+    starve_again(&mut w, eater);
+    at(&mut w, day, 13);
+    assert_eq!(
+        meals_eaten(&w, eater, first),
+        0,
+        "nothing left of the first"
+    );
+    assert_eq!(
+        meals_eaten(&w, eater, second),
+        1,
+        "the next nearest is eaten"
+    );
+}
+
+/// The existing controls stay: a body more than ten tiles off is not eaten of, nor by someone
+/// who holds eating the dead abhorrent.
+#[test]
+fn a_far_body_and_an_abhorred_meal_are_still_refused() {
+    let mut w = World::opening_world(65);
+    let h = home(&w);
+    let (eater, far) = starving_beside(&mut w, h.offset(15, 0, 0), h.offset(27, 0, 0));
+    let day = w.meta.tick / TICKS_PER_DAY + 1;
+    starve_again(&mut w, eater);
+    at(&mut w, day, 13);
+    assert_eq!(meals_eaten(&w, eater, far), 0, "twelve tiles off");
+
+    let (squeamish, near) = starving_beside(&mut w, h.offset(15, 5, 0), h.offset(16, 5, 0));
+    let s = w.agents.iter().position(|a| a.id == squeamish).unwrap();
+    let t = w.meta.tick;
+    w.agents[s].beliefs.hold(
+        hf_sim::mind::beliefs::Topic::EatDead,
+        -0.8,
+        0.9,
+        hf_sim::mind::beliefs::Source::Event(hf_sim::ids::EventId(2)),
+        t,
+    );
+    starve_again(&mut w, squeamish);
+    at(&mut w, day + 1, 13);
+    assert_eq!(meals_eaten(&w, squeamish, near), 0, "holds it abhorrent");
+}

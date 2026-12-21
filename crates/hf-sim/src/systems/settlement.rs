@@ -1474,7 +1474,18 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     if food < hunt_below && !fishing_open {
         // A cavern's pool is only a spot if the way down can be walked (fish::cave_spot).
         w.ensure_nav();
-        if let Some(spot) = crate::fish::spot(w, home) {
+        // The ice gives way now and then (fish::caught): open water, or a cavern's pool, is
+        // where the order goes first; out onto the ice only for a community that is down to
+        // under a day's food, and with the snares and the stores to carry it before that
+        // (#120, #161).
+        let spot = crate::fish::open_spot(w, home).or_else(|| {
+            if food_days(w, cid) < 1.0 {
+                crate::fish::spot(w, home)
+            } else {
+                None
+            }
+        });
+        if let Some(spot) = spot {
             let mut d = make(w, DesignationKind::Fish, spot, 7);
             d.requirements = vec![];
             w.designations.push(d);

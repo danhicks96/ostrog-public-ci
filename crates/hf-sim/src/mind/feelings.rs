@@ -126,16 +126,6 @@ impl Feelings {
             .max_by(|a, b| a.strength.total_cmp(&b.strength))
             .and_then(|f| f.about)
     }
-    /// Whether both of us grieve one person: some `Grief` held here is about someone `other` also
-    /// grieves (OST-251).
-    pub fn grieves_with(&self, other: &Feelings) -> bool {
-        self.list.iter().any(|f| {
-            f.kind == FeelingKind::Grief
-                && f.strength > 0.0
-                && f.about
-                    .is_some_and(|dead| other.toward(FeelingKind::Grief, dead) > 0.0)
-        })
-    }
     /// How strongly `kind` is felt about this one person, 0 if not at all.
     pub fn toward(&self, kind: FeelingKind, who: AgentId) -> f32 {
         self.list

@@ -279,3 +279,47 @@ fn a_contented_solitary_one_stays() {
         "went off to be alone with nothing weighing on them: {went:?}"
     );
 }
+
+/// OST-387 (#286): a keeper who sets off alone with their treasure in hand leaves it where they
+/// stood, and the tick it was set down is noted, so the three-day hold against haulers runs from
+/// the day they left and not from the day they first took it up. Guards against a drop path that
+/// puts a storied thing on the ground without noting when.
+#[test]
+fn a_treasure_left_behind_by_a_lone_traveller_notes_when() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    let (mut w, who, _, _) = solitary_one(true);
+    let at = w.agents.iter().find(|a| a.id == who).unwrap().pos;
+    let ring = w.create_item(ItemKind::Jewel, 1, ItemPlace::Carried(who), 0.6, "test");
+    let me = w.agents.iter().position(|a| a.id == who).unwrap();
+    hf_sim::legend::made(&mut w, ring, me);
+    w.items
+        .iter_mut()
+        .find(|it| it.id == ring)
+        .unwrap()
+        .story
+        .as_mut()
+        .unwrap()
+        .cherished = true;
+    let mut left = None;
+    for d in 15..75u64 {
+        w.meta.tick = d * TICKS_PER_DAY + 7 * TICKS_PER_HOUR + 23;
+        w.events.pending.clear();
+        hf_sim::journeys::step(&mut w);
+        if w.events
+            .pending
+            .iter()
+            .any(|e| matches!(&e.kind, EventKind::WentAway { agent, .. } if *agent == who))
+        {
+            left = Some(w.meta.tick);
+            break;
+        }
+    }
+    let left = left.expect("never went off alone");
+    let it = w.items.iter().find(|it| it.id == ring).unwrap();
+    assert_eq!(it.place, ItemPlace::Ground(at), "left where they stood");
+    assert_eq!(
+        it.story.as_ref().unwrap().set_down,
+        left,
+        "the tick it was set down was not noted"
+    );
+}
