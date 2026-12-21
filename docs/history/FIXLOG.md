@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
+
+- Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
+  came back to the same body for 31 steps over 61 game days and ate 620 meals of it; it never
+  ran out.
+- Cause: `conditions::starving` reset the eater's hunger and starvation clock and recorded the
+  meal but took nothing from the body.
+- Fix: each meal adds one to the new `Agent::eaten_from` of the body; a body at
+  `BODY_MEALS` (8) is not eaten of, and the next nearest one in reach is. Who eats, how near, the
+  refusal of those who hold it abhorrent and what a meal gives are as they were. Older saves load
+  with every body at nought (`#[serde(default)]`).
+- Guard tests (`conditions.rs`): `a_body_gives_the_starving_a_few_meals_and_then_no_more` (one
+  serving left: the first meal is eaten, the next day's is not), `one_body_does_not_feed_a_famine_for_ever`
+  (forty starving days, one body, eight meals) and `a_second_body_is_eaten_when_the_first_is_used_up`
+  fail on the old code; `a_far_body_and_an_abhorred_meal_are_still_refused` holds the distance
+  and refusal controls on both.
+- Left: eight is a first guess; nothing sizes a body by the person; the body does not rot with
+  each meal; burial and morality are untouched.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one

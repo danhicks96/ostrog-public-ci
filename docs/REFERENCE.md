@@ -1460,9 +1460,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:600 | fur |
-| agents.rs:601 | feathers |
-| agents.rs:602 | scales |
+| agents.rs:604 | fur |
+| agents.rs:605 | feathers |
+| agents.rs:606 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -1657,16 +1657,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:366 | the stone that was {name} |
 | conditions.rs:367 | {name}, who touched the underworld's rock in {} |
 | conditions.rs:375 | turned to stone, since they touched the underworld's rock in {} |
-| conditions.rs:471 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
-| conditions.rs:504 | burned by the sun |
-| conditions.rs:571 | torn apart in the night |
-| conditions.rs:574 | they were gone on the night of the full moon |
-| conditions.rs:587 | a sleeper woke weak, with two small wounds |
-| conditions.rs:621 | for sleeping within the thin place's reach |
-| conditions.rs:661 | {} walking, unrested |
-| conditions.rs:662 | the stone that should not be |
-| conditions.rs:681 | they cry out in their sleep of things no one told them |
-| conditions.rs:724 | bitten in the night |
+| conditions.rs:477 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
+| conditions.rs:510 | burned by the sun |
+| conditions.rs:577 | torn apart in the night |
+| conditions.rs:580 | they were gone on the night of the full moon |
+| conditions.rs:593 | a sleeper woke weak, with two small wounds |
+| conditions.rs:627 | for sleeping within the thin place's reach |
+| conditions.rs:667 | {} walking, unrested |
+| conditions.rs:668 | the stone that should not be |
+| conditions.rs:687 | they cry out in their sleep of things no one told them |
+| conditions.rs:730 | bitten in the night |
 | cooperation.rs:86 | occupied elsewhere |
 | cooperation.rs:87 | more pressing needs |
 | cooperation.rs:88 | another promise to keep |
@@ -2429,24 +2429,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:264 | {name}, who had come through the portal alone and lived |
 | opening.rs:275 | something |
 | opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:613 | {name} is already back with the others |
-| opening.rs:614 | what became of {name} is already known |
-| opening.rs:626 | no sign of {who} here |
-| opening.rs:637 | {who} was alive, and is coming back |
-| opening.rs:644 | something |
-| opening.rs:648 | {who} had died there, of {cause} |
-| opening.rs:829 | coming through the portal |
-| opening.rs:987 | the herb-woman |
-| opening.rs:990 | apprenticed to {master} |
-| opening.rs:999 | the carpenter |
-| opening.rs:1000 | apprenticed to {master} |
-| opening.rs:1009 | the smith |
-| opening.rs:1010 | apprenticed to {master} |
-| opening.rs:1026 | the quarry |
-| opening.rs:1027 | apprenticed to {master} |
-| opening.rs:1031 | the baker |
-| opening.rs:1032 | apprenticed to {master} |
-| opening.rs:1144 | brought through the portal |
+| opening.rs:614 | {name} is already back with the others |
+| opening.rs:615 | what became of {name} is already known |
+| opening.rs:627 | no sign of {who} here |
+| opening.rs:638 | {who} was alive, and is coming back |
+| opening.rs:645 | something |
+| opening.rs:649 | {who} had died there, of {cause} |
+| opening.rs:830 | coming through the portal |
+| opening.rs:988 | the herb-woman |
+| opening.rs:991 | apprenticed to {master} |
+| opening.rs:1000 | the carpenter |
+| opening.rs:1001 | apprenticed to {master} |
+| opening.rs:1010 | the smith |
+| opening.rs:1011 | apprenticed to {master} |
+| opening.rs:1027 | the quarry |
+| opening.rs:1028 | apprenticed to {master} |
+| opening.rs:1032 | the baker |
+| opening.rs:1033 | apprenticed to {master} |
+| opening.rs:1145 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2693,14 +2693,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:521 | scenario |
-| scenario.rs:562 | brought by the founders |
-| scenario.rs:943 | scenario |
-| scenario.rs:950 | scenario |
-| scenario.rs:958 | scenario |
-| scenario.rs:977 | scenario |
-| scenario.rs:997 | scenario |
-| scenario.rs:1167 | scenario |
+| scenario.rs:523 | scenario |
+| scenario.rs:564 | brought by the founders |
+| scenario.rs:945 | scenario |
+| scenario.rs:952 | scenario |
+| scenario.rs:960 | scenario |
+| scenario.rs:979 | scenario |
+| scenario.rs:999 | scenario |
+| scenario.rs:1169 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
