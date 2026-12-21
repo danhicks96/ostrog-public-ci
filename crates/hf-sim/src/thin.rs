@@ -264,11 +264,19 @@ fn recognise(w: &mut World) {
                 (holder.pos, h == who)
             }
         };
+        // Something not in their own hands is known by looking at it: the same level, near
+        // enough for what their eyes give them in this light, and with no solid tile between
+        // (a wall, or the holder behind one, is not a sight of it; #1722). It stays on the
+        // list until then.
         let Some(i) = w.agents.iter().position(|a| {
             a.id == who
                 && a.alive
                 && !a.activity.is_asleep()
-                && (theirs || (a.pos.z == p.z && a.pos.dist(p) <= 6))
+                && (theirs
+                    || (a.pos.z == p.z
+                        && a.pos.dist(p)
+                            <= 6.min(crate::systems::perceive::sight_radius(w, a, tick))
+                        && crate::mind::perception::line_of_sight(&w.grid, a.pos, p)))
         }) else {
             continue;
         };

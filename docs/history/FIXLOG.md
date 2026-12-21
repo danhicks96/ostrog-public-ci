@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-21 — A keepsake from home is known only when its person can see it (#1722, D209)
+
+- Symptom (from review of #1722): a keepsake lying five tiles from the survivor it came for was
+  known, with the discovery memory, the event and the item's deed, when a granite wall stood
+  between them, when the item was carried by someone behind the wall, and when the survivor had
+  lost both eyes. The pending entry was used up at once, before any sight of it.
+- Cause: for anything not in the survivor's own hands, `thin::recognise` asked for the same
+  level and a distance of six or less, and nothing about sight.
+- Fix: the same two tests plus the survivor's sight radius in the present light
+  (`perceive::sight_radius`, which is none without eyes) and `line_of_sight` from them to the
+  tile (the holder's tile, for a carried thing). A keepsake in their own hands is known as
+  before. The entry stays until a look that sees it, which makes the discovery once.
+- Guard tests (`thin.rs`): `a_thing_from_home_lying_behind_a_wall_is_not_known_until_the_wall_is_gone`,
+  `a_thing_from_home_carried_behind_a_wall_is_not_known_until_its_holder_is_seen`,
+  `someone_with_no_eyes_does_not_know_a_thing_from_home_across_open_ground` (with a sighted
+  control on the same row and the own-hands path kept); all three fail on the old code.
+- Left: the six-tile reach is unchanged; no new ways for a keepsake to come into view.
 ## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
 
 - Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped
