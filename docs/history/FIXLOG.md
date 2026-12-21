@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-21 — A ruin's trail is read from a formed path, not from footfall (#1703, D218)
+
+- Symptom (#1703, staged at seed 7424): with wear of 200 and no path, a stranger already read an
+  eastbound worn path; after the daily update the path existed and was read; at day 15 the path
+  was still recorded and its tile still packed earth, but wear 45 read as "nothing left to read";
+  at day 40 it had grown back.
+- Cause: `left_sites::worn_way_out` tested current `wear` against `paths::WORN` (the line at
+  which grass becomes a path) instead of looking for the path.
+- Fix: it looks for tiles in `World::paths` that are still packed earth on the ground, within
+  fifteen tiles of the site and outside its houses, and reads the direction of the farthest.
+  Footfall alone reads as nothing; a path whose traffic has faded is read until it grows back.
+- Guard test (`left_sites.rs`): `a_formed_path_is_read_while_it_lasts_and_footfall_alone_is_not`
+  (footfall 200 and no path: nothing; one daily update: read; wear 45 with the path standing:
+  read; wear 7 and one update, path gone: nothing) fails on the old code.
+- Staging repair: `a_newcomer_among_the_left_houses_wonders_at_them` set wear 90 and expected the
+  reading; it now wears the path in with the real daily step first. Its assertions are unchanged.
+- Left: the claim that they moved to that side stands on the path alone; who walked it is not known.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
