@@ -1,6 +1,6 @@
 # Open bug triage
 
-Covered 142 of 142 issues in scope. Status was checked by reading code on origin/main; nothing was built or run. No comments posted and nothing closed.
+Covered 149 of 149 issues in scope. Status was checked by reading code on origin/main; nothing was built or run. No comments posted and nothing closed.
 
 ## Duplicates (0)
 
@@ -17,7 +17,7 @@ Covered 142 of 142 issues in scope. Status was checked by reading code on origin
 - #154 (high) [OST-518] People flee a rising flood at night and none seems shaken by it or remembers the place afterwards: FledTheWater thought+memory on main; crisis_census outstanding
 - #149 (high) [OST-517] A valley under siege for days shows no strain, and afterwards nobody remembers the place the host camped: UnderSiege and camp memory on main; crisis_census outstanding
 
-## Partly fixed (12)
+## Partly fixed (16)
 
 - #1666 (low) [OST-1636] An underground lamp goes on lighting, or stays dark, for nearly an hour after it is removed or placed: Light cache stale only after lamp/hearth removal; lighting and burnout already rebuild
 - #1451 (low) [OST-1577] Caravan rations are never eaten on a normal journey and come home whole; traveller hunger is flat whatever the trip length: rations now eaten (1db932b); only flat homecoming hunger remains [existing pri]
@@ -31,6 +31,10 @@ Covered 142 of 142 issues in scope. Status was checked by reading code on origin
 - #308 (high) [OST-829] An exiled partner is still loved in full three hundred days on, and gossip about them counts as having met them: Fade for exiles landed (#1515); familiarity fade, hearsay-only ties, day-600 census remain
 - #261 (med) [OST-211] Grief for a friend weighs the same as a good meal and is gone from mood in a day and a quarter: Heavier grief landed (#818); 0.25 carry and break-rate guard outstanding
 - #179 (high) [OST-200] Two thirds of colonists sit at top mood, so nobody looks unhappy, even after a death or in hunger: Mood formula slices landed; tuning (#248) and census remain
+- #112 (high) [OST-508] Seed 5's camp collapses from exhaustion by the half-dozen at 18:00-21:00 on days of fighting, with no flood: #868 fix on main; original 11-person cohort never verified
+- #96 (high) [OST-501] Late runs repeat the same prayer, grave visit and hearth tale by the hundred, and camps collapse at one hour: Tracker; slices landed, #112 and re-measurement remain
+- #49 (med) [OST-132] Six of Fenaethi's party died of thirst on one tile 38 hours after setting out; their small children walked off: Leaver need/turn-back fixes on main; 24-case measurement and historical cause open
+- #34 (low) [OST-117] Seed 8's Nis sent a host every few days and nothing reports hosts per town, their sizes or endings: Not a bug; census landed, 26-host acceptance missed
 
 ## Fix in an open PR (16)
 
@@ -51,7 +55,7 @@ Covered 142 of 142 issues in scope. Status was checked by reading code on origin
 - #1698 (low) [OST-1666] An underground search party and returning child pass through a sealed breach: Taken crossings ignore sealed breach; PR #1828 open
 - #1671 (med) [OST-1641] A carver engraves the exact cause of a death that nobody witnessed or was told about: Carver engraves an unlearned death from the raw culture log; PR #1738 fixes it
 
-## Could not verify (6)
+## Could not verify (7)
 
 - #1445 (low) [OST-1574] A settler switches a community wall order to a stone stock that nobody has ever seen: never a defect: known-stock gate precedes world sums; close candidate
 - #1091 (low) [OST-1570] Verify liquid spatters stay with the right surface and never imply an injury: verification; 1x overlap readability signoff and garment stains left
@@ -59,8 +63,9 @@ Covered 142 of 142 issues in scope. Status was checked by reading code on origin
 - #984 (high) [OST-1565] After relief landed, the share of very happy people rose on two of four seeds: measurement or owner decision still missing for OST-544 [existing pri]
 - #737 (low) Believability review: the first four investigations are traced and the water and ice lessons are measured: umbrella research ledger, not a bug
 - #265 (high) [OST-379] Food gifts now happen, but nobody has checked they reach someone who is starving: GiveFood on main; matched opportunity/transfer census still missing
+- #87 (high) [OST-172] Ulounor was out of every community for about 90 days on seed 5 with no walk-out, exile or split line: Community cleared silently; did not reproduce, citations stale
 
-## Not a bug report (no bug label added by this triage) (19)
+## Not a bug report (no bug label added by this triage) (20)
 
 - #1823 (low) Why? slice 3: record what each option was based on when it was considered: Planned work slice: record provenance per Why? option (feature, not a defect claim)
 - #1822 (med) Why? slice 2: keep unnoticed percepts out of the player view: Planned work slice: hide unnoticed percepts from player Why? view
@@ -81,22 +86,28 @@ Covered 142 of 142 issues in scope. Status was checked by reading code on origin
 - #159 (high) [OST-519] A siege lifts or the water draws back and nobody is relieved: Relief code incl #1519 merged; crisis_census outstanding
 - #154 (high) [OST-518] People flee a rising flood at night and none seems shaken by it or remembers the place afterwards: FledTheWater thought+memory on main; crisis_census outstanding
 - #149 (high) [OST-517] A valley under siege for days shows no strain, and afterwards nobody remembers the place the host camped: UnderSiege and camp memory on main; crisis_census outstanding
+- #34 (low) [OST-117] Seed 8's Nis sent a host every few days and nothing reports hosts per town, their sizes or endings: Not a bug; census landed, 26-host acceptance missed
 
 ## Still open, by priority
 
-### pri:high (7)
+### pri:high (8)
 
-#1660 #1628 #1627 #1599 #362 #171 #168
+#1660 #1628 #1627 #1599 #362 #171 #168 #103
 
-### pri:med (35)
+### pri:med (36)
 
-#1834 #1783 #1732 #1731 #1695 #1682 #1681 #1676 #1675 #1667 #1657 #1655 #1649 #1643 #1642 #1640 #1638 #1634 #1632 #1630 #1623 #1622 #1619 #1618 #1617 #1613 #1612 #1611 #1607 #1606 #1605 #1604 #1603 #1602 #1452
+#1857 #1834 #1783 #1732 #1731 #1695 #1682 #1681 #1676 #1675 #1667 #1657 #1655 #1649 #1643 #1642 #1640 #1638 #1634 #1632 #1630 #1623 #1622 #1619 #1618 #1617 #1613 #1612 #1611 #1607 #1606 #1605 #1604 #1603 #1602 #1452
 
 ### pri:low (53)
 
 #1845 #1844 #1837 #1836 #1835 #1786 #1774 #1726 #1724 #1720 #1706 #1697 #1696 #1694 #1692 #1691 #1680 #1679 #1674 #1673 #1672 #1670 #1669 #1668 #1665 #1664 #1663 #1662 #1661 #1659 #1658 #1656 #1654 #1653 #1652 #1651 #1650 #1648 #1647 #1646 #1645 #1644 #1635 #1631 #1625 #1624 #1620 #1616 #1615 #1614 #1610 #1609 #1608
 
 ## Repro notes
+
+### #1857 A blocked settlement marker hides reachable timber, canals, livestock and building sites
+pri:med | status: open | dup: none | related: #1836, #1787 (PR #1799), #1678
+Setup: make only community.home solid, a member stays on adjacent open ground, rebuild nav -> no canal route, chop candidate, cull order or house/flat site, although the member can reach them. Expected: same results as with a walkable marker.
+Verified on main: channels.rs:157,188, settlement.rs:4208,4230 (chop_candidates) and livestock.rs:87 use nav.reach(home,..); houses.rs:725 and settlement.rs:4099 use nav.reach(founding_site,..) (4173, find_flat_area_with_trees, does too, not cited in report). Fix model: settlement.rs:227 reachable_from. Test: the four arms plus a sealed-target negative.
 
 ### #1845 Most carvable events carry no memory of themselves, and four weighted kinds never reach the culture log (#1738 follow-up)
 pri:low | status: open | dup: none | related: #1738, #1774, #1620, #1664, #1671
@@ -888,3 +899,34 @@ The proposed 0.5 Fear feeling is not in that block. Missing: `crisis_census` see
 pri:high (existing) | status: fixed (candidate; census outstanding) | dup: none | related: #159, #154
 `siege.rs:341` `endure` (daily noon `UnderSiege`, called from `threat.rs:956`); camp Hardship memory at siege end (`systems/feel.rs` ~283-302). Test: `sieges.rs` ~488.
 Not as proposed: no extra per-day stress and no heavier memory for the struck. Missing: `crisis_census` seeds 1-5, 700 days (median mood, `mood_hi`, `mood_clamped`). Verification only.
+
+### #112 [OST-508] Seed 5's camp collapses from exhaustion at 18:00-21:00 on days of fighting
+pri:high (existing) | status: partial | dup: none | related: #96, #868
+Seed 5 Whimsical, hour 19 of day 358 -> 11 collapses with no flood. #868 fix is on main (decide.rs:1733-1745, camp search stops when rest < 0.3; FIXLOG 2026-12-05: that hour fell 6 -> 0 in a replay).
+Remaining: the original 11-person cohort was never reproduced or attributed (only 6 band members on the current trace). Needs verification or an acceptance change, not a known code defect. BACKLOG.md:3675 still "Waiting on dependencies".
+
+### #103 [OST-434] The partner left behind by an exile pairs again the very next morning
+pri:high (existing) | status: open | dup: none | related: #95 (parent tracker, lists this slice), #105, #308
+Exile a partnered adult; give the one left a willing candidate -> may pair at the next daily pairing. Expected: no pairing for 20 days.
+systems/life.rs:385-387 (pairing) gates only on LostSomeone and bereavement::forbids_pairing (partner deaths). Now available for the gate: ThoughtKind::LovedOneExiled (strain.rs:139-143, any loved one, so filter by subject) and former entries with Parted::Exiled (society.rs:378-383). No justice.rs::no_new_partner_the_week_after_an_exile test. BACKLOG.md:761 says "Claimed, PR pending" (I saw no open PR for it).
+
+### #96 [OST-501] Late runs repeat the same prayer, grave visit and hearth tale; camps collapse at one hour
+pri:high (existing) | status: partial | dup: none | related: #112, #868, #830
+Tracker. Per its 12-17 comment, the prayer, grave, tale and flood-bed slices landed (#668, #669, #739, #613, #1503; #1503 merged via train-1). I did not re-read those code paths.
+Remaining: OST-508 (#112) and the 700-day seeds 1-4 / repeat7 re-measurement.
+
+### #87 [OST-172] Ulounor was out of every community for about 90 days on seed 5
+pri:high (existing) | status: unverified | dup: none | related: #103, #308
+Seed 5, days 210-300: community None with no walk-out/exile/split line. BACKLOG.md:3627: did not reproduce by day 220 at 2e1bbde (Steady).
+Citations are stale: writers are now scenario.rs:673 leave_community (called from justice.rs:794, moving.rs:546, strain.rs:898, scenario.rs:691) and taken.rs:565. I saw no debug-log row at leave_community. Needs the original build/save or a new example; no fault located.
+
+### #49 [OST-132] Six of Fenaethi's party died of thirst on one tile; their small children walked off
+pri:med | status: partial | dup: none | related: #940, #355
+Seed 6 Relentless day 100: leavers with no community were skipped by decide and stood 38 h until dead.
+Fixed on main: critical needs while leaving (decide.rs:545-553), ongoing need actions not interrupted and turn-back after failed paths (society.rs:331-355), starving leavers forage past camp limit (decide.rs:1722-1728); child escort and arrival counting per BACKLOG.md:1837. Route cause not reproduced (FIXLOG 2026-11-29, OST-133).
+Remaining: the 8 seeds x 3 deities x 600 days check. The issue records misses on the older tree and no final result for the rerun.
+
+### #34 [OST-117] Nothing reports hosts per town, their sizes or endings
+pri:low | status: partial | dup: none | related: #35, #833
+Not a bug (enhancement/measurement). Reporter landed (examples/town_host_census.rs, #897; comment fix #825).
+Remaining: acceptance measurement missed (Nis 20-21 hosts of size 10, target >= 26). Needs a maintainer call to accept or re-baseline.
