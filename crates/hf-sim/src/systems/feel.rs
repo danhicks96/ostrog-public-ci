@@ -38,6 +38,95 @@ fn seen_near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
         .collect()
 }
 
+/// Who a birth would gladden, and how much: the wider family of the parents (their parents and
+/// the children they have, strongly) and their close friends (a little), of the same community
+/// as the mother (OST-543). Not who is told of it or sees it: that is `meet_the_newborn`.
+fn glad_of_birth(
+    w: &World,
+    child: AgentId,
+    mother: AgentId,
+    father: Option<AgentId>,
+) -> Vec<(usize, f32)> {
+    let parents: Vec<AgentId> = std::iter::once(mother).chain(father).collect();
+    let mut kin: Vec<AgentId> = Vec::new();
+    for p in &parents {
+        if let Some(pi) = idx(w, *p) {
+            kin.extend(w.agents[pi].mother);
+            kin.extend(w.agents[pi].father);
+            kin.extend(w.agents[pi].children.iter().copied());
+        }
+    }
+    let community = idx(w, mother).and_then(|m| w.agents[m].community);
+    (0..w.agents.len())
+        .filter(|&k| {
+            let a = &w.agents[k];
+            a.alive
+                && a.id != child
+                && !parents.contains(&a.id)
+                && a.community.is_some()
+                && a.community == community
+        })
+        .filter_map(|k| {
+            let a = &w.agents[k];
+            if kin.contains(&a.id) {
+                Some((k, 0.6))
+            } else if parents.iter().any(|p| a.opinion_of(*p) >= 0.6) {
+                Some((k, 0.35))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// A person gladdened by a child: the joy, and the meeting, so the same sight does not gladden
+/// them twice (a person who has no relationship with the child has not met them).
+fn gladden_at_child(
+    w: &mut World,
+    k: usize,
+    child: AgentId,
+    s: f32,
+    src: Option<crate::ids::EventId>,
+) {
+    let tick = w.meta.tick;
+    let g = gain(&w.agents[k], F::Joy);
+    w.agents[k]
+        .feelings
+        .feel(F::Joy, Some(child), s * g, tick, src);
+    w.agents[k].relate(child, 0.1, 0.1, tick);
+    w.agents[k].met(child, tick);
+}
+
+/// Every hour, the family and friends a newborn (under two days old) is for, who see them for the
+/// first time, are glad of them (D185): a grandmother in the next house hears nothing of a birth
+/// on the far side of the valley, and is glad when the child is shown to her.
+fn meet_the_newborn(w: &mut World) {
+    let tick = w.meta.tick;
+    let newborn: Vec<(AgentId, AgentId, Option<AgentId>, TilePos)> = w
+        .agents
+        .iter()
+        .filter(|c| {
+            c.alive
+                && c.born >= 0
+                && tick.saturating_sub(c.born as u64) < 2 * crate::time::TICKS_PER_DAY
+        })
+        .filter_map(|c| c.mother.map(|m| (c.id, m, c.father, c.pos)))
+        .collect();
+    for (child, mother, father, at) in newborn {
+        for (k, s) in glad_of_birth(w, child, mother, father) {
+            let a = &w.agents[k];
+            if a.relationships.contains_key(&child)
+                || a.activity.is_asleep()
+                || a.pos.z != at.z
+                || !crate::mind::perception::can_see(&w.grid, a.pos, at)
+            {
+                continue;
+            }
+            gladden_at_child(w, k, child, s, None);
+        }
+    }
+}
+
 fn feel(w: &mut World, i: usize, k: F, about: Option<AgentId>, s: f32, src: crate::ids::EventId) {
     let tick = w.meta.tick;
     let g = gain(&w.agents[i], k);
@@ -92,45 +181,27 @@ pub fn observe(w: &mut World) {
             }
             // OST-543: a birth gladdens the wider family (grandparents and the child's brothers
             // and sisters, strongly) and the parents' close friends (a little), not only the
-            // parents, who get their own thought in `strain`.
+            // parents, who get their own thought in `strain`. The gladness is theirs when they
+            // see the child: those who see the birth are glad at once, the rest when they next
+            // see the child (`meet_the_newborn`), not by being of the same valley.
             EventKind::Born {
                 agent,
                 mother,
                 father,
             } => {
                 let child = *agent;
-                let parents: Vec<AgentId> = std::iter::once(*mother).chain(*father).collect();
-                let mut kin: Vec<AgentId> = Vec::new();
-                for p in &parents {
-                    if let Some(pi) = idx(w, *p) {
-                        kin.extend(w.agents[pi].mother);
-                        kin.extend(w.agents[pi].father);
-                        kin.extend(w.agents[pi].children.iter().copied());
-                    }
-                }
-                let community = idx(w, *mother).and_then(|m| w.agents[m].community);
-                let glad: Vec<(usize, f32)> = (0..w.agents.len())
-                    .filter(|&k| {
-                        let a = &w.agents[k];
-                        a.alive
-                            && a.id != child
-                            && !parents.contains(&a.id)
-                            && a.community.is_some()
-                            && a.community == community
-                    })
-                    .filter_map(|k| {
-                        let a = &w.agents[k];
-                        if kin.contains(&a.id) {
-                            Some((k, 0.6))
-                        } else if parents.iter().any(|p| a.opinion_of(*p) >= 0.6) {
-                            Some((k, 0.35))
-                        } else {
-                            None
-                        }
-                    })
-                    .collect();
+                let glad = glad_of_birth(w, child, *mother, *father);
+                let place = at.or_else(|| idx(w, *mother).map(|m| w.agents[m].pos));
                 for (k, s) in glad {
-                    feel(w, k, F::Joy, Some(child), s, e.id);
+                    let sees = place.is_some_and(|p| {
+                        let a = &w.agents[k];
+                        !a.activity.is_asleep()
+                            && a.pos.z == p.z
+                            && crate::mind::perception::can_see(&w.grid, a.pos, p)
+                    });
+                    if sees {
+                        gladden_at_child(w, k, child, s, Some(e.id));
+                    }
                 }
             }
             EventKind::Attacked { animal, agent, .. } => {
@@ -398,6 +469,7 @@ pub fn step(w: &mut World) {
         return;
     }
     contagion(w);
+    meet_the_newborn(w);
     for a in w.agents.iter_mut().filter(|a| a.alive) {
         a.feelings.fade_hour();
         // A loss that stays (OST-215): the open bereavements weigh as one Mourning thought,

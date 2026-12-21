@@ -1814,37 +1814,48 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
             consider(1.6 * hostile, Goal::Confront(x.id, x.pos));
         } else if b.taken > 0 && !b.welcomed && a.beliefs.lean(Topic::Violence) > 0.15 {
             // They have taken from us: someone who believes force settles it goes after one
-            // they themselves know of — in sight now, or where they remember them being; the
-            // band-level `sighted` flag is anyone's glance, not theirs, and the true position
-            // is nobody's knowledge (#173; FIXLOG 2026-10-28 fix-173-pursuit-sight).
-            if let Some((id, at)) = b
-                .members
-                .iter()
-                .filter_map(|m| {
-                    let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
-                    let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
-                        x.pos
-                    } else {
-                        a.knowledge.get(Known::Agent(*m))?.pos
-                    };
-                    (at.dist(me) <= 40).then_some((x.id, at))
-                })
-                .min_by_key(|(_, at)| at.dist(me))
-            {
+            // they themselves know of (see `known_band_member`).
+            if let Some((id, at)) = known_band_member(w, a, me, b, 40) {
                 consider(0.9 * hostile, Goal::Confront(id, at));
             }
         }
-        if !b.welcomed
-            && !b.envoys.contains(&a.id)
-            && a.beliefs.lean(Topic::Strangers) < -0.1
-            && me.dist(b.camp) <= 45
-        {
-            // "Strangers are welcome" and "in hunger you share" are the negative stances.
-            let kind =
-                a.beliefs.weight(Topic::Strangers, -1.0) * a.beliefs.weight(Topic::Hunger, -1.0);
-            consider(0.75 * kind, Goal::Welcome(b.id, b.camp));
+        // Going out to the strangers takes knowing where they are: a member in sight now or
+        // remembered, as with confronting. The band's `sighted` flag is anyone's glance, so a
+        // person who has seen none of them has nothing to walk out to.
+        if !b.welcomed && !b.envoys.contains(&a.id) && a.beliefs.lean(Topic::Strangers) < -0.1 {
+            if let Some((_, at)) = known_band_member(w, a, me, b, 45) {
+                // "Strangers are welcome" and "in hunger you share" are the negative stances.
+                let kind = a.beliefs.weight(Topic::Strangers, -1.0)
+                    * a.beliefs.weight(Topic::Hunger, -1.0);
+                consider(0.75 * kind, Goal::Welcome(b.id, at));
+            }
         }
     }
+}
+
+/// The nearest member of band `b` that `a` themselves know of within `reach` tiles: one in sight
+/// now, or where they remember them being. The band-level `sighted` flag is anyone's glance, not
+/// theirs, and a member's true position is nobody's knowledge (#173; FIXLOG 2026-10-28
+/// fix-173-pursuit-sight).
+fn known_band_member(
+    w: &World,
+    a: &crate::agents::Agent,
+    me: TilePos,
+    b: &crate::threat::Band,
+    reach: i32,
+) -> Option<(AgentId, TilePos)> {
+    b.members
+        .iter()
+        .filter_map(|m| {
+            let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
+            let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
+                x.pos
+            } else {
+                a.knowledge.get(Known::Agent(*m))?.pos
+            };
+            (at.dist(me) <= reach).then_some((x.id, at))
+        })
+        .min_by_key(|(_, at)| at.dist(me))
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
@@ -2670,8 +2681,36 @@ fn choose(
     // turns an unreachable target into a short loiter, and the same choice comes back after
     // it, so a goal that skipped the check could hold someone in place for days. Some goals
     // check for themselves (eating does); this is where every goal passes, so none can miss it.
+    //
+    // Work is enumerated in designation order. Pass its context along without a second linear
+    // lookup per candidate or a change to the logged goal.
+    let job = std::cell::Cell::<Option<&crate::work::Designation>>::new(None);
     let unreachable = |g: &Goal| -> Option<&'static str> {
         match g {
+            Goal::Work(_) => {
+                // An order on ground to be worked from beside it (a face of rock, a tree, a
+                // patch to dig) is a choice only if somewhere to stand there can be reached,
+                // as the planner will ask; a face buried in the rock has none, and the order
+                // would be taken up and failed again and again.
+                use crate::work::DesignationKind as K;
+                let d = job.get()?;
+                let beside = matches!(
+                    d.kind,
+                    K::Chop
+                        | K::Mine
+                        | K::Harvest
+                        | K::DigEarth
+                        | K::DigChannel
+                        | K::Engrave
+                        | K::ClearRoof
+                        | K::Uproot
+                );
+                if beside && crate::work::planner::stand_tile(w, me, d.pos).is_none() {
+                    Some("no way there they know of")
+                } else {
+                    None
+                }
+            }
             Goal::Search(_, t)
             | Goal::EatItem(_, t)
             | Goal::Forage(t)
@@ -2824,9 +2863,6 @@ fn choose(
     } else {
         a.work_weight()
     };
-    // Work is enumerated in designation order. Pass its context along without
-    // a second linear lookup per candidate or a change to the logged goal.
-    let job = std::cell::Cell::<Option<&crate::work::Designation>>::new(None);
     let expressed = a.current_dispositions().unwrap_or_default();
     let temperament = |g: &Goal| -> f32 {
         match g {

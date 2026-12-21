@@ -354,3 +354,72 @@ fn a_dead_colonist_keeps_a_page_with_kin_and_chapters() {
         "the dead are listed: {home}"
     );
 }
+
+/// OST-145 (#62): the survivor of a death keeps a way to the one who died. A living couple, the
+/// real death (`life::die`, which unpairs them and records the pairing as ended), and the
+/// survivor's page still links the deceased, as a former partner who died; the deceased's page
+/// links back. A page for the dead alone would not be reachable from the survivor's kin.
+#[test]
+fn a_survivor_still_links_the_partner_who_died() {
+    let mut w = hf_sim::World::opening_world(3);
+    let cid = w.communities[0].id;
+    let home = w.communities[0].home;
+    w.arrive_party(2, home, Some(cid));
+    let mut ids: Vec<hf_sim::ids::AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive && a.species == hf_sim::agents::Species::Person && a.community == Some(cid)
+        })
+        .map(|a| a.id)
+        .collect();
+    ids.sort_by_key(|id| std::cmp::Reverse(id.0));
+    let (dying, survivor) = (ids[0], ids[1]);
+    for (who, partner) in [(dying, survivor), (survivor, dying)] {
+        let a = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+        a.partner = Some(partner);
+    }
+    let c = Chronicle::in_memory().unwrap();
+    let dying_name = w
+        .agents
+        .iter()
+        .find(|a| a.id == dying)
+        .unwrap()
+        .name
+        .clone();
+    let before = legends::page(&w, &c, &format!("person:{}", survivor.0));
+    assert!(
+        links(&before).contains(&("person".to_string(), dying.0)),
+        "while they live, the partner is linked: {before}"
+    );
+
+    hf_sim::systems::life::die(&mut w, dying, "a fever".into());
+    let s = w.agents.iter().find(|a| a.id == survivor).unwrap();
+    assert_eq!(s.partner, None, "the death unpaired them");
+    let page = legends::page(&w, &c, &format!("person:{}", survivor.0));
+    assert!(
+        links(&page).contains(&("person".to_string(), dying.0)),
+        "the survivor's page links the deceased: {page}"
+    );
+    assert!(page.contains("Former partner"), "{page}");
+    assert!(page.contains("died"), "{page}");
+    assert!(page.contains(&dying_name), "{page}");
+    let theirs = legends::page(&w, &c, &format!("person:{}", dying.0));
+    assert!(
+        links(&theirs).contains(&("person".to_string(), survivor.0)),
+        "and the deceased's page links the survivor: {theirs}"
+    );
+    // A person never paired has no such row.
+    let alone = w
+        .agents
+        .iter()
+        .find(|a| {
+            a.species == hf_sim::agents::Species::Person
+                && a.former.is_empty()
+                && ![dying, survivor].contains(&a.id)
+        })
+        .map(|a| a.id)
+        .expect("someone never paired");
+    let page = legends::page(&w, &c, &format!("person:{}", alone.0));
+    assert!(!page.contains("Former partner"), "{page}");
+}
