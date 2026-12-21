@@ -3007,41 +3007,41 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | taken.rs:635 | taken back |
 | taken.rs:636 | known, and turned back below |
 | taken.rs:637 | not known, and turned back below |
-| thin.rs:297 | known again by {} |
-| thin.rs:388 | the famine winter in {home} |
-| thin.rs:389 | {home} burning |
-| thin.rs:390 | the raiders coming into {home} |
-| thin.rs:391 | the fever in {home} |
-| thin.rs:392 | the water rising in {home} |
-| thin.rs:393 | {parent}, dead in {home} |
-| thin.rs:394 | {sibling}, dead in {home} |
-| thin.rs:395 | {child}, who died in {home} |
-| thin.rs:396 | {by}, in {home} |
-| thin.rs:397 | the road out of {home} |
-| thin.rs:425 | the smith |
-| thin.rs:426 | the carpenter |
-| thin.rs:427 | the quarry |
-| thin.rs:428 | the herb-woman |
-| thin.rs:429 | the baker |
-| thin.rs:432 | {craft} of {} |
-| thin.rs:437 | their partner in {} |
-| thin.rs:442 | left behind in {} |
-| thin.rs:447 | an elder of {} |
-| thin.rs:466 | thin place |
-| thin.rs:472 | {maker}, {who} |
-| thin.rs:475 | from {}, come through the thin place |
-| thin.rs:699 | chose to set warding stones about the portal stone |
-| thin.rs:701 | because what comes through there is not theirs to let in |
-| thin.rs:703 | because the hollow is spreading toward the houses |
-| thin.rs:708 | chose to leave the thin place open |
-| thin.rs:709 | because whatever is on the other side has something to tell them |
-| thin.rs:796 | The stone where the ten came through. |
-| thin.rs:799 |  The air about it is still again. |
-| thin.rs:803 | a little thin |
-| thin.rs:804 | thin |
-| thin.rs:805 | very thin |
-| thin.rs:806 | worn almost through |
-| thin.rs:809 |  For {days} days the air about it has been {how}. |
+| thin.rs:309 | known again by {} |
+| thin.rs:400 | the famine winter in {home} |
+| thin.rs:401 | {home} burning |
+| thin.rs:402 | the raiders coming into {home} |
+| thin.rs:403 | the fever in {home} |
+| thin.rs:404 | the water rising in {home} |
+| thin.rs:405 | {parent}, dead in {home} |
+| thin.rs:406 | {sibling}, dead in {home} |
+| thin.rs:407 | {child}, who died in {home} |
+| thin.rs:408 | {by}, in {home} |
+| thin.rs:409 | the road out of {home} |
+| thin.rs:437 | the smith |
+| thin.rs:438 | the carpenter |
+| thin.rs:439 | the quarry |
+| thin.rs:440 | the herb-woman |
+| thin.rs:441 | the baker |
+| thin.rs:444 | {craft} of {} |
+| thin.rs:449 | their partner in {} |
+| thin.rs:454 | left behind in {} |
+| thin.rs:459 | an elder of {} |
+| thin.rs:478 | thin place |
+| thin.rs:484 | {maker}, {who} |
+| thin.rs:487 | from {}, come through the thin place |
+| thin.rs:711 | chose to set warding stones about the portal stone |
+| thin.rs:713 | because what comes through there is not theirs to let in |
+| thin.rs:715 | because the hollow is spreading toward the houses |
+| thin.rs:720 | chose to leave the thin place open |
+| thin.rs:721 | because whatever is on the other side has something to tell them |
+| thin.rs:879 | The stone where the ten came through. |
+| thin.rs:882 |  The air about it is still again. |
+| thin.rs:886 | a little thin |
+| thin.rs:887 | thin |
+| thin.rs:888 | very thin |
+| thin.rs:889 | worn almost through |
+| thin.rs:892 |  For {days} days the air about it has been {how}. |
 | threat.rs:467 | a stranger |
 | threat.rs:699 | the last of them went to {} |
 | threat.rs:709 | their family's memory in {} |

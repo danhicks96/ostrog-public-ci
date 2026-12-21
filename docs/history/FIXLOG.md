@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-21 — A ward blocked on the day of the choice is ordered once there is ground (#1759, D228)
+
+- Symptom (staged, seed 48622): a settler chose to ward the thin place while one quarter was
+  blocked and three orders went up; after the quarter cleared and the study was repeated the
+  fourth was never ordered, and 220 daily steps with the three stones built ended at strength 1.0.
+  The open control got four orders and quieted to 0.0.
+- Cause: `thin::choose` recorded the decision once, skipped a quarter with no candidate tile and
+  nothing looked at that quarter again.
+- Fix: `ThinState::ordered` (serde default) keeps the quarters a ward has been ordered in; the
+  four o'clock step orders any quarter not in it, from the chooser's reach (or any living person of
+  their settlement if they are gone), once. A quarter already holding a ward stone or an open order
+  counts as ordered, so old saves are not doubled; a ward ordered and later lost is not ordered
+  again. The ordering is one function now (`order_wards`), shared by the choice and the retry.
+- Guard tests (`thin.rs`, `wards::`): `a_blocked_quarter_gets_its_ward_once_it_clears` and
+  `a_ward_that_stood_and_was_lost_is_not_ordered_again` fail on the old code (three, not four);
+  `four_open_quarters_get_four_wards_at_the_choice` and
+  `leaving_the_thin_place_open_orders_no_wards` are the controls.
+- Left: a ward ordered but never built is not touched, nor one destroyed after it stood.
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
