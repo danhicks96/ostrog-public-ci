@@ -153,6 +153,25 @@
   `no_shrub_sprouts_under_a_lot_of_logs` fail on the old rule and pass now;
   `shrubs_sprout_on_grass_beside_a_stump`, `shrubs_sprout_on_the_surface_grounds_of_the_valley` and
   `a_structure_or_a_plant_still_keeps_a_shrub_off` pass on both.
+## 2026-12-21 — A lost companion is found on arrival only by someone who can see them (#1834, D259)
+
+- Symptom (#1834, staged at seed 11): in the classic arrival a living companion four tiles off in a
+  solid granite enclosure was found and joined to the settlement by a founder with no sight line, and
+  again by a founder with no eyes; a body three tiles off inside the enclosure was marked found; a
+  founder walled off at five tiles listed before a sighted one at two took the credit. In the open,
+  through a doorway, and with one eye the find went through as it should; nobody asleep or six
+  tiles from a living companion found them.
+- Cause: `opening::reunite` asked only for range, level and waking in the classic arrival (the
+  Missing Seven branch already asked for a clear line).
+- Fix: in the classic branch the finder must also have eyes that work (a people that sees, with at
+  least one eye left) and a clear line to the companion; the next listed founder who does is
+  credited. Range, sleep rules, cadence and the Missing Seven rules are unchanged.
+- Tests (`tests/arrival_sight.rs`): `a_founder_with_no_way_to_see_through_solid_stone_finds_nobody`,
+  `a_founder_with_no_eyes_finds_nobody_in_the_open`,
+  `a_body_inside_a_wall_is_not_found_but_in_the_open_it_is`,
+  `a_walled_off_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` and
+  `a_blind_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` fail on the old code
+  and pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
