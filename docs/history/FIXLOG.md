@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
+
+- Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off
+  behind a granite wall, was sent to the foe's exact tile and, when the foe moved unseen, to the
+  new tile; a visible foe and the 31-tile case behaved as they should.
+- Cause: `nemesis::seek` pathed to the foe's live position whenever distance, level, indoor and
+  path gates allowed, with no sighting, report or remembered place needed.
+- Fix: the search needs a clear line of sight (`perception::line_of_sight`) to the foe, within
+  thirty tiles on the same level, before it reads anything else about them; unseen, it does nothing
+  new, and a pursuit under way keeps its last destination.
+- Guard tests (`nemesis.rs`): `a_rival_does_not_go_to_the_tile_of_a_foe_they_cannot_see` and
+  `a_foe_who_moves_out_of_sight_does_not_move_the_rivals_destination` fail on the old search;
+  `a_rival_sets_out_for_a_foe_they_can_see` and
+  `a_rival_does_not_start_for_a_foe_beyond_thirty_tiles_even_in_sight` are the controls and pass on both.
+- Left: no remembered place is kept, so a rival who never sees their foe never starts a hunt
+  (noted in D227 for the maintainer).
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
