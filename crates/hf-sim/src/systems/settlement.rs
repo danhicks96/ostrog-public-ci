@@ -220,10 +220,22 @@ fn open_orders(w: &World, cid: crate::ids::CommunityId) -> impl Iterator<Item = 
         .filter(move |d| !d.done && d.community == Some(cid))
 }
 
-/// Whether a person at `home` could walk to `p` (the navigation regions; with none built there
-/// is nothing to judge by, and every place counts).
-fn reachable_from(w: &World, home: TilePos, p: TilePos) -> bool {
-    w.nav.as_ref().is_none_or(|n| n.reach(home, p))
+/// Whether the community's people could walk to `p`: someone at its home, or any of its living
+/// members where they stand (the navigation regions; with none built there is nothing to judge
+/// by, and every place counts). A home shut in by a house whose door is not yet hung does not
+/// make every ground outside it unreachable to the people standing there.
+fn reachable_from(w: &World, cid: crate::ids::CommunityId, home: TilePos, p: TilePos) -> bool {
+    let Some(nav) = w.nav.as_ref() else {
+        return true;
+    };
+    nav.reach(home, p)
+        || w.communities.iter().find(|c| c.id == cid).is_some_and(|c| {
+            c.members.iter().any(|m| {
+                w.agents
+                    .iter()
+                    .any(|a| a.id == *m && a.alive && nav.reach(a.pos, p))
+            })
+        })
 }
 
 fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
@@ -295,7 +307,9 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         .map(|(dx, dy)| w.grid.surface(home.x + dx, home.y + dy))
         // The first of the places that a person could walk to (#1745): a store sealed in
         // granite, or on a ledge nobody can climb to, is no store.
-        .find(|p| crate::grounds::open_ground(w, *p, &taken, false) && reachable_from(w, home, *p));
+        .find(|p| {
+            crate::grounds::open_ground(w, *p, &taken, false) && reachable_from(w, cid, home, *p)
+        });
         if let Some(seed) = seed {
             for p in crate::grounds::grow(w, &[seed], want, &taken, false, true) {
                 post(
@@ -1347,7 +1361,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         for seed in candidates {
             if pocket.contains(&seed)
                 || !crate::grounds::open_ground(w, seed, &taken, true)
-                || !reachable_from(w, home, seed)
+                || !reachable_from(w, cid, home, seed)
             {
                 continue;
             }

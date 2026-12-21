@@ -9,9 +9,11 @@
   the community with no field at all, though open meadow lay a few tiles on.
 - Cause: `settlement::plan_community` chose both seeds by open ground alone and the field's search
   stopped at its first seed.
-- Fix: both seeds also need to be reachable from home by the navigation regions
-  (`reachable_from`), and the field's search goes on past a patch of fewer than eight tiles.
-  Ground that is open and reachable is chosen as before.
+- Fix: both seeds also need to be reachable by the navigation regions from the community's home
+  or from any of its living members (`reachable_from`; a home shut in by a house with no door
+  hung yet, as the `suggestions` fixture has it, does not cut the people off from the ground
+  outside), and the field's search goes on past a patch of fewer than eight tiles. Ground that
+  is open and reachable is chosen as before.
 - Tests (`tests/grown_shapes.rs`): `the_first_store_is_not_sealed_away`,
   `a_field_is_not_sited_on_ground_nobody_can_reach` and
   `a_pocket_too_small_for_a_field_does_not_end_the_search` fail on the old code (the store and the
