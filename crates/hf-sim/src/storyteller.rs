@@ -38,7 +38,7 @@ pub const TENSION_PER_FATE: f32 = 0.1;
 /// Threat points a day's read adds for each grown person, before the deity's lean (OST-113).
 pub const POINTS_PER_GROWN: f32 = 0.25;
 /// Days of a day's accrual a valley can hold unspent, before the deity's lean: the cap on
-/// `Storyteller::points` is this many days of the base accrual (D188).
+/// `Storyteller::points` is this many days of the base accrual (D205).
 pub const POINTS_CAP_DAYS: f32 = 12.0;
 
 /// How a deity leans the threat points a valley is given (OST-113): the multiplier on the base
