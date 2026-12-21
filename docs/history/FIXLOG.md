@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-21 — A threat alerts the community that saw it, was raided or fought (#1719, D245)
+
+- Symptom (#1719, staged at seed 7417): two settlements 47 tiles apart, a band camped five tiles
+  from one; a person of the other, standing beside the camp, saw them and only the near
+  settlement took up arms. A raid on the far settlement's stores by a band camped near the
+  other, and a far settler's fight with a raider, alerted the near one likewise.
+- Cause: `arms::threatened` stamped the single community whose home was nearest the incident;
+  the sighting, the raid and the fight each passed only a tile.
+- Fix: `arms::threatened_in` stamps that nearest community and the one the event concerns (the
+  seer's, the one whose home the band is raiding, the fighter's); the sighting, raid and fight
+  calls pass it. A dissolved community is never stamped; the old alert is kept.
+- Guard tests (`threats.rs`, `threat_stamp`): `a_witness_of_a_far_settlement_beside_the_band_alerts_their_own_settlement`,
+  `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
+  `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
+  the near-witness and dissolved-neighbour tests are controls and pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
