@@ -94,9 +94,9 @@ class EventInventoryTest(unittest.TestCase):
             }
         """)
         sites = G["collect"](self.root)
-        self.assertEqual(sorted(trace for _, _, trace in sites["Raised"]), [False, True, True])
+        self.assertEqual(sorted(trace for _, trace in sites["Raised"]), [False, True])
         self.assertEqual(len(sites["Realm"]), 1)
-        self.assertTrue(next(iter(sites["Realm"]))[2])
+        self.assertTrue(next(iter(sites["Realm"]))[1])
 
     def test_optional_and_collected_producers_and_realm_setup(self):
         self.write("raise.rs", """
@@ -121,10 +121,36 @@ class EventInventoryTest(unittest.TestCase):
             }
         """)
         sites = G["collect"](self.root)
-        self.assertEqual(sorted(trace for _, _, trace in sites["Raised"]), [False, True])
-        self.assertEqual(sorted(path for path, _, _ in sites["Realm"]),
+        self.assertEqual(sorted(trace for _, trace in sites["Raised"]), [False, True])
+        self.assertEqual(sorted(path for path, _ in sites["Realm"]),
                          ["realm/live.rs", "setup.rs"])
-        self.assertTrue(all(trace for _, _, trace in sites["Realm"]))
+        self.assertTrue(all(trace for _, trace in sites["Realm"]))
+
+    def test_line_only_moves_and_same_file_repeats_keep_the_inventory_stable(self):
+        original = G["render"](G["collect"](self.root))
+        self.write("raise.rs", """
+            // This shifts the raise down without changing its meaning.
+
+            fn go(w: &mut World) {
+                w.events.push(
+                    1, None, Severity::Minor, EventKind::Raised { detail: (1,2) }
+                );
+                w.events.push(2, None, Severity::Minor, EventKind::Raised { detail: (1,2) });
+            }
+        """)
+        self.assertEqual(G["render"](G["collect"](self.root)), original)
+        self.assertIn("| `Raised` | `raise.rs` | no | raised |", original)
+
+    def test_new_raise_file_and_trace_change_still_update_the_inventory(self):
+        original = G["render"](G["collect"](self.root))
+        self.write("elsewhere.rs", """
+            fn other(w: &mut World) {
+                w.events.push(1, None, Severity::Trace, EventKind::Raised { detail: (1,2) });
+            }
+        """)
+        updated = G["render"](G["collect"](self.root))
+        self.assertNotEqual(updated, original)
+        self.assertIn("| `Raised` | `elsewhere.rs`, `raise.rs` | yes | raised |", updated)
 
     def test_unresolved_source_cannot_silently_become_covered(self):
         self.write("raise.rs", """
