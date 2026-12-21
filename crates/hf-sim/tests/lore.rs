@@ -316,3 +316,62 @@ fn a_small_child_hears_a_tale_in_talk_but_does_not_tell_one() {
     assert!(told_by(&w, 1) >= 1, "an older child tells it");
     assert!(!w.agents[idx(&w, 3)].tales.is_empty());
 }
+
+/// #1704: what a settler standing in a ruin that nobody has explained to them reads, with a
+/// `why` the place hid in its history and `scorch` scorched tiles lying within sight of its
+/// centre. No graves, no fear, nobody's family memory.
+fn read_ruin(why: &str, scorch: usize) -> Tale {
+    let mut w = World::opening_world(11);
+    let s = w.history.sites[0].clone();
+    w.history.sites[0].ended = Some((s.founded.saturating_sub(1), why.into()));
+    w.history.graves.clear();
+    w.scorched.clear();
+    for k in 0..scorch as i32 {
+        w.scorched
+            .insert(s.centre.offset(k - 1, 1, -1), w.meta.tick);
+    }
+    let ids = w.found_party(3);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    w.agents[i].pos = s.centre;
+    w.agents[i].tales.clear();
+    w.agents[i].traits = Traits { list: Vec::new() };
+    w.meta.tick += hf_sim::time::TICKS_PER_HOUR - w.meta.tick % hf_sim::time::TICKS_PER_HOUR;
+    hf_sim::lore::step(&mut w);
+    w.agents[i]
+        .tales
+        .iter()
+        .find(|t| t.site == s.id)
+        .expect("a guess")
+        .clone()
+}
+
+#[test]
+fn a_bare_ruin_is_not_read_as_burned_from_how_it_ended() {
+    // The place ended in a fire, but nothing there shows it: the settler cannot know, and
+    // reads it as the same ruin that ended any other way (#1704).
+    let burned = read_ruin("a fire took the houses", 0);
+    let famine = read_ruin("the famine winter", 0);
+    assert_eq!(burned.claim, Claim::YoungLeft, "no burned timbers to see");
+    assert_eq!(burned.how, "their own guess");
+    assert_eq!(
+        (&burned.claim, &burned.how),
+        (&famine.claim, &famine.how),
+        "what is hidden in the history cannot change the guess"
+    );
+}
+
+#[test]
+fn scorched_ground_is_what_a_settler_reads_a_fire_from_and_it_may_be_wrong() {
+    // Three scorched tiles by the ruin read as a fire, whatever ended the place: the guess
+    // rests on what is seen and can be wrong.
+    let wrong = read_ruin("the famine winter", SCORCH);
+    assert_eq!(wrong.claim, Claim::Fire);
+    assert_eq!(wrong.how, "the scorched ground there");
+    let right = read_ruin("a fire took the houses", SCORCH);
+    assert_eq!((&right.claim, &right.how), (&wrong.claim, &wrong.how));
+    // Two scorched tiles are a campfire, not a burned hamlet.
+    let one = read_ruin("a fire took the houses", SCORCH - 1);
+    assert_eq!(one.claim, Claim::YoungLeft);
+}
+
+const SCORCH: usize = hf_sim::lore::SCORCH_READ;
