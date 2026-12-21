@@ -3047,23 +3047,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:709 | their family's memory in {} |
 | threat.rs:995 | raided |
 | threat.rs:995 | carried off |
-| threat.rs:1141 | raided |
-| threat.rs:1439 | in a fight with a stranger |
-| threat.rs:1459 | in a fight with a stranger |
-| threat.rs:1633 | here |
-| threat.rs:1637 | east |
-| threat.rs:1638 | north-east |
-| threat.rs:1639 | north |
-| threat.rs:1640 | north-west |
-| threat.rs:1641 | west |
-| threat.rs:1642 | south-west |
-| threat.rs:1643 | south |
-| threat.rs:1644 | south-east |
-| threat.rs:1655 | near |
-| threat.rs:1657 | The strangers from {} are leaving. |
-| threat.rs:1660 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1664 | , told they may eat |
-| threat.rs:1666 | , and have taken {} from the stores |
+| threat.rs:1143 | raided |
+| threat.rs:1450 | in a fight with a stranger |
+| threat.rs:1470 | in a fight with a stranger |
+| threat.rs:1644 | here |
+| threat.rs:1648 | east |
+| threat.rs:1649 | north-east |
+| threat.rs:1650 | north |
+| threat.rs:1651 | north-west |
+| threat.rs:1652 | west |
+| threat.rs:1653 | south-west |
+| threat.rs:1654 | south |
+| threat.rs:1655 | south-east |
+| threat.rs:1666 | near |
+| threat.rs:1668 | The strangers from {} are leaving. |
+| threat.rs:1671 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1675 | , told they may eat |
+| threat.rs:1677 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3762,17 +3762,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1279 | old age |
 | systems/animals.rs:1300 | old age |
 | systems/animals.rs:1588 | taken by a centipede |
-| systems/arms.rs:114 | of unknown make |
-| systems/arms.rs:170 | brought down game |
-| systems/arms.rs:171 | fed its people through a winter of hunts |
-| systems/arms.rs:172 | was a hunter's spear twenty times over |
-| systems/arms.rs:176 | drew a stranger's blood |
-| systems/arms.rs:177 | was raised against strangers five times |
-| systems/arms.rs:178 | held off raiders ten times |
-| systems/arms.rs:194 | turned a blow meant for its wearer |
-| systems/arms.rs:195 | took five blows and held |
-| systems/arms.rs:196 | took ten blows and held |
-| systems/arms.rs:250 | worn out |
+| systems/arms.rs:125 | of unknown make |
+| systems/arms.rs:181 | brought down game |
+| systems/arms.rs:182 | fed its people through a winter of hunts |
+| systems/arms.rs:183 | was a hunter's spear twenty times over |
+| systems/arms.rs:187 | drew a stranger's blood |
+| systems/arms.rs:188 | was raised against strangers five times |
+| systems/arms.rs:189 | held off raiders ten times |
+| systems/arms.rs:205 | turned a blow meant for its wearer |
+| systems/arms.rs:206 | took five blows and held |
+| systems/arms.rs:207 | took ten blows and held |
+| systems/arms.rs:261 | worn out |
 | systems/beliefs.rs:248 | starvation |
 | systems/combat.rs:43 | on the hunt |
 | systems/combat.rs:156 | by a spear {why} |

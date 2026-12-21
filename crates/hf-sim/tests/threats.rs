@@ -1503,3 +1503,156 @@ fn a_band_delivers_only_the_food_that_survived_the_journey() {
         .any(|e| matches!(e.kind, EventKind::BandLeft { took: 12, .. })));
     assert_eq!(w.overworld.sites[0].food, 27.);
 }
+
+// ---- #1719: a threat alerts the community that saw it, was raided or fought, as well as the
+// ---- community nearest the band ----
+
+mod threat_stamp {
+    use super::*;
+    use hf_sim::ids::{AgentId, CommunityId};
+    use hf_sim::items::{ItemKind, ItemPlace};
+
+    /// Two settlements 47 tiles apart, A in the west and B in the east, and a band camped 5
+    /// tiles from B's home (and 42 from A's). Returns the world, A, B and the band's one member.
+    /// Nobody of either settlement is near the camp until a test puts them there.
+    fn camped_by_b(seed: u64) -> (World, CommunityId, CommunityId, AgentId) {
+        let mut w = World::generate(seed, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        let tick = 12 * TICKS_PER_HOUR + 13;
+        w.meta.tick = tick;
+        let a = w.found_community(TilePos::new(8, 30, 2));
+        let b = w.found_community(TilePos::new(55, 30, 2));
+        let camp = TilePos::new(50, 30, 2);
+        let member = w.spawn_agent(Species::Person, camp);
+        let i = w.agents.iter().position(|x| x.id == member).unwrap();
+        w.agents[i].band = Some(1);
+        w.bands.push(Band {
+            id: 1,
+            site: 0,
+            site_name: "the test band".into(),
+            members: vec![member],
+            size: 1,
+            camp,
+            state: BandState::Camped(tick),
+            formed: tick,
+            want: 6,
+            taken: 0,
+            lost: 0,
+            sighted: false,
+            welcomed: false,
+            pursuits: vec![],
+            raiders: vec![],
+            envoys: vec![],
+            eaten: 0,
+            night: 0,
+            night_taken: 0,
+            remembered: false,
+            seen: vec![],
+            host: false,
+            captives: vec![],
+            heard: vec![],
+        });
+        w.rebuild_caches();
+        w.ensure_nav();
+        (w, a, b, member)
+    }
+
+    fn community(w: &World, c: CommunityId) -> &hf_sim::society::Community {
+        w.communities.iter().find(|x| x.id == c).unwrap()
+    }
+
+    fn stamped(w: &World, c: CommunityId) -> bool {
+        community(w, c).threatened > 0
+    }
+
+    #[test]
+    fn a_witness_of_a_far_settlement_beside_the_band_alerts_their_own_settlement() {
+        let (mut w, a, b, _) = camped_by_b(7417);
+        // One of A's people is out beside the camp: six tiles from the band, forty from home.
+        w.arrive_party(1, TilePos::new(44, 30, 2), Some(a));
+        hf_sim::threat::step(&mut w);
+        assert!(
+            w.bands[0].sighted,
+            "the band was seen: {:?}",
+            w.events.pending
+        );
+        assert!(stamped(&w, a), "the witness's own settlement is alerted");
+        assert!(stamped(&w, b), "and the one at whose door the band camps");
+    }
+
+    #[test]
+    fn a_witness_of_the_settlement_the_band_camps_by_alerts_it_and_not_the_far_one() {
+        let (mut w, a, b, _) = camped_by_b(7417);
+        w.arrive_party(1, TilePos::new(52, 30, 2), Some(b));
+        hf_sim::threat::step(&mut w);
+        assert!(w.bands[0].sighted);
+        assert!(stamped(&w, b));
+        assert!(!stamped(&w, a), "nobody of A saw anything");
+    }
+
+    #[test]
+    fn with_the_nearer_settlement_gone_the_far_witness_alone_is_alerted() {
+        let (mut w, a, b, _) = camped_by_b(7417);
+        w.communities
+            .iter_mut()
+            .find(|c| c.id == b)
+            .unwrap()
+            .dissolved = true;
+        w.arrive_party(1, TilePos::new(44, 30, 2), Some(a));
+        hf_sim::threat::step(&mut w);
+        assert!(stamped(&w, a));
+        assert!(!stamped(&w, b), "a dissolved settlement is not alerted");
+    }
+
+    /// A raider back at camp with the food it took from the settlement the band is raiding
+    /// (the first one, A: `home` of the band step), the camp being by B.
+    #[test]
+    fn a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp() {
+        let (mut w, a, b, member) = camped_by_b(7417);
+        // Nobody to see them: the sighting is not what is under test.
+        w.bands[0].sighted = true;
+        let item = w.create_item(
+            ItemKind::Berries,
+            3,
+            ItemPlace::Carried(member),
+            0.6,
+            "scenario",
+        );
+        w.bands[0].raiders = vec![(member, item)];
+        hf_sim::threat::step(&mut w);
+        assert!(w.bands[0].taken > 0, "the raider handed over what it took");
+        assert!(stamped(&w, a), "A's stores were raided");
+        assert!(stamped(&w, b), "and B is the one the camp is nearest");
+    }
+
+    #[test]
+    fn a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own() {
+        let mut found = None;
+        // Whether a raider will stand and fight is drawn from the world's streams by the tick:
+        // find a tick at which this one does.
+        for n in 0..40u64 {
+            let (mut w, a, b, member) = camped_by_b(7417);
+            w.meta.tick += n * hf_sim::threat::BAND_STEP;
+            let tick = w.meta.tick;
+            w.bands[0].sighted = true;
+            w.bands[0].state = BandState::Camped(tick);
+            let ids = w.arrive_party(1, TilePos::new(50, 31, 2), Some(a));
+            let s = ids[0];
+            let i = w.agents.iter().position(|x| x.id == member).unwrap();
+            w.agents[i].pos = TilePos::new(50, 30, 2);
+            let si = w.agents.iter().position(|x| x.id == s).unwrap();
+            w.agents[si].pos = TilePos::new(50, 31, 2);
+            w.bands[0].pursuits = vec![(s, member, tick)];
+            hf_sim::threat::step(&mut w);
+            let si = w.agents.iter().position(|x| x.id == s).unwrap();
+            if w.agents[si].fought_at == tick {
+                found = Some((w, a, b));
+                break;
+            }
+        }
+        let (w, a, b) = found.expect("some tick has the raider stand and fight");
+        assert!(stamped(&w, a), "the settler's own settlement is alerted");
+        assert!(stamped(&w, b), "and the one nearest the fight");
+    }
+}
