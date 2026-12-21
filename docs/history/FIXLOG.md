@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-21 — Funeral weather respects cover and the kind of rite (#1795)
+
+- Symptom: an exposed pyre could be marred in steady rain but spared in a storm, while a
+  sheltered burial or a hall rite could leave the dead unrested with a claim about a fire.
+- Cause: the rite outcome treated all rain and snow alike, omitted storms and did not
+  consider the chosen rite or its cover.
+- Fix: weather weighs exposed rites only, with storms sharing the steady-rain ceiling and
+  drizzle contributing less. If weather tips the outcome, the account names the effect on
+  that rite. Non-weather risk, existing outcome draws and the Unrested consequence stay.
+- Guards (rite_outcomes.rs): matched weather, cover and rite cases keep the draw fixed and
+  check both the recorded cause and whether the dead are unrested.
+
 ## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
 
 - Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off
