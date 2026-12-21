@@ -1174,7 +1174,7 @@ fn well(w: &mut World, cid: CommunityId) {
         return;
     }
     let home = c.home;
-    let far = crate::wells::water_within(w, home, 60);
+    let far = crate::wells::reachable_water_within(w, home, 60);
     if far.is_some_and(|d| d <= crate::wells::SHORT_WALK) {
         return;
     }

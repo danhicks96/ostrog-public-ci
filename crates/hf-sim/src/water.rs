@@ -138,6 +138,17 @@ fn stand_by(w: &World, p: TilePos) -> Option<TilePos> {
     stand_by_where(w, p, |_| true)
 }
 
+/// The bank a person can drink from at the water tile `p` (#1708): a stand beside it, else one
+/// beside the tile under it when `p` is a surface lying above the bank. Frozen or not.
+pub(crate) fn bank_of(w: &World, p: TilePos) -> Option<TilePos> {
+    stand_by(w, p).or_else(|| {
+        let lower = p.offset(0, 0, -1);
+        (w.grid.in_bounds(lower) && w.grid.get(lower).is_water())
+            .then(|| stand_by(w, lower))
+            .flatten()
+    })
+}
+
 fn stand_by_where(w: &World, p: TilePos, usable: impl Fn(TilePos) -> bool) -> Option<TilePos> {
     for dz in [1, 0] {
         for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
