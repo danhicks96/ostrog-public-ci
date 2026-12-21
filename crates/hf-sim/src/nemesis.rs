@@ -168,8 +168,8 @@ pub fn joins_band(w: &mut World, site: u32, members: &[AgentId]) {
     );
 }
 
-/// Each band step: a rival in the valley goes looking for their foe, out of doors within
-/// thirty tiles, and has it out with them, once a day at most.
+/// Each band step: a rival in the valley goes for their foe, out of doors, within thirty tiles
+/// and in sight, and has it out with them, once a day at most.
 pub fn seek(w: &mut World, members: &[AgentId], site: u32) {
     let tick = w.meta.tick;
     for &m in members {
@@ -186,7 +186,16 @@ pub fn seek(w: &mut World, members: &[AgentId], site: u32) {
         let foe = w.rivals[k].foe;
         let Some(j) = idx(w, foe) else { continue };
         let (me, at): (TilePos, TilePos) = (w.agents[i].pos, w.agents[j].pos);
-        if at.z != me.z || at.dist(me) > 30 || crate::systems::hazards::indoors(w, at) {
+        // The rival goes for a foe they can see (#1757). Where the foe is, or has moved to, out
+        // of sight is not theirs to know: nothing here reads it, and a pursuit already under
+        // way keeps going to the last place it was seen.
+        if at.z != me.z
+            || at.dist(me) > 30
+            || !crate::mind::perception::line_of_sight(&w.grid, me, at)
+        {
+            continue;
+        }
+        if crate::systems::hazards::indoors(w, at) {
             continue;
         }
         if at.dist(me) > 1 {

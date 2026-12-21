@@ -256,3 +256,197 @@ fn a_miner_who_does_not_brings_it_down_sometimes() {
         "about a third of unpropped cuts bring the roof down: {collapses} of 8"
     );
 }
+
+// #1758: stairs cut down through a rock that holds a gallery's roof are a cut like any other.
+
+/// Order stairs cut down at `pos` for the settlement `cid`.
+fn dig_stairs_at(w: &mut World, cid: hf_sim::ids::CommunityId, pos: TilePos) {
+    let id = w.alloc_designation_id();
+    w.designations.push(Designation {
+        id,
+        kind: DesignationKind::DigStairs,
+        pos,
+        requirements: vec![],
+        work_left: 20 * 15,
+        work_total: 20 * 15,
+        max_workers: 1,
+        priority: 9,
+        created: w.tick(),
+        failures: 0,
+        done: false,
+        community: Some(cid),
+        owner: None,
+    });
+}
+
+/// A gallery of `width` and one lone miner, with or without shoring, ordered to cut stairs down
+/// through the rock at the gallery's end, (42 + `width`, 30, -2). Logs are ready for props.
+fn stairs_job(seed: u64, width: i32, shoring: bool) -> (World, usize, TilePos) {
+    let mut w = mine(seed, width, Material::LIMESTONE);
+    w.meta.autoplan = false;
+    let ids = w.found_party(1);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let cid = w.agents[i].community.unwrap();
+    w.agents[i].techniques = Techniques::default();
+    if shoring {
+        w.agents[i]
+            .techniques
+            .learn(Technique::Shoring, Learned::Past, 0.6, 0);
+        for _ in 0..3 {
+            w.create_item(
+                ItemKind::Log,
+                1,
+                ItemPlace::Ground(TilePos::new(38, 30, 2)),
+                0.6,
+                "test",
+            );
+        }
+    }
+    let cut = TilePos::new(42 + width, 30, -2);
+    // Stairs are cut from the tile above the rock: a stair shaft comes down to it from the
+    // surface, as the one at x = 40 does to the room, and the pillar is its foot.
+    let set = |w: &mut World, z: i32, shape: Shape, m: Material| {
+        w.grid.set(
+            TilePos::new(cut.x, cut.y, z),
+            Tile {
+                material: m,
+                shape,
+                flags: TileFlags::NONE,
+            },
+        )
+    };
+    set(&mut w, 2, Shape::StairsDown, Material::STONE_BLOCK);
+    for z in -1..=1 {
+        set(&mut w, z, Shape::StairsBoth, Material::GRANITE);
+    }
+    w.rebuild_caches();
+    dig_stairs_at(&mut w, cid, cut);
+    w.ensure_nav();
+    (w, i, cut)
+}
+
+/// What a day of the job brought: whether a prop was set, whether the roof came down.
+fn day_of(w: &mut World, hours: u64) -> (bool, bool) {
+    let (mut propped, mut collapsed) = (false, false);
+    for _ in 0..TICKS_PER_HOUR * hours {
+        w.step();
+        for e in &w.last_events {
+            match e.kind {
+                EventKind::Propped { .. } => propped = true,
+                EventKind::Collapse { .. } => collapsed = true,
+                _ => {}
+            }
+        }
+    }
+    (propped, collapsed)
+}
+
+#[test]
+fn a_miner_who_knows_shores_the_roof_before_cutting_stairs_through_its_pillar() {
+    let (mut w, _, cut) = stairs_job(5, 8, true);
+    let (propped, collapsed) = day_of(&mut w, 24);
+    assert!(propped, "stopped to prop the roof first");
+    assert!(!collapsed, "and the roof held");
+    assert!(
+        w.structures
+            .iter()
+            .any(|s| s.kind == StructureKind::Support && s.pos.z == -2),
+        "the prop was set"
+    );
+    assert_eq!(
+        w.grid.get(cut).shape,
+        Shape::StairsUp,
+        "and then the stairs were cut"
+    );
+}
+
+#[test]
+fn stairs_through_a_pillar_bring_the_roof_down_sometimes_on_a_miner_who_does_not_know() {
+    let mut collapses = 0;
+    for seed in 0..8u64 {
+        let (mut w, _, _) = stairs_job(seed, 8, false);
+        collapses += {
+            let mut n = 0;
+            for _ in 0..TICKS_PER_HOUR * 8 {
+                w.step();
+                n += w
+                    .last_events
+                    .iter()
+                    .filter(|e| matches!(e.kind, EventKind::Collapse { .. }))
+                    .count();
+            }
+            n
+        };
+    }
+    assert!(
+        (1..8).contains(&collapses),
+        "about a third of unpropped cuts bring the roof down, stairs or not: {collapses} of 8"
+    );
+}
+
+#[test]
+fn stairs_through_a_pillar_that_holds_nothing_up_are_cut_as_before() {
+    // A gallery three wide stands in any rock, so cutting through its end leaves it held.
+    let (mut w, _, cut) = stairs_job(5, 3, false);
+    assert!(underground::unheld_if_opened(&w, cut).is_empty());
+    let (propped, collapsed) = day_of(&mut w, 12);
+    assert!(!propped && !collapsed, "nothing to prop and nothing falls");
+    assert_eq!(w.grid.get(cut).shape, Shape::StairsUp, "the stairs are cut");
+}
+
+#[test]
+fn an_open_shaft_above_a_pillar_does_not_hide_the_roof_it_holds() {
+    // The pillar at the gallery's end, the same one cut in the tests above: with the column over
+    // it open to the sky its own level is the top of the rock there, which is no reason to read
+    // the dug tiles beside it as held.
+    let cut = TilePos::new(50, 30, -2);
+    let closed = mine(5, 8, Material::LIMESTONE);
+    let held_up = underground::unheld_if_opened(&closed, cut);
+    assert!(!held_up.is_empty(), "the control: it holds the roof up");
+    let mut shafted = mine(5, 8, Material::LIMESTONE);
+    for z in -1..=1 {
+        shafted.grid.set(
+            TilePos::new(50, 30, z),
+            Tile {
+                material: Material::AIR,
+                shape: Shape::Open,
+                flags: TileFlags::NONE,
+            },
+        );
+    }
+    shafted.rebuild_caches();
+    assert_eq!(
+        shafted.grid.ground_z(50, 30),
+        -2,
+        "the pillar tops its column"
+    );
+    assert_eq!(underground::unheld_if_opened(&shafted, cut), held_up);
+}
+
+#[test]
+fn a_pillar_in_virgin_rock_holds_up_nothing() {
+    // The control for a shaft begun in rock nobody has dug: no dug tile beside it, no hazard.
+    let w = mine(5, 8, Material::LIMESTONE);
+    for at in [TilePos::new(20, 20, -2), TilePos::new(20, 20, 1)] {
+        assert!(underground::unheld_if_opened(&w, at).is_empty());
+    }
+}
+
+#[test]
+fn a_shaft_begun_in_virgin_rock_is_cut_as_before() {
+    // The first stairs of a shaft, cut down from the surface where nobody has dug: no dug tile
+    // beside the rock, so nothing for its roof to lose.
+    let mut w = mine(5, 8, Material::LIMESTONE);
+    w.meta.autoplan = false;
+    let ids = w.found_party(1);
+    let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
+    let cid = w.agents[i].community.unwrap();
+    w.agents[i].techniques = Techniques::default();
+    let at = TilePos::new(30, 40, 1);
+    assert_eq!(w.grid.get(at).shape, Shape::Wall);
+    dig_stairs_at(&mut w, cid, at);
+    w.ensure_nav();
+    let (propped, collapsed) = day_of(&mut w, 12);
+    assert!(!propped && !collapsed);
+    assert_eq!(w.grid.get(at).shape, Shape::StairsUp, "the stairs are cut");
+}
