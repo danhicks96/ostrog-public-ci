@@ -1123,10 +1123,10 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:921 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:945 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:964 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:1009 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:955 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:979 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:998 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:1043 | We do not eat {k}, because {who} fell ill of it and went hungry. |
 
 #### The Engine (`engine.rs`)
 
@@ -2081,8 +2081,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | feuds.rs:270 | a marriage between the two families |
 | feuds.rs:326 | nobody of one side is left in the region |
 | feuds.rs:330 | five years without a new grievance, and let go |
-| fish.rs:148 | drowned through the ice |
-| fish.rs:157 | fish |
+| fish.rs:162 | drowned through the ice |
+| fish.rs:171 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
 | flight_recorder.rs:66 | {v} /  |
 | flight_recorder.rs:68 | summary budget exhausted |
@@ -2112,7 +2112,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | floods.rs:95 | fresh |
 | floods.rs:96 | salt |
 | floods.rs:97 | brackish |
-| floods.rs:661 | carried off by the flood |
+| floods.rs:702 | carried off by the flood |
 | heresy.rs:117 | lost the one who led them |
 | heresy.rs:119 | took the keeping |
 | heresy.rs:157 | came back to the keeper |
@@ -3007,41 +3007,41 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | taken.rs:635 | taken back |
 | taken.rs:636 | known, and turned back below |
 | taken.rs:637 | not known, and turned back below |
-| thin.rs:289 | known again by {} |
-| thin.rs:380 | the famine winter in {home} |
-| thin.rs:381 | {home} burning |
-| thin.rs:382 | the raiders coming into {home} |
-| thin.rs:383 | the fever in {home} |
-| thin.rs:384 | the water rising in {home} |
-| thin.rs:385 | {parent}, dead in {home} |
-| thin.rs:386 | {sibling}, dead in {home} |
-| thin.rs:387 | {child}, who died in {home} |
-| thin.rs:388 | {by}, in {home} |
-| thin.rs:389 | the road out of {home} |
-| thin.rs:417 | the smith |
-| thin.rs:418 | the carpenter |
-| thin.rs:419 | the quarry |
-| thin.rs:420 | the herb-woman |
-| thin.rs:421 | the baker |
-| thin.rs:424 | {craft} of {} |
-| thin.rs:429 | their partner in {} |
-| thin.rs:434 | left behind in {} |
-| thin.rs:439 | an elder of {} |
-| thin.rs:458 | thin place |
-| thin.rs:464 | {maker}, {who} |
-| thin.rs:467 | from {}, come through the thin place |
-| thin.rs:691 | chose to set warding stones about the portal stone |
-| thin.rs:693 | because what comes through there is not theirs to let in |
-| thin.rs:695 | because the hollow is spreading toward the houses |
-| thin.rs:700 | chose to leave the thin place open |
-| thin.rs:701 | because whatever is on the other side has something to tell them |
-| thin.rs:788 | The stone where the ten came through. |
-| thin.rs:791 |  The air about it is still again. |
-| thin.rs:795 | a little thin |
-| thin.rs:796 | thin |
-| thin.rs:797 | very thin |
-| thin.rs:798 | worn almost through |
-| thin.rs:801 |  For {days} days the air about it has been {how}. |
+| thin.rs:297 | known again by {} |
+| thin.rs:388 | the famine winter in {home} |
+| thin.rs:389 | {home} burning |
+| thin.rs:390 | the raiders coming into {home} |
+| thin.rs:391 | the fever in {home} |
+| thin.rs:392 | the water rising in {home} |
+| thin.rs:393 | {parent}, dead in {home} |
+| thin.rs:394 | {sibling}, dead in {home} |
+| thin.rs:395 | {child}, who died in {home} |
+| thin.rs:396 | {by}, in {home} |
+| thin.rs:397 | the road out of {home} |
+| thin.rs:425 | the smith |
+| thin.rs:426 | the carpenter |
+| thin.rs:427 | the quarry |
+| thin.rs:428 | the herb-woman |
+| thin.rs:429 | the baker |
+| thin.rs:432 | {craft} of {} |
+| thin.rs:437 | their partner in {} |
+| thin.rs:442 | left behind in {} |
+| thin.rs:447 | an elder of {} |
+| thin.rs:466 | thin place |
+| thin.rs:472 | {maker}, {who} |
+| thin.rs:475 | from {}, come through the thin place |
+| thin.rs:699 | chose to set warding stones about the portal stone |
+| thin.rs:701 | because what comes through there is not theirs to let in |
+| thin.rs:703 | because the hollow is spreading toward the houses |
+| thin.rs:708 | chose to leave the thin place open |
+| thin.rs:709 | because whatever is on the other side has something to tell them |
+| thin.rs:796 | The stone where the ten came through. |
+| thin.rs:799 |  The air about it is still again. |
+| thin.rs:803 | a little thin |
+| thin.rs:804 | thin |
+| thin.rs:805 | very thin |
+| thin.rs:806 | worn almost through |
+| thin.rs:809 |  For {days} days the air about it has been {how}. |
 | threat.rs:467 | a stranger |
 | threat.rs:699 | the last of them went to {} |
 | threat.rs:709 | their family's memory in {} |
@@ -3771,7 +3771,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/arms.rs:195 | took five blows and held |
 | systems/arms.rs:196 | took ten blows and held |
 | systems/arms.rs:250 | worn out |
-| systems/beliefs.rs:233 | starvation |
+| systems/beliefs.rs:236 | starvation |
 | systems/combat.rs:43 | on the hunt |
 | systems/combat.rs:156 | by a spear {why} |
 | systems/combat.rs:208 | fighting off a beast |
@@ -3793,29 +3793,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/crafts.rs:262 | gone |
 | systems/crafts.rs:376 | refused to learn {} from {} |
 | systems/crafts.rs:384 | taught by {} |
-| systems/culture.rs:204 | how their people tell it: {telling} |
-| systems/culture.rs:296 | one who is gone |
-| systems/culture.rs:326 | how {dname} {said} |
-| systems/culture.rs:338 | told by {tname} at the hearth |
-| systems/culture.rs:346 | the tale that {} |
-| systems/culture.rs:368 | how they came to hold that {} |
-| systems/culture.rs:371 | what they remember of the other side of the portal |
-| systems/culture.rs:423 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
-| systems/culture.rs:651 | hold that {} |
-| systems/culture.rs:914 | first |
-| systems/culture.rs:915 | second |
-| systems/culture.rs:916 | third |
-| systems/culture.rs:917 | fourth |
-| systems/culture.rs:918 | fifth |
-| systems/culture.rs:919 | {n}th |
-| systems/culture.rs:940 | starvation |
-| systems/culture.rs:1171 | ale |
-| systems/culture.rs:1173 | berry wine |
-| systems/culture.rs:1176 | drunk |
-| systems/culture.rs:1215 | kept the region fed |
-| systems/culture.rs:1216 | stood against strangers |
-| systems/culture.rs:1217 | saw the dead laid to rest |
-| systems/culture.rs:1218 | stood by the hurt and the lonely |
+| systems/culture.rs:209 | how their people tell it: {telling} |
+| systems/culture.rs:301 | one who is gone |
+| systems/culture.rs:331 | how {dname} {said} |
+| systems/culture.rs:343 | told by {tname} at the hearth |
+| systems/culture.rs:351 | the tale that {} |
+| systems/culture.rs:373 | how they came to hold that {} |
+| systems/culture.rs:376 | what they remember of the other side of the portal |
+| systems/culture.rs:428 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
+| systems/culture.rs:685 | hold that {} |
+| systems/culture.rs:948 | first |
+| systems/culture.rs:949 | second |
+| systems/culture.rs:950 | third |
+| systems/culture.rs:951 | fourth |
+| systems/culture.rs:952 | fifth |
+| systems/culture.rs:953 | {n}th |
+| systems/culture.rs:974 | starvation |
+| systems/culture.rs:1205 | ale |
+| systems/culture.rs:1207 | berry wine |
+| systems/culture.rs:1210 | drunk |
+| systems/culture.rs:1249 | kept the region fed |
+| systems/culture.rs:1250 | stood against strangers |
+| systems/culture.rs:1251 | saw the dead laid to rest |
+| systems/culture.rs:1252 | stood by the hurt and the lonely |
 | systems/decide.rs:200 | someone |
 | systems/decide.rs:204 | search_for_the_lost |
 | systems/decide.rs:205 | look for the missing on less explored ground near {at} |
@@ -4242,21 +4242,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:591 | , and no rock face near to dig into nor ground to dig down |
 | systems/settlement.rs:713 | added to |
 | systems/settlement.rs:725 | marked out |
-| systems/settlement.rs:1749 | gave up on the {} |
-| systems/settlement.rs:1752 | found no place for it on their own ground |
-| systems/settlement.rs:2420 | upper room for {} |
-| systems/settlement.rs:2806 | walls up |
-| systems/settlement.rs:2807 | mended |
-| systems/settlement.rs:2808 | roofed |
-| systems/settlement.rs:2823 | roofed |
-| systems/settlement.rs:2846 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3146 | east |
-| systems/settlement.rs:3147 | west |
-| systems/settlement.rs:3148 | south |
-| systems/settlement.rs:3149 | north |
-| systems/settlement.rs:4582 | a need for another room |
-| systems/settlement.rs:4584 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4651 | We {label}, as our first house was built. |
+| systems/settlement.rs:1760 | gave up on the {} |
+| systems/settlement.rs:1763 | found no place for it on their own ground |
+| systems/settlement.rs:2431 | upper room for {} |
+| systems/settlement.rs:2817 | walls up |
+| systems/settlement.rs:2818 | mended |
+| systems/settlement.rs:2819 | roofed |
+| systems/settlement.rs:2834 | roofed |
+| systems/settlement.rs:2857 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3157 | east |
+| systems/settlement.rs:3158 | west |
+| systems/settlement.rs:3159 | south |
+| systems/settlement.rs:3160 | north |
+| systems/settlement.rs:4593 | a need for another room |
+| systems/settlement.rs:4595 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4662 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

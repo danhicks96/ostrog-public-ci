@@ -1,5 +1,74 @@
 # Fix log
 
+## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
+
+- Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
+  water a valley has is ice, and the planner posted a Fish order onto it whenever the larder fell
+  under the hunt line (people x 8 items in spring and summer, x 20 in autumn and winter), with
+  days of food still in hand; every trip on ice carries a flat 1% chance of death (`fish::caught`).
+- Cause: step 7c of `plan_community` called `fish::spot`, which takes the nearest water without
+  asking whether it is ice.
+- Fix: a new `fish::open_spot` (nearest surface water that is not ice, else a cavern's pool that
+  is not). 7c orders fishing there; with no open water it orders onto the ice only if the
+  community has under a day's food (`food_days` < 1.0). Nothing else changes: the catch, the
+  1% death, the ice test, and the hunt line that starts the order are as they were.
+- Guard tests (`fishing.rs`): `nobody_is_ordered_onto_the_ice_while_there_is_a_day_of_food`
+  (frozen pond, larder held at two days of food, three days: no Fish order; fails on the old
+  planner), `the_starving_are_still_ordered_onto_the_ice` (empty larder: an order on ice within
+  a day), `the_planner_still_orders_fishing_in_summer_when_food_runs_short` (open water, food
+  down to 1.2 days: an order is posted).
+- Left: an order already posted when a pond ices over is not withdrawn; the death rate, ice
+  thickness and the person's own fear of ice (#1032) are untouched. The effect on the 300-day
+  drowning count is for the test session to measure.
+## 2026-12-21 — A keepsake from home is known only when its person can see it (#1722, D209)
+
+- Symptom (from review of #1722): a keepsake lying five tiles from the survivor it came for was
+  known, with the discovery memory, the event and the item's deed, when a granite wall stood
+  between them, when the item was carried by someone behind the wall, and when the survivor had
+  lost both eyes. The pending entry was used up at once, before any sight of it.
+- Cause: for anything not in the survivor's own hands, `thin::recognise` asked for the same
+  level and a distance of six or less, and nothing about sight.
+- Fix: the same two tests plus the survivor's sight radius in the present light
+  (`perceive::sight_radius`, which is none without eyes) and `line_of_sight` from them to the
+  tile (the holder's tile, for a carried thing). A keepsake in their own hands is known as
+  before. The entry stays until a look that sees it, which makes the discovery once.
+- Guard tests (`thin.rs`): `a_thing_from_home_lying_behind_a_wall_is_not_known_until_the_wall_is_gone`,
+  `a_thing_from_home_carried_behind_a_wall_is_not_known_until_its_holder_is_seen`,
+  `someone_with_no_eyes_does_not_know_a_thing_from_home_across_open_ground` (with a sighted
+  control on the same row and the own-hands path kept); all three fail on the old code.
+- Left: the six-tile reach is unchanged; no new ways for a keepsake to come into view.
+## 2026-12-21 — The hearth circle is those who can sit at it, and tellings go to those who can hear (#1700, D210)
+
+- Symptom (from review of #1700): with a finished hearth, ale and two grown people, the evening
+  step recorded a shared drink and a telling when the second stood behind a solid wall two tiles
+  away, while they walked off, while they smashed something or were dazed, and when they had
+  lost both ears (who then took up a custom told to them).
+- Cause: `sitting_at` asked for wakefulness, level and distance only, and the tellings used the
+  same list as the drink.
+- Fix: `sitting_at` also needs a clear line to the hearth and drops anyone going or wandering to
+  a place more than two tiles from it, smashing, or dazed. The drink uses that circle; the
+  tellings (tales, stories, lived beliefs, a dead person's repute, customs and proposals) use
+  `hearers`, the circle without those who have lost both ears.
+- Guard tests (`culture.rs`): `a_wall_between_a_person_and_the_hearth_keeps_them_out_of_its_circle`,
+  `someone_walking_away_or_in_a_tantrum_or_dazed_is_not_at_the_circle` (with arriving at the
+  hearth still counting), `someone_with_no_hearing_shares_the_drink_but_is_told_nothing` (with a
+  hearing control that takes the custom up); all three fail on the old code.
+- Left: the wider hearth scene (#472), seats, the two-tile reach.
+## 2026-12-21 — Only those who saw a starvation learn hunger from it (#1677, D211)
+
+- Symptom (from review of #1677): one starvation death moved the Hunger belief of every living
+  member of the community by the same amount on the same tick: an awake adult two tiles off, a
+  sleeper fifty tiles away, a traveller, someone underground, a newborn; and the same when the
+  person starved alone away from home and nobody held an account of it.
+- Cause: the observer in `systems/beliefs.rs` filtered on alive and community only.
+- Fix: the same filter plus holding an account of that death (`a.accounts`, which
+  `accounts::witnessed` writes for those who saw it, with the death event's id). Fever deaths
+  and people of no community are as before: nothing.
+- Guard tests (`beliefs.rs`): `only_those_who_saw_a_starvation_learn_hunger_from_it` (a seer
+  and a member standing by learn; a sleeper and one thirty tiles off do not; fails on the old
+  code), `a_starvation_taught_nothing_to_someone_outside_the_community_or_by_another_cause`
+  (control, passes on both).
+- Left: the lesson reaching others only through talk later; no change to its strength.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
@@ -15,6 +84,54 @@
   three deities: Hask holds more than Aun; Aun's first six daily gains are one amount and Mirre's
   differ; all within their caps every day; nobody grown, nothing given). Checked to fail with
   Hask's lean made equal to Aun's and with Mirre's draw made constant.
+## 2026-12-21 — A flood nobody saw is not on the high-water line (#1711, D206)
+
+- Symptom (from review of #1711): in the flat stream fixture, an eight-hour storm with no people
+  in the valley marked 437 columns; after the flood had drained, a party of three founded there
+  was refused the dry bank for a 12-tile plot and its house moved off the mark. With no storm the
+  plot took the bank.
+- Cause: `floods::rise` wrote every column the water covered into `Waters::high_water`, the line
+  the planners keep homes and fields off ("a flood has shown them", `grounds::open_ground`,
+  `houses`), the unsafe-ground gate while a body is in spate, the drink-source choice and the
+  water store. Nothing asked whether anyone was there to see it.
+- Fix: `rise` no longer writes the line. Each hour `floods::seen` puts a column under flood water
+  on the line if a living person, awake, on its level and within `SIGHT_RADIUS` with a clear
+  line of sight can see it. Water that comes and goes unseen leaves nothing; water still standing
+  when someone arrives is seen then. Current water and dry-channel exclusions are untouched.
+- Guard tests (`floods.rs`): `a_flood_nobody_saw_leaves_nothing_on_the_high_water_line` (empty
+  valley: no columns on the line, the bank is open ground, a house plan is the same as with no
+  storm), `water_still_standing_when_someone_comes_by_goes_on_the_line`,
+  `a_flood_out_of_sight_of_the_one_person_there_is_does_not_go_on_the_line`; all three fail on
+  the old code. `people_keep_homes_and_fields_off_ground_they_have_seen_flooded` now stages the
+  person who sees it (it had no one in the valley, which is what the old code let pass).
+- Left: no telling of a flood by someone who saw it, and no marks it leaves on the ground (#1688,
+  #154 are outside this change).
+## 2026-12-21 — Grazers come over the edge only to browse they could reach (#1712, D207)
+
+- Symptom (from review of #1712, staged at seed 48620): sixty mature shrubs in an open meadow,
+  walled in with granite, and in a room cut underground at level -2 all totalled 54 units of
+  growth and drew the same two deer and two hares at the same edge tiles on the same days, though
+  nothing that came could walk to the food in the second and third.
+- Cause: `ecology::incomers` gated deer (40 units) and hares (20) on `browse(w)`, the sum over
+  every browsed plant in the valley, with no check of where the plant was or whether a grazer
+  coming over the edge could get to it.
+- Fix: the gate reads `ecology::reachable_browse`: the same sum over the plants whose tile is in a
+  connected component of walkable ground (`Nav::component_of`, built for pathing) that holds a
+  walkable tile of the edge ring the arrivals appear on. One lookup per plant and the edge's
+  length, no search. `ecology::browse` still sums the whole valley (other tests use it). The
+  thresholds, the daily chance, the random draws and the arrival tile are unchanged, so an open
+  valley's arrivals are the same.
+- Guard tests (`ecology.rs`): `grazers_do_not_come_to_browse_they_could_not_reach` (open arm draws
+  deer and hares; walled and underground arms draw nothing) and
+  `browse_a_grazer_can_reach_counts_beside_browse_it_cannot` (sixty walled in and thirty in the
+  open: hares come, deer do not); both fail on the old code (the walled arm drew deer and hares,
+  the mixed arm drew deer).
+- Measured: on generated valleys, seeds 1 to 8 at the small and the default size, one step in,
+  `reachable_browse` equals `browse` (100% of the growth reachable in all sixteen), so the change
+  moves nothing there. Probe built outside the tree; the numbers were 130 to 174 units (small) and
+  518 to 681 (default).
+- Left: the arrival tile is still drawn from the whole edge ring, not from the component that
+  holds the browse (#1689 is the separate question of what brings grazers back).
 ## 2026-12-20 — A settler goes out to a camp only if they know where it is (D180)
 
 - Symptom: a settler who holds that strangers are welcome was offered a walk out to a camped

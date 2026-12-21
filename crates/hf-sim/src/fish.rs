@@ -88,6 +88,20 @@ pub fn cave_spot(w: &World, home: TilePos) -> Option<TilePos> {
 /// A water tile within forty of `home`, at the surface, with a bank someone can stand on and
 /// fish enough to be worth the going.
 pub fn surface_spot(w: &World, home: TilePos) -> Option<TilePos> {
+    surface_spot_where(w, home, |_| true)
+}
+
+/// Where to fish without going out on the ice: the nearest surface water that is not ice
+/// (`is_ice`), else a cavern's pool that is not (`cave_spot`). None in the hard cold with no
+/// such water; the planner then posts an order onto the ice only for a community at the
+/// starving line (settlement.rs 7c).
+pub fn open_spot(w: &World, home: TilePos) -> Option<TilePos> {
+    surface_spot_where(w, home, |p| !is_ice(w, p))
+        .or_else(|| cave_spot(w, home).filter(|p| !is_ice(w, *p)))
+}
+
+/// `surface_spot`, of the water `ok` allows.
+fn surface_spot_where(w: &World, home: TilePos, ok: impl Fn(TilePos) -> bool) -> Option<TilePos> {
     let g = &w.grid;
     let mut best: Option<(i32, TilePos)> = None;
     for dy in -40..=40 {
@@ -98,7 +112,7 @@ pub fn surface_spot(w: &World, home: TilePos) -> Option<TilePos> {
             }
             let z = g.ground_z(x, y) + 1;
             let p = TilePos::new(x, y, z);
-            if !g.get(p).is_water() || stock(w, p) < 3.0 {
+            if !g.get(p).is_water() || stock(w, p) < 3.0 || !ok(p) {
                 continue;
             }
             let bank = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(a, b)| {

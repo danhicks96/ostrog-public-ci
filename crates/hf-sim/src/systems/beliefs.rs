@@ -229,7 +229,10 @@ pub fn observe(w: &mut World) {
                         .experience(Topic::Fire, 1.0, 0.15, src, tick);
                 }
             }
-            // Someone starved: in hunger you keep what you have. Felt by their community.
+            // Someone starved: in hunger you keep what you have. Felt by the members of their
+            // community who hold an account of this death, those who saw it (`accounts::witnessed`):
+            // a death nobody saw teaches nobody, and one told of later is a talk away
+            // (`share`), not a lesson at once (#1677).
             EventKind::Died { agent, cause } if cause == "starvation" => {
                 let community = w
                     .agents
@@ -241,7 +244,11 @@ pub fn observe(w: &mut World) {
                         .agents
                         .iter()
                         .enumerate()
-                        .filter(|(_, a)| a.alive && a.community == Some(c))
+                        .filter(|(_, a)| {
+                            a.alive
+                                && a.community == Some(c)
+                                && a.accounts.iter().any(|x| x.death == e.id)
+                        })
                         .map(|(k, _)| k)
                         .collect();
                     for k in members {
