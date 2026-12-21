@@ -178,6 +178,14 @@ fn gather(w: &mut World) {
     }
 }
 
+/// Whether `k` is where they can attend the shrine at `at`: they can see it, or there is a way on
+/// foot to it. With no navigation built there is nothing to judge by, and they can.
+fn attends(w: &World, k: usize, at: crate::ids::TilePos) -> bool {
+    let from = w.agents[k].pos;
+    crate::mind::perception::can_see(&w.grid, from, at)
+        || w.nav.as_ref().is_none_or(|n| n.reach(from, at))
+}
+
 fn keep(w: &mut World, cid: CommunityId, season: &str) {
     let tick = w.meta.tick;
     // A faction keeps its own, apart (heresy.rs), and is not of this one.
@@ -250,6 +258,13 @@ fn keep(w: &mut World, cid: CommunityId, season: &str) {
         return;
     };
     let by: AgentId = w.agents[l].id;
+    // The shrine is tended, and the rite said to be kept at it, only if someone who kept it could
+    // see the shrine or walk to it (#1705): a shrine walled off from all of them is not attended.
+    let attended = shrine.filter(|&s| {
+        std::iter::once(&l)
+            .chain(came.iter())
+            .any(|&k| attends(w, k, s))
+    });
     let ev = w.events.push(
         tick,
         Some(w.agents[l].pos),
@@ -259,10 +274,10 @@ fn keep(w: &mut World, cid: CommunityId, season: &str) {
             community: cid,
             season: season.to_string(),
             came: came.len() as u32,
-            at_shrine: shrine.is_some(),
+            at_shrine: attended.is_some(),
         },
     );
-    if let Some(at) = shrine {
+    if let Some(at) = attended {
         crate::shrines::tended(w, at);
     }
     for &k in came.iter().chain(std::iter::once(&l)) {
