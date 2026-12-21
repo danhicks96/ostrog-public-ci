@@ -1,19 +1,5 @@
 # Fix log
 
-## 2026-12-21 — A journey is not a population loss in how a community is faring (#1714, D252)
-
-- Symptom (#1714, staged at seed 3531): eight living members with a peak of eight and 200 meals, five of
-  them on a journey off the map: the evening's fate step made the community failing and put out a Major
-  "3 left of 8", though nobody had died. With the five back it was thriving again.
-- Cause: `fate::step` counted only the living who were here, against the peak.
-- Fix: the headcount adds those alive and expected back from the road (`Overworld::on_the_road`: a
-  journey of their own or a caravan still under way). The captive, the lost and the dead are not
-  counted. The store is still divided among those here, and the last-one record needs a headcount of one.
-- Tests (`tests/fate_journey.rs`): `people_on_a_journey_are_not_a_population_loss`,
-  `the_dead_do_not_come_back_with_the_travellers`, `the_store_is_still_shared_among_those_who_are_here`
-  and `the_last_one_is_not_the_last_while_the_rest_are_on_the_road` fail on the old code and pass now;
-  `an_all_present_community_stays_thriving`, `five_dead_are_still_a_population_loss` and
-  `people_off_the_map_with_no_journey_are_still_a_loss` pass on both.
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
@@ -58,6 +44,68 @@
   `a_door_into_the_persons_own_room_is_still_broken`,
   `an_outdoor_person_or_nobody_indoors_still_gives_no_door` and the existing break-in tests are
   controls and pass on both.
+## 2026-12-21 — The dead are laid to rest by someone old enough, and the widowed partner is kin (#1725, D242)
+
+- Symptom: a two-year-old one tile from a body was credited alone with its burial while the
+  surviving partner eight tiles off and a grown neighbour stayed where they were; with the child
+  asleep the neighbour came instead of the partner.
+- Cause: `rites::step` ranked the awake, reachable people who keep the rite by kin, distance and
+  id, with no regard to age; and read kin off the current partnership, which the death had
+  already cleared.
+- Fix: the key puts someone old enough (an older child or grown) first, then kin, where kin now
+  includes a partner whose pairing ended by this death (`Agent::former`, `Parted::Died`); a person
+  already sent who is too young is replaced when someone old enough can come. A small child is
+  still sent when nobody else can.
+- Guard tests (`rite_outcomes.rs`): `a_small_child_is_not_sent_to_bury_when_an_adult_can_come`,
+  `the_partner_the_death_parted_is_kin_for_the_rite` and
+  `a_small_child_of_the_dead_does_not_take_the_rite_from_an_adult` fail on the old step;
+  `an_older_child_of_the_dead_still_gives_the_rite`,
+  `a_small_child_alone_is_still_sent_when_nobody_else_can_come` and
+  `an_adult_in_the_childs_place_is_sent_as_before` are controls and pass on both.
+- Left: what a camp with no one old enough to come should do is a separate ruling.
+## 2026-12-21 — A bound book is read by eye and by light (#1772, D244)
+
+- Symptom: the same unsealed bound book taught masonry on the first read to a sighted reader in
+  daylight, to a reader with no sight, and to a sighted reader underground with no light.
+- Cause: `archives::read` checked the item, the distance and, for a book on the ground, the line,
+  but not whether the reader could see writing; holding the book skipped even the line.
+- Fix: for a bound book the reader needs eyes to read with (a people that sees, one eye at least)
+  and must not be in the dark below ground; one who cannot learns nothing, counts no reading and
+  leaves the book for six hours. A reader with no eyes does not choose to study a book
+  (`archives::appetite`). Other media are unchanged.
+- Guard tests (`earlier_ages.rs`): `a_reader_with_no_eyes_learns_nothing_from_a_book_and_counts_no_reading`
+  and `a_book_is_not_read_in_the_dark_and_is_read_once_there_is_light` (the dark-then-lit
+  recovery) fail on the old reader; the sighted-reader, one-eye and crystal tests are controls
+  and pass on both.
+## 2026-12-21 — A threat alerts the community that saw it, was raided or fought (#1719, D245)
+
+- Symptom (#1719, staged at seed 7417): two settlements 47 tiles apart, a band camped five tiles
+  from one; a person of the other, standing beside the camp, saw them and only the near
+  settlement took up arms. A raid on the far settlement's stores by a band camped near the
+  other, and a far settler's fight with a raider, alerted the near one likewise.
+- Cause: `arms::threatened` stamped the single community whose home was nearest the incident;
+  the sighting, the raid and the fight each passed only a tile.
+- Fix: `arms::threatened_in` stamps that nearest community and the one the event concerns (the
+  seer's, the one whose home the band is raiding, the fighter's); the sighting, raid and fight
+  calls pass it. A dissolved community is never stamped; the old alert is kept.
+- Guard tests (`threats.rs`, `threat_stamp`): `a_witness_of_a_far_settlement_beside_the_band_alerts_their_own_settlement`,
+  `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
+  `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
+  the near-witness and dissolved-neighbour tests are controls and pass on both.
+## 2026-12-21 — A journey is not a population loss in how a community is faring (#1714, D252)
+
+- Symptom (#1714, staged at seed 3531): eight living members with a peak of eight and 200 meals, five of
+  them on a journey off the map: the evening's fate step made the community failing and put out a Major
+  "3 left of 8", though nobody had died. With the five back it was thriving again.
+- Cause: `fate::step` counted only the living who were here, against the peak.
+- Fix: the headcount adds those alive and expected back from the road (`Overworld::on_the_road`: a
+  journey of their own or a caravan still under way). The captive, the lost and the dead are not
+  counted. The store is still divided among those here, and the last-one record needs a headcount of one.
+- Tests (`tests/fate_journey.rs`): `people_on_a_journey_are_not_a_population_loss`,
+  `the_dead_do_not_come_back_with_the_travellers`, `the_store_is_still_shared_among_those_who_are_here`
+  and `the_last_one_is_not_the_last_while_the_rest_are_on_the_road` fail on the old code and pass now;
+  `an_all_present_community_stays_thriving`, `five_dead_are_still_a_population_loss` and
+  `people_off_the_map_with_no_journey_are_still_a_loss` pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

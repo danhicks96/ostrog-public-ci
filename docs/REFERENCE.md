@@ -1540,35 +1540,35 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | archives.rs:256 | a succession of failed harvests |
 | archives.rs:259 | earthquake |
 | archives.rs:326 | From the archives of {} |
-| archives.rs:407 | the settlement |
-| archives.rs:408 | {} of {site} |
-| archives.rs:444 | paused at a warning seal |
-| archives.rs:445 | the crystal answered from within |
-| archives.rs:450 | The Echo of {} |
-| archives.rs:469 | released {name} |
-| archives.rs:471 | finished deciphering a sealed crystal without understanding the crossing |
-| archives.rs:555 | tablet |
-| archives.rs:559 | Recorded from personal practice |
-| archives.rs:566 | inscribed {} |
-| archives.rs:567 | wanted to preserve {} successful trials |
-| archives.rs:582 | [b]Earlier ages[/b]   ·   {} years   ·   {} recorded works /  /  |
-| archives.rs:587 | work: |
-| archives.rs:593 | [b]{}[/b] / {} / {} |
-| archives.rs:598 | {} · {} years before arrival |
-| archives.rs:602 | Written since arrival |
-| archives.rs:605 | Based on [url=work:{k}]{}[/url] |
-| archives.rs:608 | The seal is open. |
-| archives.rs:610 | The author left a warning seal. |
-| archives.rs:616 | The observer can read this history. Inhabitants must find and study each surviving copy. /  / [b]Local collection[/b] /  |
-| archives.rs:620 | survives |
-| archives.rs:622 | lost |
-| archives.rs:624 | [url=work:{k}]{}[/url] · {state} |
-| archives.rs:626 |  / [b]Earlier societies[/b]   ·   years before arrival /  |
-| archives.rs:628 | archives: |
-| archives.rs:636 | {year} · {cause} |
-| archives.rs:637 | survived into the annual record |
-| archives.rs:640 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
-| archives.rs:645 | [url=archives:{}]More societies[/url] |
+| archives.rs:432 | the settlement |
+| archives.rs:433 | {} of {site} |
+| archives.rs:469 | paused at a warning seal |
+| archives.rs:470 | the crystal answered from within |
+| archives.rs:475 | The Echo of {} |
+| archives.rs:494 | released {name} |
+| archives.rs:496 | finished deciphering a sealed crystal without understanding the crossing |
+| archives.rs:580 | tablet |
+| archives.rs:584 | Recorded from personal practice |
+| archives.rs:591 | inscribed {} |
+| archives.rs:592 | wanted to preserve {} successful trials |
+| archives.rs:607 | [b]Earlier ages[/b]   ·   {} years   ·   {} recorded works /  /  |
+| archives.rs:612 | work: |
+| archives.rs:618 | [b]{}[/b] / {} / {} |
+| archives.rs:623 | {} · {} years before arrival |
+| archives.rs:627 | Written since arrival |
+| archives.rs:630 | Based on [url=work:{k}]{}[/url] |
+| archives.rs:633 | The seal is open. |
+| archives.rs:635 | The author left a warning seal. |
+| archives.rs:641 | The observer can read this history. Inhabitants must find and study each surviving copy. /  / [b]Local collection[/b] /  |
+| archives.rs:645 | survives |
+| archives.rs:647 | lost |
+| archives.rs:649 | [url=work:{k}]{}[/url] · {state} |
+| archives.rs:651 |  / [b]Earlier societies[/b]   ·   years before arrival /  |
+| archives.rs:653 | archives: |
+| archives.rs:661 | {year} · {cause} |
+| archives.rs:662 | survived into the annual record |
+| archives.rs:665 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
+| archives.rs:670 | [url=archives:{}]More societies[/url] |
 | arcs.rs:29 | strangers camped near |
 | arcs.rs:30 | fever in the houses |
 | arcs.rs:31 | a hard cold |
@@ -3047,23 +3047,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:709 | their family's memory in {} |
 | threat.rs:995 | raided |
 | threat.rs:995 | carried off |
-| threat.rs:1141 | raided |
-| threat.rs:1439 | in a fight with a stranger |
-| threat.rs:1459 | in a fight with a stranger |
-| threat.rs:1633 | here |
-| threat.rs:1637 | east |
-| threat.rs:1638 | north-east |
-| threat.rs:1639 | north |
-| threat.rs:1640 | north-west |
-| threat.rs:1641 | west |
-| threat.rs:1642 | south-west |
-| threat.rs:1643 | south |
-| threat.rs:1644 | south-east |
-| threat.rs:1655 | near |
-| threat.rs:1657 | The strangers from {} are leaving. |
-| threat.rs:1660 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1664 | , told they may eat |
-| threat.rs:1666 | , and have taken {} from the stores |
+| threat.rs:1143 | raided |
+| threat.rs:1450 | in a fight with a stranger |
+| threat.rs:1470 | in a fight with a stranger |
+| threat.rs:1644 | here |
+| threat.rs:1648 | east |
+| threat.rs:1649 | north-east |
+| threat.rs:1650 | north |
+| threat.rs:1651 | north-west |
+| threat.rs:1652 | west |
+| threat.rs:1653 | south-west |
+| threat.rs:1654 | south |
+| threat.rs:1655 | south-east |
+| threat.rs:1666 | near |
+| threat.rs:1668 | The strangers from {} are leaving. |
+| threat.rs:1671 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1675 | , told they may eat |
+| threat.rs:1677 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3762,17 +3762,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1279 | old age |
 | systems/animals.rs:1300 | old age |
 | systems/animals.rs:1588 | taken by a centipede |
-| systems/arms.rs:114 | of unknown make |
-| systems/arms.rs:170 | brought down game |
-| systems/arms.rs:171 | fed its people through a winter of hunts |
-| systems/arms.rs:172 | was a hunter's spear twenty times over |
-| systems/arms.rs:176 | drew a stranger's blood |
-| systems/arms.rs:177 | was raised against strangers five times |
-| systems/arms.rs:178 | held off raiders ten times |
-| systems/arms.rs:194 | turned a blow meant for its wearer |
-| systems/arms.rs:195 | took five blows and held |
-| systems/arms.rs:196 | took ten blows and held |
-| systems/arms.rs:250 | worn out |
+| systems/arms.rs:125 | of unknown make |
+| systems/arms.rs:181 | brought down game |
+| systems/arms.rs:182 | fed its people through a winter of hunts |
+| systems/arms.rs:183 | was a hunter's spear twenty times over |
+| systems/arms.rs:187 | drew a stranger's blood |
+| systems/arms.rs:188 | was raised against strangers five times |
+| systems/arms.rs:189 | held off raiders ten times |
+| systems/arms.rs:205 | turned a blow meant for its wearer |
+| systems/arms.rs:206 | took five blows and held |
+| systems/arms.rs:207 | took ten blows and held |
+| systems/arms.rs:261 | worn out |
 | systems/beliefs.rs:248 | starvation |
 | systems/combat.rs:43 | on the hunt |
 | systems/combat.rs:156 | by a spear {why} |
@@ -4232,14 +4232,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:128 | there was no other way home |
 | systems/rites.rs:77 | nobody of their people was left |
 | systems/rites.rs:81 | nobody came to them in a day |
-| systems/rites.rs:331 | the rain put out the fire |
-| systems/rites.rs:333 | nobody came to stand with them |
-| systems/rites.rs:335 | a word was said wrong |
-| systems/rites.rs:351 | marred |
-| systems/rites.rs:358 | fitting |
-| systems/rites.rs:358 | {} stood with them |
-| systems/rites.rs:360 | plain |
-| systems/rites.rs:362 | plain |
+| systems/rites.rs:346 | the rain put out the fire |
+| systems/rites.rs:348 | nobody came to stand with them |
+| systems/rites.rs:350 | a word was said wrong |
+| systems/rites.rs:366 | marred |
+| systems/rites.rs:373 | fitting |
+| systems/rites.rs:373 | {} stood with them |
+| systems/rites.rs:375 | plain |
+| systems/rites.rs:377 | plain |
 | systems/settlement.rs:595 | , dug down into the ground for want of a rock face |
 | systems/settlement.rs:618 | , and no rock face near to dig into nor ground to dig down |
 | systems/settlement.rs:740 | added to |
