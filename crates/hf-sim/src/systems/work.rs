@@ -704,6 +704,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 return finish_failure(w, i, "no workbench for splitting wood");
             }
 
+            if w.designations[dix].kind == DesignationKind::Uproot {
+                if uproot_target(w, &w.designations[dix]).is_none() {
+                    w.designations[dix].done = true;
+                    return abort(w, i, "the patch no longer needs clearing");
+                }
+                if here.z != dpos.z || w.reservations.holder(ResKey::Plant(dpos)) != Some(who) {
+                    return abort(w, i, "the patch is no longer available");
+                }
+            }
             if w.designations[dix].kind == DesignationKind::Sow
                 && (here.z != dpos.z
                     || w.plants.iter().any(|p| p.alive && p.pos == dpos)
@@ -1370,6 +1379,20 @@ fn take_limb_uses_healing_skill_and_label() {
     assert_eq!(d.work_total, 120 * TICKS_PER_MINUTE as u32);
 }
 
+/// A field can be cleared of wild growth. Elsewhere only weeds may be pulled.
+/// Recheck before work so a replacement crop or tree earns no clearing credit.
+fn uproot_target(w: &World, d: &crate::work::Designation) -> Option<usize> {
+    let field = w
+        .communities
+        .iter()
+        .any(|c| Some(c.id) == d.community && !c.dissolved && c.field_tiles.contains(&d.pos));
+    w.plants.iter().position(|p| {
+        p.pos == d.pos
+            && p.alive
+            && (p.kind.is_weed() || (field && !p.kind.is_crop() && !p.kind.is_tree()))
+    })
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -1678,9 +1701,10 @@ fn apply_effect(
             }
         }
         DesignationKind::Uproot => {
-            // Pulled out by the root: the weed is gone and nothing of it is kept (#286).
-            w.plants
-                .retain(|p| !(p.pos == pos && p.alive && p.kind.is_weed()));
+            let Some(ix) = uproot_target(w, &d) else {
+                return false;
+            };
+            w.plants.remove(ix);
         }
         DesignationKind::Chop => {
             if let Some(px) = crate::plants::wood_source(w, pos) {

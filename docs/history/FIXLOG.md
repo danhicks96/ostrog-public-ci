@@ -14,6 +14,14 @@
 - Tests (`tests/lamp_fuel.rs`): `firewood_nobody_knows_of_does_not_stand_in_for_a_split` and
   `firewood_shut_in_rock_does_not_stand_in_for_a_split` fail on the old code and pass now; the
   no-firewood, known-and-reachable and beyond-45-tiles controls pass on both.
+## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
+
+A shrub stays on the plot until a worker reaches it and pulls it up.
+If a sowing offer is still waiting after six hours and food is short,
+the survival order and its Chronicle entry name the clearing job.
+An adopter or two days of food still prevent the fallback. A later
+planning pass can order sowing once the ground is clear.
+
 ## 2026-12-21 — Fire teaches those who could see it (#1754, D223)
 
 - Symptom (#1754, staged at seed 7411): with a Burned event two awake settlers six tiles off, one in
