@@ -1900,6 +1900,17 @@ fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
         })
 }
 
+/// Whether `a` has the words on the grave of `dead` at `at`: read off the marker themselves, or
+/// retold to them as it reads. The words name the place (#1819); an account of the death alone
+/// does not.
+fn read_of_grave(a: &crate::agents::Agent, dead: AgentId, at: TilePos) -> bool {
+    a.accounts.iter().any(|acc| {
+        acc.of == Some(dead)
+            && acc.at == at
+            && (acc.how == crate::accounts::How::Grave || acc.said.is_marked())
+    })
+}
+
 /// Plan and lease a designation for agent `i`, or leave it for a while if that fails.
 fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u64) -> Activity {
     if matches!(&w.agents[i].activity,Activity::Working{plan} if plan.designation != did) {
@@ -3946,11 +3957,9 @@ fn choose(
             }
             // Only to a grave they know: its marker in sight now, or one they have noticed or
             // been told of. Knowing that someone has died is not knowing where they lie (#1819).
-            if let Some(g) = w
-                .graves
-                .iter()
-                .find(|g| g.dead == b.who && knows_grave(w, a, me, g.pos))
-            {
+            if let Some(g) = w.graves.iter().find(|g| {
+                g.dead == b.who && (knows_grave(w, a, me, g.pos) || read_of_grave(a, g.dead, g.pos))
+            }) {
                 consider(
                     0.6 * weight * dist_discount(g.pos),
                     Goal::VisitGrave(g.pos, b.who),

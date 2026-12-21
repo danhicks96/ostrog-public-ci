@@ -624,6 +624,32 @@ pub fn buried(w: &mut World, dead: AgentId, death: EventId, rite: EventId, by: O
         laid: tick,
         words,
     });
+    // Whoever dug the grave or could see it dug knows where it lies (#1819).
+    let saw: Vec<usize> = w
+        .agents
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| {
+            a.alive
+                && a.species == crate::agents::Species::Person
+                && !a.activity.is_asleep()
+                && (Some(a.id) == by || {
+                    let sight = crate::systems::perceive::sight_radius(w, a, tick);
+                    sight > 0
+                        && (a.pos.x - at.x).abs().max((a.pos.y - at.y).abs()) <= sight
+                        && crate::mind::perception::can_see(&w.grid, a.pos, at)
+                })
+        })
+        .map(|(i, _)| i)
+        .collect();
+    for i in saw {
+        w.agents[i].knowledge.note(
+            crate::mind::knowledge::Known::Structure(sid),
+            at,
+            tick,
+            crate::structures::StructureKind::Grave as u16,
+        );
+    }
 }
 
 /// A fall of rock has taken what stood on `at` (underground.rs `collapse`, #2009): a grave

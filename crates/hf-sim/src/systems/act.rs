@@ -802,7 +802,27 @@ fn tell_places(w: &mut World, teller: usize, listener: usize) {
             && b.tag != crate::floods::TAG_WATER_FOUL
             && b.tag != crate::floods::TAG_WATER_SALT
     });
-    for (k, b) in [plant, water].into_iter().flatten() {
+    // #1819: a warm talk can also tell a bereaved person where their dead's grave lies,
+    // when the teller themselves know that grave structure.
+    let grave = (!l.bereaved.is_empty())
+        .then(|| {
+            freshest(&|k, b| {
+                let Known::Structure(sid) = *k else {
+                    return false;
+                };
+                b.tag == crate::structures::StructureKind::Grave as u16
+                    && w.structures.iter().any(|s| {
+                        s.id == sid
+                            && s.kind == crate::structures::StructureKind::Grave
+                            && s.pos == b.pos
+                    })
+                    && w.graves
+                        .iter()
+                        .any(|g| g.pos == b.pos && l.bereaved.iter().any(|br| br.who == g.dead))
+            })
+        })
+        .flatten();
+    for (k, b) in [plant, water, grave].into_iter().flatten() {
         crate::experience::tell(w, teller, listener, k, b);
     }
 }
