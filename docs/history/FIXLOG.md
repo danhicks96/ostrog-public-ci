@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-21 — A pilgrim prays only at a place that stands, awake and within reach (#1735, D222)
+
+- Symptom (#1735, staged at seed 4208): the real pilgrimage step eased a staged pilgrim near a
+  standing shrine, near a shrine recorded as burned, with no destination at all, asleep, and
+  separated from it by a sealed granite ring: each had grief and fear cut (0.80 to 0.48, 0.50 to
+  0.30), a Prayed thought and a surer belief in signs.
+- Cause: `pilgrimage::arrive` credited the prayer on distance alone (within three tiles of where
+  the pilgrim had been headed).
+- Fix: the place must still be the community's goal (shrine, else relic) within three tiles of
+  where they were headed, the pilgrim awake, and the place reachable by the navigation regions.
+  A sleeper keeps their place on the road; the other two give it up unprayed.
+- Tests (`tests/relics.rs`): `a_pilgrim_asleep_at_the_shrine_is_not_eased`,
+  `a_pilgrim_walled_off_from_the_shrine_is_not_eased` and
+  `a_pilgrim_come_to_a_fallen_shrine_finds_nothing_to_pray_at` each fail on the old code and pass
+  now; `a_pilgrim_at_a_standing_shrine_prays_and_is_eased` (the open control) passes on both.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one
