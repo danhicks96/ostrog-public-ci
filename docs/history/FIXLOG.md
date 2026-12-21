@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-21 — Roofs that fall in one hour are one event only if they touch and fell alike (#1701, D217)
+
+- Symptom (#1701, staged at seed 2852): two unsupported tiles at x=10 and two snow-overloaded
+  tiles at x=50 fell in the same hour and were written as one four-tile event at x=10 with the
+  cause "with nothing left to hold it", including the injury of the person under the east roof;
+  all four unroofed entries pointed at it. Swapping the causes made the west event take the snow.
+- Cause: `step_roofs` took the place and cause of `falls[0]` for every tile that fell and
+  pooled everyone hurt under them into one event.
+- Fix: the falls are grouped by touching (same level, within one tile, corners included, with
+  a bridging tile joining two stretches) and by cause; each group is its own event with its place
+  (first tile), count, hurt and cause, and its tiles' `unroofed` rows point at it. The wounds, the
+  logs left, and their order are as before, so one stretch falling alone is recorded exactly as it was.
+- Guard tests (`building.rs`): `two_roofs_far_apart_that_fall_together_are_two_events_with_their_own_hurt`
+  and `roofs_that_fall_for_different_reasons_keep_their_own_cause_whichever_side_they_are_on`
+  (both sides) fail on the old code; `a_stretch_of_roof_that_comes_down_together_stays_one_event`
+  (a row and a corner-touching tile, and one roof alone) passes on both.
+- Left: where snow loads (#1625), and houses as units.
 ## 2026-12-21 — Nobody is ordered onto the ice until the larder is nearly empty (#120, #161, D208)
 
 - Symptom (from the 300-day report): ice drownings rose from 31 to 54. In the hard cold the one

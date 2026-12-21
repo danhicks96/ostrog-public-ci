@@ -1622,20 +1622,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | building.rs:228 | lean-to struck |
 | building.rs:260 | with nothing left to hold it |
 | building.rs:262 | under the weight of the snow |
-| building.rs:300 | when the roof came down |
-| building.rs:316 | roof fell |
-| building.rs:446 | when the upper room came down |
-| building.rs:458 | when its lower support gave way |
-| building.rs:535 | stone |
-| building.rs:535 | timber |
-| building.rs:537 | An |
-| building.rs:542 | {a} {built} house |
-| building.rs:543 | {a} {built} house with thatch |
-| building.rs:544 | {a} {built} house with shingles |
-| building.rs:547 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:551 | {kind}: walls up, roof {} of {}. |
-| building.rs:560 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:564 | {kind}, roofed. |
+| building.rs:338 | when the roof came down |
+| building.rs:354 | roof fell |
+| building.rs:485 | when the upper room came down |
+| building.rs:497 | when its lower support gave way |
+| building.rs:574 | stone |
+| building.rs:574 | timber |
+| building.rs:576 | An |
+| building.rs:581 | {a} {built} house |
+| building.rs:582 | {a} {built} house with thatch |
+| building.rs:583 | {a} {built} house with shingles |
+| building.rs:586 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:590 | {kind}: walls up, roof {} of {}. |
+| building.rs:599 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:603 | {kind}, roofed. |
 | cascade.rs:140 | {n} {} |
 | cascade.rs:142 |  and  |
 | cascade.rs:222 | drenched |
