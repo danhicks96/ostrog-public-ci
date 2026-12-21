@@ -25,6 +25,20 @@
   dissolved; a goat of a standing settlement is unchanged.
 - Test (`tests/livestock.rs`): `a_goat_of_a_dissolved_settlement_goes_wild_and_can_starve` fails on
   the old code (still kept) and passes now; its standing-settlement control passes on both.
+## 2026-12-21 — A child is placed only with an adult who can take them in (#1756, D225)
+
+- Symptom: a parentless child was recorded as fostered by a grandmother sealed in rock, one cut
+  off from the child by water or wall, or one lying gravely ill, and by nobody else after that:
+  kin rank and liking were the only things the choice looked at.
+- Cause: `fostering::step` filtered the carers on alive, same community, grown, not the child,
+  then ranked by kin and opinion.
+- Fix: two more terms in that filter: the child can reach the carer (`nav.reach`, open when no nav
+  is built) and the carer is not in need of care (`Body::needs_care`). The ranking is unchanged;
+  with nobody eligible the child is not placed that morning and the daily step tries again.
+- Guard tests (`fostering.rs`): `an_aunt_walled_in_rock_is_passed_over_for_a_neighbour_the_child_can_reach`
+  and `an_aunt_in_need_of_care_herself_is_passed_over_for_a_well_neighbour` fail on the old step;
+  `an_aunt_who_can_be_reached_and_is_well_takes_the_child_in` is the control and passes on both.
+- Left: a child kept unplaced for days has no other help yet (design question, noted in D225).
 ## 2026-12-21 — A body feeds a few meals, not for ever (#1693, D216)
 
 - Symptom (#1693, staged on an older build at opening-world seed 65): twenty starving people
