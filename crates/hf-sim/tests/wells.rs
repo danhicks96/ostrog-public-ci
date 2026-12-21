@@ -253,3 +253,88 @@ fn water_under_the_shaft_alone_is_struck() {
     }
     assert!(well(&w).unwrap().work.is_some(), "water struck");
 }
+
+// ---- #1708: water that cannot be got to does not count as a short walk ----
+
+mod unreachable_water {
+    use super::*;
+
+    fn water_at(w: &mut World, p: TilePos) {
+        w.grid.set(
+            p,
+            Tile {
+                material: Material::WATER,
+                shape: Shape::Floor,
+                flags: TileFlags(TileFlags::WATER),
+            },
+        );
+    }
+
+    /// A one-tile pond `d` tiles east of home. `sealed`: granite on all four sides of it, at the
+    /// level people stand at, so that no bank of it can be walked to.
+    fn pond(w: &mut World, home: TilePos, d: i32, sealed: bool) -> TilePos {
+        let at = home.offset(d, 0, 0);
+        water_at(w, at);
+        if sealed {
+            for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+                w.grid
+                    .set(at.offset(dx, dy, 0), Tile::solid(Material::GRANITE));
+            }
+        }
+        at
+    }
+
+    /// Whether a well is proposed within `mornings` mornings.
+    fn proposed(mut w: World, mornings: u32) -> bool {
+        hf_sim::floods::survey(&mut w);
+        w.rebuild_caches();
+        w.ensure_nav();
+        for _ in 0..mornings {
+            morning(&mut w);
+            if well(&w).is_some() {
+                return true;
+            }
+        }
+        false
+    }
+
+    #[test]
+    fn a_pond_six_tiles_off_inside_a_granite_ring_wants_a_well_all_the_same() {
+        let (mut w, _, home) = dry_valley(4334, true);
+        pond(&mut w, home, 6, true);
+        assert!(proposed(w, 3));
+    }
+
+    #[test]
+    fn the_same_pond_with_its_bank_open_wants_no_well() {
+        let (mut w, _, home) = dry_valley(4334, true);
+        pond(&mut w, home, 6, false);
+        assert!(!proposed(w, 3));
+    }
+
+    #[test]
+    fn an_unreachable_near_pond_does_not_mask_reachable_water_farther_off() {
+        let (mut w, _, home) = dry_valley(4334, true);
+        pond(&mut w, home, 6, true);
+        // Twenty tiles the other way, in the open: a longer walk than a well is wanted over.
+        pond(&mut w, home, -20, false);
+        assert!(proposed(w, 3), "the far water is a walk, not a short one");
+    }
+
+    #[test]
+    fn with_only_the_far_water_or_none_a_well_is_proposed() {
+        let (mut w, _, home) = dry_valley(4334, true);
+        pond(&mut w, home, -20, false);
+        assert!(proposed(w, 3), "far water only");
+        let (w, _, _) = dry_valley(4334, true);
+        assert!(proposed(w, 3), "no water");
+    }
+
+    #[test]
+    fn reachable_water_within_a_short_walk_still_suppresses_it_beside_a_sealed_pond() {
+        let (mut w, _, home) = dry_valley(4334, true);
+        pond(&mut w, home, 6, true);
+        pond(&mut w, home, -5, false);
+        assert!(!proposed(w, 3));
+    }
+}

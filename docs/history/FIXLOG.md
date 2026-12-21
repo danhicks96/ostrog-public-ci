@@ -63,6 +63,22 @@
   `a_small_child_alone_is_still_sent_when_nobody_else_can_come` and
   `an_adult_in_the_childs_place_is_sent_as_before` are controls and pass on both.
 - Left: what a camp with no one old enough to come should do is a separate ruling.
+## 2026-12-21 — A retold epitaph does not stand in for how they died (#1766, D243)
+
+- Symptom: a newcomer read a grave marker that named the dead but gave no cause and passed that
+  name on to a third settler; after 128 conversations with an eyewitness who held the cause the
+  third still knew only the epitaph. Controls with an unmarked grave and with no grave learned
+  the cause from the same witness.
+- Cause: `accounts::on_talk` skipped telling a death to any listener who held a named account
+  of it, so a retold name-only epitaph counted as a full account.
+- Fix: a listener who was only *told* a name-only epitaph (not one who read the grave) is told an
+  account that says how, which goes first among the teller's accounts of the death; the epitaph
+  stays beside it. `Said::carries_cause` names the accounts that say how.
+- Guard test (`accounts.rs`): `a_third_who_was_told_only_the_epitaph_still_learns_how_from_the_eyewitness`
+  fails on the old filter; the no-grave and unmarked-grave controls, and the controls that a
+  third holding the cause or an epitaph is not told the epitaph, pass on both. The existing
+  direct-reader test (`a_grave_is_read_by_one_who_came_after_and_the_reading_can_be_wrong`) is
+  unchanged and passes.
 ## 2026-12-21 — A bound book is read by eye and by light (#1772, D244)
 
 - Symptom: the same unsealed bound book taught masonry on the first read to a sighted reader in
@@ -92,6 +108,51 @@
   `a_raid_on_a_settlement_alerts_the_one_raided_beside_the_one_nearest_the_camp` and
   `a_settler_of_a_far_settlement_who_fights_a_raider_alerts_their_own` fail on the old stamp;
   the near-witness and dissolved-neighbour tests are controls and pass on both.
+## 2026-12-21 — Food outside any settlement's reach no longer hides a raid's loss (#1781, D246)
+
+- Symptom (#1781, staged after train 12): with the only settlement's store empty, a raid that
+  took ten portions counted as a loss; 191 discarded meals 48 tiles from its home made it count
+  for nothing, though the settlement had no food. Meals stored at home suppressed it, as
+  expected, and distant logs and band-carried food did not.
+- Cause: `threat::raid_weighs` counted every food lot on the ground as held by the valley,
+  wherever it lay.
+- Fix: ground food counts only within a standing settlement's reach (`Here::holds`: 45 tiles of
+  its home and no nearer another's). Hands, the floor and the share are unchanged.
+- Guard tests (`moving.rs`, `unheld_food`):
+  `a_pile_outside_any_settlements_reach_does_not_hide_the_loss` and `reach_ends_at_forty_five_tiles`
+  fail on the old count; the empty-store, in-reach and second-settlement tests are controls and
+  pass on both.
+## 2026-12-21 — An unreachable pond no longer suppresses a settlement's well (#1708, D248)
+
+- Symptom (#1708, seed 4334): a fresh pond six tiles from home with its banks inside a granite
+  ring; the drink selector found no reachable stand but the well planner proposed no well in
+  twenty mornings. With reachable water twenty tiles off the selector chose it and the planner
+  still proposed nothing.
+- Cause: the planner took `wells::water_within`, tile distance to any surveyed water, without
+  asking whether a bank of it could be walked to.
+- Fix: `wells::reachable_water_within` counts a finished well, or a surveyed body with a bank
+  reachable from home (`water::bank_of` and the navigation regions, as the drink shortlist does),
+  and the planner uses it. `water_within` is unchanged for its other callers.
+- Guard tests (`wells.rs`, `unreachable_water`):
+  `a_pond_six_tiles_off_inside_a_granite_ring_wants_a_well_all_the_same` and
+  `an_unreachable_near_pond_does_not_mask_reachable_water_farther_off` fail on the old planner;
+  the open-bank, far-only/no-water and reachable-short-walk tests are controls and pass on both.
+## 2026-12-21 — A shrub springs up only on ground it can root in (#1710, D250)
+
+- Symptom (#1710, staged at seed 2851): beside a felled tree's stump a shrub took root on bare granite,
+  on a laid stone block and under a lot of logs, and grew there as fast as on grass (0.05 to about 0.45
+  in five days). Grass, a barrel and an existing plant behaved as they should.
+- Cause: `ecology::open_ground` looked for a walkable surface with no plant, structure or designation,
+  but not at what the ground was made of nor at items; and `plants::ground_factor` gives any material it
+  has no row for the grass rate.
+- Fix: the tile must also hold no item lot and no laid floor, and the ground under it must be one a seed
+  can root in (`plants::takes_root`: the valley's soils, mosses, sands, gravels, scree, peat, frozen
+  ground and snow). Rock colonisation is not added, and `ground_factor` is unchanged.
+- Tests (`tests/shrub_ground.rs`): `no_shrub_sprouts_on_bare_granite`,
+  `no_shrub_sprouts_on_the_other_bare_rocks`, `no_shrub_sprouts_on_a_laid_stone_floor` and
+  `no_shrub_sprouts_under_a_lot_of_logs` fail on the old rule and pass now;
+  `shrubs_sprout_on_grass_beside_a_stump`, `shrubs_sprout_on_the_surface_grounds_of_the_valley` and
+  `a_structure_or_a_plant_still_keeps_a_shrub_off` pass on both.
 ## 2026-12-21 — A resident sweeps a room only for dirt they can see (#1820, D257)
 
 - Symptom (#1820, staged at seeds 2931-2934): an orderly resident with a house of their community
