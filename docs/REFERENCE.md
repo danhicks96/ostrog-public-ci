@@ -1657,16 +1657,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:366 | the stone that was {name} |
 | conditions.rs:367 | {name}, who touched the underworld's rock in {} |
 | conditions.rs:375 | turned to stone, since they touched the underworld's rock in {} |
-| conditions.rs:477 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
-| conditions.rs:510 | burned by the sun |
-| conditions.rs:577 | torn apart in the night |
-| conditions.rs:580 | they were gone on the night of the full moon |
-| conditions.rs:593 | a sleeper woke weak, with two small wounds |
-| conditions.rs:627 | for sleeping within the thin place's reach |
-| conditions.rs:667 | {} walking, unrested |
-| conditions.rs:668 | the stone that should not be |
-| conditions.rs:687 | they cry out in their sleep of things no one told them |
-| conditions.rs:730 | bitten in the night |
+| conditions.rs:474 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
+| conditions.rs:507 | burned by the sun |
+| conditions.rs:574 | torn apart in the night |
+| conditions.rs:577 | they were gone on the night of the full moon |
+| conditions.rs:590 | a sleeper woke weak, with two small wounds |
+| conditions.rs:624 | for sleeping within the thin place's reach |
+| conditions.rs:664 | {} walking, unrested |
+| conditions.rs:665 | the stone that should not be |
+| conditions.rs:684 | they cry out in their sleep of things no one told them |
+| conditions.rs:727 | bitten in the night |
 | cooperation.rs:86 | occupied elsewhere |
 | cooperation.rs:87 | more pressing needs |
 | cooperation.rs:88 | another promise to keep |

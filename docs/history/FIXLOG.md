@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-21 — A starving person eats only of a body they can reach, awake, in sight of those it troubles (#1797, D240)
+
+- Symptom (#1797, staged at seed 7333): a starving eater beside a body in the open ate it (one
+  `AteDead`, hunger to 0.60, one serving). The same happened with the body sealed in granite, with the
+  eater asleep, and a witness behind granite took a `SawTheDeadEaten` thought and a drop in opinion
+  from 0.00 to -0.40. The 11-tile, abhorrent-eater and used-up-body controls gave no meal.
+- Cause: `conditions::starving` had no gate on the eater's activity, took a body by distance on the
+  same level rather than by reach, and took witnesses by distance rather than by perception.
+- Fix: the eater must be awake; the body must be reachable from the eater; the witnesses are
+  `perception::witnesses` of the eater's tile (awake, same level, within ten, with a line of sight).
+- Tests (`tests/conditions.rs`): `a_body_shut_in_stone_is_not_eaten_but_one_behind_a_door_is`,
+  `a_starving_sleeper_does_not_eat_the_dead` and `a_witness_shut_in_stone_is_not_troubled_by_the_meal`
+  fail on the old code and pass now; their open-body, door-open, awake and in-view halves pass on both.
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

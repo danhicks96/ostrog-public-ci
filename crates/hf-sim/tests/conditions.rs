@@ -537,3 +537,122 @@ fn a_far_body_and_an_abhorred_meal_are_still_refused() {
     at(&mut w, day + 1, 13);
     assert_eq!(meals_eaten(&w, squeamish, near), 0, "holds it abhorrent");
 }
+
+/// The walkable tile at `dx`, `dy` from `home`, for tests that build the navigation.
+fn ground(w: &World, home: TilePos, dx: i32, dy: i32) -> TilePos {
+    w.grid.surface(home.x + dx, home.y + dy)
+}
+
+/// Wall `at` in granite on every side, at its own height and the one above; with `door`, the
+/// tile west of it is a door instead of wall.
+fn shut_in(w: &mut World, at: TilePos, door: bool) {
+    use hf_sim::world::{Material, Tile, TileFlags};
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            if (dx, dy) == (0, 0) {
+                continue;
+            }
+            for dz in 0..=1 {
+                let mut t = Tile::solid(Material::GRANITE);
+                if door && (dx, dy, dz) == (-1, 0, 0) {
+                    t = Tile::solid(Material::WOOD);
+                    t.flags = TileFlags(TileFlags::DOOR);
+                }
+                w.grid.set(at.offset(dx, dy, dz), t);
+            }
+        }
+    }
+}
+
+/// #1797: a starving eater four tiles from a body that is shut in (`how`: stone all round, or a
+/// room with a door). Returns the meals eaten of it after a starving day, and what is left of it.
+fn famine_at_a_room(door: bool) -> (usize, u32, bool) {
+    let mut w = World::opening_world(65);
+    let h = home(&w);
+    let (near, body_at) = (ground(&w, h, 15, 0), ground(&w, h, 19, 0));
+    let (eater, dead) = starving_beside(&mut w, near, body_at);
+    let body = w.agents.iter().find(|a| a.id == dead).unwrap().pos;
+    shut_in(&mut w, body, door);
+    w.ensure_nav();
+    let me = w.agents.iter().find(|a| a.id == eater).unwrap().pos;
+    let reach = w.nav.as_ref().unwrap().reach(me, body);
+    let day = w.meta.tick / TICKS_PER_DAY + 1;
+    starve_again(&mut w, eater);
+    at(&mut w, day, 13);
+    let d = w.agents.iter().position(|a| a.id == dead).unwrap();
+    (meals_eaten(&w, eater, dead), w.agents[d].eaten_from, reach)
+}
+
+/// #1797: a body shut in stone cannot be got to, so it is not eaten and no serving is spent; a
+/// body in a room whose door can be walked through is eaten as before.
+#[test]
+fn a_body_shut_in_stone_is_not_eaten_but_one_behind_a_door_is() {
+    let (meals, left, reach) = famine_at_a_room(false);
+    assert!(!reach, "the body is walled in");
+    assert_eq!((meals, left), (0, 0), "no meal and no serving used");
+    let (meals, left, reach) = famine_at_a_room(true);
+    assert!(reach, "the way in is through the door");
+    assert_eq!((meals, left), (1, 1), "the body behind a door is eaten");
+}
+
+/// #1797: one who is asleep eats nothing, however starving; awake, they eat.
+#[test]
+fn a_starving_sleeper_does_not_eat_the_dead() {
+    for asleep in [true, false] {
+        let mut w = World::opening_world(65);
+        let h = home(&w);
+        let (near, body_at) = (ground(&w, h, 15, 0), ground(&w, h, 16, 0));
+        let (eater, dead) = starving_beside(&mut w, near, body_at);
+        let e = w.agents.iter().position(|a| a.id == eater).unwrap();
+        if asleep {
+            w.agents[e].activity = hf_sim::mind::Activity::Sleeping {
+                bed: None,
+                until: w.meta.tick + 10 * TICKS_PER_HOUR,
+            };
+        }
+        let day = w.meta.tick / TICKS_PER_DAY + 1;
+        starve_again(&mut w, eater);
+        at(&mut w, day, 13);
+        let d = w.agents.iter().position(|a| a.id == dead).unwrap();
+        let want = usize::from(!asleep);
+        assert_eq!(meals_eaten(&w, eater, dead), want, "asleep: {asleep}");
+        assert_eq!(w.agents[d].eaten_from as usize, want, "asleep: {asleep}");
+    }
+}
+
+/// #1797: one who holds it abhorrent is troubled only by what they can see. Beside the meal in the
+/// open they are; shut in behind stone, with no line to it, they are not.
+#[test]
+fn a_witness_shut_in_stone_is_not_troubled_by_the_meal() {
+    use hf_sim::mind::{beliefs, ThoughtKind};
+    for shut in [false, true] {
+        let mut w = World::opening_world(65);
+        let h = home(&w);
+        let (near, body_at) = (ground(&w, h, 15, 0), ground(&w, h, 16, 0));
+        let (eater, dead) = starving_beside(&mut w, near, body_at);
+        let watcher = w.spawn_agent(hf_sim::agents::Species::Person, ground(&w, h, 15, 5));
+        let k = w.agents.iter().position(|a| a.id == watcher).unwrap();
+        let t = w.meta.tick;
+        w.agents[k].beliefs.hold(
+            beliefs::Topic::EatDead,
+            -0.8,
+            0.9,
+            beliefs::Source::Event(hf_sim::ids::EventId(2)),
+            t,
+        );
+        let at_k = w.agents[k].pos;
+        if shut {
+            shut_in(&mut w, at_k, false);
+        }
+        w.ensure_nav();
+        let day = w.meta.tick / TICKS_PER_DAY + 1;
+        starve_again(&mut w, eater);
+        at(&mut w, day, 13);
+        assert_eq!(meals_eaten(&w, eater, dead), 1, "the meal is eaten");
+        let k = w.agents.iter().position(|a| a.id == watcher).unwrap();
+        let troubled = w.agents[k].thoughts.has(ThoughtKind::SawTheDeadEaten);
+        assert_eq!(troubled, !shut, "shut in: {shut}");
+        let opinion = w.agents[k].opinion_of(eater);
+        assert_eq!(opinion < 0.0, !shut, "opinion {opinion}, shut in: {shut}");
+    }
+}
