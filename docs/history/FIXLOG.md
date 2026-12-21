@@ -69,6 +69,23 @@
   code), `a_starvation_taught_nothing_to_someone_outside_the_community_or_by_another_cause`
   (control, passes on both).
 - Left: the lesson reaching others only through talk later; no change to its strength.
+## 2026-12-21 — A bare ruin is not read as burned from how it ended (#1704, D212)
+
+- Symptom (from review of #1704): a settler at a ruin with no solid tiles, items or scorch near it
+  reported "the burned timbers" when the site's hidden history said it ended in a fire, and the
+  young left when it said famine; 49 scorched tiles beside a famine site changed nothing.
+- Cause: the first-hand guess in `lore::step` chose Fire from `Claim::truth(why)`, the record of
+  how the place ended, and cited timbers nobody could see.
+- Fix: the fire reading rests on what is there: three or more scorched tiles (`World::scorched`)
+  within six tiles of the centre, on its level or the floor below, read as "the scorched ground
+  there". The hidden history no longer feeds the guess; the order (fear, graves, scorch, young
+  left) and tales told by others are as before.
+- Guard tests (`lore.rs`): `a_bare_ruin_is_not_read_as_burned_from_how_it_ended` (a place that
+  ended in fire and one that ended in famine, both bare, give the same guess),
+  `scorched_ground_is_what_a_settler_reads_a_fire_from_and_it_may_be_wrong` (scorch beside a
+  famine site reads as fire; two scorched tiles do not); both fail on the old code.
+- Left: scorch does not age (#1681), so an old campfire's marks can be read as a fire; history
+  generation leaves no scorch at the sites it ends by fire.
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let

@@ -2381,11 +2381,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | lore.rs:237 | what is said in {from} |
 | lore.rs:270 | what the old people in {from} say |
 | lore.rs:355 | told by {tname} |
-| lore.rs:481 | their own guess |
-| lore.rs:483 | the graves there |
-| lore.rs:485 | the burned timbers |
-| lore.rs:487 | their own guess |
-| lore.rs:524 | the last of them went to {from} |
+| lore.rs:496 | their own guess |
+| lore.rs:498 | the graves there |
+| lore.rs:500 | the scorched ground there |
+| lore.rs:502 | their own guess |
+| lore.rs:539 | the last of them went to {from} |
 | nemesis.rs:51 | Bane of {} |
 | nemesis.rs:53 | the Twice-Scarred |
 | nemesis.rs:55 | the Scarred |
