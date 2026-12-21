@@ -187,3 +187,150 @@ fn only_a_dead_or_missing_goat_frees_the_order_for_another() {
         }
     }
 }
+
+/// `n` goats of a community's own herd, kept a few tiles apart, nearest first; returns their ids in herd order.
+fn herd_of(
+    w: &mut World,
+    home: TilePos,
+    cid: hf_sim::ids::CommunityId,
+    n: i32,
+) -> Vec<hf_sim::ids::AgentId> {
+    let goats: Vec<_> = (0..n)
+        .map(|k| {
+            w.spawn_agent(
+                Species::Goat,
+                w.grid.surface(home.x + 4 + 4 * k, home.y + 6),
+            )
+        })
+        .collect();
+    for g in &goats {
+        w.agents.iter_mut().find(|a| a.id == *g).unwrap().kept = Some(cid);
+    }
+    goats
+}
+
+/// Wall `at` in granite on every side at its own height and the one above.
+fn seal(w: &mut World, at: TilePos) {
+    use hf_sim::world::material::Material;
+    use hf_sim::world::tile::Tile;
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            if (dx, dy) != (0, 0) {
+                for dz in 0..=1 {
+                    w.grid
+                        .set(at.offset(dx, dy, dz), Tile::solid(Material::GRANITE));
+                }
+            }
+        }
+    }
+}
+
+fn hunts_of(w: &World, goats: &[hf_sim::ids::AgentId]) -> Vec<hf_sim::ids::AgentId> {
+    w.designations
+        .iter()
+        .filter_map(|d| match d.kind {
+            DesignationKind::Hunt(id) if goats.contains(&id) => Some(id),
+            _ => None,
+        })
+        .collect()
+}
+
+fn staged(seed: u64) -> (World, TilePos, hf_sim::ids::CommunityId) {
+    let mut w = World::generate(seed, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    w.found_party(2);
+    w.meta.autoplan = false;
+    let home = w.communities[0].home;
+    let cid = w.communities[0].id;
+    (w, home, cid)
+}
+
+/// #1678: the cull is the first goat of the herd the settlement can walk to.
+#[test]
+fn the_cull_skips_a_goat_sealed_off_and_takes_one_that_can_be_reached() {
+    let (mut w, home, cid) = staged(2851);
+    let goats = herd_of(&mut w, home, cid, 4);
+    let sealed = w.agents.iter().find(|a| a.id == goats[0]).unwrap().pos;
+    seal(&mut w, sealed);
+    w.ensure_nav();
+    let nav = w.nav.as_ref().unwrap();
+    assert!(!nav.reach(home, sealed), "the first goat is walled in");
+    for g in &goats[1..] {
+        let at = w.agents.iter().find(|a| a.id == *g).unwrap().pos;
+        assert!(nav.reach(home, at), "the others can be reached");
+    }
+    // Short of food, over and over, and after each stale order is cleared.
+    for _ in 0..4 {
+        hf_sim::livestock::plan(&mut w, home, true);
+        for _ in 0..30 {
+            hf_sim::livestock::plan(&mut w, home, true);
+        }
+        assert_eq!(
+            hunts_of(&w, &goats),
+            vec![goats[1]],
+            "one order, for the first goat that can be reached"
+        );
+        w.designations
+            .retain(|d| !matches!(d.kind, DesignationKind::Hunt(_)));
+    }
+}
+
+#[test]
+fn no_cull_is_ordered_when_no_goat_can_be_reached() {
+    let (mut w, home, cid) = staged(2851);
+    let goats = herd_of(&mut w, home, cid, 3);
+    for g in &goats {
+        let at = w.agents.iter().find(|a| a.id == *g).unwrap().pos;
+        seal(&mut w, at);
+    }
+    w.ensure_nav();
+    hf_sim::livestock::plan(&mut w, home, true);
+    assert!(hunts_of(&w, &goats).is_empty(), "nobody can get at them");
+}
+
+/// The controls: a reachable herd gives its first goat, and with food enough there is no cull.
+#[test]
+fn a_reachable_herd_gives_its_first_goat_and_no_shortage_gives_none() {
+    let (mut w, home, cid) = staged(2851);
+    let goats = herd_of(&mut w, home, cid, 4);
+    w.ensure_nav();
+    hf_sim::livestock::plan(&mut w, home, false);
+    assert!(hunts_of(&w, &goats).is_empty(), "no shortage, no cull");
+    hf_sim::livestock::plan(&mut w, home, true);
+    assert_eq!(hunts_of(&w, &goats), vec![goats[0]]);
+}
+
+/// #1678: one settlement's cull is not another's. Whichever is planned first, both hungry
+/// communities get an order for a goat of their own herd.
+#[test]
+fn each_hungry_settlement_orders_a_cull_whichever_is_planned_first() {
+    for first_is_home in [true, false] {
+        let (mut w, home, cid) = staged(2851);
+        let theirs = TilePos::new(54, 54, home.z);
+        w.found_community(theirs);
+        let other = w
+            .communities
+            .iter()
+            .find(|c| c.home == theirs)
+            .map(|c| (c.id, c.home))
+            .unwrap();
+        let mine = herd_of(&mut w, home, cid, 3);
+        let yours = herd_of(&mut w, other.1, other.0, 3);
+        w.ensure_nav();
+        let order = if first_is_home {
+            [home, other.1]
+        } else {
+            [other.1, home]
+        };
+        for h in order {
+            hf_sim::livestock::plan(&mut w, h, true);
+        }
+        let all: Vec<_> = mine.iter().chain(yours.iter()).copied().collect();
+        let ordered = hunts_of(&w, &all);
+        assert_eq!(ordered.len(), 2, "one cull each: {ordered:?}");
+        assert!(ordered.iter().any(|g| mine.contains(g)), "{ordered:?}");
+        assert!(ordered.iter().any(|g| yours.contains(g)), "{ordered:?}");
+    }
+}
