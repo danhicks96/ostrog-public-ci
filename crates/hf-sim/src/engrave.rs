@@ -188,12 +188,20 @@ pub fn can_carve(w: &World, i: usize) -> bool {
 }
 
 /// A wall of a house that can take a carving: built of timber or block, standing beside a
-/// floor someone can stand on, not already carved.
-pub fn wall_to_carve(w: &World, near: TilePos, radius: i32) -> Option<TilePos> {
+/// floor someone can stand on, not already carved. The houses are those of `cid`, the
+/// community that carves, and of any that has been left empty (a ruin); never the walls of
+/// another living settlement, which is not theirs to put its history on (#1774).
+pub fn wall_to_carve(
+    w: &World,
+    cid: crate::ids::CommunityId,
+    near: TilePos,
+    radius: i32,
+) -> Option<TilePos> {
     let mut best: Option<(i32, TilePos)> = None;
     for site in w
         .communities
         .iter()
+        .filter(|c| c.id == cid || c.dissolved)
         .flat_map(|c| c.house_sites.iter())
         .filter(|s| s.dist(near) <= radius)
     {

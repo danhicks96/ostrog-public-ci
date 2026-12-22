@@ -219,6 +219,25 @@
   `moving_an_unseen_raider_does_not_move_the_settlers_target` and
   `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
   the in-sight and remembered-where-it-stood cases pass on both.
+## 2026-12-22 — A settlement carves its history into its own house walls (#1774, D265)
+
+- Symptom (#1774, staged at seed 61218): a settlement with no eligible roofed wall of its own had its
+  real project and planner post an engraving on the neighbouring settlement's house, and the
+  completion step put the first settlement's event on that wall; with both settlements holding an
+  eligible house, the nearer neighbour's wall still won.
+- Cause: `engrave::wall_to_carve` flattened the house sites of every community and ranked the walls by
+  distance alone, without keeping whose house each was.
+- Fix: the selector takes the carving community and looks at its own house sites and those of a
+  community left empty (a ruin, as before); a living neighbour's walls are never substituted. The
+  proposal gate in `systems::projects` and the order in `systems::settlement` pass the community.
+- Tests (`tests/engrave_own_walls.rs`):
+  `with_no_wall_of_their_own_a_settlement_does_not_borrow_a_neighbours`,
+  `a_nearer_neighbours_wall_does_not_win_over_their_own` and
+  `a_carving_is_not_proposed_on_the_strength_of_a_neighbours_wall` fail on the old code and pass now;
+  `the_neighbour_carves_its_own_wall_all_the_same`, `a_ruin_is_still_a_wall_to_carve`,
+  `nobody_has_a_wall_to_carve_when_none_stands` and `a_carving_is_proposed_when_their_own_wall_stands`
+  pass on both. The three existing calls to `wall_to_carve` (`tests/engrave.rs`,
+  `tests/masterworks.rs`) pass the community as the new argument; nothing they assert changed.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
