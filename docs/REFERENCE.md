@@ -3780,14 +3780,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/combat.rs:216 | killed |
 | systems/combat.rs:217 | {how} by {name} |
 | systems/combat.rs:294 | torn by a beast in the night |
-| systems/conscience.rs:101 | after the quarrel |
-| systems/conscience.rs:102 | by their own blow |
-| systems/conscience.rs:116 | regretted quarrelling with {name} |
-| systems/conscience.rs:118 | {name} was {} {} |
-| systems/conscience.rs:120 | all along |
-| systems/conscience.rs:124 | told themselves {name} had it coming |
-| systems/conscience.rs:126 | {name} was {}{}, but they would not own the quarrel |
-| systems/conscience.rs:128 |  {t} |
+| systems/conscience.rs:111 | after the quarrel |
+| systems/conscience.rs:112 | by their own blow |
+| systems/conscience.rs:126 | regretted quarrelling with {name} |
+| systems/conscience.rs:128 | {name} was {} {} |
+| systems/conscience.rs:130 | all along |
+| systems/conscience.rs:134 | told themselves {name} had it coming |
+| systems/conscience.rs:136 | {name} was {}{}, but they would not own the quarrel |
+| systems/conscience.rs:138 |  {t} |
 | systems/crafts.rs:132 | worked out by trying |
 | systems/crafts.rs:169 | does not trust {teacher_name} |
 | systems/crafts.rs:176 | remembers {teacher_name} too well |

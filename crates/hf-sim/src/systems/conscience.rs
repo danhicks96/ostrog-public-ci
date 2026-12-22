@@ -29,7 +29,8 @@ fn found(o: &crate::agents::Agent, now: u64) -> Option<Found> {
 /// When what was found began, against the quarrel (#1715).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Began {
-    /// Already so at the quarrel (or it cannot be dated: grief, and a hurt with no wound to date).
+    /// Already so at the quarrel (or it cannot be dated: grief, and a hurt with no wound or
+    /// sickness to date).
     Before,
     /// At or after it: the quarrel did not find the other so.
     After,
@@ -48,14 +49,23 @@ fn began(o: &crate::agents::Agent, found: Found, me: crate::ids::AgentId, quarre
             _ => Began::Before,
         },
         Found::Hurt => {
-            // Wounds that show, as `Body::hurt` takes them.
+            // What shows, as `Body::hurt` takes it: wounds, and a sickness already from 0.3,
+            // below the 0.4 that reads as sick (#1867).
             let shows = |w: &&crate::body::Wound| w.severity >= 0.2;
             let wounds = &o.body.wounds;
-            if wounds.iter().filter(shows).any(|w| w.since < quarrel) {
+            let ill_since = o
+                .body
+                .illness
+                .filter(|i| i.severity >= 0.3)
+                .map(|i| i.since);
+            if wounds.iter().filter(shows).any(|w| w.since < quarrel)
+                || ill_since.is_some_and(|s| s < quarrel)
+            {
                 Began::Before
             } else if wounds.iter().filter(shows).any(|w| w.by == Some(me)) {
                 Began::ByThem
-            } else if wounds.iter().filter(shows).any(|w| w.since >= quarrel) {
+            } else if wounds.iter().filter(shows).any(|w| w.since >= quarrel) || ill_since.is_some()
+            {
                 Began::After
             } else {
                 Began::Before

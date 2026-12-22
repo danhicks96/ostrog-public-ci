@@ -283,6 +283,13 @@
   `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
   `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
   pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-22 — A new mild sickness is not old harm after a quarrel (#1867, D268)
+
+- Symptom (#1867, staged at seed 5681, through the game's own sickness function and the hourly conscience step): a Wasting (starts at severity 0.30) or a winter cough (0.35) begun half an hour after the quarrel gave "was hurt all along". Staged severities 0.30, 0.35 and 0.399 gave "hurt all along" before, at and after the quarrel; 0.40 and 0.50 gave "sick after the quarrel"; 0.29 gave no judgement.
+- Cause: the judgement reads a sickness as sick from 0.4, but `Body::hurt` already counts one from 0.3. In that band the hurt branch of `began` dated visible wounds only and, finding none, defaulted to "before" although the sickness's start was on hand.
+- Fix: in the hurt branch the sickness's start counts as well when its severity is 0.3 or more: before the quarrel it is old harm, at or after it "after the quarrel". The earlier harm still wins where both are present, the judge's own blow still comes next, and a hurt with nothing to date reads as before. Whether such a sickness is judged at all, and what the judgement does, are not changed.
+- Tests (`tests/conscience_timing.rs`): `new_mild_illness_is_not_old_harm` (Wasting and winter cough through `health::catch`), `a_mild_illness_is_dated_at_each_severity_in_the_hurt_band`, `an_old_mild_illness_still_counts_beside_a_new_wound` and `one_who_rationalises_is_told_a_new_mild_illness_began_after_the_quarrel` fail on the old code and pass now; `a_sickness_just_below_the_hurt_band_is_not_judged_and_just_above_is_sick`, `an_old_wound_still_counts_beside_a_new_mild_illness`, `the_judges_own_blow_is_still_their_own_beside_a_new_mild_illness` and `what_a_mild_illness_does_to_them_does_not_depend_on_when_it_began` pass on both, with the eight earlier cases.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
