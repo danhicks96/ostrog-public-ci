@@ -527,6 +527,13 @@
 - Fix: `watered` skips a water tile of a salt body (`floods::quality`), and `channels::waters` skips a ditch whose first tile lies beside salt water only (`channels::salt_fed`). Fresh, brackish and unsurveyed water, and a ditch beginning beside none, water as before.
 - Tests (`tests/salt_irrigation.rs`): a crop beside the sea is not watered, a ditch from the sea waters nothing, and a crop beside the sea grows and weathers a drought as the same crop with the sea taken away, while with the same sea marked fresh it grows more (fail on the old code); fresh water, a brackish lagoon, an unsurveyed tile, a ditch from fresh water and a ditch beside no surveyed water still water, and a dry tile stays dry (pass on both).
 - Not shown: how often a coast settlement's fields lie by the sea in ordinary play, or salt damage and brackish tuning.
+## 2026-12-22 — A ground relic stays until the camp moves (#1675, D281)
+
+- Symptom (#1675, seed 29731): at the hourly check a ground relic fifty tiles from an unmoved home, and one twenty tiles out and four from a neighbour, went back to the keeping place with no event and no carrier; a near ground relic and a carried one stayed.
+- Cause: the camp-move branch of `relics::watch` took any ground relic outside `Here::holds` (forty-five tiles, no nearer another home) without asking whether the home had moved.
+- Fix: `Faith::relic_homes` records the home a community's relics were kept for; the branch runs only when that is no longer the community's home, and the record is brought up to date at the hourly check once none of its relics is in someone's hands (so a relic carried through a move comes along when set down).
+- Tests (`tests/relic_ground.rs`): the far relic and the one nearer a neighbour stay through four checks, a relic strayed from a new home stays, and one already inside the new ground is not moved (fail on the old code); a move takes the relic left at the old camp to the new home, a relic carried through the move comes along once set down, and near, carried and off-check relics stay (pass on both).
+- Not shown: how often a relic strays in ordinary play, or any fetching of a strayed relic.
 ## 2026-12-22 — Freezing to death is timed by time frozen, not by the age of the wound (#1628, D276)
 
 - Symptom (#1628): the cold-death check counted its eight hours from the start of the oldest frostbite wound, so a person who had frozen, been warmed through and was left with an old, nearly healed wound could be killed at the first cold check of their next exposure, and the hours were the wound's age, not hours spent frozen.
