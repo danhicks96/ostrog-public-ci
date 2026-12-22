@@ -220,6 +220,12 @@ fn grown(arm: Arm, drought: bool) -> f32 {
     }
     let site = at(&w, 2, 10);
     assert_eq!(watered(&w, site), matches!(arm, Arm::Fresh));
+    grow(w, site, drought)
+}
+
+/// Grain sown at `site`, left to grow for 20,000 ticks under a steady forced weather (with a
+/// drought spell over it, or without): its growth.
+fn grow(mut w: World, site: TilePos, drought: bool) -> f32 {
     w.plants.push(Plant::new(site, PlantKind::Grain, 0.1, 0));
     let mut wx = hf_sim::systems::weather::current(&w);
     wx.growth_factor = 0.8;
@@ -256,6 +262,49 @@ fn in_a_drought_a_crop_by_the_sea_withers_as_a_dry_one_and_one_by_fresh_water_do
         grown(Arm::Salt, true),
         grown(Arm::Fresh, true),
         grown(Arm::Dry, true),
+    );
+    assert!((salt - dry).abs() < 1e-6, "salt {salt} against dry {dry}");
+    assert!(fresh > dry + 0.01, "fresh {fresh} against dry {dry}");
+}
+
+/// Grain sown beside a ditch cut from the sea's shore, fifteen tiles from any water of its own
+/// (#1676): the ditch as it is, the same ditch with its source marked fresh, and no ditch.
+fn grown_by_a_ditch(arm: Arm, drought: bool) -> f32 {
+    let mut w = coast(1676);
+    match arm {
+        Arm::Salt => {
+            ditch(&mut w, 1, 30, 20);
+        }
+        Arm::Fresh => {
+            for b in w.waters.bodies.iter_mut() {
+                b.quality = WaterQuality::Fresh;
+            }
+            ditch(&mut w, 1, 30, 20);
+        }
+        Arm::Dry => {}
+    }
+    let site = at(&w, 15, 32);
+    assert_eq!(watered(&w, site), matches!(arm, Arm::Fresh));
+    grow(w, site, drought)
+}
+
+#[test]
+fn a_crop_by_a_ditch_from_the_sea_grows_as_a_dry_one_does_and_one_by_a_fresh_ditch_outgrows_both() {
+    let (salt, fresh, dry) = (
+        grown_by_a_ditch(Arm::Salt, false),
+        grown_by_a_ditch(Arm::Fresh, false),
+        grown_by_a_ditch(Arm::Dry, false),
+    );
+    assert!((salt - dry).abs() < 1e-6, "salt {salt} against dry {dry}");
+    assert!(fresh > dry + 0.01, "fresh {fresh} against dry {dry}");
+}
+
+#[test]
+fn in_a_drought_a_crop_by_a_ditch_from_the_sea_withers_as_a_dry_one_and_a_fresh_ditch_does_not() {
+    let (salt, fresh, dry) = (
+        grown_by_a_ditch(Arm::Salt, true),
+        grown_by_a_ditch(Arm::Fresh, true),
+        grown_by_a_ditch(Arm::Dry, true),
     );
     assert!((salt - dry).abs() < 1e-6, "salt {salt} against dry {dry}");
     assert!(fresh > dry + 0.01, "fresh {fresh} against dry {dry}");

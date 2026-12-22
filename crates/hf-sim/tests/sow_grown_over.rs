@@ -5,10 +5,13 @@
 use hf_sim::{
     agents::Species,
     ids::TilePos,
-    plants::{Plant, PlantKind},
+    items::ItemPlace,
+    mind::Known,
+    plants::{Gives, Plant, PlantKind},
     systems::settlement,
     work::{planner, DesignationKind as K, ResKey},
     world::gen::GenParams,
+    world::{Material, Tile},
     World,
 };
 
@@ -144,4 +147,88 @@ fn a_plant_that_was_there_first_gets_the_clearing_job_and_no_sow() {
     let on = orders_on(&w, at);
     assert_eq!(on.len(), 1, "{on:?}");
     assert_eq!(on[0].1, K::Uproot);
+}
+
+/// The plot's ground turned to `ground`, and the settler given a lot of the seed the plot would
+/// take, known to them, so that only the ground decides whether the order can be worked.
+fn change_ground(w: &mut World, at: TilePos, ground: Material) {
+    let home = w.agents[0].pos;
+    w.grid.set(at.offset(0, 0, -1), Tile::solid(ground));
+    let Gives::Crop(kind, _) = hf_sim::systems::plants::crop_for(w, at).lore().gives else {
+        panic!("the plot grows a crop");
+    };
+    let id = w.create_item(kind, 3, ItemPlace::Ground(home), 0.6, "seed lot");
+    let tick = w.meta.tick;
+    w.agents[0]
+        .knowledge
+        .note(Known::Item(id), home, tick, kind as u16);
+    w.rebuild_caches();
+    w.ensure_nav();
+}
+
+/// What stands on the plot after three planning passes: whether a Sow is waiting, and whether a
+/// settler could be given a job for it.
+fn waiting_sow(w: &mut World, at: TilePos) -> (bool, bool) {
+    let who = w.agents[0].id;
+    for _ in 0..3 {
+        next_pass(w);
+    }
+    let d = w
+        .designations
+        .iter()
+        .find(|d| !d.done && d.pos == at && d.kind == K::Sow);
+    (
+        d.is_some(),
+        d.is_some_and(|d| planner::plan_for(w, who, d).is_some()),
+    )
+}
+
+/// #1611: a Sow order whose ground has since turned to rock is let go at the next pass, as one
+/// the planner can no longer plan always is; on soil it stays and can be planned.
+#[test]
+fn a_waiting_sow_on_ground_that_turned_to_rock_is_let_go() {
+    let mut results = vec![];
+    for ground in [Material::SOIL, Material::GRANITE] {
+        let (mut w, at) = yard(433);
+        change_ground(&mut w, at, ground);
+        results.push(waiting_sow(&mut w, at));
+    }
+    assert_eq!(results, [(true, true), (false, false)]);
+}
+
+/// A field plot on rock from the start is not posted a Sow either, pass after pass.
+#[test]
+fn a_plot_on_rock_is_not_posted_a_sow() {
+    let (mut w, at) = yard(433);
+    w.designations.retain(|d| d.pos != at);
+    change_ground(&mut w, at, Material::GRANITE);
+    assert_eq!(waiting_sow(&mut w, at), (false, false));
+    assert!(
+        orders_on(&w, at).is_empty(),
+        "nothing posted: {:?}",
+        orders_on(&w, at)
+    );
+}
+
+/// The order a worker holds, or on a plot a worker holds, is theirs to finish whatever the ground
+/// has become: the work itself turns it away.
+#[test]
+fn a_sow_a_worker_holds_is_left_alone_on_ground_that_turned_to_rock() {
+    for hold in ["order", "plot"] {
+        let (mut w, at) = yard(433);
+        let who = w.agents[0].id;
+        let id = orders_on(&w, at)[0].0;
+        let key = match hold {
+            "order" => ResKey::Designation(id),
+            _ => ResKey::Plant(at),
+        };
+        assert!(w.reservations.acquire_all(who, &[key], w.meta.tick + 4800));
+        change_ground(&mut w, at, Material::GRANITE);
+        next_pass(&mut w);
+        assert_eq!(
+            orders_on(&w, at),
+            vec![(id, K::Sow)],
+            "held {hold}: not taken from them"
+        );
+    }
 }

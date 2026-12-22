@@ -151,6 +151,8 @@ pub struct World {
     pub scorched: std::collections::BTreeMap<TilePos, u64>,
     /// Bands of outsiders in the valley (threat.rs).
     pub bands: Vec<crate::threat::Band>,
+    /// How each band's losses came about (threat.rs, #1613).
+    pub band_tolls: Vec<crate::threat::Toll>,
     pub next_band_id: u32,
     /// The deity's answers, active and recently ended (deity.rs), and what it has noticed.
     pub deity_answers: Vec<crate::deity::Answer>,
@@ -390,6 +392,7 @@ impl World {
             waters: Default::default(),
             scorched: Default::default(),
             bands: Vec::new(),
+            band_tolls: Vec::new(),
             next_band_id: 0,
             deity_answers: Vec::new(),
             thin: Default::default(),

@@ -394,6 +394,7 @@ pub fn ended(w: &mut World, k: usize, since: u64, why: Ending) {
     let why = match why {
         Ending::WallHeld => "the wall held",
         Ending::DrivenOff => "driven off",
+        Ending::Dwindled => "lost half its number",
         _ => "tired of waiting",
     };
     w.events.push(
@@ -415,12 +416,14 @@ pub fn ended(w: &mut World, k: usize, since: u64, why: Ending) {
 pub enum Ending {
     /// The host took all it came for.
     Sated,
-    /// Half the host or more was lost.
+    /// Half the host or more was lost, in a fight with the valley's people.
     DrivenOff,
     /// Three days at a closed wall with less than half of what it came for (`lifts`).
     WallHeld,
     /// Ten days camped and not sated.
     Tired,
+    /// Half the host or more was lost, and not for the most part to the valley's hand (#1613).
+    Dwindled,
 }
 
 /// Once a day: the kept are ransomed by their own people or taken in; the carried off may be let

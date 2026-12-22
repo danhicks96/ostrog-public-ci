@@ -784,6 +784,10 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             if w.plants.iter().any(|p| p.alive && p.pos == d.pos) {
                 return None;
             }
+            // Seed does not take in bare rock or ore, and is not sown there (#1611).
+            if !crate::plants::takes_root(w.grid.get(d.pos.offset(0, 0, -1)).material) {
+                return None;
+            }
             let (kind, want) = seed_for(w, d.pos)?;
             let (item, p, _) = find_known_item(w, who, from, kind, want, true)?;
             let stand = stand_tile(w, p, d.pos)?;
