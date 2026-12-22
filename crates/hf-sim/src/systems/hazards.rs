@@ -1347,21 +1347,26 @@ pub fn cold_step(w: &mut World) {
         if a.needs.warmth < 0.35 {
             a.thoughts.add(ThoughtKind::Cold, tick, None);
         }
-        // Frostbite first; death only after hours frozen with it already set in.
-        let frost_since = a
+        // Frostbite first; death only after hours frozen with it already set in. The hours are
+        // the body's own freezing clock, which full warmth stops (#1628), not the age of the
+        // wound: an old frostbite wound alone does not kill someone who has since warmed through
+        // the moment they are cold again, and the wound itself is left as it is.
+        let frozen_for = a.frozen_ticks as u64;
+        if a.needs.warmth >= 1.0 {
+            a.frozen_ticks = 0;
+        } else if a.needs.warmth < 0.1 {
+            a.frozen_ticks = a.frozen_ticks.saturating_add(TICKS_PER_HOUR as u32);
+        }
+        let frostbitten = a
             .body
             .wounds
             .iter()
-            .filter(|wd| wd.kind == WoundKind::Frostbite)
-            .map(|wd| wd.since)
-            .min();
-        match frost_since {
-            Some(since)
-                if a.needs.warmth <= 0.0 && tick.saturating_sub(since) >= TICKS_PER_HOUR * 8 =>
-            {
+            .any(|wd| wd.kind == WoundKind::Frostbite);
+        match frostbitten {
+            true if a.needs.warmth <= 0.0 && frozen_for >= TICKS_PER_HOUR * 8 => {
                 dead.push(a.id);
             }
-            None if a.needs.warmth < 0.1 => {
+            false if a.needs.warmth < 0.1 => {
                 crate::systems::health::wound(
                     w,
                     i,
