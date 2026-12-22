@@ -9,7 +9,18 @@ pub const STRIPE: u32 = 20;
 /// and grazes through the day and the night (#422).
 pub const ANIMAL_BURN: f32 = 0.5;
 
-/// Hours to recover full comfort on the finished seat under this person.
+/// How much of a sound seat's rest a wrecked one still gives (#1726): a worn chair still bears
+/// a body, only less well. Between it and 1.0 the share runs with the seat's condition; it is
+/// never as little as no seat at all, and a seat is not unusable at any wear.
+pub const WORN_SEAT_SHARE: f32 = 0.5;
+
+/// The share of a sound seat's rest one in this condition gives.
+pub fn seat_share(condition: f32) -> f32 {
+    WORN_SEAT_SHARE + (1.0 - WORN_SEAT_SHARE) * condition.clamp(0.0, 1.0)
+}
+
+/// Hours to recover full comfort on the finished seat under this person: the seat's own, slower
+/// the more worn it is.
 /// Only look up furniture for activities that can be done sitting down.
 fn seat_hours(
     a: &crate::agents::Agent,
@@ -34,8 +45,8 @@ fn seat_hours(
         .iter()
         .filter(|s| s.pos == a.pos && s.progress >= 1.0)
         .find_map(|s| match s.kind {
-            Stool => Some(12.0),
-            Chair => Some(8.0),
+            Stool => Some(12.0 / seat_share(s.condition)),
+            Chair => Some(8.0 / seat_share(s.condition)),
             _ => None,
         })
 }
