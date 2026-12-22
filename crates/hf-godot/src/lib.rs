@@ -82,6 +82,7 @@ fn story_data(story: &stories::Story) -> VarDictionary {
     data
 }
 
+mod bench;
 mod character;
 mod colonies;
 mod packed_map;
@@ -4181,6 +4182,20 @@ impl SimHost {
                 ] {
                     out.push(v);
                 }
+            }
+        }
+        out
+    }
+
+    /// Open workshop orders, five integers each: designation id, recipe id,
+    /// work_left, work_total (raw work ticks), visible worker id or -1.
+    /// Join to designations() by id for position and material readiness.
+    #[func]
+    fn bench_meters(&self) -> PackedInt64Array {
+        let mut out = PackedInt64Array::new();
+        if let Some(w) = self.world() {
+            for value in bench::rows(w).flatten() {
+                out.push(value);
             }
         }
         out
