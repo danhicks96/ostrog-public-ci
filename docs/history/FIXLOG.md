@@ -570,6 +570,13 @@
 - Fix: the rewrite is removed; `plants::takes_root` (bare rock and laid stone take none) is checked where the job is planned (`work/planner.rs`), where it is admitted to work and at completion before the seed is consumed; the field pass (`systems/settlement.rs`) posts no Sow on a plot whose ground a seed does not take and the sweep lets go a waiting one no worker holds (`sowable_ground`).
 - Tests (`tests/sow_ground.rs`): sand, scree, peat, frozen soil, gravel, clay, soil and grass are sown and keep their material with one seed spent; the crop's ground factor is lowest on sand, then soil, then peat; granite, iron and copper ore, sandstone and stone block get no job and keep the seed; a plot turned to granite or ore after the job was planned is not sown (all four fail on the old code); and (`tests/sow_grown_over.rs`, added on review) a waiting Sow on a plot whose ground has turned to granite is let go within three passes while the same on soil stays and can be planned, a plot on rock from the start is posted nothing, and an order a worker holds, or on a plot a worker holds, is left alone (the first two fail on the old sweep, the third passes on both).
 - Not shown: how many field plots stand on sand or scree in play, and how their yields move; no ground-preparation rule.
+## 2026-12-22 — Salt water does not stand in for a well (#1623, D285)
+
+- Symptom (#1623, seed 4334): a surveyed salt body six tiles from home suppressed the well proposal for twenty mornings, and with fresh water twenty tiles off as well; fresh water six tiles off rightly suppressed it.
+- Cause: `wells::reachable_water_within` counted every surveyed body's tiles whatever its quality, then the proposal returned early on the nearest.
+- Fix: bodies marked Salt are left out before the nearest is taken, in that function only (the proposal's); moving camp and barrel planning use `water_within` and are unchanged. Brackish and unmarked bodies count as before.
+- Tests (`tests/well_salt_shore.rs`): salt alone six tiles off gets a well proposed; nearby salt with fresh water twenty tiles off gets one (both fail on the old code); no water, distant fresh alone, fresh six tiles off, nearby salt with nearby fresh, and brackish six tiles off behave as before (pass on both).
+- Not shown: how many coastal settlements this reaches in play.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
