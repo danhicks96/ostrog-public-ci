@@ -16,12 +16,13 @@ use hf_sim::World;
 const HOME: TilePos = TilePos::new(106, 17, 2);
 
 /// The pocket on the line from home to the south entry (106, 125): the open ground the camp
-/// would be chosen from lies inside x 96..=116, y 36..=66. Its ring is bare granite, one tile
-/// thick and two high, with a gap at (106, 36) when `gate`.
-fn pocket(w: &mut World, gate: bool) {
+/// would be chosen from lies inside x 96..=116, y 36..=`bottom` (66 for a pocket that holds all
+/// of the places a camp is looked for, 46 for one that holds only the first). Its ring is bare
+/// granite, one tile thick and two high, with a gap at (106, 36) when `gate`.
+fn pocket(w: &mut World, gate: bool, bottom: i32) {
     for x in 96..=116 {
-        for y in 36..=66 {
-            let ring = x == 96 || x == 116 || y == 36 || y == 66;
+        for y in 36..=bottom {
+            let ring = x == 96 || x == 116 || y == 36 || y == bottom;
             if !ring || (gate && (x, y) == (106, 36)) {
                 continue;
             }
@@ -39,14 +40,14 @@ fn in_pocket(p: TilePos) -> bool {
 
 /// A flat valley 128 tiles square, the settlers' home at (106, 17), calm clear weather, and a
 /// hungry place to the south whose band comes in at the south edge.
-fn valley(seed: u64, ring: Option<bool>) -> World {
+fn valley(seed: u64, ring: Option<(bool, i32)>) -> World {
     let mut w = World::generate(seed, GenParams::default());
     w.flatten(0, 0, 128, 128, 1);
     w.plants.clear();
     w.meta.founding_site = HOME;
     w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 8;
-    if let Some(gate) = ring {
-        pocket(&mut w, gate);
+    if let Some((gate, bottom)) = ring {
+        pocket(&mut w, gate, bottom);
     }
     w.rebuild_caches();
     hf_sim::floods::survey(&mut w);
@@ -112,7 +113,7 @@ fn camps_within(w: &mut World, band: u32, ticks: u64) -> bool {
 #[test]
 fn a_camp_shut_off_from_the_entry_is_not_chosen() {
     for seed in [1, 2, 4] {
-        let mut w = valley(seed, Some(false));
+        let mut w = valley(seed, Some((false, 66)));
         let band = band_set_down(&mut w).expect("a band set out within 12 days");
         let camp = camp_of(&w, band);
         let nav = w.nav.as_ref().unwrap();
@@ -130,7 +131,7 @@ fn a_camp_shut_off_from_the_entry_is_not_chosen() {
 #[test]
 fn a_band_whose_camp_would_have_been_shut_off_still_camps() {
     for seed in [1, 2, 4] {
-        let mut w = valley(seed, Some(false));
+        let mut w = valley(seed, Some((false, 66)));
         let band = band_set_down(&mut w).expect("a band set out within 12 days");
         assert!(camps_within(&mut w, band, 600), "seed {seed}: never camped");
     }
@@ -158,9 +159,29 @@ fn a_camp_in_open_ground_is_chosen_as_before() {
 #[test]
 fn a_pocket_with_a_way_in_is_still_a_camp() {
     // The control: the same ring with a gap in it is ground the band can walk to.
-    let mut w = valley(4, Some(true));
+    let mut w = valley(4, Some((true, 66)));
     let band = band_set_down(&mut w).expect("a band set out within 12 days");
     let camp = camp_of(&w, band);
     assert!(in_pocket(camp), "camp {camp} is not in the open pocket");
     assert!(w.nav.as_ref().unwrap().reach(HOME, camp));
+}
+
+#[test]
+fn a_reachable_place_just_outside_a_small_pocket_is_taken_over_the_entry() {
+    // The first places looked at lie inside a small sealed pocket; the ones after it are on open
+    // ground that can be walked to, and the band camps there, not out at the entry.
+    for seed in [1, 2, 4] {
+        let mut w = valley(seed, Some((false, 46)));
+        let band = band_set_down(&mut w).expect("a band set out within 12 days");
+        let camp = camp_of(&w, band);
+        assert!(
+            !((96..=116).contains(&camp.x) && (36..=46).contains(&camp.y)),
+            "seed {seed}: camp {camp} is in the sealed pocket"
+        );
+        assert!(
+            w.nav.as_ref().unwrap().reach(HOME, camp),
+            "seed {seed}: {camp} is cut off"
+        );
+        assert!(camp.y < 100, "seed {seed}: camp {camp} is out at the entry");
+    }
 }
