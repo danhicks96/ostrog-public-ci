@@ -592,6 +592,13 @@
 - Tests (`tests/band_losses.rs`): a host dead of thirst, one whose dead had once been bruised by a settler, and one whose dead bled out of a beast's wound each go home with no grudge and no beaten entry and a line naming the cause; a host cut down by settlers keeps the grudge, the beaten entry and the old line; a mixed toll is credited only when the fights alone are half the band, and says what is on record in either case; a loss with no cause on record is counted and given none; a welcomed band that lost three to fever keeps the grudge at 3 and leaves peaceful, one that lost three in a fight does not; the toll is saved and dropped (five fail with the credit gate and the peaceful rule reverted, five pass on both).
 - Not shown: how often hosts die of thirst in play; a fight that kills by a cause other than a bleed or a rotted wound is entered under that cause; sieges that end by tiring or by a held wall are unchanged.
 
+## 2026-12-22 — A report keeps the vagueness it was told with (#1905, D294)
+
+- Symptom (#1905, seed 2984): a child six tiles away behind an opaque wall, one told account at the category Sickness, the teller beside the listener; with the hidden cause fever the memorial mood said "who died of fever", with a festering wound it named the wound, though the held account and the words heard were identical; the health system's own fever death leaked the same way.
+- Cause: `moods::causes` took the death log's own cause for the text whenever the held account's category matched it, whoever the account came from.
+- Fix: the exact cause is named only when the account was seen (`How::Saw`); told and grave-read accounts give the generic "who died here", as a mismatched one already did.
+- Tests (`tests/memorial_mood_cause.rs`): the one assertion that blessed the leak (told Sickness named fever) now expects "who died here", as the issue says; two identical told accounts give identical text whether the hidden cause was fever or a festering wound, and a told report in each coarse category (sickness, hunger, thirst, cold, wounds, beast, age) and a grave read give it too (those four fail on the old code); a death seen from two tiles still names fever or the wound.
+- Not shown: how often a told account is all a person has in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

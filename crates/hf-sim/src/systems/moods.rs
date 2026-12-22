@@ -84,7 +84,7 @@ fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, Option<AgentId>,
     // Kin who died here, in the last two years, and whose death they know of (#1835): the partner
     // they lost to death counts though the pairing is over, and a death nobody told them of is
     // not one they remember. What they say of how it came is what they learned: the record's own
-    // cause only if that is what they hold, else no cause at all.
+    // cause only if they saw it, else no cause at all.
     let kin: Vec<AgentId> = a
         .children
         .iter()
@@ -115,7 +115,12 @@ fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, Option<AgentId>,
                     .find(|x| x.id == *agent)
                     .map(|x| x.name.clone())
                     .unwrap_or_default();
-                let about = if held.said == crate::accounts::Said::of_cause(cause) {
+                // The exact cause is for one who saw it (#1905): a report, however true, says
+                // only what the teller said, a category, and the record's own words (a fever, a
+                // festering wound) are nobody's to know from it.
+                let about = if held.how == crate::accounts::How::Saw
+                    && held.said == crate::accounts::Said::of_cause(cause)
+                {
                     format!("remembering {name}, who died of {cause}")
                 } else {
                     format!("remembering {name}, who died here")
