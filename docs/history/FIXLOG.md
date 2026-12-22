@@ -592,6 +592,13 @@
 - Tests (`tests/band_losses.rs`): a host dead of thirst, one whose dead had once been bruised by a settler, and one whose dead bled out of a beast's wound each go home with no grudge and no beaten entry and a line naming the cause; a host cut down by settlers keeps the grudge, the beaten entry and the old line; a mixed toll is credited only when the fights alone are half the band, and says what is on record in either case; a loss with no cause on record is counted and given none; a welcomed band that lost three to fever keeps the grudge at 3 and leaves peaceful, one that lost three in a fight does not; the toll is saved and dropped (five fail with the credit gate and the peaceful rule reverted, five pass on both).
 - Not shown: how often hosts die of thirst in play; a fight that kills by a cause other than a bleed or a rotted wound is entered under that cause; sieges that end by tiring or by a held wall are unchanged.
 
+## 2026-12-22 — Grave visits and sweeps are offered only within the person's own sight (#1904, D295)
+
+- Symptom (#1904, seeds 2921 and 2931): the grave and sweep admissions asked only for a clear line within the fixed radius, so at twelve tiles a widow with both eyes lost (reach 0), with one eye lost (reach 9) and at 22:00 (reach 6 to 8) was still offered the exact grave, and a resident of the same sight the sweep of dirt they could not see; closer, a blind mourner actually set out for the grave.
+- Cause: `knows_grave` and the sweep dirt filter in `systems/decide.rs` called `perception::can_see` (line of sight within `SIGHT_RADIUS`) and never `perceive::sight_radius`, the distance this person's eyes carry this tick.
+- Fix: one helper, `sees_within(w, me, at, reach)`: reach above nothing, the tile within it, and the same line and fixed cap as before. Both admissions use it with the person's `sight_radius` for the tick (the sweep reads it once per deliberation). Remembered or told markers, placed sweep orders and the sleep guard are untouched.
+- Tests (`tests/observer_sight_range.rs`, 12; six fail on the old code): blind at twelve and at two tiles, one eye past its reach and a tile either side of it, and 22:00 either side of the dark's reach, for the grave and for the sweep; controls that pass either way: a sighted noon at twelve tiles, a blind widow who remembers the marker, a blind resident with a placed sweep order, and a sleeper in sight.
+- Not shown: how often a blind or one-eyed person is in play; a living person's place (`known_agent`) still reads the fixed radius.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
