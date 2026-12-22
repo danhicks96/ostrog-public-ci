@@ -534,6 +534,13 @@
 - Fix: `Body::bleeds_on` is an organ wound, not yet stitched, bleeding at 0.2 or more. `Body::needs_tending` is `needs_care` or `bleeds_on`, and the patient filter in `decide.rs` asks it. `needs_care` is unchanged for every other reader.
 - Tests (`tests/bleeding_tending.rs`): an eased, unstitched organ wound is tended and the poultice stitches it and stops the bleeding within 30 hours (fails on the old filter); a stitched wound, a clotted one and low blood alone are not visited, and the predicate is true for an organ wound under the care line and false for the stitched, clotted and bled-dry ones (pass on both).
 - Not shown: how often organ wounds happen in a run, how a healer chooses between a bleeder and others at once, or bed rest and journey rules for the bleeder.
+## 2026-12-22 — Each cave beast roves in its own cavern (#1657, D278)
+
+- Symptom (#1657, seed 1): with two deep caverns at one depth, the crawler in the first cavern chose 186 own-cavern roves in 300 decisions and the bear in the second chose none; with the list reversed, the bear chose 193 and the crawler none. A valley with one deep cavern roved. Of 40 default seeds, 21 had two deep caverns, all at one depth.
+- Cause: both roving branches took the first cavern at the beast's own depth. The beast in the other cavern chose a target in a cavern it had no way to, so its path failed and it stood.
+- Fix: `animals::own_cavern` takes the cavern the beast stands in, else the nearest at its depth, and both branches use it. Nothing else about the target (walkable, out of light, reachable) changes.
+- Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
+- Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

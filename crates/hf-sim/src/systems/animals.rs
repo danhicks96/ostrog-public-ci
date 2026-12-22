@@ -15,6 +15,17 @@ use crate::world_state::World;
 
 pub const STRIPE: u64 = 40;
 
+/// The cavern a beast of the deep keeps to between hunts (#1657): the one it stands in, else the
+/// nearest one at its own depth. Not the first of that depth in the list, which sent two beasts
+/// of one depth to the same cavern, and the one that stood in the other nowhere it could walk.
+fn own_cavern(w: &World, me: TilePos) -> Option<crate::world::gen::caverns::Cavern> {
+    let at_depth = || w.grid.caverns.iter().filter(|c| c.centre.z == me.z);
+    at_depth()
+        .find(|c| c.contains(me))
+        .or_else(|| at_depth().min_by_key(|c| (c.centre.dist(me), c.centre.x, c.centre.y)))
+        .cloned()
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
@@ -84,7 +95,7 @@ pub fn step(w: &mut World) {
         }
         if species == Species::Crawler {
             // Between hunts it keeps to the dark of its cavern, away from any light.
-            let home = w.grid.caverns.iter().find(|c| c.centre.z == me.z).cloned();
+            let home = own_cavern(w, me);
             let to = match home {
                 Some(c) => TilePos::new(
                     c.centre.x + r.gen_range(-c.rx..=c.rx),
@@ -104,7 +115,7 @@ pub fn step(w: &mut World) {
         if species == Species::BlindCaveBear {
             // Between maulings it keeps to the dark of its cavern, away from any light, as
             // the crawler does (#336).
-            let home = w.grid.caverns.iter().find(|c| c.centre.z == me.z).cloned();
+            let home = own_cavern(w, me);
             let to = match home {
                 Some(c) => TilePos::new(
                     c.centre.x + r.gen_range(-c.rx..=c.rx),
