@@ -489,6 +489,13 @@
 - Tests (`tests/camp_reach.rs`, a staged flat valley with a granite ring on the line from home to the south entry, three seeds): `a_camp_shut_off_from_the_entry_is_not_chosen`, `a_band_whose_camp_would_have_been_shut_off_still_camps` and `a_reachable_place_just_outside_a_small_pocket_is_taken_over_the_entry` (a small pocket holds only the first places looked at; the camp is on open ground beyond it, not out at the entry) fail on the old code and pass now; `a_camp_in_open_ground_is_chosen_as_before` (no ring) and `a_pocket_with_a_way_in_is_still_a_camp` (ring with a gap) pass on both. The settlers are set not to plan, as they mined the ring.
 - Not shown: the seed-5 runs themselves (not replayed here), a band whose route is lost after it is set down, or the drinking radius (left at 60 as the issue says).
 
+## 2026-12-22 — Freezing to death is timed by time frozen, not by the age of the wound (#1628, D276)
+
+- Symptom (#1628): the cold-death check counted its eight hours from the start of the oldest frostbite wound, so a person who had frozen, been warmed through and was left with an old, nearly healed wound could be killed at the first cold check of their next exposure, and the hours were the wound's age, not hours spent frozen.
+- Fix: each person carries a freezing clock (`frozen_ticks`, left out of a save while it is nothing). Every hourly cold check adds an hour while their warmth is under 0.1; full warmth sets it back to nothing; anything between holds it. Death needs frostbite, warmth at zero and eight hours on the clock. The wound itself is left as it is.
+- Tests (`tests/freezing_clock.rs`): staying frozen still kills after the same hours (pass on both), a person who warmed through is not killed by the old wound at the first cold check, and dies after eight hours frozen this time, and a half-warm person's clock holds (fail on the old code); a healed person's new freeze matches the first, the wound's start is not reset to reset the clock, and a warm shelter keeps the clock at nothing (pass on both).
+- Not shown: how often someone is left with an old wound between freezes in a real run, or whether partial warmth should hold or slow the clock.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
