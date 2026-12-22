@@ -4045,30 +4045,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:365 | shifted |
 | systems/fuel.rs:150 | hearth fuel |
 | systems/fuel.rs:182 | lamp fuel |
-| systems/hazards.rs:246 | spread |
-| systems/hazards.rs:269 | spreading to the houses |
-| systems/hazards.rs:397 | roof |
-| systems/hazards.rs:423 | the  |
-| systems/hazards.rs:430 | burned |
-| systems/hazards.rs:478 | from the hearth |
-| systems/hazards.rs:496 | by lightning |
-| systems/hazards.rs:534 | spread |
-| systems/hazards.rs:568 | in the fire |
-| systems/hazards.rs:585 | in the fire |
-| systems/hazards.rs:935 | made for higher ground |
-| systems/hazards.rs:935 | the water was rising |
-| systems/hazards.rs:937 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:938 | they noticed dangerous water |
-| systems/hazards.rs:1059 | drowned in the flood |
-| systems/hazards.rs:1061 | drowned in the flooded workings |
-| systems/hazards.rs:1398 | from the cold |
-| systems/hazards.rs:1406 | froze |
-| systems/hazards.rs:1414 | below ground |
-| systems/hazards.rs:1417 | hearth |
-| systems/hazards.rs:1418 | roofed, no hearth |
-| systems/hazards.rs:1419 | roofed, open side |
-| systems/hazards.rs:1427 | tent/nest |
-| systems/hazards.rs:1429 | open |
+| systems/hazards.rs:251 | spread |
+| systems/hazards.rs:274 | spreading to the houses |
+| systems/hazards.rs:402 | roof |
+| systems/hazards.rs:428 | the  |
+| systems/hazards.rs:435 | burned |
+| systems/hazards.rs:483 | from the hearth |
+| systems/hazards.rs:501 | by lightning |
+| systems/hazards.rs:539 | spread |
+| systems/hazards.rs:573 | in the fire |
+| systems/hazards.rs:590 | in the fire |
+| systems/hazards.rs:940 | made for higher ground |
+| systems/hazards.rs:940 | the water was rising |
+| systems/hazards.rs:942 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:943 | they noticed dangerous water |
+| systems/hazards.rs:1064 | drowned in the flood |
+| systems/hazards.rs:1066 | drowned in the flooded workings |
+| systems/hazards.rs:1403 | from the cold |
+| systems/hazards.rs:1411 | froze |
+| systems/hazards.rs:1419 | below ground |
+| systems/hazards.rs:1422 | hearth |
+| systems/hazards.rs:1423 | roofed, no hearth |
+| systems/hazards.rs:1424 | roofed, open side |
+| systems/hazards.rs:1432 | tent/nest |
+| systems/hazards.rs:1434 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |
