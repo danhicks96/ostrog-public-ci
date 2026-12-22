@@ -592,6 +592,13 @@
 - Tests (`tests/band_losses.rs`): a host dead of thirst, one whose dead had once been bruised by a settler, and one whose dead bled out of a beast's wound each go home with no grudge and no beaten entry and a line naming the cause; a host cut down by settlers keeps the grudge, the beaten entry and the old line; a mixed toll is credited only when the fights alone are half the band, and says what is on record in either case; a loss with no cause on record is counted and given none; a welcomed band that lost three to fever keeps the grudge at 3 and leaves peaceful, one that lost three in a fight does not; the toll is saved and dropped (five fail with the credit gate and the peaceful rule reverted, five pass on both).
 - Not shown: how often hosts die of thirst in play; a fight that kills by a cause other than a bleed or a rotted wound is entered under that cause; sieges that end by tiring or by a held wall are unchanged.
 
+## 2026-12-22 — A haul for rubbish alone is let go (#1908, D292)
+
+- Symptom (#1908, seed 7, day 300): an unclaimed, unleased haul order whose source held thirteen discarded berry stacks and nothing else had no plan and stayed open, beside seven hauls that had plans; removing only the stacks before a settlement pass retired it, clearing only their rot kept it and gave it a plan.
+- Cause: the cleanup's stale-haul check asked only whether any ground stack lay at the order's tile, while posting and the planner both leave out food rotten to 0.6 at a midden (`midden::discarded`, OST-541), so the order could neither be worked nor ended and counted against the limit on open hauls.
+- Fix: the cleanup also collects where a haulable stack lies (not a living keeper's treasure, not rubbish at the current midden or a former one); a haul no worker holds whose tile is not among them is retired as one whose stack has gone is, unless a midden trip owns it with its lot in hand. A tile with any other goods on it, or a fresh lot, keeps its order.
+- Tests (`tests/haul_rubbish_only.rs`): a rubbish-only haul is let go at the current midden and at a former one, and six of them no longer hold the slots a loose log needs (those three fail on the old code); rubbish off the midden, a source with a log or a fresh lot beside the rubbish, a haul a worker holds and a midden trip are kept; a haul for a vanished source is let go as before.
+- Not shown: how often hauls are left standing on rubbish in play beyond the saved world in the issue.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
