@@ -2426,27 +2426,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:179 | torn |
 | opening.rs:180 | froze  |
 | opening.rs:184 | of {c} |
-| opening.rs:264 | {name}, who had come through the portal alone and lived |
-| opening.rs:275 | something |
-| opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:614 | {name} is already back with the others |
-| opening.rs:615 | what became of {name} is already known |
-| opening.rs:627 | no sign of {who} here |
-| opening.rs:638 | {who} was alive, and is coming back |
-| opening.rs:645 | something |
-| opening.rs:649 | {who} had died there, of {cause} |
-| opening.rs:830 | coming through the portal |
-| opening.rs:988 | the herb-woman |
-| opening.rs:991 | apprenticed to {master} |
-| opening.rs:1000 | the carpenter |
+| opening.rs:274 | {name}, who had come through the portal alone and lived |
+| opening.rs:285 | something |
+| opening.rs:293 | where {name} had died, alone, {} |
+| opening.rs:624 | {name} is already back with the others |
+| opening.rs:625 | what became of {name} is already known |
+| opening.rs:637 | no sign of {who} here |
+| opening.rs:648 | {who} was alive, and is coming back |
+| opening.rs:655 | something |
+| opening.rs:659 | {who} had died there, of {cause} |
+| opening.rs:840 | coming through the portal |
+| opening.rs:998 | the herb-woman |
 | opening.rs:1001 | apprenticed to {master} |
-| opening.rs:1010 | the smith |
+| opening.rs:1010 | the carpenter |
 | opening.rs:1011 | apprenticed to {master} |
-| opening.rs:1027 | the quarry |
-| opening.rs:1028 | apprenticed to {master} |
-| opening.rs:1032 | the baker |
-| opening.rs:1033 | apprenticed to {master} |
-| opening.rs:1145 | brought through the portal |
+| opening.rs:1020 | the smith |
+| opening.rs:1021 | apprenticed to {master} |
+| opening.rs:1037 | the quarry |
+| opening.rs:1038 | apprenticed to {master} |
+| opening.rs:1042 | the baker |
+| opening.rs:1043 | apprenticed to {master} |
+| opening.rs:1155 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
