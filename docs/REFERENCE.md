@@ -1594,31 +1594,31 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:61 | to the muscle |
 | body.rs:62 | to the bone |
 | body.rs:63 | deep inside |
-| body.rs:103 | dressed |
-| body.rs:104 | stitched |
-| body.rs:105 | splinted |
-| body.rs:106 | salved |
-| body.rs:200 | a wound gone bad |
-| body.rs:201 | the winter cough |
-| body.rs:202 | a fever |
-| body.rs:203 | the flux |
-| body.rs:204 | the wasting |
-| body.rs:205 | beast fever |
-| body.rs:206 | a poisoning |
-| body.rs:315 | scattered |
-| body.rs:316 | broken up |
-| body.rs:317 | cut to pieces |
-| body.rs:324 | {} of its {} left |
-| body.rs:326 | {}% of its mass |
-| body.rs:328 | {} of {} segments |
-| body.rs:528 | , infected |
-| body.rs:540 | blood {}% |
-| body.rs:547 | {} set crooked |
-| body.rs:548 | {} lost |
-| body.rs:550 | {} replaced by {what} |
-| body.rs:559 | {} scar{} |
-| body.rs:561 | s |
-| body.rs:569 | sound |
+| body.rs:107 | dressed |
+| body.rs:108 | stitched |
+| body.rs:109 | splinted |
+| body.rs:110 | salved |
+| body.rs:204 | a wound gone bad |
+| body.rs:205 | the winter cough |
+| body.rs:206 | a fever |
+| body.rs:207 | the flux |
+| body.rs:208 | the wasting |
+| body.rs:209 | beast fever |
+| body.rs:210 | a poisoning |
+| body.rs:319 | scattered |
+| body.rs:320 | broken up |
+| body.rs:321 | cut to pieces |
+| body.rs:328 | {} of its {} left |
+| body.rs:330 | {}% of its mass |
+| body.rs:332 | {} of {} segments |
+| body.rs:547 | , infected |
+| body.rs:559 | blood {}% |
+| body.rs:566 | {} set crooked |
+| body.rs:567 | {} lost |
+| body.rs:569 | {} replaced by {what} |
+| body.rs:578 | {} scar{} |
+| body.rs:580 | s |
+| body.rs:588 | sound |
 | building.rs:228 | lean-to struck |
 | building.rs:260 | with nothing left to hold it |
 | building.rs:262 | under the weight of the snow |
@@ -3990,15 +3990,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:3008 | vocation |
 | systems/decide.rs:3008 | terms |
 | systems/decide.rs:3008 | recall |
-| systems/decide.rs:4622 | hunger |
-| systems/decide.rs:4627 | thirst |
-| systems/decide.rs:4632 | tiredness |
-| systems/decide.rs:4637 | days of food in store |
-| systems/decide.rs:4643 | exposed to rain |
-| systems/decide.rs:4645 | night near with no bed or roof |
-| systems/decide.rs:4651 | arrival urge |
-| systems/decide.rs:4656 | leisure weight |
-| systems/decide.rs:4665 | nothing |
+| systems/decide.rs:4624 | hunger |
+| systems/decide.rs:4629 | thirst |
+| systems/decide.rs:4634 | tiredness |
+| systems/decide.rs:4639 | days of food in store |
+| systems/decide.rs:4645 | exposed to rain |
+| systems/decide.rs:4647 | night near with no bed or roof |
+| systems/decide.rs:4653 | arrival urge |
+| systems/decide.rs:4658 | leisure weight |
+| systems/decide.rs:4667 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |

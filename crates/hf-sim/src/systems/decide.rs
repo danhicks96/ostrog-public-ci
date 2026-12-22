@@ -3495,7 +3495,9 @@ fn choose(
                         || a.conscience.help_toward(p.id, now) > AMENDS)
                     && p.community.is_some()
                     && p.community == a.community
-                    && p.body.needs_care()
+                    // Bleeding on inside is still worth a visit after the wound has eased
+                    // under the care line (#1660).
+                    && p.body.needs_tending()
                     && p.tended_until < now
                     // Up or down a stair as well as across, where a way leads (#439: the sick
                     // below were never looked for from the ground, and a tending was chosen for
