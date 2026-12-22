@@ -592,6 +592,13 @@
 - Tests (`tests/band_losses.rs`): a host dead of thirst, one whose dead had once been bruised by a settler, and one whose dead bled out of a beast's wound each go home with no grudge and no beaten entry and a line naming the cause; a host cut down by settlers keeps the grudge, the beaten entry and the old line; a mixed toll is credited only when the fights alone are half the band, and says what is on record in either case; a loss with no cause on record is counted and given none; a welcomed band that lost three to fever keeps the grudge at 3 and leaves peaceful, one that lost three in a fight does not; the toll is saved and dropped (five fail with the credit gate and the peaceful rule reverted, five pass on both).
 - Not shown: how often hosts die of thirst in play; a fight that kills by a cause other than a bleed or a rotted wound is entered under that cause; sieges that end by tiring or by a held wall are unchanged.
 
+## 2026-12-22 — Goods under a field order are free to roofs and crafts (#1907, D293)
+
+- Symptom (#1907, seed 3, day 300): three known, reachable, unreserved plank stacks lay under Sow or Uproot orders, and two cloth and two fibre stacks under Sow; five roof orders and the stool, cloth and clothes crafts had no plan. With only the four Sow orders removed all eight had plans; with only the Uproot removed, the five roofs and the stool had.
+- Cause: `planner::locked_by_work`, used by `find_known_item` when an order looks for an input, treated any tile with an order other than a few free kinds as committed, and a field order has no use for the planks, cloth or fibre that lie on its plot.
+- Fix: `Sow` and `Uproot` are free kinds in that lookup, as `TakeUp` already was for clothes. Building orders still lock a tile; reservations, knowledge, reach and station checks are untouched, and the stack's own reservation still keeps two orders from planning for it.
+- Tests (`tests/field_orders_free.rs`): a poultice order finds its roots on a bare tile, under a Sow order and under an Uproot order (the last two fail on the old code); roots under a wall or door order are still locked; a lot another person holds, or nobody knows, is not planned for; two people cannot plan for the same lot (fails on the old code, as its staging has a Sow order on the tile); the Sow order itself is still planned with seed at hand.
+- Not shown: how many orders this frees in play beyond the saved world in the issue.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
