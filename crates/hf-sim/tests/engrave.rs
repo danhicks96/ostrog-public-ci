@@ -68,7 +68,7 @@ fn the_last_smith_carves_the_way_of_smelting() {
         Some(Technique::Smelting),
         "the only old smelter should prefer to carve the craft"
     );
-    let wall = hf_sim::engrave::wall_to_carve(&w, w.communities[0].home, 40)
+    let wall = hf_sim::engrave::wall_to_carve(&w, w.communities[0].id, w.communities[0].home, 40)
         .expect("a bare wall stands to carve");
     hf_sim::engrave::carve(&mut w, i, wall);
     let e = w

@@ -1663,7 +1663,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let carve = crate::project::open_of(w, cid, |k| *k == crate::project::ProjectKind::Carve)
         .is_some_and(|p| p.work.is_none());
     if carve && !has_designation(w, |k| *k == DesignationKind::Engrave) {
-        if let Some(p) = crate::engrave::wall_to_carve(w, home, 40) {
+        if let Some(p) = crate::engrave::wall_to_carve(w, cid, home, 40) {
             let d = make(w, DesignationKind::Engrave, p, 2);
             let id = d.id;
             w.designations.push(d);
