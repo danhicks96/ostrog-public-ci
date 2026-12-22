@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4576 strings (click to open)</summary>
+<details><summary>4578 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4233,8 +4233,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/projects.rs:1250 | to dig a channel to the field |
 | systems/projects.rs:1300 | the walls want stone and no rock face is within reach |
 | systems/projects.rs:1305 | the building wants timber and no tree stands within reach |
-| systems/rescue.rs:127 | climbed down |
-| systems/rescue.rs:128 | there was no other way home |
+| systems/rescue.rs:171 | climbed down |
+| systems/rescue.rs:172 | there was no other way home |
+| systems/rescue.rs:217 | lifted {name} down |
+| systems/rescue.rs:218 | {name} could not climb down alone |
 | systems/rites.rs:77 | nobody of their people was left |
 | systems/rites.rs:81 | nobody came to them in a day |
 | systems/rites.rs:346 | the rain put out the fire |
