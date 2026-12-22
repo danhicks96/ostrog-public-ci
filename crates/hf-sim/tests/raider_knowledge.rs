@@ -194,3 +194,153 @@ fn a_raider_close_by_but_remembered_far_off_is_not_gone_after() {
     w.agents[i].knowledge.note(Known::Agent(r), far, tick, 0);
     assert_eq!(goes_after(&mut w, me), None);
 }
+
+/// The settler remembers the raider at a place eight tiles east of them, behind the wall, and
+/// has set out for it; returns that place. The band's pursuits are stepped on the thirteenth
+/// tick from the staged one (`run(12)` then `step()`), and movement runs later in that tick, so a
+/// raider put in place just before that step is read where it was put.
+fn set_out_for_report(w: &mut World, me: AgentId, r: AgentId) -> TilePos {
+    let i = idx(w, me);
+    let here = w.agents[i].pos;
+    let report = w.grid.surface(here.x + 8, here.y);
+    let tick = w.tick();
+    w.agents[i].knowledge.note(Known::Agent(r), report, tick, 0);
+    assert_eq!(goes_after(w, me), Some(report));
+    report
+}
+
+fn pursuing(w: &World, who: AgentId) -> bool {
+    w.bands
+        .iter()
+        .find(|b| b.id == BAND)
+        .unwrap()
+        .pursuits
+        .iter()
+        .any(|p| p.0 == who)
+}
+
+#[test]
+fn a_pursuit_does_not_reveal_an_unseen_move() {
+    for dy in [5, -5] {
+        let (mut w, me, r) = staged(2903, true, 8, dy);
+        let report = set_out_for_report(&mut w, me, r);
+        w.run(12);
+        let hidden = w.agents[idx(&w, r)].pos;
+        assert!(!hf_sim::mind::perception::can_see(
+            &w.grid,
+            w.agents[idx(&w, me)].pos,
+            hidden
+        ));
+        w.step();
+        let a = &w.agents[idx(&w, me)];
+        assert_eq!(a.knowledge.get(Known::Agent(r)).unwrap().pos, report);
+        assert!(
+            !matches!(a.activity, Activity::Going { to, .. } if to == hidden),
+            "tracked the hidden raider to {hidden}"
+        );
+    }
+}
+
+#[test]
+fn the_walk_to_the_reported_place_is_kept_while_the_raider_stays_hidden() {
+    // Following the report: the settler is still walking to the place they were told of, and
+    // still means to confront whoever is there, not waiting on a raider they cannot see.
+    let (mut w, me, r) = staged(2903, true, 8, 5);
+    let report = set_out_for_report(&mut w, me, r);
+    w.run(12);
+    w.step();
+    assert!(pursuing(&w, me), "gave up the search early");
+    match &w.agents[idx(&w, me)].activity {
+        Activity::Going { to, then } => {
+            assert_eq!(*to, report);
+            assert!(matches!(
+                **then,
+                Activity::Staying {
+                    why: Stay::Confronting,
+                    ..
+                }
+            ));
+        }
+        other => panic!("not walking to the report: {}", other.name()),
+    }
+}
+
+#[test]
+fn a_search_that_finds_nobody_at_the_reported_place_ends() {
+    // The report is a few tiles away in plain view and nobody is there; the raider is behind
+    // the wall. Once the settler has reached the place, the search is over: they do not walk
+    // on to where the raider really is.
+    let (mut w, me, r) = staged(2906, true, 8, 5);
+    let i = idx(&w, me);
+    let here = w.agents[i].pos;
+    let report = w.grid.surface(here.x + 2, here.y);
+    let hidden = w.agents[idx(&w, r)].pos;
+    let tick = w.tick();
+    w.agents[i].knowledge.note(Known::Agent(r), report, tick, 0);
+    assert_eq!(goes_after(&mut w, me), Some(report));
+    for _ in 0..200 {
+        w.step();
+        let a = &w.agents[idx(&w, me)];
+        assert!(
+            !matches!(a.activity, Activity::Going { to, .. } if to == hidden),
+            "went on to the hidden raider at {hidden}"
+        );
+    }
+    assert!(!pursuing(&w, me), "still pursuing after reaching the place");
+}
+
+#[test]
+fn a_pursuit_follows_a_raider_it_can_see_as_it_moves() {
+    // The control: nothing between them, so the raider's move is in plain sight and the settler
+    // goes where they now stand.
+    let (mut w, me, r) = staged(2907, false, 8, 0);
+    let there = w.agents[idx(&w, r)].pos;
+    assert_eq!(goes_after(&mut w, me), Some(there));
+    w.run(12);
+    let ri = idx(&w, r);
+    let here = w.agents[idx(&w, me)].pos;
+    let moved = w.grid.surface(here.x + 8, here.y + 4);
+    w.agents[ri].pos = moved;
+    w.agents[ri].from = moved;
+    assert!(hf_sim::mind::perception::can_see(&w.grid, here, moved));
+    w.step();
+    match &w.agents[idx(&w, me)].activity {
+        Activity::Going { to, .. } => assert_eq!(*to, moved),
+        other => panic!("not following the raider: {}", other.name()),
+    }
+}
+
+#[test]
+fn a_pursuit_that_gets_sight_of_the_raider_again_goes_for_them() {
+    // Reacquired sight is a cue: hidden at first, then in view on the settler's side of the
+    // wall, and the settler goes for the tile they now see them on.
+    let (mut w, me, r) = staged(2903, true, 8, 5);
+    set_out_for_report(&mut w, me, r);
+    w.run(12);
+    let here = w.agents[idx(&w, me)].pos;
+    let seen_at = w.grid.surface(here.x - 3, here.y);
+    let ri = idx(&w, r);
+    w.agents[ri].pos = seen_at;
+    w.agents[ri].from = seen_at;
+    assert!(hf_sim::mind::perception::can_see(&w.grid, here, seen_at));
+    w.step();
+    match &w.agents[idx(&w, me)].activity {
+        Activity::Going { to, .. } => assert_eq!(*to, seen_at),
+        other => panic!("not going for the raider: {}", other.name()),
+    }
+}
+
+#[test]
+fn a_raider_beside_the_settler_is_met_at_contact() {
+    // Adjacent contact is unchanged: the pursuit comes to a head there, as it always did.
+    let (mut w, me, r) = staged(2908, false, 8, 0);
+    assert!(goes_after(&mut w, me).is_some());
+    w.run(12);
+    let i = idx(&w, me);
+    let ri = idx(&w, r);
+    let beside = w.agents[i].pos.offset(1, 0, 0);
+    w.agents[ri].pos = beside;
+    w.agents[ri].from = beside;
+    w.step();
+    assert!(!pursuing(&w, me), "the pursuit was not resolved at contact");
+}

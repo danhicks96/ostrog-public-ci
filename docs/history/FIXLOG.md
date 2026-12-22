@@ -283,6 +283,13 @@
   `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
   `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
   pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-22 — A pursuit follows only what the settler knows of the raider (#1866, D269)
+
+- Symptom (#1866, staged at seed 2903, the moving-raider fixture of #1817): a settler who knows a raider at (32,30,2) set out there, as chosen. Thirteen ticks later, with the raider hidden behind an opaque wall at (32,35,2) in one run and (32,25,2) in another, the settler was walking to the raider's real tile in each, while their knowledge still said (32,30,2).
+- Cause: the choice registers the raider's id as a pursuit, and the band step then read that raider's live position every time it ran and sent the settler to it, replacing the walk (and its follow-up of confronting) whatever the settler could see.
+- Fix: in `resolve_pursuits` a settler who can see the raider goes to where they stand now; one who cannot goes on to the place they last had for them (the walk they set out on is left alone while it is toward it), and a settler who has reached that place with nobody in view ends the search. Contact within one tile is resolved as before, and the rest before going after the band again is unchanged.
+- Tests (`tests/raider_knowledge.rs`): `a_pursuit_does_not_reveal_an_unseen_move` (both hidden arms, the test from the issue), `the_walk_to_the_reported_place_is_kept_while_the_raider_stays_hidden` and `a_search_that_finds_nobody_at_the_reported_place_ends` fail on the old code and pass now; `a_pursuit_follows_a_raider_it_can_see_as_it_moves`, `a_pursuit_that_gets_sight_of_the_raider_again_goes_for_them` and `a_raider_beside_the_settler_is_met_at_contact` pass on both, with the five earlier cases.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
