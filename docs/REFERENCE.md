@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4576 strings (click to open)</summary>
+<details><summary>4578 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1993,8 +1993,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | engine.rs:29 | whimsical |
 | engine.rs:29 | mirre |
 | engine.rs:31 | no deity {other:?}: choose Aun (steady), Hask (relentless) or Mirre (whimsical) |
-| engrave.rs:240 | the way of {}, as {} did it |
-| engrave.rs:277 | Carved by {} in {when}: {} |
+| engrave.rs:248 | the way of {}, as {} did it |
+| engrave.rs:285 | Carved by {} in {when}: {} |
 | expedition.rs:170 | Greywater |
 | expedition.rs:171 | Tollmoor |
 | expedition.rs:172 | Hollin's Rest |
@@ -4233,8 +4233,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/projects.rs:1250 | to dig a channel to the field |
 | systems/projects.rs:1300 | the walls want stone and no rock face is within reach |
 | systems/projects.rs:1305 | the building wants timber and no tree stands within reach |
-| systems/rescue.rs:127 | climbed down |
-| systems/rescue.rs:128 | there was no other way home |
+| systems/rescue.rs:171 | climbed down |
+| systems/rescue.rs:172 | there was no other way home |
+| systems/rescue.rs:217 | lifted {name} down |
+| systems/rescue.rs:218 | {name} could not climb down alone |
 | systems/rites.rs:77 | nobody of their people was left |
 | systems/rites.rs:81 | nobody came to them in a day |
 | systems/rites.rs:346 | the rain put out the fire |
@@ -4245,25 +4247,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:373 | {} stood with them |
 | systems/rites.rs:375 | plain |
 | systems/rites.rs:377 | plain |
-| systems/settlement.rs:649 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:672 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:794 | added to |
-| systems/settlement.rs:806 | marked out |
-| systems/settlement.rs:1848 | gave up on the {} |
-| systems/settlement.rs:1851 | found no place for it on their own ground |
-| systems/settlement.rs:2519 | upper room for {} |
-| systems/settlement.rs:2905 | walls up |
-| systems/settlement.rs:2906 | mended |
-| systems/settlement.rs:2907 | roofed |
-| systems/settlement.rs:2922 | roofed |
-| systems/settlement.rs:2945 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3245 | east |
-| systems/settlement.rs:3246 | west |
-| systems/settlement.rs:3247 | south |
-| systems/settlement.rs:3248 | north |
-| systems/settlement.rs:4693 | a need for another room |
-| systems/settlement.rs:4695 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4762 | We {label}, as our first house was built. |
+| systems/settlement.rs:668 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:691 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:813 | added to |
+| systems/settlement.rs:825 | marked out |
+| systems/settlement.rs:1867 | gave up on the {} |
+| systems/settlement.rs:1870 | found no place for it on their own ground |
+| systems/settlement.rs:2538 | upper room for {} |
+| systems/settlement.rs:2924 | walls up |
+| systems/settlement.rs:2925 | mended |
+| systems/settlement.rs:2926 | roofed |
+| systems/settlement.rs:2941 | roofed |
+| systems/settlement.rs:2964 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3264 | east |
+| systems/settlement.rs:3265 | west |
+| systems/settlement.rs:3266 | south |
+| systems/settlement.rs:3267 | north |
+| systems/settlement.rs:4712 | a need for another room |
+| systems/settlement.rs:4714 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4781 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

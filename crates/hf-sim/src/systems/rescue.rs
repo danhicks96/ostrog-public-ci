@@ -59,7 +59,17 @@ pub fn step(w: &mut World) {
         }
     }
     for (i, at, cid, home, home_reachable) in cut_off {
-        if climb_down(w, i, at, home) || !home_reachable || !crate::underground::below(w, at) {
+        // A sleeper waits to wake rather than lose their sleep to a climb nobody saw (#1720);
+        // someone who cannot climb is lifted down by one who can; the way down is dug below
+        // ground whoever it is for.
+        let down = if asleep(&w.agents[i]) {
+            false
+        } else if can_climb(&w.agents[i], w.meta.tick) {
+            climb_down(w, i, at, home)
+        } else {
+            lift_down(w, i, at, cid, home)
+        };
+        if down || !home_reachable || !crate::underground::below(w, at) {
             continue;
         }
         let Some((x, y, top)) = shaft_column(w, at, home) else {
@@ -81,13 +91,38 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// #447: someone a storey above ground that leads home, with no way down, climbs down to it:
-/// a bank or a wall's height is let down from by the hands, unhurt. Returns whether they did.
-fn climb_down(w: &mut World, i: usize, at: TilePos, home: TilePos) -> bool {
-    let Some(nav) = w.nav.as_ref() else {
-        return false;
-    };
-    let to = [
+/// Asleep, or with their sleep still to run.
+fn asleep(a: &crate::agents::Agent) -> bool {
+    matches!(a.activity, crate::mind::Activity::Sleeping { .. })
+}
+
+/// What a body can do for the climb or the lift: not a small child, with legs and hands that
+/// still work (`Body::capacities`, at least half of what they were).
+const ABLE: f32 = 0.5;
+
+fn can_climb(a: &crate::agents::Agent, now: u64) -> bool {
+    let c = a.body.capacities();
+    a.past_infancy(now) && c.moving >= ABLE && c.manipulation >= ABLE
+}
+
+/// Someone to lift another down: awake, grown or a child past the small years, able to climb
+/// themselves, of the same community and free to act.
+fn can_lift(a: &crate::agents::Agent, now: u64) -> bool {
+    a.alive
+        && a.species == Species::Person
+        && !a.leaving
+        && a.band.is_none()
+        && a.held.is_none()
+        && !asleep(a)
+        && a.old_enough_for(crate::agents::Childhood::Older, now)
+        && can_climb(a, now)
+}
+
+/// The open ground a storey down beside `at` that leads home, with open air over it at their
+/// own level so the way down is clear.
+fn landing(w: &World, at: TilePos, home: TilePos) -> Option<TilePos> {
+    let nav = w.nav.as_ref()?;
+    [
         (0, 1),
         (1, 0),
         (0, -1),
@@ -100,16 +135,15 @@ fn climb_down(w: &mut World, i: usize, at: TilePos, home: TilePos) -> bool {
     .iter()
     .map(|(dx, dy)| at.offset(*dx, *dy, -1))
     .find(|q| {
-        // Open air over it at their own level, so the way down is clear.
         !w.grid.get(q.offset(0, 0, 1)).is_solid()
             && w.grid.walkable(*q)
             && !w.grid.over_head(*q)
             && nav.reach(*q, home)
-    });
-    let Some(to) = to else {
-        return false;
-    };
-    let tick = w.meta.tick;
+    })
+}
+
+/// Set `i` down on `to`.
+fn set_down(w: &mut World, i: usize, to: TilePos) {
     let a = &mut w.agents[i];
     a.pos = to;
     a.from = to;
@@ -117,7 +151,17 @@ fn climb_down(w: &mut World, i: usize, at: TilePos, home: TilePos) -> bool {
     a.move_total = 0;
     a.move_ticks = 0;
     a.activity = crate::mind::Activity::Idle;
-    let id = a.id;
+}
+
+/// #447: someone a storey above ground that leads home, with no way down, climbs down to it:
+/// a bank or a wall's height is let down from by the hands, unhurt. Returns whether they did.
+fn climb_down(w: &mut World, i: usize, at: TilePos, home: TilePos) -> bool {
+    let Some(to) = landing(w, at, home) else {
+        return false;
+    };
+    let tick = w.meta.tick;
+    set_down(w, i, to);
+    let id = w.agents[i].id;
     w.events.push(
         tick,
         Some(to),
@@ -126,6 +170,52 @@ fn climb_down(w: &mut World, i: usize, at: TilePos, home: TilePos) -> bool {
             agent: id,
             what: "climbed down".into(),
             because: "there was no other way home".into(),
+        },
+    );
+    true
+}
+
+/// #1720: someone who cannot climb down (a small child, one whose legs or hands are gone) is
+/// lifted down to the same ground by another of their community who can reach it from where they
+/// stand. The choice on record is the one who lifted them. Returns whether they were; with nobody
+/// to lift them they wait where they are.
+fn lift_down(
+    w: &mut World,
+    i: usize,
+    at: TilePos,
+    cid: crate::ids::CommunityId,
+    home: TilePos,
+) -> bool {
+    let Some(to) = landing(w, at, home) else {
+        return false;
+    };
+    let tick = w.meta.tick;
+    let by = {
+        let Some(nav) = w.nav.as_ref() else {
+            return false;
+        };
+        w.agents
+            .iter()
+            .enumerate()
+            .filter(|(j, o)| {
+                *j != i && o.community == Some(cid) && can_lift(o, tick) && nav.reach(o.pos, to)
+            })
+            .min_by_key(|(_, o)| (o.pos.dist(to), o.id))
+            .map(|(_, o)| o.id)
+    };
+    let Some(by) = by else {
+        return false;
+    };
+    set_down(w, i, to);
+    let name = w.agents[i].name.clone();
+    w.events.push(
+        tick,
+        Some(to),
+        crate::events::Severity::Notable,
+        crate::events::EventKind::Chose {
+            agent: by,
+            what: format!("lifted {name} down"),
+            because: format!("{name} could not climb down alone"),
         },
     );
     true

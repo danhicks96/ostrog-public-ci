@@ -354,6 +354,78 @@
   waiting for the kin and being brought when they are back, the sixty-day limit, the heir who is away
   and the partner who is away fail on the old code and pass now; kin at home, one at home and one
   away, no kin, and the child at home taking it up pass on both.
+## 2026-12-22 — A sow order on a plot that has grown over gives way to clearing (#1861, D263)
+- Symptom (#1861, seeds 1, 3 and 7): a field tile was posted a Sow order, and while it waited a
+  thistle sprouted on it. At the next planning pass, and the ones after, the order was still there
+  with no failures against it, the planner could not plan it, and nothing was posted to clear the
+  plot; with the Sow removed by hand the same pass posted an Uproot a worker could take.
+- Cause: the hourly cleanup kept the Sow (it had not failed), the field pass skips any tile that
+  already has an order before it looks at what grows there, and the Sow planner turns a living plant
+  away before it looks for seed.
+- Fix: the cleanup drops a Sow whose tile has a living plant on it, unless a worker holds the order or
+  the plot, so the same pass's field pass posts the ordinary clearing job. Bare ground keeps its
+  Sow; ground grown over first never gets one.
+- Tests (`tests/sow_grown_over.rs`): `a_thistle_that_sprouts_under_a_waiting_sow_is_cleared_not_waited_on`
+  and `whatever_grows_there_the_plot_is_cleared_for_what_it_is` fail on the old code and pass now; the
+  bare-ground, held-order and plant-first controls pass on both.
+## 2026-12-22 — A ledge escape is recorded as a climb only for someone able to make it (#1720, D264)
+
+- Symptom (#1720, staged at seed 7419): with a cut-off person on a one-storey ledge and a clear
+  landing beside it, an awake adult, a sleeping adult, a newborn and an adult with all four limbs
+  lost were all moved down and credited with "climbed down"; the sleeper's sleep was reset to idle.
+  Someone already home was untouched.
+- Cause: `rescue::climb_down` checked the geometry of the landing and moved whoever was cut off,
+  without asking whether they were awake or able to climb.
+- Fix: a sleeper is left alone until they wake. Someone who cannot climb (an infant, or legs or hands
+  whose capacity is under half) is lifted down to the same landing by another of their community who
+  is awake, past the small years, able to climb and able to reach the landing, nearest first; the
+  event is that person's ("lifted NAME down"). With nobody to lift them they wait and nothing is
+  recorded.
+- Tests (`tests/ledge_climb.rs`): `a_sleeper_waits_for_the_morning_and_keeps_their_sleep`,
+  `an_infant_is_lifted_down_by_one_who_can_and_that_is_whose_choice_it_is`,
+  `an_adult_with_neither_legs_nor_hands_is_lifted_down_too`,
+  `with_nobody_able_to_lift_them_they_wait_and_no_choice_is_made_up` and
+  `a_stranded_party_with_an_infant_climbs_down_and_the_infant_is_lifted_after` fail on the old code
+  and pass now; `an_awake_able_adult_still_climbs_down_and_it_is_their_choice` and
+  `someone_already_able_to_reach_home_is_untouched` pass on both. `tests/rescue.rs` is unchanged
+  and passes.
+## 2026-12-22 — A settlement carves its history into its own house walls (#1774, D265)
+
+- Symptom (#1774, staged at seed 61218): a settlement with no eligible roofed wall of its own had its
+  real project and planner post an engraving on the neighbouring settlement's house, and the
+  completion step put the first settlement's event on that wall; with both settlements holding an
+  eligible house, the nearer neighbour's wall still won.
+- Cause: `engrave::wall_to_carve` flattened the house sites of every community and ranked the walls by
+  distance alone, without keeping whose house each was.
+- Fix: the selector takes the carving community and looks at its own house sites and those of a
+  community left empty (a ruin, as before); a living neighbour's walls are never substituted. The
+  proposal gate in `systems::projects` and the order in `systems::settlement` pass the community.
+- Tests (`tests/engrave_own_walls.rs`):
+  `with_no_wall_of_their_own_a_settlement_does_not_borrow_a_neighbours`,
+  `a_nearer_neighbours_wall_does_not_win_over_their_own` and
+  `a_carving_is_not_proposed_on_the_strength_of_a_neighbours_wall` fail on the old code and pass now;
+  `the_neighbour_carves_its_own_wall_all_the_same`, `a_ruin_is_still_a_wall_to_carve`,
+  `nobody_has_a_wall_to_carve_when_none_stands` and `a_carving_is_proposed_when_their_own_wall_stands`
+  pass on both. The three existing calls to `wall_to_carve` (`tests/engrave.rs`,
+  `tests/masterworks.rs`) pass the community as the new argument; nothing they assert changed.
+## 2026-12-22 — Foul water needs open space between the source and the water (#1724, D267)
+
+- Symptom (#1724, staged at seed 2852): a rotten-food source on a pond's shore fouled three water
+  tiles; the same source one level below, sealed on all sides by granite, fouled the identical three
+  for the identical time; two levels below, fresh food and no source fouled none. A source beside or
+  in a cave pool fouled no water.
+- Cause: `foul` took the top water of each neighbouring surface column and tested only the height
+  difference, never whether the source and the water shared open space; `top_water` starts at the
+  surface, so water under dry ground was never found.
+- Fix: the water is found at the source's own level or one either side of it (the surface of its
+  stack), and rock or a wall at the source's level in that column bars it. Seepage through ground is
+  not modelled. The shore, flush or a bank a level up, fouls as before.
+- Tests (`tests/foul_barrier.rs`): `food_sealed_in_granite_below_the_pond_fouls_none_of_it` and
+  `food_rotting_beside_a_cave_pool_fouls_it` fail on the old code and pass now;
+  `food_rotting_on_the_shore_fouls_the_water_beside_it`,
+  `food_on_a_bank_a_level_above_the_water_fouls_it_too`,
+  `food_two_levels_below_or_still_fresh_fouls_nothing`, `food_two_tiles_from_a_cave_pool_fouls_none_of_it`
+  and `food_below_a_cave_pools_floor_does_not_foul_it` pass on both.
 ## 2026-12-22 — The planner reaches for what the settlement's people can walk to, not its marker tile (#1857, D271)
 
 - Symptom (#1857, as the issue reports): with only the settlement's coordinate made solid, and the same members standing on open ground beside it, the irrigation cut found no route (20 tiles with a walkable marker), no tree was a felling candidate, a hungry settlement with three kept goats posted no cull, and no house or flat site was proposed, although a member could reach all of them.
