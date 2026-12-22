@@ -546,3 +546,18 @@ fn game_a_hunter_can_reach_counts_beside_game_it_cannot() {
         "8 in reach is short of the wolf's gate: {came:?}"
     );
 }
+
+#[test]
+fn with_no_game_at_all_no_hunters_come_over_two_months() {
+    // #1755: the no-prey control beside the open, walled and underground arms above.
+    let mut w = meadow(48620);
+    w.ensure_nav();
+    assert_eq!(hf_sim::ecology::reachable_game(&w), 0);
+    let (came, ..) = arrivals(&mut w, 60);
+    assert!(
+        !came
+            .iter()
+            .any(|s| matches!(s, Species::Wolf | Species::Fox)),
+        "no game, no hunters: {came:?}"
+    );
+}

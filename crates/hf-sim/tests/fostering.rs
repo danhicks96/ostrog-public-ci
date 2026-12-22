@@ -303,3 +303,70 @@ fn an_aunt_in_need_of_care_herself_is_passed_over_for_a_well_neighbour() {
     let (w, ix) = kin_world();
     assert_eq!(placed_when_the_aunt_is("ill"), Some(w.agents[ix[5]].id));
 }
+
+/// #1756: the one aunt is the child's only adult (the neighbour and the rest are gone). Returns
+/// who, if anyone, placed the child on each of `mornings` mornings; `recovers_after` mornings
+/// of illness, the aunt is well again (None: never).
+fn only_the_aunt(state: &str, mornings: u64, recovers_after: Option<u64>) -> Vec<Option<bool>> {
+    let (mut w, ix) = kin_world();
+    let (child, aunt) = (ix[0], ix[2]);
+    let g = w.agents[ix[6]].id;
+    w.agents[aunt].mother = Some(g);
+    for k in [ix[3], ix[4], ix[5]] {
+        w.agents[k].alive = false;
+    }
+    let (at, t, aid) = (w.agents[child].pos, w.meta.tick, w.agents[aunt].id);
+    w.agents[aunt].pos = TilePos::new(at.x + 8, at.y, at.z);
+    match state {
+        "sealed" => {
+            let a = w.agents[aunt].pos;
+            for dy in -1..=1i32 {
+                for dx in -1..=1i32 {
+                    if (dx, dy) != (0, 0) {
+                        w.grid.set(
+                            TilePos::new(a.x + dx, a.y + dy, a.z),
+                            Tile::solid(Material::GRANITE),
+                        );
+                    }
+                }
+            }
+            w.rebuild_caches();
+        }
+        "ill" => {
+            w.agents[aunt].body.illness = Some(hf_sim::body::Illness {
+                severity: 0.9,
+                since: t,
+                kind: Default::default(),
+                treated: None,
+            });
+            assert!(w.agents[aunt].body.needs_care());
+        }
+        other => panic!("{other}"),
+    }
+    w.ensure_nav();
+    (1..=mornings)
+        .map(|m| {
+            if recovers_after == Some(m - 1) {
+                w.agents[aunt].body.illness = None;
+                assert!(!w.agents[aunt].body.needs_care());
+            }
+            fostered_after(&mut w, child, m).map(|f| f.0 == aid)
+        })
+        .collect()
+}
+
+#[test]
+fn a_child_with_only_an_ill_aunt_is_placed_with_her_the_morning_she_is_well() {
+    // Temporary: nobody takes the child in while the aunt is laid up, and the daily step
+    // tries again until she is up.
+    assert_eq!(
+        only_the_aunt("ill", 6, Some(3)),
+        vec![None, None, None, Some(true), Some(true), Some(true)]
+    );
+}
+
+#[test]
+fn a_child_with_only_a_walled_in_aunt_is_never_placed_with_her() {
+    // Permanent: no morning brings a way to her.
+    assert_eq!(only_the_aunt("sealed", 6, None), vec![None; 6]);
+}
