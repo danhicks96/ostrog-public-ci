@@ -219,23 +219,6 @@
   `moving_an_unseen_raider_does_not_move_the_settlers_target` and
   `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
   the in-sight and remembered-where-it-stood cases pass on both.
-## 2026-12-21 — An echo at the stone is seen only by someone who can see it (#1832, D258)
-
-- Symptom (#1832, staged at seed 7413): at the dusk the echo stands, a settler sealed in solid granite
-  or with both eyes gone was credited with seeing it (the thought of a death seen, the dead one's fate
-  marked known), and when such a settler was listed before a sighted bystander two tiles from the
-  stone, the credit went to them and the echo was spent. A sighted settler in the open, one behind
-  a doorway, and one with a single eye all saw it as they should; nobody asleep or beyond twelve tiles did.
-- Cause: `thin::echo` took the first settler who was awake, on the level and within twelve tiles, with
-  no question of whether they could see the stone.
-- Fix: the settler must also have eyes that work (a people that sees, with at least one eye left) and
-  a clear line to the stone; the next listed settler who does is credited. The echo's chance, its gap,
-  whose echo it is and what is learned from it are unchanged.
-- Tests (`tests/thin_echo_witness.rs`): `someone_sealed_behind_stone_is_not_credited_and_the_echo_is_kept`,
-  `someone_with_no_eyes_is_not_credited_in_the_open`,
-  `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
-  `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
-  pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
 ## 2026-12-21 — A settler goes after a beast that has hurt people only where they have seen it (#1818, D255)
 
 - Symptom (#1818, staged at seeds 2911-2915): a settler who holds that force settles things, with a
@@ -254,6 +237,38 @@
   `a_beast_that_moved_after_it_was_seen_is_looked_for_where_it_was_seen` and
   `a_sighting_from_long_ago_no_longer_sends_anyone_after_the_beast` fail on the old code and pass now;
   the in-sight and no-hurts cases pass on both.
+## 2026-12-21 — The bereaved go to a grave only where they know it is (#1819, D256)
+
+- Symptom (#1819, staged at seeds 2921-2925): a widow, fed and rested and holding a recent loss, was
+  offered "stand at their grave" at the grave's exact tile when it lay eight tiles off behind a wall
+  and she had seen no marker and been told of none. A grave in sight, one whose marker she had
+  noticed before, and a grave with a visit already made that day behaved as they should; with no
+  grave nothing was offered.
+- Cause: the visit option in `decide.rs` joined the person's losses to the world's list of graves and
+  took the grave's coordinates, with no question of whether the person knew the grave.
+- Fix: a grave is offered only if its tile is in sight from where they stand, or they hold the grave
+  marker in their knowledge (noticed, or told of). Grief, the once-a-day cooldown, the leisure gates
+  and the weight are unchanged; a body mourned away from home is untouched, as it has no grave.
+- Tests (`tests/grave_knowledge.rs`): `knowing_of_a_death_does_not_reveal_a_grave_out_of_sight` fails
+  on the old code and passes now; the in-sight, noticed-marker, no-grave and cooldown cases pass on
+  both.
+## 2026-12-21 — An echo at the stone is seen only by someone who can see it (#1832, D258)
+
+- Symptom (#1832, staged at seed 7413): at the dusk the echo stands, a settler sealed in solid granite
+  or with both eyes gone was credited with seeing it (the thought of a death seen, the dead one's fate
+  marked known), and when such a settler was listed before a sighted bystander two tiles from the
+  stone, the credit went to them and the echo was spent. A sighted settler in the open, one behind
+  a doorway, and one with a single eye all saw it as they should; nobody asleep or beyond twelve tiles did.
+- Cause: `thin::echo` took the first settler who was awake, on the level and within twelve tiles, with
+  no question of whether they could see the stone.
+- Fix: the settler must also have eyes that work (a people that sees, with at least one eye left) and
+  a clear line to the stone; the next listed settler who does is credited. The echo's chance, its gap,
+  whose echo it is and what is learned from it are unchanged.
+- Tests (`tests/thin_echo_witness.rs`): `someone_sealed_behind_stone_is_not_credited_and_the_echo_is_kept`,
+  `someone_with_no_eyes_is_not_credited_in_the_open`,
+  `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
+  `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
+  pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
