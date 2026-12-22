@@ -252,6 +252,20 @@
 - Tests (`tests/grave_knowledge.rs`): `knowing_of_a_death_does_not_reveal_a_grave_out_of_sight` fails
   on the old code and passes now; the in-sight, noticed-marker, no-grave and cooldown cases pass on
   both.
+## 2026-12-21 — A resident sweeps a room only for dirt they can see (#1820, D257)
+
+- Symptom (#1820, staged at seeds 2931-2934): an orderly resident with a house of their community
+  twelve tiles off behind a wall, its floor at 0.7 of dirt that they could not see, was offered
+  "sweep the floor of the house"; at 0.0 and 0.3 of hidden dirt it was not, at 0.9 it was, so the
+  offer followed the hidden total. The room in plain view at 0.7 was offered, and at 0.2 not.
+- Cause: the personal sweep option in `decide.rs` summed the world's floor-dirt map over each house
+  plan's floor with no question of whether the resident could see any of it.
+- Fix: only the dirt on floor tiles in sight from where they stand counts toward the sweeping
+  threshold. A sweeping order posted for a room, the weight of the chore, the thirty-tile reach and
+  the dirt itself are unchanged.
+- Tests (`tests/sweep_knowledge.rs`): `dirt_in_a_room_they_cannot_see_into_offers_nothing` and
+  `a_rise_in_the_hidden_dirt_changes_nothing_for_them` fail on the old code and pass now; the
+  in-view dirty and in-view clean cases pass on both, as does `chores::a_dirty_floor_is_swept`.
 ## 2026-12-21 — An echo at the stone is seen only by someone who can see it (#1832, D258)
 
 - Symptom (#1832, staged at seed 7413): at the dusk the echo stands, a settler sealed in solid granite
@@ -269,20 +283,6 @@
   `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
   `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
   pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
-## 2026-12-21 — A resident sweeps a room only for dirt they can see (#1820, D257)
-
-- Symptom (#1820, staged at seeds 2931-2934): an orderly resident with a house of their community
-  twelve tiles off behind a wall, its floor at 0.7 of dirt that they could not see, was offered
-  "sweep the floor of the house"; at 0.0 and 0.3 of hidden dirt it was not, at 0.9 it was, so the
-  offer followed the hidden total. The room in plain view at 0.7 was offered, and at 0.2 not.
-- Cause: the personal sweep option in `decide.rs` summed the world's floor-dirt map over each house
-  plan's floor with no question of whether the resident could see any of it.
-- Fix: only the dirt on floor tiles in sight from where they stand counts toward the sweeping
-  threshold. A sweeping order posted for a room, the weight of the chore, the thirty-tile reach and
-  the dirt itself are unchanged.
-- Tests (`tests/sweep_knowledge.rs`): `dirt_in_a_room_they_cannot_see_into_offers_nothing` and
-  `a_rise_in_the_hidden_dirt_changes_nothing_for_them` fail on the old code and pass now; the
-  in-view dirty and in-view clean cases pass on both, as does `chores::a_dirty_floor_is_swept`.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
