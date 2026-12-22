@@ -456,6 +456,14 @@
 - Cause: the choice registers the raider's id as a pursuit, and the band step then read that raider's live position every time it ran and sent the settler to it, replacing the walk (and its follow-up of confronting) whatever the settler could see.
 - Fix: in `resolve_pursuits` a settler who can see the raider goes to where they stand now; one who cannot goes on to the place they last had for them (the walk they set out on is left alone while it is toward it), and a settler who has reached that place with nobody in view ends the search. Contact within one tile is resolved as before, and the rest before going after the band again is unchanged.
 - Tests (`tests/raider_knowledge.rs`): `a_pursuit_does_not_reveal_an_unseen_move` (both hidden arms, the test from the issue), `the_walk_to_the_reported_place_is_kept_while_the_raider_stays_hidden` and `a_search_that_finds_nobody_at_the_reported_place_ends` fail on the old code and pass now; `a_pursuit_follows_a_raider_it_can_see_as_it_moves`, `a_pursuit_that_gets_sight_of_the_raider_again_goes_for_them` and `a_raider_beside_the_settler_is_met_at_contact` pass on both, with the five earlier cases.
+## 2026-12-22 — A hearth under water warms no room (#1680, D273)
+
+- Symptom (#1680, staged seed 5604): in a closed, roofed room, a hearth with water over its tile is rejected by the hearth check and the lamp on the same tile is out after four hours submerged, yet a dry tile two tiles away still reads the "hearth" warmth bucket. The unlit control reports "roofed, no hearth", and fuel expiry removes heat as it should.
+- Cause: `Rooms::new` took its heat sources from the stored lit flag and the finished mark alone, while the cook and the fuel pass ask `Structure::hearth_status` (not under water, finished, lit). The exposed arm for someone in the open reads the same set.
+- Fix: `Rooms::new` counts a hearth only when `hearth_status` is `Ok`. The stored flag is untouched (a hearth whose water goes is warm again with no new lighting, as #1340 left it), and light, cooking and fuel are unchanged.
+- Tests (`tests/hearth_heat.rs`): `a_hearth_under_water_warms_no_room`, `the_same_hearth_warms_again_when_the_water_goes` and `a_hearth_in_the_open_warms_a_passer_by_unless_it_is_under_water` fail on the old code and pass now; `a_lit_dry_hearth_warms_the_roofed_room` and `an_unlit_hearth_and_an_unfinished_one_warm_no_room` pass on both.
+- Not shown: putting a flooded hearth out for good or taking its fuel (a separate rule, as the issue says), other fires, or how often a hearth floods in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
