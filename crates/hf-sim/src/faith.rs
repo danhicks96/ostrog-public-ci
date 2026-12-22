@@ -59,6 +59,10 @@ pub struct Faith {
     /// Those who hold the signs apart from their keeper (heresy.rs).
     #[serde(default)]
     pub factions: Vec<crate::heresy::Faction>,
+    /// The home each community had when last its relics were seen to (relics.rs, #1675): its
+    /// relics are taken along only once this is no longer its home.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relic_homes: Vec<(CommunityId, crate::ids::TilePos)>,
 }
 
 impl Faith {
