@@ -620,6 +620,13 @@
 - Fix: `Sow` and `Uproot` are free kinds in that lookup, as `TakeUp` already was for clothes. Building orders still lock a tile; reservations, knowledge, reach and station checks are untouched, and the stack's own reservation still keeps two orders from planning for it.
 - Tests (`tests/field_orders_free.rs`): a poultice order finds its roots on a bare tile, under a Sow order and under an Uproot order (the last two fail on the old code); roots under a wall or door order are still locked; a lot another person holds, or nobody knows, is not planned for; two people cannot plan for the same lot (fails on the old code, as its staging has a Sow order on the tile); the Sow order itself is still planned with seed at hand.
 - Not shown: how many orders this frees in play beyond the saved world in the issue.
+## 2026-12-22 — A report keeps the vagueness it was told with (#1905, D294)
+
+- Symptom (#1905, seed 2984): a child six tiles away behind an opaque wall, one told account at the category Sickness, the teller beside the listener; with the hidden cause fever the memorial mood said "who died of fever", with a festering wound it named the wound, though the held account and the words heard were identical; the health system's own fever death leaked the same way.
+- Cause: `moods::causes` took the death log's own cause for the text whenever the held account's category matched it, whoever the account came from.
+- Fix: the exact cause is named only when the account was seen (`How::Saw`); told and grave-read accounts give the generic "who died here", as a mismatched one already did.
+- Tests (`tests/memorial_mood_cause.rs`): the one assertion that blessed the leak (told Sickness named fever) now expects "who died here", as the issue says; two identical told accounts give identical text whether the hidden cause was fever or a festering wound, and a told report in each coarse category (sickness, hunger, thirst, cold, wounds, beast, age) and a grave read give it too (those four fail on the old code); a death seen from two tiles still names fever or the wound.
+- Not shown: how often a told account is all a person has in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

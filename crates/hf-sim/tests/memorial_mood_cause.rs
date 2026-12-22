@@ -139,7 +139,8 @@ fn a_child_who_died_out_of_sight_and_unreported_gives_no_remembrance() {
 
 #[test]
 fn a_death_reported_to_them_is_named_only_as_they_were_told() {
-    // Told the true cause: named exactly. Told a darker version: no cause is named.
+    // Told that it was a sickness, whatever it was: no cause is named, as the report named
+    // none (#1905). Told a darker version: no cause is named either.
     let mut w = village(2984);
     let c = child_of_artisan(&mut w);
     let name = w.agents.iter().find(|a| a.id == c).unwrap().name.clone();
@@ -149,8 +150,8 @@ fn a_death_reported_to_them_is_named_only_as_they_were_told() {
     w.agents[a].accounts.push(acc);
     assert_eq!(
         mood(&mut w).as_deref(),
-        Some(format!("remembering {name}, who died of fever").as_str()),
-        "told the cause as it was"
+        Some(format!("remembering {name}, who died here").as_str()),
+        "told only that it was a sickness"
     );
     let mut w = village(2984);
     let c = child_of_artisan(&mut w);
@@ -209,4 +210,77 @@ fn no_death_and_an_old_death_give_no_mood() {
     dies(&mut w, c, 2, "fever");
     w.meta.tick += 41 * TICKS_PER_DAY;
     assert_eq!(mood(&mut w), None);
+}
+
+// ---- #1905: a report keeps the vagueness it was told with ----
+
+/// The mood of an artisan who was told, at the category `said`, of the death of their child of
+/// `cause`; the child's name comes with it.
+fn told_mood(cause: &str, said: Said, how: How) -> (String, String) {
+    let mut w = village(2984);
+    let c = child_of_artisan(&mut w);
+    let name = w.agents.iter().find(|a| a.id == c).unwrap().name.clone();
+    let death = dies(&mut w, c, 27, cause);
+    let a = artisan(&w);
+    let mut acc = told(&w, death, c, said);
+    acc.how = how;
+    w.agents[a].accounts.push(acc);
+    (mood(&mut w).expect("a death they were told of"), name)
+}
+
+#[test]
+fn generic_news_cannot_reveal_the_hidden_diagnosis() {
+    let (fever, name) = told_mood("fever", Said::Sickness, How::Told);
+    let (wound, other) = told_mood("a festering wound", Said::Sickness, How::Told);
+    assert_eq!(name, other, "the same child in both worlds");
+    assert_eq!(
+        fever, wound,
+        "the text changed with a cause nobody told them"
+    );
+    assert!(
+        !fever.contains("fever") && !wound.contains("fester"),
+        "{fever}"
+    );
+    assert_eq!(fever, format!("remembering {name}, who died here"));
+}
+
+#[test]
+fn no_report_names_the_records_own_words() {
+    for (cause, said) in [
+        ("fever", Said::Sickness),
+        ("starved", Said::Hunger),
+        ("died of thirst", Said::Thirst),
+        ("froze", Said::Cold),
+        ("bled out", Said::Wounds),
+        ("torn by a wolf", Said::Beast),
+        ("old age", Said::Age),
+    ] {
+        let (about, name) = told_mood(cause, said, How::Told);
+        assert_eq!(
+            about,
+            format!("remembering {name}, who died here"),
+            "told of a death of {cause}"
+        );
+    }
+}
+
+#[test]
+fn a_grave_read_does_not_name_it_either() {
+    let (about, name) = told_mood("fever", Said::Sickness, How::Grave);
+    assert_eq!(about, format!("remembering {name}, who died here"));
+}
+
+#[test]
+fn what_they_saw_is_still_named_exactly() {
+    // The control: the same two causes, seen from two tiles away.
+    for cause in ["fever", "a festering wound"] {
+        let mut w = village(2984);
+        let c = child_of_artisan(&mut w);
+        let name = w.agents.iter().find(|a| a.id == c).unwrap().name.clone();
+        dies(&mut w, c, 2, cause);
+        assert_eq!(
+            mood(&mut w).as_deref(),
+            Some(format!("remembering {name}, who died of {cause}").as_str())
+        );
+    }
 }

@@ -4100,10 +4100,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:62 | remembering {child}, their child |
 | systems/moods.rs:69 | remembering {sibling}, who died of {cause} |
 | systems/moods.rs:76 | remembering {parent}, who died of {cause} |
-| systems/moods.rs:119 | remembering {name}, who died of {cause} |
-| systems/moods.rs:121 | remembering {name}, who died here |
-| systems/moods.rs:362 | made in a fey mood, {} |
-| systems/moods.rs:364 | a figure of {}, made in a fey mood, {} |
+| systems/moods.rs:124 | remembering {name}, who died of {cause} |
+| systems/moods.rs:126 | remembering {name}, who died here |
+| systems/moods.rs:367 | made in a fey mood, {} |
+| systems/moods.rs:369 | a figure of {}, made in a fey mood, {} |
 | systems/movement.rs:175 | fell through the floor |
 | systems/movement.rs:252 | slipped going down and fell |
 | systems/movement.rs:337 | fell |
