@@ -196,9 +196,6 @@ fn make(w: &mut World, who: AgentId, why: &str) {
 fn watch(w: &mut World, tick: u64) {
     let all = w.faith.relics.clone();
     let hourly = tick % crate::time::TICKS_PER_HOUR == 43;
-    // Communities with a relic carried or held at this check: they are not at rest, so their
-    // home is not yet noted as the one the relics are kept for.
-    let mut afield: Vec<CommunityId> = Vec::new();
     for r in all {
         let place = w.items.iter().find(|it| it.id == r.item).map(|it| it.place);
         let home = w
@@ -220,17 +217,20 @@ fn watch(w: &mut World, tick: u64) {
                     x.held_by = None;
                 }
                 // A community that moves camp takes its relic with it, as anyone would: only
-                // when its home is not the one the relic was kept for, and only a relic left
+                // when its home is not the one this relic was kept for, and only a relic left
                 // outside its new ground (#1675). A relic that has strayed from a home that has
-                // not moved stays where it lies, however far or near a neighbour.
-                if hourly
-                    && moved_from(w, r.community, home).is_some()
-                    && !Here::of(w, r.community, home).holds(p)
-                {
-                    let to = keeping_place(w, r.community, home);
-                    if let Some(it) = w.items.iter_mut().find(|it| it.id == r.item) {
-                        it.place = ItemPlace::Ground(to);
+                // not moved stays where it lies, however far or near a neighbour; one already
+                // taken along, or set down since, is not taken along again for the same move.
+                if hourly {
+                    if moved_from(w, r.item, home).is_some()
+                        && !Here::of(w, r.community, home).holds(p)
+                    {
+                        let to = keeping_place(w, r.community, home);
+                        if let Some(it) = w.items.iter_mut().find(|it| it.id == r.item) {
+                            it.place = ItemPlace::Ground(to);
+                        }
                     }
+                    note_home(w, r.item, home);
                 }
                 continue;
             }
@@ -238,41 +238,55 @@ fn watch(w: &mut World, tick: u64) {
                 if let Some(x) = w.faith.relics.iter_mut().find(|x| x.item == r.item) {
                     x.held_by = Some(a);
                 }
-                afield.push(r.community);
                 continue;
             }
         };
         lose(w, r.community, r.item, &r.what, why, by);
     }
-    // Note the home each community's relics are kept for: at first sight, and again at the hourly
-    // check once none of its relics is out in someone's hands.
-    let cids: Vec<CommunityId> = w.faith.relics.iter().map(|r| r.community).collect();
-    for cid in cids {
-        let Some(home) = w
+    // A relic seen for the first time is kept for its community's home as it stands; one gone
+    // from the record has no home noted.
+    let seen: Vec<(ItemId, CommunityId)> = w
+        .faith
+        .relics
+        .iter()
+        .map(|r| (r.item, r.community))
+        .collect();
+    w.faith
+        .relic_homes
+        .retain(|(item, _)| seen.iter().any(|(i, _)| i == item));
+    for (item, cid) in seen {
+        if w.faith.relic_homes.iter().any(|(i, _)| *i == item) {
+            continue;
+        }
+        if let Some(home) = w
             .communities
             .iter()
             .find(|c| c.id == cid && !c.dissolved)
             .map(|c| c.home)
-        else {
-            continue;
-        };
-        match w.faith.relic_homes.iter().position(|(c, _)| *c == cid) {
-            None => w.faith.relic_homes.push((cid, home)),
-            Some(k) if hourly && !afield.contains(&cid) => w.faith.relic_homes[k].1 = home,
-            Some(_) => {}
+        {
+            w.faith.relic_homes.push((item, home));
         }
     }
 }
 
-/// The home `cid` kept its relics for, if it is not the community's home now (#1675): it has
-/// moved camp since. `None` for a community whose home has not moved, and for one never noted.
-fn moved_from(w: &World, cid: CommunityId, home: TilePos) -> Option<TilePos> {
+/// The home `item` was kept for, if it is not its community's home now (#1675): the community
+/// has moved camp since it was last set down. `None` for a relic whose home has not moved, and
+/// for one never noted.
+fn moved_from(w: &World, item: ItemId, home: TilePos) -> Option<TilePos> {
     w.faith
         .relic_homes
         .iter()
-        .find(|(c, _)| *c == cid)
+        .find(|(i, _)| *i == item)
         .map(|(_, h)| *h)
         .filter(|h| *h != home)
+}
+
+/// `item` lies at rest, kept for `home` (#1675).
+fn note_home(w: &mut World, item: ItemId, home: TilePos) {
+    match w.faith.relic_homes.iter_mut().find(|(i, _)| *i == item) {
+        Some(e) => e.1 = home,
+        None => w.faith.relic_homes.push((item, home)),
+    }
 }
 
 /// A relic of `cid` is lost to it: on record, and taken hard by those who heed the signs.

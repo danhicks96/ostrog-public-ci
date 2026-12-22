@@ -2685,9 +2685,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:99 | whose death bore out a warning |
 | relics.rs:114 | keeper of the observances |
 | relics.rs:117 | whose readings were borne out |
-| relics.rs:215 | it was carried out of the region |
-| relics.rs:216 | it is gone |
-| relics.rs:329 | it was taken by those who split away |
+| relics.rs:212 | it was carried out of the region |
+| relics.rs:213 | it is gone |
+| relics.rs:343 | it was taken by those who split away |
 | residue.rs:22 | blood |
 | residue.rs:23 | muddy tracks |
 | residue.rs:24 | cave slime |
