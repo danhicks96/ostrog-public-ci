@@ -302,6 +302,24 @@
   `a_walled_off_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` and
   `a_blind_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` fail on the old code
   and pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-21 — Firewood is a reserve only where one member knows it and can walk to it (#1836, D260)
+
+- Symptom (#1836, staged at seed 433): a dark lamp, a bench, two logs and a settlement of two; a stick
+  of firewood fifteen tiles east known only to the second member, who stood shut in granite, while the
+  first, at home, could walk to it but had never seen it. No split was ordered and neither member had
+  a plan to fetch it. A stick the walker also knew of, one nobody knew of, a known reachable one and one
+  shut in rock all came out as they should.
+- Cause: `firewood_to_hand` asked whether the stack could be reached from the home tile or any living
+  member, and separately whether any living member had it in mind, so the person who knew of it and the
+  person who could get to it need not be the same, while the lamp's worker (`find_known_item`) needs both
+  in one person.
+- Fix: the stack counts only if one living member of the community has it in mind and can walk to it
+  from where they stand. The home tile no longer stands in for a member; the 45-tile ground, the no-nav
+  case and the reservation handling are as they were.
+- Tests (`tests/firewood_reach.rs`): `a_stick_only_a_walled_in_member_knows_does_not_spare_the_split` and
+  `a_stick_the_home_tile_reaches_but_nobody_standing_there_knows_does_not_spare_the_split` fail on the
+  old code and pass now; the walker-also-knows, nobody-knows, known-and-reachable and shut-in-rock cases
+  pass on both, as do the `lamp_fuel` cases.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
