@@ -269,7 +269,7 @@ fn carve(w: &mut World, cid: CommunityId) {
     let last = ours.iter().copied().max().unwrap_or(0);
     if ours.len() >= houses * 3
         || (!ours.is_empty() && w.meta.tick.saturating_sub(last) < 5 * TICKS_PER_DAY)
-        || crate::engrave::wall_to_carve(w, home, 40).is_none()
+        || crate::engrave::wall_to_carve(w, cid, home, 40).is_none()
     {
         return;
     }
