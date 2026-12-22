@@ -219,26 +219,35 @@ fn pursuing(w: &World, who: AgentId) -> bool {
         .any(|p| p.0 == who)
 }
 
+/// The raider is behind the wall `dy` tiles off the line the settler was told of; one arm of
+/// the issue's guard (#1866), so that each reports its own result.
+fn hidden_arm(dy: i32) {
+    let (mut w, me, r) = staged(2903, true, 8, dy);
+    let report = set_out_for_report(&mut w, me, r);
+    w.run(12);
+    let hidden = w.agents[idx(&w, r)].pos;
+    assert!(!hf_sim::mind::perception::can_see(
+        &w.grid,
+        w.agents[idx(&w, me)].pos,
+        hidden
+    ));
+    w.step();
+    let a = &w.agents[idx(&w, me)];
+    assert_eq!(a.knowledge.get(Known::Agent(r)).unwrap().pos, report);
+    assert!(
+        !matches!(a.activity, Activity::Going { to, .. } if to == hidden),
+        "tracked the hidden raider to {hidden}"
+    );
+}
+
 #[test]
-fn a_pursuit_does_not_reveal_an_unseen_move() {
-    for dy in [5, -5] {
-        let (mut w, me, r) = staged(2903, true, 8, dy);
-        let report = set_out_for_report(&mut w, me, r);
-        w.run(12);
-        let hidden = w.agents[idx(&w, r)].pos;
-        assert!(!hf_sim::mind::perception::can_see(
-            &w.grid,
-            w.agents[idx(&w, me)].pos,
-            hidden
-        ));
-        w.step();
-        let a = &w.agents[idx(&w, me)];
-        assert_eq!(a.knowledge.get(Known::Agent(r)).unwrap().pos, report);
-        assert!(
-            !matches!(a.activity, Activity::Going { to, .. } if to == hidden),
-            "tracked the hidden raider to {hidden}"
-        );
-    }
+fn a_pursuit_does_not_reveal_an_unseen_move_five_tiles_one_way() {
+    hidden_arm(5);
+}
+
+#[test]
+fn a_pursuit_does_not_reveal_an_unseen_move_five_tiles_the_other() {
+    hidden_arm(-5);
 }
 
 #[test]
