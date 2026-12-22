@@ -1642,10 +1642,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cascade.rs:272 | roof |
 | cascade.rs:358 | spoiled by the rain |
 | cascade.rs:483 | bitten by vermin |
-| channels.rs:249 | the water runs {n} paces to the field |
-| channels.rs:276 | the way was built over before the ditch was cut |
-| channels.rs:309 | finished the channel |
-| channels.rs:311 | gave up on the channel |
+| channels.rs:252 | the water runs {n} paces to the field |
+| channels.rs:279 | the way was built over before the ditch was cut |
+| channels.rs:312 | finished the channel |
+| channels.rs:314 | gave up on the channel |
 | conditions.rs:49 | unrested |
 | conditions.rs:50 | the Beast-hunger |
 | conditions.rs:51 | the Thirst |
@@ -4245,25 +4245,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:373 | {} stood with them |
 | systems/rites.rs:375 | plain |
 | systems/rites.rs:377 | plain |
-| systems/settlement.rs:595 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:618 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:740 | added to |
-| systems/settlement.rs:752 | marked out |
-| systems/settlement.rs:1794 | gave up on the {} |
-| systems/settlement.rs:1797 | found no place for it on their own ground |
-| systems/settlement.rs:2465 | upper room for {} |
-| systems/settlement.rs:2851 | walls up |
-| systems/settlement.rs:2852 | mended |
-| systems/settlement.rs:2853 | roofed |
-| systems/settlement.rs:2868 | roofed |
-| systems/settlement.rs:2891 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3191 | east |
-| systems/settlement.rs:3192 | west |
-| systems/settlement.rs:3193 | south |
-| systems/settlement.rs:3194 | north |
-| systems/settlement.rs:4635 | a need for another room |
-| systems/settlement.rs:4637 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4704 | We {label}, as our first house was built. |
+| systems/settlement.rs:649 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:672 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:794 | added to |
+| systems/settlement.rs:806 | marked out |
+| systems/settlement.rs:1848 | gave up on the {} |
+| systems/settlement.rs:1851 | found no place for it on their own ground |
+| systems/settlement.rs:2519 | upper room for {} |
+| systems/settlement.rs:2905 | walls up |
+| systems/settlement.rs:2906 | mended |
+| systems/settlement.rs:2907 | roofed |
+| systems/settlement.rs:2922 | roofed |
+| systems/settlement.rs:2945 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3245 | east |
+| systems/settlement.rs:3246 | west |
+| systems/settlement.rs:3247 | south |
+| systems/settlement.rs:3248 | north |
+| systems/settlement.rs:4693 | a need for another room |
+| systems/settlement.rs:4695 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4762 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

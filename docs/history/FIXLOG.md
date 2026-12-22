@@ -354,6 +354,14 @@
   waiting for the kin and being brought when they are back, the sixty-day limit, the heir who is away
   and the partner who is away fail on the old code and pass now; kin at home, one at home and one
   away, no kin, and the child at home taking it up pass on both.
+## 2026-12-22 — The planner reaches for what the settlement's people can walk to, not its marker tile (#1857, D271)
+
+- Symptom (#1857, as the issue reports): with only the settlement's coordinate made solid, and the same members standing on open ground beside it, the irrigation cut found no route (20 tiles with a walkable marker), no tree was a felling candidate, a hungry settlement with three kept goats posted no cull, and no house or flat site was proposed, although a member could reach all of them.
+- Cause: these queries asked the navigation map whether the home tile (or, for building ground, the founding tile) reaches the target. A solid marker has no region, so nothing reached from it.
+- Fix: `settlement::Reach` takes the navigation components of the home tile and of every living member where they stand, once per query (the meaning `reachable_from` already had, which now uses it). `channels::route`, `chop_candidates`, the goat cull, `houses::new_house` and the two flat-ground searches use it; the searches pick the living community whose home is nearest the search point and fall back to the founding tile when there is none. Radii, ordering, thresholds and execution-time checks are unchanged.
+- Tests (`tests/marker_reach.rs`, a flat meadow, the marker made solid with the members beside it): the four marker-blocked arms (timber, cull, cut, house site and flat ground) fail on the old code and pass now, with the walkable-marker controls and the shut-in arms (every member walled into a cell, a stranger of no community outside on the meadow) passing on both.
+- Not shown: how often a blocked marker happens in play (the issue measured none), and the other readers of the founding tile.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
