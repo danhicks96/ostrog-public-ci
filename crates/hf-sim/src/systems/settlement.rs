@@ -114,11 +114,19 @@ pub fn step(w: &mut World) {
             && w.reservations
                 .holder(crate::work::ResKey::Plant(d.pos))
                 .is_none();
+        // A fishing order whose water has gone (a flood that receded) is dropped unless a
+        // worker holds it, who then drops it themselves on the spot (#1612).
+        let stale_fish = d.kind == DesignationKind::Fish
+            && !crate::fish::has_water(w, d.pos)
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none();
         !d.done
             && (d.failures <= 12 || fey_works.contains(&d.id))
             && !stale_haul
             && !stale_animal
             && !stale_sow
+            && !stale_fish
     });
     w.designations = ds;
     w.give_back(gone);

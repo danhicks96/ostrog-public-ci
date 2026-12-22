@@ -137,8 +137,20 @@ pub fn is_ice(w: &World, p: TilePos) -> bool {
     w.temp_at(p) < -2.0
 }
 
-/// A morning's fishing at `water` by `i` is done.
+/// Whether there is still water at a fishing order's target `p`. A flood that rose, was fished
+/// and went down again leaves the order standing over dry ground (#1612): the sweep drops such
+/// an order, the planner will not plan it, and neither a job in hand nor the catch itself goes
+/// on without water.
+pub fn has_water(w: &World, p: TilePos) -> bool {
+    w.grid.in_bounds(p) && w.grid.get(p).is_water()
+}
+
+/// A morning's fishing at `water` by `i` is done. Nothing is caught, no stock is taken, no
+/// event is made and the ice is not tried where there is no water to fish (#1612).
 pub fn caught(w: &mut World, i: usize, water: TilePos) {
+    if !has_water(w, water) {
+        return;
+    }
     let tick = w.meta.tick;
     let who = w.agents[i].id;
     let skill = w.agents[i].skills.level(crate::mind::Skill::Animals);
