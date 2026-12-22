@@ -48,18 +48,21 @@ pub(crate) fn needed(w: &World, id: StructureId, at: TilePos) -> bool {
     })
 }
 
-/// Firewood the settlement could send for: on its ground, somewhere its people can walk to, and
-/// in the mind of one of them. The worker who fuels a lamp is given only the stacks they know of
-/// and can reach (planner.rs `find_known_item`), so a stick nobody has seen or one shut in rock is
-/// no reserve, and does not stand in for a split (#1794).
+/// Firewood the settlement could send for: on its ground, and known to a living member who can
+/// walk to it from where they stand. The worker who fuels a lamp is given only the stacks they
+/// know of and can reach (planner.rs `find_known_item`), so the person who knows of a stick and the
+/// person who can get to it must be the same: a stick shut in rock, one nobody has seen, one only a
+/// walled-in member knows of, or one the home tile could reach with nobody there to walk, is no
+/// reserve and does not stand in for a split (#1794, #1836).
 fn firewood_to_hand(w: &World, cid: CommunityId, here: &Here) -> u32 {
-    let mind = |id| {
+    let fetchable = |id, p| {
         w.agents.iter().any(|a| {
             a.alive
                 && a.community == Some(cid)
                 && a.knowledge
                     .get(crate::mind::knowledge::Known::Item(id))
                     .is_some_and(|b| b.confidence > 0.)
+                && w.nav.as_ref().is_none_or(|nav| nav.reach(a.pos, p))
         })
     };
     w.items
@@ -67,9 +70,7 @@ fn firewood_to_hand(w: &World, cid: CommunityId, here: &Here) -> u32 {
         .filter(|it| {
             it.kind == ItemKind::Firewood
                 && here.holds_item(it)
-                && matches!(it.place, crate::items::ItemPlace::Ground(p)
-                    if super::settlement::reachable_from(w, cid, here.home, p))
-                && mind(it.id)
+                && matches!(it.place, crate::items::ItemPlace::Ground(p) if fetchable(it.id, p))
         })
         .map(|it| it.count)
         .sum()

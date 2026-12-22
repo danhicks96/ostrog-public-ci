@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4575 strings (click to open)</summary>
+<details><summary>4576 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2201,21 +2201,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:278 | fight |
-| justice.rs:431 | missing food |
-| justice.rs:444 | let the deep's people up |
-| justice.rs:446 | setting a fire |
-| justice.rs:450 | a killing |
-| justice.rs:452 | maiming |
-| justice.rs:705 | fight |
-| justice.rs:710 | exiled |
-| justice.rs:712 | pardoned |
-| justice.rs:714 | to make amends |
-| justice.rs:734 | to make amends |
-| justice.rs:741 | exiled |
-| justice.rs:770 | pardoned |
-| justice.rs:782 | exiled |
-| justice.rs:808 | the wilds |
+| justice.rs:286 | fight |
+| justice.rs:439 | missing food |
+| justice.rs:452 | let the deep's people up |
+| justice.rs:454 | setting a fire |
+| justice.rs:458 | a killing |
+| justice.rs:460 | maiming |
+| justice.rs:767 | fight |
+| justice.rs:772 | exiled |
+| justice.rs:774 | pardoned |
+| justice.rs:776 | to make amends |
+| justice.rs:796 | to make amends |
+| justice.rs:803 | exiled |
+| justice.rs:832 | pardoned |
+| justice.rs:844 | exiled |
+| justice.rs:870 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:268 | their own fear |
@@ -2426,27 +2426,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:179 | torn |
 | opening.rs:180 | froze  |
 | opening.rs:184 | of {c} |
-| opening.rs:264 | {name}, who had come through the portal alone and lived |
-| opening.rs:275 | something |
-| opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:614 | {name} is already back with the others |
-| opening.rs:615 | what became of {name} is already known |
-| opening.rs:627 | no sign of {who} here |
-| opening.rs:638 | {who} was alive, and is coming back |
-| opening.rs:645 | something |
-| opening.rs:649 | {who} had died there, of {cause} |
-| opening.rs:830 | coming through the portal |
-| opening.rs:988 | the herb-woman |
-| opening.rs:991 | apprenticed to {master} |
-| opening.rs:1000 | the carpenter |
+| opening.rs:274 | {name}, who had come through the portal alone and lived |
+| opening.rs:285 | something |
+| opening.rs:293 | where {name} had died, alone, {} |
+| opening.rs:624 | {name} is already back with the others |
+| opening.rs:625 | what became of {name} is already known |
+| opening.rs:637 | no sign of {who} here |
+| opening.rs:648 | {who} was alive, and is coming back |
+| opening.rs:655 | something |
+| opening.rs:659 | {who} had died there, of {cause} |
+| opening.rs:840 | coming through the portal |
+| opening.rs:998 | the herb-woman |
 | opening.rs:1001 | apprenticed to {master} |
-| opening.rs:1010 | the smith |
+| opening.rs:1010 | the carpenter |
 | opening.rs:1011 | apprenticed to {master} |
-| opening.rs:1027 | the quarry |
-| opening.rs:1028 | apprenticed to {master} |
-| opening.rs:1032 | the baker |
-| opening.rs:1033 | apprenticed to {master} |
-| opening.rs:1145 | brought through the portal |
+| opening.rs:1020 | the smith |
+| opening.rs:1021 | apprenticed to {master} |
+| opening.rs:1037 | the quarry |
+| opening.rs:1038 | apprenticed to {master} |
+| opening.rs:1042 | the baker |
+| opening.rs:1043 | apprenticed to {master} |
+| opening.rs:1155 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -4039,8 +4039,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:365 | breached |
 | systems/feel.rs:365 | cavern_found |
 | systems/feel.rs:365 | shifted |
-| systems/fuel.rs:149 | hearth fuel |
-| systems/fuel.rs:181 | lamp fuel |
+| systems/fuel.rs:150 | hearth fuel |
+| systems/fuel.rs:182 | lamp fuel |
 | systems/hazards.rs:246 | spread |
 | systems/hazards.rs:269 | spreading to the houses |
 | systems/hazards.rs:397 | roof |
@@ -4096,9 +4096,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:62 | remembering {child}, their child |
 | systems/moods.rs:69 | remembering {sibling}, who died of {cause} |
 | systems/moods.rs:76 | remembering {parent}, who died of {cause} |
-| systems/moods.rs:104 | remembering {name}, who died of {cause} |
-| systems/moods.rs:347 | made in a fey mood, {} |
-| systems/moods.rs:349 | a figure of {}, made in a fey mood, {} |
+| systems/moods.rs:119 | remembering {name}, who died of {cause} |
+| systems/moods.rs:121 | remembering {name}, who died here |
+| systems/moods.rs:362 | made in a fey mood, {} |
+| systems/moods.rs:364 | a figure of {}, made in a fey mood, {} |
 | systems/movement.rs:175 | fell through the floor |
 | systems/movement.rs:252 | slipped going down and fell |
 | systems/movement.rs:337 | fell |
