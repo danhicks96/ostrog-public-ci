@@ -3030,18 +3030,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:478 | thin place |
 | thin.rs:484 | {maker}, {who} |
 | thin.rs:487 | from {}, come through the thin place |
-| thin.rs:711 | chose to set warding stones about the portal stone |
-| thin.rs:713 | because what comes through there is not theirs to let in |
-| thin.rs:715 | because the hollow is spreading toward the houses |
-| thin.rs:720 | chose to leave the thin place open |
-| thin.rs:721 | because whatever is on the other side has something to tell them |
-| thin.rs:879 | The stone where the ten came through. |
-| thin.rs:882 |  The air about it is still again. |
-| thin.rs:886 | a little thin |
-| thin.rs:887 | thin |
-| thin.rs:888 | very thin |
-| thin.rs:889 | worn almost through |
-| thin.rs:892 |  For {days} days the air about it has been {how}. |
+| thin.rs:723 | chose to set warding stones about the portal stone |
+| thin.rs:725 | because what comes through there is not theirs to let in |
+| thin.rs:727 | because the hollow is spreading toward the houses |
+| thin.rs:732 | chose to leave the thin place open |
+| thin.rs:733 | because whatever is on the other side has something to tell them |
+| thin.rs:891 | The stone where the ten came through. |
+| thin.rs:894 |  The air about it is still again. |
+| thin.rs:898 | a little thin |
+| thin.rs:899 | thin |
+| thin.rs:900 | very thin |
+| thin.rs:901 | worn almost through |
+| thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:475 | a stranger |
 | threat.rs:707 | the last of them went to {} |
 | threat.rs:717 | their family's memory in {} |
