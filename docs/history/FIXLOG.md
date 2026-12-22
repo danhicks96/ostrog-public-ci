@@ -563,6 +563,14 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — A denned bear is not sent to the stores (#1643, D290)
+
+- Symptom (#1643, seed 16): a bear denned on the fourth day of autumn was drawn to a stock of 200 meals at 03:00 the next morning and the stock fell by six at 04:00 with a raid recorded, the bear still marked denned; at a matching winter roll no draw was made; a farther denned bear was given a path in a separate fixture.
+- Cause: `creatures::incursions` kept a bear out of the day's draw only in winter, but bears den from the fourth day of autumn and wake on the first morning after the winter, so on those two mornings a denned bear was drawn; a draw already made did not look at the beast's denning before it walked or ate.
+- Fix: the draw leaves out a bear that is denned (the winter test stays), and a drawn beast that has denned since is let go before it is walked or fed.
+- Tests (`tests/denned_bear.rs`): over thirty years of mornings with the stock kept full, a denned bear is never drawn and takes nothing, with autumn and spring mornings among the denned days (fails on the old code); an order standing for a denned bear beside the stock takes nothing, is let go and leaves the bear without a path (fails on the old code); a far denned bear is not set walking for an order (fails on the old code); an awake bear is drawn in spring, summer and autumn and takes six meals each time, a bear drawn before it dens takes the same six, and nothing is drawn in winter (pass on both).
+- Not shown: whether food should wake a bear; how often a settlement's stores are in reach of a bear in the days after it dens.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
