@@ -520,6 +520,14 @@
 - Tests (`tests/warm_choice.rs`): with a wall on the south side, with every side walled and with the near hearth unlit, the settler goes to another side or to the farther lit hearth, and with no lit hearth they do not walk to a cold one (four fail on the old code); two clear hearths still send them to the nearer one's south side, an unknown hearth is still passed over, and the choice is the same each time (pass on both).
 - Not shown: how often a hearth is boxed in or cold when someone is cold, or what a settler does about a cold hearth they know of (relighting is a separate order).
 
+## 2026-12-22 — A beast eats only food it can get at (#1655, D282)
+
+- Symptom (#1655, seed 16): sealed behind two rings of granite, two hundred meals still registered the attraction but gave the fox no path, and the target kept the slot the next day when open meals were added; in an active raid a bear at 150 open meals ate six of a 100-meal stack two tiles off behind granite, which was listed first, and none of the open.
+- Cause: `creatures::incursions` summed and targeted stores by distance from home alone, and ate every food item within two tiles of the target regardless of walls; a drawn beast whose path failed kept its target for two days.
+- Fix: `creatures::can_get_at` (walkable by `nav.reach`, or a built wall of wood about the food as rats and bears can pass, else no). The draw picks the beast first and counts and targets the stores it can get at; the raid eats only what it can get at; a beast that cannot get at its target lets it go.
+- Tests (`tests/store_access.rs`): a bear at the open stack eats it and not the granite-sealed one, in either item order; food only behind granite draws no beast on any of 400 days that the same food in the open does; with open and sealed food (the sealed the larger) the draw goes to the open stack on the same day as the open control; a draw staged at the sealed stack is let go within three hours (fail on the old code); eating from a stack beside it in the open, through a wall of wood, and a draw to food in a ring of wood are as before (pass on both).
+- Not shown: how often a settlement keeps food behind stone in ordinary play, and scent through ordinary rooms.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
