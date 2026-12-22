@@ -90,6 +90,16 @@ pub struct Band {
     pub heard: Vec<(crate::ids::ItemId, TilePos)>,
 }
 
+/// How a band's losses came about (#1613): the members lost in a fight with the valley's people
+/// (hurt in a pursuit, or dead of a wound one of them struck), and what the rest of the dead died
+/// of, by the cause on record. A loss in neither count has no cause on record.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Toll {
+    pub band: u32,
+    pub fought: u32,
+    pub of: Vec<(String, u32)>,
+}
+
 /// The valley's renowned things (a name, or spoken of) lying in the open within thirty tiles
 /// of its home, and where they lay: everything word of which could reach a band.
 pub fn heard_of(w: &World, home: TilePos) -> Vec<(crate::ids::ItemId, TilePos)> {
@@ -292,6 +302,7 @@ fn watch_call_due(tick: u64) -> bool {
 
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
+    observe_deaths(w);
     if tick % TICKS_PER_DAY == 5 * TICKS_PER_HOUR + 17 {
         sites_daily(w);
     }
@@ -860,6 +871,111 @@ fn shift_camp(w: &mut World, k: usize) {
     }
 }
 
+/// The toll of band `id`, started if it has none yet.
+fn toll_of(w: &mut World, id: u32) -> &mut Toll {
+    let at = match w.band_tolls.iter().position(|t| t.band == id) {
+        Some(at) => at,
+        None => {
+            w.band_tolls.push(Toll {
+                band: id,
+                ..Toll::default()
+            });
+            w.band_tolls.len() - 1
+        }
+    };
+    &mut w.band_tolls[at]
+}
+
+/// Each death of the last tick among a band's members is entered in its toll (#1613): a fight if
+/// the death came of a wound struck by one of the valley's people, else by the cause on record.
+fn observe_deaths(w: &mut World) {
+    let died: Vec<(AgentId, String)> = w
+        .last_events
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Died { agent, cause } => Some((*agent, cause.clone())),
+            _ => None,
+        })
+        .collect();
+    for (who, cause) in died {
+        let Some(k) = w
+            .bands
+            .iter()
+            .position(|b| !matches!(b.state, BandState::Leaving) && b.members.contains(&who))
+        else {
+            continue;
+        };
+        let fought = felled_by_the_valley(w, who, &cause, &w.bands[k]);
+        let id = w.bands[k].id;
+        let toll = toll_of(w, id);
+        if fought {
+            toll.fought += 1;
+        } else {
+            match toll.of.iter_mut().find(|x| x.0 == cause) {
+                Some(x) => x.1 += 1,
+                None => toll.of.push((cause, 1)),
+            }
+        }
+    }
+}
+
+/// Whether `who` died of a wound one of the valley's people struck (#1613): bleeding out, the
+/// wound that bleeds most; a fever of a wound gone bad, the foulest. Any other cause, thirst or
+/// cold or a fever from elsewhere, is not a fight whatever else was once struck.
+fn felled_by_the_valley(w: &World, who: AgentId, cause: &str, band: &Band) -> bool {
+    let Some(a) = w.agents.iter().find(|a| a.id == who) else {
+        return false;
+    };
+    let wd = match cause {
+        "bled out" => a
+            .body
+            .wounds
+            .iter()
+            .filter(|wd| wd.bleeding > 0.0)
+            .max_by(|x, y| x.bleeding.total_cmp(&y.bleeding)),
+        "fever"
+            if a.body.illness.as_ref().map(|i| i.kind)
+                == Some(crate::body::IllnessKind::WoundRot) =>
+        {
+            a.body
+                .wounds
+                .iter()
+                .filter(|wd| wd.infected)
+                .max_by(|x, y| x.severity.total_cmp(&y.severity))
+        }
+        _ => None,
+    };
+    wd.and_then(|wd| wd.by).is_some_and(|by| {
+        !band.members.contains(&by)
+            && w.agents
+                .iter()
+                .any(|o| o.id == by && o.species == crate::agents::Species::Person)
+    })
+}
+
+/// The toll of band `b`: those lost in a fight, and the dead by cause that were not (#1613).
+fn toll_for(w: &World, b: &Band) -> (u32, Vec<(String, u32)>) {
+    w.band_tolls
+        .iter()
+        .find(|t| t.band == b.id)
+        .map_or((0, Vec::new()), |t| (t.fought, t.of.clone()))
+}
+
+/// How many of the band's losses are not put down to a cause other than a fight (#1613): the
+/// fights, and any with no cause on record. A loss is counted here unless its cause is known
+/// and is not a fight, so a band whose losses carry no record is judged as it was before.
+fn unexplained(w: &World, b: &Band) -> u32 {
+    let (_, of) = toll_for(w, b);
+    b.lost.saturating_sub(of.iter().map(|x| x.1).sum())
+}
+
+/// Whether the valley's own hand broke the band (#1613): the losses not put down to something
+/// else would by themselves have been half of it. A band that dwindled of thirst, cold or a
+/// fever went home as well, and nobody beat it.
+fn driven_off(w: &World, b: &Band) -> bool {
+    unexplained(w, b) * 2 >= b.size.max(1)
+}
+
 fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
@@ -978,9 +1094,11 @@ fn bands_step(w: &mut World) {
                         use crate::siege::Ending;
                         let how = if fed {
                             Ending::Sated
-                        } else if broken {
+                        } else if broken && driven_off(w, &w.bands[k]) {
                             beaten(w, k);
                             Ending::DrivenOff
+                        } else if broken {
+                            Ending::Dwindled
                         } else if lifted {
                             Ending::WallHeld
                         } else {
@@ -1053,6 +1171,8 @@ fn bands_step(w: &mut World) {
                     .count();
                 if still == 0 {
                     let b = w.bands.remove(k);
+                    let unexplained = unexplained(w, &b);
+                    w.band_tolls.retain(|t| t.band != b.id);
                     if let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == b.site) {
                         s.food += b.taken.saturating_sub(b.eaten) as f32;
                     }
@@ -1065,7 +1185,10 @@ fn bands_step(w: &mut World) {
                             site: b.site_name.clone(),
                             took: b.taken,
                             lost: b.lost,
-                            peaceful: b.welcomed && b.lost == 0,
+                            // A welcome stands when every member lost is put down to something other
+                            // than a fight: those who died of a fever did not make the stay a
+                            // harm (#1613).
+                            peaceful: b.welcomed && unexplained == 0,
                         },
                     );
                     continue;
@@ -1528,6 +1651,9 @@ fn resolve_pursuits(w: &mut World, k: usize) {
             if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
                 st.aggrieve(tick);
             }
+            // Lost in a fight with the valley's people, kept or sent home (#1613).
+            let band_id = w.bands[k].id;
+            toll_of(w, band_id).fought += 1;
             if crate::siege::keep(w, k, si, ri, &mut rng) {
                 continue;
             }
@@ -1569,21 +1695,33 @@ fn rout(w: &mut World, k: usize) {
     }
     let (site, lost, tick) = (b.site_name.clone(), b.lost, w.meta.tick);
     let at = b.camp;
+    let credit = driven_off(w, b);
+    let (fought, causes) = toll_for(w, b);
     w.bands[k].state = BandState::Leaving;
     w.bands[k].pursuits.clear();
     w.bands[k].raiders.clear();
     let (site_id, host) = (w.bands[k].site, w.bands[k].host);
-    if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
-        st.aggrieve(tick);
-    }
-    if host {
-        beaten(w, k);
+    // The valley is credited with a rout, and its people with a grudge against it, only when its
+    // own hand broke the band (#1613): a band that dwindled of something else goes home as well,
+    // and no one beat it.
+    if credit {
+        if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
+            st.aggrieve(tick);
+        }
+        if host {
+            beaten(w, k);
+        }
     }
     w.events.push(
         tick,
         Some(at),
         Severity::Major,
-        EventKind::Routed { site, lost },
+        EventKind::Routed {
+            site,
+            lost,
+            fought,
+            causes,
+        },
     );
 }
 

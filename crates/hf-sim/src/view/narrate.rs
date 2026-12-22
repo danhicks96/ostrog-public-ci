@@ -213,7 +213,11 @@ pub fn line(w: &World, e: &Event) -> String {
             ..
         } => {
             let cargo = food_taken(*took);
-            if *peaceful {
+            if *peaceful && *lost > 0 {
+                format!(
+                    "The strangers went home to {site} {cargo}, {lost} fewer than came, though none fell in a fight."
+                )
+            } else if *peaceful {
                 format!(
                     "The strangers went home to {site} {cargo}, and no harm done."
                 )
@@ -1270,9 +1274,36 @@ pub fn line(w: &World, e: &Event) -> String {
                 format!("{who} stood against {} and drove it off.", beast_object(w, e.tick, *b))
             }
         }
-        Routed { site, lost } => format!(
-            "The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home."
-        ),
+        Routed {
+            site,
+            lost,
+            fought,
+            causes,
+        } => {
+            let others: u32 = causes.iter().map(|c| c.1).sum();
+            if others == 0 && *fought >= *lost && *lost > 0 {
+                format!(
+                    "The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home."
+                )
+            } else {
+                // Only what is on record is said: the rest of the count goes unexplained.
+                let mut parts = Vec::new();
+                if *fought > 0 {
+                    parts.push(format!("{fought} hurt in a fight"));
+                }
+                if others > 0 {
+                    parts.push(crate::fate::account(causes));
+                }
+                if parts.is_empty() {
+                    format!("The strangers from {site} ran for home after losing {lost} of their number.")
+                } else {
+                    format!(
+                        "The strangers from {site} ran for home after losing {lost} of their number ({}).",
+                        parts.join(", ")
+                    )
+                }
+            }
+        }
         GrudgeSetAside { site } => {
             format!("{site} has had enough of the region's spears, for now.")
         }
