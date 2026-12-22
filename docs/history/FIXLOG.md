@@ -336,6 +336,24 @@
   `a_spouse_who_died_in_sight_is_remembered_after_the_pairing_ends` and
   `a_death_reported_to_them_is_named_only_as_they_were_told` fail on the old code and pass now; the
   in-sight child, the spouse out of sight, and the no-death and old-death controls pass on both.
+## 2026-12-22 — A killing whose kin are all away still starts the feud, and the dead do not accuse (#1837, D262)
+- Symptom (#1837, seed 4050): the only kin of a woman struck down in anger was her child, away on a
+  six-day journey. The killing was recorded and no feud ever began, not even after the child came
+  home; the dead woman was put down as accusing her own killer. With the child at home there was a
+  feud and the child accused. Separately, a feud whose head died with the whole side away kept the
+  dead parent as its head until someone returned.
+- Cause: `justice::struck_down` took a kin as left in the valley only if on the map, while
+  `feuds::grievance` counts those away; its accuser pick had the same filter and fell back to the
+  victim. `feuds::daily` chose the heir from those on the map only.
+- Fix: the kin count at a killing includes those away (`feuds::here`, now shared). Where all of
+  them are away the case is held for the first of them (`Accusation::waiting`), brought when they
+  are back (with the `Accused` event then) or after sixty days; the dead's own word is kept only
+  for a victim with no kin anywhere. The heir may be away too, and holds it from the next morning.
+  Kin at home, the no-kin case, who is judged and the verdicts are unchanged.
+- Tests (`tests/feud_away_kin.rs`): the feud at a killing, no accusation by the dead, the case
+  waiting for the kin and being brought when they are back, the sixty-day limit, the heir who is away
+  and the partner who is away fail on the old code and pass now; kin at home, one at home and one
+  away, no kin, and the child at home taking it up pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
