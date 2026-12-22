@@ -60,8 +60,10 @@ fn a_clotted_or_ordinary_wound_does_not() {
 
 #[test]
 fn low_blood_alone_is_not_a_reason_to_be_tended() {
-    let mut b = hf_sim::body::Body::default();
-    b.blood = 0.4;
+    let b = hf_sim::body::Body {
+        blood: 0.4,
+        ..Default::default()
+    };
     assert!(!b.needs_tending());
 }
 
