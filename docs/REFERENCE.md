@@ -2201,21 +2201,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:278 | fight |
-| justice.rs:431 | missing food |
-| justice.rs:444 | let the deep's people up |
-| justice.rs:446 | setting a fire |
-| justice.rs:450 | a killing |
-| justice.rs:452 | maiming |
-| justice.rs:705 | fight |
-| justice.rs:710 | exiled |
-| justice.rs:712 | pardoned |
-| justice.rs:714 | to make amends |
-| justice.rs:734 | to make amends |
-| justice.rs:741 | exiled |
-| justice.rs:770 | pardoned |
-| justice.rs:782 | exiled |
-| justice.rs:808 | the wilds |
+| justice.rs:286 | fight |
+| justice.rs:439 | missing food |
+| justice.rs:452 | let the deep's people up |
+| justice.rs:454 | setting a fire |
+| justice.rs:458 | a killing |
+| justice.rs:460 | maiming |
+| justice.rs:767 | fight |
+| justice.rs:772 | exiled |
+| justice.rs:774 | pardoned |
+| justice.rs:776 | to make amends |
+| justice.rs:796 | to make amends |
+| justice.rs:803 | exiled |
+| justice.rs:832 | pardoned |
+| justice.rs:844 | exiled |
+| justice.rs:870 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:268 | their own fear |

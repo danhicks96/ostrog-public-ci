@@ -315,7 +315,7 @@ pub fn observe(w: &mut World) {
 /// In the valley: alive and of a community. Those away on a journey still count:
 /// `overworld.away` holds them whole while they are off the map, and a short trip must not read
 /// as nobody of the side being left.
-fn here(w: &World, id: AgentId) -> bool {
+pub(crate) fn here(w: &World, id: AgentId) -> bool {
     living(w, id).is_some_and(|a| a.community.is_some())
         || w.overworld
             .away
@@ -350,15 +350,14 @@ fn daily(w: &mut World) {
             if here(w, head) {
                 continue;
             }
-            let children: Vec<AgentId> = w
-                .agents
-                .iter()
-                .find(|a| a.id == head)
+            let children: Vec<AgentId> = anyone(w, head)
                 .map(|a| a.children.clone())
                 .unwrap_or_default();
+            // An heir may be away on a journey: they hold it from the day it falls to them
+            // (#1837), not from the day they are back.
             let eldest = |pool: &mut dyn Iterator<Item = AgentId>| {
                 pool.filter(|id| here(w, *id))
-                    .filter_map(|id| living(w, id))
+                    .filter_map(|id| anyone(w, id))
                     .min_by_key(|a| (a.born, a.id))
                     .map(|a| a.id)
             };

@@ -61,7 +61,15 @@ pub struct Accusation {
     pub truly: AgentId,
     pub what: String,
     pub at: u64,
+    /// Brought in the name of a kin who is away on a journey and knows nothing of it yet
+    /// (#1837): it waits for them (`judge_all`) and is on record as theirs when they are back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub waiting: bool,
 }
+
+/// How long a case waits for the kin who is away before it is brought anyway: a journey is days,
+/// not seasons.
+const WAITS_FOR_KIN: u64 = 60 * TICKS_PER_DAY;
 
 /// Food found short in a household's chest with nobody watching (#1796): what the chest's
 /// keeper has yet to find out. The record knows who really took it (`truly`); the household
@@ -460,7 +468,8 @@ pub fn grave(what: &str) -> bool {
 /// between people of the valley (systems/health.rs; #404). Called while the dead are still
 /// living, so their kin can be found. On record; the two families are in a feud at once
 /// (feuds.rs); and it is taken up for the evening's judging: the dead's nearest kin accuses, or
-/// failing kin the one they named before they died; the maimed accuse for themselves.
+/// failing kin the one they named before they died; the maimed accuse for themselves. Where the
+/// dead's kin are all away on a journey the case waits for the first of them to be back (#1837).
 pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Option<&str>) {
     let tick = w.meta.tick;
     let of_valley =
@@ -496,14 +505,12 @@ pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Optio
             },
         ),
     };
-    // The dead hold no feud: one is taken up only when they leave kin in the valley.
+    // The dead hold no feud: one is taken up only when they leave kin in the valley, those
+    // away on a journey among them (#1837), as `feuds::grievance` counts them.
     let kin_left = lost.is_some()
-        || crate::feuds::kin(w, victim).iter().any(|k| {
-            *k != victim
-                && w.agents
-                    .iter()
-                    .any(|a| a.id == *k && a.alive && a.community.is_some())
-        });
+        || crate::feuds::kin(w, victim)
+            .iter()
+            .any(|k| *k != victim && crate::feuds::here(w, *k));
     let cid = w.agents[vi].community.or(w.agents[si].community);
     if let (Some(cid), true) = (cid, kin_left) {
         crate::feuds::grievance(w, cid, striker, victim, true);
@@ -512,19 +519,49 @@ pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Optio
     let (Some(scid), true) = (w.agents[si].community, w.agents[si].alive) else {
         return;
     };
-    let by = match lost {
-        Some(_) => victim,
+    let what = if lost.is_some() { MAIMING } else { KILLING };
+    let kin: Vec<AgentId> = match lost {
+        Some(_) => Vec::new(),
         None => crate::feuds::kin(w, victim)
             .into_iter()
             .filter(|k| *k != victim && *k != striker)
-            .filter_map(|k| w.agents.iter().find(|a| a.id == k && a.alive))
-            .filter(|a| a.community.is_some())
-            .min_by_key(|a| (a.pos.dist(at), a.id))
-            .map(|a| a.id)
-            .unwrap_or(victim),
+            .collect(),
     };
-    let what = if lost.is_some() { MAIMING } else { KILLING };
-    accuse(w, scid, by, striker, striker, what, at);
+    let nearest = kin
+        .iter()
+        .filter_map(|k| w.agents.iter().find(|a| a.id == *k && a.alive))
+        .filter(|a| a.community.is_some())
+        .min_by_key(|a| (a.pos.dist(at), a.id))
+        .map(|a| a.id);
+    // Kin who are all away cannot bring it that evening, and know nothing of it: the case waits
+    // for the first of them to be back. It is never brought in the dead's own name while they
+    // have kin (#1837).
+    let away = kin
+        .iter()
+        .copied()
+        .filter(|k| crate::feuds::here(w, *k))
+        .min();
+    match (lost, nearest, away) {
+        (None, None, Some(by)) => {
+            if let Some(c) = w.communities.iter_mut().find(|c| c.id == scid) {
+                c.accused.push(Accusation {
+                    by,
+                    of: striker,
+                    truly: striker,
+                    what: what.to_string(),
+                    at: tick,
+                    waiting: true,
+                });
+            }
+        }
+        _ => {
+            let by = match lost {
+                Some(_) => victim,
+                None => nearest.unwrap_or(victim),
+            };
+            accuse(w, scid, by, striker, striker, what, at);
+        }
+    }
 }
 
 /// `by` accuses `of` of `what` (done in truth by `truly`): on the community's list for the
@@ -549,6 +586,7 @@ pub fn accuse(
             truly,
             what: what.to_string(),
             at: tick,
+            waiting: false,
         });
     }
     Some(w.events.push(
@@ -680,6 +718,30 @@ fn judge_all(w: &mut World) {
                 .accused,
         );
         for acc in pending {
+            if acc.waiting {
+                let away = w.overworld.away.iter().any(|a| a.id == acc.by && a.alive);
+                if away && tick.saturating_sub(acc.at) < WAITS_FOR_KIN {
+                    // Still on the road: nothing of it is known to them yet.
+                    if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
+                        c.accused.push(acc);
+                    }
+                    continue;
+                }
+                // Back (or not coming back): it is brought now, in their name.
+                if let Some(oi) = idx(w, acc.of) {
+                    let at = w.agents[oi].pos;
+                    w.events.push(
+                        tick,
+                        Some(at),
+                        Severity::Notable,
+                        EventKind::Accused {
+                            by: acc.by,
+                            of: acc.of,
+                            what: acc.what.clone(),
+                        },
+                    );
+                }
+            }
             let Some(oi) = idx(w, acc.of) else { continue };
             if w.agents[oi].community != Some(cid) {
                 continue;
