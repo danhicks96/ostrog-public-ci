@@ -5880,11 +5880,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/why.rs:46 | glad of {n} |
 | view/why.rs:47 | in awe of {n} |
 | view/why.rs:48 | ashamed before {n} |
-| work/planner.rs:181 | the hearth is gone |
-| work/planner.rs:190 | it is unfinished |
-| work/planner.rs:192 | it is ruined |
-| work/planner.rs:194 | it is under water |
-| work/planner.rs:232 | the workstation here is not usable: {why} |
+| work/planner.rs:189 | the hearth is gone |
+| work/planner.rs:198 | it is unfinished |
+| work/planner.rs:200 | it is ruined |
+| work/planner.rs:202 | it is under water |
+| work/planner.rs:240 | the workstation here is not usable: {why} |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |

@@ -613,6 +613,13 @@
 - Fix: the cleanup also collects where a haulable stack lies (not a living keeper's treasure, not rubbish at the current midden or a former one); a haul no worker holds whose tile is not among them is retired as one whose stack has gone is, unless a midden trip owns it with its lot in hand. A tile with any other goods on it, or a fresh lot, keeps its order.
 - Tests (`tests/haul_rubbish_only.rs`): a rubbish-only haul is let go at the current midden and at a former one, and six of them no longer hold the slots a loose log needs (those three fail on the old code); rubbish off the midden, a source with a log or a fresh lot beside the rubbish, a haul a worker holds and a midden trip are kept; a haul for a vanished source is let go as before.
 - Not shown: how often hauls are left standing on rubbish in play beyond the saved world in the issue.
+## 2026-12-22 — Goods under a field order are free to roofs and crafts (#1907, D293)
+
+- Symptom (#1907, seed 3, day 300): three known, reachable, unreserved plank stacks lay under Sow or Uproot orders, and two cloth and two fibre stacks under Sow; five roof orders and the stool, cloth and clothes crafts had no plan. With only the four Sow orders removed all eight had plans; with only the Uproot removed, the five roofs and the stool had.
+- Cause: `planner::locked_by_work`, used by `find_known_item` when an order looks for an input, treated any tile with an order other than a few free kinds as committed, and a field order has no use for the planks, cloth or fibre that lie on its plot.
+- Fix: `Sow` and `Uproot` are free kinds in that lookup, as `TakeUp` already was for clothes. Building orders still lock a tile; reservations, knowledge, reach and station checks are untouched, and the stack's own reservation still keeps two orders from planning for it.
+- Tests (`tests/field_orders_free.rs`): a poultice order finds its roots on a bare tile, under a Sow order and under an Uproot order (the last two fail on the old code); roots under a wall or door order are still locked; a lot another person holds, or nobody knows, is not planned for; two people cannot plan for the same lot (fails on the old code, as its staging has a Sow order on the tile); the Sow order itself is still planned with seed at hand.
+- Not shown: how many orders this frees in play beyond the saved world in the issue.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
