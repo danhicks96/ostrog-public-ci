@@ -718,6 +718,10 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             estimate = from.dist(stand) as u32 * 6 + d.work_left * 2;
         }
         DesignationKind::Fish => {
+            // Nothing to plan once the water has gone from the target (#1612).
+            if !crate::fish::has_water(w, d.pos) {
+                return None;
+            }
             // From the bank beside the water (#299).
             let stand = stand_tile(w, from, d.pos)?;
             if !nav.reach(from, stand) {

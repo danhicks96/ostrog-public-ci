@@ -542,6 +542,14 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — A fishing order ends with its water (#1612, D287)
+
+- Symptom (#1612, seed 48317): a 3x3 flooded patch near the colony got a Fish order from the settlement pass; once the flood receded the order stood through 48 hourly passes, was still planned and, completed, made fish on the dry tile and took stock from its stretch; in the cold the ice roll ran on the dry tile and drowned the fisher.
+- Cause: the stale-order sweep had no check for the order's water, the planner only checked the bank was reachable, and `fish::caught` took the tile's water for granted.
+- Fix: `fish::has_water` is the one test, used in the planner (no job over a tile with no water), in the sweep (an unheld order is dropped), in the work step (a fisher at the bank who finds no water gives the order up) and at the head of the catch, so a dry tile gives no fish, no stock taken, no `Fished` row and no ice roll.
+- Tests (`tests/fish_dry_order.rs`): a pond is still planned, kept by the sweep and fished; water gone before the job is taken up gets no plan and the sweep drops the order; water gone as the job is taken up, and gone with the fisher at the bank, give nothing caught, no stock taken and no event; the catch on a dry cold tile 5,000 times drowns no one; the ice still gives way over frozen water (the four dry-ground tests fail on the old code, the two controls pass).
+- Not shown: how often orders outlive their water in play; whether still-standing floodwater should be fished.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

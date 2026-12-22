@@ -713,6 +713,12 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return abort(w, i, "the patch is no longer available");
                 }
             }
+            if w.designations[dix].kind == DesignationKind::Fish && !crate::fish::has_water(w, dpos)
+            {
+                // A spate that receded under a fisher on the bank (#1612): the order is spent.
+                w.designations[dix].done = true;
+                return abort(w, i, "the water has gone");
+            }
             if w.designations[dix].kind == DesignationKind::Sow
                 && (here.z != dpos.z
                     || w.plants.iter().any(|p| p.alive && p.pos == dpos)
@@ -2580,7 +2586,12 @@ fn apply_effect(
                 return false;
             }
         }
-        DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
+        DesignationKind::Fish => {
+            if !crate::fish::has_water(w, d.pos) {
+                return false;
+            }
+            crate::fish::caught(w, i, d.pos)
+        }
         DesignationKind::Snare => crate::traps::set(w, i, d.pos),
         DesignationKind::Tame(beast) => crate::livestock::tamed(w, i, beast),
         DesignationKind::Hunt(prey) => {
