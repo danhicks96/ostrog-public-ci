@@ -1460,9 +1460,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:604 | fur |
-| agents.rs:605 | feathers |
-| agents.rs:606 | scales |
+| agents.rs:613 | fur |
+| agents.rs:614 | feathers |
+| agents.rs:615 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -1594,31 +1594,31 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:61 | to the muscle |
 | body.rs:62 | to the bone |
 | body.rs:63 | deep inside |
-| body.rs:103 | dressed |
-| body.rs:104 | stitched |
-| body.rs:105 | splinted |
-| body.rs:106 | salved |
-| body.rs:200 | a wound gone bad |
-| body.rs:201 | the winter cough |
-| body.rs:202 | a fever |
-| body.rs:203 | the flux |
-| body.rs:204 | the wasting |
-| body.rs:205 | beast fever |
-| body.rs:206 | a poisoning |
-| body.rs:315 | scattered |
-| body.rs:316 | broken up |
-| body.rs:317 | cut to pieces |
-| body.rs:324 | {} of its {} left |
-| body.rs:326 | {}% of its mass |
-| body.rs:328 | {} of {} segments |
-| body.rs:528 | , infected |
-| body.rs:540 | blood {}% |
-| body.rs:547 | {} set crooked |
-| body.rs:548 | {} lost |
-| body.rs:550 | {} replaced by {what} |
-| body.rs:559 | {} scar{} |
-| body.rs:561 | s |
-| body.rs:569 | sound |
+| body.rs:107 | dressed |
+| body.rs:108 | stitched |
+| body.rs:109 | splinted |
+| body.rs:110 | salved |
+| body.rs:204 | a wound gone bad |
+| body.rs:205 | the winter cough |
+| body.rs:206 | a fever |
+| body.rs:207 | the flux |
+| body.rs:208 | the wasting |
+| body.rs:209 | beast fever |
+| body.rs:210 | a poisoning |
+| body.rs:319 | scattered |
+| body.rs:320 | broken up |
+| body.rs:321 | cut to pieces |
+| body.rs:328 | {} of its {} left |
+| body.rs:330 | {}% of its mass |
+| body.rs:332 | {} of {} segments |
+| body.rs:547 | , infected |
+| body.rs:559 | blood {}% |
+| body.rs:566 | {} set crooked |
+| body.rs:567 | {} lost |
+| body.rs:569 | {} replaced by {what} |
+| body.rs:578 | {} scar{} |
+| body.rs:580 | s |
+| body.rs:588 | sound |
 | building.rs:228 | lean-to struck |
 | building.rs:260 | with nothing left to hold it |
 | building.rs:262 | under the weight of the snow |
@@ -1728,7 +1728,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | creatures.rs:390 | person |
 | creatures.rs:390 | people |
 | creatures.rs:393 | taken from {name} by {hname} |
-| creatures.rs:469 | eaten by a beast in the stores |
+| creatures.rs:500 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -2429,24 +2429,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:274 | {name}, who had come through the portal alone and lived |
 | opening.rs:285 | something |
 | opening.rs:293 | where {name} had died, alone, {} |
-| opening.rs:624 | {name} is already back with the others |
-| opening.rs:625 | what became of {name} is already known |
-| opening.rs:637 | no sign of {who} here |
-| opening.rs:648 | {who} was alive, and is coming back |
-| opening.rs:655 | something |
-| opening.rs:659 | {who} had died there, of {cause} |
-| opening.rs:840 | coming through the portal |
-| opening.rs:998 | the herb-woman |
-| opening.rs:1001 | apprenticed to {master} |
-| opening.rs:1010 | the carpenter |
-| opening.rs:1011 | apprenticed to {master} |
-| opening.rs:1020 | the smith |
-| opening.rs:1021 | apprenticed to {master} |
-| opening.rs:1037 | the quarry |
-| opening.rs:1038 | apprenticed to {master} |
-| opening.rs:1042 | the baker |
-| opening.rs:1043 | apprenticed to {master} |
-| opening.rs:1155 | brought through the portal |
+| opening.rs:625 | {name} is already back with the others |
+| opening.rs:626 | what became of {name} is already known |
+| opening.rs:638 | no sign of {who} here |
+| opening.rs:649 | {who} was alive, and is coming back |
+| opening.rs:656 | something |
+| opening.rs:660 | {who} had died there, of {cause} |
+| opening.rs:841 | coming through the portal |
+| opening.rs:999 | the herb-woman |
+| opening.rs:1002 | apprenticed to {master} |
+| opening.rs:1011 | the carpenter |
+| opening.rs:1012 | apprenticed to {master} |
+| opening.rs:1021 | the smith |
+| opening.rs:1022 | apprenticed to {master} |
+| opening.rs:1038 | the quarry |
+| opening.rs:1039 | apprenticed to {master} |
+| opening.rs:1043 | the baker |
+| opening.rs:1044 | apprenticed to {master} |
+| opening.rs:1156 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2693,14 +2693,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:523 | scenario |
-| scenario.rs:564 | brought by the founders |
-| scenario.rs:945 | scenario |
-| scenario.rs:952 | scenario |
-| scenario.rs:960 | scenario |
-| scenario.rs:979 | scenario |
-| scenario.rs:999 | scenario |
-| scenario.rs:1169 | scenario |
+| scenario.rs:525 | scenario |
+| scenario.rs:566 | brought by the founders |
+| scenario.rs:947 | scenario |
+| scenario.rs:954 | scenario |
+| scenario.rs:962 | scenario |
+| scenario.rs:981 | scenario |
+| scenario.rs:1001 | scenario |
+| scenario.rs:1171 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3705,63 +3705,63 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1335 | recognized a poisonous plant |
 | systems/act.rs:1336 | conversation declined |
 | systems/act.rs:1337 | conversation interrupted |
-| systems/animals.rs:309 | nearby person |
-| systems/animals.rs:312 | carrion |
-| systems/animals.rs:352 | brought down by wolves |
-| systems/animals.rs:359 | brought down by wolves |
-| systems/animals.rs:374 | taken by a wolf |
-| systems/animals.rs:376 | taken by a fox |
-| systems/animals.rs:665 | engulfed by {name} |
-| systems/animals.rs:733 | squeezed through |
-| systems/animals.rs:742 | climbed up |
-| systems/animals.rs:746 | climbed down |
-| systems/animals.rs:758 | squeezed through |
-| systems/animals.rs:1021 | mauled by a bear |
-| systems/animals.rs:1023 | torn by the beast from below |
-| systems/animals.rs:1025 | bitten by the pale crawler |
-| systems/animals.rs:1027 | mauled by the blind bear of the deep |
-| systems/animals.rs:1030 | seized by the cave crocodile |
-| systems/animals.rs:1031 | bitten by a wolf |
-| systems/animals.rs:1141 | after it went for {who} |
-| systems/animals.rs:1152 | Great |
-| systems/animals.rs:1152 | Big |
-| systems/animals.rs:1152 | Broad |
-| systems/animals.rs:1152 | Tall |
-| systems/animals.rs:1152 | Huge |
-| systems/animals.rs:1152 | Old |
-| systems/animals.rs:1155 | Grey |
-| systems/animals.rs:1155 | Black |
-| systems/animals.rs:1155 | Old |
-| systems/animals.rs:1155 | Torn |
-| systems/animals.rs:1155 | Red |
-| systems/animals.rs:1155 | Lame |
-| systems/animals.rs:1155 | Scar |
-| systems/animals.rs:1155 | Long |
-| systems/animals.rs:1155 | White |
-| systems/animals.rs:1155 | Hollow |
-| systems/animals.rs:1159 | paw |
-| systems/animals.rs:1159 | back |
-| systems/animals.rs:1159 | hide |
-| systems/animals.rs:1159 | claw |
-| systems/animals.rs:1159 | maw |
-| systems/animals.rs:1160 | paw |
-| systems/animals.rs:1160 | back |
-| systems/animals.rs:1160 | maw |
-| systems/animals.rs:1160 | claw |
-| systems/animals.rs:1161 | maw |
-| systems/animals.rs:1161 | tail |
-| systems/animals.rs:1161 | scale |
-| systems/animals.rs:1161 | jaw |
-| systems/animals.rs:1162 | jaw |
-| systems/animals.rs:1162 | fang |
-| systems/animals.rs:1162 | tooth |
-| systems/animals.rs:1162 | coat |
-| systems/animals.rs:1162 | ear |
-| systems/animals.rs:1162 | flank |
-| systems/animals.rs:1210 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1279 | old age |
-| systems/animals.rs:1300 | old age |
-| systems/animals.rs:1588 | taken by a centipede |
+| systems/animals.rs:320 | nearby person |
+| systems/animals.rs:323 | carrion |
+| systems/animals.rs:363 | brought down by wolves |
+| systems/animals.rs:370 | brought down by wolves |
+| systems/animals.rs:385 | taken by a wolf |
+| systems/animals.rs:387 | taken by a fox |
+| systems/animals.rs:676 | engulfed by {name} |
+| systems/animals.rs:744 | squeezed through |
+| systems/animals.rs:753 | climbed up |
+| systems/animals.rs:757 | climbed down |
+| systems/animals.rs:769 | squeezed through |
+| systems/animals.rs:1032 | mauled by a bear |
+| systems/animals.rs:1034 | torn by the beast from below |
+| systems/animals.rs:1036 | bitten by the pale crawler |
+| systems/animals.rs:1038 | mauled by the blind bear of the deep |
+| systems/animals.rs:1041 | seized by the cave crocodile |
+| systems/animals.rs:1042 | bitten by a wolf |
+| systems/animals.rs:1152 | after it went for {who} |
+| systems/animals.rs:1163 | Great |
+| systems/animals.rs:1163 | Big |
+| systems/animals.rs:1163 | Broad |
+| systems/animals.rs:1163 | Tall |
+| systems/animals.rs:1163 | Huge |
+| systems/animals.rs:1163 | Old |
+| systems/animals.rs:1166 | Grey |
+| systems/animals.rs:1166 | Black |
+| systems/animals.rs:1166 | Old |
+| systems/animals.rs:1166 | Torn |
+| systems/animals.rs:1166 | Red |
+| systems/animals.rs:1166 | Lame |
+| systems/animals.rs:1166 | Scar |
+| systems/animals.rs:1166 | Long |
+| systems/animals.rs:1166 | White |
+| systems/animals.rs:1166 | Hollow |
+| systems/animals.rs:1170 | paw |
+| systems/animals.rs:1170 | back |
+| systems/animals.rs:1170 | hide |
+| systems/animals.rs:1170 | claw |
+| systems/animals.rs:1170 | maw |
+| systems/animals.rs:1171 | paw |
+| systems/animals.rs:1171 | back |
+| systems/animals.rs:1171 | maw |
+| systems/animals.rs:1171 | claw |
+| systems/animals.rs:1172 | maw |
+| systems/animals.rs:1172 | tail |
+| systems/animals.rs:1172 | scale |
+| systems/animals.rs:1172 | jaw |
+| systems/animals.rs:1173 | jaw |
+| systems/animals.rs:1173 | fang |
+| systems/animals.rs:1173 | tooth |
+| systems/animals.rs:1173 | coat |
+| systems/animals.rs:1173 | ear |
+| systems/animals.rs:1173 | flank |
+| systems/animals.rs:1221 | a {kind} bigger than any {seen_by} had seen |
+| systems/animals.rs:1290 | old age |
+| systems/animals.rs:1311 | old age |
+| systems/animals.rs:1599 | taken by a centipede |
 | systems/arms.rs:125 | of unknown make |
 | systems/arms.rs:181 | brought down game |
 | systems/arms.rs:182 | fed its people through a winter of hunts |
@@ -3990,15 +3990,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:3022 | vocation |
 | systems/decide.rs:3022 | terms |
 | systems/decide.rs:3022 | recall |
-| systems/decide.rs:4637 | hunger |
-| systems/decide.rs:4642 | thirst |
-| systems/decide.rs:4647 | tiredness |
-| systems/decide.rs:4652 | days of food in store |
-| systems/decide.rs:4658 | exposed to rain |
-| systems/decide.rs:4660 | night near with no bed or roof |
-| systems/decide.rs:4666 | arrival urge |
-| systems/decide.rs:4671 | leisure weight |
-| systems/decide.rs:4680 | nothing |
+| systems/decide.rs:4639 | hunger |
+| systems/decide.rs:4644 | thirst |
+| systems/decide.rs:4649 | tiredness |
+| systems/decide.rs:4654 | days of food in store |
+| systems/decide.rs:4660 | exposed to rain |
+| systems/decide.rs:4662 | night near with no bed or roof |
+| systems/decide.rs:4668 | arrival urge |
+| systems/decide.rs:4673 | leisure weight |
+| systems/decide.rs:4682 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4056,14 +4056,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:917 | they noticed dangerous water |
 | systems/hazards.rs:1038 | drowned in the flood |
 | systems/hazards.rs:1040 | drowned in the flooded workings |
-| systems/hazards.rs:1372 | from the cold |
-| systems/hazards.rs:1380 | froze |
-| systems/hazards.rs:1388 | below ground |
-| systems/hazards.rs:1391 | hearth |
-| systems/hazards.rs:1392 | roofed, no hearth |
-| systems/hazards.rs:1393 | roofed, open side |
-| systems/hazards.rs:1401 | tent/nest |
-| systems/hazards.rs:1403 | open |
+| systems/hazards.rs:1377 | from the cold |
+| systems/hazards.rs:1385 | froze |
+| systems/hazards.rs:1393 | below ground |
+| systems/hazards.rs:1396 | hearth |
+| systems/hazards.rs:1397 | roofed, no hearth |
+| systems/hazards.rs:1398 | roofed, open side |
+| systems/hazards.rs:1406 | tent/nest |
+| systems/hazards.rs:1408 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |

@@ -527,6 +527,27 @@
 - Fix: `creatures::can_get_at` (walkable by `nav.reach`, or a built wall of wood about the food as rats and bears can pass, else no). The draw picks the beast first and counts and targets the stores it can get at; the raid eats only what it can get at; a beast that cannot get at its target lets it go.
 - Tests (`tests/store_access.rs`): a bear at the open stack eats it and not the granite-sealed one, in either item order; food only behind granite draws no beast on any of 400 days that the same food in the open does; with open and sealed food (the sealed the larger) the draw goes to the open stack on the same day as the open control; a draw staged at the sealed stack is let go within three hours (fail on the old code); eating from a stack beside it in the open, through a wall of wood, and a draw to food in a ring of wood are as before (pass on both).
 - Not shown: how often a settlement keeps food behind stone in ordinary play, and scent through ordinary rooms.
+## 2026-12-22 — Freezing to death is timed by time frozen, not by the age of the wound (#1628, D276)
+
+- Symptom (#1628): the cold-death check counted its eight hours from the start of the oldest frostbite wound, so a person who had frozen, been warmed through and was left with an old, nearly healed wound could be killed at the first cold check of their next exposure, and the hours were the wound's age, not hours spent frozen.
+- Fix: each person carries a freezing clock (`frozen_ticks`, left out of a save while it is nothing). Every hourly cold check adds an hour while their warmth is under 0.1; full warmth sets it back to nothing; anything between holds it. Death needs frostbite, warmth at zero and eight hours on the clock. The wound itself is left as it is.
+- Tests (`tests/freezing_clock.rs`): staying frozen still kills after the same hours (pass on both), a person who warmed through is not killed by the old wound at the first cold check, and dies after eight hours frozen this time, and a half-warm person's clock holds (fail on the old code); a healed person's new freeze matches the first, the wound's start is not reset to reset the clock, and a warm shelter keeps the clock at nothing (pass on both).
+- Not shown: how often someone is left with an old wound between freezes in a real run, or whether partial warmth should hold or slow the clock.
+
+## 2026-12-22 — A healer still comes to someone bleeding on inside (#1660, D277)
+
+- Symptom (#1660, seed 29): an organ cut of 0.60 on an upright, untreated patient eased below the care line at hour 53 (severity 0.346, blood 0.576, bleeding 0.40) and no healer's list held them any more; they bled for 35 hours more and died at hour 88. With nursing renewed it dropped out at hour 35, and the death was the same. A stitched control and a muscle-cut control lived.
+- Cause: the healer's patient filter asked `needs_care`, which reads the worst wound's severity (0.35), an illness (0.4) or an infection and never the bleeding. A cut in the organs does not clot of itself, so its severity falls while the bleeding stays at 0.4 or more.
+- Fix: `Body::bleeds_on` is an organ wound, not yet stitched, bleeding at 0.2 or more. `Body::needs_tending` is `needs_care` or `bleeds_on`, and the patient filter in `decide.rs` asks it. `needs_care` is unchanged for every other reader.
+- Tests (`tests/bleeding_tending.rs`): an eased, unstitched organ wound is tended and the poultice stitches it and stops the bleeding within 30 hours (fails on the old filter); a stitched wound, a clotted one and low blood alone are not visited, and the predicate is true for an organ wound under the care line and false for the stitched, clotted and bled-dry ones (pass on both).
+- Not shown: how often organ wounds happen in a run, how a healer chooses between a bleeder and others at once, or bed rest and journey rules for the bleeder.
+## 2026-12-22 — Each cave beast roves in its own cavern (#1657, D278)
+
+- Symptom (#1657, seed 1): with two deep caverns at one depth, the crawler in the first cavern chose 186 own-cavern roves in 300 decisions and the bear in the second chose none; with the list reversed, the bear chose 193 and the crawler none. A valley with one deep cavern roved. Of 40 default seeds, 21 had two deep caverns, all at one depth.
+- Cause: both roving branches took the first cavern at the beast's own depth. The beast in the other cavern chose a target in a cavern it had no way to, so its path failed and it stood.
+- Fix: `animals::own_cavern` takes the cavern the beast stands in, else the nearest at its depth, and both branches use it. Nothing else about the target (walkable, out of light, reachable) changes.
+- Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
+- Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

@@ -534,6 +534,7 @@ impl Identity {
             exiled: false,
             children: Vec::new(),
             starving_ticks: 0,
+            frozen_ticks: 0,
             eaten_from: 0,
             last_birth: 0,
             death: None,
