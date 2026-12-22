@@ -1236,8 +1236,14 @@ pub fn free_seat(
     free_seats(w, near, within, at_table, who).next()
 }
 
-/// Every seat `free_seat` would take, nearest first and the lower id first among equals (#1785):
-/// when the nearest cannot be got to within the walk someone will make, the next is tried.
+/// How many tiles farther a wrecked seat counts than it stands, to choose by (#1726): a sound seat
+/// counts as it stands, a worn one a little farther, so a worn chair at hand still beats a sound
+/// one across the room, but not one a step or two beyond.
+pub const WORN_SEAT_TILES: f32 = 4.0;
+
+/// Every seat `free_seat` would take, nearest first (a worn one counting farther than it stands)
+/// and the lower id first among equals (#1785): when the nearest cannot be got to within the
+/// walk someone will make, the next is tried.
 pub fn free_seats(
     w: &World,
     near: TilePos,
@@ -1267,11 +1273,9 @@ pub fn free_seats(
         })
         .filter(|s| w.nav.as_ref().is_some_and(|n| n.reach(near, s.pos)))
         .map(|s| {
-            (
-                (s.pos.x - near.x).abs().max((s.pos.y - near.y).abs()),
-                s.id,
-                s.pos,
-            )
+            let stands = (s.pos.x - near.x).abs().max((s.pos.y - near.y).abs());
+            let worn = ((1.0 - s.condition.clamp(0.0, 1.0)) * WORN_SEAT_TILES).round() as i32;
+            (stands + worn, s.id, s.pos)
         })
         .collect();
     seats.sort_unstable_by_key(|&(d, id, _)| (d, id));

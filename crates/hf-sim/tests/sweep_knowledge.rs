@@ -130,3 +130,66 @@ fn a_rise_in_the_hidden_dirt_changes_nothing_for_them() {
         assert!(!sweep_offered(&mut w, i), "hidden dirt {dirt}");
     }
 }
+
+/// Post a Sweep order for the house's heart, as a placed order the resident holds: `owned` has
+/// them as its owner, as the chore itself leaves one; otherwise it is the community's, as a
+/// planner's would be. Returns the order's id.
+fn post_sweep_order(w: &mut World, i: usize, owned: bool) -> hf_sim::work::DesignationId {
+    let cid = w.agents[i].community.expect("the party has a community");
+    let floor = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .house_plans[0]
+        .floor
+        .clone();
+    let heart = hf_sim::houses::heart(&floor).expect("a floor has a heart");
+    let mut d =
+        hf_sim::systems::settlement::make(w, hf_sim::work::DesignationKind::Sweep(heart), heart, 5);
+    d.community = Some(cid);
+    d.owner = owned.then_some(w.agents[i].id);
+    let id = d.id;
+    w.designations.push(d);
+    id
+}
+
+/// After one round of deliberation, what the resident is doing: the order they are at work on,
+/// if any, or the name of what they are doing instead.
+fn after_deliberation(
+    w: &mut World,
+    i: usize,
+) -> Result<hf_sim::work::DesignationId, &'static str> {
+    hf_sim::systems::decide::step(w);
+    match &w.agents[i].activity {
+        Activity::Working { plan } => Ok(plan.designation),
+        other => Err(other.name()),
+    }
+}
+
+#[test]
+fn an_order_to_sweep_a_room_they_cannot_see_is_still_taken_up() {
+    // The known-order control: no dirt in view, none offered of their own accord, but a placed
+    // order to sweep that room is known work and does not wait on seeing it (#1820 keeps it).
+    for owned in [false, true] {
+        let (mut w, i) = staged(2935, true, 0.7);
+        let me = w.agents[i].pos;
+        assert!(!hf_sim::mind::perception::can_see(
+            &w.grid,
+            me,
+            TilePos::new(31, 20, 2)
+        ));
+        let did = post_sweep_order(&mut w, i, owned);
+        assert_eq!(after_deliberation(&mut w, i), Ok(did), "owned {owned}");
+    }
+}
+
+#[test]
+fn without_the_order_the_same_hidden_room_is_left_alone() {
+    // The negative twin of the control above: same room, same dirt, no order, nothing taken up.
+    let (mut w, i) = staged(2935, true, 0.7);
+    assert!(
+        after_deliberation(&mut w, i).is_err(),
+        "set about work with nothing to go on"
+    );
+}

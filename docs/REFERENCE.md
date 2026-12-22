@@ -3048,22 +3048,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:1003 | raided |
 | threat.rs:1003 | carried off |
 | threat.rs:1151 | raided |
-| threat.rs:1458 | in a fight with a stranger |
-| threat.rs:1478 | in a fight with a stranger |
-| threat.rs:1652 | here |
-| threat.rs:1656 | east |
-| threat.rs:1657 | north-east |
-| threat.rs:1658 | north |
-| threat.rs:1659 | north-west |
-| threat.rs:1660 | west |
-| threat.rs:1661 | south-west |
-| threat.rs:1662 | south |
-| threat.rs:1663 | south-east |
-| threat.rs:1674 | near |
-| threat.rs:1676 | The strangers from {} are leaving. |
-| threat.rs:1679 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1683 | , told they may eat |
-| threat.rs:1685 | , and have taken {} from the stores |
+| threat.rs:1483 | in a fight with a stranger |
+| threat.rs:1503 | in a fight with a stranger |
+| threat.rs:1677 | here |
+| threat.rs:1681 | east |
+| threat.rs:1682 | north-east |
+| threat.rs:1683 | north |
+| threat.rs:1684 | north-west |
+| threat.rs:1685 | west |
+| threat.rs:1686 | south-west |
+| threat.rs:1687 | south |
+| threat.rs:1688 | south-east |
+| threat.rs:1699 | near |
+| threat.rs:1701 | The strangers from {} are leaving. |
+| threat.rs:1704 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1708 | , told they may eat |
+| threat.rs:1710 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3780,14 +3780,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/combat.rs:216 | killed |
 | systems/combat.rs:217 | {how} by {name} |
 | systems/combat.rs:294 | torn by a beast in the night |
-| systems/conscience.rs:101 | after the quarrel |
-| systems/conscience.rs:102 | by their own blow |
-| systems/conscience.rs:116 | regretted quarrelling with {name} |
-| systems/conscience.rs:118 | {name} was {} {} |
-| systems/conscience.rs:120 | all along |
-| systems/conscience.rs:124 | told themselves {name} had it coming |
-| systems/conscience.rs:126 | {name} was {}{}, but they would not own the quarrel |
-| systems/conscience.rs:128 |  {t} |
+| systems/conscience.rs:111 | after the quarrel |
+| systems/conscience.rs:112 | by their own blow |
+| systems/conscience.rs:126 | regretted quarrelling with {name} |
+| systems/conscience.rs:128 | {name} was {} {} |
+| systems/conscience.rs:130 | all along |
+| systems/conscience.rs:134 | told themselves {name} had it coming |
+| systems/conscience.rs:136 | {name} was {}{}, but they would not own the quarrel |
+| systems/conscience.rs:138 |  {t} |
 | systems/crafts.rs:132 | worked out by trying |
 | systems/crafts.rs:169 | does not trust {teacher_name} |
 | systems/crafts.rs:176 | remembers {teacher_name} too well |
