@@ -219,6 +219,23 @@
   `moving_an_unseen_raider_does_not_move_the_settlers_target` and
   `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
   the in-sight and remembered-where-it-stood cases pass on both.
+## 2026-12-22 — A worn chair rests less than a sound one and is chosen after it (#1726, D266)
+
+- Symptom (#1726, staged at seed 4207): four hours at a hearth from comfort 0.2 gave 0.7 on a completed
+  chair at condition 0.2 and on a sound one alike (stools alike too); a damaged chair two tiles off
+  was chosen over a sound chair six tiles off; no chair and an unfinished one gave the negative
+  control.
+- Cause: `systems::needs::seat_hours` read only the finished seat's kind, and `houses::free_seats`
+  ranked finished seats by distance alone; neither read `Structure::condition`.
+- Fix: the hours to recover on a seat are its own divided by `seat_share(condition)` (0.5 at no
+  condition to 1.0 at full: a worn seat still bears a body), and a worn seat counts up to four tiles
+  farther than it stands when seats are ranked. Mended, it goes back to what it was. Sound seats are
+  unchanged to the digit; so are unfinished ones and the no-seat case.
+- Tests (`tests/worn_seats.rs`): `a_worn_chair_rests_less_than_a_sound_one_and_mending_restores_it`,
+  `a_worn_stool_rests_less_than_a_sound_one_too`,
+  `a_worn_chair_a_step_off_beats_a_far_sound_one_but_not_one_close_by` and
+  `the_same_seat_is_chosen_again_once_it_is_mended` fail on the old code and pass now;
+  `a_lone_worn_seat_is_still_a_seat_and_an_unfinished_one_is_none` passes on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
