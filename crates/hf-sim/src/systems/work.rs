@@ -733,6 +733,11 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return abort(w, i, "the ingredient is gone");
                 }
             }
+            // A station ruined or flooded since the order was planned does not finish it (#1682).
+            // Splitting has its own check above, and a station that is gone is not asked here.
+            if let Some(why) = crate::work::planner::workshop_fault(w, &w.designations[dix]) {
+                return abort(w, i, &why);
+            }
             if here.z != dpos.z
                 && matches!(
                     w.designations[dix].kind,

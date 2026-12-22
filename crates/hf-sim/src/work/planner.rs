@@ -183,6 +183,21 @@ pub(crate) fn cooking_hearth(
     Ok(hearth.id)
 }
 
+/// Why a finished-or-not station cannot be worked at now (#1682): not built, ruined, or under
+/// water. Whether it must be lit is the recipe's own matter and is not asked here.
+fn station_fault(w: &World, s: &crate::structures::Structure) -> Option<&'static str> {
+    if s.progress < 1. {
+        Some("it is unfinished")
+    } else if s.condition <= 0. {
+        Some("it is ruined")
+    } else if w.grid.over_head(s.pos) {
+        Some("it is under water")
+    } else {
+        None
+    }
+}
+
+/// The station a crafting order is worked at, if it can be worked at now.
 fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
     let DesignationKind::Craft(recipe) = d.kind else {
         return None;
@@ -193,8 +208,28 @@ fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
     let kind = crate::work::recipes::recipe(recipe).station;
     w.structures
         .iter()
-        .find(|s| s.pos == d.pos && s.kind == kind && s.progress >= 1.)
+        .find(|s| s.pos == d.pos && s.kind == kind && station_fault(w, s).is_none())
         .map(|s| s.id)
+}
+
+/// Why a crafting order's station, which is there but cannot be used, cannot be used.
+pub(crate) fn workshop_fault(w: &World, d: &Designation) -> Option<String> {
+    let DesignationKind::Craft(recipe) = d.kind else {
+        return None;
+    };
+    if recipe == crate::work::recipes::SPLIT_FIREWOOD {
+        return None;
+    }
+    let kind = crate::work::recipes::recipe(recipe).station;
+    let mut at = w
+        .structures
+        .iter()
+        .filter(|s| s.pos == d.pos && s.kind == kind);
+    let first = at.next()?;
+    if workshop(w, d).is_some() {
+        return None;
+    }
+    station_fault(w, first).map(|why| format!("the workstation here is not usable: {why}"))
 }
 
 /// A batch belongs to the workbench where it was started.

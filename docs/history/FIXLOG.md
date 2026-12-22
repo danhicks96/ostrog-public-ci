@@ -504,6 +504,13 @@
 - Fix: `Rooms::new` counts a hearth only when `hearth_status` is `Ok`. The stored flag is untouched (a hearth whose water goes is warm again with no new lighting, as #1340 left it), and light, cooking and fuel are unchanged.
 - Tests (`tests/hearth_heat.rs`): `a_hearth_under_water_warms_no_room`, `the_same_hearth_warms_again_when_the_water_goes` and `a_hearth_in_the_open_warms_a_passer_by_unless_it_is_under_water` fail on the old code and pass now; `a_lit_dry_hearth_warms_the_roofed_room` and `an_unlit_hearth_and_an_unfinished_one_warm_no_room` pass on both.
 - Not shown: putting a flooded hearth out for good or taking its fuel (a separate rule, as the issue says), other fires, or how often a hearth floods in play.
+## 2026-12-22 — A ruined or flooded station makes nothing (#1682, D274)
+
+- Symptom (#1682, staged seed 2851): a worker who knows herb lore and brewing made one poultice at a finished, sound hearth. An already-ruined hearth and an already-submerged one each made the same poultice at the same tick, while the cook refused them; the submerged hearth also took an ale order and made three ales. An unfinished hearth blocked both. The 22 December retest adds that the cook's check is for water, completion and being lit, not for condition, so a ruined but lit hearth is not something the cook turns down; lit state stays separate.
+- Cause: the crafting order's station was found by position, kind and build progress alone, and nothing asked again before the work finished.
+- Fix: `planner::workshop` takes a station only when it is built, not ruined (`condition` above nothing, as the splitting bench and the lamp already read it) and not under water, so the order is not taken up and the waiting line says why. The work step asks the same question before it finishes the order, so a station ruined or flooded on the way does not make the thing. Heat is not asked: a cold, sound hearth still makes a poultice.
+- Tests (`tests/craft_station.rs`): ruined (lit and unlit) and submerged stations are not taken up and say why, the same station is taken up again when the water goes, and a station ruined or flooded on the last tick finishes nothing; five of these fail on the old code; sound, cold, lit and unfinished controls pass on both.
+- Not shown: how often stations are ruined or flooded in play, and what the order does after it is refused (it waits and is set aside like any order that cannot be taken up).
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
