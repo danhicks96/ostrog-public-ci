@@ -408,6 +408,24 @@
   `nobody_has_a_wall_to_carve_when_none_stands` and `a_carving_is_proposed_when_their_own_wall_stands`
   pass on both. The three existing calls to `wall_to_carve` (`tests/engrave.rs`,
   `tests/masterworks.rs`) pass the community as the new argument; nothing they assert changed.
+## 2026-12-22 — Foul water needs open space between the source and the water (#1724, D267)
+
+- Symptom (#1724, staged at seed 2852): a rotten-food source on a pond's shore fouled three water
+  tiles; the same source one level below, sealed on all sides by granite, fouled the identical three
+  for the identical time; two levels below, fresh food and no source fouled none. A source beside or
+  in a cave pool fouled no water.
+- Cause: `foul` took the top water of each neighbouring surface column and tested only the height
+  difference, never whether the source and the water shared open space; `top_water` starts at the
+  surface, so water under dry ground was never found.
+- Fix: the water is found at the source's own level or one either side of it (the surface of its
+  stack), and rock or a wall at the source's level in that column bars it. Seepage through ground is
+  not modelled. The shore, flush or a bank a level up, fouls as before.
+- Tests (`tests/foul_barrier.rs`): `food_sealed_in_granite_below_the_pond_fouls_none_of_it` and
+  `food_rotting_beside_a_cave_pool_fouls_it` fail on the old code and pass now;
+  `food_rotting_on_the_shore_fouls_the_water_beside_it`,
+  `food_on_a_bank_a_level_above_the_water_fouls_it_too`,
+  `food_two_levels_below_or_still_fresh_fouls_nothing`, `food_two_tiles_from_a_cave_pool_fouls_none_of_it`
+  and `food_below_a_cave_pools_floor_does_not_foul_it` pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
