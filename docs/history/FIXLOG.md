@@ -542,6 +542,14 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — A beast on a burning tile is burned (#1607, D288)
+
+- Symptom (#1607, seed 2851): a person, a goat, a deer, a bear, a duck and a newborn hare on a burning bench tile in a sealed pocket; after the bench and its planks burned out the person had taken 17 burn wounds and all five beasts had none, with blood unchanged.
+- Cause: the burning-agent loop in `fire_step` skipped every agent that was not a person.
+- Fix: a pass ahead of it gives every living non-person agent on a burning tile the same burn (0.35, on a leg, "in the fire") once a fire step, through `health::wound`, which maps the part onto the body plan or wounds a formed body as a whole; it runs before the person pass sets anyone aside, so a beast with a person is burned too. The person pass is unchanged: one burn, then set aside.
+- Tests (`tests/animals_burn.rs`): goat, deer, bear, duck and hare standing on the lit tile each take at least one burn and never more than one a fire step; the same five on an unlit tile take none; a person with them is burned exactly once and pushed off while the five are burned too; a dead beast is not wounded (the two burn tests fail on the old code, the two controls pass).
+- Not shown: how often beasts stand in flame in play (lighting a tile sets everyone on it aside first, so it is one that walks on or cannot be set aside); species-specific severity; any shying from fire.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
