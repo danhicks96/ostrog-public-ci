@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4604 strings (click to open)</summary>
+<details><summary>4606 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4819,9 +4819,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:689 | complete |
 | view/block.rs:694 |  · belongs to {name} |
 | view/block.rs:697 | {} of {mat} ({state}){owner} |
-| view/block.rs:702 | Snare set here |
-| view/block.rs:736 | died here |
-| view/block.rs:737 | Body of {} ({how}) |
+| view/block.rs:714 | Gathering materials to make {label} |
+| view/block.rs:719 | Making {label} ({pct}%) |
+| view/block.rs:724 | Snare set here |
+| view/block.rs:758 | died here |
+| view/block.rs:759 | Body of {} ({how}) |
 | view/built.rs:17 | Built |
 | view/built.rs:30 | Floor laid |
 | view/built.rs:37 | Roof built |
