@@ -354,6 +354,14 @@
   waiting for the kin and being brought when they are back, the sixty-day limit, the heir who is away
   and the partner who is away fail on the old code and pass now; kin at home, one at home and one
   away, no kin, and the child at home taking it up pass on both.
+## 2026-12-22 — A band camps only where it can walk to from its entry (#1873, D270)
+
+- Symptom (#1873, seed 5, day 300, as the issue reports): in seven arrivals of incoming host bands the camp ground assigned was reachable by 0 of the 10 members; they kept trying for it, never camped, and 9 or 10 of the 10 died of thirst (at most one drank). With only the camp moved to nearby reachable ground (10 of 10 could reach it) all ten drank and none died.
+- Cause: `spawn_band` chose the entry tile by what is reachable from home but the camp only by `camp_ok` (somewhere to stand, no roof, no wall or building near), and `shift_camp` did the same. Open ground walled off from the entry passed.
+- Fix: both also ask the map of what connects to what (`connected`) for a walk from the entry (or from the old camp). When no ground along the way in qualifies, the band camps at the entry, as it already did when no open ground was found.
+- Tests (`tests/camp_reach.rs`, a staged flat valley with a granite ring on the line from home to the south entry, three seeds): `a_camp_shut_off_from_the_entry_is_not_chosen` and `a_band_whose_camp_would_have_been_shut_off_still_camps` fail on the old code and pass now; `a_camp_in_open_ground_is_chosen_as_before` (no ring) and `a_pocket_with_a_way_in_is_still_a_camp` (ring with a gap) pass on both. The settlers are set not to plan, as they mined the ring.
+- Not shown: the seed-5 runs themselves (not replayed here), a band whose route is lost after it is set down, or the drinking radius (left at 60 as the issue says).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

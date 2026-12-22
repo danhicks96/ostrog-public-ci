@@ -651,7 +651,9 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
     } else {
         (s.people / 10).clamp(2, 5)
     };
-    // The camp: on the way in, about CAMP_DIST from home, somewhere they can stand.
+    // The camp: on the way in, about CAMP_DIST from home, somewhere they can stand and can walk
+    // to from where they come in (#1873): open ground shut off from the entry is no camp, and
+    // the band would try for it for ever.
     let mut camp = edge;
     for k in 0..20 {
         let t = (CAMP_DIST + k) as f32 / edge.dist(home).max(1) as f32;
@@ -660,7 +662,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         let p = w
             .grid
             .surface(x.clamp(2, w.grid.width - 3), y.clamp(2, w.grid.height - 3));
-        if camp_ok(w, p) {
+        if camp_ok(w, p) && connected(w, edge, p) {
             camp = p;
             break;
         }
@@ -831,6 +833,12 @@ fn camp_ok(w: &World, p: TilePos) -> bool {
         .any(|st| st.pos.z == p.z && st.pos.dist(p) <= 4)
 }
 
+/// Whether the world's own map has a walk from `a` to `b`. Before the map of what connects to what
+/// is built nothing is ruled out.
+fn connected(w: &World, a: TilePos, b: TilePos) -> bool {
+    w.nav.as_ref().is_none_or(|n| n.reach(a, b))
+}
+
 /// The settlement built up around a camp: move it to open ground near by.
 fn shift_camp(w: &mut World, k: usize) {
     let c = w.bands[k].camp;
@@ -845,7 +853,7 @@ fn shift_camp(w: &mut World, k: usize) {
         let x = (c.x + r.gen_range(-10..=10)).clamp(2, w.grid.width - 3);
         let y = (c.y + r.gen_range(-10..=10)).clamp(2, w.grid.height - 3);
         let p = w.grid.surface(x, y);
-        if camp_ok(w, p) {
+        if camp_ok(w, p) && connected(w, c, p) {
             w.bands[k].camp = p;
             return;
         }
