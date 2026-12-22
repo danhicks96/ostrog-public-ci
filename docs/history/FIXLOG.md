@@ -563,6 +563,14 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — A ditch waters only while there is water to carry (#1622, D291)
+
+- Symptom (#1622, seed 3252): a twenty-tile ditch cut from a shallow stream kept six of twelve field tiles watered thirty days after the stream ran dry (a field with no ditch showed none), and the same growth bonus and drought relief as when it ran.
+- Cause: `channels::waters` read only the cut and its distance from the crop, and for the sea only the salt of the water beside the cut's first tile; a stream whose shallows had been taken out left nothing beside that tile, which read as a cut staged with no source and carried fresh.
+- Fix: `channels::carries_water` (replacing `salt_fed`): a cut whose first tile has no wet neighbour but has a neighbour that belongs to a surveyed body carries nothing until the water is back; with no body beside it, as before; with wet neighbours, fresh unless all are surveyed salt.
+- Tests (`tests/ditch_source_dry.rs`, the real hourly water update): after a dry spell the ditch's end is not watered and nor is the ground beside it, the ditch itself unchanged; after rain it waters again with the cut as it was; grain by a dry ditch grows, with and without a drought spell, as grain with no ditch does and less than grain by a running ditch; a save taken with the stream dry resumes dry and waters again after the rain (the first five fail on the old code); a ditch from a running stream, a cut with a gap and a cut with no body beside its start are as before (pass on both).
+- Not shown: how often a ditch's stream dries in ordinary play, and whether a community should plan a deeper cut or another when its ditch runs dry (a dry ditch still counts toward the two a community may have).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
