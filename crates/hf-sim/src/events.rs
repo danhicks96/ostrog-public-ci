@@ -892,6 +892,13 @@ pub enum EventKind {
     Routed {
         site: String,
         lost: u32,
+        /// Appended (#1613): how many of those lost were lost in a fight with the valley.
+        #[serde(default)]
+        fought: u32,
+        /// Appended (#1613): what the others died of, by the cause on record. A loss that is in
+        /// neither count has no cause on record.
+        #[serde(default)]
+        causes: Vec<(String, u32)>,
     },
     /// Appended (C75): someone with the Beast-hunger went out in a beast's shape.
     Shifted {

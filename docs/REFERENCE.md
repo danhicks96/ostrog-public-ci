@@ -476,7 +476,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Raided | raided | Major | Strangers took {count} {what} from the stores in the night. |
 | Raided | raided | Major | The strangers took {count} {what} from the stores, as they had been told they could. |
 | Welcomed | welcomed | Major | {agent} went out to the strangers and told them they could eat. |
-| BandLeft | band_left | Notable | The strangers went home to {site} {cargo}, and no harm done. / The strangers went back toward {site}, {lost} fewer than came, {cargo}. / The strangers went back toward {site} {cargo}. |
+| BandLeft | band_left | Notable | The strangers went home to {site} {cargo}, {lost} fewer than came, though none fell in a fight. / The strangers went home to {site} {cargo}, and no harm done. / The strangers went back toward {site}, {lost} fewer than came, {cargo}. / The strangers went back toward {site} {cargo}. |
 | Attacked | attacked | Major | {animal} went for {agent}, and was driven off. / {animal} went for {agent}. |
 | DeityAnswered | deity_answered | Trace | {deity} answered {trigger} by leaning on {lever} over {place} for {days}. |
 | ArcTurn | arc_turn | Notable | {head} now, on top of {during} / , because  |
@@ -637,7 +637,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | FurnitureBroken | furniture_broken | Notable | {agent} smashed {article}{what}. / Moreya's bed / the Moreya's bed /  / the  |
 | Fought | fought | Major | {a} and {b} came to blows. |
 | StoodAgainst | stood_against | Major | {by} and {by} / {by}, {by} and {others} / {who} stood against {b} and killed it. / {who} stood against {b} and drove it off. / The defenders / other / others |
-| Routed | routed | Major | The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home. |
+| Routed | routed | Major | The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home. / {fought} hurt in a fight / The strangers from {site} ran for home after losing {lost} of their number. / The strangers from {site} ran for home after losing {lost} of their number ({join(", ")}). |
 | GrudgeSetAside | grudge_set_aside | Major | {site} has had enough of the region's spears, for now. |
 | Shifted | shifted | Major | Under the full moon {agent} went out in a beast's shape. |
 | SpellBegan | spell_began | Major | how.clone() |
@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4582 strings (click to open)</summary>
+<details><summary>4585 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2738,8 +2738,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:248 | battered |
 | siege.rs:395 | the wall held |
 | siege.rs:396 | driven off |
-| siege.rs:397 | tired of waiting |
-| siege.rs:470 | a ransom |
+| siege.rs:397 | lost half its number |
+| siege.rs:398 | tired of waiting |
+| siege.rs:473 | a ransom |
 | social.rs:320 | {name}'s family is at feud with theirs |
 | social.rs:322 | they think ill of {name} |
 | social.rs:330 | kept {} to themselves |
@@ -3042,28 +3043,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:900 | very thin |
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
-| threat.rs:475 | a stranger |
-| threat.rs:709 | the last of them went to {} |
-| threat.rs:719 | their family's memory in {} |
-| threat.rs:1011 | raided |
-| threat.rs:1011 | carried off |
-| threat.rs:1159 | raided |
-| threat.rs:1491 | in a fight with a stranger |
-| threat.rs:1511 | in a fight with a stranger |
-| threat.rs:1685 | here |
-| threat.rs:1689 | east |
-| threat.rs:1690 | north-east |
-| threat.rs:1691 | north |
-| threat.rs:1692 | north-west |
-| threat.rs:1693 | west |
-| threat.rs:1694 | south-west |
-| threat.rs:1695 | south |
-| threat.rs:1696 | south-east |
-| threat.rs:1707 | near |
-| threat.rs:1709 | The strangers from {} are leaving. |
-| threat.rs:1712 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1716 | , told they may eat |
-| threat.rs:1718 | , and have taken {} from the stores |
+| threat.rs:486 | a stranger |
+| threat.rs:720 | the last of them went to {} |
+| threat.rs:730 | their family's memory in {} |
+| threat.rs:930 | bled out |
+| threat.rs:936 | fever |
+| threat.rs:1129 | raided |
+| threat.rs:1129 | carried off |
+| threat.rs:1282 | raided |
+| threat.rs:1614 | in a fight with a stranger |
+| threat.rs:1634 | in a fight with a stranger |
+| threat.rs:1823 | here |
+| threat.rs:1827 | east |
+| threat.rs:1828 | north-east |
+| threat.rs:1829 | north |
+| threat.rs:1830 | north-west |
+| threat.rs:1831 | west |
+| threat.rs:1832 | south-west |
+| threat.rs:1833 | south |
+| threat.rs:1834 | south-east |
+| threat.rs:1845 | near |
+| threat.rs:1847 | The strangers from {} are leaving. |
+| threat.rs:1850 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1854 | , told they may eat |
+| threat.rs:1856 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3221,7 +3224,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:258 | over {} at {:.2} |
 | why.rs:269 | {}: put off until food and shelter are secure |
 | why.rs:271 | {}: put off while the arrival is fresh |
-| world_state.rs:727 | returned |
+| world_state.rs:730 | returned |
 | experience/senses.rs:25 | smelled a meal |
 | experience/senses.rs:26 | noticed a stench |
 | experience/senses.rs:27 | felt water underfoot |
@@ -3673,9 +3676,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:320 | %{b:02X} |
 | save/mod.rs:323 | ?mode=ro&immutable=1 |
 | save/mod.rs:330 | {}.{i}.hfsave |
-| save/snapshot.rs:77 | crate::policy::DecisionPolicy::is_baseline |
-| save/snapshot.rs:78 | crate::policy::deserialize |
-| save/snapshot.rs:86 | crate::storyteller::Storyteller::is_unread |
+| save/snapshot.rs:80 | crate::policy::DecisionPolicy::is_baseline |
+| save/snapshot.rs:81 | crate::policy::deserialize |
+| save/snapshot.rs:89 | crate::storyteller::Storyteller::is_unread |
 | systems/act.rs:79 | path blocked |
 | systems/act.rs:87 | the shelter was no longer usable |
 | systems/act.rs:102 | did not arrive |
@@ -5741,29 +5744,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:2023 | It was over {}. |
-| view/narrate.rs:2029 | because they were  |
-| view/narrate.rs:2030 | the missing |
-| view/narrate.rs:2031 | They were worried about the people still missing. |
-| view/narrate.rs:2033 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2034 | They broke down {cause}. |
-| view/narrate.rs:2037 | No one could name the cause. |
-| view/narrate.rs:2069 | some {} |
-| view/narrate.rs:2070 | a torch |
-| view/narrate.rs:2071 | a sheaf of grain |
-| view/narrate.rs:2072 | a stone block |
-| view/narrate.rs:2088 | clothes |
-| view/narrate.rs:2089 | a set of clothes |
-| view/narrate.rs:2094 | aeiouAEIOU |
-| view/narrate.rs:2095 | {} {what} |
-| view/narrate.rs:2095 | an |
-| view/narrate.rs:2095 | a |
-| view/narrate.rs:2101 | first |
-| view/narrate.rs:2102 | second |
-| view/narrate.rs:2103 | third |
-| view/narrate.rs:2104 | fourth |
-| view/narrate.rs:2105 | fifth |
-| view/narrate.rs:2106 | {n}th |
+| view/narrate.rs:2054 | It was over {}. |
+| view/narrate.rs:2060 | because they were  |
+| view/narrate.rs:2061 | the missing |
+| view/narrate.rs:2062 | They were worried about the people still missing. |
+| view/narrate.rs:2064 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2065 | They broke down {cause}. |
+| view/narrate.rs:2068 | No one could name the cause. |
+| view/narrate.rs:2100 | some {} |
+| view/narrate.rs:2101 | a torch |
+| view/narrate.rs:2102 | a sheaf of grain |
+| view/narrate.rs:2103 | a stone block |
+| view/narrate.rs:2119 | clothes |
+| view/narrate.rs:2120 | a set of clothes |
+| view/narrate.rs:2125 | aeiouAEIOU |
+| view/narrate.rs:2126 | {} {what} |
+| view/narrate.rs:2126 | an |
+| view/narrate.rs:2126 | a |
+| view/narrate.rs:2132 | first |
+| view/narrate.rs:2133 | second |
+| view/narrate.rs:2134 | third |
+| view/narrate.rs:2135 | fourth |
+| view/narrate.rs:2136 | fifth |
+| view/narrate.rs:2137 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |
