@@ -1728,7 +1728,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | creatures.rs:390 | person |
 | creatures.rs:390 | people |
 | creatures.rs:393 | taken from {name} by {hname} |
-| creatures.rs:469 | eaten by a beast in the stores |
+| creatures.rs:500 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |

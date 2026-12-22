@@ -416,6 +416,33 @@ pub fn slain(w: &mut World, hunter: usize, beast: usize) {
     w.slain_beasts.push((event, bid));
 }
 
+/// Whether a beast at `from` can get at food lying at `to` (#1655): it can walk there, or what
+/// stands between is a built wall of wood about the food, which a small beast squeezes through
+/// and a heavy one breaks (#423, animals.rs `get_past`). Rock and block of stone stop every
+/// beast, so food kept behind them is out of its reach, and is neither eaten nor drawn to.
+/// With no walking map built, as before, anything is.
+fn can_get_at(w: &World, from: TilePos, to: TilePos) -> bool {
+    let Some(nav) = w.nav.as_ref() else {
+        return true;
+    };
+    if from == to || nav.reach(from, to) {
+        return true;
+    }
+    // Built wood within two tiles of the food: the wall of the place it is kept in.
+    (-2..=2).any(|dx| {
+        (-2..=2).any(|dy| {
+            (-1..=1).any(|dz| {
+                let t = to.offset(dx, dy, dz);
+                w.grid.in_bounds(t) && {
+                    let tile = w.grid.get(t);
+                    tile.shape == crate::world::Shape::Wall
+                        && tile.material == crate::world::Material::WOOD
+                }
+            })
+        })
+    })
+}
+
 /// #270: what the settlement keeps draws things in. Once a day a fox, a swarm of rats (#423), or
 /// out of winter a bear,
 /// within sixty tiles may be drawn by the smell of food lying in store (more of it, more
@@ -441,6 +468,9 @@ fn incursions(w: &mut World) {
         if me.dist(at) > 1 {
             if w.path_agent_to(i, at) {
                 w.agents[i].set_activity(crate::mind::Activity::Wandering { to: at });
+            } else if !can_get_at(w, me, at) {
+                // Behind rock or stone: it is let go, and does not hold the day's draw (#1655).
+                continue;
             } else if w.agents[i].body.form.is_some() {
                 // Rats get in through the gaps of a wooden wall (#423).
                 crate::systems::animals::get_past(w, i, at);
@@ -457,7 +487,8 @@ fn incursions(w: &mut World) {
             .iter()
             .filter(|it| {
                 it.kind.is_food()
-                    && matches!(it.place, crate::items::ItemPlace::Ground(p) if p.dist(at) <= 2)
+                    && matches!(it.place, crate::items::ItemPlace::Ground(p)
+                        if p.dist(at) <= 2 && can_get_at(w, me, p))
             })
             .map(|it| (it.id, it.count))
             .collect();
@@ -544,13 +575,35 @@ fn incursions(w: &mut World) {
     if tick % TICKS_PER_DAY != 3 * TICKS_PER_HOUR || !w.creatures.drawn.is_empty() {
         return;
     }
-    // What lies in store, and where most of it is.
+    // The beast that would come: the nearest fox, rats or (out of winter) bear.
+    let winter = w.calendar().season == crate::time::Season::Winter;
+    let Some((beast, beast_at)) = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive
+                && (a.species == Species::Fox
+                    || a.species == Species::Rats
+                    || (a.species == Species::Bear && !winter))
+                && a.pos.dist(home) <= 60
+        })
+        .min_by_key(|a| (a.pos.dist(home), a.id))
+        .map(|a| (a.id, a.pos))
+    else {
+        return;
+    };
+    // What lies in store that it can get at, and where most of it is (#1655): food behind rock
+    // or stone is not smelt out as a way in.
     let stores: Vec<(TilePos, u32)> = w
         .items
         .iter()
         .filter(|it| it.kind.is_food())
         .filter_map(|it| match it.place {
-            crate::items::ItemPlace::Ground(p) if p.dist(home) <= 25 => Some((p, it.count)),
+            crate::items::ItemPlace::Ground(p)
+                if p.dist(home) <= 25 && can_get_at(w, beast_at, p) =>
+            {
+                Some((p, it.count))
+            }
             _ => None,
         })
         .collect();
@@ -566,22 +619,6 @@ fn incursions(w: &mut World) {
     if !r.gen_bool((food as f64 / 800.0).min(0.15)) {
         return;
     }
-    let winter = w.calendar().season == crate::time::Season::Winter;
-    let Some(beast) = w
-        .agents
-        .iter()
-        .filter(|a| {
-            a.alive
-                && (a.species == Species::Fox
-                    || a.species == Species::Rats
-                    || (a.species == Species::Bear && !winter))
-                && a.pos.dist(home) <= 60
-        })
-        .min_by_key(|a| (a.pos.dist(home), a.id))
-        .map(|a| a.id)
-    else {
-        return;
-    };
     let target = stores
         .iter()
         .max_by_key(|s| (s.1, s.0))
