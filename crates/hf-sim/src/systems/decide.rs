@@ -1078,7 +1078,7 @@ pub fn step(w: &mut World) {
                 let fire = w.structures.iter().any(|s| {
                     s.kind == StructureKind::Hearth
                         && s.progress >= 1.0
-                        && s.pos.offset(0, 1, 0) == to
+                        && warming_sides(s.pos).contains(&to)
                         && a.knowledge.get(Known::Structure(s.id)).is_some()
                 });
                 pause(
@@ -2334,6 +2334,20 @@ fn nearby_shade(w: &World, a: &crate::agents::Agent) -> Option<TilePos> {
     roofs.chain(canopy).min_by_key(|p| me.dist(*p))
 }
 
+/// The tiles beside a hearth a person may stand at to be warmed by it: the south side, where they
+/// have always stood, then the north, east and west, in that order (#1627).
+fn warming_sides(at: TilePos) -> [TilePos; 4] {
+    [(0, 1), (0, -1), (1, 0), (-1, 0)].map(|(dx, dy)| at.offset(dx, dy, 0))
+}
+
+/// Where this person would stand to be warmed by the hearth at `at`: the first side that can be
+/// stood on and walked to from where they are.
+fn warming_stance(w: &World, nav: &crate::nav::Nav, me: TilePos, at: TilePos) -> Option<TilePos> {
+    warming_sides(at)
+        .into_iter()
+        .find(|p| w.grid.walkable(*p) && nav.reach(me, *p))
+}
+
 /// How low warmth may fall before the Warm goal opens, in the cold they are in (#467):
 /// the old flat 0.4 near their comfort, opening a fifth of a warmth-bar sooner for every
 /// 12 C the cold runs below it, capped at 0.6 — in a killing cold they keep much closer
@@ -3342,16 +3356,17 @@ fn choose(
         let target = w
             .structures
             .iter()
-            // A hearth they know of (seen, or told): not every fire in the valley.
+            // A hearth they know of (seen, or told): not every fire in the valley. It must give
+            // heat now (finished, lit, not under water) and have a side to stand at that they
+            // can reach (#1627): the nearest such one, not the nearest of all.
             .filter(|s| {
                 s.kind == StructureKind::Hearth
-                    && s.progress >= 1.0
                     && a.knowledge.get(Known::Structure(s.id)).is_some()
-                    && nav.reach(me, s.pos)
+                    && s.hearth_status(&w.grid).is_ok()
             })
-            .min_by_key(|s| s.pos.dist(me))
-            .map(|s| s.pos.offset(0, 1, 0))
-            .filter(|p| w.grid.walkable(*p))
+            .filter_map(|s| warming_stance(w, nav, me, s.pos).map(|p| (s.pos.dist(me), p)))
+            .min_by_key(|(d, _)| *d)
+            .map(|(_, p)| p)
             .or_else(|| {
                 // If already under cover, do not keep walking to the roof
                 // that failed to keep this person warm.
