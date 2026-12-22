@@ -489,6 +489,14 @@
 - Tests (`tests/camp_reach.rs`, a staged flat valley with a granite ring on the line from home to the south entry, three seeds): `a_camp_shut_off_from_the_entry_is_not_chosen`, `a_band_whose_camp_would_have_been_shut_off_still_camps` and `a_reachable_place_just_outside_a_small_pocket_is_taken_over_the_entry` (a small pocket holds only the first places looked at; the camp is on open ground beyond it, not out at the entry) fail on the old code and pass now; `a_camp_in_open_ground_is_chosen_as_before` (no ring) and `a_pocket_with_a_way_in_is_still_a_camp` (ring with a gap) pass on both. The settlers are set not to plan, as they mined the ring.
 - Not shown: the seed-5 runs themselves (not replayed here), a band whose route is lost after it is set down, or the drinking radius (left at 60 as the issue says).
 
+## 2026-12-22 — A cold settler goes to a hearth that can warm them (#1627, D275)
+
+- Symptom (#1627, staged seed 2851): a cold settler who knew two lit hearths walked to the near one's south tile when both were clear; with a wall on that tile they wandered away, even with another side of the hearth open or a farther hearth clear. A wall on the north side kept their approach, and making the near hearth unknown let them choose the farther one. An expired hearth could likewise be chosen over a lit one.
+- Cause: the warming chooser took the nearest known, finished, reachable hearth, whether it was lit or not, then tried only its south tile; if that was not walkable the whole choice fell through to the roof and camp fallbacks, throwing away every other hearth.
+- Fix: the chooser keeps only hearths that give heat now (`hearth_status` is `Ok`: finished, lit, not under water) and that have a side they can stand on and walk to (south first, as before, then north, east, west), and goes to the nearest of those. The fire label for the stay is given at any side of a known hearth.
+- Tests (`tests/warm_choice.rs`): with a wall on the south side, with every side walled and with the near hearth unlit, the settler goes to another side or to the farther lit hearth, and with no lit hearth they do not walk to a cold one (four fail on the old code); two clear hearths still send them to the nearer one's south side, an unknown hearth is still passed over, and the choice is the same each time (pass on both).
+- Not shown: how often a hearth is boxed in or cold when someone is cold, or what a settler does about a cold hearth they know of (relighting is a separate order).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
