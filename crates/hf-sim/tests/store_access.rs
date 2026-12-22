@@ -218,3 +218,48 @@ fn food_in_a_ring_of_wood_still_draws_a_beast_in() {
     assert_eq!(d2, day);
     assert_eq!(at, Some(c.kept));
 }
+
+/// A single post of wood stands two or three tiles east of the kept stack, outside its ring of
+/// granite: it is no way in, whichever way round the stacks are listed, and the bear eats the
+/// open stack only.
+#[test]
+fn a_lone_post_outside_the_granite_does_not_open_it() {
+    let mut outcomes = vec![];
+    for dx in [3, 2] {
+        for first in [true, false] {
+            let mut c = camp(16, Keep::Granite, first, 150, 100);
+            c.w.grid
+                .set(c.kept.offset(dx, 0, 0), Tile::solid(Material::WOOD));
+            c.w.rebuild_caches();
+            c.w.ensure_nav();
+            assert!(!c.w.nav.as_ref().unwrap().reach(c.open, c.kept));
+            let bear = c.w.spawn_agent(Species::Bear, c.open);
+            let t = (c.w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
+            c.w.meta.tick = t - 1;
+            c.w.creatures.drawn = vec![(bear, c.open, t + 5 * TICKS_PER_HOUR)];
+            c.w.step();
+            outcomes.push((meals_at(&c.w, c.open), meals_at(&c.w, c.kept)));
+        }
+    }
+    assert_eq!(outcomes, [(144, 100); 4]);
+}
+
+/// The same post, and the day's draw: the fox is drawn to the open stack, the larger kept one
+/// being no way in.
+#[test]
+fn a_lone_post_outside_the_granite_does_not_draw_the_fox_in() {
+    let mut results = vec![];
+    for dx in [3, 2] {
+        let mut c = camp(16, Keep::Granite, true, 150, 200);
+        c.w.grid
+            .set(c.kept.offset(dx, 0, 0), Tile::solid(Material::WOOD));
+        c.w.rebuild_caches();
+        c.w.ensure_nav();
+        let p = c.w.agents.iter().find(|a| a.id == c.fox).unwrap().pos;
+        assert!(!c.w.nav.as_ref().unwrap().reach(p, c.kept));
+        assert!(c.w.nav.as_ref().unwrap().reach(p, c.open));
+        let (_, goal) = drawing(&mut c, 0..400).unwrap();
+        results.push(goal == Some(c.open));
+    }
+    assert_eq!(results, [true, true]);
+}
