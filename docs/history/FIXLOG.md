@@ -283,6 +283,77 @@
   `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
   `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
   pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-21 — A lost companion is found on arrival only by someone who can see them (#1834, D259)
+
+- Symptom (#1834, staged at seed 11): in the classic arrival a living companion four tiles off in a
+  solid granite enclosure was found and joined to the settlement by a founder with no sight line, and
+  again by a founder with no eyes; a body three tiles off inside the enclosure was marked found; a
+  founder walled off at five tiles listed before a sighted one at two took the credit. In the open,
+  through a doorway, and with one eye the find went through as it should; nobody asleep or six
+  tiles from a living companion found them.
+- Cause: `opening::reunite` asked only for range, level and waking in the classic arrival (the
+  Missing Seven branch already asked for a clear line).
+- Fix: in the classic branch the finder must also have eyes that work (a people that sees, with at
+  least one eye left) and a clear line to the companion; the next listed founder who does is
+  credited. Range, sleep rules, cadence and the Missing Seven rules are unchanged.
+- Tests (`tests/arrival_sight.rs`): `a_founder_with_no_way_to_see_through_solid_stone_finds_nobody`,
+  `a_founder_with_no_eyes_finds_nobody_in_the_open`,
+  `a_body_inside_a_wall_is_not_found_but_in_the_open_it_is`,
+  `a_walled_off_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` and
+  `a_blind_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` fail on the old code
+  and pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-21 — Firewood is a reserve only where one member knows it and can walk to it (#1836, D260)
+
+- Symptom (#1836, staged at seed 433): a dark lamp, a bench, two logs and a settlement of two; a stick
+  of firewood fifteen tiles east known only to the second member, who stood shut in granite, while the
+  first, at home, could walk to it but had never seen it. No split was ordered and neither member had
+  a plan to fetch it. A stick the walker also knew of, one nobody knew of, a known reachable one and one
+  shut in rock all came out as they should.
+- Cause: `firewood_to_hand` asked whether the stack could be reached from the home tile or any living
+  member, and separately whether any living member had it in mind, so the person who knew of it and the
+  person who could get to it need not be the same, while the lamp's worker (`find_known_item`) needs both
+  in one person.
+- Fix: the stack counts only if one living member of the community has it in mind and can walk to it
+  from where they stand. The home tile no longer stands in for a member; the 45-tile ground, the no-nav
+  case and the reservation handling are as they were.
+- Tests (`tests/firewood_reach.rs`): `a_stick_only_a_walled_in_member_knows_does_not_spare_the_split` and
+  `a_stick_the_home_tile_reaches_but_nobody_standing_there_knows_does_not_spare_the_split` fail on the
+  old code and pass now; the walker-also-knows, nobody-knows, known-and-reachable and shut-in-rock cases
+  pass on both, as do the `lamp_fuel` cases.
+## 2026-12-21 — A memorial mood names only a death the artisan knows of, and only as they learned it (#1835, D261)
+- Symptom (#1835, seed 2984): an artisan was taken by a mood to remember a child who died out of their
+  sight, of a cause nobody had told them, and the mood named that cause. A spouse who died before
+  their eyes gave no mood once the pairing was over, though the child's death in the same
+  settlement would have.
+- Cause: `moods::causes` read the world's culture log for any death of kin and used its cause, and
+  took the partner from the live partner field, which death clears.
+- Fix: a former partner parted by death counts as kin, a death counts only if the artisan holds an
+  account of it (seen or told), and the mood says the record's cause only where what they hold
+  says it; otherwise it says "who died here". The window, the chance and the work made are
+  unchanged. `tests/masterworks.rs` now gives its kin-death case the account the artisan would
+  have had.
+- Tests (`tests/memorial_mood_cause.rs`): `a_child_who_died_out_of_sight_and_unreported_gives_no_remembrance`,
+  `a_spouse_who_died_in_sight_is_remembered_after_the_pairing_ends` and
+  `a_death_reported_to_them_is_named_only_as_they_were_told` fail on the old code and pass now; the
+  in-sight child, the spouse out of sight, and the no-death and old-death controls pass on both.
+## 2026-12-22 — A killing whose kin are all away still starts the feud, and the dead do not accuse (#1837, D262)
+- Symptom (#1837, seed 4050): the only kin of a woman struck down in anger was her child, away on a
+  six-day journey. The killing was recorded and no feud ever began, not even after the child came
+  home; the dead woman was put down as accusing her own killer. With the child at home there was a
+  feud and the child accused. Separately, a feud whose head died with the whole side away kept the
+  dead parent as its head until someone returned.
+- Cause: `justice::struck_down` took a kin as left in the valley only if on the map, while
+  `feuds::grievance` counts those away; its accuser pick had the same filter and fell back to the
+  victim. `feuds::daily` chose the heir from those on the map only.
+- Fix: the kin count at a killing includes those away (`feuds::here`, now shared). Where all of
+  them are away the case is held for the first of them (`Accusation::waiting`), brought when they
+  are back (with the `Accused` event then) or after sixty days; the dead's own word is kept only
+  for a victim with no kin anywhere. The heir may be away too, and holds it from the next morning.
+  Kin at home, the no-kin case, who is judged and the verdicts are unchanged.
+- Tests (`tests/feud_away_kin.rs`): the feud at a killing, no accusation by the dead, the case
+  waiting for the kin and being brought when they are back, the sixty-day limit, the heir who is away
+  and the partner who is away fail on the old code and pass now; kin at home, one at home and one
+  away, no kin, and the child at home taking it up pass on both.
 ## 2026-12-22 — A pursuit follows only what the settler knows of the raider (#1866, D269)
 
 - Symptom (#1866, staged at seed 2903, the moving-raider fixture of #1817): a settler who knows a raider at (32,30,2) set out there, as chosen. Thirteen ticks later, with the raider hidden behind an opaque wall at (32,35,2) in one run and (32,25,2) in another, the settler was walking to the raider's real tile in each, while their knowledge still said (32,30,2).
