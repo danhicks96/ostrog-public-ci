@@ -236,6 +236,24 @@
   `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
   `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
   pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-21 — A settler goes after a beast that has hurt people only where they have seen it (#1818, D255)
+
+- Symptom (#1818, staged at seeds 2911-2915): a settler who holds that force settles things, with a
+  wolf eight tiles off behind a wall that the world's tally said had hurt two people and no sight or
+  word of it, set out after it. With the wolf moved to another tile after they had seen it, the order
+  was given at its new tile; with the only sighting four hours old, they went after it all the same. A
+  wolf in plain sight, and one that had hurt nobody, behaved as they should.
+- Cause: the avenge option in `decide.rs` took any living, undenned beast on the tally within fifty
+  tiles and read its live position, with no question of whether the settler knew of it.
+- Fix: the beast's tile is `planner::sighting`: in sight now, else where the settler last saw it
+  within a quarter hour (the reading the hunt order follows a beast by, so an order given on an older
+  one could not be followed). Nothing known, nothing offered. Which beasts count, who is willing,
+  the weights, the fifty-tile and level limits and the hunt itself are unchanged.
+- Tests (`tests/beast_hunt_knowledge.rs`):
+  `a_beast_the_settler_has_no_sight_or_word_of_is_not_gone_after`,
+  `a_beast_that_moved_after_it_was_seen_is_looked_for_where_it_was_seen` and
+  `a_sighting_from_long_ago_no_longer_sends_anyone_after_the_beast` fail on the old code and pass now;
+  the in-sight and no-hurts cases pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

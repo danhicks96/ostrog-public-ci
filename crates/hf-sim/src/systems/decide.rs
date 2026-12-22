@@ -4013,24 +4013,31 @@ fn choose(
                 if *hurt < 2 {
                     continue;
                 }
-                let Some(b) = w
+                if !w
                     .agents
                     .iter()
-                    .find(|x| x.id == *beast && x.alive && !x.denned)
-                else {
+                    .any(|x| x.id == *beast && x.alive && !x.denned)
+                {
                     continue;
-                };
+                }
                 let hunted = w.designations.iter().any(|d| {
                     !d.done
                         && matches!(d.kind, crate::work::DesignationKind::Hunt(t) if t == *beast)
                 });
-                if hunted || b.pos.z != me.z || b.pos.dist(me) > 50 || !nav.reach(me, b.pos) {
+                // Where this person themselves take the beast to be: in sight now, or where
+                // they last saw it (`planner::sighting`, which the hunt follows it by). A beast
+                // the global tally knows has hurt people, but this person has no sight or word
+                // of, is not gone after, nor tracked by where it has moved to (#1818).
+                let Some(at) = crate::work::planner::sighting(w, a, *beast) else {
+                    continue;
+                };
+                if hunted || at.z != me.z || at.dist(me) > 50 || !nav.reach(me, at) {
                     continue;
                 }
                 consider(
                     0.9 * a.beliefs.weight(crate::mind::beliefs::Topic::Violence, 1.0)
-                        * trip_effort(b.pos),
-                    Goal::Avenge(*beast, b.pos),
+                        * trip_effort(at),
+                    Goal::Avenge(*beast, at),
                 );
             }
         }
