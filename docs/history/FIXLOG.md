@@ -606,6 +606,13 @@
 - Tests (`tests/ditch_source_dry.rs`, the real hourly water update): after a dry spell the ditch's end is not watered and nor is the ground beside it, the ditch itself unchanged; after rain it waters again with the cut as it was; grain by a dry ditch grows, with and without a drought spell, as grain with no ditch does and less than grain by a running ditch; a save taken with the stream dry resumes dry and waters again after the rain (the first five fail on the old code); a ditch from a running stream, a cut with a gap and a cut with no body beside its start are as before (pass on both).
 - Not shown: how often a ditch's stream dries in ordinary play, and whether a community should plan a deeper cut or another when its ditch runs dry (a dry ditch still counts toward the two a community may have).
 
+## 2026-12-22 — A haul for rubbish alone is let go (#1908, D292)
+
+- Symptom (#1908, seed 7, day 300): an unclaimed, unleased haul order whose source held thirteen discarded berry stacks and nothing else had no plan and stayed open, beside seven hauls that had plans; removing only the stacks before a settlement pass retired it, clearing only their rot kept it and gave it a plan.
+- Cause: the cleanup's stale-haul check asked only whether any ground stack lay at the order's tile, while posting and the planner both leave out food rotten to 0.6 at a midden (`midden::discarded`, OST-541), so the order could neither be worked nor ended and counted against the limit on open hauls.
+- Fix: the cleanup also collects where a haulable stack lies (not a living keeper's treasure, not rubbish at the current midden or a former one); a haul no worker holds whose tile is not among them is retired as one whose stack has gone is, unless a midden trip owns it with its lot in hand. A tile with any other goods on it, or a fresh lot, keeps its order.
+- Tests (`tests/haul_rubbish_only.rs`): a rubbish-only haul is let go at the current midden and at a former one, and six of them no longer hold the slots a loose log needs (those three fail on the old code); rubbish off the midden, a source with a log or a fresh lot beside the rubbish, a haul a worker holds and a midden trip are kept; a haul for a vanished source is let go as before.
+- Not shown: how often hauls are left standing on rubbish in play beyond the saved world in the issue.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

@@ -43,6 +43,21 @@ pub fn step(w: &mut World) {
             _ => None,
         })
         .collect();
+    // Where a stack lies that a haul could still take (#1908): not rubbish at the midden, which
+    // neither the posting below nor the planner will haul (OST-541). A haul left standing for
+    // rubbish alone has no plan and counts against the limit on open hauls for good.
+    let haulable: std::collections::BTreeSet<crate::ids::TilePos> = w
+        .items
+        .iter()
+        .filter_map(|it| match it.place {
+            ItemPlace::Ground(p)
+                if !crate::legend::kept_treasure(w, it) && !super::midden::discarded(w, it, p) =>
+            {
+                Some(p)
+            }
+            _ => None,
+        })
+        .collect();
     // Works in a fey mood are the mood's to end (systems/moods.rs), however often they fail.
     let fey_works: std::collections::BTreeSet<crate::work::DesignationId> = w
         .agents
@@ -73,8 +88,15 @@ pub fn step(w: &mut World) {
             }
         }
         // The source vanishes on pickup. A midden trip still owns the lot in hand.
+        // A haul no worker holds, whose source holds nothing but rubbish at the midden, is let
+        // go the same way, at the current midden or a former one (#1908); a source with anything
+        // else on it is kept, as is a haul someone holds.
         let stale_haul = d.kind == DesignationKind::Haul
-            && !ground.contains(&d.pos)
+            && (!ground.contains(&d.pos)
+                || (!haulable.contains(&d.pos)
+                    && w.reservations
+                        .holder(crate::work::ResKey::Designation(d.id))
+                        .is_none()))
             && !super::midden::carrying(w, d);
         // An interrupted repair cannot be inherited by the next keeper.
         if let DesignationKind::MendTool(id) = d.kind {
