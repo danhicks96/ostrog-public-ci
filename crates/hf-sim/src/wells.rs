@@ -51,7 +51,9 @@ pub fn water_within(w: &World, p: TilePos, r: i32) -> Option<i32> {
 /// a surveyed body (counted as `water_within` counts it) with a bank that can be walked to from
 /// `p` (#1708). Water shut off from `p`, across a cliff or inside a wall, is no short walk and
 /// does not stand in for the reachable water beyond it. With no paths built nothing is known to
-/// be out of reach.
+/// be out of reach. Only water a well would stand in for counts (#1623): the sea is salt and a
+/// community by it still wants a well, and it does not stand in for the fresh water beyond it;
+/// brackish and unmarked bodies count as they did.
 pub fn reachable_water_within(w: &World, p: TilePos, r: i32) -> Option<i32> {
     let reaches =
         |stand: TilePos| stand == p || w.nav.as_ref().is_none_or(|nav| nav.reach(p, stand));
@@ -66,6 +68,7 @@ pub fn reachable_water_within(w: &World, p: TilePos, r: i32) -> Option<i32> {
         .waters
         .bodies
         .iter()
+        .filter(|b| b.quality != crate::floods::WaterQuality::Salt)
         .flat_map(|b| b.tiles.iter())
         .filter(|q| {
             let t = w.grid.get(**q);

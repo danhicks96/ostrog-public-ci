@@ -232,6 +232,8 @@ mod tests {
                 E::Routed {
                     site: "A".into(),
                     lost: 1,
+                    fought: 0,
+                    causes: Vec::new(),
                 },
             ),
             ev(
@@ -292,6 +294,8 @@ mod tests {
                 E::Routed {
                     site: "A".into(),
                     lost: 0,
+                    fought: 0,
+                    causes: Vec::new(),
                 },
             ),
             ev(

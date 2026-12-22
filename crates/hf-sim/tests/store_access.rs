@@ -96,6 +96,52 @@ fn raid(keep: Keep, kept_first: bool) -> (u32, u32) {
     (meals_at(&c.w, c.open), meals_at(&c.w, c.kept))
 }
 
+/// A swarm of rats at the open stack, drawn to it, with an hour on: what is eaten. A swarm eats
+/// two meals where a bear eats six, and squeezes through a wall of wood (#423).
+fn rat_raid(keep: Keep, kept_first: bool) -> (u32, u32) {
+    let mut c = camp(1655, keep, kept_first, 150, 100);
+    let rats = c.w.spawn_agent(Species::Rats, c.open);
+    let tick = (c.w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
+    c.w.meta.tick = tick;
+    c.w.creatures.drawn = vec![(rats, c.open, tick + 5 * TICKS_PER_HOUR)];
+    hf_sim::creatures::step(&mut c.w);
+    (meals_at(&c.w, c.open), meals_at(&c.w, c.kept))
+}
+
+#[test]
+fn rats_at_the_open_stack_eat_it_and_leave_what_is_behind_granite() {
+    for kept_first in [true, false] {
+        let (open, kept) = rat_raid(Keep::Granite, kept_first);
+        assert_eq!(
+            kept, 100,
+            "nothing behind granite (kept first: {kept_first})"
+        );
+        assert_eq!(
+            open, 148,
+            "two meals of the open stack (kept first: {kept_first})"
+        );
+    }
+}
+
+#[test]
+fn rats_at_the_open_stack_eat_through_a_wall_of_wood() {
+    for kept_first in [true, false] {
+        let (open, kept) = rat_raid(Keep::Wood, kept_first);
+        assert_eq!(open + kept, 248, "they eat two (kept first: {kept_first})");
+    }
+    // Listed first, the stack in the ring of wood is the one they reach for.
+    let (open, kept) = rat_raid(Keep::Wood, true);
+    assert_eq!((open, kept), (150, 98));
+}
+
+#[test]
+fn rats_at_the_open_stack_eat_from_a_stack_beside_it_in_the_open() {
+    for kept_first in [true, false] {
+        let (open, kept) = rat_raid(Keep::Open, kept_first);
+        assert_eq!(open + kept, 248, "they eat two (kept first: {kept_first})");
+    }
+}
+
 #[test]
 fn a_bear_at_the_open_stack_eats_it_and_leaves_what_is_behind_granite() {
     for kept_first in [true, false] {
