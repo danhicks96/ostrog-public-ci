@@ -408,6 +408,23 @@
   `nobody_has_a_wall_to_carve_when_none_stands` and `a_carving_is_proposed_when_their_own_wall_stands`
   pass on both. The three existing calls to `wall_to_carve` (`tests/engrave.rs`,
   `tests/masterworks.rs`) pass the community as the new argument; nothing they assert changed.
+## 2026-12-22 — A worn chair rests less than a sound one and is chosen after it (#1726, D266)
+
+- Symptom (#1726, staged at seed 4207): four hours at a hearth from comfort 0.2 gave 0.7 on a completed
+  chair at condition 0.2 and on a sound one alike (stools alike too); a damaged chair two tiles off
+  was chosen over a sound chair six tiles off; no chair and an unfinished one gave the negative
+  control.
+- Cause: `systems::needs::seat_hours` read only the finished seat's kind, and `houses::free_seats`
+  ranked finished seats by distance alone; neither read `Structure::condition`.
+- Fix: the hours to recover on a seat are its own divided by `seat_share(condition)` (0.5 at no
+  condition to 1.0 at full: a worn seat still bears a body), and a worn seat counts up to four tiles
+  farther than it stands when seats are ranked. Mended, it goes back to what it was. Sound seats are
+  unchanged to the digit; so are unfinished ones and the no-seat case.
+- Tests (`tests/worn_seats.rs`): `a_worn_chair_rests_less_than_a_sound_one_and_mending_restores_it`,
+  `a_worn_stool_rests_less_than_a_sound_one_too`,
+  `a_worn_chair_a_step_off_beats_a_far_sound_one_but_not_one_close_by` and
+  `the_same_seat_is_chosen_again_once_it_is_mended` fail on the old code and pass now;
+  `a_lone_worn_seat_is_still_a_seat_and_an_unfinished_one_is_none` passes on both.
 ## 2026-12-22 — Foul water needs open space between the source and the water (#1724, D267)
 
 - Symptom (#1724, staged at seed 2852): a rotten-food source on a pond's shore fouled three water
@@ -426,12 +443,6 @@
   `food_on_a_bank_a_level_above_the_water_fouls_it_too`,
   `food_two_levels_below_or_still_fresh_fouls_nothing`, `food_two_tiles_from_a_cave_pool_fouls_none_of_it`
   and `food_below_a_cave_pools_floor_does_not_foul_it` pass on both.
-## 2026-12-22 — A pursuit follows only what the settler knows of the raider (#1866, D269)
-
-- Symptom (#1866, staged at seed 2903, the moving-raider fixture of #1817): a settler who knows a raider at (32,30,2) set out there, as chosen. Thirteen ticks later, with the raider hidden behind an opaque wall at (32,35,2) in one run and (32,25,2) in another, the settler was walking to the raider's real tile in each, while their knowledge still said (32,30,2).
-- Cause: the choice registers the raider's id as a pursuit, and the band step then read that raider's live position every time it ran and sent the settler to it, replacing the walk (and its follow-up of confronting) whatever the settler could see.
-- Fix: in `resolve_pursuits` a settler who can see the raider goes to where they stand now; one who cannot goes on to the place they last had for them (the walk they set out on is left alone while it is toward it), and a settler who has reached that place with nobody in view ends the search. Contact within one tile is resolved as before, and the rest before going after the band again is unchanged.
-- Tests (`tests/raider_knowledge.rs`): `a_pursuit_does_not_reveal_an_unseen_move` (both hidden arms, the test from the issue), `the_walk_to_the_reported_place_is_kept_while_the_raider_stays_hidden` and `a_search_that_finds_nobody_at_the_reported_place_ends` fail on the old code and pass now; `a_pursuit_follows_a_raider_it_can_see_as_it_moves`, `a_pursuit_that_gets_sight_of_the_raider_again_goes_for_them` and `a_raider_beside_the_settler_is_met_at_contact` pass on both, with the five earlier cases.
 ## 2026-12-22 — A new mild sickness is not old harm after a quarrel (#1867, D268)
 
 - Symptom (#1867, staged at seed 5681, through the game's own sickness function and the hourly conscience step): a Wasting (starts at severity 0.30) or a winter cough (0.35) begun half an hour after the quarrel gave "was hurt all along". Staged severities 0.30, 0.35 and 0.399 gave "hurt all along" before, at and after the quarrel; 0.40 and 0.50 gave "sick after the quarrel"; 0.29 gave no judgement.
@@ -439,23 +450,12 @@
 - Fix: in the hurt branch the sickness's start counts as well when its severity is 0.3 or more: before the quarrel it is old harm, at or after it "after the quarrel". The earlier harm still wins where both are present, the judge's own blow still comes next, and a hurt with nothing to date reads as before. Whether such a sickness is judged at all, and what the judgement does, are not changed.
 - Tests (`tests/conscience_timing.rs`): `new_mild_illness_is_not_old_harm` (Wasting and winter cough through `health::catch`), `a_mild_illness_is_dated_at_each_severity_in_the_hurt_band`, `an_old_mild_illness_still_counts_beside_a_new_wound` and `one_who_rationalises_is_told_a_new_mild_illness_began_after_the_quarrel` fail on the old code and pass now; `a_sickness_just_below_the_hurt_band_is_not_judged_and_just_above_is_sick`, `an_old_wound_still_counts_beside_a_new_mild_illness`, `the_judges_own_blow_is_still_their_own_beside_a_new_mild_illness` and `what_a_mild_illness_does_to_them_does_not_depend_on_when_it_began` pass on both, with the eight earlier cases.
 
-## 2026-12-22 — A worn chair rests less than a sound one and is chosen after it (#1726, D266)
+## 2026-12-22 — A pursuit follows only what the settler knows of the raider (#1866, D269)
 
-- Symptom (#1726, staged at seed 4207): four hours at a hearth from comfort 0.2 gave 0.7 on a completed
-  chair at condition 0.2 and on a sound one alike (stools alike too); a damaged chair two tiles off
-  was chosen over a sound chair six tiles off; no chair and an unfinished one gave the negative
-  control.
-- Cause: `systems::needs::seat_hours` read only the finished seat's kind, and `houses::free_seats`
-  ranked finished seats by distance alone; neither read `Structure::condition`.
-- Fix: the hours to recover on a seat are its own divided by `seat_share(condition)` (0.5 at no
-  condition to 1.0 at full: a worn seat still bears a body), and a worn seat counts up to four tiles
-  farther than it stands when seats are ranked. Mended, it goes back to what it was. Sound seats are
-  unchanged to the digit; so are unfinished ones and the no-seat case.
-- Tests (`tests/worn_seats.rs`): `a_worn_chair_rests_less_than_a_sound_one_and_mending_restores_it`,
-  `a_worn_stool_rests_less_than_a_sound_one_too`,
-  `a_worn_chair_a_step_off_beats_a_far_sound_one_but_not_one_close_by` and
-  `the_same_seat_is_chosen_again_once_it_is_mended` fail on the old code and pass now;
-  `a_lone_worn_seat_is_still_a_seat_and_an_unfinished_one_is_none` passes on both.
+- Symptom (#1866, staged at seed 2903, the moving-raider fixture of #1817): a settler who knows a raider at (32,30,2) set out there, as chosen. Thirteen ticks later, with the raider hidden behind an opaque wall at (32,35,2) in one run and (32,25,2) in another, the settler was walking to the raider's real tile in each, while their knowledge still said (32,30,2).
+- Cause: the choice registers the raider's id as a pursuit, and the band step then read that raider's live position every time it ran and sent the settler to it, replacing the walk (and its follow-up of confronting) whatever the settler could see.
+- Fix: in `resolve_pursuits` a settler who can see the raider goes to where they stand now; one who cannot goes on to the place they last had for them (the walk they set out on is left alone while it is toward it), and a settler who has reached that place with nobody in view ends the search. Contact within one tile is resolved as before, and the rest before going after the band again is unchanged.
+- Tests (`tests/raider_knowledge.rs`): `a_pursuit_does_not_reveal_an_unseen_move` (both hidden arms, the test from the issue), `the_walk_to_the_reported_place_is_kept_while_the_raider_stays_hidden` and `a_search_that_finds_nobody_at_the_reported_place_ends` fail on the old code and pass now; `a_pursuit_follows_a_raider_it_can_see_as_it_moves`, `a_pursuit_that_gets_sight_of_the_raider_again_goes_for_them` and `a_raider_beside_the_settler_is_met_at_contact` pass on both, with the five earlier cases.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
