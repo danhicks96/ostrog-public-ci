@@ -97,6 +97,10 @@ pub enum Treatment {
     Salved,
 }
 
+/// How hard a wound must bleed to count as bleeding on (`Body::bleeds_on`): a fifth of the full
+/// rate. A wound in the organs starts at 0.4 at least and does not slow of itself.
+const BLEEDS_ON: f32 = 0.2;
+
 impl Treatment {
     pub fn label(self) -> &'static str {
         match self {
@@ -483,6 +487,21 @@ impl Body {
     /// Should be in a bed being looked after.
     pub fn needs_care(&self) -> bool {
         self.worst_wound() >= 0.35 || self.ill() >= 0.4 || self.wounds.iter().any(|w| w.infected)
+    }
+    /// Still losing blood that will not stop of itself (#1660): a wound in the organs that has
+    /// not been stitched shut and bleeds at a real rate. Every other wound clots within hours
+    /// (`systems::health`); this one runs on until it is sewn, or the body gives out.
+    pub fn bleeds_on(&self) -> bool {
+        self.wounds.iter().any(|w| {
+            w.tissue == Tissue::Organ
+                && w.treated != Some(Treatment::Stitched)
+                && w.bleeding >= BLEEDS_ON
+        })
+    }
+    /// Someone worth a healer's visit: in need of care, or bleeding on inside however far the
+    /// wound has eased, since severity falls while the blood still goes (#1660).
+    pub fn needs_tending(&self) -> bool {
+        self.needs_care() || self.bleeds_on()
     }
     /// Work speed factor from the body alone.
     pub fn work_factor(&self) -> f32 {
