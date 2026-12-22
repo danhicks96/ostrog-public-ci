@@ -27,6 +27,9 @@ pub fn reason(w: &World, d: &Designation) -> String {
             return reason.into();
         }
     }
+    if let Some(why) = crate::work::planner::workshop_fault(w, d) {
+        return why;
+    }
     if let Some(n) = w
         .reservations
         .holder(ResKey::Designation(d.id))
