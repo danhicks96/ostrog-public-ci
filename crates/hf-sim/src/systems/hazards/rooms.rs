@@ -53,7 +53,9 @@ impl Rooms {
         let mut sources: BTreeSet<_> = w
             .structures
             .iter()
-            .filter(|s| s.kind == StructureKind::Hearth && s.active && s.progress >= 1.0)
+            // A hearth that is lit, finished and not under water (#1680): the check the cook
+            // and the hearth fuel already ask, not the stored flag alone.
+            .filter(|s| s.kind == StructureKind::Hearth && s.hearth_status(&w.grid).is_ok())
             .map(|s| s.pos)
             .collect();
         // A camped band keeps a fire at its camp.
