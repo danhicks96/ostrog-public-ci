@@ -61,13 +61,32 @@ impl Channel {
     }
 }
 
+/// Whether the cut carries the sea's salt water (#1676): there is water beside the first tile of
+/// the cut, where it starts at the shore, and all of it is surveyed salt. Only a tile that is
+/// wet now counts: a surveyed column that has since dried feeds nothing, and water nobody has
+/// surveyed is taken for fresh, as it is beside a crop. A cut that starts beside no water (a
+/// channel staged without its source, or an old save's) carries fresh.
+fn salt_fed(w: &World, c: &Channel) -> bool {
+    let Some(s) = c.tiles.first() else {
+        return false;
+    };
+    let mut wet = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .iter()
+        .map(|(dx, dy)| s.offset(*dx, *dy, 0))
+        .filter(|q| w.grid.in_bounds(*q) && w.grid.get(*q).is_water())
+        .peekable();
+    wet.peek().is_some()
+        && wet.all(|q| crate::floods::quality(w, q) == Some(crate::floods::WaterQuality::Salt))
+}
+
 /// Whether water carried by a channel reaches within three tiles of `p`, on its level or the
-/// one below (the same reach as a pond's, plants.rs `watered`).
+/// one below (the same reach as a pond's, plants.rs `watered`). A ditch fed from the sea
+/// carries salt water and waters nothing (#1676).
 pub fn waters(w: &World, p: TilePos) -> bool {
     w.channels.iter().any(|c| {
         c.tiles[..c.reached()].iter().any(|t| {
             (t.x - p.x).abs() <= 3 && (t.y - p.y).abs() <= 3 && (t.z == p.z || t.z == p.z - 1)
-        })
+        }) && !salt_fed(w, c)
     })
 }
 
