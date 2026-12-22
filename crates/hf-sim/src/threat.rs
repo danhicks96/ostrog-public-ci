@@ -1428,8 +1428,33 @@ fn resolve_pursuits(w: &mut World, k: usize) {
             .work_cooldowns
             .insert(key, tick + CONFRONT_REST);
         if sp.dist(rp) > 1 {
-            go(w, si, rp);
-            keep.push((s, r, since));
+            // Chase what the settler knows (#1866): the raider where they see them now, else
+            // the place they last had for them. A raider out of sight is not at a tile the
+            // settler can read off, and a search that has reached the last known place with
+            // nobody in view is over.
+            let seen = crate::mind::perception::can_see(&w.grid, sp, rp);
+            let last = w.agents[si]
+                .knowledge
+                .get(crate::mind::knowledge::Known::Agent(r))
+                .map(|b| b.pos);
+            match (seen, last) {
+                (true, _) => {
+                    go(w, si, rp);
+                    keep.push((s, r, since));
+                }
+                (false, Some(at)) if sp.dist(at) > 1 => {
+                    // Already walking there: keep the walk they chose.
+                    let walking = matches!(
+                        &w.agents[si].activity,
+                        Activity::Going { to, .. } if *to == at
+                    );
+                    if !walking {
+                        go(w, si, at);
+                    }
+                    keep.push((s, r, since));
+                }
+                _ => {}
+            }
             continue;
         }
         let mut rng = stream(

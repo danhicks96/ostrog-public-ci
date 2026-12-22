@@ -225,3 +225,158 @@ fn a_healthy_other_is_not_judged() {
     assert_eq!(judge(&mut w, a, b), None);
     assert!(w.agents[idx(&w, a)].conscience.pending().next().is_some());
 }
+
+/// A sickness at `severity` that began at `since`, set directly so the severity can be chosen.
+fn sick_at(w: &mut World, who: AgentId, severity: f32, since: u64) {
+    let i = idx(w, who);
+    w.agents[i].body.illness = Some(Illness {
+        severity,
+        since,
+        kind: Default::default(),
+        treated: None,
+    });
+}
+
+#[test]
+fn new_mild_illness_is_not_old_harm() {
+    // Through the game's own sickness function: Wasting and WinterCough start below the 0.4 at
+    // which a sickness reads as sick, in the band where the body only counts as hurt (#1867).
+    use hf_sim::body::IllnessKind::{Wasting, WinterCough};
+    for kind in [Wasting, WinterCough] {
+        let (mut w, a, b) = pair(5681);
+        temper(&mut w, a, true);
+        let now = w.tick();
+        w.meta.tick = quarrel_at(&w) + HOUR / 2;
+        let i = idx(&w, b);
+        hf_sim::systems::health::catch(&mut w, i, kind);
+        w.meta.tick = now;
+        let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+        assert!(!because.contains("all along"), "{kind:?} {because}");
+        assert!(
+            because.ends_with("was hurt after the quarrel"),
+            "{kind:?} {because}"
+        );
+    }
+}
+
+#[test]
+fn a_mild_illness_is_dated_at_each_severity_in_the_hurt_band() {
+    for severity in [0.3_f32, 0.35, 0.399] {
+        // Begun at the quarrel, and half an hour after it: new.
+        for since in [0, HOUR / 2] {
+            let (mut w, a, b) = pair(5681);
+            temper(&mut w, a, true);
+            let q = quarrel_at(&w);
+            sick_at(&mut w, b, severity, q + since);
+            let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+            assert!(
+                because.ends_with("was hurt after the quarrel"),
+                "{severity} +{since}: {because}"
+            );
+        }
+        // Control: the same sickness begun three hours before the quarrel is old harm.
+        let (mut w, a, b) = pair(5681);
+        temper(&mut w, a, true);
+        let q = quarrel_at(&w);
+        sick_at(&mut w, b, severity, q - 3 * HOUR);
+        let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+        assert!(
+            because.ends_with("was hurt all along"),
+            "{severity}: {because}"
+        );
+    }
+}
+
+#[test]
+fn a_sickness_just_below_the_hurt_band_is_not_judged_and_just_above_is_sick() {
+    let (mut w, a, b) = pair(5681);
+    temper(&mut w, a, true);
+    let q = quarrel_at(&w);
+    sick_at(&mut w, b, 0.29, q + HOUR / 2);
+    assert_eq!(judge(&mut w, a, b), None);
+
+    for severity in [0.4_f32, 0.5] {
+        let (mut w, a, b) = pair(5681);
+        temper(&mut w, a, true);
+        let q = quarrel_at(&w);
+        sick_at(&mut w, b, severity, q + HOUR / 2);
+        let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+        assert!(
+            because.ends_with("was sick after the quarrel"),
+            "{severity}: {because}"
+        );
+    }
+}
+
+#[test]
+fn an_old_wound_still_counts_beside_a_new_mild_illness() {
+    let (mut w, a, b) = pair(5681);
+    temper(&mut w, a, true);
+    let q = quarrel_at(&w);
+    wounded_at(&mut w, b, q - 6 * HOUR, None);
+    sick_at(&mut w, b, 0.3, q + HOUR / 2);
+    let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+    assert!(because.ends_with("was hurt all along"), "{because}");
+}
+
+#[test]
+fn an_old_mild_illness_still_counts_beside_a_new_wound() {
+    let (mut w, a, b) = pair(5681);
+    temper(&mut w, a, true);
+    let q = quarrel_at(&w);
+    sick_at(&mut w, b, 0.3, q - 3 * HOUR);
+    wounded_at(&mut w, b, q + HOUR / 2, None);
+    let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+    assert!(because.ends_with("was hurt all along"), "{because}");
+}
+
+#[test]
+fn the_judges_own_blow_is_still_their_own_beside_a_new_mild_illness() {
+    let (mut w, a, b) = pair(5681);
+    temper(&mut w, a, true);
+    let q = quarrel_at(&w);
+    wounded_at(&mut w, b, q, Some(a));
+    sick_at(&mut w, b, 0.3, q + HOUR / 2);
+    let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+    assert!(because.ends_with("was hurt by their own blow"), "{because}");
+}
+
+#[test]
+fn one_who_rationalises_is_told_a_new_mild_illness_began_after_the_quarrel() {
+    let (mut w, a, b) = pair(5681);
+    temper(&mut w, a, false);
+    let q = quarrel_at(&w);
+    sick_at(&mut w, b, 0.3, q + HOUR / 2);
+    let (what, because, _, _) = judge(&mut w, a, b).expect("rationalised");
+    assert!(what.starts_with("told themselves"), "{what}");
+    assert_eq!(
+        because.split_once(" was ").map(|x| x.1),
+        Some("hurt after the quarrel, but they would not own the quarrel")
+    );
+    // Control: a mild illness from before the quarrel reads as it always did.
+    let (mut w, a, b) = pair(5681);
+    temper(&mut w, a, false);
+    let q = quarrel_at(&w);
+    sick_at(&mut w, b, 0.3, q - 3 * HOUR);
+    let (_, because, _, _) = judge(&mut w, a, b).expect("rationalised");
+    assert_eq!(
+        because.split_once(" was ").map(|x| x.1),
+        Some("hurt, but they would not own the quarrel")
+    );
+}
+
+#[test]
+fn what_a_mild_illness_does_to_them_does_not_depend_on_when_it_began() {
+    let mut outcomes = Vec::new();
+    for when in [-3 * HOUR as i64, 0, (HOUR / 2) as i64] {
+        let (mut w, a, b) = pair(5681);
+        temper(&mut w, a, true);
+        let q = quarrel_at(&w);
+        sick_at(&mut w, b, 0.35, (q as i64 + when) as u64);
+        let (_, _, opinion, help) = judge(&mut w, a, b).expect("regretted");
+        outcomes.push((opinion, help));
+    }
+    assert!(outcomes[0].0 > 0.0 && outcomes[0].1 > 1.0, "{outcomes:?}");
+    assert_eq!(outcomes[0], outcomes[1], "{outcomes:?}");
+    assert_eq!(outcomes[0], outcomes[2], "{outcomes:?}");
+}
