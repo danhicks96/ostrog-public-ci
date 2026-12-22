@@ -436,6 +436,14 @@ fn a_fire_nearby_is_a_personal_problem() {
     let fire = TilePos::new(30, 30, 2);
     let start = w.meta.tick;
     w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    // Forced, not just set: since #1741 the sight range reads the weather at the
+    // tick itself, and the unforced seed sky leaves the six-tile observer short.
+    // This test is about the fire, not the sky.
+    w.force_weather = Some(hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: 1.0,
+        ..Default::default()
+    });
     w.fires.push(Fire {
         pos: fire,
         left: 1000,
