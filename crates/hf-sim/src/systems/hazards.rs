@@ -549,6 +549,27 @@ fn fire_step(w: &mut World) {
     // People standing in fire are burned and pushed off it.
     let burning: Vec<TilePos> = w.fires.iter().map(|f| f.pos).collect();
     let n = w.agents.len();
+    // A beast on a burning tile is burned as a person is (#1607), before the pass below moves
+    // anyone off the tile, so what stands there when the fire reaches it is hurt whoever else
+    // is with it. Its body decides what the burn lands on (`health::wound`); how a species
+    // weighs it, and whether it shies from flame, are not decided here.
+    for i in 0..n {
+        if w.agents[i].alive
+            && w.agents[i].species != Species::Person
+            && burning.contains(&w.agents[i].pos)
+        {
+            crate::systems::health::wound(
+                w,
+                i,
+                Part::LEG_L,
+                WoundKind::Burn,
+                0.35,
+                0.0,
+                "in the fire",
+                None,
+            );
+        }
+    }
     for i in 0..n {
         if !w.agents[i].alive || w.agents[i].species != Species::Person {
             continue;

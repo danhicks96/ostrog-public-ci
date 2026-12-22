@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4582 strings (click to open)</summary>
+<details><summary>4583 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4049,21 +4049,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:478 | from the hearth |
 | systems/hazards.rs:496 | by lightning |
 | systems/hazards.rs:534 | spread |
-| systems/hazards.rs:564 | in the fire |
-| systems/hazards.rs:914 | made for higher ground |
-| systems/hazards.rs:914 | the water was rising |
-| systems/hazards.rs:916 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:917 | they noticed dangerous water |
-| systems/hazards.rs:1038 | drowned in the flood |
-| systems/hazards.rs:1040 | drowned in the flooded workings |
-| systems/hazards.rs:1377 | from the cold |
-| systems/hazards.rs:1385 | froze |
-| systems/hazards.rs:1393 | below ground |
-| systems/hazards.rs:1396 | hearth |
-| systems/hazards.rs:1397 | roofed, no hearth |
-| systems/hazards.rs:1398 | roofed, open side |
-| systems/hazards.rs:1406 | tent/nest |
-| systems/hazards.rs:1408 | open |
+| systems/hazards.rs:568 | in the fire |
+| systems/hazards.rs:585 | in the fire |
+| systems/hazards.rs:935 | made for higher ground |
+| systems/hazards.rs:935 | the water was rising |
+| systems/hazards.rs:937 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:938 | they noticed dangerous water |
+| systems/hazards.rs:1059 | drowned in the flood |
+| systems/hazards.rs:1061 | drowned in the flooded workings |
+| systems/hazards.rs:1398 | from the cold |
+| systems/hazards.rs:1406 | froze |
+| systems/hazards.rs:1414 | below ground |
+| systems/hazards.rs:1417 | hearth |
+| systems/hazards.rs:1418 | roofed, no hearth |
+| systems/hazards.rs:1419 | roofed, open side |
+| systems/hazards.rs:1427 | tent/nest |
+| systems/hazards.rs:1429 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |
