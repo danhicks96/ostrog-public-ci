@@ -51,6 +51,9 @@ pub fn step(w: &mut World) {
         .collect();
     let living: std::collections::BTreeSet<crate::ids::AgentId> =
         w.agents.iter().filter(|a| a.alive).map(|a| a.id).collect();
+    // Where something grows, for the stale-sow check below (#1861): a set lookup per order.
+    let grown: std::collections::BTreeSet<crate::ids::TilePos> =
+        w.plants.iter().filter(|p| p.alive).map(|p| p.pos).collect();
     // Retire an offer as soon as someone takes it up, including work
     // completed before this planning hour. Never offer a finished job again.
     for c in &mut w.communities {
@@ -98,7 +101,23 @@ pub fn step(w: &mut World) {
             d.kind,
             DesignationKind::Hunt(id) | DesignationKind::Tame(id) if !living.contains(&id)
         );
-        !d.done && (d.failures <= 12 || fey_works.contains(&d.id)) && !stale_haul && !stale_animal
+        // Ground sown before something grew on it cannot be sown (the planner turns a living
+        // plant away), and while the order stands nothing else is posted for the plot: let it go
+        // and the field pass clears the plot instead (#1861). One a worker holds, or whose plot
+        // a worker holds, is theirs to finish.
+        let stale_sow = d.kind == DesignationKind::Sow
+            && grown.contains(&d.pos)
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none()
+            && w.reservations
+                .holder(crate::work::ResKey::Plant(d.pos))
+                .is_none();
+        !d.done
+            && (d.failures <= 12 || fey_works.contains(&d.id))
+            && !stale_haul
+            && !stale_animal
+            && !stale_sow
     });
     w.designations = ds;
     w.give_back(gone);

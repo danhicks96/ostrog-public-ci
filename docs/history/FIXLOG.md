@@ -354,6 +354,20 @@
   waiting for the kin and being brought when they are back, the sixty-day limit, the heir who is away
   and the partner who is away fail on the old code and pass now; kin at home, one at home and one
   away, no kin, and the child at home taking it up pass on both.
+## 2026-12-22 — A sow order on a plot that has grown over gives way to clearing (#1861, D263)
+- Symptom (#1861, seeds 1, 3 and 7): a field tile was posted a Sow order, and while it waited a
+  thistle sprouted on it. At the next planning pass, and the ones after, the order was still there
+  with no failures against it, the planner could not plan it, and nothing was posted to clear the
+  plot; with the Sow removed by hand the same pass posted an Uproot a worker could take.
+- Cause: the hourly cleanup kept the Sow (it had not failed), the field pass skips any tile that
+  already has an order before it looks at what grows there, and the Sow planner turns a living plant
+  away before it looks for seed.
+- Fix: the cleanup drops a Sow whose tile has a living plant on it, unless a worker holds the order or
+  the plot, so the same pass's field pass posts the ordinary clearing job. Bare ground keeps its
+  Sow; ground grown over first never gets one.
+- Tests (`tests/sow_grown_over.rs`): `a_thistle_that_sprouts_under_a_waiting_sow_is_cleared_not_waited_on`
+  and `whatever_grows_there_the_plot_is_cleared_for_what_it_is` fail on the old code and pass now; the
+  bare-ground, held-order and plant-first controls pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
