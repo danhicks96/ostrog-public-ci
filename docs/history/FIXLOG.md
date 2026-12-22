@@ -542,6 +542,14 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — Salt water does not stand in for a well (#1623, D285)
+
+- Symptom (#1623, seed 4334): a surveyed salt body six tiles from home suppressed the well proposal for twenty mornings, and with fresh water twenty tiles off as well; fresh water six tiles off rightly suppressed it.
+- Cause: `wells::reachable_water_within` counted every surveyed body's tiles whatever its quality, then the proposal returned early on the nearest.
+- Fix: bodies marked Salt are left out before the nearest is taken, in that function only (the proposal's); moving camp and barrel planning use `water_within` and are unchanged. Brackish and unmarked bodies count as before.
+- Tests (`tests/well_salt_shore.rs`): salt alone six tiles off gets a well proposed; nearby salt with fresh water twenty tiles off gets one (both fail on the old code); no water, distant fresh alone, fresh six tiles off, nearby salt with nearby fresh, and brackish six tiles off behave as before (pass on both).
+- Not shown: how many coastal settlements this reaches in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
