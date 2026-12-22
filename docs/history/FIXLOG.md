@@ -592,6 +592,13 @@
 - Tests (`tests/band_losses.rs`): a host dead of thirst, one whose dead had once been bruised by a settler, and one whose dead bled out of a beast's wound each go home with no grudge and no beaten entry and a line naming the cause; a host cut down by settlers keeps the grudge, the beaten entry and the old line; a mixed toll is credited only when the fights alone are half the band, and says what is on record in either case; a loss with no cause on record is counted and given none; a welcomed band that lost three to fever keeps the grudge at 3 and leaves peaceful, one that lost three in a fight does not; the toll is saved and dropped (five fail with the credit gate and the peaceful rule reverted, five pass on both).
 - Not shown: how often hosts die of thirst in play; a fight that kills by a cause other than a bleed or a rotted wound is entered under that cause; sieges that end by tiring or by a held wall are unchanged.
 
+## 2026-12-22 — A split-firewood order names its bench's fault (#1903, D296)
+
+- Symptom (#1903, seed 433): one member, a known bench, two pine logs; with the bench's condition at 0, its progress at 0.5, water on its tile, or two wet levels the order made no firewood (a sound bench made four), but the block panel and the waiting reason still read "Planned: firewood (1 could take it; other work weighs more for now)".
+- Cause: `planner::workshop_fault` returned nothing for the splitting recipe, so `waiting::reason` fell through to the count of hands who could take it; the planner, the delivery and the work had each refused the bench by `splitting_bench`.
+- Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
+- Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
+- Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
