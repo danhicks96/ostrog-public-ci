@@ -81,7 +81,10 @@ fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, Option<AgentId>,
             _ => {}
         }
     }
-    // Kin who died here, in the last two years.
+    // Kin who died here, in the last two years, and whose death they know of (#1835): the partner
+    // they lost to death counts though the pairing is over, and a death nobody told them of is
+    // not one they remember. What they say of how it came is what they learned: the record's own
+    // cause only if that is what they hold, else no cause at all.
     let kin: Vec<AgentId> = a
         .children
         .iter()
@@ -89,23 +92,35 @@ fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, Option<AgentId>,
         .chain(a.partner)
         .chain(a.mother)
         .chain(a.father)
+        .chain(
+            a.former
+                .iter()
+                .filter(|f| f.2 == crate::agents::Parted::Died)
+                .map(|f| f.0),
+        )
         .collect();
     for (id, tick, kind) in &w.culture_log {
         if let EventKind::Died { agent, cause } = kind {
             if kin.contains(agent) && w.meta.tick.saturating_sub(*tick) < 40 * TICKS_PER_DAY {
+                let Some(held) = a
+                    .accounts
+                    .iter()
+                    .find(|x| x.death == *id && x.of == Some(*agent))
+                else {
+                    continue;
+                };
                 let name = w
                     .agents
                     .iter()
                     .find(|x| x.id == *agent)
                     .map(|x| x.name.clone())
                     .unwrap_or_default();
-                out.push((
-                    *id,
-                    format!("remembering {name}, who died of {cause}"),
-                    name,
-                    Some(*agent),
-                    false,
-                ));
+                let about = if held.said == crate::accounts::Said::of_cause(cause) {
+                    format!("remembering {name}, who died of {cause}")
+                } else {
+                    format!("remembering {name}, who died here")
+                };
+                out.push((*id, about, name, Some(*agent), false));
             }
         }
     }

@@ -424,13 +424,24 @@ fn a_figure_of_kin_who_died_here_keeps_their_name() {
     let kid = w.agents[k].id;
     let kname = w.agents[k].name.clone();
     w.agents[i].children.push(kid);
-    happen(
+    let death = happen(
         &mut w,
         EventKind::Died {
             agent: kid,
             cause: "fever".into(),
         },
     );
+    // They saw it (#1835): a death nobody told them of is not one they remember.
+    let (tick, at) = (w.meta.tick, w.agents[i].pos);
+    w.agents[i].accounts.push(hf_sim::accounts::Account {
+        death,
+        of: Some(kid),
+        at,
+        said: hf_sim::accounts::Said::of_cause("fever"),
+        teller: None,
+        how: hf_sim::accounts::How::Saw,
+        heard: tick,
+    });
     let pick = (0..16)
         .find(|&pick| {
             let mut probe = w.clone();

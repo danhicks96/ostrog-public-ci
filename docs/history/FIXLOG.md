@@ -219,6 +219,141 @@
   `moving_an_unseen_raider_does_not_move_the_settlers_target` and
   `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
   the in-sight and remembered-where-it-stood cases pass on both.
+## 2026-12-21 — A settler goes after a beast that has hurt people only where they have seen it (#1818, D255)
+
+- Symptom (#1818, staged at seeds 2911-2915): a settler who holds that force settles things, with a
+  wolf eight tiles off behind a wall that the world's tally said had hurt two people and no sight or
+  word of it, set out after it. With the wolf moved to another tile after they had seen it, the order
+  was given at its new tile; with the only sighting four hours old, they went after it all the same. A
+  wolf in plain sight, and one that had hurt nobody, behaved as they should.
+- Cause: the avenge option in `decide.rs` took any living, undenned beast on the tally within fifty
+  tiles and read its live position, with no question of whether the settler knew of it.
+- Fix: the beast's tile is `planner::sighting`: in sight now, else where the settler last saw it
+  within a quarter hour (the reading the hunt order follows a beast by, so an order given on an older
+  one could not be followed). Nothing known, nothing offered. Which beasts count, who is willing,
+  the weights, the fifty-tile and level limits and the hunt itself are unchanged.
+- Tests (`tests/beast_hunt_knowledge.rs`):
+  `a_beast_the_settler_has_no_sight_or_word_of_is_not_gone_after`,
+  `a_beast_that_moved_after_it_was_seen_is_looked_for_where_it_was_seen` and
+  `a_sighting_from_long_ago_no_longer_sends_anyone_after_the_beast` fail on the old code and pass now;
+  the in-sight and no-hurts cases pass on both.
+## 2026-12-21 — The bereaved go to a grave only where they know it is (#1819, D256)
+
+- Symptom (#1819, staged at seeds 2921-2925): a widow, fed and rested and holding a recent loss, was
+  offered "stand at their grave" at the grave's exact tile when it lay eight tiles off behind a wall
+  and she had seen no marker and been told of none. A grave in sight, one whose marker she had
+  noticed before, and a grave with a visit already made that day behaved as they should; with no
+  grave nothing was offered.
+- Cause: the visit option in `decide.rs` joined the person's losses to the world's list of graves and
+  took the grave's coordinates, with no question of whether the person knew the grave.
+- Fix: a grave is offered only if its tile is in sight from where they stand, or they hold the grave
+  marker in their knowledge (noticed, or told of). Grief, the once-a-day cooldown, the leisure gates
+  and the weight are unchanged; a body mourned away from home is untouched, as it has no grave.
+- Tests (`tests/grave_knowledge.rs`): `knowing_of_a_death_does_not_reveal_a_grave_out_of_sight` fails
+  on the old code and passes now; the in-sight, noticed-marker, no-grave and cooldown cases pass on
+  both.
+## 2026-12-21 — A resident sweeps a room only for dirt they can see (#1820, D257)
+
+- Symptom (#1820, staged at seeds 2931-2934): an orderly resident with a house of their community
+  twelve tiles off behind a wall, its floor at 0.7 of dirt that they could not see, was offered
+  "sweep the floor of the house"; at 0.0 and 0.3 of hidden dirt it was not, at 0.9 it was, so the
+  offer followed the hidden total. The room in plain view at 0.7 was offered, and at 0.2 not.
+- Cause: the personal sweep option in `decide.rs` summed the world's floor-dirt map over each house
+  plan's floor with no question of whether the resident could see any of it.
+- Fix: only the dirt on floor tiles in sight from where they stand counts toward the sweeping
+  threshold. A sweeping order posted for a room, the weight of the chore, the thirty-tile reach and
+  the dirt itself are unchanged.
+- Tests (`tests/sweep_knowledge.rs`): `dirt_in_a_room_they_cannot_see_into_offers_nothing` and
+  `a_rise_in_the_hidden_dirt_changes_nothing_for_them` fail on the old code and pass now; the
+  in-view dirty and in-view clean cases pass on both, as does `chores::a_dirty_floor_is_swept`.
+## 2026-12-21 — An echo at the stone is seen only by someone who can see it (#1832, D258)
+
+- Symptom (#1832, staged at seed 7413): at the dusk the echo stands, a settler sealed in solid granite
+  or with both eyes gone was credited with seeing it (the thought of a death seen, the dead one's fate
+  marked known), and when such a settler was listed before a sighted bystander two tiles from the
+  stone, the credit went to them and the echo was spent. A sighted settler in the open, one behind
+  a doorway, and one with a single eye all saw it as they should; nobody asleep or beyond twelve tiles did.
+- Cause: `thin::echo` took the first settler who was awake, on the level and within twelve tiles, with
+  no question of whether they could see the stone.
+- Fix: the settler must also have eyes that work (a people that sees, with at least one eye left) and
+  a clear line to the stone; the next listed settler who does is credited. The echo's chance, its gap,
+  whose echo it is and what is learned from it are unchanged.
+- Tests (`tests/thin_echo_witness.rs`): `someone_sealed_behind_stone_is_not_credited_and_the_echo_is_kept`,
+  `someone_with_no_eyes_is_not_credited_in_the_open`,
+  `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
+  `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
+  pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-21 — A lost companion is found on arrival only by someone who can see them (#1834, D259)
+
+- Symptom (#1834, staged at seed 11): in the classic arrival a living companion four tiles off in a
+  solid granite enclosure was found and joined to the settlement by a founder with no sight line, and
+  again by a founder with no eyes; a body three tiles off inside the enclosure was marked found; a
+  founder walled off at five tiles listed before a sighted one at two took the credit. In the open,
+  through a doorway, and with one eye the find went through as it should; nobody asleep or six
+  tiles from a living companion found them.
+- Cause: `opening::reunite` asked only for range, level and waking in the classic arrival (the
+  Missing Seven branch already asked for a clear line).
+- Fix: in the classic branch the finder must also have eyes that work (a people that sees, with at
+  least one eye left) and a clear line to the companion; the next listed founder who does is
+  credited. Range, sleep rules, cadence and the Missing Seven rules are unchanged.
+- Tests (`tests/arrival_sight.rs`): `a_founder_with_no_way_to_see_through_solid_stone_finds_nobody`,
+  `a_founder_with_no_eyes_finds_nobody_in_the_open`,
+  `a_body_inside_a_wall_is_not_found_but_in_the_open_it_is`,
+  `a_walled_off_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` and
+  `a_blind_founder_listed_first_does_not_take_the_credit_from_a_sighted_one` fail on the old code
+  and pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
+## 2026-12-21 — Firewood is a reserve only where one member knows it and can walk to it (#1836, D260)
+
+- Symptom (#1836, staged at seed 433): a dark lamp, a bench, two logs and a settlement of two; a stick
+  of firewood fifteen tiles east known only to the second member, who stood shut in granite, while the
+  first, at home, could walk to it but had never seen it. No split was ordered and neither member had
+  a plan to fetch it. A stick the walker also knew of, one nobody knew of, a known reachable one and one
+  shut in rock all came out as they should.
+- Cause: `firewood_to_hand` asked whether the stack could be reached from the home tile or any living
+  member, and separately whether any living member had it in mind, so the person who knew of it and the
+  person who could get to it need not be the same, while the lamp's worker (`find_known_item`) needs both
+  in one person.
+- Fix: the stack counts only if one living member of the community has it in mind and can walk to it
+  from where they stand. The home tile no longer stands in for a member; the 45-tile ground, the no-nav
+  case and the reservation handling are as they were.
+- Tests (`tests/firewood_reach.rs`): `a_stick_only_a_walled_in_member_knows_does_not_spare_the_split` and
+  `a_stick_the_home_tile_reaches_but_nobody_standing_there_knows_does_not_spare_the_split` fail on the
+  old code and pass now; the walker-also-knows, nobody-knows, known-and-reachable and shut-in-rock cases
+  pass on both, as do the `lamp_fuel` cases.
+## 2026-12-21 — A memorial mood names only a death the artisan knows of, and only as they learned it (#1835, D261)
+- Symptom (#1835, seed 2984): an artisan was taken by a mood to remember a child who died out of their
+  sight, of a cause nobody had told them, and the mood named that cause. A spouse who died before
+  their eyes gave no mood once the pairing was over, though the child's death in the same
+  settlement would have.
+- Cause: `moods::causes` read the world's culture log for any death of kin and used its cause, and
+  took the partner from the live partner field, which death clears.
+- Fix: a former partner parted by death counts as kin, a death counts only if the artisan holds an
+  account of it (seen or told), and the mood says the record's cause only where what they hold
+  says it; otherwise it says "who died here". The window, the chance and the work made are
+  unchanged. `tests/masterworks.rs` now gives its kin-death case the account the artisan would
+  have had.
+- Tests (`tests/memorial_mood_cause.rs`): `a_child_who_died_out_of_sight_and_unreported_gives_no_remembrance`,
+  `a_spouse_who_died_in_sight_is_remembered_after_the_pairing_ends` and
+  `a_death_reported_to_them_is_named_only_as_they_were_told` fail on the old code and pass now; the
+  in-sight child, the spouse out of sight, and the no-death and old-death controls pass on both.
+## 2026-12-22 — A killing whose kin are all away still starts the feud, and the dead do not accuse (#1837, D262)
+- Symptom (#1837, seed 4050): the only kin of a woman struck down in anger was her child, away on a
+  six-day journey. The killing was recorded and no feud ever began, not even after the child came
+  home; the dead woman was put down as accusing her own killer. With the child at home there was a
+  feud and the child accused. Separately, a feud whose head died with the whole side away kept the
+  dead parent as its head until someone returned.
+- Cause: `justice::struck_down` took a kin as left in the valley only if on the map, while
+  `feuds::grievance` counts those away; its accuser pick had the same filter and fell back to the
+  victim. `feuds::daily` chose the heir from those on the map only.
+- Fix: the kin count at a killing includes those away (`feuds::here`, now shared). Where all of
+  them are away the case is held for the first of them (`Accusation::waiting`), brought when they
+  are back (with the `Accused` event then) or after sixty days; the dead's own word is kept only
+  for a victim with no kin anywhere. The heir may be away too, and holds it from the next morning.
+  Kin at home, the no-kin case, who is judged and the verdicts are unchanged.
+- Tests (`tests/feud_away_kin.rs`): the feud at a killing, no accusation by the dead, the case
+  waiting for the kin and being brought when they are back, the sixty-day limit, the heir who is away
+  and the partner who is away fail on the old code and pass now; kin at home, one at home and one
+  away, no kin, and the child at home taking it up pass on both.
 ## 2026-12-22 — A worn chair rests less than a sound one and is chosen after it (#1726, D266)
 
 - Symptom (#1726, staged at seed 4207): four hours at a hearth from comfort 0.2 gave 0.7 on a completed
