@@ -722,6 +722,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if w.designations[dix].kind == DesignationKind::Sow
                 && (here.z != dpos.z
                     || w.plants.iter().any(|p| p.alive && p.pos == dpos)
+                    || !crate::plants::takes_root(w.grid.get(dpos.offset(0, 0, -1)).material)
                     || w.reservations.holder(crate::work::ResKey::Plant(dpos)) != Some(who)
                     || carried_seed(w, i, dpos).is_none())
             {
@@ -2074,16 +2075,13 @@ fn apply_effect(
                 return false;
             };
             if w.plants.iter().any(|p| p.pos == pos && p.alive)
+                || !crate::plants::takes_root(w.grid.get(pos.offset(0, 0, -1)).material)
                 || !w.consume_item(w.items[seed].id, 1, "sown")
             {
                 return false;
             }
-            let below = pos.offset(0, 0, -1);
-            let mut t = w.grid.get(below);
-            if t.shape == Shape::Wall {
-                t.material = Material::SOIL;
-                w.grid.set(below, t);
-            }
+            // The ground is left as it lies, so what the crop makes of it is the ground's own
+            // (plants.rs `crop_ground_factor`, #1611); bare rock and ore are turned away above.
             let variant = (pos.x * 31 + pos.y * 17) as u32;
             // The crop that suits this ground (#286).
             let crop = crate::systems::plants::crop_for(w, pos);

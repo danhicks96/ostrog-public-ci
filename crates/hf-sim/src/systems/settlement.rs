@@ -103,10 +103,11 @@ pub fn step(w: &mut World) {
         );
         // Ground sown before something grew on it cannot be sown (the planner turns a living
         // plant away), and while the order stands nothing else is posted for the plot: let it go
-        // and the field pass clears the plot instead (#1861). One a worker holds, or whose plot
+        // and the field pass clears the plot instead (#1861). The same for ground that has since
+        // turned to rock a seed does not take on (#1611). One a worker holds, or whose plot
         // a worker holds, is theirs to finish.
         let stale_sow = d.kind == DesignationKind::Sow
-            && grown.contains(&d.pos)
+            && (grown.contains(&d.pos) || !sowable_ground(w, d.pos))
             && w.reservations
                 .holder(crate::work::ResKey::Designation(d.id))
                 .is_none()
@@ -1455,7 +1456,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     continue;
                 }
                 match w.plants.iter().find(|pl| pl.pos == p && pl.alive) {
-                    None if sow => post(w, DesignationKind::Sow, p, 3),
+                    None if sow && sowable_ground(w, p) => post(w, DesignationKind::Sow, p, 3),
                     None => {}
                     Some(pl) if pl.kind.is_tree() => post(w, DesignationKind::Chop, p, 4),
                     Some(pl) if pl.kind.is_weed() && pl.mature() && weed_presses(w, p) => {
@@ -4731,6 +4732,12 @@ fn note_building_way(
     let narrative = format!("We {label}, as our first house was built.");
     let tick = w.meta.tick;
     crate::systems::culture::add_custom(w, cid, way, event, tick, narrative);
+}
+
+/// Whether a seed sown at `p` takes (#1611): the ground below is soil or the like, not rock or
+/// ore (`plants::takes_root`). Field plots on stone are neither posted a Sow nor left one.
+fn sowable_ground(w: &World, p: TilePos) -> bool {
+    crate::plants::takes_root(w.grid.get(p.offset(0, 0, -1)).material)
 }
 
 #[cfg(test)]

@@ -558,6 +558,8 @@ mod tests {
             E::Routed {
                 site: "Nis".into(),
                 lost: 5,
+                fought: 0,
+                causes: Vec::new(),
             },
         )
     }

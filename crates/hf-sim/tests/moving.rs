@@ -1,8 +1,11 @@
 //! C60: moving camp as a proposal people follow or refuse, and the end of a community.
 
 use hf_sim::events::{EventKind, Severity};
-use hf_sim::ids::{AgentId, CommunityId, EventId, TilePos};
+use hf_sim::ids::{AgentId, CommunityId, EventId, ItemId, TilePos};
+use hf_sim::items::{ItemKind, ItemPlace};
 use hf_sim::project::ProjectKind;
+use hf_sim::relics::Relic;
+use hf_sim::systems::settlement::Here;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
@@ -1246,4 +1249,79 @@ mod unheld_food {
         // the valley holds it, as before.
         assert!(!weighs(48, 191, Some(108)));
     }
+}
+
+/// A relic of `cid` set down or carried as `place` says.
+fn put_relic(w: &mut World, cid: CommunityId, place: ItemPlace) -> ItemId {
+    let who = w
+        .agents
+        .iter()
+        .find(|a| a.community == Some(cid))
+        .unwrap()
+        .id;
+    let item = w.create_item(ItemKind::Figurine, 1, place, 0.9, "scenario");
+    w.faith.relics.push(Relic {
+        item,
+        community: cid,
+        of: who,
+        what: "figure".into(),
+        since: w.tick(),
+        held_by: None,
+    });
+    item
+}
+
+fn relic_place(w: &World, id: ItemId) -> ItemPlace {
+    w.items.iter().find(|x| x.id == id).unwrap().place
+}
+
+/// #1675: a camp move takes the relic left outside the new ground along once; a second relic in
+/// someone's hands does not let a later drop of the first be taken along again.
+#[test]
+fn moving_one_relic_does_not_authorize_later_moves_of_another() {
+    let mut results = vec![];
+    for carrying in [false, true] {
+        let (mut w, cid) = valley(6002);
+        hard_times(&mut w, cid);
+        regard_all(&mut w, cid, 0.6);
+        let old = w.communities[0].home;
+        w.communities[0].house_sites.push(old.offset(-10, -8, 0));
+        let carrier = w
+            .agents
+            .iter()
+            .find(|a| a.community == Some(cid))
+            .unwrap()
+            .id;
+        let p = old.offset(0, -8, 0);
+        let first = put_relic(&mut w, cid, ItemPlace::Ground(p));
+        let second = put_relic(
+            &mut w,
+            cid,
+            if carrying {
+                ItemPlace::Carried(carrier)
+            } else {
+                ItemPlace::Ground(old)
+            },
+        );
+        hf_sim::relics::step(&mut w);
+        w.events.drain();
+        hf_sim::systems::moving::consider(&mut w, cid);
+        let now = w.communities[0].home;
+        assert!(w.events.pending.iter().any(
+            |e| matches!(e.kind, EventKind::MovedCamp { from, to, .. } if from == old && to == now)
+        ));
+        assert!(!Here::of(&w, cid, now).holds(p));
+        assert_eq!(relic_place(&w, first), ItemPlace::Ground(p));
+        w.run(43);
+        assert_eq!(relic_place(&w, first), ItemPlace::Ground(now));
+        let drop = old.offset(-2, -11, 0);
+        w.items.iter_mut().find(|i| i.id == first).unwrap().place = ItemPlace::Ground(drop);
+        w.run(TICKS_PER_HOUR);
+        assert_eq!(w.communities[0].home, now);
+        if carrying {
+            assert_eq!(relic_place(&w, second), ItemPlace::Carried(carrier));
+        }
+        results.push(relic_place(&w, first) == ItemPlace::Ground(drop));
+    }
+    assert_eq!(results, vec![true, true]);
 }
