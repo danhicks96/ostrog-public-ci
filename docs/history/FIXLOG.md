@@ -219,6 +219,70 @@
   `moving_an_unseen_raider_does_not_move_the_settlers_target` and
   `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
   the in-sight and remembered-where-it-stood cases pass on both.
+## 2026-12-21 — A settler goes after a beast that has hurt people only where they have seen it (#1818, D255)
+
+- Symptom (#1818, staged at seeds 2911-2915): a settler who holds that force settles things, with a
+  wolf eight tiles off behind a wall that the world's tally said had hurt two people and no sight or
+  word of it, set out after it. With the wolf moved to another tile after they had seen it, the order
+  was given at its new tile; with the only sighting four hours old, they went after it all the same. A
+  wolf in plain sight, and one that had hurt nobody, behaved as they should.
+- Cause: the avenge option in `decide.rs` took any living, undenned beast on the tally within fifty
+  tiles and read its live position, with no question of whether the settler knew of it.
+- Fix: the beast's tile is `planner::sighting`: in sight now, else where the settler last saw it
+  within a quarter hour (the reading the hunt order follows a beast by, so an order given on an older
+  one could not be followed). Nothing known, nothing offered. Which beasts count, who is willing,
+  the weights, the fifty-tile and level limits and the hunt itself are unchanged.
+- Tests (`tests/beast_hunt_knowledge.rs`):
+  `a_beast_the_settler_has_no_sight_or_word_of_is_not_gone_after`,
+  `a_beast_that_moved_after_it_was_seen_is_looked_for_where_it_was_seen` and
+  `a_sighting_from_long_ago_no_longer_sends_anyone_after_the_beast` fail on the old code and pass now;
+  the in-sight and no-hurts cases pass on both.
+## 2026-12-21 — The bereaved go to a grave only where they know it is (#1819, D256)
+
+- Symptom (#1819, staged at seeds 2921-2925): a widow, fed and rested and holding a recent loss, was
+  offered "stand at their grave" at the grave's exact tile when it lay eight tiles off behind a wall
+  and she had seen no marker and been told of none. A grave in sight, one whose marker she had
+  noticed before, and a grave with a visit already made that day behaved as they should; with no
+  grave nothing was offered.
+- Cause: the visit option in `decide.rs` joined the person's losses to the world's list of graves and
+  took the grave's coordinates, with no question of whether the person knew the grave.
+- Fix: a grave is offered only if its tile is in sight from where they stand, or they hold the grave
+  marker in their knowledge (noticed, or told of). Grief, the once-a-day cooldown, the leisure gates
+  and the weight are unchanged; a body mourned away from home is untouched, as it has no grave.
+- Tests (`tests/grave_knowledge.rs`): `knowing_of_a_death_does_not_reveal_a_grave_out_of_sight` fails
+  on the old code and passes now; the in-sight, noticed-marker, no-grave and cooldown cases pass on
+  both.
+## 2026-12-21 — A resident sweeps a room only for dirt they can see (#1820, D257)
+
+- Symptom (#1820, staged at seeds 2931-2934): an orderly resident with a house of their community
+  twelve tiles off behind a wall, its floor at 0.7 of dirt that they could not see, was offered
+  "sweep the floor of the house"; at 0.0 and 0.3 of hidden dirt it was not, at 0.9 it was, so the
+  offer followed the hidden total. The room in plain view at 0.7 was offered, and at 0.2 not.
+- Cause: the personal sweep option in `decide.rs` summed the world's floor-dirt map over each house
+  plan's floor with no question of whether the resident could see any of it.
+- Fix: only the dirt on floor tiles in sight from where they stand counts toward the sweeping
+  threshold. A sweeping order posted for a room, the weight of the chore, the thirty-tile reach and
+  the dirt itself are unchanged.
+- Tests (`tests/sweep_knowledge.rs`): `dirt_in_a_room_they_cannot_see_into_offers_nothing` and
+  `a_rise_in_the_hidden_dirt_changes_nothing_for_them` fail on the old code and pass now; the
+  in-view dirty and in-view clean cases pass on both, as does `chores::a_dirty_floor_is_swept`.
+## 2026-12-21 — An echo at the stone is seen only by someone who can see it (#1832, D258)
+
+- Symptom (#1832, staged at seed 7413): at the dusk the echo stands, a settler sealed in solid granite
+  or with both eyes gone was credited with seeing it (the thought of a death seen, the dead one's fate
+  marked known), and when such a settler was listed before a sighted bystander two tiles from the
+  stone, the credit went to them and the echo was spent. A sighted settler in the open, one behind
+  a doorway, and one with a single eye all saw it as they should; nobody asleep or beyond twelve tiles did.
+- Cause: `thin::echo` took the first settler who was awake, on the level and within twelve tiles, with
+  no question of whether they could see the stone.
+- Fix: the settler must also have eyes that work (a people that sees, with at least one eye left) and
+  a clear line to the stone; the next listed settler who does is credited. The echo's chance, its gap,
+  whose echo it is and what is learned from it are unchanged.
+- Tests (`tests/thin_echo_witness.rs`): `someone_sealed_behind_stone_is_not_credited_and_the_echo_is_kept`,
+  `someone_with_no_eyes_is_not_credited_in_the_open`,
+  `a_walled_off_settler_listed_first_does_not_take_the_credit_from_a_bystander` and
+  `a_blind_settler_listed_first_does_not_take_the_credit_from_a_bystander` fail on the old code and
+  pass now; the open-ground, doorway-with-one-eye and asleep-or-out-of-range cases pass on both.
 ## 2026-12-22 — A ledge escape is recorded as a climb only for someone able to make it (#1720, D264)
 
 - Symptom (#1720, staged at seed 7419): with a cut-off person on a one-storey ledge and a clear
