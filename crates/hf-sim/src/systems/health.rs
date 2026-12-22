@@ -23,6 +23,7 @@ pub fn step(w: &mut World) {
     }
     if tick % TICKS_PER_HOUR == 600 {
         hourly(w);
+        beasts(w);
         forms(w);
     }
     if tick % TICKS_PER_DAY == TICKS_PER_HOUR * 5 + 600 {
@@ -442,6 +443,34 @@ fn forms(w: &mut World) {
     }
     for (id, cause) in ends {
         crate::systems::life::die(w, id, cause);
+    }
+}
+
+/// A skeletal beast's wounds close of themselves (#1732): each hour a graze loses what a
+/// person's would with no bed and no healer, a deeper one the slower its layer (`Tissue::heal`),
+/// and bleeding clots as it does on a person. Without this a deer cut at the start of the
+/// year was as hurt at the end of it, and every later blow added half of what was still "open"
+/// on the part (combat.rs). Nothing here doctors, bleeds or infects a beast: no blood is lost,
+/// and what is left of an infected wound mends a tenth as fast, as in a person. Bodies with a
+/// form (`forms`) keep their own recovery.
+fn beasts(w: &mut World) {
+    for a in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.alive && a.species != Species::Person && a.body.form.is_none())
+        .filter(|a| !a.body.wounds.is_empty())
+    {
+        for wd in a.body.wounds.iter_mut() {
+            let clot = if wd.kind == WoundKind::Break {
+                0.1
+            } else {
+                0.25
+            };
+            wd.bleeding = (wd.bleeding - clot).max(0.0);
+            let heal = if wd.infected { 0.0012 } else { 0.012 };
+            wd.severity -= heal * wd.tissue.heal();
+        }
+        a.body.wounds.retain(|wd| wd.severity > 0.0);
     }
 }
 

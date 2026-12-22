@@ -237,26 +237,33 @@ fn sick_at(w: &mut World, who: AgentId, severity: f32, since: u64) {
     });
 }
 
+/// Through the game's own sickness function: Wasting and WinterCough start below the 0.4 at
+/// which a sickness reads as sick, in the band where the body only counts as hurt (#1867). Each
+/// is its own test, so that each reports its own result.
+fn caught_half_an_hour_after(kind: hf_sim::body::IllnessKind) {
+    let (mut w, a, b) = pair(5681);
+    temper(&mut w, a, true);
+    let now = w.tick();
+    w.meta.tick = quarrel_at(&w) + HOUR / 2;
+    let i = idx(&w, b);
+    hf_sim::systems::health::catch(&mut w, i, kind);
+    w.meta.tick = now;
+    let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
+    assert!(!because.contains("all along"), "{kind:?} {because}");
+    assert!(
+        because.ends_with("was hurt after the quarrel"),
+        "{kind:?} {because}"
+    );
+}
+
 #[test]
-fn new_mild_illness_is_not_old_harm() {
-    // Through the game's own sickness function: Wasting and WinterCough start below the 0.4 at
-    // which a sickness reads as sick, in the band where the body only counts as hurt (#1867).
-    use hf_sim::body::IllnessKind::{Wasting, WinterCough};
-    for kind in [Wasting, WinterCough] {
-        let (mut w, a, b) = pair(5681);
-        temper(&mut w, a, true);
-        let now = w.tick();
-        w.meta.tick = quarrel_at(&w) + HOUR / 2;
-        let i = idx(&w, b);
-        hf_sim::systems::health::catch(&mut w, i, kind);
-        w.meta.tick = now;
-        let (_, because, _, _) = judge(&mut w, a, b).expect("regretted");
-        assert!(!because.contains("all along"), "{kind:?} {because}");
-        assert!(
-            because.ends_with("was hurt after the quarrel"),
-            "{kind:?} {because}"
-        );
-    }
+fn new_wasting_is_not_old_harm() {
+    caught_half_an_hour_after(hf_sim::body::IllnessKind::Wasting);
+}
+
+#[test]
+fn new_winter_cough_is_not_old_harm() {
+    caught_half_an_hour_after(hf_sim::body::IllnessKind::WinterCough);
 }
 
 #[test]
