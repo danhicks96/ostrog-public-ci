@@ -542,6 +542,14 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — Fire ash fades after ten days by its own age (#1681, D284)
+
+- Symptom (#1681, small flat seed 5611): one shrub burned through ignition and the fire step left its tile "scorched by fire", and the mark and its first timestamp were still there after 11 days, a year and ten game years of hazard steps; padded to 4,000 marks, one fresh burn erased every older mark together. A shrine taken down on day 200 was said to have burned if any mark of day 10 or 99 lay beneath it.
+- Cause: `burn_out` trimmed marks older than ten days only when the map held more than 4,000, on the next fire; nothing aged a mark otherwise.
+- Fix: `hazards::fade_scorch` at the hourly hazards point drops marks older than `SCORCH_DAYS` (ten) by their own timestamp; the size-gated trim is removed. A shrine is read as burned (`shrines::losses`) only if its ground was scorched at or after the time it was raised (added on review).
+- Tests (`tests/scorch_fades.rs`): a fresh burn marks only its tile, still there nine days on with its first timestamp; gone at eleven days, a year and ten years (fails on the old code); fifty twelve-day-old marks go at the next hazards step with no later fire (fails on the old code); a map past 4,000 marks five days old loses none to a fresh burn; with them twelve days old only the fresh mark remains (both pass on the old code as controls); and (`tests/shrines.rs`, added on review) a shrine taken down with no fire is read as broken down whether there was no ash, ash from an hour before it was raised, or ash from eleven days before (the middle case fails without the dating), while ash from after it was raised still reads as burned.
+- Not shown: the ten-day limit is a fixed one, a mark one tick under it standing and one tick over it gone; old char is not retained as an older kind of mark; a ruin read more than ten days after the fire no longer reads fire from the ground.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
