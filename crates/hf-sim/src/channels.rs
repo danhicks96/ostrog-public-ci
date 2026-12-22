@@ -61,21 +61,22 @@ impl Channel {
     }
 }
 
-/// Whether the cut carries the sea's salt water (#1676): the water beside the first tile of
-/// the cut, where it starts at the shore, is all salt. A cut that starts beside no surveyed
-/// water (a channel staged without its source, or an old save's) carries fresh.
+/// Whether the cut carries the sea's salt water (#1676): there is water beside the first tile of
+/// the cut, where it starts at the shore, and all of it is surveyed salt. Only a tile that is
+/// wet now counts: a surveyed column that has since dried feeds nothing, and water nobody has
+/// surveyed is taken for fresh, as it is beside a crop. A cut that starts beside no water (a
+/// channel staged without its source, or an old save's) carries fresh.
 fn salt_fed(w: &World, c: &Channel) -> bool {
     let Some(s) = c.tiles.first() else {
         return false;
     };
-    let beside: Vec<_> = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    let mut wet = [(1, 0), (-1, 0), (0, 1), (0, -1)]
         .iter()
-        .filter_map(|(dx, dy)| crate::floods::quality(w, s.offset(*dx, *dy, 0)))
-        .collect();
-    !beside.is_empty()
-        && beside
-            .iter()
-            .all(|q| *q == crate::floods::WaterQuality::Salt)
+        .map(|(dx, dy)| s.offset(*dx, *dy, 0))
+        .filter(|q| w.grid.in_bounds(*q) && w.grid.get(*q).is_water())
+        .peekable();
+    wet.peek().is_some()
+        && wet.all(|q| crate::floods::quality(w, q) == Some(crate::floods::WaterQuality::Salt))
 }
 
 /// Whether water carried by a channel reaches within three tiles of `p`, on its level or the

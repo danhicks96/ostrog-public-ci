@@ -1642,10 +1642,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cascade.rs:272 | roof |
 | cascade.rs:358 | spoiled by the rain |
 | cascade.rs:483 | bitten by vermin |
-| channels.rs:267 | the water runs {n} paces to the field |
-| channels.rs:294 | the way was built over before the ditch was cut |
-| channels.rs:327 | finished the channel |
-| channels.rs:329 | gave up on the channel |
+| channels.rs:268 | the water runs {n} paces to the field |
+| channels.rs:295 | the way was built over before the ditch was cut |
+| channels.rs:328 | finished the channel |
+| channels.rs:330 | gave up on the channel |
 | conditions.rs:49 | unrested |
 | conditions.rs:50 | the Beast-hunger |
 | conditions.rs:51 | the Thirst |

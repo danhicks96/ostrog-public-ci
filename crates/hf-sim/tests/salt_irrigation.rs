@@ -260,3 +260,45 @@ fn in_a_drought_a_crop_by_the_sea_withers_as_a_dry_one_and_one_by_fresh_water_do
     assert!((salt - dry).abs() < 1e-6, "salt {salt} against dry {dry}");
     assert!(fresh > dry + 0.01, "fresh {fresh} against dry {dry}");
 }
+
+/// #1676: a ditch whose first tile has salt water on one side and some other water on another
+/// carries salt only when every wet tile beside it is surveyed salt. Water not yet surveyed
+/// counts as it does beside a crop, and a surveyed tile that has dried up counts for nothing.
+#[test]
+fn a_mixed_intake_is_judged_by_the_water_that_is_wet() {
+    let mut w = coast(1676);
+    let start = TilePos::new(1, 30, 2);
+    let end = *ditch(&mut w, 1, 31, 20).last().unwrap();
+    w.channels[0].tiles.insert(0, start);
+    w.channels[0].cut.insert(0, true);
+    let fresh = start.offset(1, 0, 0);
+    let dry = w.grid.get(fresh);
+    assert!(!dry.is_water() && !watered(&w, end));
+    assert_eq!(
+        floods::quality(&w, start.offset(-1, 0, 0)),
+        Some(WaterQuality::Salt)
+    );
+    w.grid.set(fresh, water_tile());
+    assert!(floods::quality(&w, fresh).is_none());
+    let direct = watered(&w, at(&w, 3, 29));
+    let mixed_unknown = channels::waters(&w, end);
+    let mut only = w.clone();
+    only.waters = Default::default();
+    only.grid.set(start.offset(-1, 0, 0), Tile::AIR);
+    let unsurveyed = channels::waters(&only, end);
+    let b = w
+        .waters
+        .bodies
+        .iter_mut()
+        .find(|b| b.quality == WaterQuality::Fresh)
+        .unwrap();
+    b.tiles.push(fresh);
+    let mixed_fresh = channels::waters(&w, end);
+    w.grid.set(fresh, dry);
+    assert_eq!(floods::quality(&w, fresh), Some(WaterQuality::Fresh));
+    let mixed_dry = channels::waters(&w, end);
+    assert_eq!(
+        (direct, unsurveyed, mixed_unknown, mixed_fresh, mixed_dry),
+        (true, true, true, true, false)
+    );
+}
