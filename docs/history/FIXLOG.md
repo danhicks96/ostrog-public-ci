@@ -426,6 +426,14 @@
   `food_on_a_bank_a_level_above_the_water_fouls_it_too`,
   `food_two_levels_below_or_still_fresh_fouls_nothing`, `food_two_tiles_from_a_cave_pool_fouls_none_of_it`
   and `food_below_a_cave_pools_floor_does_not_foul_it` pass on both.
+## 2026-12-22 — A beast's wounds close of themselves (#1732, D272)
+
+- Symptom (#1732, staged seed 4207): a person's cut healed over two game years with hunger held full, but a deer's 0.25 injury and its bleeding value stayed as they were, a bear's two cuts still summed to 0.90 in the combat reader, and a wolf's bleeding flag stayed set. A rat form recovered by its own path.
+- Cause: the hourly health pass skipped everyone who is not a person, so a skeletal beast's wounds never progressed, while `combat::battered` summed them all and `combat::blow` added half of what was still open on the part to every later blow, however old.
+- Fix: `health::beasts`, run each hour beside the pass for people, takes a living skeletal beast's wounds down by what a person's lose with no bed and no healer (a graze 0.012 an hour, slower the deeper the layer, a tenth of that if infected), clots their bleeding as on a person, and drops what has closed. No blood is lost and nothing is treated, so nobody's death changes by bleeding; bodies with a form (`forms`) and people are untouched.
+- Tests (`tests/beast_wounds.rs`): a deer's graze mends at a person's pace and is gone in two days; a bear's two cuts are over 0.8 open at first, partly mended after a day and gone after ten; a blow on a deer whose five old cuts closed a month ago leaves what it leaves on a whole deer; a wound an hour old still deepens the next blow; a dead beast's wounds and a rat form are left alone; two runs agree. The first three fail on the old code; the rest pass on both.
+- Not shown: any treatment of beasts, a different pace for them (the form of animal recovery stays a decision under #1689), permanent impairments, infection of beast wounds, or what the wild year looks like with recovering beasts (not soaked here).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

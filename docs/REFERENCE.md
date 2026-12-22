@@ -4064,23 +4064,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:1393 | roofed, open side |
 | systems/hazards.rs:1401 | tent/nest |
 | systems/hazards.rs:1403 | open |
-| systems/health.rs:100 | human |
-| systems/health.rs:100 | hollin |
-| systems/health.rs:170 | head ({} lost) |
-| systems/health.rs:380 | starving |
-| systems/health.rs:385 | starving |
-| systems/health.rs:389 | starving |
-| systems/health.rs:389 | drying out |
-| systems/health.rs:436 | {}, {why} |
-| systems/health.rs:626 | bled out |
-| systems/health.rs:632 | poisoning |
-| systems/health.rs:632 | fever |
-| systems/health.rs:656 | bled out |
-| systems/health.rs:659 | fever |
-| systems/health.rs:721 | taken to save them |
-| systems/health.rs:846 | a made limb |
-| systems/health.rs:848 | a wooden leg |
-| systems/health.rs:850 | a wooden hand |
+| systems/health.rs:101 | human |
+| systems/health.rs:101 | hollin |
+| systems/health.rs:171 | head ({} lost) |
+| systems/health.rs:381 | starving |
+| systems/health.rs:386 | starving |
+| systems/health.rs:390 | starving |
+| systems/health.rs:390 | drying out |
+| systems/health.rs:437 | {}, {why} |
+| systems/health.rs:655 | bled out |
+| systems/health.rs:661 | poisoning |
+| systems/health.rs:661 | fever |
+| systems/health.rs:685 | bled out |
+| systems/health.rs:688 | fever |
+| systems/health.rs:750 | taken to save them |
+| systems/health.rs:875 | a made limb |
+| systems/health.rs:877 | a wooden leg |
+| systems/health.rs:879 | a wooden hand |
 | systems/learn.rs:407 | from watching {dname} |
 | systems/life.rs:229 | worn out |
 | systems/life.rs:285 | worn |
