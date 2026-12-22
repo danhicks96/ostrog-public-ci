@@ -249,17 +249,71 @@ pub(super) fn reachable_from(
     home: TilePos,
     p: TilePos,
 ) -> bool {
-    let Some(nav) = w.nav.as_ref() else {
-        return true;
-    };
-    nav.reach(home, p)
-        || w.communities.iter().find(|c| c.id == cid).is_some_and(|c| {
-            c.members.iter().any(|m| {
-                w.agents
-                    .iter()
-                    .any(|a| a.id == *m && a.alive && nav.reach(a.pos, p))
-            })
-        })
+    Reach::of(w, cid, home).has(w, p)
+}
+
+/// The ground a settlement's people can walk to (#1857), judged once for a whole query: the
+/// navigation components of its home tile and of every living member where they stand. A
+/// settlement's coordinate is a marker, not somebody's feet, so a wall on that one tile
+/// does not hide work the members beside it can reach; ground only a visitor from another
+/// community (or nobody) can walk to is not counted. With no navigation map built every place
+/// counts.
+pub(crate) struct Reach {
+    comps: Option<std::collections::BTreeSet<u32>>,
+}
+
+impl Reach {
+    /// The community `cid` with its home at `home`.
+    pub(crate) fn of(w: &World, cid: crate::ids::CommunityId, home: TilePos) -> Reach {
+        let Some(nav) = w.nav.as_ref() else {
+            return Reach { comps: None };
+        };
+        let mut comps: std::collections::BTreeSet<u32> =
+            nav.component_of(home).into_iter().collect();
+        if let Some(c) = w.communities.iter().find(|c| c.id == cid) {
+            let members: std::collections::BTreeSet<crate::ids::AgentId> =
+                c.members.iter().copied().collect();
+            for a in w
+                .agents
+                .iter()
+                .filter(|a| a.alive && members.contains(&a.id))
+            {
+                comps.extend(nav.component_of(a.pos));
+            }
+        }
+        Reach { comps: Some(comps) }
+    }
+
+    /// The living community whose home is `home` (what the planner's callers pass), and the
+    /// ground one tile can walk to when there is none.
+    pub(crate) fn of_home(w: &World, home: TilePos) -> Reach {
+        match w
+            .communities
+            .iter()
+            .find(|c| !c.dissolved && c.home == home)
+        {
+            Some(c) => Reach::of(w, c.id, home),
+            None => Reach::from_tile(w, home),
+        }
+    }
+
+    /// What someone standing at `at` can walk to.
+    pub(crate) fn from_tile(w: &World, at: TilePos) -> Reach {
+        Reach {
+            comps: w
+                .nav
+                .as_ref()
+                .map(|n| n.component_of(at).into_iter().collect()),
+        }
+    }
+
+    /// Whether `p` is ground they can walk to.
+    pub(crate) fn has(&self, w: &World, p: TilePos) -> bool {
+        match (&self.comps, w.nav.as_ref()) {
+            (Some(comps), Some(nav)) => nav.component_of(p).is_some_and(|c| comps.contains(&c)),
+            _ => true,
+        }
+    }
 }
 
 fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
@@ -4049,6 +4103,21 @@ pub(crate) fn occupied(w: &World, trees: bool) -> std::collections::BTreeSet<Til
     set
 }
 
+/// The ground a building site near `near` must be reachable over (#1857): that of the living
+/// community with its home nearest `near` within the search (its home, or any member where they
+/// stand), else of the founding tile. Reaching a settlement's marker tile is not the test.
+fn site_reach(w: &World, near: TilePos, radius: i32) -> Reach {
+    match w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved && c.home.dist(near) <= radius.max(10))
+        .min_by_key(|c| (c.home.dist(near), c.id))
+    {
+        Some(c) => Reach::of(w, c.id, c.home),
+        None => Reach::from_tile(w, w.meta.founding_site),
+    }
+}
+
 pub fn find_flat_area(
     w: &World,
     near: TilePos,
@@ -4071,6 +4140,7 @@ pub fn find_flat_area_within(
 ) -> Option<TilePos> {
     let g = &w.grid;
     let taken = occupied(w, true);
+    let reach = site_reach(w, near, radius);
     let mut best: Option<(i32, TilePos)> = None;
     for r in 0..radius {
         for dy in -r..=r {
@@ -4111,13 +4181,7 @@ pub fn find_flat_area_within(
                         }
                     }
                 }
-                if ok
-                    && !w
-                        .nav
-                        .as_ref()
-                        .map(|n| n.reach(w.meta.founding_site, TilePos::new(x0, y0, gz + 1)))
-                        .unwrap_or(true)
-                {
+                if ok && !reach.has(w, TilePos::new(x0, y0, gz + 1)) {
                     ok = false;
                 }
                 if ok {
@@ -4139,6 +4203,7 @@ pub fn find_flat_area_within(
 pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -> Option<TilePos> {
     let g = &w.grid;
     let taken = occupied(w, false);
+    let reach = site_reach(w, near, 30);
     let mut best: Option<(i32, TilePos)> = None;
     for r in 0..30i32 {
         for dy in -r..=r {
@@ -4185,13 +4250,7 @@ pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -
                         }
                     }
                 }
-                if ok
-                    && !w
-                        .nav
-                        .as_ref()
-                        .map(|n| n.reach(w.meta.founding_site, TilePos::new(x0, y0, gz + 1)))
-                        .unwrap_or(true)
-                {
+                if ok && !reach.has(w, TilePos::new(x0, y0, gz + 1)) {
                     ok = false;
                 }
                 if ok {
@@ -4214,25 +4273,25 @@ pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -
 /// with a reachable side and no order on them; failing those, the caverns' fungus trees within
 /// 60 (C58). Nearest first. The fetch planner asks the same (#164).
 pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
+    // Reachable by the community's people, home or members where they stand (#1857); with no
+    // navigation map built there is no reaching anything.
+    let reach = Reach::of_home(w, home);
+    let can_stand = |q: TilePos| w.nav.is_some() && w.grid.walkable(q) && reach.has(w, q);
     let mut trees: Vec<TilePos> = w
         .plants
         .iter()
         .filter(|p| p.alive && p.kind.is_tree() && p.mature() && home.dist(p.pos) <= 40)
         .map(|p| p.pos)
         .filter(|p| {
-            let g = &w.grid;
-            let nav = w.nav.as_ref();
-            [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
-                let q = p.offset(*dx, *dy, 0);
-                g.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
-            })
+            [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                .iter()
+                .any(|(dx, dy)| can_stand(p.offset(*dx, *dy, 0)))
         })
         .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
         .collect();
     // No timber left above: the fungus trees of the caverns are wood too (C58, the C19
     // "cavern settling" gap), if a way down reaches them.
     if trees.is_empty() {
-        let nav = w.nav.as_ref();
         trees = w
             .plants
             .iter()
@@ -4244,10 +4303,9 @@ pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
             })
             .map(|p| p.pos)
             .filter(|p| {
-                [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
-                    let q = p.offset(*dx, *dy, 0);
-                    w.grid.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
-                })
+                [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                    .iter()
+                    .any(|(dx, dy)| can_stand(p.offset(*dx, *dy, 0)))
             })
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .collect();

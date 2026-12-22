@@ -719,12 +719,17 @@ pub fn new_house(
 ) -> Option<HousePlan> {
     let ground = Ground::of(w, home);
     let none = BTreeSet::new();
-    let reach = |p: TilePos| {
-        w.nav
-            .as_ref()
-            .map(|n| n.reach(w.meta.founding_site, p))
-            .unwrap_or(true)
+    // Reachable by the settlement the house is for, from its home or any of its people where they
+    // stand (#1857); with no such settlement, by what the founding tile reaches.
+    let walk = match w
+        .communities
+        .iter()
+        .find(|c| !c.dissolved && c.home == home)
+    {
+        Some(c) => crate::systems::settlement::Reach::of(w, c.id, home),
+        None => crate::systems::settlement::Reach::from_tile(w, w.meta.founding_site),
     };
+    let reach = |p: TilePos| walk.has(w, p);
     // The seeds in ring order; the first 24 that can be floored and reached are tried.
     let seeds = (0..30i32)
         .flat_map(|r| {

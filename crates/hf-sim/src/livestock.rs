@@ -84,7 +84,10 @@ pub fn plan(w: &mut World, home: TilePos, short: bool) {
     if short && kept.len() > 2 && !hunting_kept {
         // The first kept goat the settlement can walk to: a goat sealed in or cut off is not
         // to be hunted, and when none can be reached no order is posted.
-        let reachable = |p: TilePos| w.nav.as_ref().is_none_or(|n| n.reach(home, p));
+        // (From its home or from any of its people where they stand, not the home tile alone:
+        // #1857.)
+        let reach = crate::systems::settlement::Reach::of(w, cid, home);
+        let reachable = |p: TilePos| reach.has(w, p);
         if let Some(k) = kept.iter().copied().find(|&k| reachable(w.agents[k].pos)) {
             let (id, at) = (w.agents[k].id, w.agents[k].pos);
             let mut d = crate::systems::settlement::make(w, DesignationKind::Hunt(id), at, 8);

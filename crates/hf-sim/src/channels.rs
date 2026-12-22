@@ -125,8 +125,11 @@ pub fn field_is_dry(w: &World, cid: CommunityId) -> Option<Vec<TilePos>> {
 /// field. Deterministic: tiles are visited in order.
 pub fn route(w: &World, cid: CommunityId) -> Option<Vec<TilePos>> {
     let c = w.communities.iter().find(|c| c.id == cid)?;
-    let nav = w.nav.as_ref()?;
+    w.nav.as_ref()?;
     let home = c.home;
+    // Ground the community's people can walk to: from home or from any living member where they
+    // stand (#1857), not the home tile alone.
+    let reach = crate::systems::settlement::Reach::of(w, cid, home);
     let field_set: BTreeSet<TilePos> = c.field_tiles.iter().copied().collect();
     // Only tiles that do not drink already count towards what a cut is worth.
     let fields: Vec<TilePos> = c
@@ -154,7 +157,7 @@ pub fn route(w: &World, cid: CommunityId) -> Option<Vec<TilePos>> {
             }
             for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
                 let s = w.grid.surface(q.x + dx, q.y + dy);
-                if s.z <= q.z + 1 && diggable(w, s, &field_set) && nav.reach(home, s) {
+                if s.z <= q.z + 1 && diggable(w, s, &field_set) && reach.has(w, s) {
                     starts.insert(s);
                 }
             }
@@ -185,7 +188,7 @@ pub fn route(w: &World, cid: CommunityId) -> Option<Vec<TilePos>> {
             if from.contains_key(&n) || n.z > cur.z || cur.z - n.z > 1 {
                 continue;
             }
-            if !diggable(w, n, &field_set) || !nav.reach(home, n) {
+            if !diggable(w, n, &field_set) || !reach.has(w, n) {
                 continue;
             }
             from.insert(n, Some(cur));
