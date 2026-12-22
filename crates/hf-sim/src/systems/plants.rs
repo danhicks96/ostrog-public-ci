@@ -261,12 +261,43 @@ pub fn step(w: &mut World) {
 }
 
 /// Water within three tiles at the same level, or the level below (#325), or reached there by
-/// a dug channel (channels.rs).
+/// a dug channel (channels.rs). The sea's salt water irrigates nothing, beside a shore or down
+/// a ditch (#1676); water not yet surveyed, fresh and brackish all do.
 pub fn watered(w: &World, p: crate::ids::TilePos) -> bool {
     if !w.channels.is_empty() && crate::channels::waters(w, p) {
         return true;
     }
-    w.grid.water_near(p, 3)
+    if !w.grid.water_near(p, 3) {
+        return false;
+    }
+    if !w
+        .waters
+        .bodies
+        .iter()
+        .any(|b| b.quality == crate::floods::WaterQuality::Salt)
+    {
+        return true;
+    }
+    fresh_water_near(w, p, 3)
+}
+
+/// Whether any water tile within `r` tiles of `p`, on its level or the one below, is not the
+/// sea's (`water_near`'s reach, tile by tile).
+fn fresh_water_near(w: &World, p: crate::ids::TilePos, r: i32) -> bool {
+    for z in [p.z, p.z - 1] {
+        for y in p.y - r..=p.y + r {
+            for x in p.x - r..=p.x + r {
+                let q = crate::ids::TilePos::new(x, y, z);
+                if w.grid.in_bounds(q)
+                    && w.grid.get(q).is_water()
+                    && crate::floods::quality(w, q) != Some(crate::floods::WaterQuality::Salt)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }
 
 /// What farmers sow at `pos` (#286): the food crop that does best on its ground (plants.rs

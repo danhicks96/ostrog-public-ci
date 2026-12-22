@@ -520,6 +520,14 @@
 - Tests (`tests/warm_choice.rs`): with a wall on the south side, with every side walled and with the near hearth unlit, the settler goes to another side or to the farther lit hearth, and with no lit hearth they do not walk to a cold one (four fail on the old code); two clear hearths still send them to the nearer one's south side, an unknown hearth is still passed over, and the choice is the same each time (pass on both).
 - Not shown: how often a hearth is boxed in or cold when someone is cold, or what a settler does about a cold hearth they know of (relighting is a separate order).
 
+## 2026-12-22 — Salt water does not irrigate a crop (#1676, D280)
+
+- Symptom (#1676, seed 3252): on a salt coast grain grew 0.1557 dry and 0.1724 beside either fresh or salt water, the same 0.1724 in a drought, and completed fresh and salt ditches both watered 6 of 12 plots.
+- Cause: `systems::plants::watered` took any water tile within three tiles, and `channels::waters` any cut tile reached, without asking what the water was; the growth step's bonus and drought relief both follow `watered`.
+- Fix: `watered` skips a water tile of a salt body (`floods::quality`), and `channels::waters` skips a ditch whose first tile lies beside salt water only (`channels::salt_fed`). Fresh, brackish and unsurveyed water, and a ditch beginning beside none, water as before.
+- Tests (`tests/salt_irrigation.rs`): a crop beside the sea is not watered, a ditch from the sea waters nothing, and a crop beside the sea grows and weathers a drought as the same crop with the sea taken away, while with the same sea marked fresh it grows more (fail on the old code); fresh water, a brackish lagoon, an unsurveyed tile, a ditch from fresh water and a ditch beside no surveyed water still water, and a dry tile stays dry (pass on both).
+- Not shown: how often a coast settlement's fields lie by the sea in ordinary play, or salt damage and brackish tuning.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

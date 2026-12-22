@@ -61,13 +61,31 @@ impl Channel {
     }
 }
 
+/// Whether the cut carries the sea's salt water (#1676): the water beside the first tile of
+/// the cut, where it starts at the shore, is all salt. A cut that starts beside no surveyed
+/// water (a channel staged without its source, or an old save's) carries fresh.
+fn salt_fed(w: &World, c: &Channel) -> bool {
+    let Some(s) = c.tiles.first() else {
+        return false;
+    };
+    let beside: Vec<_> = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .iter()
+        .filter_map(|(dx, dy)| crate::floods::quality(w, s.offset(*dx, *dy, 0)))
+        .collect();
+    !beside.is_empty()
+        && beside
+            .iter()
+            .all(|q| *q == crate::floods::WaterQuality::Salt)
+}
+
 /// Whether water carried by a channel reaches within three tiles of `p`, on its level or the
-/// one below (the same reach as a pond's, plants.rs `watered`).
+/// one below (the same reach as a pond's, plants.rs `watered`). A ditch fed from the sea
+/// carries salt water and waters nothing (#1676).
 pub fn waters(w: &World, p: TilePos) -> bool {
     w.channels.iter().any(|c| {
         c.tiles[..c.reached()].iter().any(|t| {
             (t.x - p.x).abs() <= 3 && (t.y - p.y).abs() <= 3 && (t.z == p.z || t.z == p.z - 1)
-        })
+        }) && !salt_fed(w, c)
     })
 }
 
