@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4575 strings (click to open)</summary>
+<details><summary>4576 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2201,21 +2201,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:278 | fight |
-| justice.rs:431 | missing food |
-| justice.rs:444 | let the deep's people up |
-| justice.rs:446 | setting a fire |
-| justice.rs:450 | a killing |
-| justice.rs:452 | maiming |
-| justice.rs:705 | fight |
-| justice.rs:710 | exiled |
-| justice.rs:712 | pardoned |
-| justice.rs:714 | to make amends |
-| justice.rs:734 | to make amends |
-| justice.rs:741 | exiled |
-| justice.rs:770 | pardoned |
-| justice.rs:782 | exiled |
-| justice.rs:808 | the wilds |
+| justice.rs:286 | fight |
+| justice.rs:439 | missing food |
+| justice.rs:452 | let the deep's people up |
+| justice.rs:454 | setting a fire |
+| justice.rs:458 | a killing |
+| justice.rs:460 | maiming |
+| justice.rs:767 | fight |
+| justice.rs:772 | exiled |
+| justice.rs:774 | pardoned |
+| justice.rs:776 | to make amends |
+| justice.rs:796 | to make amends |
+| justice.rs:803 | exiled |
+| justice.rs:832 | pardoned |
+| justice.rs:844 | exiled |
+| justice.rs:870 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:268 | their own fear |
@@ -2426,27 +2426,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:179 | torn |
 | opening.rs:180 | froze  |
 | opening.rs:184 | of {c} |
-| opening.rs:264 | {name}, who had come through the portal alone and lived |
-| opening.rs:275 | something |
-| opening.rs:283 | where {name} had died, alone, {} |
-| opening.rs:614 | {name} is already back with the others |
-| opening.rs:615 | what became of {name} is already known |
-| opening.rs:627 | no sign of {who} here |
-| opening.rs:638 | {who} was alive, and is coming back |
-| opening.rs:645 | something |
-| opening.rs:649 | {who} had died there, of {cause} |
-| opening.rs:830 | coming through the portal |
-| opening.rs:988 | the herb-woman |
-| opening.rs:991 | apprenticed to {master} |
-| opening.rs:1000 | the carpenter |
+| opening.rs:274 | {name}, who had come through the portal alone and lived |
+| opening.rs:285 | something |
+| opening.rs:293 | where {name} had died, alone, {} |
+| opening.rs:624 | {name} is already back with the others |
+| opening.rs:625 | what became of {name} is already known |
+| opening.rs:637 | no sign of {who} here |
+| opening.rs:648 | {who} was alive, and is coming back |
+| opening.rs:655 | something |
+| opening.rs:659 | {who} had died there, of {cause} |
+| opening.rs:840 | coming through the portal |
+| opening.rs:998 | the herb-woman |
 | opening.rs:1001 | apprenticed to {master} |
-| opening.rs:1010 | the smith |
+| opening.rs:1010 | the carpenter |
 | opening.rs:1011 | apprenticed to {master} |
-| opening.rs:1027 | the quarry |
-| opening.rs:1028 | apprenticed to {master} |
-| opening.rs:1032 | the baker |
-| opening.rs:1033 | apprenticed to {master} |
-| opening.rs:1145 | brought through the portal |
+| opening.rs:1020 | the smith |
+| opening.rs:1021 | apprenticed to {master} |
+| opening.rs:1037 | the quarry |
+| opening.rs:1038 | apprenticed to {master} |
+| opening.rs:1042 | the baker |
+| opening.rs:1043 | apprenticed to {master} |
+| opening.rs:1155 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -3030,18 +3030,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:478 | thin place |
 | thin.rs:484 | {maker}, {who} |
 | thin.rs:487 | from {}, come through the thin place |
-| thin.rs:711 | chose to set warding stones about the portal stone |
-| thin.rs:713 | because what comes through there is not theirs to let in |
-| thin.rs:715 | because the hollow is spreading toward the houses |
-| thin.rs:720 | chose to leave the thin place open |
-| thin.rs:721 | because whatever is on the other side has something to tell them |
-| thin.rs:879 | The stone where the ten came through. |
-| thin.rs:882 |  The air about it is still again. |
-| thin.rs:886 | a little thin |
-| thin.rs:887 | thin |
-| thin.rs:888 | very thin |
-| thin.rs:889 | worn almost through |
-| thin.rs:892 |  For {days} days the air about it has been {how}. |
+| thin.rs:723 | chose to set warding stones about the portal stone |
+| thin.rs:725 | because what comes through there is not theirs to let in |
+| thin.rs:727 | because the hollow is spreading toward the houses |
+| thin.rs:732 | chose to leave the thin place open |
+| thin.rs:733 | because whatever is on the other side has something to tell them |
+| thin.rs:891 | The stone where the ten came through. |
+| thin.rs:894 |  The air about it is still again. |
+| thin.rs:898 | a little thin |
+| thin.rs:899 | thin |
+| thin.rs:900 | very thin |
+| thin.rs:901 | worn almost through |
+| thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:475 | a stranger |
 | threat.rs:707 | the last of them went to {} |
 | threat.rs:717 | their family's memory in {} |
@@ -3953,52 +3953,52 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1569 | wet_route_rejected |
 | systems/decide.rs:1571 | no path |
 | systems/decide.rs:1680 | the stores are ours |
-| systems/decide.rs:1913 | failed |
-| systems/decide.rs:1913 | no wood source remains |
-| systems/decide.rs:1925 | work busy |
-| systems/decide.rs:1927 | work not planned |
-| systems/decide.rs:1929 | working |
-| systems/decide.rs:1989 | found |
-| systems/decide.rs:1989 | no_path |
-| systems/decide.rs:1994 | no path |
-| systems/decide.rs:2004 | started |
-| systems/decide.rs:2105 | ran toward {name}'s cry |
-| systems/decide.rs:2107 | their child cried out |
-| systems/decide.rs:2109 | someone dear to them cried out |
-| systems/decide.rs:2716 | no way there they know of |
-| systems/decide.rs:2747 | no way there they know of |
-| systems/decide.rs:2749 | in the flood's way |
-| systems/decide.rs:2755 | found no way there lately |
-| systems/decide.rs:2958 | recent failed approach |
-| systems/decide.rs:2959 | the ground there is under water |
-| systems/decide.rs:2960 | someone else is already at it |
-| systems/decide.rs:2963 | off work since they broke down |
-| systems/decide.rs:2965 | weighs nothing now |
-| systems/decide.rs:2994 | target |
-| systems/decide.rs:2994 | aim |
-| systems/decide.rs:2994 | belief |
-| systems/decide.rs:2995 | duration_ticks |
-| systems/decide.rs:2995 | risk |
-| systems/decide.rs:2995 | rejected |
-| systems/decide.rs:2996 | base |
-| systems/decide.rs:2996 | emotion |
-| systems/decide.rs:2996 | gate |
-| systems/decide.rs:2996 | learned |
-| systems/decide.rs:2996 | fear |
-| systems/decide.rs:2997 | mood |
-| systems/decide.rs:2997 | temperament |
-| systems/decide.rs:2997 | vocation |
-| systems/decide.rs:2997 | terms |
-| systems/decide.rs:2997 | recall |
-| systems/decide.rs:4588 | hunger |
-| systems/decide.rs:4593 | thirst |
-| systems/decide.rs:4598 | tiredness |
-| systems/decide.rs:4603 | days of food in store |
-| systems/decide.rs:4609 | exposed to rain |
-| systems/decide.rs:4611 | night near with no bed or roof |
-| systems/decide.rs:4617 | arrival urge |
-| systems/decide.rs:4622 | leisure weight |
-| systems/decide.rs:4631 | nothing |
+| systems/decide.rs:1924 | failed |
+| systems/decide.rs:1924 | no wood source remains |
+| systems/decide.rs:1936 | work busy |
+| systems/decide.rs:1938 | work not planned |
+| systems/decide.rs:1940 | working |
+| systems/decide.rs:2000 | found |
+| systems/decide.rs:2000 | no_path |
+| systems/decide.rs:2005 | no path |
+| systems/decide.rs:2015 | started |
+| systems/decide.rs:2116 | ran toward {name}'s cry |
+| systems/decide.rs:2118 | their child cried out |
+| systems/decide.rs:2120 | someone dear to them cried out |
+| systems/decide.rs:2727 | no way there they know of |
+| systems/decide.rs:2758 | no way there they know of |
+| systems/decide.rs:2760 | in the flood's way |
+| systems/decide.rs:2766 | found no way there lately |
+| systems/decide.rs:2969 | recent failed approach |
+| systems/decide.rs:2970 | the ground there is under water |
+| systems/decide.rs:2971 | someone else is already at it |
+| systems/decide.rs:2974 | off work since they broke down |
+| systems/decide.rs:2976 | weighs nothing now |
+| systems/decide.rs:3005 | target |
+| systems/decide.rs:3005 | aim |
+| systems/decide.rs:3005 | belief |
+| systems/decide.rs:3006 | duration_ticks |
+| systems/decide.rs:3006 | risk |
+| systems/decide.rs:3006 | rejected |
+| systems/decide.rs:3007 | base |
+| systems/decide.rs:3007 | emotion |
+| systems/decide.rs:3007 | gate |
+| systems/decide.rs:3007 | learned |
+| systems/decide.rs:3007 | fear |
+| systems/decide.rs:3008 | mood |
+| systems/decide.rs:3008 | temperament |
+| systems/decide.rs:3008 | vocation |
+| systems/decide.rs:3008 | terms |
+| systems/decide.rs:3008 | recall |
+| systems/decide.rs:4622 | hunger |
+| systems/decide.rs:4627 | thirst |
+| systems/decide.rs:4632 | tiredness |
+| systems/decide.rs:4637 | days of food in store |
+| systems/decide.rs:4643 | exposed to rain |
+| systems/decide.rs:4645 | night near with no bed or roof |
+| systems/decide.rs:4651 | arrival urge |
+| systems/decide.rs:4656 | leisure weight |
+| systems/decide.rs:4665 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4039,8 +4039,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:365 | breached |
 | systems/feel.rs:365 | cavern_found |
 | systems/feel.rs:365 | shifted |
-| systems/fuel.rs:149 | hearth fuel |
-| systems/fuel.rs:181 | lamp fuel |
+| systems/fuel.rs:150 | hearth fuel |
+| systems/fuel.rs:182 | lamp fuel |
 | systems/hazards.rs:246 | spread |
 | systems/hazards.rs:269 | spreading to the houses |
 | systems/hazards.rs:397 | roof |
@@ -4096,9 +4096,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:62 | remembering {child}, their child |
 | systems/moods.rs:69 | remembering {sibling}, who died of {cause} |
 | systems/moods.rs:76 | remembering {parent}, who died of {cause} |
-| systems/moods.rs:104 | remembering {name}, who died of {cause} |
-| systems/moods.rs:347 | made in a fey mood, {} |
-| systems/moods.rs:349 | a figure of {}, made in a fey mood, {} |
+| systems/moods.rs:119 | remembering {name}, who died of {cause} |
+| systems/moods.rs:121 | remembering {name}, who died here |
+| systems/moods.rs:362 | made in a fey mood, {} |
+| systems/moods.rs:364 | a figure of {}, made in a fey mood, {} |
 | systems/movement.rs:175 | fell through the floor |
 | systems/movement.rs:252 | slipped going down and fell |
 | systems/movement.rs:337 | fell |
