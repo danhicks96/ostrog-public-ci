@@ -4233,7 +4233,17 @@ fn choose(
                 if me.dist(heart) > 30 {
                     continue;
                 }
-                let dirt: f32 = h.floor.iter().filter_map(|p| w.floor_dirt.get(p)).sum();
+                // Only the dirt they can see counts: a room they are not looking into has no
+                // dirt to them, however much has been walked in (#1820).
+                let dirt: f32 = h
+                    .floor
+                    .iter()
+                    .filter_map(|p| {
+                        w.floor_dirt
+                            .get(p)
+                            .filter(|_| crate::mind::perception::can_see(&w.grid, me, *p))
+                    })
+                    .sum();
                 if dirt <= SWEEP_ABOVE
                     || w.designations
                         .iter()
