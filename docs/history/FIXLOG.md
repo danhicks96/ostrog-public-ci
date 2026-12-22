@@ -542,6 +542,13 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — A deer or hare runs from the hunter it sees (#1695, D283)
+
+- Symptom (#1695, source-only): the flee check in `systems/animals.rs` admitted people only, so a deer with a wolf walking up to it, or a hare with a fox, stood grazing, though the wolf pack brings a deer down and a wolf or a fox takes a hare in the same file.
+- Fix: `dreaded_by` lists the hunters of the two kinds the hunts go after; one on the animal's level, within six tiles and in line of sight (`perception::can_see`), and passing a one-in-two roll (`PREY_BOLTS`), is a threat; the nearest of that and any person within six tiles is the one it runs from, by the same away-over-the-ground goal and the same reach check as before. The sense trace names the sighting "nearby hunter".
+- Tests (`tests/prey_flees_hunter.rs`): a deer with a wolf three tiles off bolts some of the 200 decisions and not all; a hare does from a wolf and from a fox (fail on the old code); nothing near, a hunter eight tiles off, a hunter behind a bank of rock, a pen with no way out, a fox at a deer, a wolf at a boar or duck, a deer at a deer or a hare at a deer are none of them a bolt, and a person three tiles off sends a deer, hare or boar off every time (pass on both, as controls).
+- Not shown: how this moves the kill rate of the pack or the fox over a season; the chance is a fixed one-in-two.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
