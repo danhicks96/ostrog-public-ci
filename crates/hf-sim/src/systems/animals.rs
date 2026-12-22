@@ -142,6 +142,25 @@ pub fn step(w: &mut World) {
         // goes at fourteen (creatures.rs). They run from the nearest, not whoever is first in
         // the list: one further off on the far side must not send them towards a closer one.
         let wary = if species == Species::Hart { 14 } else { 6 };
+        // A deer or a hare also runs from the beast that takes it, when it sees one close
+        // (#1695), and not every time: the pack and the fox take what does not run, and what
+        // runs is not always the quarry. Only the kinds the hunts above go after.
+        let hunter_seen = (!dreaded_by(species).is_empty())
+            .then(|| {
+                w.agents
+                    .iter()
+                    .filter(|o| {
+                        o.alive
+                            && dreaded_by(species).contains(&o.species)
+                            && o.pos.z == me.z
+                            && me.dist(o.pos) <= wary
+                            && crate::mind::perception::can_see(&w.grid, me, o.pos)
+                    })
+                    .min_by_key(|o| me.dist(o.pos))
+                    .map(|o| o.pos)
+            })
+            .flatten()
+            .filter(|_| r.gen_bool(PREY_BOLTS));
         let threat = w
             .agents
             .iter()
@@ -149,7 +168,10 @@ pub fn step(w: &mut World) {
                 o.alive && o.species == Species::Person && o.pos.z == me.z && me.dist(o.pos) <= wary
             })
             .min_by_key(|o| me.dist(o.pos))
-            .map(|o| o.pos);
+            .map(|o| o.pos)
+            .into_iter()
+            .chain(hunter_seen)
+            .min_by_key(|p| me.dist(*p));
         // Crows come down where something has died.
         let carrion = if species == Species::Crow {
             crate::creatures::carrion_near(w, me, 40)
@@ -317,7 +339,12 @@ pub fn step(w: &mut World) {
             let seen = trace.looks.entry(w.agents[i].id).or_default();
             seen.0.clear();
             if let Some(at) = threat.filter(|_| species != Species::Wolf) {
-                seen.note(me, at, Channel::Wildlife, "nearby person", tick);
+                let label = if Some(at) == hunter_seen {
+                    "nearby hunter"
+                } else {
+                    "nearby person"
+                };
+                seen.note(me, at, Channel::Wildlife, label, tick);
             }
             if let Some(at) = carrion {
                 seen.note(me, at, Channel::Wildlife, "carrion", tick);
@@ -434,6 +461,20 @@ fn graze_now(r: &mut rand_chacha::ChaCha8Rng, species: Species, hunger: f32) -> 
     let coin = r.gen_bool(0.5);
     coin || (crate::size::grazes(species) && hunger < HUNGRY)
 }
+
+/// The beasts a kind runs from on sight (#1695): the ones that take it in the hunts above, the
+/// pack at a deer, a wolf or a fox at a hare. Nothing else is a threat to it, and a boar or a
+/// duck has none of its own kind's hunters.
+fn dreaded_by(species: Species) -> &'static [Species] {
+    match species {
+        Species::Deer => &[Species::Wolf],
+        Species::Hare => &[Species::Wolf, Species::Fox],
+        _ => &[],
+    }
+}
+
+/// The chance a deer or hare that sees its hunter near bolts at its next decision (#1695).
+const PREY_BOLTS: f64 = 0.5;
 
 /// A grazer this empty goes looking for forage rather than wandering (#422).
 const HUNGRY: f32 = 0.6;
