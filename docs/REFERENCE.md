@@ -1642,10 +1642,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cascade.rs:272 | roof |
 | cascade.rs:358 | spoiled by the rain |
 | cascade.rs:483 | bitten by vermin |
-| channels.rs:249 | the water runs {n} paces to the field |
-| channels.rs:276 | the way was built over before the ditch was cut |
-| channels.rs:309 | finished the channel |
-| channels.rs:311 | gave up on the channel |
+| channels.rs:268 | the water runs {n} paces to the field |
+| channels.rs:295 | the way was built over before the ditch was cut |
+| channels.rs:328 | finished the channel |
+| channels.rs:330 | gave up on the channel |
 | conditions.rs:49 | unrested |
 | conditions.rs:50 | the Beast-hunger |
 | conditions.rs:51 | the Thirst |
@@ -1728,7 +1728,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | creatures.rs:390 | person |
 | creatures.rs:390 | people |
 | creatures.rs:393 | taken from {name} by {hname} |
-| creatures.rs:469 | eaten by a beast in the stores |
+| creatures.rs:520 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -2036,17 +2036,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | experience.rs:641 | check the report |
 | experience.rs:642 | look toward the cry out of curiosity |
 | experience.rs:643 | check whether someone needs help |
-| faith.rs:139 | has seen our hard days and is easing them |
-| faith.rs:140 | thinks we have more than our share |
-| faith.rs:141 | has turned cold to us for the killing |
-| faith.rs:142 | has seen how well we do and means to test us |
-| faith.rs:143 | has let us be, now that we are low |
-| faith.rs:144 | has cursed the killing and those who allow it |
-| faith.rs:145 | is playing with us, and kindly this time |
-| faith.rs:146 | is bored with us and means to stir things |
-| faith.rs:147 | is pleased with us |
-| faith.rs:148 | is displeased with us |
-| faith.rs:150 | {name} {s} |
+| faith.rs:143 | has seen our hard days and is easing them |
+| faith.rs:144 | thinks we have more than our share |
+| faith.rs:145 | has turned cold to us for the killing |
+| faith.rs:146 | has seen how well we do and means to test us |
+| faith.rs:147 | has let us be, now that we are low |
+| faith.rs:148 | has cursed the killing and those who allow it |
+| faith.rs:149 | is playing with us, and kindly this time |
+| faith.rs:150 | is bored with us and means to stir things |
+| faith.rs:151 | is pleased with us |
+| faith.rs:152 | is displeased with us |
+| faith.rs:154 | {name} {s} |
 | families.rs:123 | screeling |
 | families.rs:158 | clan |
 | families.rs:158 | band |
@@ -2685,9 +2685,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | relics.rs:99 | whose death bore out a warning |
 | relics.rs:114 | keeper of the observances |
 | relics.rs:117 | whose readings were borne out |
-| relics.rs:211 | it was carried out of the region |
-| relics.rs:212 | it is gone |
-| relics.rs:291 | it was taken by those who split away |
+| relics.rs:212 | it was carried out of the region |
+| relics.rs:213 | it is gone |
+| relics.rs:343 | it was taken by those who split away |
 | residue.rs:22 | blood |
 | residue.rs:23 | muddy tracks |
 | residue.rs:24 | cave slime |
