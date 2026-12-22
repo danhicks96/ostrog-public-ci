@@ -416,11 +416,13 @@ pub fn slain(w: &mut World, hunter: usize, beast: usize) {
     w.slain_beasts.push((event, bid));
 }
 
-/// Whether a beast at `from` can get at food lying at `to` (#1655): it can walk there, or what
-/// stands between is a built wall of wood about the food, which a small beast squeezes through
-/// and a heavy one breaks (#423, animals.rs `get_past`). Rock and block of stone stop every
-/// beast, so food kept behind them is out of its reach, and is neither eaten nor drawn to.
-/// With no walking map built, as before, anything is.
+/// Whether a beast at `from` can get at food lying at `to` (#1655): it can walk there, or a
+/// built wall of wood stands between, with ground to stand on either side of one tile of it, the
+/// near side where the beast can walk to and the far side from which the food can be reached. A
+/// small beast squeezes through such a wall and a heavy one breaks it (#423, animals.rs
+/// `get_past`). Rock and block of stone stop every beast, so food kept behind them is out of its
+/// reach, and is neither eaten nor drawn to; a post of wood that leads nowhere is no way in. With
+/// no walking map built, as before, anything is.
 fn can_get_at(w: &World, from: TilePos, to: TilePos) -> bool {
     let Some(nav) = w.nav.as_ref() else {
         return true;
@@ -429,18 +431,36 @@ fn can_get_at(w: &World, from: TilePos, to: TilePos) -> bool {
         return true;
     }
     // Built wood within two tiles of the food: the wall of the place it is kept in.
-    (-2..=2).any(|dx| {
-        (-2..=2).any(|dy| {
-            (-1..=1).any(|dz| {
-                let t = to.offset(dx, dy, dz);
-                w.grid.in_bounds(t) && {
-                    let tile = w.grid.get(t);
-                    tile.shape == crate::world::Shape::Wall
-                        && tile.material == crate::world::Material::WOOD
+    for dx in -2..=2 {
+        for dy in -2..=2 {
+            for dz in -1..=1 {
+                let wall = to.offset(dx, dy, dz);
+                if !w.grid.in_bounds(wall) {
+                    continue;
                 }
-            })
-        })
-    })
+                let tile = w.grid.get(wall);
+                if tile.shape != crate::world::Shape::Wall
+                    || tile.material != crate::world::Material::WOOD
+                {
+                    continue;
+                }
+                for (sx, sy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let near = wall.offset(-sx, -sy, 0);
+                    let far = wall.offset(sx, sy, 0);
+                    if w.grid.in_bounds(near)
+                        && w.grid.in_bounds(far)
+                        && w.grid.walkable(near)
+                        && w.grid.walkable(far)
+                        && (from == near || nav.reach(from, near))
+                        && (far == to || nav.reach(far, to))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
 }
 
 /// #270: what the settlement keeps draws things in. Once a day a fox, a swarm of rats (#423), or
