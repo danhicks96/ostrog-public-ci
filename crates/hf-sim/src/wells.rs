@@ -47,6 +47,44 @@ pub fn water_within(w: &World, p: TilePos, r: i32) -> Option<i32> {
     wells.chain(shores).filter(|d| *d <= r).min()
 }
 
+/// How far from `p` the nearest water lies that a person at `p` can get to: a finished well, or
+/// a surveyed body (counted as `water_within` counts it) with a bank that can be walked to from
+/// `p` (#1708). Water shut off from `p`, across a cliff or inside a wall, is no short walk and
+/// does not stand in for the reachable water beyond it. With no paths built nothing is known to
+/// be out of reach.
+pub fn reachable_water_within(w: &World, p: TilePos, r: i32) -> Option<i32> {
+    let reaches =
+        |stand: TilePos| stand == p || w.nav.as_ref().is_none_or(|nav| nav.reach(p, stand));
+    let wells = w
+        .structures
+        .iter()
+        .filter(|s| s.kind == StructureKind::Well && s.progress >= 1.0)
+        .filter(|s| s.pos.dist(p) <= r)
+        .filter(|s| reaches(crate::water::bank_of(w, s.pos).unwrap_or(s.pos)))
+        .map(|s| s.pos.dist(p));
+    let mut shores: Vec<(i32, TilePos)> = w
+        .waters
+        .bodies
+        .iter()
+        .flat_map(|b| b.tiles.iter())
+        .filter(|q| {
+            let t = w.grid.get(**q);
+            t.is_water()
+                && !w.flooded.contains(*q)
+                && !w.waters.left.contains_key(*q)
+                && !w.dug.contains(*q)
+        })
+        .map(|q| (q.dist(p), *q))
+        .filter(|(d, _)| *d <= r)
+        .collect();
+    shores.sort_unstable();
+    let shore = shores
+        .into_iter()
+        .find(|(_, q)| crate::water::bank_of(w, *q).is_some_and(reaches))
+        .map(|(d, _)| d);
+    wells.chain(shore).min()
+}
+
 /// Whether `at` is in the shaft of a well being dug.
 pub fn shaft_at(w: &World, at: TilePos) -> bool {
     w.projects.iter().any(|p| {

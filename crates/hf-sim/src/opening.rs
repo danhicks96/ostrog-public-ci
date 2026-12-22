@@ -185,6 +185,16 @@ pub fn died_how(cause: &str) -> String {
     }
 }
 
+/// Whether `o` could see `at` (#1834): eyes that work (a people that sees, with at least one eye
+/// left) and a clear line to it. A founder who is blind, or who stands behind solid stone, is near
+/// but does not find the one who is there. The dark is not weighed here.
+fn could_see(o: &Agent, grid: &crate::world::WorldGrid, at: TilePos) -> bool {
+    use crate::body::Part;
+    o.species_def().sight_radius(1.0) > 0
+        && o.body.sensory_share([Part::EYE_L, Part::EYE_R]) > 0.0
+        && crate::mind::perception::can_see(grid, o.pos, at)
+}
+
 pub fn reunite(w: &mut World) {
     // Every 20 ticks (a minute): people walking past each other in five tiles are seen.
     if w.meta.tick % 20 != 1 {
@@ -225,7 +235,7 @@ pub fn reunite(w: &mut World) {
                     && o.id != lost_id
                     && o.pos.z == lpos.z
                     && match &w.meta.crossing {
-                        None => o.pos.dist(lpos) <= reach,
+                        None => o.pos.dist(lpos) <= reach && could_see(o, &w.grid, lpos),
                         Some(c) => {
                             o.journey.is_none()
                                 && w.agents[li].journey.is_none()

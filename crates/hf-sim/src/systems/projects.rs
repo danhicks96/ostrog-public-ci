@@ -269,7 +269,7 @@ fn carve(w: &mut World, cid: CommunityId) {
     let last = ours.iter().copied().max().unwrap_or(0);
     if ours.len() >= houses * 3
         || (!ours.is_empty() && w.meta.tick.saturating_sub(last) < 5 * TICKS_PER_DAY)
-        || crate::engrave::wall_to_carve(w, home, 40).is_none()
+        || crate::engrave::wall_to_carve(w, cid, home, 40).is_none()
     {
         return;
     }
@@ -1174,7 +1174,7 @@ fn well(w: &mut World, cid: CommunityId) {
         return;
     }
     let home = c.home;
-    let far = crate::wells::water_within(w, home, 60);
+    let far = crate::wells::reachable_water_within(w, home, 60);
     if far.is_some_and(|d| d <= crate::wells::SHORT_WALK) {
         return;
     }

@@ -1803,15 +1803,17 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
         } else {
             a.beliefs.weight(Topic::Strangers, 1.0) * a.beliefs.weight(Topic::Violence, 1.0)
         };
-        // A raider out among the stores, close enough to see.
+        // A raider out among the stores, close enough to see: one in sight now, or where this
+        // person themselves remember one (see `known_agent`). Someone else's glance at the band
+        // does not put a raider's live tile in their head (#1817).
         let out = b
             .raiders
             .iter()
-            .filter_map(|(r, _)| w.agents.iter().find(|x| x.id == *r && x.alive))
-            .filter(|x| x.pos.z == me.z && x.pos.dist(me) <= 14)
-            .min_by_key(|x| x.pos.dist(me));
-        if let Some(x) = out {
-            consider(1.6 * hostile, Goal::Confront(x.id, x.pos));
+            .filter_map(|(r, _)| Some((*r, known_agent(w, a, me, *r)?)))
+            .filter(|(_, at)| at.z == me.z && at.dist(me) <= 14)
+            .min_by_key(|(_, at)| at.dist(me));
+        if let Some((id, at)) = out {
+            consider(1.6 * hostile, Goal::Confront(id, at));
         } else if b.taken > 0 && !b.welcomed && a.beliefs.lean(Topic::Violence) > 0.15 {
             // They have taken from us: someone who believes force settles it goes after one
             // they themselves know of (see `known_band_member`).
@@ -1846,16 +1848,32 @@ fn known_band_member(
 ) -> Option<(AgentId, TilePos)> {
     b.members
         .iter()
-        .filter_map(|m| {
-            let x = w.agents.iter().find(|x| x.id == *m && x.alive)?;
-            let at = if crate::mind::perception::can_see(&w.grid, me, x.pos) {
-                x.pos
-            } else {
-                a.knowledge.get(Known::Agent(*m))?.pos
-            };
-            (at.dist(me) <= reach).then_some((x.id, at))
-        })
+        .filter_map(|m| Some((*m, known_agent(w, a, me, *m)?)))
+        .filter(|(_, at)| at.dist(me) <= reach)
         .min_by_key(|(_, at)| at.dist(me))
+}
+
+/// Where `a` themselves take the living person `id` to be: the tile they stand on if `a` can
+/// see it from `me`, otherwise the place `a` remembers (or was told of) them, if any. Never the
+/// live position of someone `a` cannot see (#173, #1817).
+fn known_agent(w: &World, a: &crate::agents::Agent, me: TilePos, id: AgentId) -> Option<TilePos> {
+    let x = w.agents.iter().find(|x| x.id == id && x.alive)?;
+    if crate::mind::perception::can_see(&w.grid, me, x.pos) {
+        Some(x.pos)
+    } else {
+        Some(a.knowledge.get(Known::Agent(id))?.pos)
+    }
+}
+
+/// Whether `a` knows of the grave at `at`: its marker is in sight from `me`, or `a` has noticed
+/// the marker (or been told of it) before (#1819).
+fn knows_grave(w: &World, a: &crate::agents::Agent, me: TilePos, at: TilePos) -> bool {
+    crate::mind::perception::can_see(&w.grid, me, at)
+        || w.structures.iter().any(|s| {
+            s.kind == crate::structures::StructureKind::Grave
+                && s.pos == at
+                && a.knowledge.get(Known::Structure(s.id)).is_some()
+        })
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
@@ -3894,7 +3912,13 @@ fn choose(
             if a.work_cooldowns.get(&key).is_some_and(|u| *u > w.meta.tick) {
                 continue;
             }
-            if let Some(g) = w.graves.iter().find(|g| g.dead == b.who) {
+            // Only to a grave they know: its marker in sight now, or one they have noticed or
+            // been told of. Knowing that someone has died is not knowing where they lie (#1819).
+            if let Some(g) = w
+                .graves
+                .iter()
+                .find(|g| g.dead == b.who && knows_grave(w, a, me, g.pos))
+            {
                 consider(
                     0.6 * weight * dist_discount(g.pos),
                     Goal::VisitGrave(g.pos, b.who),
@@ -4006,24 +4030,31 @@ fn choose(
                 if *hurt < 2 {
                     continue;
                 }
-                let Some(b) = w
+                if !w
                     .agents
                     .iter()
-                    .find(|x| x.id == *beast && x.alive && !x.denned)
-                else {
+                    .any(|x| x.id == *beast && x.alive && !x.denned)
+                {
                     continue;
-                };
+                }
                 let hunted = w.designations.iter().any(|d| {
                     !d.done
                         && matches!(d.kind, crate::work::DesignationKind::Hunt(t) if t == *beast)
                 });
-                if hunted || b.pos.z != me.z || b.pos.dist(me) > 50 || !nav.reach(me, b.pos) {
+                // Where this person themselves take the beast to be: in sight now, or where
+                // they last saw it (`planner::sighting`, which the hunt follows it by). A beast
+                // the global tally knows has hurt people, but this person has no sight or word
+                // of, is not gone after, nor tracked by where it has moved to (#1818).
+                let Some(at) = crate::work::planner::sighting(w, a, *beast) else {
+                    continue;
+                };
+                if hunted || at.z != me.z || at.dist(me) > 50 || !nav.reach(me, at) {
                     continue;
                 }
                 consider(
                     0.9 * a.beliefs.weight(crate::mind::beliefs::Topic::Violence, 1.0)
-                        * trip_effort(b.pos),
-                    Goal::Avenge(*beast, b.pos),
+                        * trip_effort(at),
+                    Goal::Avenge(*beast, at),
                 );
             }
         }
@@ -4202,7 +4233,17 @@ fn choose(
                 if me.dist(heart) > 30 {
                     continue;
                 }
-                let dirt: f32 = h.floor.iter().filter_map(|p| w.floor_dirt.get(p)).sum();
+                // Only the dirt they can see counts: a room they are not looking into has no
+                // dirt to them, however much has been walked in (#1820).
+                let dirt: f32 = h
+                    .floor
+                    .iter()
+                    .filter_map(|p| {
+                        w.floor_dirt
+                            .get(p)
+                            .filter(|_| crate::mind::perception::can_see(&w.grid, me, *p))
+                    })
+                    .sum();
                 if dirt <= SWEEP_ABOVE
                     || w.designations
                         .iter()

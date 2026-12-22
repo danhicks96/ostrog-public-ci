@@ -3256,7 +3256,7 @@ Story engine. RimWorld's storytellers adapt to recent losses. Here, tension is t
 
 ### OST-113 · Aun, Hask and Mirre differ only in what they lean, not in how much trouble they let a valley see
 
-**Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1716](https://github.com/danhicks96/ostrog-public-ci/pull/1716)
 
 Story engine. In RimWorld the storyteller's personality *is* its threat curve. The three deities should be readable as three curves. Tracking issue: [#30](https://github.com/danhicks96/ostrog-public-ci/issues/30).
 

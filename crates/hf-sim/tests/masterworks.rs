@@ -69,7 +69,8 @@ fn an_engraving_shows_a_real_row() {
             .skills
             .practise(hf_sim::mind::Skill::Construction, 1.0);
     }
-    let wall = hf_sim::engrave::wall_to_carve(&w, w.communities[0].home, 40).expect("a bare wall");
+    let wall = hf_sim::engrave::wall_to_carve(&w, w.communities[0].id, w.communities[0].home, 40)
+        .expect("a bare wall");
     let cid = w.communities[0].id;
     let mut d = hf_sim::systems::settlement::make(&mut w, DesignationKind::Engrave, wall, 9);
     d.community = Some(cid);
@@ -307,7 +308,8 @@ fn a_carving_goes_with_its_wall() {
             b: ids[1],
         },
     );
-    let wall = hf_sim::engrave::wall_to_carve(&w, w.communities[0].home, 40).expect("a bare wall");
+    let wall = hf_sim::engrave::wall_to_carve(&w, w.communities[0].id, w.communities[0].home, 40)
+        .expect("a bare wall");
     let i = w.agents.iter().position(|a| a.id == ids[2]).unwrap();
     hf_sim::engrave::carve(&mut w, i, wall);
     assert!(w.engravings.contains_key(&wall));
@@ -424,13 +426,24 @@ fn a_figure_of_kin_who_died_here_keeps_their_name() {
     let kid = w.agents[k].id;
     let kname = w.agents[k].name.clone();
     w.agents[i].children.push(kid);
-    happen(
+    let death = happen(
         &mut w,
         EventKind::Died {
             agent: kid,
             cause: "fever".into(),
         },
     );
+    // They saw it (#1835): a death nobody told them of is not one they remember.
+    let (tick, at) = (w.meta.tick, w.agents[i].pos);
+    w.agents[i].accounts.push(hf_sim::accounts::Account {
+        death,
+        of: Some(kid),
+        at,
+        said: hf_sim::accounts::Said::of_cause("fever"),
+        teller: None,
+        how: hf_sim::accounts::How::Saw,
+        heard: tick,
+    });
     let pick = (0..16)
         .find(|&pick| {
             let mut probe = w.clone();
