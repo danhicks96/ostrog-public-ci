@@ -206,6 +206,16 @@ fn same_sensed_grid_produces_same_notes_despite_unseen_body_mapping() {
     let second = TilePos::new(25, 21, 2);
     let (mut separate, i, stand, _, _) = scene(first);
     separate.grid.set(second, separate.grid.get(first));
+    // A clear day, on purpose: these tests are about sensed foul water and body
+    // mapping, not the sky (#1741 made the sky part of the sight range, and the
+    // unforced seed sky leaves the five-tile water short).
+    let clear_day = hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: 1.0,
+        ..Default::default()
+    };
+    separate.force_weather = Some(clear_day);
+    separate.weather = clear_day;
     separate.rebuild_caches();
     separate.weather.temperature_c = 15.0;
     floods::survey(&mut separate);
@@ -264,6 +274,16 @@ fn quality_preserving_hidden_mapping_controls_full_knowledge_and_decision() {
     let second = TilePos::new(25, 21, 2);
     let (mut separate, i, stand, _, _) = scene(first);
     separate.grid.set(second, separate.grid.get(first));
+    // A clear day, on purpose: these tests are about sensed foul water and body
+    // mapping, not the sky (#1741 made the sky part of the sight range, and the
+    // unforced seed sky leaves the five-tile water short).
+    let clear_day = hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: 1.0,
+        ..Default::default()
+    };
+    separate.force_weather = Some(clear_day);
+    separate.weather = clear_day;
     separate.rebuild_caches();
     separate.weather.temperature_c = 15.0;
     floods::survey(&mut separate);
