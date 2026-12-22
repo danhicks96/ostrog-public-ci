@@ -219,6 +219,27 @@
   `moving_an_unseen_raider_does_not_move_the_settlers_target` and
   `a_raider_close_by_but_remembered_far_off_is_not_gone_after` fail on the old code and pass now;
   the in-sight and remembered-where-it-stood cases pass on both.
+## 2026-12-22 — A ledge escape is recorded as a climb only for someone able to make it (#1720, D264)
+
+- Symptom (#1720, staged at seed 7419): with a cut-off person on a one-storey ledge and a clear
+  landing beside it, an awake adult, a sleeping adult, a newborn and an adult with all four limbs
+  lost were all moved down and credited with "climbed down"; the sleeper's sleep was reset to idle.
+  Someone already home was untouched.
+- Cause: `rescue::climb_down` checked the geometry of the landing and moved whoever was cut off,
+  without asking whether they were awake or able to climb.
+- Fix: a sleeper is left alone until they wake. Someone who cannot climb (an infant, or legs or hands
+  whose capacity is under half) is lifted down to the same landing by another of their community who
+  is awake, past the small years, able to climb and able to reach the landing, nearest first; the
+  event is that person's ("lifted NAME down"). With nobody to lift them they wait and nothing is
+  recorded.
+- Tests (`tests/ledge_climb.rs`): `a_sleeper_waits_for_the_morning_and_keeps_their_sleep`,
+  `an_infant_is_lifted_down_by_one_who_can_and_that_is_whose_choice_it_is`,
+  `an_adult_with_neither_legs_nor_hands_is_lifted_down_too`,
+  `with_nobody_able_to_lift_them_they_wait_and_no_choice_is_made_up` and
+  `a_stranded_party_with_an_infant_climbs_down_and_the_infant_is_lifted_after` fail on the old code
+  and pass now; `an_awake_able_adult_still_climbs_down_and_it_is_their_choice` and
+  `someone_already_able_to_reach_home_is_untouched` pass on both. `tests/rescue.rs` is unchanged
+  and passes.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
