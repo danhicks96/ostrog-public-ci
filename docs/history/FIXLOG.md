@@ -520,6 +520,13 @@
 - Tests (`tests/warm_choice.rs`): with a wall on the south side, with every side walled and with the near hearth unlit, the settler goes to another side or to the farther lit hearth, and with no lit hearth they do not walk to a cold one (four fail on the old code); two clear hearths still send them to the nearer one's south side, an unknown hearth is still passed over, and the choice is the same each time (pass on both).
 - Not shown: how often a hearth is boxed in or cold when someone is cold, or what a settler does about a cold hearth they know of (relighting is a separate order).
 
+## 2026-12-22 — Freezing to death is timed by time frozen, not by the age of the wound (#1628, D276)
+
+- Symptom (#1628): the cold-death check counted its eight hours from the start of the oldest frostbite wound, so a person who had frozen, been warmed through and was left with an old, nearly healed wound could be killed at the first cold check of their next exposure, and the hours were the wound's age, not hours spent frozen.
+- Fix: each person carries a freezing clock (`frozen_ticks`, left out of a save while it is nothing). Every hourly cold check adds an hour while their warmth is under 0.1; full warmth sets it back to nothing; anything between holds it. Death needs frostbite, warmth at zero and eight hours on the clock. The wound itself is left as it is.
+- Tests (`tests/freezing_clock.rs`): staying frozen still kills after the same hours (pass on both), a person who warmed through is not killed by the old wound at the first cold check, and dies after eight hours frozen this time, and a half-warm person's clock holds (fail on the old code); a healed person's new freeze matches the first, the wound's start is not reset to reset the clock, and a warm shelter keeps the clock at nothing (pass on both).
+- Not shown: how often someone is left with an old wound between freezes in a real run, or whether partial warmth should hold or slow the clock.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

@@ -1460,9 +1460,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:604 | fur |
-| agents.rs:605 | feathers |
-| agents.rs:606 | scales |
+| agents.rs:613 | fur |
+| agents.rs:614 | feathers |
+| agents.rs:615 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2429,24 +2429,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:274 | {name}, who had come through the portal alone and lived |
 | opening.rs:285 | something |
 | opening.rs:293 | where {name} had died, alone, {} |
-| opening.rs:624 | {name} is already back with the others |
-| opening.rs:625 | what became of {name} is already known |
-| opening.rs:637 | no sign of {who} here |
-| opening.rs:648 | {who} was alive, and is coming back |
-| opening.rs:655 | something |
-| opening.rs:659 | {who} had died there, of {cause} |
-| opening.rs:840 | coming through the portal |
-| opening.rs:998 | the herb-woman |
-| opening.rs:1001 | apprenticed to {master} |
-| opening.rs:1010 | the carpenter |
-| opening.rs:1011 | apprenticed to {master} |
-| opening.rs:1020 | the smith |
-| opening.rs:1021 | apprenticed to {master} |
-| opening.rs:1037 | the quarry |
-| opening.rs:1038 | apprenticed to {master} |
-| opening.rs:1042 | the baker |
-| opening.rs:1043 | apprenticed to {master} |
-| opening.rs:1155 | brought through the portal |
+| opening.rs:625 | {name} is already back with the others |
+| opening.rs:626 | what became of {name} is already known |
+| opening.rs:638 | no sign of {who} here |
+| opening.rs:649 | {who} was alive, and is coming back |
+| opening.rs:656 | something |
+| opening.rs:660 | {who} had died there, of {cause} |
+| opening.rs:841 | coming through the portal |
+| opening.rs:999 | the herb-woman |
+| opening.rs:1002 | apprenticed to {master} |
+| opening.rs:1011 | the carpenter |
+| opening.rs:1012 | apprenticed to {master} |
+| opening.rs:1021 | the smith |
+| opening.rs:1022 | apprenticed to {master} |
+| opening.rs:1038 | the quarry |
+| opening.rs:1039 | apprenticed to {master} |
+| opening.rs:1043 | the baker |
+| opening.rs:1044 | apprenticed to {master} |
+| opening.rs:1156 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2693,14 +2693,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:523 | scenario |
-| scenario.rs:564 | brought by the founders |
-| scenario.rs:945 | scenario |
-| scenario.rs:952 | scenario |
-| scenario.rs:960 | scenario |
-| scenario.rs:979 | scenario |
-| scenario.rs:999 | scenario |
-| scenario.rs:1169 | scenario |
+| scenario.rs:525 | scenario |
+| scenario.rs:566 | brought by the founders |
+| scenario.rs:947 | scenario |
+| scenario.rs:954 | scenario |
+| scenario.rs:962 | scenario |
+| scenario.rs:981 | scenario |
+| scenario.rs:1001 | scenario |
+| scenario.rs:1171 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -4056,14 +4056,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:917 | they noticed dangerous water |
 | systems/hazards.rs:1038 | drowned in the flood |
 | systems/hazards.rs:1040 | drowned in the flooded workings |
-| systems/hazards.rs:1372 | from the cold |
-| systems/hazards.rs:1380 | froze |
-| systems/hazards.rs:1388 | below ground |
-| systems/hazards.rs:1391 | hearth |
-| systems/hazards.rs:1392 | roofed, no hearth |
-| systems/hazards.rs:1393 | roofed, open side |
-| systems/hazards.rs:1401 | tent/nest |
-| systems/hazards.rs:1403 | open |
+| systems/hazards.rs:1377 | from the cold |
+| systems/hazards.rs:1385 | froze |
+| systems/hazards.rs:1393 | below ground |
+| systems/hazards.rs:1396 | hearth |
+| systems/hazards.rs:1397 | roofed, no hearth |
+| systems/hazards.rs:1398 | roofed, open side |
+| systems/hazards.rs:1406 | tent/nest |
+| systems/hazards.rs:1408 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |

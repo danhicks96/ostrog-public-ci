@@ -223,6 +223,11 @@ pub struct Agent {
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
     #[serde(default)]
     pub starving_ticks: u32,
+    /// Ticks spent frozen (warmth under the frostbite line) since this body was last fully warm:
+    /// the freezing clock, kept apart from the age of any frostbite wound (hazards.rs
+    /// `cold_step`, #1628).
+    #[serde(default, skip_serializing_if = "no_ticks")]
+    pub frozen_ticks: u32,
     /// Meals the starving have taken from this body since it died (conditions.rs `starving`):
     /// a body feeds `BODY_MEALS` and no more (#1693).
     #[serde(default)]
@@ -505,6 +510,10 @@ pub enum LifeStage {
 
 fn default_pos() -> TilePos {
     TilePos::new(0, 0, 0)
+}
+
+fn no_ticks(n: &u32) -> bool {
+    *n == 0
 }
 
 impl Agent {
