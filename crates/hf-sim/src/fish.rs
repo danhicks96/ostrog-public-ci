@@ -176,9 +176,7 @@ pub fn caught(w: &mut World, i: usize, water: TilePos) {
             ItemKind::RawMeat as u16,
         );
     }
-    w.agents[i]
-        .skills
-        .practise(crate::mind::Skill::Animals, 0.5);
+    w.agents[i].practise(crate::mind::Skill::Animals, 0.5, &mut w.skill_gains);
     w.events.push(
         tick,
         Some(at),

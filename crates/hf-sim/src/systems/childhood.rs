@@ -99,7 +99,7 @@ pub fn step(w: &mut World) {
                 (crate::systems::work::skill_for(kind), 0.15)
             };
             let before = w.agents[i].skills.get(skill).xp;
-            w.agents[i].skills.practise(skill, lesson);
+            w.agents[i].practise(skill, lesson, &mut w.skill_gains);
             if let Some(lives) = &mut w.meta.lives {
                 let teacher = w.agents[k].id;
                 let log = lives
