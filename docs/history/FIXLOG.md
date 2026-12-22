@@ -489,6 +489,14 @@
 - Tests (`tests/camp_reach.rs`, a staged flat valley with a granite ring on the line from home to the south entry, three seeds): `a_camp_shut_off_from_the_entry_is_not_chosen`, `a_band_whose_camp_would_have_been_shut_off_still_camps` and `a_reachable_place_just_outside_a_small_pocket_is_taken_over_the_entry` (a small pocket holds only the first places looked at; the camp is on open ground beyond it, not out at the entry) fail on the old code and pass now; `a_camp_in_open_ground_is_chosen_as_before` (no ring) and `a_pocket_with_a_way_in_is_still_a_camp` (ring with a gap) pass on both. The settlers are set not to plan, as they mined the ring.
 - Not shown: the seed-5 runs themselves (not replayed here), a band whose route is lost after it is set down, or the drinking radius (left at 60 as the issue says).
 
+## 2026-12-22 — Each cave beast roves in its own cavern (#1657, D278)
+
+- Symptom (#1657, seed 1): with two deep caverns at one depth, the crawler in the first cavern chose 186 own-cavern roves in 300 decisions and the bear in the second chose none; with the list reversed, the bear chose 193 and the crawler none. A valley with one deep cavern roved. Of 40 default seeds, 21 had two deep caverns, all at one depth.
+- Cause: both roving branches took the first cavern at the beast's own depth. The beast in the other cavern chose a target in a cavern it had no way to, so its path failed and it stood.
+- Fix: `animals::own_cavern` takes the cavern the beast stands in, else the nearest at its depth, and both branches use it. Nothing else about the target (walkable, out of light, reachable) changes.
+- Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
+- Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
